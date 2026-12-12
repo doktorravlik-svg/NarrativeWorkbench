@@ -6,33 +6,41 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
   let searchSeq = 0;
   let searchTimer = null;
 
+  const t = (key, fallback = "") => {
+    const v = window.NF_I18N?.t?.(key);
+    return typeof v === "string" && v && v !== key ? v : fallback;
+  };
+
   function buildCommandItems() {
     commandItems = [
-      { label: window.NF_I18N?.t("commands.openEditor") || "Open Editor", hint: window.NF_I18N?.t("commands.writingSurface") || "Writing Surface", run: () => setWritingView("editor") },
-      { label: window.NF_I18N?.t("commands.openDiff") || "Open Diff", hint: window.NF_I18N?.t("commands.compareCandidates") || "Compare Candidates", run: () => setWritingView("diff") },
-      { label: window.NF_I18N?.t("commands.openTimeline") || "Open Chapter Timeline", hint: window.NF_I18N?.t("commands.sceneBoard") || "Scene Board", run: () => setWritingView("timeline") },
-      { label: window.NF_I18N?.t("commands.openContinuityChecks"), hint: window.NF_I18N?.t("commands.deterministicReadonly") || "Deterministic · read-only", run: () => { setInspectorTab("checks"); loadChapterBoard(); } },
-      { label: window.NF_I18N?.t("commands.openCanonExtraction"), hint: window.NF_I18N?.t("commands.fromSelectedCandidate") || "From selected Candidate", run: () => { setInspectorTab("scene"); } },
-      { label: window.NF_I18N?.t("commands.switchTheme") || "Switch Theme", hint: "Obsidian → Paper → Sepia", run: () => { const sel = $("themeSelect"); if (!sel) return; const v = ["obsidian", "paper", "sepia"]; const i = v.indexOf(sel.value); sel.value = v[(i + 1) % v.length]; sel.dispatchEvent(new Event("change")); } },
-      { label: window.NF_I18N?.t("commands.toggleZen") || "Toggle Zen Mode", hint: window.NF_I18N?.t("commands.writingSurface") || "Writing Surface", run: () => $("zenToggle").click() },
-      { label: window.NF_I18N?.t("commands.openAgentsInspector") || "Open Agents Inspector", hint: window.NF_I18N?.t("commands.agentRolesPipelines") || "Agent Roles and Pipelines", run: () => setInspectorTab("agents") },
-      { label: window.NF_I18N?.t("commands.openCandidatesInspector") || "Open Candidates Inspector", hint: window.NF_I18N?.t("commands.candidateVersions") || "Candidate versions", run: () => setInspectorTab("candidates") },
-      { label: window.NF_I18N?.t("commands.openChecksInspector") || "Open Checks Inspector", hint: window.NF_I18N?.t("commands.auditContinuity") || "Audit and continuity", run: () => setInspectorTab("checks") },
+      { label: t("commands.openEditor", "Open Editor"), hint: t("commands.writingSurface", "Writing Surface"), run: () => setWritingView("editor") },
+      { label: t("commands.openDiff", "Open Diff"), hint: t("commands.compareCandidates", "Compare Candidates"), run: () => setWritingView("diff") },
+      { label: t("commands.openTimeline", "Open Chapter Timeline"), hint: t("commands.sceneBoard", "Scene Board"), run: () => setWritingView("timeline") },
+      { label: t("commands.openContinuityChecks", "Open Continuity Checks"), hint: t("commands.deterministicReadonly", "Deterministic · read-only"), run: () => { setInspectorTab("checks"); loadChapterBoard(); } },
+      { label: t("commands.openCanonExtraction", "Open Canon Extraction"), hint: t("commands.fromSelectedCandidate", "From selected Candidate"), run: () => { setInspectorTab("scene"); } },
+      { label: t("commands.switchTheme", "Switch Theme"), hint: "Obsidian → Paper → Sepia", run: () => { const sel = $("themeSelect"); if (!sel) return; const v = ["obsidian", "paper", "sepia"]; const i = v.indexOf(sel.value); sel.value = v[(i + 1) % v.length]; sel.dispatchEvent(new Event("change")); } },
+      { label: t("commands.toggleZen", "Toggle Zen Mode"), hint: t("commands.writingSurface", "Writing Surface"), run: () => $("zenToggle")?.click() },
+      { label: t("commands.openAgentsInspector", "Open Agents Inspector"), hint: t("commands.agentRolesPipelines", "Agent Roles and Pipelines"), run: () => setInspectorTab("agents") },
+      { label: t("commands.openCandidatesInspector", "Open Candidates Inspector"), hint: t("commands.candidateVersions", "Candidate versions"), run: () => setInspectorTab("candidates") },
+      { label: t("commands.openChecksInspector", "Open Checks Inspector"), hint: t("commands.auditContinuity", "Audit and continuity"), run: () => setInspectorTab("checks") },
+      { label: t("commands.openShortcuts", "Keyboard shortcuts"), hint: "?", run: () => window.NF_MODERN_LAYER?.openShortcuts?.() },
+      { label: t("commands.openPulse", "Writing pulse"), hint: "Ctrl+\\", run: () => window.NF_COMPANION?.toggleTab?.("pulse") },
+      { label: t("commands.openLens", "Text lens"), hint: "Alt+L", run: () => window.NF_COMPANION?.toggleTab?.("lens") },
     ];
     $$("#hierarchy [data-target]").forEach(b => {
       const label = b.closest(".item")?.querySelector("b")?.textContent || b.dataset.id;
-      commandItems.push({ label: (window.NF_I18N?.t("commands.open") || "Open") + " " + label, hint: window.NF_I18N?.t("commands.openSceneChapter") || "Scene / Chapter", run: () => selectHierarchyTarget(b.dataset.target, b.dataset.id) });
+      commandItems.push({ label: t("commands.open", "Open") + " " + label, hint: t("commands.openSceneChapter", "Scene / Chapter"), run: () => selectHierarchyTarget(b.dataset.target, b.dataset.id) });
     });
   }
 
   function searchResultItem(hit) {
     const kind = hit.source_kind || "result";
     let hint = kind, run = () => {};
-    if (kind === "scene_draft") { hint = (window.NF_I18N?.t("commands.scene") || "Scene") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectHierarchyTarget("scene", hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
-    else if (kind === "scene_note") { hint = (window.NF_I18N?.t("commands.scene") || "Scene") + " · " + kind; run = () => { if (hit.parent_uid) selectHierarchyTarget("scene", hit.parent_uid); }; }
-    else if (kind === "chapter_draft") { hint = (window.NF_I18N?.t("commands.chapter") || "Chapter") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectHierarchyTarget("chapter", hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
-    else if (kind === "freeform_draft") { hint = (window.NF_I18N?.t("commands.document") || "Document") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectDocument(hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
-    else { hint = (window.NF_I18N?.t("commands.canon") || "Canon") + " · " + kind; }
+    if (kind === "scene_draft") { hint = t("commands.scene", "Scene") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectHierarchyTarget("scene", hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
+    else if (kind === "scene_note") { hint = t("commands.scene", "Scene") + " · " + kind; run = () => { if (hit.parent_uid) selectHierarchyTarget("scene", hit.parent_uid); }; }
+    else if (kind === "chapter_draft") { hint = t("commands.chapter", "Chapter") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectHierarchyTarget("chapter", hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
+    else if (kind === "freeform_draft") { hint = t("commands.document", "Document") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectDocument(hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
+    else { hint = t("commands.canon", "Canon") + " · " + kind; }
     return { label: hit.title || hit.source_uid || kind, hint: hint + (hit.snippet ? " · " + hit.snippet : ""), run: run };
   }
 
@@ -54,7 +62,7 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     commandIndex = Math.min(commandIndex, Math.max(0, items.length - 1));
     $("commandResults").innerHTML = items.length
       ? items.map((x, i) => '<button type="button" tabindex="-1" role="option" id="command-option-' + i + '" class="command-result' + (i === commandIndex ? " active" : "") + '" aria-selected="' + (i === commandIndex ? "true" : "false") + '" data-command-index="' + i + '"><b>' + esc(x.label) + '</b><span class="muted">' + esc(x.hint) + '</span></button>').join("")
-      : '<div class="empty">' + esc(window.NF_I18N?.t("commands.noMatches")) + '</div>';
+      : '<div class="empty">' + esc(t("commands.noMatches", "No matches")) + '</div>';
     syncComboboxState(items);
     $$("[data-command-index]", $("commandResults")).forEach(b => {
       b.onclick = () => { const item = items[Number(b.dataset.commandIndex)]; closeCommandPalette(); item?.run(); };
@@ -113,28 +121,54 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     renderCommandResults();
     search.focus();
   }
+
   function closeCommandPalette() {
-    $("commandPalette").hidden = true;
     clearTimeout(searchTimer);
+    searchTimer = null;
     searchSeq++;
-    if (previousFocus && previousFocus.focus) previousFocus.focus();
+    const palette = $("commandPalette");
+    if (palette) palette.hidden = true;
+    const back = previousFocus && previousFocus.isConnected && !previousFocus.closest("[hidden]")
+      ? previousFocus : $("openSearchPalette");
+    try { back?.focus?.({ preventScroll: true }); } catch { back?.focus?.(); }
     previousFocus = null;
   }
 
   function bind() {
     const searchInput = $("commandSearch");
     if (searchInput) {
-      searchInput.addEventListener("input", () => { commandIndex = 0; renderCommandResults(false); clearTimeout(searchTimer); searchTimer = setTimeout(() => renderCommandResults(true), 130); });
+      searchInput.addEventListener("input", () => {
+        commandIndex = 0;
+        renderCommandResults(false);
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => renderCommandResults(true), 130);
+      });
       searchInput.addEventListener("keydown", e => {
         if (e.isComposing || e.keyCode === 229) return;
         const options = [...$("commandResults").querySelectorAll("[data-command-index]")];
-        if (e.key === "Tab") { trapPaletteTab(e); }
-        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!options.length) return;
-        commandIndex = (commandIndex + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length; options.forEach((x, i) => { x.classList.toggle("active", i === commandIndex); x.setAttribute("aria-selected", String(i === commandIndex)); }); options[commandIndex]?.scrollIntoView({ block: "nearest" }); syncComboboxState(options); }
-        else if (e.key === "Enter" && options[commandIndex]) { e.preventDefault(); options[commandIndex].click(); }
-        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCommandPalette(); }
+        if (e.key === "Tab") {
+          trapPaletteTab(e);
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (!options.length) return;
+          commandIndex = (commandIndex + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+          options.forEach((x, i) => {
+            x.classList.toggle("active", i === commandIndex);
+            x.setAttribute("aria-selected", String(i === commandIndex));
+          });
+          options[commandIndex]?.scrollIntoView({ block: "nearest" });
+          syncComboboxState(options);
+        } else if (e.key === "Enter" && options[commandIndex]) {
+          e.preventDefault();
+          options[commandIndex].click();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeCommandPalette();
+        }
       });
     }
+
     const palette = $("commandPalette");
     if (palette) {
       palette.addEventListener("click", e => { if (e.target === palette) closeCommandPalette(); });
@@ -160,6 +194,13 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     const searchBtn = $("openSearchPalette");
     if (searchBtn) searchBtn.onclick = openCommandPalette;
 
+    // Публичный API: аддитивные слои закрывают палитру только через него,
+    // иначе фокус не возвращается и отложенный поиск пишет в скрытый DOM.
+    window.NF_PALETTE = {
+      open: openCommandPalette,
+      close: closeCommandPalette,
+      isOpen: () => { const p = $("commandPalette"); return !!p && !p.hidden; },
+    };
   }
 
   return { bind, openCommandPalette, closeCommandPalette, buildCommandItems, renderCommandResults, refresh: buildCommandItems };

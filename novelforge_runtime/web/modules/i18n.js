@@ -35,8 +35,16 @@ export function createI18n(deps) {
   function getRegionProfile(code) {
     const fallback = { wordDisplay: true, characterDisplay: false };
     if (!regions) return fallback;
-    const lang = (code || currentLang || "").toLowerCase();
-    return regions[code] || regions[lang] || (lang.startsWith("en") ? regions["en-US"] : undefined) || fallback;
+    const raw = String(code || "").trim();
+    const lower = raw.toLowerCase();
+    let profile = regions[raw] || regions[lower];
+    if (!profile) {
+      for (const k of Object.keys(regions)) {
+        if (k.toLowerCase() === lower) { profile = regions[k]; break; }
+      }
+    }
+    if (!profile && lower.startsWith("en")) profile = regions["en-US"];
+    return profile || fallback;
   }
 
   function formatNumber(value, code) {
@@ -110,12 +118,13 @@ export function createI18n(deps) {
 
   async function loadLocale(lang) {
     if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(lang)) return null;
-    if (locales.has(lang)) return locales.get(lang);
+    const code = dictCodeFor(lang);
+    if (locales.has(code)) return locales.get(code);
     try {
-      const resp = await fetch("/locales/" + encodeURIComponent(lang) + ".json", { headers: { Accept: "application/json" } });
+      const resp = await fetch("/locales/" + encodeURIComponent(code) + ".json", { headers: { Accept: "application/json" } });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
-      locales.set(lang, data);
+      locales.set(code, data);
       return data;
     } catch (e) {
       console.warn("[i18n] failed to load " + lang + ": " + e.message);

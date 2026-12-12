@@ -376,6 +376,26 @@ Staging вынесен в `_stage()` (переиспользуется `commit` 
 Исправлено:
 
 | # | Проблема | Решение | Файлы |
+
+---
+
+## Приложение: UI-интеграция и стабилизация (2026-12-11)
+
+Выполнен одобренный план `UI_integration_and_stabilization_plan.md` (аддитивный слой поверх Authoring Desk, без правок стабильного ядра):
+
+- **modern-layer** (`modules/modern-layer.js`, `modern-layer.css`): единый стек тостов `window.NF_TOAST(msg, kind, action)` (`good|info|bad`, опциональная кнопка `{label,onClick}`), диалог горячих клавиш (`closedby="any"`, IME-гард `isComposing||keyCode===229`, возврат фокуса, `closeNeighbors()`), удалён scroll-driven reveal (`animation-timeline:view()`, Этап 2.2).
+- **companion** (`modules/companion.js`, `companion.css`): Pulse (продуктивность: цель/строки/стрик/сессии, SVG-график, экспорт `.md`, сброс с Undo) + Text Lens (диалог/повемирование/предложения/топ-слова/самые длинные, гистограмма, share-bar, typewriter-scroll) + компактная TTS-панель (только транспорт/голос/скорость, `Intl.Segmenter`, токен-гард цепочки utterance). Прототипы `ui-pulse/ui-lens/ui-proof` удалены при очистке рабочего дерева 2026-12-11 (реализованы в companion). Счётчик слов — по реальным `input` в `.an-editable` с composition-гардом и перебазовкой при `|Δ|>200` (кандидаты/вставка).
+- **style.css** (только хвост после строки 814): `.item.active,.draft.selected` геометрический акцент (WCAG 1.4.1), тональные подложки `.finding-*` с фолбэком перед `color-mix`, свечение `.provider-dot`. Дубль `finding-critical` — не дубль: базовая строка 42 + аддитивный тинт.
+- **Регистрация:** `_STATIC_FILES` (`web.py`) + `/modern-layer.css` и `/companion.css` после `/style.css`, JS после `/app.js` (`index.html`); команды палитры `openShortcuts/openPulse/openLens` (`palette.js`); 83 ключа `companion.*` во всех 8 локалях.
+
+### Верификация
+
+- `node --check` — `companion.js`, `modern-layer.js`, `palette.js` OK; grep запрещённых паттернов (`innerHTML`, `AudioContext`, `DEMO/SAMPLE`, `Alt+`, инлайн-хендлеры) — чисто.
+- HTTP 200 на свежем `create_server(port=0)`: `/companion.css`, `/modules/companion.js`, `/modern-layer.css`, `/modules/modern-layer.js`, `/`. Живой процесс на 8765 (PID 2436) держит старую матрицу — нужен перезапуск сервера.
+- `tests/test_standalone_web.py` + `tests/test_analytics.py` — **60 passed**.
+- `tests/test_ui_i18n.py` — 13/14; падение только на чужом лишнем ключе `inspector.agents.roles.reports.empty` в `de.json` (не companion, оставлен владельцу).
+- `tests/test_authoring_ui_js.py` — синтаксис OK; падение на legacy-строке 673 `style.css` (`.writing-view-tabs{border-bottom:0}`), перекрытой строкой 806 и существовавшей до этой задачи (churn владельца). Не трогал.
+
 |---|---|---|---|
 | 1 | В `uk.json` нет 5 ключей из en/ru: `canon.reviewReason`, `editor.unsaved`, `editor.needTwoVersions`, `editor.diffUnavailable`, `editor.unsavedChangesWarning` | Добавлены с украинским переводом; плейсхолдер `{count}` в `needTwoVersions` сохранён | `locales/uk.json` |
 | 2 | Непереведённые английские строки в `ru.json`: `app.agentRoleStatus.cleared`, `agents.roles.run.selectSource`, `commands.open`, `forms.cancellationRequested` | Переведены (в т.ч. по уже переведённым дублям `app.status.agentRoleStatus.cleared` / `inspector.agents.roles.run.selectSource`) | `locales/ru.json` |

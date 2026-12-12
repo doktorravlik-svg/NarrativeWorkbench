@@ -422,6 +422,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 #navigatorPane .panel:first-of-type{border-top:0;padding-top:6px}
 .nav-pane .panel>h2,.nav-pane .topline h2{font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nav-pane .topline{min-width:0}
+.nav-pane .topline .pill{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .create-branch-fields{margin-top:10px}
 .hierarchy-node{cursor:pointer}
@@ -689,6 +690,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .scene-save-row #detailsStatus,.scene-save-row .status{min-width:0;max-width:100%;width:100%;white-space:normal;overflow-wrap:anywhere}
 .scene-save-row button{width:auto}
 #extractCanon{flex:0 0 auto;width:auto;max-width:100%;white-space:nowrap}
+#navPanelLore #extractCanon{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}
 
 .uid-hint,.uid-faint{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 .uid-hint{margin-top:2px}
@@ -704,6 +706,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 #continuityEditor details>summary .pill,#panelChecks details>summary .pill,#navPanelLore details>summary .pill{
   font-size:11px;padding:2px 6px;background:var(--bg);border-color:var(--line);
+  display:inline-block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 #continuityEditor details[open]>summary,#panelChecks details[open]>summary,#navPanelLore details[open]>summary{border-bottom:1px solid var(--line)}
 #continuityEditor details>summary::-webkit-details-marker,#panelChecks details>summary::-webkit-details-marker,#navPanelLore details>summary::-webkit-details-marker{display:none}

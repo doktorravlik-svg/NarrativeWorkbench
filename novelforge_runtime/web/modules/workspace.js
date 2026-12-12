@@ -7,6 +7,17 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     inspector: { min: 280, max: 480, handle: "inspectorResize", pane: "inspectorPane" },
   };
 
+  // remember the user‑controlled widths so we can restore them when the
+  // viewport widens again (only if the user has customized the layout)
+  let userNavWidth = state.navWidth;
+  let userInspectorWidth = state.inspectorWidth;
+
+  // sync the persisted widths into the local copy whenever the panes move
+  function syncUserWidths() {
+    userNavWidth = state.navWidth;
+    userInspectorWidth = state.inspectorWidth;
+  }
+
   // aria-valuenow must be numeric (never "auto"): report the measured pane
   // width in px and mirror it in aria-valuetext for screen readers.
   function syncHandleAria(which) {
@@ -43,6 +54,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     const { min, max } = PANE_LIMITS[which];
     if (which === "nav") state.navWidth = Math.max(min, Math.min(max, value));
     else state.inspectorWidth = Math.max(min, Math.min(max, value));
+    syncUserWidths();
     applyPaneWidths();
   }
 
@@ -51,7 +63,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     let dragging = false;
     el.addEventListener("pointerdown", e => { dragging = true; el.setPointerCapture(e.pointerId); e.preventDefault(); });
     el.addEventListener("pointermove", e => { if (!dragging) return; const rect = $("workspace").getBoundingClientRect(); resizePane(which, which === "nav" ? e.clientX - rect.left - 12 : rect.right - 12 - e.clientX); });
-    const stop = () => { if (dragging) { dragging = false; saveUIPrefs(); } };
+    const stop = () => { if (dragging) { dragging = false; syncUserWidths(); saveUIPrefs(); } };
     el.addEventListener("pointerup", stop);
     el.addEventListener("pointercancel", stop);
     el.addEventListener("keydown", e => {
@@ -95,6 +107,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     state.navWidth = p.navWidth;
     state.inspectorWidth = p.inspectorWidth;
     state.widthsCustomized = p.widthsCustomized === true;
+    syncUserWidths();
     applyPaneWidths();
     const w = $("workspace");
     w.classList.toggle("nav-collapsed", p.nav);
@@ -166,11 +179,20 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
       const w = $("workspace");
       if (!w) return;
       const total = w.getBoundingClientRect().width;
-      if (state.navWidth + state.inspectorWidth + 200 > total) {
-        state.navWidth = Math.max(200, Math.min(state.navWidth, total * 0.25));
-        state.inspectorWidth = Math.max(280, Math.min(state.inspectorWidth, total * 0.3));
+      if (!state.widthsCustomized) {
         applyPaneWidths();
+        return;
       }
+      const desiredNav = Math.max(PANE_LIMITS.nav.min, Math.min(PANE_LIMITS.nav.max, userNavWidth));
+      const desiredInspector = Math.max(PANE_LIMITS.inspector.min, Math.min(PANE_LIMITS.inspector.max, userInspectorWidth));
+      if (desiredNav + desiredInspector + 200 > total) {
+        state.navWidth = Math.max(PANE_LIMITS.nav.min, Math.min(desiredNav, total * 0.25));
+        state.inspectorWidth = Math.max(PANE_LIMITS.inspector.min, Math.min(desiredInspector, total * 0.3));
+      } else {
+        state.navWidth = desiredNav;
+        state.inspectorWidth = desiredInspector;
+      }
+      applyPaneWidths();
     });
     // Inspector tabs: click + keyboard navigation
     document.querySelectorAll("[data-inspector-tab]").forEach(tab => {

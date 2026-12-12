@@ -185,7 +185,15 @@ export function createNavigator(deps) {
         notify((window.NF_I18N?.t("navigator.copiedId") || "ID copied") + ": " + uid);
       } catch (e) { notify(e.message, true); }
     });
-    if (state.documentUid && !d.documents.some(x => x.document_uid === state.documentUid)) { state.documentUid = null; state.targetUid = null; clearEditorSelection(); setEditorContent(""); }
+    if (state.documentUid && !d.documents.some(x => x.document_uid === state.documentUid)) {
+      state.documentUid = null;
+      state.targetUid = null;
+      state.editorDirty = false;
+      state.editorOriginalContent = "";
+      clearEditorSelection();
+      setEditorContent("");
+      updateEditorWordCount();
+    }
     renderTarget();
     if (state.documentUid) await loadDrafts();
     else if (!state.targetUid) $("drafts").innerHTML = '<div class="empty">' + (window.NF_I18N?.t("navigator.selectDocument") || "Select a document.") + '</div>';
@@ -271,15 +279,19 @@ export function createNavigator(deps) {
     return (state.hierarchyCache?.project?.title || "").trim();
   }
 
-  function renderBreadcrumb() {
+   function renderBreadcrumb() {
     const bc = $("breadcrumb");
     if (!bc) return;
     const t = (k, fb) => window.NF_I18N?.t(k) || fb;
-    const parts = [];
     const project = cachedProjectTitle() || t("navigator.noProject", "No project yet");
-    parts.push(t("navigator.projectLabel", "Project") + ": " + project);
-    const branchText = (() => { const s = $("branchSelector"); const o = s?.selectedOptions?.[0]; return o ? o.textContent.split("·")[0].trim() : ""; })();
-    parts.push(t("navigator.branchLabel", "Branch") + ": " + (state.branch ? (branchText || state.branch) : t("navigator.noBranch", "No branch selected")));
+    const projectText = t("navigator.projectLabel", "Project") + ": " + project;
+    const branchName = (() => {
+      const s = $("branchSelector");
+      const o = s?.selectedOptions?.[0];
+      return o ? o.textContent.split("·")[0].trim() : "";
+    })();
+    const branchText = t("navigator.branchLabel", "Branch") + ": " + (state.branch ? (branchName || state.branch) : t("navigator.noBranch", "No branch selected"));
+
     let target = t("navigator.noTarget", "No target selected");
     if (state.targetUid) {
       if (state.targetType === "freeform") {
@@ -292,9 +304,28 @@ export function createNavigator(deps) {
         target = found ? (found.title || state.targetUid) : state.targetUid;
       }
     }
-    bc.textContent = parts.join("  ›  ") + (state.targetUid ? "  ›  " + target : "");
-    bc.title = bc.textContent;
+
+    const makeSpan = (cls, text) => {
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = text;
+      return span;
+    };
+
+    const nodes = [
+      makeSpan("crumb-project", projectText),
+      makeSpan("crumb-sep", "›"),
+      makeSpan("crumb-branch", branchText),
+    ];
+
+    if (state.targetUid) {
+      nodes.push(makeSpan("crumb-sep", "›"), makeSpan("crumb-target", target));
+    }
+
+    bc.replaceChildren(...nodes);
+    bc.title = [projectText, branchText, ...(state.targetUid ? [target] : [])].join("  ›  ");
   }
+
 
   return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, loadDocuments, selectDocument, renderTarget, renderBreadcrumb };
 }

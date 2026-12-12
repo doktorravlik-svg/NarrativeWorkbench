@@ -55,7 +55,10 @@ export function normalizeUIPreferences(value) {
     targetType: ["scene", "chapter", "freeform"].includes(input.targetType) ? input.targetType : "",
     targetUid: typeof input.targetUid === "string" ? input.targetUid : "",
     writingView: WRITING_VIEWS.has(input.writingView) ? input.writingView : "editor",
-    runtimeProfile: typeof input.runtimeProfile === "string" && input.runtimeProfile.trim().length <= 64 ? input.runtimeProfile : "stable",
+    runtimeProfile: (() => {
+      const rawProfile = typeof input.runtimeProfile === "string" ? input.runtimeProfile.trim() : "";
+      return rawProfile && rawProfile.length <= 64 ? rawProfile : "stable";
+    })(),
   };
 }
 

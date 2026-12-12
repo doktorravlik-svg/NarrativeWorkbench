@@ -67,8 +67,11 @@ export async function api(path, body) {
       error_type: timedOut ? "TimeoutError" : (error?.name || "NetworkError"),
       source: sourceName(path.split("?")[0])
     });
-    if (timedOut) throw new Error(localizedApiError("Timeout", "The server took too long to respond. Check the connection and try again."));
-    throw error;
+    const errType = timedOut ? "TimeoutError" : (error?.name || "NetworkError");
+    const err = new Error(localizedApiError(errType, timedOut ? "The server took too long to respond. Check the connection and try again." : "Network error: check your connection and try again."));
+    err.code = errType;
+    err.serverMessage = error?.message || "";
+    throw err;
   }
   if (timer) clearTimeout(timer);
   let data;

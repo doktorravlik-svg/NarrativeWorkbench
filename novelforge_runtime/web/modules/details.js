@@ -55,14 +55,17 @@ export function createDetailsFeature(deps) {
   async function saveWriting(action, extra = {}) {
     if (!state.branch || !state.targetUid) throw new Error(i18n.t("app.selectBranchAndTarget"));
     const context = captureNavigationContext(state);
-    let expectedVersion = state.details?.state?.state_version;
+    const detailsMatchesContext = state.details
+      && (!state.details.target_type || state.details.target_type === context.targetType)
+      && (!state.details.target_uid || state.details.target_uid === context.targetUid);
+    let expectedVersion = detailsMatchesContext ? state.details?.state?.state_version : null;
     if (expectedVersion == null) {
-      const branchRecord = ((await api("/api/branches")).branches || []).find(b => b.branch_uid === state.branch);
+      const branchRecord = ((await api("/api/branches")).branches || []).find(b => b.branch_uid === context.branch);
       if (!branchRecord) throw new Error(window.NF_I18N?.t("forms.branchNoLongerExists") || "Branch no longer exists");
       expectedVersion = branchRecord.state_version;
     }
     if (!isNavigationContextCurrent(state, context)) return null;
-    const d = await api("/api/writing/save", { branch_uid: state.branch, target_type: state.targetType, target_uid: state.targetUid, expected_version: expectedVersion, action, ...extra });
+    const d = await api("/api/writing/save", { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, expected_version: expectedVersion, action, ...extra });
     // User may have navigated away while saving — don't reload this form into the new target.
     if (!isNavigationContextCurrent(state, context)) return d;
     await loadDetails();
@@ -77,19 +80,21 @@ export function createDetailsFeature(deps) {
       // Central board view (#writingViewTimeline) owns #chapterBoard; the
       // Inspector Checks panel keeps its own #sceneTimeline via loadTimeline().
       const el = $("chapterBoard");
-      if (!state.branch || !state.details || !["chapter", "scene"].includes(state.targetType)) {
+      const detailsObj = state.details?.object;
+      if (!context.branch || !detailsObj || !["chapter", "scene"].includes(context.targetType)) {
         el.innerHTML = '<div class="empty">' + (window.NF_I18N?.t("app.selectChapterOrScene") || "Select a Chapter or Scene.") + "</div>";
         return;
       }
-      const chapterUid = state.targetType === "chapter" ? state.targetUid : state.details.object.chapter_uid;
+      const chapterUid = context.targetType === "chapter" ? context.targetUid : detailsObj.chapter_uid;
       if (!chapterUid) {
         el.innerHTML = '<div class="empty">' + (window.NF_I18N?.t("app.sceneHasNoParentChapter") || "This scene has no parent chapter.") + "</div>";
         return;
       }
-      const timeline = await api("/api/writing/timeline?branch_uid=" + encodeURIComponent(state.branch) + "&chapter_uid=" + encodeURIComponent(chapterUid));
+      const timeline = await api("/api/writing/timeline?branch_uid=" + encodeURIComponent(context.branch) + "&chapter_uid=" + encodeURIComponent(chapterUid));
+      if (!isNavigationContextCurrent(state, context)) return;
       let review = { review: { findings: [] } };
       try {
-        review = await api("/api/editorial-review?branch_uid=" + encodeURIComponent(state.branch) + "&target_type=chapter&target_uid=" + encodeURIComponent(chapterUid));
+        review = await api("/api/editorial-review?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=chapter&target_uid=" + encodeURIComponent(chapterUid));
       } catch (e) { console.warn("[chapterBoard] editorial review failed:", e.message); }
       if (!isNavigationContextCurrent(state, context)) return;
       const findings = review?.review?.findings || [], scenes = timeline.timeline?.scenes || [];
@@ -117,16 +122,17 @@ export function createDetailsFeature(deps) {
     let context = null;
     try {
       const el = $("sceneTimeline");
-      if (!state.branch || !state.details || !["chapter", "scene"].includes(state.targetType)) {
+      context = captureNavigationContext(state);
+      const detailsObj = state.details?.object;
+      if (!context.branch || !detailsObj || !["chapter", "scene"].includes(context.targetType)) {
         el.innerHTML = '<div class="empty">' + (window.NF_I18N?.t("app.selectChapterOrScene") || "Select a Chapter or Scene.") + "</div>";
         return;
       }
-      const chapterUid = state.targetType === "chapter" ? state.targetUid : state.details.object.chapter_uid;
+      const chapterUid = context.targetType === "chapter" ? context.targetUid : detailsObj.chapter_uid;
       if (!chapterUid) {
         el.innerHTML = '<div class="empty">' + (window.NF_I18N?.t("app.sceneHasNoParentChapter") || "This scene has no parent chapter.") + "</div>";
         return;
       }
-      context = captureNavigationContext(state);
       const d = await api("/api/writing/timeline?branch_uid=" + encodeURIComponent(context.branch) + "&chapter_uid=" + encodeURIComponent(chapterUid));
       if (!isNavigationContextCurrent(state, context)) return;
       const items = d.timeline.scenes || [];

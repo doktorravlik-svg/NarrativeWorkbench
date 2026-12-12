@@ -659,7 +659,7 @@ assert 'id="btnEditorStyle"' in html and 'style="margin-left:auto"' not in html.
 # an explicit forced-colors block for active tabs, focus and status cues.
 assert "nf-num" not in css and "nf-crumb" not in css and "formatWordCountBadge" not in scripts[0] and "renderBreadcrumbParts" not in scripts[0], "Dead nf-* counter/breadcrumb scheme and app.js exports must stay removed (wc-num/crumb-* are the live classes)"
 assert 'span.className = "wc-num"' in scripts[6] and 'el?.classList.toggle("bad", state.editorDirty)' in scripts[6], "Editor counter must render wc-num number spans and mark the dirty (unsaved) state with the bad class"
-assert 'bc.textContent = parts.join("  ›  ")' in scripts[5] and "mc.textContent" not in scripts[5], "Navigator breadcrumb must render Project/Branch/Target as one text chain"
+assert 'makeSpan("crumb-project"' in scripts[5] and 'makeSpan("crumb-branch"' in scripts[5] and 'makeSpan("crumb-target"' in scripts[5], "Navigator breadcrumb must render semantic Project/Branch/Target spans"
 assert ".writing-toolbar #editorWordCount .wc-num" in css and ".writing-toolbar #breadcrumb .crumb-sep" in css, "Live wc-num spans (and separator styling) must be styled in the writing toolbar"
 assert "background:var(--panel2);\n  background:color-mix(" in css and "background:transparent;background:color-mix(" in css and "background:var(--panel);background:color-mix(" in css, "color-mix() uses must keep an immediate solid fallback for legacy engines"
 assert "@media(forced-colors:active)" in css and "background:Highlight" in css, "Active tabs and status cues must stay distinguishable under Windows forced colors"
