@@ -18,6 +18,7 @@ from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
 from .preset_png import (export_preset_png, import_preset_png,
                          preview_preset_png)
 from .presets import PresetError, PresetReadOnlyError, PresetStore
+from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .runtime import resolve_output_lang
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -299,6 +300,23 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if not branch_uid:
                         raise ValueError("branch_uid is required")
                     self._send(200, {"ok": True, "report": adapter.get_agent_report(branch_uid, report_uid)})
+                elif parsed.path == "/api/token-usage":
+                    # Phase 6 slice 9: local token-usage aggregates (read-only).
+                    # The journal lives next to the database; no network calls.
+                    try:
+                        db_file = ""
+                        conn = getattr(getattr(adapter, "db", None), "conn", None)
+                        if conn is not None:
+                            for row in conn.execute("PRAGMA database_list"):
+                                if row[1] == "main" and row[2]:
+                                    db_file = row[2]
+                                    break
+                    except Exception:
+                        db_file = ""
+                    journal = _token_usage_path(db_file) if db_file else None
+                    summary = (load_usage_summary(journal) if journal is not None
+                               else {"path": "", "entries": 0, "providers": []})
+                    self._send(200, {"ok": True, "usage": summary})
                 elif parsed.path == "/api/branches":
                     self._send(200, {"ok": True, "branches": adapter.list_branches()})
                 elif parsed.path == "/api/hierarchy":

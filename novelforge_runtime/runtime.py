@@ -162,6 +162,37 @@ class NovelForgeRuntime:
         cancel = getattr(self.client, "cancel", None)
         return bool(cancel and cancel(request_uid))
 
+    def _record_token_usage(self, client, profile_name, model, request_uid):
+        """Append one token-usage row (Phase 6 slice 9); never raises.
+
+        Reads the provider-reported ``last_usage`` the client captured from
+        the raw response (OpenAI-compatible clients only); providers that
+        report nothing get honest nulls. The journal lives next to the
+        database (``data/token_usage.jsonl``). Fail-soft by contract:
+        telemetry must never interrupt generation.
+        """
+        try:
+            from .token_usage import normalize_usage, record_usage, usage_path
+            db_path = None
+            conn = getattr(getattr(self.adapter, "db", None), "conn", None)
+            if conn is not None:
+                for row in conn.execute("PRAGMA database_list"):
+                    if row[1] == "main" and row[2]:
+                        db_path = row[2]
+                        break
+            if not db_path:
+                return None
+            usage = normalize_usage(getattr(client, "last_usage", None))
+            return record_usage(
+                usage_path(db_path),
+                provider=getattr(client, "provider_name", "custom"),
+                profile=profile_name or "",
+                model=model or "",
+                usage=usage,
+                request_uid=request_uid)
+        except Exception:
+            return None
+
     def generate(self, branch_uid, prompt, mode="Universal", task="scene_generation",
                  target_type="freeform", target_uid=None, title="Untitled NovelForge Draft",
                  pov_char=None, participants=None, context_budget=None, stream=False,
@@ -282,6 +313,8 @@ class NovelForgeRuntime:
             effective_profile.update(profile_override)
         try:
             raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
+            self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                     self.model, request_uid)
         except Exception as exc:
             if type(exc).__name__ == "GenerationCancelled":
                 diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
@@ -361,6 +394,8 @@ class NovelForgeRuntime:
                         repair_messages, model=self.model, profile=repair_profile,
                         stream=False, on_update=None, request_uid=request_uid,
                         **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+                    self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                             self.model, request_uid)
                 except Exception as exc:
                     if type(exc).__name__ == "GenerationCancelled":
                         diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",

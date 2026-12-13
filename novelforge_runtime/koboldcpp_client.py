@@ -183,6 +183,10 @@ class OpenAICompatibleClient:
 
     def chat(self, messages, model, profile=None, stream=False, on_update=None,
              cancel_event=None, request_uid=None):
+        # Phase 6 slice 9: last provider-reported usage for token-usage
+        # telemetry (see token_usage.py). Reset per call so a provider that
+        # reports nothing never inherits stale counters.
+        self.last_usage = None
         started_at = time.monotonic()
         def diagnostic(event, **fields):
             if self.diagnostics is not None:
@@ -239,7 +243,10 @@ class OpenAICompatibleClient:
                 except socket.timeout as exc:
                     raise ProviderError("%s response stalled (read timeout: %s seconds)" %
                                          (self.provider_name, self.read_timeout)) from exc
-                result = self._content(json.loads(raw.decode("utf-8")))
+                data = json.loads(raw.decode("utf-8"))
+                result = self._content(data)
+                if isinstance(data, dict):
+                    self.last_usage = data.get("usage")
                 diagnostic("generation_completed")
                 return result
             accumulated = []
@@ -305,6 +312,8 @@ class OpenAICompatibleClient:
                         chunk = json.loads(data_text)
                     except json.JSONDecodeError as exc:
                         raise ProviderError("Invalid SSE JSON chunk: %s" % exc) from exc
+                    if isinstance(chunk, dict) and isinstance(chunk.get("usage"), dict):
+                        self.last_usage = chunk["usage"]
                     if isinstance(chunk, dict) and "error" in chunk and not chunk.get("choices"):
                         detail = chunk.get("error")
                         if isinstance(detail, dict):

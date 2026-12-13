@@ -17,4 +17,6 @@ __pycache__/
 # Local diagnostic and test artifacts (may contain machine-specific metadata)
 data/runtime_diagnostics.jsonl
 data/runtime_diagnostics.jsonl.1
+# Local token-usage telemetry journal (Phase 6 slice 9)
+data/token_usage.jsonl
 data/local_test_runs/
