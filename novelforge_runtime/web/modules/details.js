@@ -4,7 +4,7 @@ export function createDetailsFeature(deps) {
 
   function clearTargetDetails() {
     state.details = null;
-    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent"].forEach(id => { if ($(id)) $(id).value = ""; });
+    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText"].forEach(id => { if ($(id)) $(id).value = ""; });
     ["notesList", "beatsList", "continuity-requires", "continuity-establishes", "continuity-requires_presence", "continuity-establishes_presence", "continuity-arrivals", "continuity-departures", "continuity-requires_events", "continuity-establishes_events", "continuity-event_links"].forEach(id => { if ($(id)) $(id).innerHTML = ""; });
     ["detailsStatus", "sceneTimeline", "locationTimelineOutput", "eventLinksOutput", "impactOutput", "contextOutput", "editorialOutput", "auditOutput"].forEach(id => { if ($(id)) $(id).textContent = ""; });
   }
@@ -32,6 +32,10 @@ export function createDetailsFeature(deps) {
       })();
       $("metaTargetWords").value = meta.target_word_count != null ? String(meta.target_word_count) : "";
       $("metaTargetChars").value = meta.target_char_count != null ? String(meta.target_char_count) : "";
+      const authorNote = (meta && typeof meta.author_note === "object" && meta.author_note) || null;
+      if ($("authorNoteText")) $("authorNoteText").value = authorNote?.text || "";
+      if ($("authorNoteDepth")) $("authorNoteDepth").value = String(authorNote?.depth ?? 4);
+      if ($("authorNoteRole")) $("authorNoteRole").value = authorNote?.role === "user" ? "user" : "system";
       const continuityValue = meta.continuity_review || {};
       continuity.renderContinuityForm(continuityValue);
       $("continuityJson").value = JSON.stringify(continuityValue, null, 2);
@@ -207,6 +211,18 @@ export function createDetailsFeature(deps) {
         status("detailsStatus", window.NF_I18N?.t("forms.targetCountSaved") || "Target saved");
       } catch (e) { status("detailsStatus", e.message, true); }
     });
+    const saveAuthorNote = async (clear) => {
+      try {
+        const text = ($("authorNoteText")?.value || "").trim();
+        const depth = Number($("authorNoteDepth")?.value ?? 4);
+        const role = $("authorNoteRole")?.value === "user" ? "user" : "system";
+        const author_note = (clear || !text) ? null : { text, depth: Number.isFinite(depth) ? depth : 4, role };
+        await saveWriting("author_note", { author_note });
+        status("detailsStatus", window.NF_I18N?.t("forms.authorNoteSaved") || "Author's Note saved");
+      } catch (e) { status("detailsStatus", e.message, true); }
+    };
+    if ($("saveAuthorNote")) $("saveAuthorNote").onclick = () => withLock("saveAuthorNote", () => saveAuthorNote(false));
+    if ($("clearAuthorNote")) $("clearAuthorNote").onclick = () => withLock("clearAuthorNote", () => saveAuthorNote(true));
     $("addNote").onclick = () => withLock("addNote", async () => {
       try {
         await saveWriting("note", { note_type: $("noteType").value, content: $("noteContent").value });

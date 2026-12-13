@@ -350,6 +350,35 @@
       "fileTooLarge": "Файл перевищує ліміт імпорту 2 МіБ",
       "fileEmpty": "Обраний файл порожий",
       "done": "Імпортовано частин: {count}"
+    },
+    "worldinfo": {
+      "title": "SillyTavern World Info",
+      "subtitle": "Lorebook JSON · below Canon",
+      "hint": "Import a SillyTavern lorebook (.json) or export the stored one. World Info sits below Canon and never overrides it; unknown fields are preserved and reported in the preview.",
+      "file": "Lorebook file (.json)",
+      "reason": "Import reason (audit)",
+      "defaultReason": "World Info import",
+      "preview": "Preview import",
+      "previewReady": "Preview ready — nothing written yet",
+      "confirm": "Import lorebook",
+      "confirmTitle": "Import lorebook?",
+      "confirmMessage": "Store the previewed lorebook in project metadata? It sits below Canon and never overrides it.",
+      "export": "Export lorebook",
+      "exportDone": "Lorebook exported",
+      "emptyPreview": "No World Info preview yet.",
+      "previewSummary": "{name} · {count} entries · {chars} characters",
+      "entryConstant": "constant",
+      "entryDisabled": "disabled",
+      "entryUnknownFields": "preserved unknown fields: {fields}",
+      "entryIgnoredFields": "not interpreted here: {fields}",
+      "topLevelUnknownFields": "preserved top-level fields: {fields}",
+      "selectFileFirst": "Select a lorebook .json file first",
+      "fileTooLarge": "File exceeds the 2 MiB lorebook limit",
+      "fileEmpty": "The selected file is empty",
+      "fileNotJson": "The selected file is not valid JSON",
+      "selectBranchFirst": "Select a branch first",
+      "previewFirst": "Run a preview before confirming",
+      "done": "Stored lorebook with {count} entries"
     }
   },
   "inspector": {
@@ -446,6 +475,17 @@
           "timelineCounts": "{notes} нотаток · {beats} бітів · {drafts} кандидатів",
           "accepted": "прийнято: {uid}",
           "noScenes": "У цьому розділі ще немає сцен."
+        },
+        "authorNote": {
+          "label": "Author's Note (standing instruction)",
+          "placeholder": "Always keep the prose strictly past-tense…",
+          "depth": "Depth (0–4)",
+          "role": "Role",
+          "roleSystem": "System",
+          "roleUser": "User",
+          "save": "Save Author's Note",
+          "clear": "Clear",
+          "hint": "Injected as the last message of every generation for this Chapter/Scene. Blank text on save clears the note."
         }
       }
     },
@@ -971,7 +1011,8 @@
     "koboldCppLocal": "KoboldCpp локально",
     "cancellationRequested": "Запит на скасування надіслано",
     "remove": "Видалити",
-    "removeContinuityRow": "Видалити рядок «{category}» {row}"
+    "removeContinuityRow": "Видалити рядок «{category}» {row}",
+    "authorNoteSaved": "Author's Note saved"
   },
   "search": {
     "scene": "Сцена",

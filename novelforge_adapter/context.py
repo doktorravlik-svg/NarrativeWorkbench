@@ -183,6 +183,96 @@ class ContextMixin:
                          "_last_event_id": summary["last_event_id"]}
                 add_block(block, "L5", 180, summary["summary_uid"])
 
+        # L6 — SillyTavern World Info (Phase 6 slice 5). External exchange
+        # layer BELOW Canon: it never overrides ledger facts, it only adds
+        # authored reference context. Activation mirrors ST semantics that
+        # NovelForge actually interprets: `disable` skips the entry,
+        # `constant` entries always inject, keyword entries match against the
+        # scan text (recent events + current scene payload), and the global /
+        # per-entry `scanDepth` limits how many recent scan messages are
+        # considered. `selective` + `selectiveLogic` gate secondary keys
+        # (AND_ANY=0, NOT_ALL=1, NOT_ANY=2, AND_ALL=3); probability/sticky/
+        # cooldown/delay/recursion are preserved on round-trip but not
+        # interpreted here. Lowest layer priority (120) so budget pressure
+        # drops World Info before summaries (L5=180) and Canon.
+        world_info = None
+        resolve_wi = getattr(self, "resolve_world_info", None)
+        if resolve_wi is not None:
+            try:
+                world_info = resolve_wi(branch_uid)
+            except Exception:
+                world_info = None
+        if world_info:
+            scan_texts = []
+            if scene and scene.get("payload"):
+                scan_texts.append(str(scene["payload"]))
+            for ev in reversed(selected_events[-10:]):
+                scan_texts.append(json.dumps(ev, ensure_ascii=False))
+
+            def _fold(text):
+                return text.casefold()
+
+            def _match(key, entry):
+                if not isinstance(key, str) or not key.strip():
+                    return False
+                needle = _fold(key.strip())
+                window = entry.get("scanDepth")
+                if isinstance(window, bool) or not isinstance(window, int):
+                    window = world_info.get("scanDepth")
+                if isinstance(window, bool) or not isinstance(window, int):
+                    window = 4
+                window = max(0, min(window, 100))
+                messages = scan_texts[-window:] if window else []
+                for message in messages:
+                    haystack = _fold(message)
+                    if entry.get("caseSensitive"):
+                        if key.strip() in message:
+                            return True
+                    elif needle in haystack:
+                        return True
+                return False
+
+            def _matches(entry):
+                primary = entry.get("key") or []
+                if not primary:
+                    return False
+                primary_hit = any(_match(k, entry) for k in primary)
+                if not entry.get("selective"):
+                    return primary_hit
+                secondary = entry.get("keysecondary") or []
+                if not secondary:
+                    return primary_hit
+                logic = entry.get("selectiveLogic")
+                if isinstance(logic, bool) or not isinstance(logic, int):
+                    logic = 0
+                hits = [_match(k, entry) for k in secondary]
+                if logic == 3:  # AND_ALL
+                    secondary_ok = all(hits)
+                elif logic == 1:  # NOT_ALL
+                    secondary_ok = not all(hits)
+                elif logic == 2:  # NOT_ANY
+                    secondary_ok = not any(hits)
+                else:  # AND_ANY
+                    secondary_ok = any(hits)
+                return primary_hit and secondary_ok
+
+            for entry in sorted(world_info.get("entries") or [],
+                                key=lambda e: e.get("order", 100) if isinstance(e.get("order"), int) else 100):
+                if not isinstance(entry, dict) or entry.get("disable"):
+                    continue
+                content = entry.get("content")
+                if not isinstance(content, str) or not content.strip():
+                    continue
+                if not entry.get("constant") and not _matches(entry):
+                    continue
+                uid = entry.get("uid")
+                block = {"rec_type": "world_info",
+                         "field_path": "world_info:%s" % (uid if uid is not None else "?"),
+                         "branch_uid": branch_uid, "scope": "immutable",
+                         "assertion_status": "active",
+                         "now_value": content.strip()}
+                add_block(block, "L6", 120, "world_info:%s" % uid)
+
         def rank(rec):
             return (rec.get("_layer_priority", 0),
                     rec.get("_event_priority", 0),
@@ -456,7 +546,8 @@ class ContextMixin:
                         "L2":"recent_pov_relevant_event",
                         "L3":"pov_relevant_canon_or_init",
                         "L4":"knowledge_acl_approved",
-                        "L5":"recent_summary"}
+                        "L5":"recent_summary",
+                        "L6":"world_info_keyword_or_constant"}
         for base_item in base.get("blocks", []):
             base_item["_selection_reason"] = base_reasons.get(base_item.get("_layer"), "existing_narrative_context")
         candidates = list(base.get("blocks", [])) + blocks

@@ -321,7 +321,7 @@ class WritingMixin:
         the project row itself is shared across the story's branches.
         """
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
-                   "canon_extract_ask_on_accept", "pinned_facts"}
+                   "canon_extract_ask_on_accept", "pinned_facts", "world_info"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -335,6 +335,16 @@ class WritingMixin:
                     for item in value:
                         if not isinstance(item, str) or not item.strip():
                             raise StorageError(key + " entries must be non-empty strings")
+            elif key == "world_info":
+                if value is not None and not isinstance(value, dict):
+                    raise StorageError(key + " must be an object or null")
+                if isinstance(value, dict):
+                    entries = value.get("entries")
+                    if not isinstance(entries, list):
+                        raise StorageError(key + " entries must be a list")
+                    for entry in entries:
+                        if not isinstance(entry, dict) or "content" not in entry:
+                            raise StorageError(key + " entries must be objects with content")
             elif value is not None and not isinstance(value, str):
                 raise StorageError(key + " must be text or null")
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
@@ -412,6 +422,133 @@ class WritingMixin:
                 seen.add(item)
                 out.append(item)
         return out
+
+    @staticmethod
+    def _metadata_dict(raw):
+        if isinstance(raw, dict):
+            return dict(raw)
+        try:
+            parsed = json.loads(raw or "{}")
+        except (TypeError, ValueError):
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    def resolve_world_info(self, branch_uid):
+        """Normalized SillyTavern lorebook from project metadata, or ``None``.
+
+        Storage is the story-shared project ``metadata.world_info`` (no schema
+        migration); the value is the normalized form produced by
+        ``novelforge_runtime.worldinfo.normalize_world_info``. World Info is an
+        external exchange layer *below* Canon: it never overrides ledger/Canon
+        facts, it only adds context when its keys match the scan text.
+        """
+        try:
+            hierarchy = self.get_writing_hierarchy(branch_uid) or {}
+        except Exception:
+            return None
+        project = hierarchy.get("project") or {}
+        if not isinstance(project, dict):
+            return None
+        metadata = self._project_metadata_dict(project.get("metadata"))
+        world_info = metadata.get("world_info")
+        if not isinstance(world_info, dict):
+            return None
+        entries = world_info.get("entries")
+        if not isinstance(entries, list):
+            return None
+        return world_info
+
+    def resolve_author_note(self, branch_uid, object_type, object_uid):
+        """Author's Note (ST-style standing instruction) for one writing object.
+
+        Stored in ``writing_object_state.metadata.author_note`` as
+        ``{text, depth, role}`` (no schema migration). Returns ``None`` when
+        unset/empty; invalid shapes resolve to ``None`` rather than raising,
+        because context building must never fail on a malformed note.
+        """
+        if object_type not in ("chapter", "scene") or not object_uid:
+            return None
+        try:
+            rows = self.db.query(
+                "SELECT metadata FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+                (branch_uid, object_type, object_uid))
+        except Exception:
+            return None
+        if not rows:
+            return None
+        metadata = self._metadata_dict(rows[0]["metadata"])
+        note = metadata.get("author_note")
+        if not isinstance(note, dict):
+            return None
+        text = note.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return None
+        depth = note.get("depth")
+        if isinstance(depth, bool) or not isinstance(depth, int) or not 0 <= depth <= 4:
+            depth = 4
+        role = note.get("role")
+        if role not in ("system", "user"):
+            role = "system"
+        return {"text": text.strip(), "depth": depth, "role": role}
+
+    def save_author_note(self, branch_uid, object_type, object_uid, note, expected_version):
+        """Persist the Author's Note in existing object-state metadata.
+
+        Mirrors ``save_writing_target_count``: metadata lives in
+        ``writing_object_state.metadata`` so branch forks copy it, the branch
+        ``state_version`` advances exactly once, and ``None`` clears the note.
+        """
+        if object_type not in ("chapter", "scene"):
+            raise StorageError("valid chapter/scene is required")
+        if note is not None:
+            if not isinstance(note, dict):
+                raise StorageError("author note must be an object or null")
+            text = note.get("text")
+            if not isinstance(text, str) or not text.strip():
+                raise StorageError("author note text must not be empty")
+            if len(text) > 4000:
+                raise StorageError("author note text exceeds 4000 characters")
+            depth = note.get("depth", 4)
+            if isinstance(depth, bool) or not isinstance(depth, int) or not 0 <= depth <= 4:
+                raise StorageError("author note depth must be an integer from 0 to 4")
+            role = note.get("role", "system")
+            if role not in ("system", "user"):
+                raise StorageError("author note role must be system or user")
+            note = {"text": text.strip(), "depth": depth, "role": role}
+        if not self._writing_object_belongs(branch_uid, object_type, object_uid):
+            raise StorageError("writing object does not belong to branch story")
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            rows = self.db.query(
+                "SELECT metadata FROM writing_object_state WHERE branch_uid=? AND object_type=? "
+                "AND object_uid=? AND lifecycle_state='active'",
+                (branch_uid, object_type, object_uid))
+            metadata = self._metadata_dict(rows[0]["metadata"]) if rows else {}
+            if note is None:
+                metadata.pop("author_note", None)
+            else:
+                metadata["author_note"] = note
+            self.db.exec(
+                "INSERT INTO writing_object_state "
+                "(branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+                "VALUES (?,?,?,'drafting','',?,?) "
+                "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
+                "metadata=excluded.metadata,updated_at=excluded.updated_at",
+                (branch_uid, object_type, object_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
+            # The writing_object_state upsert bumps branches.state_version via
+            # trigger, so verify the +1 delta instead of UPDATE…WHERE version=
+            # (mirrors save_writing_target_count).
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while saving author note")
+            result = self.get_writing_target(branch_uid, object_type, object_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
 
     def update_writing_metadata(self, branch_uid, object_type, object_uid, fields, expected_version):
         allowed = ({"title", "pov_uid", "story_time_start", "story_time_end"}

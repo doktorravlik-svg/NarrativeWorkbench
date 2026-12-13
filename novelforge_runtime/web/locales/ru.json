@@ -350,6 +350,35 @@
       "fileTooLarge": "Файл превышает лимит импорта 2 МиБ",
       "fileEmpty": "Выбранный файл пуст",
       "done": "Импортировано частей: {count}"
+    },
+    "worldinfo": {
+      "title": "World Info SillyTavern",
+      "subtitle": "Lorebook JSON · ниже Canon",
+      "hint": "Импортируйте lorebook SillyTavern (.json) или экспортируйте сохранённый. World Info ниже Canon и не переопределяет его; неизвестные поля сохраняются и показываются в предпросмотре.",
+      "file": "Файл lorebook (.json)",
+      "reason": "Причина импорта (audit)",
+      "defaultReason": "Импорт World Info",
+      "preview": "Предпросмотр импорта",
+      "previewReady": "Предпросмотр готов — ничего не записано",
+      "confirm": "Импорт lorebook",
+      "confirmTitle": "Импортировать lorebook?",
+      "confirmMessage": "Сохранить предпросмотренный lorebook в метаданные проекта? Он ниже Canon и не переопределяет его.",
+      "export": "Экспорт lorebook",
+      "exportDone": "Lorebook экспортирован",
+      "emptyPreview": "Предпросмотра World Info пока нет.",
+      "previewSummary": "{name} · записей: {count} · символов: {chars}",
+      "entryConstant": "постоянная",
+      "entryDisabled": "отключена",
+      "entryUnknownFields": "сохранённые неизвестные поля: {fields}",
+      "entryIgnoredFields": "здесь не интерпретируется: {fields}",
+      "topLevelUnknownFields": "сохранённые поля верхнего уровня: {fields}",
+      "selectFileFirst": "Сначала выберите файл lorebook .json",
+      "fileTooLarge": "Файл превышает лимит lorebook 2 МиБ",
+      "fileEmpty": "Выбранный файл пуст",
+      "fileNotJson": "Выбранный файл — невалидный JSON",
+      "selectBranchFirst": "Сначала выберите ветку",
+      "previewFirst": "Сначала выполните предпросмотр",
+      "done": "Сохранён lorebook: записей {count}"
     }
   },
   "inspector": {
@@ -446,6 +475,17 @@
           "timelineCounts": "{notes} заметок · {beats} битов · {drafts} кандидатов",
           "accepted": "принят: {uid}",
           "noScenes": "В этой главе пока нет сцен."
+        },
+        "authorNote": {
+          "label": "Author's Note (постоянная инструкция)",
+          "placeholder": "Всегда сохраняйте прошедшее время…",
+          "depth": "Глубина (0–4)",
+          "role": "Роль",
+          "roleSystem": "Система",
+          "roleUser": "Пользователь",
+          "save": "Сохранить Author's Note",
+          "clear": "Очистить",
+          "hint": "Вставляется последним сообщением каждой генерации для этой главы/сцены. Пустой текст при сохранении очищает заметку."
         }
       }
     },
@@ -971,7 +1011,8 @@
     "koboldCppLocal": "KoboldCpp локальный",
     "cancellationRequested": "Запрос на отмену отправлен",
     "remove": "Удалить",
-    "removeContinuityRow": "Удалить строку «{category}» {row}"
+    "removeContinuityRow": "Удалить строку «{category}» {row}",
+    "authorNoteSaved": "Author's Note сохранён"
   },
   "search": {
     "scene": "Сцена",

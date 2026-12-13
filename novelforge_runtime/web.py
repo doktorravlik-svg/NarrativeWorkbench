@@ -16,6 +16,8 @@ from .exporter import (EXPORT_FORMATS, build_markdown, list_export_presets,
 from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
                        parse_manuscript, preview_manuscript)
 from .runtime import resolve_output_lang
+from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
+                        normalize_world_info, preview_world_info)
 from novelforge_adapter.common import NotFoundError
 
 _MAX_BODY = 2 * 1024 * 1024
@@ -23,7 +25,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -219,6 +221,21 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             if parsed.path == "/api/export/presets":
                 self._send(200, {"ok": True, "presets": list_export_presets(),
                                  "formats": list(EXPORT_FORMATS)})
+                return
+
+            # Stored World Info lorebook (Phase 6 slice 5): read-only view of
+            # the normalized form kept in project metadata (None = no import).
+            if parsed.path == "/api/world-info":
+                branch_uid = (parse_qs(parsed.query).get("branch_uid") or [""])[0]
+                if not branch_uid:
+                    self._send(400, {"ok": False, "error": "branch_uid is required"})
+                    return
+                try:
+                    stored = adapter.resolve_world_info(branch_uid)
+                except Exception as exc:
+                    self._error(exc)
+                    return
+                self._send(200, {"ok": True, "world_info": stored})
                 return
 
             query = parse_qs(parsed.query)
@@ -657,7 +674,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("fields must be a non-empty object")
                     _allowed = ("output_lang", "author_voice_sample",
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
-                                "pinned_facts")
+                                "pinned_facts", "world_info")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -675,6 +692,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                            for x in value)):
                                 raise ValueError(
                                     "pinned_facts must be a list of non-empty strings")
+                        elif key == "world_info":
+                            if value is not None:
+                                fields[key] = normalize_world_info(value)
                         elif value is not None and (not isinstance(value, str) or len(value) > 20000):
                             raise ValueError(key + " must be text of at most 20000 characters")
                     result = adapter.update_project_metadata(branch_uid, fields, expected)
@@ -743,6 +763,28 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             raise ValueError("is_optional must be a boolean")
                         result = adapter.add_scene_beat(branch_uid, target_uid, beat_type,
                             content, expected, is_optional)
+                    elif action == "author_note" and target_type in ("scene", "chapter"):
+                        note = data.get("author_note")
+                        if note is not None:
+                            if not isinstance(note, dict):
+                                raise ValueError("author_note must be an object or null")
+                            if set(note) - {"text", "depth", "role"}:
+                                raise ValueError("author_note contains unsupported keys")
+                            text = note.get("text")
+                            if not isinstance(text, str) or not text.strip():
+                                raise ValueError("author_note.text must not be empty")
+                            if len(text) > 4000:
+                                raise ValueError("author_note.text exceeds 4000 characters")
+                            depth = note.get("depth", 4)
+                            if (isinstance(depth, bool) or not isinstance(depth, int)
+                                    or not 0 <= depth <= 4):
+                                raise ValueError(
+                                    "author_note.depth must be an integer from 0 to 4")
+                            role = note.get("role", "system")
+                            if role not in ("system", "user"):
+                                raise ValueError("author_note.role must be system or user")
+                        result = adapter.save_author_note(branch_uid, target_type,
+                                                          target_uid, note, expected)
                     elif action in ("archive_note", "archive_beat") and target_type == "scene":
                         item_uid = data.get("item_uid", "")
                         if not isinstance(item_uid, str) or not item_uid.strip():
@@ -888,6 +930,64 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             actor="standalone_ui", source_name=source_name)
                         self._send(201, {"ok": True, "import": result,
                                           "state_version": result["state_version"]})
+                elif self.path == "/api/world-info":
+                    # Phase 6 slice 5: SillyTavern World Info exchange.
+                    # preview -> structure-only report, nothing written;
+                    # confirm -> normalized lorebook stored in project
+                    # metadata (expected_version + reason, exactly one version
+                    # bump); export -> ST JSON rebuilt from the stored form.
+                    # All validation happens BEFORE any adapter access except
+                    # the version-gated write itself.
+                    branch_uid = data.get("branch_uid")
+                    action = data.get("action") or "preview"
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if action not in ("preview", "confirm", "export"):
+                        raise ValueError("action must be preview, confirm or export")
+                    if action == "export":
+                        stored = adapter.resolve_world_info(branch_uid)
+                        if stored is None:
+                            raise NotFoundError("no world info stored for this branch")
+                        exported = build_world_info_export(stored)
+                        payload = json.dumps(exported, ensure_ascii=False,
+                                             indent=2).encode("utf-8")
+                        ascii_name = "novelforge-lorebook.json"
+                        disposition = ("attachment; filename=\"" + ascii_name + "\"")
+                        self._send(200, payload, "application/json; charset=utf-8",
+                                   headers={"Content-Disposition": disposition})
+                    else:
+                        lorebook = data.get("lorebook")
+                        if lorebook is None or (isinstance(lorebook, str)
+                                                 and not lorebook.strip()):
+                            raise ValueError("lorebook is required")
+                        source_name = data.get("source_name") or ""
+                        if not isinstance(source_name, str) or len(source_name) > 255:
+                            raise ValueError(
+                                "source_name must be text of at most 255 characters")
+                        normalized = normalize_world_info(
+                            lorebook, source_name=source_name)
+                        if len(normalized.get("entries") or []) > MAX_WORLD_INFO_ENTRIES:
+                            raise ValueError("lorebook exceeds the entry limit")
+                        if action == "preview":
+                            self._send(200, {"ok": True,
+                                              "preview": preview_world_info(
+                                                  lorebook, source_name=source_name),
+                                              "state_version": adapter.get_state_version(
+                                                  branch_uid)})
+                        else:
+                            expected = data.get("expected_version")
+                            reason = data.get("reason", "")
+                            if isinstance(expected, bool) or not isinstance(expected, int):
+                                raise ValueError("expected_version must be an integer")
+                            if not isinstance(reason, str) or not reason.strip():
+                                raise ValueError(
+                                    "reason is required to confirm a world info import")
+                            result = adapter.update_project_metadata(
+                                branch_uid, {"world_info": normalized}, expected)
+                            self._send(200, {"ok": True, "world_info": normalized,
+                                             "hierarchy": result,
+                                             "state_version": adapter.get_state_version(
+                                                 branch_uid)})
                 elif self.path == "/api/agent-reports/save":
                     request_uid = data.get("request_uid")
                     if not isinstance(request_uid, str) or not request_uid.strip():

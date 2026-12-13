@@ -246,6 +246,21 @@ class NovelForgeRuntime:
             {"role": "system", "content": "\n\n".join(system_parts)},
             {"role": "user", "content": prompt},
         ]
+        # Author's Note (Phase 6 slice 5): SillyTavern-style standing author
+        # instruction stored on the writing object. It is injected as the LAST
+        # message so it has the closest-to-generation weight regardless of the
+        # stored depth (depth is kept as metadata for format compatibility;
+        # NovelForge messages have no per-message depth axis to insert into).
+        author_note = None
+        resolve_note = getattr(self.adapter, "resolve_author_note", None)
+        if resolve_note is not None and mode != "RP" and target_type in ("scene", "chapter") and target_uid:
+            try:
+                author_note = resolve_note(branch_uid, target_type, target_uid)
+            except Exception:
+                author_note = None
+        if author_note and author_note.get("text"):
+            messages.append({"role": author_note.get("role") or "system",
+                             "content": author_note["text"]})
 
         swipe_uid = request_uid + ":swipe:1"
         chat_options = {"stream": stream, "on_update": on_update}
