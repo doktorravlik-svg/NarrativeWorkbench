@@ -24,6 +24,7 @@ class _Adapter:
         self.project_metadata = {"canon_extract_after_accept": False}
         self.canon_extract_calls = []
         self.canon_record_calls = []
+        self.repeated_calls = []
         self.project_metadata_calls = []
 
     def list_branches(self):
@@ -80,6 +81,13 @@ class _Adapter:
                 "mutates_canon": False, "affected_scene_count": 1, "continuity": [],
                 "reports": [], "report_counts": {"direct_source": 0, "context_reference": 0,
                     "branch_scope_unknown": 0, "not_stale": 0}}
+
+    def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4):
+        self.repeated_calls.append({"branch_uid": branch_uid, "object_type": object_type,
+                                    "object_uid": object_uid, "min_stem_len": min_stem_len})
+        return {"branch_uid": branch_uid, "repeat_count": 1,
+                "repeats": [{"sentence_index": 1, "shared_stems": ["lantern"],
+                             "previous": "The lantern swung.", "current": "The lantern fell."}]}
 
 
     def get_writing_target(self, branch_uid, object_type, object_uid):
@@ -456,6 +464,7 @@ class AuthoringWebTests(unittest.TestCase):
             ("/modules/workspace.js", "text/javascript", "export function createWorkspaceFeature"),
             ("/modules/palette.js", "text/javascript", "export function createPaletteFeature"),
             ("/modules/continuity.js", "text/javascript", "export function createContinuityFeature"),
+            ("/modules/highlights.js", "text/javascript", "export function createHighlightFeature"),
             ("/modules/details.js", "text/javascript", "export function createDetailsFeature"),
             ("/modules/statusboard.js", "text/javascript", "export function createStatusBoardFeature"),
             ("/vendor/marked-18.4.0.umd.js", "text/javascript", "marked v18.4.0"),
@@ -558,6 +567,51 @@ class AuthoringWebTests(unittest.TestCase):
         _, result = self.request("/api/impact?branch_uid=b1&target_type=scene&target_uid=scene-1")
         self.assertTrue(result["impact"]["read_only"])
         self.assertFalse(result["impact"]["model_called"])
+
+    def test_repeated_phrases_route_is_read_only_and_validates(self):
+        # Phase 7 slice 2: stems feed the editor highlight overlay; the route
+        # must validate at the HTTP boundary (400 before the adapter), clamp
+        # min_stem_len via _query_int (default 4, range 1-32), and stay read-only.
+        status, result = self.request(
+            "/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1")
+        self.assertEqual(status, 200)
+        self.assertEqual(result["repeats"]["repeats"][0]["shared_stems"], ["lantern"])
+        self.assertEqual(self.adapter.repeated_calls, [{
+            "branch_uid": "b1", "object_type": "scene", "object_uid": "sc1",
+            "min_stem_len": 4}])
+        # Chapter is a valid target type as well.
+        status, _ = self.request(
+            "/api/repeated-phrases?branch_uid=b1&target_type=chapter&target_uid=ch1&min_stem_len=6")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.adapter.repeated_calls[-1]["min_stem_len"], 6)
+        # Out-of-range min_stem_len clamps instead of erroring.
+        status, _ = self.request(
+            "/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&min_stem_len=999")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.adapter.repeated_calls[-1]["min_stem_len"], 32)
+        status, _ = self.request(
+            "/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&min_stem_len=0")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.adapter.repeated_calls[-1]["min_stem_len"], 1)
+        calls_before = len(self.adapter.repeated_calls)
+        for path, needle in (
+                ("/api/repeated-phrases?target_type=scene&target_uid=sc1",
+                 "branch_uid, target_type (scene/chapter) and target_uid are required"),
+                ("/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=",
+                 "branch_uid, target_type (scene/chapter) and target_uid are required"),
+                ("/api/repeated-phrases?branch_uid=b1&target_type=bogus&target_uid=sc1",
+                 "branch_uid, target_type (scene/chapter) and target_uid are required"),
+                ("/api/repeated-phrases?branch_uid=b1&target_uid=sc1",
+                 "branch_uid, target_type (scene/chapter) and target_uid are required"),
+                ("/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&min_stem_len=abc",
+                 "min_stem_len must be an integer")):
+            with self.assertRaises(HTTPError) as caught:
+                self.request(path)
+            self.assertEqual(caught.exception.code, 400, path)
+            body = json.loads(caught.exception.read().decode("utf-8"))
+            self.assertEqual(body["error"]["message"], needle, path)
+        # Validation failures must never reach the adapter.
+        self.assertEqual(len(self.adapter.repeated_calls), calls_before)
 
     def test_scene_timeline_route(self):
         _, result = self.request("/api/writing/timeline?branch_uid=b1&chapter_uid=chapter-1")

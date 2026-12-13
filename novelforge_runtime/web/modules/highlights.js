@@ -1,0 +1,253 @@
+// modules/highlights.js — Phase 7 slice 2: toggleable editor overlays over the
+// CSS Custom Highlight API. Repeated-phrase tautologies (stems from the server
+// /api/repeated-phrases) and Lore entity names (mentions.getItems()) are
+// painted as Range highlights on the .an-editable text nodes. Ranges never
+// mutate the AutumnNote DOM, never serialize into the saved buffer, and do
+// not touch the undo stack. Where CSS.highlights/Highlight are unavailable
+// (Firefox 115 ESR baseline, older Safari) the feature degrades to a silent
+// no-op with an honest status line — never fallback <span>s in the editor.
+export function createHighlightFeature({ $, api, state, status, esc, getEditorRoot, getItems, captureNavigationContext, isNavigationContextCurrent }) {
+  const REPEAT_KEY = "nf-repeat-highlight";
+  const ENTITY_KEY = "nf-entity-highlight";
+  const PREF_KEY = "nf_highlight_prefs";
+  const DEBOUNCE_MS = 350;
+  const MAX_RANGES = 400;
+
+  const supported = () =>
+    typeof CSS !== "undefined" && typeof CSS.highlights !== "undefined" && typeof Highlight === "function";
+
+  let prefs = { repeats: false, entities: false };
+  try { prefs = { ...prefs, ...(JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}) }; } catch { /* defaults */ }
+  let dirtyTimer = null;
+  let lastRepeatStems = new Set();
+  let lastEntityTerms = [];
+  let lastTargetKey = "";
+
+  function persist() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* storage unavailable */ }
+  }
+
+  function t(key, vars) {
+    return window.NF_I18N?.t(key, vars) || "";
+  }
+
+  function showStatus() {
+    const el = $("highlightsStatus");
+    if (!el) return;
+    if (!supported()) {
+      el.textContent = t("editor.highlights.unsupported");
+      el.classList.toggle("bad", true);
+      return;
+    }
+    el.classList.remove("bad");
+    if (!prefs.repeats && !prefs.entities) { el.textContent = ""; return; }
+    const parts = [];
+    if (prefs.repeats) parts.push(t("editor.highlights.repeatsOn", { count: lastRepeatStems.size }));
+    if (prefs.entities) parts.push(t("editor.highlights.entitiesOn", { count: lastEntityTerms.length }));
+    el.textContent = parts.filter(Boolean).join(" · ");
+  }
+
+  // Flat text-node index of the editable root: concatenates textNodes in
+  // document order. Block boundaries between paragraphs/breaks contribute a
+  // single "\n" separator so flat offsets stay meaningful across blocks.
+  function collectTextNodes(root) {
+    const nodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        return node.nodeValue && node.nodeValue.length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    let node;
+    let flat = "";
+    const segments = [];
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      const atBlockStart = parent && (parent !== root) && parent.firstChild === node;
+      if (atBlockStart && flat && !flat.endsWith("\n")) flat += "\n";
+      const start = flat.length;
+      flat += node.nodeValue;
+      segments.push({ node, start, end: flat.length });
+    }
+    return { flat, segments };
+  }
+
+  function rangeFor(segments, start, end) {
+    const range = document.createRange();
+    let placed = false;
+    for (const seg of segments) {
+      if (end <= seg.start || start >= seg.end) continue;
+      const from = Math.max(start, seg.start) - seg.start;
+      const to = Math.min(end, seg.end) - seg.start;
+      if (!placed) { range.setStart(seg.node, from); placed = true; }
+      range.setEnd(seg.node, to);
+    }
+    return placed ? range : null;
+  }
+
+  function wordSpansIn(text, terms) {
+    // terms: lowercase strings; returns [start,end] pairs over word-bounded,
+    // case-insensitive matches. Uses a Unicode letter/number boundary so
+    // Cyrillic/German names do not match inside longer words.
+    const spans = [];
+    if (!terms.size) return spans;
+    const ordered = [...terms].sort((a, b) => b.length - a.length);
+    const pattern = new RegExp(
+      "(?<![\\p{L}\\p{M}\\p{N}_])(" + ordered.map(escapeRe).join("|") + ")(?![\\p{L}\\p{M}\\p{N}_])",
+      "giu"
+    );
+    let m;
+    while ((m = pattern.exec(text)) && spans.length < MAX_RANGES) {
+      spans.push([m.index, m.index + m[1].length]);
+    }
+    return spans;
+  }
+
+  function escapeRe(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function paint() {
+    if (!supported()) { showStatus(); return; }
+    CSS.highlights.delete(REPEAT_KEY);
+    CSS.highlights.delete(ENTITY_KEY);
+    const root = getEditorRoot?.();
+    if (!root) { showStatus(); return; }
+    const { flat, segments } = collectTextNodes(root);
+    if (prefs.repeats && lastRepeatStems.size) {
+      // Match on the original flat text: wordSpansIn is case-insensitive
+      // (iu flags), and lowercasing here could shift offsets for characters
+      // whose lowercase form has a different length (e.g. U+0130).
+      const spans = wordSpansIn(flat, lastRepeatStems);
+      const ranges = spans.map(([s, e]) => rangeFor(segments, s, e)).filter(Boolean);
+      if (ranges.length) CSS.highlights.set(REPEAT_KEY, new Highlight(...ranges.slice(0, MAX_RANGES)));
+    }
+    if (prefs.entities && lastEntityTerms.length) {
+      const termSet = new Set(lastEntityTerms.map(x => String(x).toLowerCase()).filter(Boolean));
+      const spans = wordSpansIn(flat, termSet);
+      const ranges = spans.map(([s, e]) => rangeFor(segments, s, e)).filter(Boolean);
+      if (ranges.length) CSS.highlights.set(ENTITY_KEY, new Highlight(...ranges.slice(0, MAX_RANGES)));
+    }
+    showStatus();
+  }
+
+  async function refreshRepeats() {
+    if (!prefs.repeats || !supported()) return;
+    if (!state.branch || !state.targetUid || !["scene", "chapter"].includes(state.targetType)) {
+      lastRepeatStems = new Set();
+      paint();
+      return;
+    }
+    const context = captureNavigationContext(state);
+    try {
+      const d = await api("/api/repeated-phrases?branch_uid=" + encodeURIComponent(context.branch)
+        + "&target_type=" + encodeURIComponent(context.targetType)
+        + "&target_uid=" + encodeURIComponent(context.targetUid));
+      if (!isNavigationContextCurrent(state, context)) return;
+      const stems = new Set();
+      for (const rep of d?.repeats?.repeats || []) {
+        for (const s of rep?.shared_stems || []) {
+          if (typeof s === "string" && s.length >= 4) stems.add(s.toLowerCase());
+        }
+      }
+      lastRepeatStems = stems;
+      paint();
+    } catch (e) {
+      // Fail-soft: a stale/failed stems fetch clears the overlay instead of
+      // painting a wrong picture over the author's text.
+      lastRepeatStems = new Set();
+      paint();
+      console.warn("[highlights] repeated-phrases unavailable:", e.message);
+    }
+  }
+
+  function refreshEntities() {
+    if (!prefs.entities || !supported()) return;
+    const items = getItems?.() || [];
+    const terms = new Set();
+    for (const item of items) {
+      if (!item || !["characters", "locations"].includes(item.kind)) continue;
+      for (const cand of [item.label, item.id]) {
+        const v = String(cand || "").trim();
+        if (v.length >= 2) terms.add(v.toLowerCase());
+      }
+    }
+    lastEntityTerms = [...terms];
+    paint();
+  }
+
+  function targetKey() {
+    return [state.branch || "", state.targetType || "", state.targetUid || ""].join("|");
+  }
+
+  function refreshAll() {
+    const key = targetKey();
+    if (key !== lastTargetKey) {
+      lastTargetKey = key;
+      lastRepeatStems = new Set();
+      lastEntityTerms = [];
+      if (supported()) {
+        CSS.highlights.delete(REPEAT_KEY);
+        CSS.highlights.delete(ENTITY_KEY);
+      }
+    }
+    refreshRepeats();
+    refreshEntities();
+    if (!prefs.repeats && !prefs.entities) showStatus();
+  }
+
+  function clear() {
+    if (supported()) {
+      CSS.highlights.delete(REPEAT_KEY);
+      CSS.highlights.delete(ENTITY_KEY);
+    }
+    lastRepeatStems = new Set();
+    lastEntityTerms = [];
+    lastTargetKey = targetKey();
+    showStatus();
+  }
+
+  function scheduleRefresh() {
+    if (dirtyTimer) clearTimeout(dirtyTimer);
+    dirtyTimer = setTimeout(() => { dirtyTimer = null; refreshAll(); }, DEBOUNCE_MS);
+  }
+
+  function bindToggle(id, key, on) {
+    const el = $(id);
+    if (!el) return;
+    el.checked = !!prefs[key];
+    el.addEventListener("change", () => {
+      prefs[key] = el.checked;
+      persist();
+      on(el.checked);
+    });
+  }
+
+  function bind() {
+    bindToggle("toggleHighlightRepeats", "repeats", checked => {
+      if (checked) refreshRepeats();
+      else { lastRepeatStems = new Set(); paint(); }
+    });
+    bindToggle("toggleHighlightEntities", "entities", checked => {
+      if (checked) refreshEntities();
+      else { lastEntityTerms = []; paint(); }
+    });
+    // Re-paint after typing pauses (debounced) and whenever the editor
+    // content is replaced wholesale (candidate select / branch switch runs
+    // through setEditorContent, which re-renders the editable root and
+    // dispatches nf-editor-content-replaced). The input listener is
+    // delegated from document because AutumnNote can recreate the
+    // .an-editable root (editor language switch); a listener pinned to the
+    // bind-time node would silently go stale.
+    document.addEventListener("input", (event) => {
+      const root = getEditorRoot?.();
+      if (root && root.contains(event.target)) scheduleRefresh();
+    });
+    document.addEventListener("nf-editor-content-replaced", () => {
+      if (dirtyTimer) { clearTimeout(dirtyTimer); dirtyTimer = null; }
+      refreshAll();
+    });
+    showStatus();
+  }
+
+  return { bind, refresh: refreshAll, clear, paint, isSupported: supported, _test: { collectTextNodes, wordSpansIn, rangeFor } };
+}

@@ -786,6 +786,16 @@
       "unknownTag": "[?]"
     },
     "unsaved": "Non enregistré",
+    "highlights": {
+      "title": "Surlignages de l'éditeur",
+      "subtitle": "Superposition seule — le texte ne change jamais",
+      "repeatsToggle": "Surligner les phrases répétées",
+      "entitiesToggle": "Surligner les noms du Lore (personnages et lieux)",
+      "unsupported": "Les surlignages ne sont pas pris en charge par ce moteur.",
+      "repeatsOn": "{count, plural, one {# radical de phrase répétée} other {# radicaux de phrases répétées}}",
+      "entitiesOn": "{count, plural, one {# nom du Lore} other {# noms du Lore}}",
+      "hint": "Superposé au texte de l'éditeur ; le manuscrit et les Candidates enregistrés ne sont jamais touchés."
+    },
     "needTwoVersions": "Créez une deuxième version ou une modification pour comparer les changements. Disponible : {count}.",
     "diffUnavailable": "Module diff indisponible",
     "unsavedChangesWarning": "Vous avez des modifications non enregistrées. Les ignorer ?",

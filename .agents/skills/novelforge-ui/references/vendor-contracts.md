@@ -46,7 +46,7 @@ Every existing and future module in `novelforge_runtime/web/modules/` must obey 
 
 ### Current ES2022 Modules Inventory (`novelforge_runtime/web/modules/*.js`)
 * **Core State, Shell & Navigation:** `state.js`, `workspace.js`, `navigator.js`, `dom.js`, `statusboard.js`, `details.js`, `shortcuts.js`, `palette.js`, `i18n.js`
-* **Editor, Prose & Markdown:** `editor.js` (sole AutumnNote wrapper), `mentions.js`, `markdown.js` (sole `marked` + `DOMPurify` adapter)
+* **Editor, Prose & Markdown:** `editor.js` (sole AutumnNote wrapper), `mentions.js`, `highlights.js` (CSS Custom Highlight overlays over existing `.an-editable` text nodes; no DOM mutation, no buffer serialization, silent no-op with status line when `CSS.highlights`/`Highlight` are unavailable), `markdown.js` (sole `marked` + `DOMPurify` adapter)
 * **Authoring, Canon & Diagnostics:** `api.js`, `agents.js`, `canon.js`, `entities.js`, `continuity.js`, `diagnostics-bootstrap.js`
 * **Future / Pluggable Modules:** Any additional modules added under `novelforge_runtime/web/modules/` (e.g., specialized diff, board, or view modules) must follow the same whitelist, lazy-loading (`> 50 KB`), export-inspection, CSP, and IME rules above.
 

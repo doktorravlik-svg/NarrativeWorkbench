@@ -786,6 +786,16 @@
       "unknownTag": "[?]"
     },
     "unsaved": "未保存",
+    "highlights": {
+      "title": "编辑器高亮",
+      "subtitle": "仅覆盖层 — 不会更改正文",
+      "repeatsToggle": "高亮重复短语",
+      "entitiesToggle": "高亮 Lore 名称（人物与地点）",
+      "unsupported": "此浏览器引擎不支持高亮。",
+      "repeatsOn": "{count, plural, one {# 个重复短语词干} other {# 个重复短语词干}}",
+      "entitiesOn": "{count, plural, one {# 个 Lore 名称} other {# 个 Lore 名称}}",
+      "hint": "叠加在编辑器文本之上；不会触及稿件与已保存的 Candidate。"
+    },
     "needTwoVersions": "创建第二个版本或编辑以比较更改。可用：{count}。",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "有未保存的更改。要放弃吗？",

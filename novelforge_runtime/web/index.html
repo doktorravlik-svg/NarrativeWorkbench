@@ -221,6 +221,12 @@
 <div id="contextOutput" class="stack"></div>
 </details></section>
 <section class="panel stack">
+<div class="topline"><h2 data-i18n="editor.highlights.title">Editor highlights</h2><span class="muted" data-i18n="editor.highlights.subtitle">Overlays only — text is never changed</span></div>
+<label class="check-row"><input type="checkbox" id="toggleHighlightRepeats"> <span data-i18n="editor.highlights.repeatsToggle">Highlight repeated phrases</span></label>
+<label class="check-row"><input type="checkbox" id="toggleHighlightEntities"> <span data-i18n="editor.highlights.entitiesToggle">Highlight Lore names (characters &amp; locations)</span></label>
+<span id="highlightsStatus" class="status" role="status" aria-live="polite"></span>
+</section>
+<section class="panel stack">
 <div class="topline"><h2 data-i18n="inspector.checks.editorialReview.title">Editorial Review</h2><span class="muted" data-i18n="inspector.checks.editorialReview.subtitle">Evidence-backed · read-only</span></div>
 <p class="muted" data-i18n="inspector.checks.editorialReview.note">Aggregates deterministic integrity and author-declared continuity checks. It does not judge prose, call the model, rewrite Candidates, or change Canon.</p>
 <button type="button" class="secondary" id="runEditorialReview" data-i18n="inspector.checks.editorialReview.run">Review selected Chapter / Scene</button>

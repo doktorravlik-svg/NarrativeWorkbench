@@ -786,6 +786,16 @@
       "unknownTag": "[?]"
     },
     "unsaved": "Ungespeichert",
+    "highlights": {
+      "title": "Editor-Hervorhebungen",
+      "subtitle": "Nur Overlay — der Text bleibt unverändert",
+      "repeatsToggle": "Wiederholte Phrasen hervorheben",
+      "entitiesToggle": "Lore-Namen hervorheben (Figuren & Orte)",
+      "unsupported": "Hervorhebungen werden in dieser Browser-Engine nicht unterstützt.",
+      "repeatsOn": "{count, plural, one {# wiederholter Phrasenstamm} other {# wiederholte Phrasenstämme}}",
+      "entitiesOn": "{count, plural, one {# Lore-Name} other {# Lore-Namen}}",
+      "hint": "Über den Editor-Text gelegt; Manuskript und gespeicherte Candidates bleiben unberührt."
+    },
     "needTwoVersions": "Erstellen Sie eine zweite Version oder eine Überarbeitung, um Änderungen zu vergleichen. Verfügbar: {count}.",
     "diffUnavailable": "Diff-Modul nicht verfügbar",
     "unsavedChangesWarning": "Sie haben ungespeicherte Änderungen. Verwerfen?",

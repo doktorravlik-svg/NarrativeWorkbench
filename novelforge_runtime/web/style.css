@@ -577,6 +577,25 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 #editor + .an-container .an-editable>p:first-child,
 #editor + .an-container .an-editable>div:first-child{margin-top:0}
 
+/* Editor highlight overlays (Phase 7 slice 2): Custom Highlight API paint.
+   Solid theme fallbacks precede color-mix() for Chrome 109; the underline
+   carries meaning beyond tint (never color alone). */
+::highlight(nf-repeat-highlight){
+  background-color:var(--warn);
+  background-color:color-mix(in srgb,var(--warn) 35%,transparent);
+  text-decoration:underline wavy var(--warn);
+  text-underline-offset:.1875rem;
+}
+::highlight(nf-entity-highlight){
+  background-color:var(--accent-2);
+  background-color:color-mix(in srgb,var(--accent-2) 30%,transparent);
+  text-decoration:underline dotted var(--accent-2);
+  text-underline-offset:.1875rem;
+}
+@media(prefers-reduced-motion:reduce){
+  ::highlight(nf-repeat-highlight),::highlight(nf-entity-highlight){transition:none}
+}
+
 #editor + .an-container .an-toolbar{background:var(--ed-bar,var(--panel2));flex:none;flex-wrap:wrap;max-height:none;overflow-x:visible;overflow-y:visible;height:auto;min-height:44px;align-content:flex-start;font-size:inherit}
 #editor + .an-container .an-toolbar .an-btn-group{flex:none;flex-wrap:nowrap;align-items:center;min-width:0;max-width:100%}
 #editor + .an-container .an-toolbar button,
@@ -1048,6 +1067,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   .target-progress-fill{background:Highlight}
   .project-menu-items{border-color:CanvasText}
   .project-menu-items button:disabled{color:GrayText;border-color:GrayText}
+  ::highlight(nf-repeat-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline wavy HighlightText}
+  ::highlight(nf-entity-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline dotted HighlightText}
 }
 
 @media(prefers-contrast:more){

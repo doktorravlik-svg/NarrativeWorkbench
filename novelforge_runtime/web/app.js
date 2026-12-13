@@ -15,6 +15,7 @@ import { createImportFeature } from "./modules/import.js";
 import { createWorldInfoFeature } from "./modules/worldinfo.js";
 import { createDetailsFeature } from "./modules/details.js";
 import { createStatusBoardFeature } from "./modules/statusboard.js";
+import { createHighlightFeature } from "./modules/highlights.js";
 import { createI18n } from "./modules/i18n.js";
 import { handleWorkspaceShortcut } from "./modules/shortcuts.js";
 import { $, $$, esc, status, notify, askText, askConfirm, findingTone, findingCards, canonRecordMarkup, withLock, withButtonBusy } from "./modules/dom.js";
@@ -56,6 +57,9 @@ function setEditorContent(markdown){
     // trailing-newline difference does not flip editorDirty spuriously.
     uiState.editorOriginalContent = getEditorContent();
     uiState.editorDirty = false;
+    // Phase 7 slice 2: range highlights point into the pre-replacement text
+    // nodes, so listeners re-paint against the fresh DOM right away.
+    document.dispatchEvent(new CustomEvent("nf-editor-content-replaced"));
   }
 }
 function initEditor() {
@@ -197,6 +201,10 @@ agents.bind();
 let loreFeature=null;
 const entities=createEntityFeature({$,esc,openInLore:(entity)=>loreFeature?.openInLore(entity)});
 const mentions=createMentionFeature({$,api,state:uiState,esc,status,entities,captureNavigationContext,isNavigationContextCurrent});
+// Phase 7 slice 2: CSS.highlights overlays (repeated phrases + Lore names).
+// getEditorRoot resolves the live .an-editable sibling each call — AutumnNote
+// recreates it on language switches, so a cached node would go stale.
+const highlights=createHighlightFeature({$,api,state:uiState,status,esc,getEditorRoot:()=>document.querySelector("#editor + .an-container .an-editable"),getItems:()=>mentions?.getItems?.()||[],captureNavigationContext,isNavigationContextCurrent});
 loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,notify,askConfirm,askText,getSelectedDraft:()=>editor.getSelectedDraft?.()||null,getEditorText:()=>getEditorContent(),setNavTab:(name)=>workspace.setNavTab(name),ensureNavigatorVisible:()=>{
   const w=$("workspace");
   if(w && !w.classList.contains("zen-mode") && w.classList.contains("nav-collapsed")){
@@ -208,6 +216,7 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
 loreFeature.bind();
 entities.bind();
 mentions.bind();
+highlights.bind();
 canon.bind();
 statusboard.bind();
 workspace.bind();

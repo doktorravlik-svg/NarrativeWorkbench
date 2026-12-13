@@ -788,6 +788,16 @@
       "unknownTag": "[?]"
     },
     "unsaved": "Unsaved",
+    "highlights": {
+      "title": "Editor highlights",
+      "subtitle": "Overlays only — text is never changed",
+      "repeatsToggle": "Highlight repeated phrases",
+      "entitiesToggle": "Highlight Lore names (characters & locations)",
+      "unsupported": "Highlights are not supported in this browser engine.",
+      "repeatsOn": "{count, plural, one {# repeated phrase stem} other {# repeated phrase stems}}",
+      "entitiesOn": "{count, plural, one {# Lore name} other {# Lore names}}",
+      "hint": "Painted over the editor text; the manuscript and saved Candidates are never touched."
+    },
     "needTwoVersions": "Create a second version or edit to compare changes. Available: {count}.",
     "diffIdentical": "Versions are identical — no differences to show.",
     "editInfoHint": "Edits create a new immutable version linked to the parent Candidate. The accepted manuscript is not changed.",

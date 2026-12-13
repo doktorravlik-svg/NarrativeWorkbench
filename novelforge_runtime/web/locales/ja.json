@@ -786,6 +786,16 @@
       "unknownTag": "[?]"
     },
     "unsaved": "未保存",
+    "highlights": {
+      "title": "エディタのハイライト",
+      "subtitle": "オーバーレイのみ — テキストは変更されません",
+      "repeatsToggle": "繰り返し表現をハイライト",
+      "entitiesToggle": "Loreの名前をハイライト（登場人物と場所）",
+      "unsupported": "このブラウザエンジンではハイライトに対応していません。",
+      "repeatsOn": "{count, plural, one {# 件の繰り返しフレーズ語幹} other {# 件の繰り返しフレーズ語幹}}",
+      "entitiesOn": "{count, plural, one {# 件のLore名} other {# 件のLore名}}",
+      "hint": "エディタのテキストに重ねて表示します。原稿と保存済みCandidateには影響しません。"
+    },
     "needTwoVersions": "変更を比較するには2つ目のバージョンまたは編集を作成してください。利用可能: {count}。",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "未保存の変更があります。破棄しますか？",
