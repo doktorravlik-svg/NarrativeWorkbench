@@ -546,10 +546,24 @@ function updateEditorWordCount(fromInput = false) {
       const base = (code || "").split("-")[0].toLowerCase();
       return offered.includes(base) ? base : "en";
     });
-    const defaults = { bg: "theme", font: "ui-serif, Georgia, serif", size: 16, line: "1.75", width: "100%", lang: toolbarLangFor(window.NF_I18N?.getLang?.() || "en") };
+    const defaults = { bg: "theme", font: "ui-serif, Georgia, serif", size: 16, line: "1.75", width: "100%", paraIndent: "0em", paraSpacing: "0em", lang: toolbarLangFor(window.NF_I18N?.getLang?.() || "en") };
     let cfg = { ...defaults };
     try { cfg = { ...defaults, ...JSON.parse(localStorage.getItem("nf_editor_style") || "{}") } } catch { }
     cfg.lang = toolbarLangFor(cfg.lang);
+    // Paragraph metrics (Phase 7 slice 1): closed allowlists keep a stale or
+    // hand-edited nf_editor_style from injecting arbitrary CSS. Old saved
+    // configs simply fall back to the defaults above.
+    if (!["0em", "1.5em"].includes(cfg.paraIndent)) cfg.paraIndent = defaults.paraIndent;
+    if (!["0em", "0.5em", "1em"].includes(cfg.paraSpacing)) cfg.paraSpacing = defaults.paraSpacing;
+    // Named sheet presets are combinations of the existing fields only
+    // (Phase 7 slice 1): picking one writes bg/font/size/line/width/
+    // paraIndent/paraSpacing into cfg and reapplies; touching any control
+    // manually clears the preset selection back to "custom".
+    const SHEET_PRESETS = {
+      manuscript: { bg: "paper", font: "\"Courier Prime\", \"Courier New\", ui-monospace, monospace", size: 16, line: "2.0", width: "680px", paraIndent: "0em", paraSpacing: "0em" },
+      bookPage: { bg: "paper", font: "ui-serif, Georgia, serif", size: 17, line: "1.75", width: "680px", paraIndent: "1.5em", paraSpacing: "0em" },
+      webNovel: { bg: "theme", font: "system-ui, -apple-system, sans-serif", size: 19, line: "1.75", width: "860px", paraIndent: "0em", paraSpacing: "1em" },
+    };
     const apply = () => {
       const p = EDITOR_PRESETS[cfg.bg] || EDITOR_PRESETS.theme;
       const safeSize = Math.max(12, Math.min(32, Number(cfg.size) || 16));
@@ -561,6 +575,8 @@ function updateEditorWordCount(fromInput = false) {
       root.setProperty("--ed-size", safeSize + "px");
       root.setProperty("--ed-line", cfg.line);
       root.setProperty("--ed-max-w", cfg.width);
+      root.setProperty("--nf-paragraph-indent", cfg.paraIndent);
+      root.setProperty("--nf-paragraph-spacing", cfg.paraSpacing);
       try {
         const inst = deps.getEditorInstance?.();
         // Vendor theme class affects dialogs/menus/bubble (not the sheet, which
@@ -580,18 +596,45 @@ function updateEditorWordCount(fromInput = false) {
       } catch { /* CSS variables above remain the fallback */ }
       try { localStorage.setItem("nf_editor_style", JSON.stringify(cfg)) } catch { }
     };
+    const STYLE_CONTROLS = [
+      ["cfgEditorBg", "bg"], ["cfgEditorFont", "font"], ["cfgEditorSize", "size"],
+      ["cfgEditorLine", "line"], ["cfgEditorWidth", "width"],
+      ["cfgEditorParaIndent", "paraIndent"], ["cfgEditorParaSpacing", "paraSpacing"],
+    ];
+    const syncStyleControls = () => {
+      for (const [id, key] of STYLE_CONTROLS) {
+        const el = $(id);
+        if (el) el.value = cfg[key];
+      }
+    };
     const bind = (id, key) => {
       const el = $(id);
       if (!el) return;
       el.value = cfg[key];
-      el.addEventListener("input", () => { cfg[key] = el.value; apply(); });
-      el.addEventListener("change", () => { cfg[key] = el.value; apply(); });
+      const onEdit = () => {
+        cfg[key] = el.value;
+        const presetEl = $("cfgEditorPreset");
+        if (presetEl) presetEl.value = "";
+        apply();
+      };
+      el.addEventListener("input", onEdit);
+      el.addEventListener("change", onEdit);
     };
     bind("cfgEditorBg", "bg");
     bind("cfgEditorFont", "font");
     bind("cfgEditorSize", "size");
     bind("cfgEditorLine", "line");
     bind("cfgEditorWidth", "width");
+    bind("cfgEditorParaIndent", "paraIndent");
+    bind("cfgEditorParaSpacing", "paraSpacing");
+    const presetEl = $("cfgEditorPreset");
+    if (presetEl) presetEl.addEventListener("change", () => {
+      const preset = SHEET_PRESETS[presetEl.value];
+      if (!preset) return;
+      Object.assign(cfg, preset);
+      syncStyleControls();
+      apply();
+    });
     // Accessibility: Escape inside the Aa popover returns focus to its trigger.
     const stylePopover = $("editorStylePopover");
     const styleBtn = $("btnEditorStyle");
@@ -629,10 +672,12 @@ function updateEditorWordCount(fromInput = false) {
       // defaults snapshot, and a manual pick must not survive a reset
       // (otherwise setLang() would never sync the editor language again).
       cfg = { ...defaults, lang: toolbarLangFor(window.NF_I18N?.getLang?.() || defaults.lang), langManual: false };
-      ["cfgEditorBg", "cfgEditorFont", "cfgEditorSize", "cfgEditorLine", "cfgEditorWidth", "cfgEditorLang"].forEach((id, i) => {
+      ["cfgEditorBg", "cfgEditorFont", "cfgEditorSize", "cfgEditorLine", "cfgEditorWidth", "cfgEditorParaIndent", "cfgEditorParaSpacing", "cfgEditorLang"].forEach((id, i) => {
         const el = $(id);
-        if (el) el.value = cfg[["bg", "font", "size", "line", "width", "lang"][i]];
+        if (el) el.value = cfg[["bg", "font", "size", "line", "width", "paraIndent", "paraSpacing", "lang"][i]];
       });
+      const resetPresetEl = $("cfgEditorPreset");
+      if (resetPresetEl) resetPresetEl.value = "";
       apply();
       // Reset also resets the toolbar language: recreate AutumnNote in defaults.lang
       // (deferred with the same select rollback when the editor is dirty).

@@ -566,6 +566,16 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 #editor + .an-container .an-editable li{
   font-family:var(--ed-font)!important;font-size:var(--ed-size)!important;line-height:var(--ed-line)!important;
 }
+/* Paragraph metrics (Phase 7 slice 1): first-line indent + inter-paragraph
+   spacing from the Sheet style popover. Presentation only — never serialized
+   into the saved HTML/Markdown buffer. */
+#editor + .an-container .an-editable p,
+#editor + .an-container .an-editable div{
+  text-indent:var(--nf-paragraph-indent,0em);
+  margin-top:var(--nf-paragraph-spacing,0em);
+}
+#editor + .an-container .an-editable>p:first-child,
+#editor + .an-container .an-editable>div:first-child{margin-top:0}
 
 #editor + .an-container .an-toolbar{background:var(--ed-bar,var(--panel2));flex:none;flex-wrap:wrap;max-height:none;overflow-x:visible;overflow-y:visible;height:auto;min-height:44px;align-content:flex-start;font-size:inherit}
 #editor + .an-container .an-toolbar .an-btn-group{flex:none;flex-wrap:nowrap;align-items:center;min-width:0;max-width:100%}

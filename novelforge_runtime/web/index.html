@@ -91,6 +91,14 @@
 <div class="topline editor-topline"><h2 data-i18n="app.writingViews.candidateEditor">Candidate editor</h2><div class="row" style="margin-left:auto;gap:8px"><span id="editInfo" class="sr-only" data-i18n="editor.editInfoHint" data-i18n-title="editor.editInfoHint" title="Edits create a new immutable version linked to the parent Candidate. The accepted manuscript is not changed.">Edits create a new immutable version linked to the parent Candidate. The accepted manuscript is not changed.</span></div></div>
 <div id="editorStylePopover" popover="auto" class="editor-style-popover">
 <div class="style-pop-grid">
+<label for="cfgEditorPreset"><span data-i18n="editor.sheetStyle.preset">Sheet preset</span>
+<select id="cfgEditorPreset">
+<option value="" data-i18n="editor.sheetStyle.custom">Custom</option>
+<option value="manuscript" data-i18n="editor.sheetStyle.manuscript">Manuscript</option>
+<option value="bookPage" data-i18n="editor.sheetStyle.bookPage">Book page</option>
+<option value="webNovel" data-i18n="editor.sheetStyle.webNovel">Web novel</option>
+</select>
+</label>
 <label for="cfgEditorBg"><span data-i18n="editor.sheetStyle.bg">Sheet background</span>
 <select id="cfgEditorBg">
 <option value="theme" data-i18n="editor.sheetStyle.theme">Match interface theme</option>
@@ -117,6 +125,19 @@
 <option value="860px" data-i18n="editor.sheetStyle.wideColumn">Wide column (860px)</option>
 <option value="100%" data-i18n="editor.sheetStyle.fullWidth">Full width</option>
 <option value="375px" data-i18n="editor.sheetStyle.mobileReader">Mobile reader (375px)</option>
+</select>
+</label>
+<label for="cfgEditorParaIndent"><span data-i18n="editor.sheetStyle.paraIndent">Paragraph indent (first line)</span>
+<select id="cfgEditorParaIndent">
+<option value="0em" data-i18n="editor.sheetStyle.indentNone">None (web novel)</option>
+<option value="1.5em" data-i18n="editor.sheetStyle.indentBook">First-line indent 1.5em (book)</option>
+</select>
+</label>
+<label for="cfgEditorParaSpacing"><span data-i18n="editor.sheetStyle.paraSpacing">Paragraph spacing</span>
+<select id="cfgEditorParaSpacing">
+<option value="0em" data-i18n="editor.sheetStyle.spacingNone">None</option>
+<option value="0.5em" data-i18n="editor.sheetStyle.spacingHalf">0.5em</option>
+<option value="1em" data-i18n="editor.sheetStyle.spacingOne">1em (web novel)</option>
 </select>
 </label>
 <button type="button" id="btnResetEditorStyle" class="secondary" data-i18n="editor.sheetStyle.reset">Reset to defaults</button>
