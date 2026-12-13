@@ -257,7 +257,14 @@
         "overlap": "Overlapping names: {a} / {b}",
         "triggerHits": "Keys matching the current editor text: {count}",
         "clean": "No duplicates, empty cards or obvious name overlaps found.",
-        "failed": "Lore audit failed: {message}"
+        "failed": "Lore audit failed: {message}",
+        "aliasButton": "Propose alias / merge…",
+        "aliasPair": "Merge {source} into {target}? This creates a pending Canon Proposal only; Canon changes on approve -> apply.",
+        "aliasTitle": "Propose alias / merge?",
+        "aliasMessage": "This creates a pending Canon Proposal only; Canon changes on approve -> apply.",
+        "aliasConfirm": "Create proposal",
+        "aliasSaved": "Pending Canon Proposal created; review it in Canon Review.",
+        "noAction": "Select a branch and writing target first."
       },
       "ooc": {
         "title": "World assistant (OOC)",
@@ -966,6 +973,7 @@
       "failed": "Canon Extract failed",
       "done": "Canon Extract done: {count} new proposal(s), {existing} existing.",
       "parseError": "Provider reply had no JSON array.",
+      "langMismatch": "Language mismatch (proposals kept for review):",
       "rejected": "{count} record(s) rejected by validation."
     },
     "selectionCard": {

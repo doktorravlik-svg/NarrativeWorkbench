@@ -158,6 +158,7 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
       await api("/api/canon-extract", {
         branch_uid: branchUid, target_type: state.targetType, target_uid: state.targetUid,
         draft_uid: draftUid, prompt: opts.prompt || "", request_uid: requestUid,
+        target_lang: opts.targetLang || null,
       });
       if (!isNavigationContextCurrent(state, context)) return;
       let job = null;
@@ -178,6 +179,7 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
       const rejectedCount = (result.rejected || []).length;
       const parts = [t("canon.llmExtract.done", "Canon Extract done: {count} new proposal(s), {existing} existing.", { count: result.count || 0, existing: result.existing || 0 })];
       if (result.parse_error) parts.push(t("canon.llmExtract.parseError", "Provider reply had no JSON array.") + " " + result.parse_error);
+      if (result.lang_mismatch) parts.push(t("canon.llmExtract.langMismatch", "Language mismatch (proposals kept for review):") + " " + result.lang_mismatch);
       if (rejectedCount) parts.push(t("canon.llmExtract.rejected", "{count} record(s) rejected by validation.", { count: rejectedCount }));
       notify(parts.join(" "));
       status("canonStatus", parts.join(" "));

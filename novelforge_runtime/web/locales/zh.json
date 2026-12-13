@@ -257,7 +257,14 @@
         "overlap": "重叠的名称：{a} / {b}",
         "triggerHits": "与当前编辑器文本匹配的键：{count}",
         "clean": "未发现重复项、空卡片或明显的名称重叠。",
-        "failed": "Lore 审计失败：{message}"
+        "failed": "Lore 审计失败：{message}",
+        "aliasButton": "提议别名/合并…",
+        "aliasPair": "将 {source} 合并到 {target}？仅创建待处理的 Canon 提案；Canon 在 approve -> apply 时更改。",
+        "aliasTitle": "提议别名/合并？",
+        "aliasMessage": "仅创建待处理的 Canon 提案；Canon 在 approve -> apply 时更改。",
+        "aliasConfirm": "创建提案",
+        "aliasSaved": "已创建待处理的 Canon 提案；请在 Canon Review 中查看。",
+        "noAction": "请先选择分支和写作目标。"
       },
       "ooc": {
         "title": "世界助手（OOC）",
@@ -966,6 +973,7 @@
       "failed": "Canon 提取失败",
       "done": "Canon 提取完成：新增提案 {count} 项，已有 {existing} 项。",
       "parseError": "提供商回复中没有 JSON 数组。",
+      "langMismatch": "语言不匹配（保留提案供审核）：",
       "rejected": "验证拒绝的记录：{count} 条。"
     },
     "selectionCard": {

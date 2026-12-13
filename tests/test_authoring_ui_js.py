@@ -192,6 +192,12 @@ lore_panel = html.split('id="navPanelLore"', 1)[1].split('id="navResize"', 1)[0]
 assert 'id="canonProposals"' in lore_panel and 'id="extractCanon"' in lore_panel and 'id="refreshCanon"' in lore_panel and 'id="locationTimelineOutput"' in lore_panel and 'id="eventLinksOutput"' in lore_panel and 'name="lore-reference"' in lore_panel, "Branch-level Canon Review and continuity timelines must live in the left Lore panel with stable ids (canon.js/continuity.js keep working)"
 lore_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
 assert "locationTimelineCharacter" in lore_js and "eventLinkFilter" in lore_js, "Lore card clicks must feed character/event UIDs into the relocated timeline queries"
+assert "proposeAuditAliasFromUi" in lore_js and "[data-lore-audit-alias]" in lore_js and 'aliasBtn.dataset.loreAuditAlias = "1"' in lore_js, "Lore audit alias action must be reachable from the audit output toolbar (delegated click), not only exported"
+assert "navigator.lore.audit.aliasButton" in lore_js and "navigator.lore.audit.aliasPair" in lore_js, "Audit alias button/confirm must use localized keys in all 8 locales"
+editor_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8")
+assert "Intl.Segmenter" in editor_js and "getSelectionSegments" in editor_js and "segmentText" in editor_js, "Editor segmentation must feature-detect Intl.Segmenter with a getSelectionText fallback (absent in Firefox 115 ESR baseline)"
+canon_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8")
+assert "target_lang: opts.targetLang || null" in canon_js and "canon.llmExtract.langMismatch" in canon_js, "LLM Canon Extract must forward target_lang and surface lang_mismatch without blocking proposals"
 fieldset_body = html.split('id="sceneDetailsFieldset"', 1)[1].split("</fieldset>", 1)[0]
 assert '<fieldset id="sceneDetailsFieldset" class="stack" disabled>' in html and 'id="metaTime"' in fieldset_body and 'id="saveContinuity"' in fieldset_body, "Scene details must live in one fieldset that can be disabled as an empty state"
 # Step 3 (JS logic): sheet-style clamp + popover focus, compare gating, fieldset/board gating, double-click guard.

@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse, urlsplit
 
 from .agent_roles import AgentRoleRunner
-from .canon_extract import extract_after_accept, run_llm_canon_extract
+from .canon_extract import (CANON_EXTRACT_LANGS, extract_after_accept,
+                            run_llm_canon_extract)
 from .runtime import resolve_output_lang
 from novelforge_adapter.common import NotFoundError
 
@@ -542,6 +543,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     target_uid = data.get("target_uid")
                     draft_uid = data.get("draft_uid")
                     prompt = data.get("prompt") or ""
+                    extract_target_lang = data.get("target_lang")
                     if not isinstance(branch_uid, str) or not branch_uid.strip():
                         raise ValueError("branch_uid is required")
                     if target_type not in ("freeform", "scene", "chapter"):
@@ -550,6 +552,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("target_uid and draft_uid are required")
                     if not isinstance(prompt, str) or len(prompt) > 20000:
                         raise ValueError("prompt must be text of at most 20000 characters")
+                    if extract_target_lang is not None and (
+                            not isinstance(extract_target_lang, str)
+                            or len(extract_target_lang) > 16
+                            or (extract_target_lang.strip()
+                                and extract_target_lang.strip().lower()
+                                not in CANON_EXTRACT_LANGS)):
+                        raise ValueError("target_lang must be an ISO 639-1 code")
                     request_uid = data.get("request_uid") or ("nfcanon-" + uuid.uuid4().hex)
                     if not isinstance(request_uid, str) or not request_uid.strip() or len(request_uid) > 128:
                         raise ValueError("request_uid must be 1-128 characters")
@@ -583,7 +592,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             result = run_llm_canon_extract(
                                 runtime, adapter, branch_uid, target_type,
                                 target_uid, draft_uid, prompt=prompt,
-                                cancel_event=job["cancel_event"])
+                                cancel_event=job["cancel_event"],
+                                target_lang=extract_target_lang)
                         except Exception as exc:
                             with canon_extract_jobs_lock:
                                 current = canon_extract_jobs.get(request_uid)
@@ -628,7 +638,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if not isinstance(fields, dict) or not fields:
                         raise ValueError("fields must be a non-empty object")
                     _allowed = ("output_lang", "author_voice_sample",
-                                "canon_extract_after_accept", "canon_extract_ask_on_accept")
+                                "canon_extract_after_accept", "canon_extract_ask_on_accept",
+                                "pinned_facts")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -638,6 +649,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         if key in ("canon_extract_after_accept", "canon_extract_ask_on_accept"):
                             if not isinstance(value, bool):
                                 raise ValueError(key + " must be a boolean")
+                        elif key == "pinned_facts":
+                            if value is not None and (
+                                    not isinstance(value, list)
+                                    or len(value) > 1000
+                                    or any(not isinstance(x, str) or not x.strip()
+                                           for x in value)):
+                                raise ValueError(
+                                    "pinned_facts must be a list of non-empty strings")
                         elif value is not None and (not isinstance(value, str) or len(value) > 20000):
                             raise ValueError(key + " must be text of at most 20000 characters")
                     result = adapter.update_project_metadata(branch_uid, fields, expected)

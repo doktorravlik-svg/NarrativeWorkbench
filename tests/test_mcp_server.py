@@ -68,6 +68,52 @@ class HandleRequestTests(unittest.TestCase):
         response = mcp_server.handle_request({"jsonrpc": "2.0", "id": 6, "method": "bogus"}, _Fetch())
         self.assertEqual(response["error"]["code"], -32601)
 
+    def test_tools_list_exposes_proposal_tools(self):
+        response = mcp_server.handle_request({"jsonrpc": "2.0", "id": 8, "method": "tools/list"}, _Fetch())
+        names = [t["name"] for t in response["result"]["tools"]]
+        self.assertIn("propose_canon_records", names)
+        self.assertIn("list_canon_proposals", names)
+
+    def test_propose_canon_records_posts_extract_records_only(self):
+        fetch = _Fetch({"ok": True})
+        record = {"type": "character", "id": "chr_a", "field": "name", "scope": "mutable",
+                  "ref": "E1", "was": "Artem", "now": "Артём", "cause": "alias",
+                  "when": "Day 1, 00:00", "certainty": "inferred", "status": "active"}
+        response = mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+            "params": {"name": "propose_canon_records", "arguments": {
+                "branch_uid": "b1", "target_type": "freeform", "target_uid": "doc-1",
+                "draft_uid": "draft-1", "records": [record],
+                "expected_version": 3, "reason": "author confirmed"}}}, fetch)
+        self.assertFalse(response["result"]["isError"], response)
+        method, path, body = fetch.calls[0]
+        self.assertEqual(method, "POST")
+        self.assertEqual(path, "/api/canon-proposals")
+        self.assertEqual(body["action"], "extract_records")
+        self.assertEqual(body["expected_version"], 3)
+        self.assertNotIn("apply", body.get("action", ""))
+
+    def test_propose_canon_records_missing_reason_is_error(self):
+        response = mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 10, "method": "tools/call",
+            "params": {"name": "propose_canon_records", "arguments": {
+                "branch_uid": "b1", "target_type": "freeform", "target_uid": "doc-1",
+                "draft_uid": "draft-1", "records": [{}],
+                "expected_version": 3}}}, _Fetch())
+        self.assertTrue(response["result"]["isError"])
+
+    def test_list_canon_proposals_proxies_get(self):
+        fetch = _Fetch({"ok": True, "proposals": []})
+        response = mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 11, "method": "tools/call",
+            "params": {"name": "list_canon_proposals", "arguments": {
+                "branch_uid": "b1", "status": "pending"}}}, fetch)
+        self.assertFalse(response["result"]["isError"])
+        method, path, body = fetch.calls[0]
+        self.assertEqual(method, "GET")
+        self.assertIn("/api/canon-proposals?", path)
+        self.assertIn("status=pending", path)
+
     def test_ping_returns_empty_result(self):
         response = mcp_server.handle_request({"jsonrpc": "2.0", "id": 7, "method": "ping"}, _Fetch())
         self.assertEqual(response["result"], {})

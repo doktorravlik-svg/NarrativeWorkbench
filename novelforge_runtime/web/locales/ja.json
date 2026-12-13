@@ -257,7 +257,14 @@
         "overlap": "重なる名前: {a} / {b}",
         "triggerHits": "現在のエディター本文に一致するキー: {count}",
         "clean": "重複、空のカード、明らかな名前の重なりは見つかりませんでした。",
-        "failed": "Lore 監査に失敗しました: {message}"
+        "failed": "Lore 監査に失敗しました: {message}",
+        "aliasButton": "エイリアス/統合を提案…",
+        "aliasPair": "{source} を {target} に統合しますか？保留中の Canon 提案が作成されるだけで、Canon は approve -> apply で変更されます。",
+        "aliasTitle": "エイリアス/統合を提案しますか？",
+        "aliasMessage": "保留中の Canon 提案が作成されるだけで、Canon は approve -> apply で変更されます。",
+        "aliasConfirm": "提案を作成",
+        "aliasSaved": "保留中の Canon 提案を作成しました。Canon Review で確認してください。",
+        "noAction": "最初にブランチと書き込み対象を選択してください。"
       },
       "ooc": {
         "title": "世界アシスタント（OOC）",
@@ -966,6 +973,7 @@
       "failed": "Canon 抽出に失敗しました",
       "done": "Canon 抽出が完了しました: 新規 {count} 件、既存 {existing} 件。",
       "parseError": "プロバイダーの応答に JSON 配列が含まれていませんでした。",
+      "langMismatch": "言語の不一致（提案はレビュー用に保持されています）：",
       "rejected": "検証で拒否されたレコード: {count} 件。"
     },
     "selectionCard": {

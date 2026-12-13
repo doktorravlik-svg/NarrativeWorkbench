@@ -257,7 +257,14 @@
         "overlap": "Überlappende Namen: {a} / {b}",
         "triggerHits": "Schlüssel, die auf den aktuellen Editor-Text passen: {count}",
         "clean": "Keine Duplikate, leeren Karten oder offensichtlichen Namensüberlappungen gefunden.",
-        "failed": "Lore-Audit fehlgeschlagen: {message}"
+        "failed": "Lore-Audit fehlgeschlagen: {message}",
+        "aliasButton": "Alias / Zusammenführung vorschlagen…",
+        "aliasPair": "{source} in {target} zusammenführen? Dies erstellt nur einen ausstehenden Canon-Vorschlag; der Kanon ändert sich erst mit approve -> apply.",
+        "aliasTitle": "Alias / Zusammenführung vorschlagen?",
+        "aliasMessage": "Dies erstellt nur einen ausstehenden Canon-Vorschlag; der Kanon ändert sich erst mit approve -> apply.",
+        "aliasConfirm": "Vorschlag erstellen",
+        "aliasSaved": "Ausstehender Canon-Vorschlag erstellt; prüfen Sie ihn in der Canon-Prüfung.",
+        "noAction": "Wählen Sie zuerst einen Branch und ein Schreibziel aus."
       },
       "ooc": {
         "title": "Weltassistent (OOC)",
@@ -966,6 +973,7 @@
       "failed": "Canon-Extraktion fehlgeschlagen",
       "done": "Canon-Extraktion fertig: {count} neue Vorschläge, {existing} bereits vorhanden.",
       "parseError": "Die Anbieterantwort enthielt kein JSON-Array.",
+      "langMismatch": "Sprachabweichung (Vorschläge zur Prüfung behalten):",
       "rejected": "{count} Datensatz/Datensätze von der Validierung abgelehnt."
     },
     "selectionCard": {

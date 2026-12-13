@@ -73,6 +73,20 @@ TOOLS = [
     _tool("audit", "Deterministic continuity/integrity check (read-only).",
           {"branch_uid": _BRANCH, "target_type": _TARGET_TYPE, "target_uid": _TARGET_UID},
           ["branch_uid", "target_type", "target_uid"]),
+    _tool("list_canon_proposals", "List pending/approved/rejected Canon Proposals for a branch (read-only).",
+          {"branch_uid": _BRANCH,
+           "status": {"type": "string", "enum": ["pending", "approved", "rejected", "applied"]}},
+          ["branch_uid"]),
+    _tool("propose_canon_records", "Create pending Canon Proposals from validated records "
+          "(never Canon itself; approve -> apply stays mandatory in the UI).",
+          {"branch_uid": _BRANCH, "target_type": _TARGET_TYPE, "target_uid": _TARGET_UID,
+           "draft_uid": {"type": "string", "description": "Immutable source Candidate UID."},
+           "records": {"type": "array", "items": {"type": "object"},
+                       "description": "Canon records (English keys type/id/field/scope/ref/was/now/cause/when/certainty/status)."},
+           "expected_version": {"type": "integer", "description": "Current branch state_version."},
+           "reason": {"type": "string", "description": "Audit reason (required)."}},
+          ["branch_uid", "target_type", "target_uid", "draft_uid", "records",
+           "expected_version", "reason"]),
 ]
 
 
@@ -121,6 +135,25 @@ def call_tool(name, arguments, fetch):
         _require(args, "branch_uid", "target_type", "target_uid")
         return fetch("GET", "/api/audit?" + _query(
             args, ["branch_uid", "target_type", "target_uid"]))
+    if name == "list_canon_proposals":
+        _require(args, "branch_uid")
+        return fetch("GET", "/api/canon-proposals?" + _query(
+            args, ["branch_uid", "status"]))
+    if name == "propose_canon_records":
+        _require(args, "branch_uid", "target_type", "target_uid", "draft_uid",
+                 "records", "expected_version", "reason")
+        if not isinstance(args["records"], list) or not args["records"]:
+            raise ValueError("records must be a non-empty array")
+        if isinstance(args["expected_version"], bool) or not isinstance(args["expected_version"], int):
+            raise ValueError("expected_version must be an integer")
+        if not isinstance(args["reason"], str) or not args["reason"].strip():
+            raise ValueError("reason is required")
+        return fetch("POST", "/api/canon-proposals", {
+            "branch_uid": args["branch_uid"], "action": "extract_records",
+            "target_type": args["target_type"], "target_uid": args["target_uid"],
+            "draft_uid": args["draft_uid"], "records": args["records"],
+            "expected_version": args["expected_version"], "reason": args["reason"],
+        })
     raise ValueError("unknown tool: " + str(name))
 
 

@@ -402,6 +402,31 @@ export function createEditor(deps) {
 
   function getSelectedDraft() { return drafts.find(x => x.draft_uid === selected) || null; }
 
+  // Word/sentence segmentation as progressive enhancement: Intl.Segmenter is
+  // absent in the Firefox 115 ESR baseline (and older Safari), so every call
+  // is feature-detected and falls back to plain selection text / whitespace
+  // splits. Never throws, never sniffs the user agent, never touches vendor DOM.
+  function segmentText(text, granularity) {
+    const value = String(text || "");
+    if (!value) return [];
+    try {
+      if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+        const lang = document.documentElement.lang || "en";
+        const segmenter = new Intl.Segmenter(lang, { granularity });
+        return [...segmenter.segment(value)].map(part => String(part.segment)).filter(part => part.trim());
+      }
+    } catch { /* fall through to the regex/whitespace fallback */ }
+    if (granularity === "sentence") {
+      return value.split(/(?<=[.!?\u2026\u3002\uff01\uff1f])\s+/).map(part => part.trim()).filter(Boolean);
+    }
+    return value.split(/\s+/).map(part => part.trim()).filter(Boolean);
+  }
+
+  function getSelectionSegments(granularity) {
+    const text = getSelectionText();
+    return text ? segmentText(text, granularity || "word") : [];
+  }
+
   // Current editor selection text (public DOM API only, no vendor internals).
   // Returns "" when there is no usable selection inside the editable sheet.
   function getSelectionText() {
@@ -626,5 +651,5 @@ function updateEditorWordCount(fromInput = false) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getSelectionText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getSelectionText, getSelectionSegments, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint };
 }

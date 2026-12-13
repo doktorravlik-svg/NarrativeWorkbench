@@ -16,6 +16,12 @@ import re
 
 MAX_CANON_EXTRACT_RECORDS = 100
 MAX_CANON_EXTRACT_TEXT_CHARS = 200000
+# A short generation cap truncates the JSON array mid-record; extraction is
+# useless below this floor, so refuse to call the provider at all.
+MIN_CANON_EXTRACT_MAX_TOKENS = 2000
+# ISO 639-1 language codes accepted as an explicit manuscript target language.
+CANON_EXTRACT_LANGS = frozenset({"en", "ru", "uk", "de", "fr", "es", "pt", "it",
+                                 "pl", "cs", "ja", "ko", "zh", "id", "vi"})
 
 CANON_EXTRACTOR_INSTRUCTION = (
     "You extract durable manuscript facts from the supplied accepted Candidate "
@@ -98,6 +104,28 @@ def _extract_json_array(text):
     return None
 
 
+def _script_of(text):
+    """Coarse script of the first strong letters (latin/cyrillic/cjk/other)."""
+    for ch in text or "":
+        if not ch.isalpha():
+            continue
+        cp = ord(ch)
+        if 0x0400 <= cp <= 0x04FF:
+            return "cyrillic"
+        if 0x3040 <= cp <= 0x30FF or 0x4E00 <= cp <= 0x9FFF or 0xAC00 <= cp <= 0xD7AF:
+            return "cjk"
+        if ch.isascii():
+            return "latin"
+        return "other"
+    return "latin"
+
+
+_LANG_SCRIPT = {"ru": "cyrillic", "uk": "cyrillic", "en": "latin", "de": "latin",
+                "fr": "latin", "es": "latin", "pt": "latin", "it": "latin",
+                "pl": "latin", "cs": "latin", "id": "latin", "vi": "latin",
+                "ja": "cjk", "ko": "cjk", "zh": "cjk"}
+
+
 def _load_candidate(adapter, branch_uid, target_type, target_uid, draft_uid):
     if target_type == "freeform":
         drafts = adapter.list_freeform_drafts(branch_uid, target_uid)
@@ -111,11 +139,27 @@ def _load_candidate(adapter, branch_uid, target_type, target_uid, draft_uid):
     raise ValueError("source Candidate does not belong to this branch and target")
 
 
+def _validate_target_lang(target_lang):
+    """Normalize an explicit ISO target language; ``None`` keeps legacy behavior."""
+    if target_lang is None:
+        return None
+    if not isinstance(target_lang, str):
+        raise ValueError("target_lang must be an ISO language code or null")
+    code = target_lang.strip().lower()
+    if not code:
+        return None
+    if code not in CANON_EXTRACT_LANGS:
+        raise ValueError("target_lang must be an ISO 639-1 code: "
+                         + ", ".join(sorted(CANON_EXTRACT_LANGS)))
+    return code
+
+
 def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
-                          draft_uid, prompt="", cancel_event=None):
+                          draft_uid, prompt="", cancel_event=None, target_lang=None):
     """LLM extraction over one accepted Candidate; proposals only, no Canon."""
     if target_type not in ("freeform", "scene", "chapter"):
         raise ValueError("target_type must be freeform, scene or chapter")
+    target_lang = _validate_target_lang(target_lang)
     candidate = _load_candidate(adapter, branch_uid, target_type, target_uid, draft_uid)
     if candidate.get("status") not in ("accepted", "candidate", "review"):
         raise ValueError("Canon Extract requires an accepted Candidate (or candidate/review)")
@@ -130,6 +174,10 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
     if len(text) > MAX_CANON_EXTRACT_TEXT_CHARS:
         text = text[:MAX_CANON_EXTRACT_TEXT_CHARS]
     system = CANON_EXTRACTOR_INSTRUCTION
+    if target_lang:
+        system += ("\\nThe manuscript language is ISO %s. Values of now, cause, "
+                   "when and entity identifiers must be in that language; "
+                   "do not translate them into English." % target_lang)
     if aliases:
         system += ("\nExisting entity identifiers already used in this branch "
                    "(reuse these exact ids): "
@@ -148,6 +196,15 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
     except (TypeError, ValueError):
         temperature = 0.2
     profile["temperature"] = min(temperature, 0.3)
+    try:
+        max_tokens = int(profile.get("max_tokens") or 0)
+    except (TypeError, ValueError):
+        max_tokens = 0
+    if max_tokens and max_tokens < MIN_CANON_EXTRACT_MAX_TOKENS:
+        raise ValueError(
+            "Canon Extract needs max_tokens >= %d (current profile allows %d); "
+            "raise the profile override or the model will truncate the JSON array"
+            % (MIN_CANON_EXTRACT_MAX_TOKENS, max_tokens))
     raw = runtime.client.chat(
         [{"role": "system", "content": system}, {"role": "user", "content": user}],
         model=runtime.model, profile=profile, stream=False,
@@ -173,6 +230,15 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
             valid.append(record)
         except Exception as exc:
             rejected.append({"index": index, "error": str(exc)})
+    lang_mismatch = None
+    if target_lang and valid:
+        expected_script = _LANG_SCRIPT.get(target_lang)
+        probe = " ".join(str(r.get("now") or "") for r in valid[:10])
+        actual_script = _script_of(probe)
+        if expected_script and actual_script != expected_script:
+            lang_mismatch = ("model replied in script '%s' but target_lang '%s' "
+                             "expects '%s'; proposals kept for review"
+                             % (actual_script, target_lang, expected_script))
     if valid:
         version = adapter.get_state_version(branch_uid)
         result = adapter.create_canon_proposals_from_records(
@@ -182,4 +248,5 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
         result = {"created": [], "count": 0, "existing": 0}
     return {"created": result.get("created", []), "count": result.get("count", 0),
             "existing": result.get("existing", 0), "rejected": rejected,
+            "target_lang": target_lang, "lang_mismatch": lang_mismatch,
             "state_version": adapter.get_state_version(branch_uid)}

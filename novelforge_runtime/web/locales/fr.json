@@ -257,7 +257,14 @@
         "overlap": "Noms qui se chevauchent : {a} / {b}",
         "triggerHits": "Clés correspondant au texte actuel de l’éditeur : {count}",
         "clean": "Aucun doublon, carte vide ni chevauchement évident de noms trouvé.",
-        "failed": "Échec de l’audit du lore : {message}"
+        "failed": "Échec de l’audit du lore : {message}",
+        "aliasButton": "Proposer un alias / une fusion…",
+        "aliasPair": "Fusionner {source} dans {target} ? Ceci crée uniquement une proposition Canon en attente ; le canon change avec approve -> apply.",
+        "aliasTitle": "Proposer un alias / une fusion ?",
+        "aliasMessage": "Ceci crée uniquement une proposition Canon en attente ; le canon change avec approve -> apply.",
+        "aliasConfirm": "Créer la proposition",
+        "aliasSaved": "Proposition Canon en attente créée ; vérifiez-la dans Canon Review.",
+        "noAction": "Sélectionnez d’abord une branche et une cible d’écriture."
       },
       "ooc": {
         "title": "Assistant monde (OOC)",
@@ -966,6 +973,7 @@
       "failed": "Échec de l’extraction Canon",
       "done": "Extraction Canon terminée : {count} nouvelle(s) proposition(s), {existing} déjà existante(s).",
       "parseError": "La réponse du fournisseur ne contenait pas de tableau JSON.",
+      "langMismatch": "Discordance de langue (propositions conservées pour révision) :",
       "rejected": "{count} enregistrement(s) rejeté(s) par la validation."
     },
     "selectionCard": {

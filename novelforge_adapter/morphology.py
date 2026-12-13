@@ -31,6 +31,21 @@ def fold_case(text):
     return unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())
 
 
+def fold_diacritics(text):
+    """Tier-0 comparison key: NFC + casefold + strip diacritic marks (Mn).
+
+    Comparison-only fallback for fuzzy duplicate detection (e.g. ``café`` vs
+    ``cafe``): never used for indexing or display, so ``ё``/``е`` style
+    orthography already handled by variants is unaffected. Transliteration
+    across scripts/languages is deliberately NOT folded here — distinct
+    scripts stay distinct keys; cross-language equivalence requires an
+    author-approved alias, never an automatic match.
+    """
+    decomposed = unicodedata.normalize("NFD", fold_case(text or ""))
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return unicodedata.normalize("NFC", stripped).strip()
+
+
 # ---------- Stage 2: script-aware tokenization ----------
 _SCRIPT_TOKEN_RE = re.compile(
     r"[^\W\d_]+(?:[-'\u2019\u02bc][^\W\d_]+)*|\d+", re.UNICODE)

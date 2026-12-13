@@ -2,6 +2,22 @@
 from .common import *
 
 class ContextMixin:
+    @staticmethod
+    def _ledger_fact_key(rec):
+        """Stable ``type:id:field`` key for one ledger row (pinned-facts match)."""
+        parts = str(rec.get("idempotency_key") or "").split("|")
+        entity = parts[1] if len(parts) > 1 else ""
+        return "%s:%s" % (entity, rec.get("field_path") or "")
+
+    def _pinned_fact_keys(self, branch_uid):
+        resolve = getattr(self, "resolve_pinned_facts", None)
+        if resolve is None:
+            return set()
+        try:
+            return set(resolve(branch_uid) or [])
+        except Exception:
+            return set()
+
     def build_context(self, branch_uid, pov_char, participants, budget=2650, tokenizer=None):
         """Build an ACL-aware L1-L5 context pack without dumping the full branch history."""
         if branch_uid is None:
@@ -105,6 +121,7 @@ class ContextMixin:
             "SELECT * FROM ledger WHERE branch_uid=? AND lifecycle_state='active'",
             (branch_uid,))
         hidden_knowledge = False
+        pinned_keys = self._pinned_fact_keys(branch_uid)
         for row in ledger_rows:
             rec = dict(row)
             is_knowledge = rec["rec_type"] in ("secret", "knowledge", "clue")
@@ -120,9 +137,15 @@ class ContextMixin:
                     hidden_knowledge = True
                 continue
             layer = "L4" if is_knowledge else "L3"
+            pinned = self._ledger_fact_key(rec) in pinned_keys
             priority = 940 if is_knowledge else (780 if rec["rec_type"] in NEVER_DROP else 740)
+            if pinned:
+                # Author-pinned fact: never budget-dropped (ACL above still
+                # applies — pinning never leaks a fact the POV may not know).
+                priority = max(priority, 900)
             if rec.get("scope") == "transient":
                 priority -= 350
+            rec["_pinned"] = pinned
             rec["_layer"] = layer
             rec["_layer_priority"] = priority
             rec["_source_id"] = rec["record_uid"]
@@ -171,7 +194,7 @@ class ContextMixin:
             cost = self._token_cost(rec, tokenizer)
             layer = rec.get("_layer")
             rec_type = rec.get("rec_type")
-            if layer == "L1" or rec_type in NEVER_DROP:
+            if layer == "L1" or rec_type in NEVER_DROP or rec.get("_pinned"):
                 kept.append(rec)
                 used += cost
             elif used + cost <= budget:
@@ -438,7 +461,7 @@ class ContextMixin:
             base_item["_selection_reason"] = base_reasons.get(base_item.get("_layer"), "existing_narrative_context")
         candidates = list(base.get("blocks", [])) + blocks
         for item in candidates:
-            item["_required"] = item.get("_required", False) or item.get("_layer") == "L1" or item.get("rec_type") in NEVER_DROP
+            item["_required"] = item.get("_required", False) or item.get("_layer") == "L1" or item.get("rec_type") in NEVER_DROP or bool(item.get("_pinned"))
             item["_selection_reason"] = item.get("_selection_reason", "existing_narrative_context")
             item["_source_id"] = item.get("_source_id") or item.get("record_uid") or item.get("field_path")
             item["_cost"] = self._token_cost(item, tokenizer)

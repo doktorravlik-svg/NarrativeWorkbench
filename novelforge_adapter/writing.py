@@ -321,13 +321,20 @@ class WritingMixin:
         the project row itself is shared across the story's branches.
         """
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
-                   "canon_extract_ask_on_accept"}
+                   "canon_extract_ask_on_accept", "pinned_facts"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
             if key in ("canon_extract_after_accept", "canon_extract_ask_on_accept"):
                 if not isinstance(value, bool):
                     raise StorageError(key + " must be a boolean")
+            elif key == "pinned_facts":
+                if value is not None and not isinstance(value, list):
+                    raise StorageError(key + " must be a list of fact keys or null")
+                if isinstance(value, list):
+                    for item in value:
+                        if not isinstance(item, str) or not item.strip():
+                            raise StorageError(key + " entries must be non-empty strings")
             elif value is not None and not isinstance(value, str):
                 raise StorageError(key + " must be text or null")
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
@@ -379,6 +386,32 @@ class WritingMixin:
             return False
         metadata = self._project_metadata_dict(project.get("metadata"))
         return metadata.get("canon_extract_after_accept") is True
+
+    def resolve_pinned_facts(self, branch_uid):
+        """Author-pinned ledger fact keys (``type:id:field``), deduped, order kept.
+
+        Storage is the story-shared project ``metadata`` (no schema migration);
+        the write still passes branch ``expected_version``. An empty/invalid
+        value resolves to ``[]`` — pinning only ever *adds* never-drop
+        protection, it never removes the built-in ``NEVER_DROP`` set.
+        """
+        try:
+            hierarchy = self.get_writing_hierarchy(branch_uid) or {}
+        except Exception:
+            return []
+        project = hierarchy.get("project") or {}
+        if not isinstance(project, dict):
+            return []
+        metadata = self._project_metadata_dict(project.get("metadata"))
+        raw = metadata.get("pinned_facts")
+        if not isinstance(raw, list):
+            return []
+        seen, out = set(), []
+        for item in raw:
+            if isinstance(item, str) and item.strip() and item not in seen:
+                seen.add(item)
+                out.append(item)
+        return out
 
     def update_writing_metadata(self, branch_uid, object_type, object_uid, fields, expected_version):
         allowed = ({"title", "pov_uid", "story_time_start", "story_time_end"}

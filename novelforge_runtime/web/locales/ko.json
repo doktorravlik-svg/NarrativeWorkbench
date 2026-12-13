@@ -257,7 +257,14 @@
         "overlap": "겹치는 이름: {a} / {b}",
         "triggerHits": "현재 편집기 텍스트와 일치하는 키: {count}",
         "clean": "중복, 빈 카드, 명백한 이름 겹침이 발견되지 않았습니다.",
-        "failed": "Lore 감사에 실패했습니다: {message}"
+        "failed": "Lore 감사에 실패했습니다: {message}",
+        "aliasButton": "별칭/병합 제안…",
+        "aliasPair": "{source}를 {target}에 병합할까요? 보류 중인 Canon 제안만 생성되며, Canon은 approve -> apply에서 변경됩니다.",
+        "aliasTitle": "별칭/병합을 제안할까요?",
+        "aliasMessage": "보류 중인 Canon 제안만 생성되며, Canon은 approve -> apply에서 변경됩니다.",
+        "aliasConfirm": "제안 만들기",
+        "aliasSaved": "보류 중인 Canon 제안을 만들었습니다. Canon Review에서 확인하세요.",
+        "noAction": "먼저 브랜치와 쓰기 대상을 선택하세요."
       },
       "ooc": {
         "title": "세계 도우미(OOC)",
@@ -966,6 +973,7 @@
       "failed": "Canon 추출에 실패했습니다",
       "done": "Canon 추출 완료: 신규 제안 {count}개, 기존 {existing}개.",
       "parseError": "제공자 응답에 JSON 배열이 포함되지 않았습니다.",
+      "langMismatch": "언어 불일치(제안은 검토용으로 유지됨):",
       "rejected": "검증에서 거부된 레코드: {count}개."
     },
     "selectionCard": {

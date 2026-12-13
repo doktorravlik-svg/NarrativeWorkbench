@@ -88,8 +88,20 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }
   }
 
-  // ---- Phase 5: deterministic Lore audit (read-only, fail-soft) -------------
-  function fold(s) { return String(s ?? "").trim().toLowerCase(); }
+  // ---- Phase 5: deterministic Lore audit (Tier-0 fold, report + proposal) --
+  // Tier-0 comparison key (mirrors morphology.fold_diacritics): NFC + casefold
+  // + strip diacritic marks. Comparison-only — display text is never folded,
+  // and cross-script/cross-language names stay distinct keys (an alias needs
+  // an explicit author Proposal, never an automatic merge).
+  function fold(s) {
+    const raw = String(s ?? "").trim();
+    try {
+      const lowered = raw.normalize("NFC").toLocaleLowerCase();
+      return lowered.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC");
+    } catch {
+      return raw.toLowerCase();
+    }
+  }
 
   function auditLore() {
     const host = $("loreAuditOutput");
@@ -154,7 +166,16 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       const pre = document.createElement("pre");
       pre.className = "draft";
       pre.textContent = lines.join("\n");
-      host.replaceChildren(pre);
+      const toolbar = document.createElement("div");
+      toolbar.className = "toolbar";
+      const aliasLabel = t("navigator.lore.audit.aliasButton", "Propose alias / merge…");
+      const aliasBtn = document.createElement("button");
+      aliasBtn.type = "button";
+      aliasBtn.className = "secondary";
+      aliasBtn.textContent = aliasLabel;
+      aliasBtn.dataset.loreAuditAlias = "1";
+      toolbar.append(aliasBtn);
+      host.replaceChildren(pre, toolbar);
     } catch (e) {
       const pre = document.createElement("pre");
       pre.className = "draft";
@@ -282,9 +303,124 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }
   }
 
+  // Audit actions never mutate Canon directly: a confirmed merge/alias only
+  // creates a pending Canon Proposal (approve -> apply stays mandatory),
+  // exactly like saveOocAsFact. The record uses a registry-valid mutable name
+  // field so Validator.validate_update() accepts it at creation and apply.
+  function firstAuditPair() {
+    const all = items();
+    const byLabel = new Map();
+    for (const x of all) {
+      const labelKey = fold(x.label || x.id);
+      if (!labelKey) continue;
+      if (!byLabel.has(labelKey)) byLabel.set(labelKey, []);
+      byLabel.get(labelKey).push(x);
+    }
+    for (const group of byLabel.values()) {
+      if (group.length > 1 && new Set(group.map(x => fold(x.id))).size > 1) {
+        return { source: group[1], target: group[0] };
+      }
+    }
+    const byId = new Map();
+    for (const x of all) {
+      const idKey = fold(x.id);
+      if (!byId.has(idKey)) byId.set(idKey, []);
+      byId.get(idKey).push(x);
+    }
+    for (const group of byId.values()) {
+      if (group.length > 1) return { source: group[1], target: group[0] };
+    }
+    return null;
+  }
+
+  async function proposeAuditAliasFromUi() {
+    const fail = (msg) => { status?.("loreAuditStatus", msg, true); notify?.(msg, true); };
+    const pair = firstAuditPair();
+    if (!pair) {
+      fail(t("navigator.lore.audit.noAction", "Select a branch and writing target first."));
+      return;
+    }
+    if (typeof askConfirm !== "function") {
+      fail(t("navigator.lore.audit.noAction", "Select a branch and writing target first."));
+      return;
+    }
+    const confirmed = await askConfirm({
+      title: t("navigator.lore.audit.aliasTitle", "Propose alias / merge?"),
+      message: t("navigator.lore.audit.aliasPair", "Merge {source} into {target}? This creates a pending Canon Proposal only; Canon changes on approve -> apply.", { source: String(pair.source.id), target: String(pair.target.id) }),
+      confirmText: t("navigator.lore.audit.aliasConfirm", "Create proposal"),
+    });
+    if (!confirmed) return;
+    await proposeAuditAlias(pair.source.id, pair.target.id);
+  }
+
+  async function proposeAuditAlias(sourceId, targetId) {
+    const fail = (msg) => { status?.("loreAuditStatus", msg, true); notify?.(msg, true); };
+    if (!api || !state?.branch || !state?.targetUid
+      || typeof askText !== "function" || typeof askConfirm !== "function") {
+      fail(t("navigator.lore.audit.noAction", "Select a branch and writing target first."));
+      return;
+    }
+    const all = items();
+    const target = all.find(x => String(x.id) === String(targetId));
+    const source = all.find(x => String(x.id) === String(sourceId));
+    if (!target || !source) {
+      fail(t("navigator.lore.audit.noAction", "Select a branch and writing target first."));
+      return;
+    }
+    const recordType = target.kind === "locations" ? "location" : "character";
+    const confirmed = await askConfirm({
+      title: t("navigator.lore.audit.aliasTitle", "Propose alias / merge?"),
+      message: t("navigator.lore.audit.aliasMessage", "This creates a pending Canon Proposal only; Canon changes on approve -> apply."),
+      confirmText: t("navigator.lore.audit.aliasConfirm", "Create proposal"),
+    });
+    if (!confirmed) return;
+    const reason = await askText({
+      title: t("navigator.lore.ooc.reasonTitle", "Reason"),
+      message: t("navigator.lore.ooc.reasonMessage", "Why save this fact? (audit reason)"),
+      label: t("navigator.lore.ooc.reasonLabel", "Reason"),
+      confirmText: t("navigator.lore.audit.aliasConfirm", "Create proposal"),
+    });
+    if (reason === null || !String(reason).trim()) {
+      fail(t("navigator.lore.ooc.reasonRequired", "An audit reason is required."));
+      return;
+    }
+    const sourceDraft = typeof getSelectedDraft === "function" ? getSelectedDraft()?.draft_uid : null;
+    if (!sourceDraft) {
+      fail(t("navigator.lore.ooc.noSourceDraft", "Select a Candidate first; a proposal needs an immutable source Candidate."));
+      return;
+    }
+    const record = {
+      type: recordType, id: String(target.id), field: "name", scope: "mutable",
+      ref: "E1", was: String(target.label || target.id), now: String(source.label || source.id),
+      cause: "Lore audit alias candidate: " + String(source.id),
+      when: "Day 1, 00:00", certainty: "inferred", status: "active",
+    };
+    try {
+      const branches = await api("/api/branches");
+      const branch = (branches.branches || []).find(x => x.branch_uid === state.branch);
+      if (!branch) throw new Error(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+      await api("/api/canon-proposals", {
+        branch_uid: state.branch, action: "extract_records",
+        target_type: state.targetType, target_uid: state.targetUid,
+        draft_uid: sourceDraft, records: [record],
+        expected_version: branch.state_version, reason: String(reason),
+      });
+      const done = t("navigator.lore.audit.aliasSaved", "Pending Canon Proposal created; review it in Canon Review.");
+      status?.("loreAuditStatus", done);
+      notify?.(done);
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+
   function bind() {
     const auditBtn = $("runLoreAudit");
     if (auditBtn) auditBtn.onclick = () => auditLore();
+    $("loreAuditOutput")?.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-lore-audit-alias]") : null;
+      if (!btn) return;
+      void proposeAuditAliasFromUi();
+    });
     const oocBtn = $("runLoreOoc");
     if (oocBtn) oocBtn.onclick = () => runOocAssistant();
     const oocSave = $("saveOocAsFact");
@@ -321,5 +457,5 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     $("navTabLore")?.addEventListener("click", render);
   }
 
-  return { bind, render, openInLore, refresh: render, auditLore, runOocAssistant, saveOocAsFact };
+  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact };
 }
