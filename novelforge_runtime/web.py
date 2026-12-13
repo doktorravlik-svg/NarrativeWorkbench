@@ -360,6 +360,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                    "filename*=UTF-8''" + quote(filename))
                     self._send(200, payload, "application/octet-stream",
                                headers={"Content-Disposition": disposition})
+                elif parsed.path == "/api/stats/manuscript":
+                    # p. 304 tail: branch volume + compile gaps (read-only).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    self._send(200, {"ok": True,
+                                     "stats": adapter.get_branch_manuscript_stats(branch_uid)})
                 elif parsed.path == "/api/branches":
                     self._send(200, {"ok": True, "branches": adapter.list_branches()})
                 elif parsed.path == "/api/hierarchy":

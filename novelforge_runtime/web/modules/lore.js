@@ -36,10 +36,35 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
 
   function cardId(x) { return "lore-card-" + String(x.id).replace(/[^A-Za-z0-9_-]/g, "-"); }
 
+  // p. 304 tail: entity registry over the already-loaded continuity index
+  // (no new fetch, no new table). Names/aliases come from label/id +
+  // source_refs of the same items the cards render; clicking a row opens
+  // the corresponding card via openInLore.
+  function renderRegistry(all) {
+    const body = $("loreRegistryBody");
+    if (!body) return;
+    if (!all.length) {
+      body.innerHTML = '<tr><td colspan="3" class="empty">' +
+        esc(t("navigator.lore.registry.empty", "No entities loaded.")) + "</td></tr>";
+      return;
+    }
+    body.innerHTML = all.map(x => {
+      const refs = x.source_refs || [];
+      const aliasText = String(x.id) +
+        (refs.length ? " · " + refs.length + "×" : "");
+      const kindLabel = t(KIND_LABEL_KEY[x.kind] || "", x.kind);
+      return '<tr><td><button type="button" class="secondary lore-registry-open" data-lore-registry-id="' +
+        esc(x.id) + '">' + esc(x.label || x.id) + "</button></td>" +
+        '<td class="muted" translate="no">' + esc(aliasText) + "</td>" +
+        '<td><span class="pill">' + esc(kindLabel) + "</span></td></tr>";
+    }).join("");
+  }
+
   function render() {
     const host = $("loreList");
     if (!host) return;
     const all = items();
+    renderRegistry(all);
     const countEl = $("loreCount");
     if (countEl) countEl.textContent = String(all.length);
     const counts = { all: all.length };
@@ -460,6 +485,12 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     $("loreShowMore")?.addEventListener("click", () => {
       renderLimit += PAGE_SIZE;
       render();
+    });
+    $("loreRegistryBody")?.addEventListener("click", e => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-lore-registry-id]") : null;
+      if (!btn) return;
+      const entity = items().find(x => String(x.id) === btn.dataset.loreRegistryId);
+      if (entity) openInLore(entity);
     });
     $("loreKindFilters")?.addEventListener("click", e => {
       const b = e.target instanceof Element ? e.target.closest("[data-lore-kind]") : null;

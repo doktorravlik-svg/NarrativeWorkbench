@@ -224,7 +224,17 @@
       "selectBranchFirst": "Select a branch first",
       "ready": "Compiled",
       "readyMissing": "Compiled · {count} missing target(s)",
-      "downloaded": "Downloaded {name}"
+      "downloaded": "Downloaded {name}",
+      "statsTitle": "Manuscript statistics",
+      "statsSubtitle": "Accepted text · compile gaps",
+      "statsHint": "Volumes per chapter over accepted drafts. Scenes without accepted text are compile gaps — review them before exporting.",
+      "statsLoad": "Load statistics",
+      "statsEmpty": "No statistics loaded yet.",
+      "statsNoBranch": "Select a branch first",
+      "statsTotals": "Branch totals",
+      "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
+      "statsWords": "words",
+      "statsGaps": "Compile gaps"
     },
     "chapterLabel": "チャプター",
     "sceneLabel": "シーン",
@@ -339,7 +349,16 @@
         "noSourceDraft": "まず候補を選択してください。提案には不変のソース候補が必要です。",
         "saved": "保留中の Canon 提案を作成しました。Canon レビューで確認してください。"
       },
-      "showMore": "Show more"
+      "showMore": "Show more",
+      "registry": {
+        "title": "Entity registry",
+        "subtitle": "Continuity index · read-only",
+        "hint": "Names, aliases and short references from the loaded continuity index. Click a row to open its card above.",
+        "name": "Name",
+        "aliases": "Aliases / id",
+        "kind": "Kind",
+        "empty": "No entities loaded."
+      }
     },
     "import": {
       "title": "Import manuscript",

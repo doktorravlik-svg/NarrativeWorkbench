@@ -161,6 +161,45 @@ export function createExportFeature(deps) {
     try { await downloadExport(); } catch (e) { status("exportStatus", e.message, true); notify(e.message, true); }
   }
 
+  // p. 304 tail: manuscript statistics as a compile-gap preview over the
+  // accepted text (server-side aggregates; read-only, no state change).
+  async function loadStats() {
+    const host = $("exportStatsOutput");
+    if (!host) return;
+    const context = captureNavigationContext(state);
+    if (!context.branch) throw new Error(t("navigator.export.statsNoBranch", "Select a branch first"));
+    const d = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(context.branch));
+    if (!isNavigationContextCurrent(state, context)) return;
+    const stats = d.stats || {};
+    const totals = stats.totals || {};
+    const chapters = stats.chapters || [];
+    const escHtml = (value) => String(value ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const parts = [];
+    parts.push('<div class="item"><b>' + escHtml(t("navigator.export.statsTotals", "Branch totals")) +
+      '</b><p class="muted">' + escHtml(t("navigator.export.statsTotalsLine",
+        "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
+        { words: totals.words ?? 0, sentences: totals.sentences ?? 0,
+          accepted: totals.accepted_scenes ?? 0, scenes: totals.scenes ?? 0,
+          gaps: totals.gap_scenes ?? 0 })) + "</p></div>");
+    for (const chapter of chapters) {
+      const gaps = (chapter.scenes || []).filter(s => !s.has_accepted)
+        .map(s => escHtml(s.title || s.scene_uid));
+      parts.push('<div class="item"><b>' + escHtml(chapter.chapter_title || chapter.chapter_uid) +
+        '</b><p class="muted">' + escHtml(chapter.words ?? 0) + " " +
+        escHtml(t("navigator.export.statsWords", "words")) + "</p>" +
+        (gaps.length
+          ? '<p class="muted">' + escHtml(t("navigator.export.statsGaps", "Compile gaps")) +
+            ": " + gaps.join(" · ") + "</p>"
+          : "") + "</div>");
+    }
+    host.innerHTML = parts.join("");
+  }
+
+  async function runStats() {
+    try { await loadStats(); } catch (e) { status("exportStatus", e.message, true); notify(e.message, true); }
+  }
+
   function bind() {
     const preset = $("exportPreset");
     if (preset) preset.addEventListener("change", applyPresetDefaults);
@@ -176,6 +215,13 @@ export function createExportFeature(deps) {
       downloadBtn.addEventListener("click", () => {
         if (typeof withButtonBusy === "function") withButtonBusy("exportDownload", runDownload);
         else runDownload();
+      });
+    }
+    const statsBtn = $("exportStats");
+    if (statsBtn) {
+      statsBtn.addEventListener("click", () => {
+        if (typeof withButtonBusy === "function") withButtonBusy("exportStats", runStats);
+        else runStats();
       });
     }
   }

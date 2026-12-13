@@ -483,6 +483,66 @@ class AnalyticsMixin:
                 "avg_sentence_chars": avg, "dialogue_lines": dialogue,
                 "character_mentions": freq}
 
+    def get_branch_manuscript_stats(self, branch_uid):
+        """Branch manuscript volume + compile gaps (read-only, p. 304 tail).
+
+        Counts words/sentences over ACCEPTED scene/chapter drafts only
+        (same source as export), per chapter and for the branch, and marks
+        scenes without accepted text as compile gaps ("пробелы" сборки).
+        Never mutates state and never calls a model.
+        """
+        rows = self.db.query(
+            "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
+            "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
+            "s.scene_number,s.title AS scene_title "
+            "FROM writing_books b "
+            "JOIN writing_chapters c ON c.book_uid=b.book_uid "
+            "JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid "
+            "ORDER BY b.title,c.chapter_number,s.order_index,s.scene_uid")
+        chapters = {}
+        order = []
+        total = {"words": 0, "sentences": 0, "scenes": 0,
+                 "accepted_scenes": 0, "gap_scenes": 0}
+        for row in rows:
+            chapter_key = row["chapter_uid"]
+            if chapter_key not in chapters:
+                chapters[chapter_key] = {
+                    "chapter_uid": chapter_key,
+                    "book_uid": row["book_uid"],
+                    "book_title": row["book_title"],
+                    "chapter_number": row["chapter_number"],
+                    "chapter_title": row["chapter_title"],
+                    "words": 0, "sentences": 0, "scenes": []}
+                order.append(chapters[chapter_key])
+            accepted = self._accepted_draft_row(branch_uid, "scene", row["scene_uid"])
+            words = sentences = 0
+            has_text = False
+            if accepted:
+                content = accepted.get("content") or ""
+                words = len([t for t in tokenize_narrative(content)
+                             if not t.isdigit()])
+                sentences = len(split_narrative_sentences(content))
+                has_text = bool(content.strip())
+            chapters[chapter_key]["words"] += words
+            chapters[chapter_key]["sentences"] += sentences
+            chapters[chapter_key]["scenes"].append({
+                "scene_uid": row["scene_uid"],
+                "scene_number": row["scene_number"],
+                "title": row["scene_title"],
+                "has_accepted": has_text,
+                "words": words,
+                "sentences": sentences,
+            })
+            total["scenes"] += 1
+            total["words"] += words
+            total["sentences"] += sentences
+            if has_text:
+                total["accepted_scenes"] += 1
+            else:
+                total["gap_scenes"] += 1
+        return {"branch_uid": branch_uid, "scope": "accepted_text_only",
+                "totals": total, "chapters": order}
+
     def get_entity_state_at_event(self, branch_uid, entity_id, max_seq,
                                   pov_char=None, participants=None):
         """Reconstruct latest field values for an entity up to a given event seq.
