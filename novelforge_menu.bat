@@ -1,7 +1,12 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+rem Portable runtime auto-detect (Phase 6 slice 16): prefer the bundled
+rem embeddable Python when present; novelforge.local.bat may still
+rem override PYTHON_EXE afterwards.
+if not defined PYTHON_EXE if exist "runtime_py\python.exe" set "PYTHON_EXE=%CD%\runtime_py\python.exe"
 if exist "novelforge.local.bat" call "novelforge.local.bat"
+if not defined PYTHON_EXE set "PYTHON_EXE=python"
 if not defined NOVELFORGE_DB_PATH set "NOVELFORGE_DB_PATH=%CD%\data\novelforge.db"
 if not defined NOVELFORGE_REGISTRY_PATH set "NOVELFORGE_REGISTRY_PATH=%CD%\novelforge_fields.registry.json"
 if not defined NOVELFORGE_CORE_PATH set "NOVELFORGE_CORE_PATH=%CD%\NovelForge_v2.2.4.json"
@@ -62,11 +67,11 @@ goto menu
 echo.
 echo Starting NovelForge UI...
 start "" "http://127.0.0.1:8765"
-python -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" --registry "%NOVELFORGE_REGISTRY_PATH%" --core "%NOVELFORGE_CORE_PATH%" --provider "%NOVELFORGE_PROVIDER%" --providers "%NOVELFORGE_PROVIDERS_PATH%" --profiles "%NOVELFORGE_PROFILES_PATH%" serve
+"%PYTHON_EXE%" -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" --registry "%NOVELFORGE_REGISTRY_PATH%" --core "%NOVELFORGE_CORE_PATH%" --provider "%NOVELFORGE_PROVIDER%" --providers "%NOVELFORGE_PROVIDERS_PATH%" --profiles "%NOVELFORGE_PROFILES_PATH%" serve
 pause
 goto menu
 :health
-python -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" --registry "%NOVELFORGE_REGISTRY_PATH%" --core "%NOVELFORGE_CORE_PATH%" --provider "%NOVELFORGE_PROVIDER%" --providers "%NOVELFORGE_PROVIDERS_PATH%" --profiles "%NOVELFORGE_PROFILES_PATH%" health
+"%PYTHON_EXE%" -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" --registry "%NOVELFORGE_REGISTRY_PATH%" --core "%NOVELFORGE_CORE_PATH%" --provider "%NOVELFORGE_PROVIDER%" --providers "%NOVELFORGE_PROVIDERS_PATH%" --profiles "%NOVELFORGE_PROFILES_PATH%" health
 pause
 goto menu
 :init
@@ -74,13 +79,13 @@ set /p BRANCH=Branch ID (e.g. main):
 set /p STORY=Story ID (e.g. my-novel): 
 set /p TITLE=Document title: 
 if not defined TITLE set "TITLE=Untitled Novel"
-python -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" --registry "%NOVELFORGE_REGISTRY_PATH%" --core "%NOVELFORGE_CORE_PATH%" init --branch "%BRANCH%" --story "%STORY%" --title "%TITLE%"
+"%PYTHON_EXE%" -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" --registry "%NOVELFORGE_REGISTRY_PATH%" --core "%NOVELFORGE_CORE_PATH%" init --branch "%BRANCH%" --story "%STORY%" --title "%TITLE%"
 pause
 goto menu
 :backup
 if not exist "%CD%\backups" mkdir "%CD%\backups"
 set "BACKUP=%CD%\backups\novelforge-latest.db"
-python -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" backup --output "%BACKUP%"
+"%PYTHON_EXE%" -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" backup --output "%BACKUP%"
 pause
 goto menu
 :restore
@@ -89,11 +94,11 @@ set /p BACKUP=Full path to backup .db file:
 if not exist "%BACKUP%" (echo Backup file not found.& pause & goto menu)
 choice /c YN /m "Restore will replace current DB (a .pre-restore copy is preserved). Continue"
 if errorlevel 2 goto menu
-python -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" restore --input "%BACKUP%" --confirm-restore
+"%PYTHON_EXE%" -m novelforge_runtime --db "%NOVELFORGE_DB_PATH%" restore --input "%BACKUP%" --confirm-restore
 pause
 goto menu
 :profiles
-python -m novelforge_runtime --profiles "%NOVELFORGE_PROFILES_PATH%" profile list
+"%PYTHON_EXE%" -m novelforge_runtime --profiles "%NOVELFORGE_PROFILES_PATH%" profile list
 pause
 goto menu
 :end

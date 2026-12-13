@@ -5,6 +5,8 @@ novelforge.local.bat
 data/novelforge.db
 data/novelforge.db-wal
 data/novelforge.db-shm
+# Portable embeddable Python build (built by build_portable_runtime.bat)
+runtime_py/
 data/runtime_profiles.json
 backups/
 # Rolling snapshots (Phase 6 slice 7) — local noise, never committed
