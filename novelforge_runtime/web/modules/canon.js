@@ -35,13 +35,19 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
       confirmText: i18n.t(actionConfirmKey),
     });
     if (!confirmed) return;
-    const reason = await askText({
-      title: i18n.t("canon.reviewReasonTitle"),
-      message: i18n.t("canon.reviewReason"),
-      label: i18n.t("canon.reviewReason"),
-      confirmText: i18n.t(actionConfirmKey),
-    });
-    if (reason === null) return;
+    // Apply needs no second prompt: the user already confirmed above, and
+    // the backend keeps the stored review_reason when reason is empty
+    // (canon_proposals.py:179). Ask for a reason only on review actions.
+    let reason = "";
+    if (action !== "apply") {
+      reason = await askText({
+        title: i18n.t("canon.reviewReasonTitle"),
+        message: i18n.t("canon.reviewReason"),
+        label: i18n.t("canon.reviewReason"),
+        confirmText: i18n.t(actionConfirmKey),
+      });
+      if (reason === null) return;
+    }
     const run = async () => {
       try {
         const b = await api("/api/branches");

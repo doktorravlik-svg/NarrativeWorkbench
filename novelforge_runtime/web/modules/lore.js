@@ -5,7 +5,10 @@
 // builds a second popover. Escape/focus-return for the popover is owned by
 // entities.js; "Open in Lore" arrives here via openInLore(entity).
 export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensureNavigatorVisible }) {
-  const t = (/** @type {string} */ k, /** @type {string} */ fb, /** @type {any} */ vars) => window.NF_I18N?.t(k, vars) || fb;
+  const t = (/** @type {string} */ k, /** @type {string} */ fb, /** @type {any} */ vars) => {
+    const v = window.NF_I18N?.t(k, vars);
+    return typeof v === "string" && v && v !== k ? v : fb;
+  };
   const KINDS = ["characters", "locations", "events", "facts"];
   const KIND_LABEL_KEY = {
     characters: "navigator.lore.kinds.characters",
