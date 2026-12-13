@@ -278,6 +278,13 @@ def main(argv=None):
             runtime.profiles = load_profiles(cfg["profiles"])
             server = create_server(adapter, runtime, host=args.host, port=args.port)
             diagnostics = getattr(client, "diagnostics", None)
+            # Phase 6 slice 7 (p. 299): first-run-of-the-day rolling snapshot
+            # in the background (fail-soft; never blocks startup).
+            try:
+                from .rolling_backup import start_daily_snapshot_thread
+                start_daily_snapshot_thread(cfg["db"], diagnostics=diagnostics)
+            except Exception:
+                pass
             if diagnostics is not None:
                 diagnostics.record("web_server_started", provider=pcfg["id"],
                     profile=args.profile_name, route="%s:%d" % (args.host, server.server_port),
