@@ -504,12 +504,15 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .ctrl-select-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:12px;line-height:1;pointer-events:none}
 .workspace-controls .ctrl-select select{padding-left:26px;width:7rem;max-width:7rem;min-width:5.5rem;text-overflow:ellipsis}
 
+.writing-view-tabs{border-bottom:1px solid var(--line)}
 .writing-tabs-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);flex:none}
-.writing-view-tabs{display:flex;gap:6px;padding:6px 0;border-bottom:0;flex:1 1 auto;min-width:0}
-.writing-view-tabs button{min-height:28px}
+.writing-tabs-bar .writing-view-tabs{border-bottom:none;flex:1 1 auto;min-width:0}
+.writing-view-tabs{display:flex;align-items:center;gap:6px;padding:6px 0;flex:none;min-width:0}
+.writing-view-tabs button{flex:0 0 auto;height:30px;min-height:30px;padding:4px 12px}
 .writing-view-tabs button[aria-selected="true"]{background:var(--item-active-bg);color:var(--accent);border-color:var(--accent)}
 .writing-view-tabs button:not([aria-selected="true"]){background:var(--panel2);color:var(--text);border-color:var(--line)}
-#btnEditorStyle{margin-left:auto;flex:none}
+#btnEditorStyle{margin-left:auto;flex:none;align-self:center}
+
 
 #writingViewEditor:not([hidden]){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #writingViewDiff:not([hidden]),
