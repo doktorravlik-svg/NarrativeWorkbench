@@ -291,13 +291,11 @@ export function createAgentFeature(deps) {
         pipelineStepMarkup(steps); status("pipelineStatus", e.message, true);
       }
     } finally {
-      state.activePipelineRequestUid = null; state.pipelineCancelRequested = false;
-      if (requestUid && state.activeRoleRequestUid === requestUid) {
-        $("runPipeline").disabled = false; $("runAgentRole").disabled = false; $("cancelAgentRole").disabled = true;
-        state.activeRoleRequestUid = null; $("agentRoleProgress").classList.add("hidden");
-      } else {
-        $("runPipeline").disabled = false; $("runAgentRole").disabled = false; $("cancelPipeline").disabled = true;
-      }
+      state.activePipelineRequestUid = null;
+      state.pipelineCancelRequested = false;
+      $("runPipeline").disabled = false;
+      $("runAgentRole").disabled = false;
+      $("cancelPipeline").disabled = true;
     }
   }
 
