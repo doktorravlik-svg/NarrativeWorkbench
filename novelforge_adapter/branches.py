@@ -239,6 +239,354 @@ class BranchMixin:
             raise StorageError("fork materialization contains dangling freeform accepted pointers")
 
 
+    # ---------- Cherry-pick between branches (Phase 6 slice 14, p. 307) ----------
+    #
+    # Fail-closed by the fork pattern above: a cherry-pick moves explicit
+    # rows in ONE transaction, verifies both branches' state_version
+    # (source read-only: unchanged; target: +1 exactly), remaps every
+    # branch-local UID, and refuses — never partially writes — whenever a
+    # dependency cannot be resolved in the target (the fork materializer
+    # raises StorageError on unresolved references; same discipline here).
+    # No public create/accept calls are reused because each opens its own
+    # transaction; the inserts below are fork-style raw copies plus one
+    # explicit version bump per affected branch.
+
+    def _cp_check_versions(self, source_uid, target_uid, source_version, target_version):
+        if source_uid == target_uid:
+            raise StorageError("cherry-pick source and target branches must differ")
+        rows = self.db.query(
+            "SELECT branch_uid,story_uid,state_version FROM branches WHERE branch_uid IN (?,?)",
+            (source_uid, target_uid))
+        by_uid = {r["branch_uid"]: r for r in rows}
+        if source_uid not in by_uid or target_uid not in by_uid:
+            raise StorageError("cherry-pick branch not found")
+        if by_uid[source_uid]["story_uid"] != by_uid[target_uid]["story_uid"]:
+            raise StorageError("cherry-pick branches belong to different stories")
+        if by_uid[source_uid]["state_version"] != source_version:
+            raise VersionConflict("source branch state changed")
+        if by_uid[target_uid]["state_version"] != target_version:
+            raise VersionConflict("target branch state changed")
+
+    def _cp_bump_target(self, target_uid, target_version):
+        if self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 "
+                "WHERE branch_uid=? AND state_version=?",
+                (target_uid, target_version)).rowcount != 1:
+            raise VersionConflict("target branch changed during cherry-pick")
+
+    def _cp_require_reason(self, reason):
+        if not isinstance(reason, str) or not reason.strip():
+            raise StorageError("cherry-pick requires an audit reason")
+
+    def _cp_insert(self, table, row, overrides):
+        copied = dict(row)
+        copied.update(overrides)
+        columns = list(copied.keys())
+        sql = "INSERT INTO %s (%s) VALUES (%s)" % (
+            table, ",".join(columns), ",".join("?" for _ in columns))
+        self.db.exec(sql, tuple(copied[column] for column in columns))
+
+    def cherry_pick_ledger_record(self, source_uid, target_uid, record_uid,
+                                  source_version, target_version, reason=""):
+        """Move one active ledger record (with its dependency closure).
+
+        The record plus every ``record_deps`` row touching it (both
+        directions) move together; every dependency endpoint must itself
+        be moved or already exist in the target, else the operation
+        refuses fail-closed (``StorageError``) — no dangling FKs, no
+        partial writes. ``entity_uid``/``ref_event_uid`` must resolve in
+        the target branch; new ``record_uid``/``idempotency_key`` are
+        remapped like fork materialization. Canon semantics are untouched:
+        this copies an already-approved ledger row, it does not apply a
+        Canon Proposal.
+        """
+        self._cp_require_reason(reason)
+        self.db.begin()
+        try:
+            self._cp_check_versions(source_uid, target_uid, source_version, target_version)
+            rows = self.db.query(
+                "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=? "
+                "AND lifecycle_state='active'", (source_uid, record_uid))
+            if not rows:
+                raise StorageError("active ledger record not found in source branch")
+            record = dict(rows[0])
+            deps = [dict(r) for r in self.db.query(
+                "SELECT * FROM record_deps WHERE parent_record_uid=? OR child_record_uid=? "
+                "ORDER BY parent_record_uid,child_record_uid", (record_uid, record_uid))]
+            needed = {record_uid}
+            for dep in deps:
+                needed.add(dep["parent_record_uid"])
+                needed.add(dep["child_record_uid"])
+            record_map = {}
+            for old_uid in sorted(needed):
+                if old_uid == record_uid:
+                    continue
+                exists = self.db.query(
+                    "SELECT 1 FROM ledger WHERE branch_uid=? AND record_uid=? "
+                    "AND lifecycle_state='active'", (target_uid, old_uid))
+                if not exists:
+                    raise StorageError(
+                        "ledger dependency %s is missing in the target branch" % old_uid)
+                record_map[old_uid] = old_uid
+            for ref_column, table, label in (
+                    ("entity_uid", "entities", "Entity"),
+                    ("ref_event_uid", "events", "Event")):
+                ref = record.get(ref_column)
+                if ref is not None:
+                    found = self.db.query(
+                        "SELECT 1 FROM %s WHERE branch_uid=? AND %s=? LIMIT 1"
+                        % (table, "entity_uid" if table == "entities" else "event_uid"),
+                        (target_uid, ref))
+                    if not found:
+                        raise StorageError(
+                            "ledger %s reference %s is missing in the target branch" % (label, ref))
+            new_uid = "rec-" + uuid.uuid4().hex[:16]
+            record_map[record_uid] = new_uid
+            old_key = str(record["idempotency_key"])
+            new_key = (target_uid + old_key[len(source_uid):]
+                       if old_key.startswith(source_uid + "|")
+                       else target_uid + "|cherrypick|" + old_key)
+            clash = self.db.query(
+                "SELECT 1 FROM ledger WHERE branch_uid=? AND idempotency_key=? "
+                "AND lifecycle_state='active'", (target_uid, new_key))
+            if clash:
+                raise StorageError("target branch already has this ledger key")
+            self._cp_insert("ledger", record, {
+                "record_uid": new_uid, "branch_uid": target_uid,
+                "idempotency_key": new_key,
+            })
+            moved_deps = 0
+            for dep in deps:
+                parent = record_map.get(dep["parent_record_uid"])
+                child = record_map.get(dep["child_record_uid"])
+                if parent is None or child is None:
+                    raise StorageError("ledger dependency cannot be resolved in the target branch")
+                self._cp_insert("record_deps", dep, {
+                    "parent_record_uid": parent, "child_record_uid": child})
+                moved_deps += 1
+            self._cp_bump_target(target_uid, target_version)
+            result = {"record_uid": new_uid, "source_record_uid": record_uid,
+                      "source_branch_uid": source_uid, "target_branch_uid": target_uid,
+                      "dependencies_moved": moved_deps,
+                      "idempotency_key": new_key}
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def cherry_pick_scene(self, source_uid, target_uid, scene_uid,
+                          source_version, target_version, reason=""):
+        """Move a whole scene chain (drafts, notes, beats, audit, state).
+
+        Fail-closed like fork: if any source draft's parent is outside the
+        copied chain, or the source accepted pointer/state cannot be
+        resolved, the whole operation refuses with ``StorageError`` and
+        nothing is written. Target drafts keep their version numbers
+        offset above the target's current max; target notes/beats merge
+        after existing order indexes. Source branch is never mutated.
+        """
+        self._cp_require_reason(reason)
+        self.db.begin()
+        try:
+            self._cp_check_versions(source_uid, target_uid, source_version, target_version)
+            if not self._writing_object_belongs(source_uid, "scene", scene_uid):
+                raise StorageError("source scene does not belong to source branch story")
+            if not self._writing_object_belongs(target_uid, "scene", scene_uid):
+                raise StorageError("target scene does not belong to target branch story")
+            drafts = [dict(r) for r in self.db.query(
+                "SELECT * FROM writing_scene_drafts WHERE branch_uid=? AND scene_uid=? "
+                "ORDER BY version_no", (source_uid, scene_uid))]
+            if not drafts:
+                raise StorageError("source scene has no drafts to cherry-pick")
+            for draft in drafts:
+                if hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != draft["content_hash"]:
+                    raise StorageError("source draft content hash mismatch: %s" % draft["draft_uid"])
+            source_ids = {d["draft_uid"] for d in drafts}
+            for draft in drafts:
+                parent = draft.get("parent_draft_uid")
+                if parent is not None and parent not in source_ids:
+                    raise StorageError("source draft parent is outside the scene chain")
+            state_rows = self.db.query(
+                "SELECT * FROM writing_object_state WHERE branch_uid=? AND object_type='scene' "
+                "AND object_uid=?", (source_uid, scene_uid))
+            source_state = dict(state_rows[0]) if state_rows else None
+            accepted_uid = source_state.get("accepted_draft_uid") if source_state else None
+            if accepted_uid is not None and accepted_uid not in source_ids:
+                raise StorageError("source accepted pointer is outside the scene chain")
+            notes = [dict(r) for r in self.db.query(
+                "SELECT * FROM writing_scene_notes WHERE branch_uid=? AND scene_uid=? "
+                "ORDER BY order_index,note_uid", (source_uid, scene_uid))]
+            beats = [dict(r) for r in self.db.query(
+                "SELECT * FROM writing_scene_beats WHERE branch_uid=? AND scene_uid=? "
+                "ORDER BY beat_order,beat_uid", (source_uid, scene_uid))]
+            base_version = self.db.query(
+                "SELECT COALESCE(MAX(version_no),0) AS n FROM writing_scene_drafts "
+                "WHERE branch_uid=? AND scene_uid=?", (target_uid, scene_uid))[0]["n"]
+            draft_map = {}
+            for index, draft in enumerate(drafts, 1):
+                new_uid = "sdraft-" + uuid.uuid4().hex
+                draft_map[draft["draft_uid"]] = new_uid
+                self._cp_insert("writing_scene_drafts", draft, {
+                    "draft_uid": new_uid, "branch_uid": target_uid,
+                    "version_no": base_version + index,
+                    "parent_draft_uid": draft_map.get(draft.get("parent_draft_uid")),
+                })
+            note_base = self.db.query(
+                "SELECT COALESCE(MAX(order_index),-1)+1 AS n FROM writing_scene_notes "
+                "WHERE branch_uid=? AND scene_uid=?", (target_uid, scene_uid))[0]["n"]
+            for offset, note in enumerate(notes):
+                self._cp_insert("writing_scene_notes", note, {
+                    "note_uid": "wnote-" + uuid.uuid4().hex,
+                    "branch_uid": target_uid, "order_index": note_base + offset})
+            beat_base = self.db.query(
+                "SELECT COALESCE(MAX(beat_order),-1)+1 AS n FROM writing_scene_beats "
+                "WHERE branch_uid=? AND scene_uid=?", (target_uid, scene_uid))[0]["n"]
+            for offset, beat in enumerate(beats):
+                self._cp_insert("writing_scene_beats", beat, {
+                    "beat_uid": "wbeat-" + uuid.uuid4().hex,
+                    "branch_uid": target_uid, "beat_order": beat_base + offset})
+            audit_rows = self.db.query(
+                "SELECT * FROM writing_audit WHERE branch_uid=? AND object_type='scene' "
+                "AND object_uid=? ORDER BY created_at,audit_uid", (source_uid, scene_uid))
+            for row in audit_rows:
+                copied = dict(row)
+                old_draft = copied.get("draft_uid")
+                if old_draft is not None and old_draft not in draft_map:
+                    raise StorageError("source audit draft reference is outside the scene chain")
+                self._cp_insert("writing_audit", copied, {
+                    "audit_uid": "waudit-" + uuid.uuid4().hex,
+                    "branch_uid": target_uid, "is_baseline": 1,
+                    "draft_uid": draft_map.get(old_draft)})
+            if source_state:
+                new_state = dict(source_state)
+                new_state.update({
+                    "branch_uid": target_uid,
+                    "accepted_draft_uid": draft_map.get(accepted_uid),
+                })
+                self.db.exec(
+                    "DELETE FROM writing_object_state WHERE branch_uid=? "
+                    "AND object_type='scene' AND object_uid=?", (target_uid, scene_uid))
+                self._cp_insert("writing_object_state", new_state, {})
+            self._writing_audit(target_uid, "scene", scene_uid,
+                                draft_map.get(accepted_uid), "accepted",
+                                after_hash=source_state.get("content_hash") if source_state else None,
+                                reason="cherry-picked scene from %s: %s" % (source_uid, reason.strip()))
+            # No explicit bump: object-state/notes/beats inserts already
+            # advanced the target version via triggers (fork-style).
+            result = {"scene_uid": scene_uid, "drafts": len(drafts),
+                      "notes": len(notes), "beats": len(beats),
+                      "source_branch_uid": source_uid, "target_branch_uid": target_uid,
+                      "accepted_draft_uid": draft_map.get(accepted_uid)}
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def cherry_pick_accepted_draft(self, source_uid, target_uid, object_type,
+                                   object_uid, draft_uid, source_version,
+                                   target_version, reason=""):
+        """Move one accepted draft's content into the target branch.
+
+        The source draft must be the source object's current
+        ``accepted_draft_uid`` pointer (fail-closed otherwise). In the
+        target a NEW child Candidate is created (parent = target's current
+        accepted draft, or ``None``) and accepted in the same transaction,
+        so the target's append-only history/audit stay intact and the
+        source branch is never mutated. ``source_type="manual"`` with a
+        metadata marker keeps provenance honest (not ``generation``).
+        """
+        self._cp_require_reason(reason)
+        if object_type not in ("scene", "chapter"):
+            raise StorageError("object_type must be scene or chapter")
+        table, key = self._draft_table(object_type)
+        self.db.begin()
+        try:
+            self._cp_check_versions(source_uid, target_uid, source_version, target_version)
+            if not self._writing_object_belongs(source_uid, object_type, object_uid):
+                raise StorageError("source writing object does not belong to source branch story")
+            if not self._writing_object_belongs(target_uid, object_type, object_uid):
+                raise StorageError("target writing object does not belong to target branch story")
+            rows = self.db.query(
+                "SELECT * FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, key),
+                (source_uid, object_uid, draft_uid))
+            if not rows:
+                raise StorageError("source draft not found in source branch")
+            source_draft = dict(rows[0])
+            if hashlib.sha256(source_draft["content"].encode("utf-8")).hexdigest() != source_draft["content_hash"]:
+                raise StorageError("source draft content hash mismatch")
+            state = self.db.query(
+                "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+                (source_uid, object_type, object_uid))
+            if not state or state[0]["accepted_draft_uid"] != draft_uid:
+                raise StorageError("only the currently accepted draft can be cherry-picked")
+            if source_draft["status"] != "accepted":
+                raise StorageError("source draft is not accepted")
+            target_state = self.db.query(
+                "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+                (target_uid, object_type, object_uid))
+            target_parent = target_state[0]["accepted_draft_uid"] if target_state else None
+            if target_parent:
+                old = self.db.query(
+                    "SELECT status FROM %s WHERE branch_uid=? AND draft_uid=?" % table,
+                    (target_uid, target_parent))
+                if not old or old[0]["status"] != "accepted":
+                    raise StorageError("target accepted pointer is dangling")
+            next_version = self.db.query(
+                "SELECT COALESCE(MAX(version_no),0)+1 AS n FROM %s "
+                "WHERE branch_uid=? AND %s=?" % (table, key),
+                (target_uid, object_uid))[0]["n"]
+            new_uid = ("sdraft-" if object_type == "scene" else "cdraft-") + uuid.uuid4().hex
+            now = now_ts()
+            metadata = json.dumps({
+                "cherry_pick": {"source_branch_uid": source_uid,
+                                 "source_draft_uid": draft_uid,
+                                 "source_content_hash": source_draft["content_hash"]},
+            }, ensure_ascii=False, sort_keys=True)
+            self._cp_insert(table, source_draft, {
+                "draft_uid": new_uid, "branch_uid": target_uid,
+                "version_no": next_version, "status": "accepted",
+                "source_type": "manual", "parent_draft_uid": target_parent,
+                "reason": reason.strip(), "metadata": metadata,
+                "created_at": now, "accepted_at": now,
+            })
+            # Switch the accepted pointer BEFORE archiving the old draft:
+            # a trigger forbids archiving the currently accepted draft.
+            if target_state:
+                self.db.exec(
+                    "UPDATE writing_object_state SET accepted_draft_uid=?,status='accepted',"
+                    "content_hash=?,updated_at=? WHERE branch_uid=? AND object_type=? AND object_uid=?",
+                    (new_uid, source_draft["content_hash"], now,
+                     target_uid, object_type, object_uid))
+            else:
+                self.db.exec(
+                    "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,"
+                    "outline_text,accepted_draft_uid,metadata,content_hash,lifecycle_state,updated_at) "
+                    "VALUES (?,?,?,'accepted','',?,'{}',?,'active',?)",
+                    (target_uid, object_type, object_uid, new_uid,
+                     source_draft["content_hash"], now))
+            if target_parent:
+                self.db.exec("UPDATE %s SET status='archived' WHERE branch_uid=? AND draft_uid=?"
+                             % table, (target_uid, target_parent))
+            self._writing_audit(target_uid, object_type, object_uid, new_uid,
+                                "accepted", before_hash=None,
+                                after_hash=source_draft["content_hash"],
+                                reason="cherry-picked from %s: %s" % (source_uid, reason.strip()))
+            # No explicit _cp_bump_target here: the object-state write above
+            # already advanced the target version via trigger (fork-style).
+            result = {"draft_uid": new_uid, "version_no": next_version,
+                      "source_branch_uid": source_uid, "source_draft_uid": draft_uid,
+                      "target_branch_uid": target_uid, "object_type": object_type,
+                      "object_uid": object_uid, "content_hash": source_draft["content_hash"]}
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
     # ---------- Writing Draft / Acceptance Manager ----------
 
     def list_branches(self):

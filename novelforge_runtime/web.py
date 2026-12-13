@@ -583,6 +583,72 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             raise ValueError(key + " is required")
                     adapter.ensure_branch(data["branch_uid"], data["story_uid"], data["chat_uid"])
                     self._send(201, {"ok": True, "branch_uid": data["branch_uid"]})
+                elif self.path == "/api/branches/cherry-pick":
+                    # Phase 6 slice 14: move one accepted draft / scene chain /
+                    # ledger record between branches in one transaction.
+                    # Both expected_versions and an audit reason are mandatory;
+                    # validation happens before any adapter mutation.
+                    source_uid = data.get("source_branch_uid")
+                    target_uid = data.get("target_branch_uid")
+                    kind = data.get("kind")
+                    source_version = data.get("source_version")
+                    target_version = data.get("target_version")
+                    reason = data.get("reason", "")
+                    for key, value in (("source_branch_uid", source_uid),
+                                       ("target_branch_uid", target_uid),
+                                       ("kind", kind)):
+                        if not isinstance(value, str) or not value.strip():
+                            raise ValueError(key + " is required")
+                    for key, value in (("source_version", source_version),
+                                       ("target_version", target_version)):
+                        if isinstance(value, bool) or not isinstance(value, int):
+                            raise ValueError(key + " must be an integer")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
+                    if kind not in ("accepted_draft", "scene", "ledger_record"):
+                        raise ValueError("kind must be accepted_draft, scene or ledger_record")
+                    # Rolling-backup gate (slice 7): a snapshot must exist
+                    # before this destructive move; refusal is explicit.
+                    try:
+                        from .rolling_backup import (
+                            RollingBackupUnavailable, ensure_rolling_backup_for)
+                        from .token_usage import usage_path as _usage_path_for_db
+                        _conn = getattr(getattr(adapter, "db", None), "conn", None)
+                        _db_file = ""
+                        if _conn is not None:
+                            for _row in _conn.execute("PRAGMA database_list"):
+                                if _row[1] == "main" and _row[2]:
+                                    _db_file = _row[2]
+                                    break
+                        if _db_file:
+                            ensure_rolling_backup_for(
+                                _db_file, "cherry_pick", branch_uid=target_uid)
+                    except RollingBackupUnavailable:
+                        raise PermissionError(
+                            "rolling backup failed; cherry-pick refused without a snapshot")
+                    if kind == "accepted_draft":
+                        for key in ("object_type", "object_uid", "draft_uid"):
+                            if not isinstance(data.get(key), str) or not data[key].strip():
+                                raise ValueError(key + " is required")
+                        result = adapter.cherry_pick_accepted_draft(
+                            source_uid, target_uid, data["object_type"],
+                            data["object_uid"], data["draft_uid"],
+                            source_version, target_version, reason=reason)
+                    elif kind == "scene":
+                        if not isinstance(data.get("scene_uid"), str) or not data["scene_uid"].strip():
+                            raise ValueError("scene_uid is required")
+                        result = adapter.cherry_pick_scene(
+                            source_uid, target_uid, data["scene_uid"],
+                            source_version, target_version, reason=reason)
+                    else:
+                        if not isinstance(data.get("record_uid"), str) or not data["record_uid"].strip():
+                            raise ValueError("record_uid is required")
+                        result = adapter.cherry_pick_ledger_record(
+                            source_uid, target_uid, data["record_uid"],
+                            source_version, target_version, reason=reason)
+                    self._send(200, {"ok": True, "result": result,
+                                     "source_version": adapter.get_state_version(source_uid),
+                                     "target_version": adapter.get_state_version(target_uid)})
                 elif self.path == "/api/canon-proposals":
                     branch_uid = data.get("branch_uid")
                     action = data.get("action")
