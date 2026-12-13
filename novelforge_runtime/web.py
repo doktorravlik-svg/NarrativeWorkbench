@@ -13,6 +13,8 @@ from .canon_extract import (CANON_EXTRACT_LANGS, extract_after_accept,
                             run_llm_canon_extract)
 from .exporter import (EXPORT_FORMATS, build_markdown, list_export_presets,
                        render_export, resolve_export_preset)
+from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
+                       parse_manuscript, preview_manuscript)
 from .runtime import resolve_output_lang
 from novelforge_adapter.common import NotFoundError
 
@@ -21,7 +23,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -840,6 +842,52 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         self._send(200, payload, content_type,
                                    headers={"Content-Disposition": disposition,
                                             "X-Export-Format": export_format})
+                elif self.path == "/api/import":
+                    # Phase 6 Import: preview (read-only structure) or confirm
+                    # (atomic write). Validation happens BEFORE any adapter
+                    # access; confirm requires expected_version + reason.
+                    branch_uid = data.get("branch_uid")
+                    action = data.get("action") or "preview"
+                    mode = data.get("mode") or "headings"
+                    text = data.get("text")
+                    source_name = data.get("source_name") or ""
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if action not in ("preview", "confirm"):
+                        raise ValueError("action must be preview or confirm")
+                    if mode not in IMPORT_MODES:
+                        raise ValueError("mode must be whole or headings")
+                    if not isinstance(text, str) or not text.strip():
+                        raise ValueError("text is required")
+                    if len(text) > MAX_IMPORT_CHARS:
+                        raise ValueError("text exceeds the import size limit")
+                    if not isinstance(source_name, str) or len(source_name) > 255:
+                        raise ValueError("source_name must be text of at most 255 characters")
+                    fallback_title = source_name.strip() or "Imported manuscript"
+                    parts = parse_manuscript(text, mode=mode,
+                                             fallback_title=fallback_title)
+                    if not parts:
+                        raise ValueError("text contains no importable content")
+                    if len(parts) > MAX_IMPORT_PARTS:
+                        raise ValueError("text splits into too many parts")
+                    if action == "preview":
+                        self._send(200, {"ok": True,
+                                          "preview": preview_manuscript(
+                                              text, mode=mode,
+                                              fallback_title=fallback_title),
+                                          "state_version": adapter.get_state_version(branch_uid)})
+                    else:
+                        expected = data.get("expected_version")
+                        reason = data.get("reason", "")
+                        if isinstance(expected, bool) or not isinstance(expected, int):
+                            raise ValueError("expected_version must be an integer")
+                        if not isinstance(reason, str) or not reason.strip():
+                            raise ValueError("reason is required to confirm an import")
+                        result = adapter.import_freeform_manuscript(
+                            branch_uid, parts, expected, reason=reason,
+                            actor="standalone_ui", source_name=source_name)
+                        self._send(201, {"ok": True, "import": result,
+                                          "state_version": result["state_version"]})
                 elif self.path == "/api/agent-reports/save":
                     request_uid = data.get("request_uid")
                     if not isinstance(request_uid, str) or not request_uid.strip():

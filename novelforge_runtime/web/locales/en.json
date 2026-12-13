@@ -325,6 +325,31 @@
         "noSourceDraft": "Select a Candidate first; a proposal needs an immutable source Candidate.",
         "saved": "Pending Canon Proposal created; review it in Canon Review."
       }
+    },
+    "import": {
+      "title": "Import manuscript",
+      "subtitle": "Freeform · [Import]",
+      "hint": "Imports a .md or .txt file as new Freeform documents (Candidates, never auto-accepted). Preview the structure first, then confirm explicitly.",
+      "file": "File (.md / .txt)",
+      "mode": "Split mode",
+      "modeHeadings": "By headings (# / ## / ***)",
+      "modeWhole": "Whole text as one document",
+      "reason": "Import reason (audit)",
+      "defaultReason": "Manuscript import",
+      "preview": "Preview import",
+      "confirm": "Import",
+      "confirmTitle": "Import manuscript?",
+      "confirmMessage": "Create new Freeform documents from the previewed file? Nothing is accepted automatically.",
+      "previewSummary": "{count} part(s) · {chars} characters",
+      "untitledPart": "Untitled part",
+      "emptyPreview": "No import preview yet.",
+      "previewReady": "Preview ready — nothing written yet",
+      "previewFirst": "Run a preview before confirming",
+      "selectFileFirst": "Select a .md or .txt file first",
+      "selectBranchFirst": "Select a branch first",
+      "fileTooLarge": "File exceeds the 2 MiB import limit",
+      "fileEmpty": "The selected file is empty",
+      "done": "Imported {count} part(s)"
     }
   },
   "inspector": {

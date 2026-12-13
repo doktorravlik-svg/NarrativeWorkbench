@@ -53,6 +53,15 @@
 <div class="toolbar"><button type="button" class="secondary" id="exportPreview" data-i18n="navigator.export.preview">Preview compile</button><button type="button" id="exportDownload" data-i18n="navigator.export.download">Download export</button><span id="exportStatus" class="status" role="status" aria-live="polite"></span></div>
 <div id="exportPreviewOutput" class="export-preview agent-report-markdown" tabindex="0"><div class="empty" data-i18n="navigator.export.emptyPreview">Nothing to export yet.</div></div>
 </section>
+<section class="panel stack" id="importPanel">
+<div class="topline"><h2 data-i18n="navigator.import.title">Import manuscript</h2><span class="pill" data-i18n="navigator.import.subtitle">Freeform · [Import]</span></div>
+<p class="muted" data-i18n="navigator.import.hint">Imports a .md or .txt file as new Freeform documents (Candidates, never auto-accepted). Preview the structure first, then confirm explicitly.</p>
+<div><label for="importFile" data-i18n="navigator.import.file">File (.md / .txt)</label><input type="file" id="importFile" accept=".md,.txt,text/markdown,text/plain"></div>
+<div><label for="importMode" data-i18n="navigator.import.mode">Split mode</label><select id="importMode"><option value="headings" data-i18n="navigator.import.modeHeadings">By headings (# / ## / ***)</option><option value="whole" data-i18n="navigator.import.modeWhole">Whole text as one document</option></select></div>
+<div><label for="importReason" data-i18n="navigator.import.reason">Import reason (audit)</label><input id="importReason" placeholder="Manuscript import" data-i18n="navigator.import.defaultReason" data-i18n-attr="placeholder"></div>
+<div class="toolbar"><button type="button" class="secondary" id="importPreview" data-i18n="navigator.import.preview">Preview import</button><button type="button" id="importConfirm" data-i18n="navigator.import.confirm" disabled>Import</button><span id="importStatus" class="status" role="status" aria-live="polite"></span></div>
+<div id="importPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.import.emptyPreview">No import preview yet.</div></div>
+</section>
 </div>
 <div id="navPanelLore" role="tabpanel" aria-labelledby="navTabLore" data-nav-panel="lore" hidden>
 <section class="panel stack">

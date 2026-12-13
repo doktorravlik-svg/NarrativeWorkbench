@@ -109,6 +109,115 @@ class FreeformMixin:
             self.db.rollback()
             raise
 
+    def import_freeform_manuscript(self, branch_uid, parts, expected_version,
+                                   reason="", actor="user", source_name=""):
+        """Import parsed parts as NEW Freeform documents (one transaction).
+
+        Each part becomes a fresh story-level Freeform document plus a root
+        Candidate v1 (source_type="import", parent NULL) so it immediately
+        participates in history/Diff. Either every part lands or none does,
+        and the branch state_version advances exactly once. Mode isolation:
+        Book/Chapter/Scene rows are never touched.
+        """
+        if not isinstance(parts, (list, tuple)) or not parts:
+            raise StorageError("import requires at least one manuscript part")
+        if not isinstance(reason, str):
+            raise StorageError("import reason must be text")
+        if source_name is None:
+            source_name = ""
+        if not isinstance(source_name, str):
+            raise StorageError("import source_name must be text")
+        prepared = []
+        for part in parts:
+            if not isinstance(part, dict):
+                raise StorageError("import part must be an object")
+            content = part.get("content")
+            title = part.get("title") or ""
+            if not isinstance(content, str) or not content.strip():
+                raise StorageError("import part content must be non-empty text")
+            if not isinstance(title, str):
+                raise StorageError("import part title must be text")
+            prepared.append((title.strip() or source_name.strip()
+                             or "Imported manuscript", content))
+        self.db.begin()
+        try:
+            current = self.get_state_version(branch_uid)
+            if current != expected_version:
+                raise VersionConflict("branch state changed: expected %d, got %d"
+                                      % (expected_version, current))
+            branch = self.db.query(
+                "SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))[0]
+            documents = []
+            drafts = []
+            doc_meta = json.dumps({"imported_from": source_name} if source_name else {},
+                                  ensure_ascii=False, sort_keys=True)
+            for index, (title, content) in enumerate(prepared):
+                self._import_one_part(branch, branch_uid, index, title, content,
+                                      source_name, doc_meta, reason, actor,
+                                      documents, drafts)
+            if self.db.exec(
+                    "UPDATE branches SET state_version=state_version+1 "
+                    "WHERE branch_uid=? AND state_version=?",
+                    (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed during manuscript import")
+            self.db.commit()
+            return {"documents": documents, "drafts": drafts,
+                    "state_version": expected_version + 1}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _import_one_part(self, branch, branch_uid, index, title, content,
+                         source_name, doc_meta, reason, actor,
+                         documents, drafts):
+        document_uid = "fdoc-" + uuid.uuid4().hex
+        self.db.exec(
+            "INSERT INTO writing_freeform_documents "
+            "(document_uid,story_uid,title,metadata,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?)",
+            (document_uid, branch["story_uid"], title, doc_meta, now_ts(), now_ts()))
+        self.db.exec(
+            "INSERT INTO writing_freeform_state "
+            "(branch_uid,document_uid,status,accepted_draft_uid,metadata,updated_at) "
+            "VALUES (?,?,'drafting',NULL,'{}',?)",
+            (branch_uid, document_uid, now_ts()))
+        self.db.exec(
+            "INSERT INTO writing_freeform_audit "
+            "(audit_uid,branch_uid,document_uid,action,reason,actor,created_at) "
+            "VALUES (?,?,?,'document_created','',?,?)",
+            ("faudit-" + uuid.uuid4().hex, branch_uid, document_uid, actor,
+             self._freeform_audit_timestamp(branch_uid, document_uid)))
+        version = self.db.query(
+            "SELECT COALESCE(MAX(version_no),0)+1 AS n FROM writing_freeform_drafts "
+            "WHERE branch_uid=? AND document_uid=?",
+            (branch_uid, document_uid))[0]["n"]
+        draft_uid = "fdraft-" + uuid.uuid4().hex
+        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        draft_meta = json.dumps(
+            {"import_source": source_name, "import_part_index": index},
+            ensure_ascii=False, sort_keys=True)
+        self.db.exec(
+            "INSERT INTO writing_freeform_drafts "
+            "(draft_uid,branch_uid,document_uid,version_no,content,content_hash,status,source_type,"
+            "source_message_uid,source_swipe_uid,source_revision,parent_draft_uid,reason,metadata,created_at,accepted_at) "
+            "VALUES (?,?,?,?,?,?,'candidate','import',NULL,NULL,NULL,NULL,?,?,?,NULL)",
+            (draft_uid, branch_uid, document_uid, version, content, content_hash,
+             reason, draft_meta, now_ts()))
+        self.db.exec(
+            "INSERT INTO writing_freeform_audit "
+            "(audit_uid,branch_uid,document_uid,draft_uid,action,after_hash,reason,actor,"
+            "source_message_uid,source_swipe_uid,source_revision,created_at) "
+            "VALUES (?,?,?,?,'candidate_created',?,?,?,?,?,?,?)",
+            ("faudit-" + uuid.uuid4().hex, branch_uid, document_uid, draft_uid,
+             content_hash, reason, actor, None, None, None,
+             self._freeform_audit_timestamp(branch_uid, document_uid)))
+        documents.append(dict(self.db.query(
+            "SELECT * FROM writing_freeform_documents WHERE document_uid=?",
+            (document_uid,))[0]))
+        drafts.append(dict(self.db.query(
+            "SELECT * FROM writing_freeform_drafts WHERE draft_uid=?",
+            (draft_uid,))[0]))
+
     def review_freeform_draft(self, branch_uid, document_uid, draft_uid, expected_version,
                               reason="", actor="user"):
         """Move a Freeform Candidate into review without changing accepted content."""

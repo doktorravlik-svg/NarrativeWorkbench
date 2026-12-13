@@ -424,6 +424,9 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .export-checks .check-row{display:flex;align-items:flex-start;gap:.5rem;min-height:28px;color:var(--text);font-size:.8125rem;line-height:1.35;margin-bottom:0}
 .export-checks .check-row input{flex:none;width:16px;height:16px;margin-top:2px;accent-color:var(--accent)}
 .export-preview{max-height:320px;overflow:auto}
+.import-preview{max-height:240px;overflow:auto}
+.import-part{padding:6px 0;border-bottom:1px solid var(--line);min-width:0}
+.import-part-first{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion: reduce){
   .export-checks .check-row{transition:none}
 }

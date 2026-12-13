@@ -692,3 +692,11 @@ assert 'id="exportIncludeTitles"' in html and 'id="exportMarkMissing"' in html a
 assert 'createExportFeature' in scripts[0] and 'exportFeature.bind()' in scripts[0], "App entry must wire the export feature"
 assert '"/modules/export.js": ("modules/export.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Export module must be registered in the static whitelist"
 assert 'function refresh()' in export_js, "Export feature must expose a refresh() alias"
+
+# --- Phase 6 slice 4: Import panel + module wiring ---
+import_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "import.js").read_text(encoding="utf-8")
+assert 'export function createImportFeature' in import_js and '"/api/import"' in import_js and 'askConfirm' in import_js, "Import module must call /api/import behind an explicit confirmation"
+assert 'id="importPanel"' in html and 'id="importFile"' in html and 'id="importMode"' in html and 'id="importReason"' in html and 'id="importPreview"' in html and 'id="importConfirm"' in html and 'id="importPreviewOutput"' in html, "Navigator must expose the Import panel with file/mode/reason/preview/confirm controls"
+assert 'createImportFeature' in scripts[0] and 'importFeature.bind()' in scripts[0], "App entry must wire the import feature"
+assert '"/modules/import.js": ("modules/import.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Import module must be registered in the static whitelist"
+assert 'function refresh()' in import_js, "Import feature must expose a refresh() alias"
