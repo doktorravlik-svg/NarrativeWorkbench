@@ -76,7 +76,7 @@
       "tabs": {
         "editor": "Éditeur",
         "diff": "Diff",
-        "timeline": "Chronologie du chapitre"
+        "timeline": "Chronologie"
       },
       "candidateEditor": "Éditeur de candidat",
       "sheetStyle": "Aa Style de feuille",
@@ -255,8 +255,8 @@
     "nodeName": "Nom",
     "branchVersion": "version {version}",
     "tabs": {
-      "label": "Navigation views",
-      "manuscript": "Manuskript",
+      "label": "Vues de navigation",
+      "manuscript": "Manuscrit",
       "lore": "Lore"
     },
     "lore": {
@@ -396,7 +396,7 @@
         "title": "Révision du Canon",
         "refresh": "Actualiser",
         "subtitle": "La révision est distincte du Canon. L'application est un commit explicite.",
-        "extractProposals": "Créer des propositions à partir du candidat sélectionné",
+        "extractProposals": "Créer propositions",
         "empty": "Sélectionnez une branche.",
         "fromCandidate": "Depuis le candidat : {draftUid} · {targetType} · {targetUid}",
         "approve": "✓ Approuver la proposition",
@@ -492,7 +492,7 @@
     "agents": {
       "roles": {
         "title": "Rôles d'agents",
-        "subtitle": "Explicite · neutre vis-à-vis du fournisseur",
+        "subtitle": "Explicite · neutre",
         "pipelines": {
           "title": "Pipelines d'agents",
           "subtitle": "Séquentiel · explicite",
@@ -500,7 +500,7 @@
           "scene": "Scène clé en main · Planner → Writer → Continuity Editor",
           "review": "Révision approfondie · Line Editor → Reader",
           "run": "Exécuter le pipeline",
-          "cancel": "Annuler le pipeline",
+          "cancel": "Annuler",
           "empty": "Le pipeline ne démarre pas automatiquement. Vérifiez la scène sélectionnée, le candidat et l'instruction avant de lancer.",
           "hint": "Pipeline séquentiel explicite : les rôles s'exécutent dans l'ordre, les résultats apparaissent dans la liste de progression."
         },
@@ -612,7 +612,7 @@
     "placeholder": "Sélectionnez un candidat pour inspecter ou modifier son texte…",
     "sheetStyle": {
       "bg": "Arrière-plan de la feuille",
-      "theme": "Correspondre au thème de l'interface",
+      "theme": "Thème de l'interface",
       "sepia": "Papier chaud (#f8f1e5)",
       "paper": "Feuille propre (#fcfbf8)",
       "slate": "Graphite doux (#1b1e26)",
@@ -635,8 +635,8 @@
       "mobileReader": "Lecteur mobile (375px)",
       "reset": "Réinitialiser par défaut"
     },
-    "revisionReason": "Revision reason",
-    "saveRevision": "Save as new Candidate",
+    "revisionReason": "Motif de révision",
+    "saveRevision": "Enregistrer comme candidat",
     "saveInfo": "L'enregistrement crée un candidat enfant lié à la version sélectionnée. Cela ne modifie pas le manuscrit accepté.",
     "draftCard": {
       "version": "Version {version}",
@@ -672,13 +672,13 @@
       "profileStatus": "Chargement des profils d'échantillonnage disponibles…",
       "generate": "Générer un candidat",
       "cancel": "Annuler la génération",
-      "pov": "POV character",
-      "povPlaceholder": "Omniscient / none",
-      "povNone": "Omniscient / none",
-      "outputLang": "Prose language",
-      "outputLangDefault": "Project default",
-      "outputLangOutput": "Project default",
-      "effective": "Effective: POV {pov} · Language {lang}",
+      "pov": "POV",
+      "povPlaceholder": "Omniscient / aucun",
+      "povNone": "Omniscient / aucun",
+      "outputLang": "Langue de prose",
+      "outputLangDefault": "Défaut du projet",
+      "outputLangOutput": "Défaut du projet",
+      "effective": "Actif : POV {pov} · Langue {lang}",
       "modes": {
         "novel": "Roman",
         "coWriter": "Co-auteur",
@@ -714,9 +714,9 @@
       "unknownTag": "[?]"
     },
     "unsaved": "Non enregistré",
-    "needTwoVersions": "Créez une deuxième version ou une modification pour comparer les changements. Disponible : {count}.",
-    "diffUnavailable": "Diff module unavailable",
-    "unsavedChangesWarning": "Vous avez des modifications non enregistrées. Les ignorer ?",
+    "needTwoVersions": "Créez une deuxième version ou une modification pour comparer les changements. Disponible : {count}.",
+    "diffUnavailable": "Module diff indisponible",
+    "unsavedChangesWarning": "Vous avez des modifications non enregistrées. Les ignorer ?",
     "noCandidatesYetFreeform": "Le brouillon est vide — commencez à écrire ou générez la première version.",
     "revisionReasonPlaceholder": "révision manuelle de l'auteur",
     "newRoot": "nouvelle racine",
@@ -1102,7 +1102,7 @@
       "print": "Imprimer le manuscrit"
     },
     "title": "Raccourcis clavier",
-    "close": "Clavier"
+    "close": "Fermer"
   },
   "companion": {
     "title": "Compagnon d’écriture",
@@ -1193,6 +1193,6 @@
   },
   "toasts": {
     "region": "Notifications",
-    "dismiss": "Dismiss notification"
+    "dismiss": "Fermer"
   }
 }

@@ -76,7 +76,7 @@
       "tabs": {
         "editor": "Editor",
         "diff": "Diff",
-        "timeline": "Kapitel-Zeitleiste"
+        "timeline": "Zeitleiste"
       },
       "candidateEditor": "Kandidaten-Editor",
       "sheetStyle": "Aa Blattstil",
@@ -500,7 +500,7 @@
           "scene": "Szene komplett · Planner → Writer → Continuity Editor",
           "review": "Tiefenprüfung · Line Editor → Reader",
           "run": "Pipeline ausführen",
-          "cancel": "Pipeline abbrechen",
+          "cancel": "Abbrechen",
           "empty": "Die Pipeline startet nicht automatisch. Prüfen Sie ausgewählte Szene, Kandidat und Anweisung vor dem Start.",
           "hint": "Sequenzielle explizite Pipeline: Rollen laufen nacheinander, Ergebnisse erscheinen in der Fortschrittsliste."
         },
@@ -672,13 +672,13 @@
       "profileStatus": "Verfügbare Sampling-Profile werden geladen…",
       "generate": "Kandidaten generieren",
       "cancel": "Generierung abbrechen",
-      "pov": "POV character",
-      "povPlaceholder": "Omniscient / none",
-      "povNone": "Omniscient / none",
-      "outputLang": "Prose language",
-      "outputLangDefault": "Project default",
-      "outputLangOutput": "Project default",
-      "effective": "Effective: POV {pov} · Language {lang}",
+      "pov": "POV",
+      "povPlaceholder": "Allwissend / keiner",
+      "povNone": "Allwissend / keiner",
+      "outputLang": "Prosasprache",
+      "outputLangDefault": "Projektstandard",
+      "outputLangOutput": "Projektstandard",
+      "effective": "Aktiv: POV {pov} · Sprache {lang}",
       "modes": {
         "novel": "Roman",
         "coWriter": "Co-Autor",
@@ -715,7 +715,7 @@
     },
     "unsaved": "Ungespeichert",
     "needTwoVersions": "Erstellen Sie eine zweite Version oder eine Überarbeitung, um Änderungen zu vergleichen. Verfügbar: {count}.",
-    "diffUnavailable": "Diff module unavailable",
+    "diffUnavailable": "Diff-Modul nicht verfügbar",
     "unsavedChangesWarning": "Sie haben ungespeicherte Änderungen. Verwerfen?",
     "noCandidatesYetFreeform": "Entwurf ist leer — beginnen Sie zu schreiben oder generieren Sie die erste Version.",
     "revisionReasonPlaceholder": "manuelle Autorenrevision",
@@ -960,7 +960,7 @@
     "placeholder": "Szenen und Befehle durchsuchen…",
     "footerHint": "Esc zum Schließen · ↑ ↓ zum Navigieren · Enter zum Ausführen",
     "openContinuityChecks": "Kontinuitäts- / Integritätsprüfungen öffnen",
-    "openCanonExtraction": "Szendetails öffnen (Kanon-Extraktion)",
+    "openCanonExtraction": "Szenendetails öffnen (Kanon-Extraktion)",
     "noMatches": "Keine passenden Befehle, Szenen oder Manuskripttexte.",
     "openShortcuts": "Tastenkürzel öffnen",
     "openPulse": "Schreibpuls öffnen",
@@ -1130,7 +1130,7 @@
     "free": "Frei",
     "chart": "Letzte Tage",
     "sessions": "Letzte Sitzungen",
-    "noSessions": "Noch keine Sitzungen — BEGINN zu schreiben.",
+    "noSessions": "Noch keine Sitzungen — beginnen Sie zu schreiben.",
     "goalHit": "Tagesziel erreicht — gut geschrieben.",
     "done": "Zeitgesteuerte Sitzung beendet. Erholen Sie sich.",
     "pauseTracking": "Erfassung pausieren",
@@ -1173,7 +1173,7 @@
     "minLen": "Mindestlänge",
     "marker": "Dialogzeichen",
     "typewriter": "Schreibmaschine",
-    "caretLine": "Insertionlinie",
+    "caretLine": "Cursorzeile",
     "auto": "Automatisch",
     "recompute": "Neu berechnen",
     "copyReport": "Bericht kopieren",
@@ -1188,11 +1188,11 @@
     "lowerThird": "Unteres Drittel",
     "voice": "Stimme",
     "rate": "Tempo",
-    "off": "Off",
-    "on": "On"
+    "off": "Aus",
+    "on": "Ein"
   },
   "toasts": {
-    "region": "Notifications",
-    "dismiss": "Dismiss notification"
+    "region": "Benachrichtigungen",
+    "dismiss": "Benachrichtigung schließen"
   }
 }
