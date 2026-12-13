@@ -717,3 +717,8 @@ assert 'saveWriting("summary"' in scripts[17] and "scene_summary" in scripts[17]
 assert '"/api/agent-roles/run"' in scripts[17] and "source_draft_uid" in scripts[17] and '"/api/drafts?' in scripts[17], "Summary generation must run planner/line_editor against the accepted draft as source Candidate"
 assert "askConfirm" in scripts[17] and "askText" in scripts[17], "Summary save must require explicit confirmation and an audit reason before writing"
 assert 'askText,askConfirm' in scripts[0], "App entry must inject askText/askConfirm into the Details feature"
+lore_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
+assert 'id="loreShowMore"' in html and 'id="loreList"' in html, "Lore tab must expose the bounded-render Show more control next to the card list"
+assert "PAGE_SIZE = 100" in lore_js and "windowed" in lore_js and "renderLimit" in lore_js, "Lore rendering must cap the DOM window (first 100 cards) while counters keep using the full list"
+assert "setTimeout" in lore_js and ", 120" in lore_js, "Lore search input must debounce renders by 120 ms on large indexes"
+assert "loreShowMore" in lore_js and "renderLimit += PAGE_SIZE" in lore_js, "Show more must widen the Lore render window in page steps"

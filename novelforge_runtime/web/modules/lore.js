@@ -19,6 +19,13 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   let kindFilter = "all";
   let query = "";
   let highlightedId = "";
+  // Phase 6 slice 10 (p. 302): bounded card window for large indexes
+  // (500+ entities after big ST imports). The full filtered list still
+  // drives the kind counters; only the rendered DOM window is capped
+  // (first 100 cards + "Show more" steps of 100).
+  const PAGE_SIZE = 100;
+  let renderLimit = PAGE_SIZE;
+  let searchTimer = null;
   let oocInFlight = false;
   let lastOocReport = "";
 
@@ -50,15 +57,30 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     const shown = all.filter(x =>
       (kindFilter === "all" || x.kind === kindFilter) &&
       (!q || (String(x.id) + " " + String(x.label || "")).toLowerCase().includes(q)));
+    const showMoreBtn = $("loreShowMore");
     if (!all.length) {
       host.innerHTML = '<div class="empty">' + esc(t("navigator.lore.emptyNoBranch", "Select a branch to load the Lore index.")) + "</div>";
+      if (showMoreBtn) showMoreBtn.hidden = true;
       return;
     }
     if (!shown.length) {
       host.innerHTML = '<div class="empty">' + esc(t("navigator.lore.emptyNoMatches", "No entities match the current filter.")) + "</div>";
+      if (showMoreBtn) showMoreBtn.hidden = true;
       return;
     }
-    host.innerHTML = shown.map(x =>
+    // openInLore highlight must stay reachable: widen the window to include
+    // the highlighted card's position in the filtered list.
+    if (highlightedId) {
+      const at = shown.findIndex(x => String(x.id) === highlightedId);
+      if (at >= renderLimit) renderLimit = at + 1;
+    }
+    const windowed = shown.slice(0, renderLimit);
+    if (showMoreBtn) {
+      showMoreBtn.hidden = windowed.length >= shown.length;
+      showMoreBtn.textContent = t("navigator.lore.showMore", "Show more") +
+        " (" + windowed.length + " / " + shown.length + ")";
+    }
+    host.innerHTML = windowed.map(x =>
       '<button type="button" role="listitem" id="' + esc(cardId(x)) + '" class="lore-card' + (String(x.id) === highlightedId ? " active" : "") + '" data-lore-id="' + esc(x.id) + '">' +
       '<span class="pill">' + esc(t(KIND_LABEL_KEY[x.kind] || "", x.kind)) + "</span>" +
       '<span class="lore-card-title">' + esc(x.label || x.id) + "</span>" +
@@ -74,6 +96,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     highlightedId = String(entity.id);
     query = String(entity.label || entity.id);
     kindFilter = "all";
+    renderLimit = PAGE_SIZE;
     const search = $("loreSearch");
     if (search) search.value = query;
     ensureNavigatorVisible?.();
@@ -426,11 +449,23 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     const oocSave = $("saveOocAsFact");
     if (oocSave) oocSave.onclick = () => saveOocAsFact();
     const search = $("loreSearch");
-    search?.addEventListener("input", () => { query = search.value; render(); });
+    // Debounced 120 ms (p. 302): rapid typing must not re-render a 500+
+    // card list on every keystroke.
+    search?.addEventListener("input", () => {
+      query = search.value;
+      renderLimit = PAGE_SIZE;
+      if (searchTimer !== null) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { searchTimer = null; render(); }, 120);
+    });
+    $("loreShowMore")?.addEventListener("click", () => {
+      renderLimit += PAGE_SIZE;
+      render();
+    });
     $("loreKindFilters")?.addEventListener("click", e => {
       const b = e.target instanceof Element ? e.target.closest("[data-lore-kind]") : null;
       if (!b) return;
       kindFilter = b.dataset.loreKind || "all";
+      renderLimit = PAGE_SIZE;
       render();
     });
     // Card click: inspect via the existing entity popover (entities.show),

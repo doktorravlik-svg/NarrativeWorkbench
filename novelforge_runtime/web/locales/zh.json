@@ -324,7 +324,8 @@
         "reasonRequired": "需要审计理由。",
         "noSourceDraft": "请先选择候选；提案需要不可变的源候选。",
         "saved": "已创建待处理的 Canon 提案；请在 Canon 审查中查看。"
-      }
+      },
+      "showMore": "Show more"
     },
     "import": {
       "title": "Import manuscript",

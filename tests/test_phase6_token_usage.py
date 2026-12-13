@@ -203,8 +203,8 @@ class TokenUsageHttpTests(unittest.TestCase):
     def setUp(self):
         from novelforge_adapter import Adapter
         from novelforge_runtime.web import create_server
-        fd, self.db_path = tempfile.mkstemp(suffix=".db")
-        os.close(fd)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = str(Path(self.tmp.name) / "novelforge.db")
         registry = {
             "default_scope_policy": "quarantine", "dynamic_path_rules": [],
             "fields": {"character.name": "mutable",
@@ -223,16 +223,7 @@ class TokenUsageHttpTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
         self.adapter.close()
-        for suffix in ("", "-wal", "-shm", "-journal"):
-            try:
-                os.unlink(self.db_path + suffix)
-            except OSError:
-                pass
-        journal = usage_path(self.db_path)
-        try:
-            journal.unlink()
-        except OSError:
-            pass
+        self.tmp.cleanup()
 
     def test_aggregate_endpoint(self):
         journal = usage_path(self.db_path)
