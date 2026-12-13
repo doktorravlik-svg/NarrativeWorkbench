@@ -70,9 +70,40 @@ def _validate_system_prompt_lang(value):
     return value
 
 
+def _validate_auto_repair_retries(value):
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 2:
+        raise ValueError("auto_repair_retries must be an integer between 0 and 2")
+    return value
+
+
+REPAIR_TEMPERATURE_RANGE = (0.1, 0.2)
+MAX_REPAIR_ISSUES = 20
+MAX_REPAIR_RAW_CHARS = 20000
+
+
+def _repair_temperature(profile):
+    temperature = profile.get("temperature")
+    if not isinstance(temperature, (int, float)) or isinstance(temperature, bool):
+        return 0.15
+    lo, hi = REPAIR_TEMPERATURE_RANGE
+    return min(hi, max(lo, float(temperature)))
+
+
+def _format_repair_issues(errors):
+    lines = []
+    for issue in (errors or [])[:MAX_REPAIR_ISSUES]:
+        if not isinstance(issue, dict):
+            continue
+        code = str(issue.get("code") or "invalid")
+        block = str(issue.get("block") or "message")
+        message = str(issue.get("message") or "")
+        lines.append("block=%s code=%s: %s" % (block, code, message.strip()))
+    return "\n".join(lines)
+
+
 class NovelForgeRuntime:
     def __init__(self, adapter, client, core_source, model, profile=None, context_budget=6000,
-                 system_prompt_lang="en", role_provider_factory=None):
+                 system_prompt_lang="en", role_provider_factory=None, auto_repair_retries=1):
         self.adapter = adapter
         self.client = client
         self.core_source = core_source
@@ -89,6 +120,10 @@ class NovelForgeRuntime:
         # system_prompt_lang) for Agent Role routing; None keeps the single
         # active provider for every role (previous behaviour).
         self.role_provider_factory = role_provider_factory
+        # Phase 6 Auto-Repair Retry: bounded (0-2) repair attempts after a
+        # validation-rejected structured response, at temperature 0.1-0.2,
+        # preserving the caller's cancel_event/request_uid. Default 1.
+        self.auto_repair_retries = _validate_auto_repair_retries(auto_repair_retries)
 
     @staticmethod
     def _context_text(pack):
@@ -132,7 +167,7 @@ class NovelForgeRuntime:
                  pov_char=None, participants=None, context_budget=None, stream=False,
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
-                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None):
+                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
@@ -156,6 +191,9 @@ class NovelForgeRuntime:
             raise ValueError("scene/chapter generation requires target_uid")
         if selected_draft_uid is not None and parent_draft_uid is not None and selected_draft_uid != parent_draft_uid:
             raise ValueError("selected_draft_uid and parent_draft_uid must match for a revision")
+        if auto_repair_retries is None:
+            auto_repair_retries = getattr(self, "auto_repair_retries", 1)
+        auto_repair_retries = _validate_auto_repair_retries(auto_repair_retries)
 
         request_uid = request_uid or ("nfreq-" + uuid.uuid4().hex)
         started_at = time.monotonic()
@@ -266,6 +304,94 @@ class NovelForgeRuntime:
         except Exception as exc:
             diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
             raise
+        # Phase 6 Auto-Repair Retry: when structured output is rejected by the
+        # Output Contract validator, retry the *invalid blocks only* (never
+        # regenerate prose) with the concrete validator/parser errors, at a
+        # clamped temperature 0.1-0.2, preserving cancel_event/request_uid.
+        # Non-streaming manuscript modes only; rejected repair responses stay
+        # rejected and are never persisted.
+        repair_attempts = 0
+        if (mode != "RP" and not stream and auto_repair_retries
+                and isinstance(result, dict) and result.get("status") == "rejected"
+                and result.get("errors")):
+            repair_profile = dict(effective_profile)
+            repair_profile["temperature"] = _repair_temperature(effective_profile)
+            previous_errors = result.get("errors") or []
+            for attempt in range(1, auto_repair_retries + 1):
+                if cancel_event is not None and cancel_event.is_set():
+                    diagnostic("runtime_generation_cancelled", stage="auto_repair", cancelled=True)
+                    from .koboldcpp_client import GenerationCancelled
+                    raise GenerationCancelled("generation cancelled before auto-repair request")
+                issue_lines = _format_repair_issues(previous_errors)
+                if not issue_lines:
+                    break
+                repair_messages = [
+                    {"role": "system", "content":
+                        "You repair ONLY the invalid structured blocks of a NovelForge "
+                        "response. Return ONLY the corrected service blocks "
+                        "([EVENT], [TRACKER_UPDATE], [INIT], [SUMMARY], [SCENE]) "
+                        "with exact tag grammar and the required fields. Do not "
+                        "regenerate, quote or alter any prose. Keep all structural "
+                        "tags, JSON keys and [TRACKER_UPDATE] fields strictly in English."},
+                    {"role": "user", "content":
+                        "VALIDATION ERRORS (fix each one):\n%s\n\n"
+                        "PREVIOUS RESPONSE (prose is shown only as context and "
+                        "must not be returned):\n%s" % (
+                            issue_lines, raw_response[:MAX_REPAIR_RAW_CHARS])},
+                ]
+                diagnostic("runtime_auto_repair_started", attempt=attempt,
+                           error_count=len(previous_errors))
+                try:
+                    repaired_raw = self.client.chat(
+                        repair_messages, model=self.model, profile=repair_profile,
+                        stream=False, on_update=None, request_uid=request_uid,
+                        **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+                except Exception as exc:
+                    if type(exc).__name__ == "GenerationCancelled":
+                        diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
+                                   cancelled=True, error_type=type(exc).__name__)
+                    else:
+                        diagnostic("runtime_generation_failed", stage="auto_repair_provider",
+                                   error_type=type(exc).__name__)
+                    raise
+                if cancel_event is not None and cancel_event.is_set():
+                    diagnostic("runtime_generation_cancelled", stage="auto_repair_before_persist",
+                               cancelled=True)
+                    from .koboldcpp_client import GenerationCancelled
+                    raise GenerationCancelled("generation cancelled before auto-repair persistence")
+                if not repaired_raw or not repaired_raw.strip():
+                    diagnostic("runtime_auto_repair_rejected", attempt=attempt,
+                               error_count=len(previous_errors))
+                    repair_attempts = attempt
+                    break
+                try:
+                    repaired_result = self.adapter.create_candidate_from_raw(
+                        branch_uid, target_type, target_uid, repaired_raw, expected_version,
+                        mode=mode, task=task, source_message_uid=request_uid,
+                        source_swipe_uid=swipe_uid, source_revision=1,
+                        parent_draft_uid=parent_draft_uid or selected_draft_uid,
+                        reason="NovelForge Runtime generation (auto-repair)", capture_fidelity=capture_fidelity,
+                        generation_metadata={"provider": provider_name, "model": self.model,
+                            "profile": repair_profile, "stream": False,
+                            "api_base": getattr(self.client, "base_url", None),
+                            "selected_draft_uid": selected_draft_uid, "agent_role": agent_role,
+                            "pov_char": pov_char, "output_lang": output_lang,
+                            "system_prompt_lang": self.system_prompt_lang,
+                            "auto_repair_attempt": attempt})
+                except Exception as exc:
+                    diagnostic("runtime_generation_failed", stage="auto_repair_persistence",
+                               error_type=type(exc).__name__)
+                    raise
+                repair_attempts = attempt
+                if isinstance(repaired_result, dict) and repaired_result.get("status") == "rejected":
+                    diagnostic("runtime_auto_repair_rejected", attempt=attempt,
+                               error_count=len(repaired_result.get("errors") or []))
+                    previous_errors = repaired_result.get("errors") or previous_errors
+                    continue
+                result = repaired_result
+                raw_response = repaired_raw
+                diagnostic("runtime_auto_repair_succeeded", attempt=attempt)
+                break
         diagnostic("runtime_candidate_persisted", result_kind="rp_turn" if mode == "RP" else "candidate",
                    stream=stream)
         return {"request_uid":request_uid,"branch_uid":branch_uid,
@@ -277,4 +403,5 @@ class NovelForgeRuntime:
                 "estimated_tokens":context.get("est_tokens",0),
                 "dropped":len(context.get("dropped",[])),
                 "selected_draft_uid":selected_draft_uid},
-            "raw_response":raw_response,"result":result,"provider":provider_name}
+            "raw_response":raw_response,"result":result,"provider":provider_name,
+            "auto_repair_attempts":repair_attempts}
