@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse, urlsplit
 
 from .agent_roles import AgentRoleRunner
+from .runtime import resolve_output_lang
 from novelforge_adapter.common import NotFoundError
 
 _MAX_BODY = 2 * 1024 * 1024
@@ -375,18 +376,27 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if object_type and object_type not in ("freeform", "scene", "chapter"):
                         raise ValueError("target_type must be freeform, scene or chapter")
                     mode = (query.get("mode") or ["Universal"])[0]
+                    mode = {"novel": "Novel", "co_writer": "Co-writer",
+                            "universal": "Universal"}.get(mode, mode)
                     budget = self._query_int(query, "budget", 6000, 1, 100000)
                     include_notes = (query.get("include_notes") or ["1"])[0] == "1"
                     include_beats = (query.get("include_beats") or ["0"])[0] == "1"
+                    pov_char = (query.get("pov_char") or [""])[0].strip() or None
+                    if object_type == "freeform":
+                        pov_char = None
+                    output_lang_explicit = (query.get("output_lang") or [""])[0].strip() or None
+                    output_lang_preview = resolve_output_lang(adapter, branch_uid, output_lang_explicit)
                     context = runtime._build_context(branch_uid, mode, "context_preview",
-                        object_type, target_uid, None, [], budget, None, include_notes,
+                        object_type, target_uid, pov_char, [], budget, None, include_notes,
                         include_beats, 1)
                     if context.get("fail_closed"):
                         raise ValueError(context.get("reason", "context preview failed"))
                     safe_blocks = [{k: v for k, v in block.items() if not k.startswith("_")}
                                    for block in context.get("blocks", [])]
                     self._send(200, {"ok": True, "context": {
-                        "mode": mode, "budget": budget, "estimated_tokens": context.get("est_tokens", 0),
+                        "mode": mode, "budget": budget, "pov_char": pov_char,
+                        "output_lang": output_lang_preview,
+                        "estimated_tokens": context.get("est_tokens", 0),
                         "blocks": safe_blocks, "sources": context.get("source_map", context.get("sources", [])),
                         "dropped": context.get("dropped", []), "layers": context.get("layers", {})}})
                 elif parsed.path == "/api/search":
@@ -646,6 +656,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if source_draft_uid and not target_uid:
                         raise ValueError("source_draft_uid requires target_uid")
                     mode = data.get("mode", "Novel")
+                    mode = {"novel": "Novel", "co_writer": "Co-writer",
+                            "universal": "Universal"}.get(mode, mode)
                     if mode not in ("Novel", "Co-writer", "Universal"):
                         raise ValueError("mode must be Novel, Co-writer or Universal")
                     context_budget = data.get("context_budget")
@@ -660,7 +672,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     for flag in ("stream", "include_notes", "include_beats"):
                         if flag in data and not isinstance(data[flag], bool):
                             raise ValueError(flag + " must be a boolean")
-                    for field in ("title", "task", "pov_char"):
+                    # Freeform has no structural POV; ignore any stale scene value.
+                    pov_char = data.get("pov_char")
+                    if target_type == "freeform":
+                        pov_char = None
+                    data["pov_char"] = pov_char
+                    output_lang = data.get("output_lang")
+                    if output_lang is not None and (not isinstance(output_lang, str)
+                                                    or not output_lang.strip()
+                                                    or len(output_lang.strip()) > 100):
+                        raise ValueError("output_lang must be text of 1-100 characters")
+                    for field in ("title", "task", "pov_char", "output_lang"):
                         value = data.get(field)
                         if value is not None and not isinstance(value, str):
                             raise ValueError(field + " must be text")
@@ -736,7 +758,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 task=data.get("task", "scene_generation"),
                                 include_notes=bool(data.get("include_notes", True)),
                                 include_beats=bool(data.get("include_beats", False)),
-                                scene_window=scene_window)
+                                scene_window=scene_window,
+                                output_lang=(data.get("output_lang") or "").strip() or None)
                             # Finalize under the same lock used by the cancel endpoint.
                             # This makes completion vs. cancellation a single atomic decision:
                             # either cancellation wins and no report is cached, or completion
@@ -835,6 +858,19 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if target_type not in ("freeform", "scene", "chapter"):
                         raise ValueError("target_type must be freeform, scene or chapter")
                     mode = data.get("mode", "Novel")
+                    mode = {"novel": "Novel", "co_writer": "Co-writer",
+                            "universal": "Universal"}.get(mode, mode)
+                    # Freeform has no structural POV; ignore any stale scene value.
+                    pov_char = data.get("pov_char")
+                    if pov_char is not None and not isinstance(pov_char, str):
+                        raise ValueError("pov_char must be text")
+                    if target_type == "freeform":
+                        pov_char = None
+                    output_lang = data.get("output_lang")
+                    if output_lang is not None and (not isinstance(output_lang, str)
+                                                    or not output_lang.strip()
+                                                    or len(output_lang.strip()) > 100):
+                        raise ValueError("output_lang must be text of 1-100 characters")
                     selected = data.get("selected_draft_uid") or None
                     task = "revision" if selected else data.get("task", "scene_generation")
                     request_uid = data.get("request_uid")
@@ -854,6 +890,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         target_type=target_type, target_uid=target_uid,
                         title=data.get("title", "Untitled NovelForge Draft"),
                         selected_draft_uid=selected, parent_draft_uid=selected,
+                        pov_char=pov_char,
+                        output_lang=(output_lang or "").strip() or None,
                         include_notes=bool(data.get("include_notes", True)),
                         include_beats=bool(data.get("include_beats", False)),
                         request_uid=request_uid, profile_override=profile_override)

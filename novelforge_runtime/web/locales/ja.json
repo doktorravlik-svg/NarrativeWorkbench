@@ -524,6 +524,13 @@
       "profileStatus": "利用可能なサンプリングプロファイルを読み込み中…",
       "generate": "候補を生成",
       "cancel": "生成をキャンセル",
+      "pov": "POV character",
+      "povPlaceholder": "Omniscient / none",
+      "povNone": "Omniscient / none",
+      "outputLang": "Prose language",
+      "outputLangDefault": "Project default",
+      "outputLangOutput": "Project default",
+      "effective": "Effective: POV {pov} · Language {lang}",
       "modes": {
         "novel": "小説",
         "coWriter": "共同執筆",

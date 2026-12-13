@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import hashlib
 import uuid
 
-from .runtime import NovelForgeRuntime
+from .runtime import NovelForgeRuntime, output_language_directive, resolve_output_lang
 
 
 ROLE_DEFINITIONS = {
@@ -126,7 +126,8 @@ class AgentRoleRunner:
             source_draft_uid=None, mode="Novel", pov_char=None, participants=None,
             context_budget=None, profile_override=None, request_uid=None,
             stream=False, on_update=None, cancel_event=None, title="Untitled NovelForge Draft",
-            task="scene_generation", include_notes=True, include_beats=False, scene_window=1):
+            task="scene_generation", include_notes=True, include_beats=False, scene_window=1,
+            output_lang=None):
         if role_id not in ROLE_DEFINITIONS:
             raise AgentRoleError("unknown role_id: %s" % role_id)
         spec = ROLE_DEFINITIONS[role_id]
@@ -137,6 +138,12 @@ class AgentRoleRunner:
         if mode not in ("Novel", "Co-writer", "Universal"):
             raise AgentRoleError("Agent Roles support writing modes only; RP remains separate")
         request_uid = request_uid or ("nfrole-" + uuid.uuid4().hex)
+        output_lang = resolve_output_lang(self.runtime.adapter, branch_uid, output_lang)
+        if pov_char is not None and not isinstance(pov_char, str):
+            raise AgentRoleError("pov_char must be text")
+        pov_char = (pov_char.strip() or None) if isinstance(pov_char, str) else None
+        if target_type == "freeform":
+            pov_char = None
 
         if role_id == "writer":
             writer_prompt = spec["instruction"] + "\n\nAUTHOR REQUEST:\n" + prompt
@@ -147,7 +154,8 @@ class AgentRoleRunner:
                 stream=stream, on_update=on_update, request_uid=request_uid,
                 include_notes=include_notes, include_beats=include_beats,
                 scene_window=scene_window, cancel_event=cancel_event,
-                agent_role=role_id, profile_override=profile_override)
+                agent_role=role_id, profile_override=profile_override,
+                output_lang=output_lang)
             return {
                 "kind": "candidate", "role_id": role_id, "label": spec["label"],
                 "request_uid": request_uid, "branch_uid": branch_uid,
@@ -206,6 +214,8 @@ class AgentRoleRunner:
         context_text = self.runtime._context_text(context)
         if context_text:
             system_content += "\n\nRead-only continuity context:\n" + context_text
+        if output_lang:
+            system_content += "\n\n" + output_language_directive(output_lang)
         # Single leading system message for strict Jinja chat templates.
         messages = [{"role": "system", "content": system_content}]
         if candidate:

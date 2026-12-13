@@ -269,6 +269,7 @@ export function createNavigator(deps) {
     const timeline = $("refreshTimeline");
     if (timeline) timeline.disabled = !structural;
     $("sceneExtras").classList.toggle("hidden", state.targetType !== "scene");
+    if (typeof deps.updateGenerateEffectiveHint === "function") deps.updateGenerateEffectiveHint(state.targetType);
     renderBreadcrumb();
   }
 

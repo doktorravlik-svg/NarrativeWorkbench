@@ -292,6 +292,75 @@ class StandaloneRuntimeTests(unittest.TestCase):
         _, context_kwargs = adapter.writing_context_calls[0]
         self.assertEqual(context_kwargs["mode"], "co_writer")
 
+    def test_scene_pov_reaches_writing_context_and_is_trimmed(self):
+        adapter = _FakeAdapter()
+        runtime = NovelForgeRuntime(adapter, _FakeClient("A scene."), self.core, "local-model")
+        result = runtime.generate("branch-1", "Write.", mode="Novel",
+            target_type="scene", target_uid="scene-1", pov_char=" chr_watson ")
+        _, context_kwargs = adapter.writing_context_calls[0]
+        self.assertEqual(context_kwargs["pov_char"], "chr_watson")
+        self.assertEqual(result["pov_char"], "chr_watson")
+        _, candidate_kwargs = adapter.created[0]
+        self.assertEqual(candidate_kwargs["generation_metadata"]["pov_char"], "chr_watson")
+
+    def test_freeform_forces_pov_none_even_with_stale_scene_value(self):
+        # Phase 4 regression: a POV selected for a scene must never leak into
+        # a following Freeform generation (no structural POV there).
+        adapter = _FakeAdapter()
+        client = _FakeClient("Freeform prose.")
+        runtime = NovelForgeRuntime(adapter, client, self.core, "local-model")
+        result = runtime.generate("branch-1", "Write freeform.", mode="Novel",
+            target_type="freeform", pov_char="chr_watson")
+        _, context_kwargs = adapter.writing_context_calls[0]
+        self.assertIsNone(context_kwargs["pov_char"])
+        self.assertIsNone(result["pov_char"])
+        _, candidate_kwargs = adapter.created[0]
+        self.assertIsNone(candidate_kwargs["generation_metadata"]["pov_char"])
+
+    def test_explicit_output_lang_appends_english_directive(self):
+        adapter = _FakeAdapter()
+        client = _FakeClient("A scene.")
+        runtime = NovelForgeRuntime(adapter, client, self.core, "local-model")
+        result = runtime.generate("branch-1", "Write.", mode="Novel",
+            target_type="scene", target_uid="scene-1", output_lang="Russian")
+        system = client.calls[0][0][0]["content"]
+        self.assertIn("Write the prose strictly in Russian, while keeping all structural tags, "
+                      "JSON keys and [TRACKER_UPDATE] fields strictly in English.", system)
+        self.assertEqual(result["output_lang"], "Russian")
+        _, candidate_kwargs = adapter.created[0]
+        self.assertEqual(candidate_kwargs["generation_metadata"]["output_lang"], "Russian")
+
+    def test_project_metadata_output_lang_is_default_and_explicit_wins(self):
+        from novelforge_runtime.runtime import resolve_output_lang
+        adapter = _FakeAdapter()
+        adapter.get_writing_hierarchy = lambda branch_uid: {
+            "project": {"metadata": {"output_lang": "Ukrainian"}}}
+        self.assertEqual(resolve_output_lang(adapter, "branch-1"), "Ukrainian")
+        self.assertEqual(resolve_output_lang(adapter, "branch-1", "German"), "German")
+        # JSON-string metadata (as stored) resolves the same way.
+        adapter.get_writing_hierarchy = lambda branch_uid: {
+            "project": {"metadata": json.dumps({"output_lang": "French"})}}
+        self.assertEqual(resolve_output_lang(adapter, "branch-1"), "French")
+        # No project metadata at all -> None -> no directive sent.
+        bare = _FakeAdapter()
+        self.assertIsNone(resolve_output_lang(bare, "branch-1"))
+
+        client = _FakeClient("A scene.")
+        runtime = NovelForgeRuntime(adapter, client, self.core, "local-model")
+        result = runtime.generate("branch-1", "Write.", mode="Novel",
+            target_type="scene", target_uid="scene-1")
+        self.assertEqual(result["output_lang"], "French")
+        self.assertIn("strictly in French", client.calls[0][0][0]["content"])
+
+    def test_invalid_output_lang_is_rejected_before_provider_call(self):
+        client = _FakeClient("A scene.")
+        runtime = NovelForgeRuntime(_FakeAdapter(), client, self.core, "local-model")
+        for bad in ("", "   ", "x" * 101, 42):
+            with self.assertRaises(ValueError):
+                runtime.generate("branch-1", "Write.", mode="Novel",
+                    target_type="scene", target_uid="scene-1", output_lang=bad)
+        self.assertEqual(client.calls, [])
+
     def test_selected_draft_requires_revision_task_and_manuscript_target(self):
         runtime = NovelForgeRuntime(_FakeAdapter(), _FakeClient("A revised scene."),
                                     self.core, "local-model")

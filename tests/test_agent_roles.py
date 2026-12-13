@@ -117,6 +117,28 @@ class AgentRoleTests(unittest.TestCase):
         self.assertIn("do not stop to ask preference questions", writer_prompt)
         self.assertIn("Write the next scene.", writer_prompt)
 
+    def test_writer_forwards_pov_and_output_lang(self):
+        result = self.runner.run("writer", "branch-1", "Write the next scene.",
+            target_type="scene", target_uid="scene-1", pov_char=" chr_watson ",
+            output_lang="Russian")
+        self.assertEqual(result["kind"], "candidate")
+        kwargs = self.runtime.writer_calls[0][1]
+        self.assertEqual(kwargs["pov_char"], "chr_watson")
+        self.assertEqual(kwargs["output_lang"], "Russian")
+
+    def test_freeform_writer_forces_pov_none(self):
+        # Phase 4: Freeform Agent Roles never carry a structural POV, even
+        # when the UI passes a stale scene value.
+        self.runner.run("writer", "branch-1", "Write freeform.",
+                        target_type="freeform", pov_char="chr_watson")
+        self.assertIsNone(self.runtime.writer_calls[0][1]["pov_char"])
+
+    def test_report_role_appends_output_lang_directive(self):
+        self.runner.run("planner", "branch-1", "Plan.", output_lang="Ukrainian")
+        system = self.runtime.client.calls[-1][0][0]["content"]
+        self.assertIn("Write the prose strictly in Ukrainian, while keeping all structural tags, "
+                      "JSON keys and [TRACKER_UPDATE] fields strictly in English.", system)
+
     def test_report_role_rejects_prompt_over_limit(self):
         with self.assertRaises(AgentRoleError):
             self.runner.run("planner", "branch-1", "x" * 20001)

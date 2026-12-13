@@ -524,6 +524,13 @@
       "profileStatus": "사용 가능한 샘플링 프로필 불러오는 중…",
       "generate": "후보 생성",
       "cancel": "생성 취소",
+      "pov": "POV character",
+      "povPlaceholder": "Omniscient / none",
+      "povNone": "Omniscient / none",
+      "outputLang": "Prose language",
+      "outputLangDefault": "Project default",
+      "outputLangOutput": "Project default",
+      "effective": "Effective: POV {pov} · Language {lang}",
       "modes": {
         "novel": "소설",
         "coWriter": "공동 집필",

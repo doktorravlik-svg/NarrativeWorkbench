@@ -15,6 +15,53 @@ DEFAULT_PROFILE = {
 }
 
 
+def _validate_output_lang(value):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("output_lang must be text")
+    value = value.strip()
+    if not value:
+        raise ValueError("output_lang must not be empty when supplied")
+    if len(value) > 100:
+        raise ValueError("output_lang must be at most 100 characters")
+    return value
+
+
+def resolve_output_lang(adapter, branch_uid, explicit=None):
+    """Explicit Generate override wins; otherwise project metadata output_lang."""
+    explicit = _validate_output_lang(explicit)
+    if explicit:
+        return explicit
+    getter = getattr(adapter, "get_writing_hierarchy", None)
+    if getter is None:
+        return None
+    try:
+        hierarchy = getter(branch_uid) or {}
+    except Exception:
+        return None
+    project = hierarchy.get("project") or {}
+    if not isinstance(project, dict):
+        return None
+    metadata = project.get("metadata") or {}
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata or "{}")
+        except ValueError:
+            return None
+    if not isinstance(metadata, dict):
+        return None
+    try:
+        return _validate_output_lang(metadata.get("output_lang"))
+    except ValueError:
+        return None
+
+
+def output_language_directive(output_lang):
+    return ("Write the prose strictly in %s, while keeping all structural tags, "
+            "JSON keys and [TRACKER_UPDATE] fields strictly in English." % output_lang)
+
+
 class NovelForgeRuntime:
     def __init__(self, adapter, client, core_source, model, profile=None, context_budget=6000):
         self.adapter = adapter
@@ -66,13 +113,20 @@ class NovelForgeRuntime:
                  pov_char=None, participants=None, context_budget=None, stream=False,
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
-                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None):
+                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("generation prompt must not be empty")
         if participants is not None and not isinstance(participants, (list, tuple)):
             raise ValueError("participants must be a list of strings")
+        output_lang = resolve_output_lang(self.adapter, branch_uid, output_lang)
+        if pov_char is not None and not isinstance(pov_char, str):
+            raise ValueError("pov_char must be text")
+        pov_char = (pov_char.strip() or None) if isinstance(pov_char, str) else None
+        if mode != "RP" and target_type == "freeform":
+            # Freeform has no structural POV; never reuse a stale scene POV.
+            pov_char = None
         if mode == "RP":
             target_type = "rp"
             if selected_draft_uid is not None or parent_draft_uid is not None:
@@ -127,6 +181,8 @@ class NovelForgeRuntime:
         context_text = self._context_text(context)
         if context_text:
             system_parts.append(context_text)
+        if output_lang:
+            system_parts.append(output_language_directive(output_lang))
         # A single leading system message keeps strict Jinja chat templates
         # (Gemma 3/4, Mistral, etc.) that expect at most one system block happy.
         messages = [
@@ -185,7 +241,8 @@ class NovelForgeRuntime:
                     generation_metadata={"provider":provider_name,"model":self.model,
                         "profile":effective_profile,"stream":bool(stream),
                         "api_base":getattr(self.client,"base_url",None),
-                        "selected_draft_uid":selected_draft_uid, "agent_role":agent_role})
+                        "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
+                        "pov_char":pov_char, "output_lang":output_lang})
         except Exception as exc:
             diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
             raise
@@ -193,6 +250,7 @@ class NovelForgeRuntime:
                    stream=stream)
         return {"request_uid":request_uid,"branch_uid":branch_uid,
             "target_type":target_type,"target_uid":target_uid,"mode":mode,"model":self.model,
+            "pov_char":pov_char,"output_lang":output_lang,
             "expected_state_version":expected_version,
             "context":{"blocks":len(context.get("blocks",[])),
                 "estimated_tokens":context.get("est_tokens",0),

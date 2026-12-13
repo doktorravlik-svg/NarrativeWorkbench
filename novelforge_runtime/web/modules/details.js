@@ -249,7 +249,9 @@ export function createDetailsFeature(deps) {
       try {
         if (!state.branch || !state.targetUid) throw new Error(i18n.t("app.selectBranchAndTarget"));
         status("contextStatus", window.NF_I18N?.t("app.buildingContextPreview") || "Building context preview…");
-        const q = "/api/context?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid) + "&mode=" + encodeURIComponent($("contextMode").value) + "&budget=" + encodeURIComponent($("contextBudget").value) + "&include_notes=1&include_beats=1";
+        const previewPov=(context.targetType==="scene"||context.targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||""):"";
+        const previewLang=$("generateOutputLang")?.value.trim()||"";
+        const q = "/api/context?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid) + "&mode=" + encodeURIComponent($("contextMode").value) + "&budget=" + encodeURIComponent($("contextBudget").value) + "&pov_char=" + encodeURIComponent(previewPov) + "&output_lang=" + encodeURIComponent(previewLang) + "&include_notes=1&include_beats=1";
         const d = await api(q);
         if (!isNavigationContextCurrent(state, context)) return;
         const c = d.context;

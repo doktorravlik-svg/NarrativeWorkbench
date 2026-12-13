@@ -315,22 +315,32 @@ class I18nTests(unittest.TestCase):
         # Phase 1 §4 invariant: nf_lang lives only in the browser
         # (localStorage in i18n.js). The backend must have no channel that
         # lets ui_lang reach build_core_prompt() or the Agent Role
-        # instructions; if a future phase adds prompt_lang/output_lang it
-        # must do so deliberately and update this test + Plan.md §4.
+        # instructions. Phase 4 deliberately added the third, independent
+        # output_lang contour (prose language): an explicit short English
+        # system directive, resolved from the Generate override or project
+        # metadata — never from ui_lang. prompt_lang still must not exist.
         import inspect
         import os
         import sys as _sys
         if str(ROOT) not in _sys.path:
             _sys.path.insert(0, str(ROOT))
         from novelforge_runtime.core_prompt import build_core_prompt
-        from novelforge_runtime.runtime import NovelForgeRuntime
+        from novelforge_runtime.runtime import NovelForgeRuntime, output_language_directive
         from novelforge_runtime.agent_roles import AgentRoleRunner, ROLE_DEFINITIONS
 
-        lang_params = {"ui_lang", "prompt_lang", "output_lang", "nf_lang", "lang", "locale"}
         sig = inspect.signature(build_core_prompt)
         self.assertEqual(set(sig.parameters), {"core_source", "mode"})
-        self.assertFalse(lang_params & set(inspect.signature(NovelForgeRuntime.generate).parameters))
-        self.assertFalse(lang_params & set(inspect.signature(AgentRoleRunner.run).parameters))
+        forbidden = {"ui_lang", "prompt_lang", "nf_lang", "locale"}
+        self.assertFalse(forbidden & set(inspect.signature(NovelForgeRuntime.generate).parameters))
+        self.assertFalse(forbidden & set(inspect.signature(AgentRoleRunner.run).parameters))
+        # The deliberate Phase 4 channel: exactly one output_lang parameter,
+        # defaulting to None (no directive) on both generation entry points.
+        self.assertIsNone(inspect.signature(NovelForgeRuntime.generate).parameters["output_lang"].default)
+        self.assertIsNone(inspect.signature(AgentRoleRunner.run).parameters["output_lang"].default)
+        # The directive itself stays in English and pins structural tags.
+        self.assertEqual(output_language_directive("Russian"),
+                         "Write the prose strictly in Russian, while keeping all structural tags, "
+                         "JSON keys and [TRACKER_UPDATE] fields strictly in English.")
 
         # build_core_prompt is deterministic and env-independent for every mode.
         core = {"prompts": [
@@ -383,12 +393,16 @@ class I18nTests(unittest.TestCase):
             self.assertTrue(spec["instruction"].startswith(("You ", "Write ", "Review ", "Respond ")),
                             f"{role_id}: instruction must stay an English literal")
 
-        # No backend source may reference the browser language keys.
+        # No backend source may reference the browser language keys. The one
+        # deliberate exception is output_lang (Phase 4 prose contour) in the
+        # generation stack; core_prompt.py must stay free of it entirely.
         backend = ROOT / "novelforge_runtime"
         for name in ("core_prompt.py", "runtime.py", "agent_roles.py", "web.py"):
             src = (backend / name).read_text(encoding="utf-8")
-            for token in ("nf_lang", "ui_lang", "prompt_lang", "output_lang", "localStorage"):
+            for token in ("nf_lang", "ui_lang", "prompt_lang", "localStorage"):
                 self.assertNotIn(token, src, f"{name} must not reference {token}")
+        self.assertNotIn("output_lang", (backend / "core_prompt.py").read_text(encoding="utf-8"),
+                         "core_prompt.py must not reference output_lang (prompt_lang stays en)")
 
         # Live path: a review role's system message is assembled from the
         # English prefix + label + instruction, under any env trap.

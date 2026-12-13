@@ -524,6 +524,13 @@
       "profileStatus": "Verfügbare Sampling-Profile werden geladen…",
       "generate": "Kandidaten generieren",
       "cancel": "Generierung abbrechen",
+      "pov": "POV character",
+      "povPlaceholder": "Omniscient / none",
+      "povNone": "Omniscient / none",
+      "outputLang": "Prose language",
+      "outputLangDefault": "Project default",
+      "outputLangOutput": "Project default",
+      "effective": "Effective: POV {pov} · Language {lang}",
       "modes": {
         "novel": "Roman",
         "coWriter": "Co-Autor",

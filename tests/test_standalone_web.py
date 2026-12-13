@@ -579,6 +579,66 @@ class AuthoringWebTests(unittest.TestCase):
         self.assertEqual(self.runtime.calls[0][2]["task"], "revision")
         self.assertEqual(self.runtime.calls[0][2]["selected_draft_uid"], "draft-parent")
 
+    def test_generate_normalizes_ui_mode_and_forwards_pov_output_lang(self):
+        # Phase 4: the UI sends novel|co_writer|universal; the runtime needs
+        # Novel|Co-writer|Universal, and pov_char/output_lang must travel.
+        for ui_mode, runtime_mode in (("novel", "Novel"), ("co_writer", "Co-writer"),
+                                      ("universal", "Universal")):
+            self.request("/api/generate", {"branch_uid": "b1", "target_type": "scene",
+                "target_uid": "scene-1", "prompt": "Write scene", "mode": ui_mode,
+                "pov_char": "chr_watson", "output_lang": "Russian"})
+            call = self.runtime.calls[-1][2]
+            self.assertEqual(call["mode"], runtime_mode, ui_mode)
+            self.assertEqual(call["pov_char"], "chr_watson")
+            self.assertEqual(call["output_lang"], "Russian")
+
+    def test_generate_freeform_forces_pov_none(self):
+        # Phase 4 regression: a stale scene POV must never reach Freeform.
+        self.request("/api/generate", {"branch_uid": "b1", "target_type": "freeform",
+            "target_uid": "doc-1", "prompt": "Write prose", "pov_char": "chr_watson",
+            "output_lang": "Ukrainian"})
+        call = self.runtime.calls[-1][2]
+        self.assertIsNone(call["pov_char"])
+        self.assertEqual(call["output_lang"], "Ukrainian")
+
+    def test_context_preview_returns_effective_pov_and_output_lang(self):
+        _, scene = self.request("/api/context?branch_uid=b1&target_type=scene&target_uid=sc1"
+                                "&mode=novel&pov_char=chr_watson&output_lang=German")
+        self.assertEqual(scene["context"]["mode"], "Novel")
+        self.assertEqual(scene["context"]["pov_char"], "chr_watson")
+        self.assertEqual(scene["context"]["output_lang"], "German")
+        # Freeform preview clears POV; project metadata supplies the default.
+        self.adapter.get_writing_hierarchy = lambda branch_uid: {
+            "story_uid": "s1", "project": {"metadata": {"output_lang": "French"}},
+            "series": [], "books": [], "arcs": [], "chapters": [], "scenes": []}
+        _, freeform = self.request("/api/context?branch_uid=b1&target_type=freeform&target_uid=doc-1"
+                                   "&pov_char=chr_watson")
+        self.assertIsNone(freeform["context"]["pov_char"])
+        self.assertEqual(freeform["context"]["output_lang"], "French")
+
+    def test_agent_role_run_normalizes_ui_mode_and_forwards_pov_language(self):
+        # agents.js sends novel|co_writer|universal plus the Generate POV /
+        # prose language; the endpoint must accept and forward both.
+        status, _ = self.request("/api/agent-roles/run", {
+            "role_id": "writer", "branch_uid": "b1", "prompt": "Write the next scene",
+            "target_type": "scene", "target_uid": "scene-1", "mode": "co_writer",
+            "pov_char": "chr_watson", "output_lang": "Russian",
+            "request_uid": "phase4-role", "stream": False})
+        self.assertEqual(status, 202)
+        job = None
+        for _ in range(50):
+            _, snapshot = self.request("/api/agent-roles/status?request_uid=phase4-role")
+            job = snapshot["job"]
+            if job["state"] in ("completed", "failed", "cancelled"):
+                break
+            time.sleep(0.02)
+        self.assertEqual(job["state"], "completed", job)
+        self.assertEqual(job["agent_role"]["kind"], "candidate")
+        writer_kwargs = self.runtime.calls[-1][2]
+        self.assertEqual(writer_kwargs["mode"], "Co-writer")
+        self.assertEqual(writer_kwargs["pov_char"], "chr_watson")
+        self.assertEqual(writer_kwargs["output_lang"], "Russian")
+
     def test_agent_roles_list_and_planner_report_api_with_progress(self):
         _, roles = self.request("/api/agent-roles")
         self.assertEqual({item["role_id"] for item in roles["roles"]},

@@ -177,11 +177,11 @@ const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,saveU
 const {getRuntimeProfileOverride}=statusboard;
 const palette=createPaletteFeature({$,$$,api,state:uiState,esc,setWritingView,setInspectorTab:workspace.setInspectorTab,selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u),selectDocument:(u)=>selectDocument(u),loadDetails,loadDrafts,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),editor,openDraft:editor.openDraft});
 const canon=createCanonFeature({$,$$,api,state:uiState,esc,status,notify,i18n,editor,loadBranches:()=>loadBranches(),canonRecordMarkup,askText,askConfirm,withButtonBusy});
-const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState,selectBranch,saveUIPrefs:()=>workspace.saveUIPrefs(),clearTargetDetails,clearEditorSelection,updateEditorWordCount,cancelActiveRoleForNavigation,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),advanceNavigationContext,setEditorContent,askConfirm,askText});
+const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState,selectBranch,saveUIPrefs:()=>workspace.saveUIPrefs(),clearTargetDetails,clearEditorSelection,updateEditorWordCount,cancelActiveRoleForNavigation,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),advanceNavigationContext,setEditorContent,askConfirm,askText,updateGenerateEffectiveHint:(targetType)=>updateGenerateEffectiveHint(targetType)});
 const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,loadDocuments,selectDocument,renderTarget,renderBreadcrumb}=navigatorFeature;
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
-const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride});
+const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues});
 const {loadAgentReports}=agents;
 agents.bind();
 
@@ -408,6 +408,27 @@ $("createDocument").onclick = () => withLock("createDocument", async () => {
     notify(window.NF_I18N?.t("forms.documentCreated"));
   } catch (e) { notify(e.message, true); }
 });
+function projectOutputLangDefault(){
+  const metadata=uiState.hierarchyCache?.project?.metadata;
+  let parsed={};
+  try{ parsed=typeof metadata==="string"?JSON.parse(metadata||"{}"):(metadata||{}); }catch{ parsed={}; }
+  return String(parsed.output_lang||"").trim()||null;
+}
+function effectiveGenerateValues(targetType){
+  const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
+  const outputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
+  return {pov,outputLang};
+}
+function updateGenerateEffectiveHint(targetType,pov,outputLang){
+  const el=$("generateEffective"); if(!el) return;
+  const values=(pov!==undefined||outputLang!==undefined)?{pov,outputLang}:effectiveGenerateValues(targetType);
+  const t=(key,fb,vars)=>window.NF_I18N?.t(key,vars)||fb;
+  const povText=values.pov||t("editor.generate.povNone","Omniscient / none");
+  const langText=values.outputLang||t("editor.generate.outputLangOutput","Project default");
+  el.textContent=t("editor.generate.effective","Effective: POV {pov} · Language {lang}",{pov:povText,lang:langText});
+}
+$("generatePov")?.addEventListener("input",()=>updateGenerateEffectiveHint(uiState.targetType));
+$("generateOutputLang")?.addEventListener("change",()=>updateGenerateEffectiveHint(uiState.targetType));
 $("generate").onclick=async()=>{
  let requestUid=null,context=null;
  try{
@@ -418,7 +439,10 @@ $("generate").onclick=async()=>{
   requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
   status("genStatus", window.NF_I18N?.t("app.generating") || "Generating…");
   const selectedDraft=$("revision").value;
-  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride()});
+  const effectivePov=(context.targetType==="scene"||context.targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
+  const effectiveOutputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
+  updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
+  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride()});
   if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
   status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready")));
   await loadDrafts();await details.loadTimeline();

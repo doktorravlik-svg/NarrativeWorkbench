@@ -664,4 +664,17 @@ assert ".writing-toolbar #editorWordCount .wc-num" in css and ".writing-toolbar 
 assert "background:var(--panel2);\n  background:color-mix(" in css and "background:transparent;background:color-mix(" in css and "background:var(--panel);background:color-mix(" in css, "color-mix() uses must keep an immediate solid fallback for legacy engines"
 assert "@media(forced-colors:active)" in css and "background:Highlight" in css, "Active tabs and status cues must stay distinguishable under Windows forced colors"
 
+# --- Phase 4: POV/output-language propagation from the Generate form.
+# #generatePov/#generateOutputLang/#generateEffective live in index.html;
+# app.js resolves effective values (POV only for scene/chapter, language:
+# explicit -> project metadata default) and sends them with every generate;
+# agents.js shares the same selection for Agent Roles; details.js includes
+# them in the context preview. Freeform never sends a stale scene POV.
+assert 'id="generatePov"' in html and 'id="generateOutputLang"' in html and 'id="generateEffective"' in html and 'aria-live="polite"' in html.split('id="generateEffective"', 1)[1].split(">", 1)[0], "Generate form needs POV + prose-language fields and a polite effective-values live region"
+assert "function effectiveGenerateValues(targetType)" in scripts[0] and 'targetType==="scene"||targetType==="chapter"' in scripts[0], "effectiveGenerateValues must scope POV to scene/chapter targets only"
+assert "pov_char" in scripts[0] and "output_lang" in scripts[0], "Generate payload must forward pov_char and output_lang"
+assert "updateGenerateEffectiveHint" in scripts[0], "app.js must render the effective POV/language hint before launch"
+assert "effectiveGenerateValues" in scripts[7] and "roleGenerateValues" in scripts[7] and "pov_char" in scripts[7] and "output_lang" in scripts[7], "Agent Roles must share the Generate POV/language selection (freeform forced to null pov)"
+assert "pov_char" in scripts[17] and "output_lang" in scripts[17], "Context preview must include pov_char/output_lang"
+
 load_tests = __import__("helpers").make_load_tests()
