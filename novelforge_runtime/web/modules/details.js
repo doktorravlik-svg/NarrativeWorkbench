@@ -253,6 +253,11 @@ export function createDetailsFeature(deps) {
         const d = await api(q);
         if (!isNavigationContextCurrent(state, context)) return;
         const c = d.context;
+        const budgetBadge = $("tokenBudgetBadge");
+        if (budgetBadge) {
+          budgetBadge.textContent = "≈" + c.estimated_tokens + " / " + c.budget;
+          budgetBadge.hidden = false;
+        }
         $("contextOutput").innerHTML = '<div class="item"><b>' + esc(i18n.t("inspector.checks.contextPack.estimated", {tokens: c.estimated_tokens, budget: c.budget})) + '</b><p class="muted">' + esc(i18n.t("inspector.checks.contextPack.blocks", {blocks: c.blocks.length, dropped: c.dropped.length})) + '</p></div>' + c.blocks.map(b => '<details class="item"><summary>' + esc(b.rec_type) + ' · ' + esc(b.field_path) + '</summary><pre>' + esc(b.now_value) + '</pre></details>').join("") + (c.dropped.length ? '<details class="item"><summary>' + esc(i18n.t("inspector.checks.contextPack.droppedSources")) + '</summary><pre>' + esc(JSON.stringify(c.dropped, null, 2)) + '</pre></details>' : '');
         status("contextStatus", i18n.t("inspector.checks.contextPack.ready"));
       } catch (e) { if (isNavigationContextCurrent(state, context)) status("contextStatus", e.message, true); }
