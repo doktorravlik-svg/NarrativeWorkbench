@@ -24,6 +24,11 @@ ST_MARKER_IDS = {m["identifier"] for m in ST_MARKERS}
 MANDATORY_PARSER_MODULES = ("core_output_contract", "tracker_update_contract")
 
 
+# PNG tEXt/iTXt keyword carrying the preset JSON in PNG cards
+# (Phase 6 slice 8, see preset_png.py).
+PRESET_PNG_KEY = "novelforge_preset"
+
+
 class PresetError(ValueError):
     pass
 

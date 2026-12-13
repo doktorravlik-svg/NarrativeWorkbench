@@ -15,6 +15,9 @@ from .exporter import (EXPORT_FORMATS, build_markdown, list_export_presets,
                        render_export, resolve_export_preset)
 from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
                        parse_manuscript, preview_manuscript)
+from .preset_png import (export_preset_png, import_preset_png,
+                         preview_preset_png)
+from .presets import PresetError, PresetReadOnlyError, PresetStore
 from .runtime import resolve_output_lang
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -157,6 +160,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             name = type(exc).__name__
             status = (404 if isinstance(exc, NotFoundError) else
                       409 if name == "VersionConflict" else
+                      403 if name == "PresetReadOnlyError" else
                       422 if name in ("StorageError", "ValidationError") else
                       429 if isinstance(exc, AgentRoleCapacityError) else
                       413 if isinstance(exc, OverflowError) else
@@ -908,6 +912,63 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         self._send(200, payload, content_type,
                                    headers={"Content-Disposition": disposition,
                                             "X-Export-Format": export_format})
+                elif self.path == "/api/presets/png":
+                    # Phase 6 slice 8: preset PNG cards (transport only).
+                    # export -> PNG download of a stored USER preset;
+                    # preview -> structure-only JSON (no prompt content);
+                    # import -> new user preset via PresetStore (the .json
+                    # file stays the source of truth). Baselines are never
+                    # exported or written.
+                    import base64 as _b64
+                    action = data.get("action")
+                    if action not in ("export", "preview", "import"):
+                        raise ValueError("action must be export, preview or import")
+                    store = getattr(self.server, "_preset_store", None)
+                    if store is None:
+                        store = PresetStore(
+                            Path(__file__).resolve().parent.parent / "NovelForge_v2.2.4.json",
+                            Path(__file__).resolve().parent / "presets_catalog.json",
+                            Path(__file__).resolve().parent.parent / "data" / "presets")
+                        self.server._preset_store = store
+
+                    def _decode_png():
+                        encoded = data.get("png_base64")
+                        if not isinstance(encoded, str) or not encoded.strip():
+                            raise ValueError("png_base64 is required")
+                        try:
+                            raw_png = _b64.b64decode(encoded, validate=True)
+                        except Exception as exc:
+                            raise ValueError("png_base64 is not valid base64") from exc
+                        if len(raw_png) > 2 * 1024 * 1024:
+                            raise ValueError("PNG card exceeds 2 MB limit")
+                        return raw_png
+
+                    if action == "export":
+                        uid = data.get("uid")
+                        if not isinstance(uid, str) or not uid.strip():
+                            raise ValueError("uid is required")
+                        png_bytes = export_preset_png(store, uid)
+                        filename = "novelforge-%s.png" % uid.strip()
+                        ascii_name = filename.encode("ascii", "replace").decode("ascii")
+                        disposition = ("attachment; filename=\"" + ascii_name
+                                       + "\"; filename*=UTF-8''" + quote(filename))
+                        self._send(200, png_bytes, "image/png",
+                                   headers={"Content-Disposition": disposition,
+                                            "X-Preset-Uid": uid.strip()})
+                    elif action == "preview":
+                        self._send(200, {"ok": True,
+                                         "preview": preview_preset_png(_decode_png())})
+                    else:
+                        name_override = data.get("name")
+                        if name_override is not None and not isinstance(name_override, str):
+                            raise ValueError("name must be text")
+                        fmt = data.get("storage_format")
+                        if fmt is not None and fmt not in ("delta", "full"):
+                            raise ValueError("storage_format must be delta or full")
+                        result = import_preset_png(store, _decode_png(),
+                                                   name_override=name_override,
+                                                   storage_format=fmt)
+                        self._send(200, {"ok": True, "result": result})
                 elif self.path == "/api/import":
                     # Phase 6 Import: preview (read-only structure) or confirm
                     # (atomic write). Validation happens BEFORE any adapter
