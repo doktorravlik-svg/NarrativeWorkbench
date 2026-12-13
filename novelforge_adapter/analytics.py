@@ -14,23 +14,113 @@ from .morphology import split_narrative_sentences, stem_narrative_token, tokeniz
 _DIALOGUE_PREFIXES = ("\u2014", "-", "\u00ab", "\u201c", "\"", "\u2013")
 
 
+_COMPILE_MODES = ("accepted", "latest")
+_COMPILE_PROVENANCE_TAGS = {
+    "mixed": "[AI+Author]", "ai": "[AI]", "import": "[Import]",
+    "human": "[Author]", "unknown": "[?]",
+}
+_COMPILE_PROVENANCE_DESCRIPTIONS = {
+    "mixed": "AI basis + author revision", "ai": "AI Candidate",
+    "import": "Imported", "human": "Human", "unknown": "Unknown origin",
+}
+_MENTION_RE = re.compile(r"@([\w][\w\-.:]*)", re.UNICODE)
+
+
 class AnalyticsMixin:
-    def _accepted_draft(self, branch_uid, object_type, object_uid):
+    def _accepted_draft_row(self, branch_uid, object_type, object_uid):
         if object_type == "freeform":
             rows = self.db.query(
-                "SELECT d.content FROM writing_freeform_drafts d "
+                "SELECT d.* FROM writing_freeform_drafts d "
                 "JOIN writing_freeform_state s ON s.branch_uid=d.branch_uid "
                 "AND s.document_uid=d.document_uid AND s.accepted_draft_uid=d.draft_uid "
                 "WHERE d.branch_uid=? AND d.document_uid=?", (branch_uid, object_uid))
         else:
             table, col = self._draft_table(object_type)
             rows = self.db.query(
-                "SELECT d.content FROM %s d JOIN writing_object_state s "
+                "SELECT d.* FROM %s d JOIN writing_object_state s "
                 "ON s.branch_uid=d.branch_uid AND s.object_type=? AND s.object_uid=d.%s "
                 "AND s.accepted_draft_uid=d.draft_uid "
                 "WHERE d.branch_uid=? AND d.%s=?" % (table, col, col),
                 (object_type, branch_uid, object_uid))
-        return rows[0]["content"] if rows else None
+        return dict(rows[0]) if rows else None
+
+    def _latest_draft_row(self, branch_uid, object_type, object_uid):
+        # "latest" compile mode: highest version_no among candidate/review/
+        # accepted drafts (rejected/archived never export silently).
+        if object_type == "freeform":
+            table, col = "writing_freeform_drafts", "document_uid"
+        else:
+            table, col = self._draft_table(object_type)
+        rows = self.db.query(
+            "SELECT * FROM %s WHERE branch_uid=? AND %s=? "
+            "AND status IN ('candidate','review','accepted') "
+            "ORDER BY version_no DESC LIMIT 1" % (table, col),
+            (branch_uid, object_uid))
+        return dict(rows[0]) if rows else None
+
+    def _compile_draft_row(self, branch_uid, object_type, object_uid, mode,
+                           by_target):
+        """Resolve the export draft for one target and record ``by_target``.
+
+        ``mode == "accepted"`` follows the branch accepted pointer;
+        ``"latest"`` takes the newest candidate/review/accepted version.
+        Server-side mirror of editor.js provenanceForDraft(): walks the
+        parent_draft_uid chain within the same branch+target (all versions),
+        cycle- and missing-parent-safe.
+        """
+        if mode == "accepted":
+            draft = self._accepted_draft_row(branch_uid, object_type, object_uid)
+        else:
+            draft = self._latest_draft_row(branch_uid, object_type, object_uid)
+        if draft is None:
+            return None, None
+        if object_type == "freeform":
+            table, col = "writing_freeform_drafts", "document_uid"
+        else:
+            table, col = self._draft_table(object_type)
+        rows = self.db.query(
+            "SELECT * FROM %s WHERE branch_uid=? AND %s=?" % (table, col),
+            (branch_uid, object_uid))
+        by_uid = {r["draft_uid"]: dict(r) for r in rows}
+        chain, seen, cur = [], set(), draft
+        while cur is not None and cur["draft_uid"] not in seen:
+            seen.add(cur["draft_uid"])
+            chain.append(cur)
+            parent = cur.get("parent_draft_uid")
+            cur = by_uid.get(parent) if parent else None
+        has_generation = any(x.get("source_type") == "generation" for x in chain)
+        has_import = any(x.get("source_type") == "import" for x in chain)
+        has_author_edit = any(
+            x.get("source_type") in ("revision", "manual") for x in chain)
+        if has_generation and has_author_edit:
+            kind = "mixed"
+        elif has_generation:
+            kind = "ai"
+        elif draft.get("source_type") == "import":
+            kind = "import"
+        elif draft.get("source_type") in ("manual", "revision"):
+            kind = "human"
+        elif has_import and not has_author_edit:
+            kind = "import"
+        else:
+            kind = "unknown"
+        provenance = {
+            "kind": kind,
+            "tag": _COMPILE_PROVENANCE_TAGS[kind],
+            "description": _COMPILE_PROVENANCE_DESCRIPTIONS[kind],
+            "source_type": draft.get("source_type") or "",
+            "draft_uid": draft["draft_uid"],
+            "version_no": draft.get("version_no"),
+            "parent_draft_uid": draft.get("parent_draft_uid") or None,
+            "status": draft.get("status") or "",
+            "chain_draft_uids": [x["draft_uid"] for x in chain],
+        }
+        by_target.setdefault(object_type, {})[object_uid] = provenance
+        return draft, provenance
+
+    def _accepted_draft(self, branch_uid, object_type, object_uid):
+        row = self._accepted_draft_row(branch_uid, object_type, object_uid)
+        return row["content"] if row else None
 
     def export_branch_markdown(self, branch_uid):
         """Render Book -> Arc -> Chapter -> Scene with accepted drafts as Markdown."""
@@ -58,6 +148,285 @@ class AnalyticsMixin:
                     if content:
                         out.append(content)
         return "\n\n".join(out)
+
+    def _compile_name_map(self, branch_uid):
+        """Best display name per entity id for ``@uid`` expansion at compile.
+
+        Priority: latest active ledger ``character.name``/``location.name``
+        rows (id parsed from the idempotency key like ``story_aliases()``,
+        falling back to ``entity_uid``), then continuity-index labels that
+        differ from the id itself. Character/location names are not
+        secret-classified, so the three-axis ACL does not filter them; rows
+        must still be active lifecycle/assertion to count.
+        """
+        names = {}
+        rows = self.db.query(
+            "SELECT entity_uid,idempotency_key,now_value FROM ledger "
+            "WHERE branch_uid=? AND rec_type IN ('character','location') "
+            "AND field_path='name' AND lifecycle_state='active' "
+            "AND assertion_status='active' ORDER BY record_version DESC",
+            (branch_uid,))
+        for row in rows:
+            ident = ""
+            parts = (row["idempotency_key"] or "").split("|")
+            if len(parts) >= 2 and ":" in parts[1]:
+                ident = parts[1].split(":", 1)[1].strip()
+            if not ident:
+                ident = (row["entity_uid"] or "").strip()
+            value = (row["now_value"] or "").strip()
+            if ident and value and ident not in names:
+                names[ident] = value
+        try:
+            index = self.get_continuity_index(branch_uid)
+        except Exception:
+            index = {}
+        for kind in ("characters", "locations", "events", "facts"):
+            for item in index.get(kind, []) or []:
+                ident = item.get("id")
+                label = str(item.get("label") or "").strip()
+                if ident and label and label != ident and ident not in names:
+                    names[ident] = label
+        return names
+
+    def _expand_mentions(self, content, names):
+        """Replace ``@uid`` tokens with display names (unknown ids untouched).
+
+        Trailing ``.``/``:`` sentence punctuation is preserved: the token is
+        looked up without it and only the core is replaced.
+        """
+        if not content or "@" not in content or not names:
+            return content
+
+        def _replace(match):
+            token = match.group(1)
+            core = token.rstrip(".:")
+            suffix = token[len(core):]
+            return "@" + names[core] + suffix if core in names else match.group(0)
+
+        return _MENTION_RE.sub(_replace, content)
+
+    def _compile_validate(self, branch_uid, mode, chapter_uid, document_uid,
+                          include_titles, mark_missing, expand_mentions,
+                          scene_separator):
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if mode not in _COMPILE_MODES + ("freeform",):
+            raise StorageError("compile mode must be accepted, latest or freeform")
+        for name, value in (("chapter_uid", chapter_uid),
+                            ("document_uid", document_uid)):
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise StorageError(name + " must be a non-empty string or null")
+        if chapter_uid and document_uid:
+            raise StorageError("chapter_uid and document_uid cannot be combined")
+        if document_uid and mode != "freeform":
+            raise StorageError("document_uid requires freeform mode")
+        if chapter_uid and mode == "freeform":
+            raise StorageError("chapter_uid requires a manuscript mode")
+        for name, value in (("include_titles", include_titles),
+                            ("mark_missing", mark_missing),
+                            ("expand_mentions", expand_mentions)):
+            if not isinstance(value, bool):
+                raise StorageError(name + " must be a boolean")
+        if not isinstance(scene_separator, str) or len(scene_separator) > 64:
+            raise StorageError(
+                "scene_separator must be text of at most 64 characters")
+
+    def _compile_finish(self, model, provenance, books_out, documents_out):
+        title_by_target = {}
+        for book in books_out:
+            for chapter in book["chapters"]:
+                title_by_target[("chapter", chapter["chapter_uid"])] = chapter["title"]
+                for scene in chapter["scenes"]:
+                    title_by_target[("scene", scene["scene_uid"])] = scene["title"]
+        for document in documents_out:
+            title_by_target[("freeform", document["document_uid"])] = document["title"]
+        for target_type, entries in provenance.items():
+            for uid, entry in entries.items():
+                entry["title"] = title_by_target.get((target_type, uid), "")
+        fallback = ("Freeform documents" if model["mode"] == "freeform"
+                    else "Untitled manuscript")
+        model["title"] = model.get("title") or fallback
+        model["provenance"] = provenance
+        return model
+
+    def _compile_manuscript(self, branch_uid, chapter_uid, _text, model,
+                            provenance):
+        books = self.db.query(
+            "SELECT b.book_uid,b.title FROM writing_books b "
+            "JOIN writing_projects p ON p.project_uid=b.project_uid "
+            "JOIN branches br ON br.story_uid=p.story_uid "
+            "WHERE br.branch_uid=? ORDER BY b.order_index,b.book_uid",
+            (branch_uid,))
+        if not model.get("title") and books:
+            model["title"] = books[0]["title"] or None
+        only_book_uid = None
+        if chapter_uid:
+            owned = self.db.query(
+                "SELECT c.book_uid FROM writing_chapters c "
+                "JOIN writing_books b ON b.book_uid=c.book_uid "
+                "JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "JOIN branches br ON br.story_uid=p.story_uid "
+                "WHERE br.branch_uid=? AND c.chapter_uid=?",
+                (branch_uid, chapter_uid))
+            if not owned:
+                raise StorageError("chapter does not belong to branch story")
+            only_book_uid = owned[0]["book_uid"]
+        books_out = []
+        for book in books:
+            if only_book_uid and book["book_uid"] != only_book_uid:
+                continue
+            chapters = self.db.query(
+                "SELECT chapter_uid,title,chapter_number FROM writing_chapters "
+                "WHERE book_uid=? ORDER BY chapter_number,chapter_uid",
+                (book["book_uid"],))
+            if chapter_uid:
+                chapters = [c for c in chapters if c["chapter_uid"] == chapter_uid]
+            chapters_out = []
+            for chapter in chapters:
+                scenes = self.db.query(
+                    "SELECT scene_uid,title,scene_number FROM writing_scenes "
+                    "WHERE chapter_uid=? ORDER BY order_index,scene_uid",
+                    (chapter["chapter_uid"],))
+                scenes_out = [{
+                    "scene_uid": scene["scene_uid"],
+                    "title": scene["title"] or "Scene",
+                    "number": scene["scene_number"],
+                    "content": _text("scene", scene["scene_uid"]),
+                } for scene in scenes]
+                chapter_content = None
+                if not any(s["content"] for s in scenes_out):
+                    chapter_content = _text("chapter", chapter["chapter_uid"])
+                if chapter_content:
+                    for scene in scenes_out:
+                        provenance["scene"].pop(scene["scene_uid"], None)
+                else:
+                    for scene in scenes_out:
+                        if not scene["content"]:
+                            model["missing"].append({
+                                "target_type": "scene",
+                                "uid": scene["scene_uid"],
+                                "title": scene["title"],
+                                "chapter_uid": chapter["chapter_uid"],
+                            })
+                chapters_out.append({
+                    "chapter_uid": chapter["chapter_uid"],
+                    "title": chapter["title"] or "Chapter",
+                    "number": chapter["chapter_number"],
+                    "content": chapter_content,
+                    "scenes": scenes_out,
+                })
+            books_out.append({
+                "book_uid": book["book_uid"],
+                "title": book["title"] or "Book",
+                "chapters": chapters_out,
+            })
+        model["books"] = books_out
+        return model
+
+    def _compile_freeform(self, branch_uid, document_uid, _text, model):
+        documents = self.db.query(
+            "SELECT d.document_uid,d.title FROM writing_freeform_documents d "
+            "JOIN writing_freeform_state s ON s.document_uid=d.document_uid "
+            "JOIN branches b ON b.branch_uid=s.branch_uid AND b.story_uid=d.story_uid "
+            "WHERE s.branch_uid=? ORDER BY d.updated_at DESC,d.document_uid",
+            (branch_uid,))
+        if document_uid:
+            owned = self.db.query(
+                "SELECT 1 FROM writing_freeform_documents d "
+                "JOIN branches b ON b.story_uid=d.story_uid "
+                "WHERE b.branch_uid=? AND d.document_uid=?",
+                (branch_uid, document_uid))
+            if not owned:
+                raise StorageError(
+                    "freeform document does not belong to branch story")
+            documents = [d for d in documents
+                         if d["document_uid"] == document_uid]
+        documents_out = []
+        for document in documents:
+            content = _text("freeform", document["document_uid"])
+            doc_title = document["title"] or "Untitled manuscript"
+            documents_out.append({
+                "document_uid": document["document_uid"],
+                "title": doc_title,
+                "content": content,
+            })
+            if not content:
+                model["missing"].append({
+                    "target_type": "document",
+                    "uid": document["document_uid"],
+                    "title": doc_title,
+                })
+        model["documents"] = documents_out
+        return model
+
+    def compile_branch(self, branch_uid, mode="accepted", chapter_uid=None,
+                       document_uid=None, include_titles=True,
+                       mark_missing=False, expand_mentions=False,
+                       scene_separator="\n\n***\n\n"):
+        """Assemble an export-ready manuscript model for one branch (read-only).
+
+        Mirrors ``export_branch_markdown()`` ordering/scope (branch ->
+        ``story_uid``, books by ``order_index``, chapters by
+        ``chapter_number``, scenes by ``order_index``) and returns structured
+        data for the runtime exporter (md/txt/html/epub):
+
+        - ``mode="accepted"`` follows each target's accepted pointer;
+          ``"latest"`` takes the newest candidate/review/accepted draft;
+          ``"freeform"`` compiles Freeform documents only (mode isolation:
+          manuscript modes never include Freeform documents and vice versa).
+        - ``chapter_uid`` (manuscript modes) / ``document_uid`` (freeform
+          mode) narrow the scope to one chapter/document.
+        - A chapter whose scenes all lack text falls back to its accepted /
+          latest chapter-level draft (recorded in provenance); its scenes
+          are then not reported missing.
+        - ``provenance`` records, per target uid, the chain-aware origin of
+          the exported draft (server mirror of ``provenanceForDraft()``).
+        - ``expand_mentions`` rewrites ``@uid`` tokens to display names via
+          ``_compile_name_map()``; unknown ids stay untouched.
+        """
+        self._compile_validate(branch_uid, mode, chapter_uid, document_uid,
+                               include_titles, mark_missing, expand_mentions,
+                               scene_separator)
+        branch_rows = self.db.query(
+            "SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
+        if not branch_rows:
+            raise StorageError("unknown branch " + branch_uid)
+        story_uid = branch_rows[0]["story_uid"]
+        names = self._compile_name_map(branch_uid) if expand_mentions else {}
+        provenance = {"scene": {}, "chapter": {}, "freeform": {}}
+
+        def _text(target_type, target_uid):
+            draft, _prov = self._compile_draft_row(
+                branch_uid, target_type, target_uid, mode, provenance)
+            if draft is None:
+                return None
+            content = draft.get("content") or ""
+            return self._expand_mentions(content, names) if expand_mentions else content
+
+        model = {
+            "title": None,
+            "mode": mode,
+            "branch_uid": branch_uid,
+            "story_uid": story_uid,
+            "include_titles": include_titles,
+            "mark_missing": mark_missing,
+            "expand_mentions": expand_mentions,
+            "scene_separator": scene_separator,
+            "books": [],
+            "documents": [],
+            "missing": [],
+        }
+        project_rows = self.db.query(
+            "SELECT title FROM writing_projects WHERE story_uid=?", (story_uid,))
+        if project_rows and (project_rows[0]["title"] or "").strip():
+            model["title"] = project_rows[0]["title"]
+        if mode == "freeform":
+            self._compile_freeform(branch_uid, document_uid, _text, model)
+        else:
+            self._compile_manuscript(branch_uid, chapter_uid, _text, model,
+                                       provenance)
+        return self._compile_finish(model, provenance, model["books"],
+                                    model["documents"])
 
     def diff_drafts(self, branch_uid, object_type, object_uid, draft_a, draft_b):
         """Sentence-level diff between two draft versions (difflib.SequenceMatcher)."""

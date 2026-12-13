@@ -6,11 +6,13 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse, urlsplit
+from urllib.parse import parse_qs, quote, urlparse, urlsplit
 
 from .agent_roles import AgentRoleRunner
 from .canon_extract import (CANON_EXTRACT_LANGS, extract_after_accept,
                             run_llm_canon_extract)
+from .exporter import (EXPORT_FORMATS, build_markdown, list_export_presets,
+                       render_export, resolve_export_preset)
 from .runtime import resolve_output_lang
 from novelforge_adapter.common import NotFoundError
 
@@ -19,7 +21,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -90,7 +92,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             # Avoid logging prompts or manuscript text.
             return
 
-        def _send(self, status, payload, content_type="application/json; charset=utf-8"):
+        def _send(self, status, payload, content_type="application/json; charset=utf-8",
+                  headers=None):
             if isinstance(payload, (dict, list)):
                 body = json.dumps(payload, ensure_ascii=False, default=_json_default).encode("utf-8")
             else:
@@ -103,6 +106,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Referrer-Policy", "no-referrer")
                 self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:")
+                for key, value in (headers or {}).items():
+                    self.send_header(key, value)
                 self.end_headers()
                 self.wfile.write(body)
             except ConnectionError:
@@ -206,6 +211,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             # Locale list endpoint
             if parsed.path == "/api/locales":
                 self._send(200, {"ok": True, "locales": _discover_locales()})
+                return
+
+            # Export preset catalog (Phase 6 Compile/Export).
+            if parsed.path == "/api/export/presets":
+                self._send(200, {"ok": True, "presets": list_export_presets(),
+                                 "formats": list(EXPORT_FORMATS)})
                 return
 
             query = parse_qs(parsed.query)
@@ -740,6 +751,95 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("unsupported writing save action")
                     self._send(200, {"ok": True, "result": result, "state_version": adapter.get_state_version(branch_uid)})
 
+                elif self.path == "/api/export":
+                    # Phase 6 Compile/Export: read-only compile of one branch.
+                    # preview -> JSON (markdown for md/txt downloads of the same
+                    # options is rendered client-side-free: the same payload
+                    # returns rendered bytes for download and markdown text for
+                    # preview). Validation happens BEFORE any adapter access.
+                    branch_uid = data.get("branch_uid")
+                    preset_key = None
+                    preset = {}
+                    if data.get("preset") is not None:
+                        preset_key, preset = resolve_export_preset(data.get("preset"))
+                    export_format = data.get("format") or preset.get("format") or "md"
+                    mode = data.get("mode") or preset.get("mode") or "accepted"
+                    action = data.get("action") or "download"
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if export_format not in EXPORT_FORMATS:
+                        raise ValueError("format must be one of: "
+                                         + ", ".join(EXPORT_FORMATS))
+                    if mode not in ("accepted", "latest", "freeform"):
+                        raise ValueError("mode must be accepted, latest or freeform")
+                    if action not in ("preview", "download"):
+                        raise ValueError("action must be preview or download")
+                    chapter_uid = data.get("chapter_uid") or None
+                    document_uid = data.get("document_uid") or None
+                    for name, value in (("chapter_uid", chapter_uid),
+                                        ("document_uid", document_uid)):
+                        if value is not None and (not isinstance(value, str)
+                                                  or not value.strip()):
+                            raise ValueError(name + " must be a non-empty string or null")
+                    if chapter_uid and document_uid:
+                        raise ValueError("chapter_uid and document_uid cannot be combined")
+                    if document_uid and mode != "freeform":
+                        raise ValueError("document_uid requires freeform mode")
+                    if chapter_uid and mode == "freeform":
+                        raise ValueError("chapter_uid requires a manuscript mode")
+                    bool_fields = {}
+                    for name, default in (("include_titles", True),
+                                          ("mark_missing", False),
+                                          ("expand_mentions", False),
+                                          ("include_provenance", False)):
+                        raw = data.get(name)
+                        fallback = preset.get(name) if name != "include_provenance" \
+                            else preset.get("include_provenance")
+                        value = raw if raw is not None else (
+                            fallback if fallback is not None else default)
+                        if not isinstance(value, bool):
+                            raise ValueError(name + " must be a boolean")
+                        bool_fields[name] = value
+                    separator = data.get("scene_separator")
+                    if separator is None:
+                        separator = preset.get("scene_separator", "\n\n***\n\n")
+                    if not isinstance(separator, str) or len(separator) > 64:
+                        raise ValueError(
+                            "scene_separator must be text of at most 64 characters")
+                    model = adapter.compile_branch(
+                        branch_uid, mode=mode, chapter_uid=chapter_uid,
+                        document_uid=document_uid,
+                        include_titles=bool_fields["include_titles"],
+                        mark_missing=bool_fields["mark_missing"],
+                        expand_mentions=bool_fields["expand_mentions"],
+                        scene_separator=separator)
+                    payload, filename, content_type, meta = render_export(
+                        model, export_format,
+                        include_provenance=bool_fields["include_provenance"])
+                    meta["preset"] = preset_key
+                    meta["action"] = action
+                    if action == "preview":
+                        preview = {}
+                        if bool_fields["include_provenance"] \
+                                and export_format != "epub":
+                            # ZIP package: preview the manuscript markdown
+                            # (the rendered bytes are binary, not text).
+                            preview["markdown"] = build_markdown(model)
+                        elif export_format in ("md", "txt"):
+                            preview["text"] = payload.decode("utf-8")
+                        else:
+                            preview["markdown"] = build_markdown(model)
+                        self._send(200, {"ok": True, "export": meta,
+                                         "preview": preview,
+                                         "model": model})
+                    else:
+                        ascii_name = filename.encode("ascii", "replace").decode("ascii")
+                        disposition = ("attachment; filename=\"" + ascii_name
+                                       + "\"; filename*=UTF-8''"
+                                       + quote(filename))
+                        self._send(200, payload, content_type,
+                                   headers={"Content-Disposition": disposition,
+                                            "X-Export-Format": export_format})
                 elif self.path == "/api/agent-reports/save":
                     request_uid = data.get("request_uid")
                     if not isinstance(request_uid, str) or not request_uid.strip():

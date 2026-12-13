@@ -684,3 +684,11 @@ assert "effectiveGenerateValues" in scripts[7] and "roleGenerateValues" in scrip
 assert "pov_char" in scripts[17] and "output_lang" in scripts[17], "Context preview must include pov_char/output_lang"
 
 load_tests = __import__("helpers").make_load_tests()
+# --- Phase 6 slice 3: Compile/Export panel + module wiring ---
+export_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "export.js").read_text(encoding="utf-8")
+assert 'export function createExportFeature' in export_js and '"/api/export"' in export_js and 'renderMarkdownFragment' in export_js, "Export module must call /api/export and render previews through markdown.js"
+assert 'id="exportPanel"' in html and 'id="exportPreset"' in html and 'id="exportFormat"' in html and 'id="exportMode"' in html and 'id="exportPreview"' in html and 'id="exportDownload"' in html and 'id="exportPreviewOutput"' in html, "Navigator must expose the Compile/Export panel with preset/format/mode/preview/download controls"
+assert 'id="exportIncludeTitles"' in html and 'id="exportMarkMissing"' in html and 'id="exportExpandMentions"' in html and 'id="exportIncludeProvenance"' in html, "Export panel must expose titles/missing/mentions/provenance toggles"
+assert 'createExportFeature' in scripts[0] and 'exportFeature.bind()' in scripts[0], "App entry must wire the export feature"
+assert '"/modules/export.js": ("modules/export.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Export module must be registered in the static whitelist"
+assert 'function refresh()' in export_js, "Export feature must expose a refresh() alias"

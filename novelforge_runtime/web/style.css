@@ -420,6 +420,13 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .node-title:hover{border-color:var(--accent)}
 
 .doc-card{min-width:0}
+.export-checks{gap:.375rem}
+.export-checks .check-row{display:flex;align-items:flex-start;gap:.5rem;min-height:28px;color:var(--text);font-size:.8125rem;line-height:1.35;margin-bottom:0}
+.export-checks .check-row input{flex:none;width:16px;height:16px;margin-top:2px;accent-color:var(--accent)}
+.export-preview{max-height:320px;overflow:auto}
+@media (prefers-reduced-motion: reduce){
+  .export-checks .check-row{transition:none}
+}
 #documents{min-width:0}
 .doc-card .topline{min-width:0}
 .doc-card .topline b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

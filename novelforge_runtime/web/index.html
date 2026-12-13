@@ -36,6 +36,23 @@
 <div id="documents"><div class="empty" data-i18n="navigator.documents.empty">Select a branch</div></div>
 <div class="stack"><div><label for="newDocument" data-i18n="navigator.documents.newTitle">New document title</label><input id="newDocument" placeholder="Chapter draft / Working notes" data-i18n="accessibility.chapterDraftWorkingNotes" data-i18n-attr="placeholder"></div><button type="button" id="createDocument" data-i18n="navigator.documents.createButton">Create document</button></div>
 </section>
+<section class="panel stack" id="exportPanel">
+<div class="topline"><h2 data-i18n="navigator.export.title">Compile / Export</h2><span class="pill" data-i18n="navigator.export.subtitle">Read-only · server compile</span></div>
+<p class="muted" data-i18n="navigator.export.hint">Compiles the selected branch on the server. A selected Chapter or Freeform document narrows the scope; no target exports the whole branch.</p>
+<details name="export-options"><summary><span data-i18n="navigator.export.options">Export options</span></summary><div class="stack">
+<div><label for="exportPreset" data-i18n="navigator.export.preset">Preset</label><select id="exportPreset"><option value="" data-i18n="navigator.export.presetCustom">Custom</option><option value="beta_readers" data-i18n="navigator.export.presetBetaReaders">Для бета-ридеров</option><option value="manuscript" data-i18n="navigator.export.presetManuscript">Рукопись</option><option value="epub_reader" data-i18n="navigator.export.presetEpubReader">Читалка EPUB</option><option value="full_story_bible" data-i18n="navigator.export.presetFullStoryBible">Full Story Bible</option></select></div>
+<div class="split"><div><label for="exportFormat" data-i18n="navigator.export.format">Format</label><select id="exportFormat"><option value="md">Markdown (.md)</option><option value="txt">Text (.txt)</option><option value="html">HTML (.html)</option><option value="epub">EPUB (.epub)</option></select></div>
+<div><label for="exportMode" data-i18n="navigator.export.mode">Text mode</label><select id="exportMode"><option value="accepted" data-i18n="navigator.export.modeAccepted">Accepted</option><option value="latest" data-i18n="navigator.export.modeLatest">Latest Candidates</option><option value="freeform" data-i18n="navigator.export.modeFreeform">Freeform documents</option></select></div></div>
+<div class="stack export-checks">
+<label class="check-row" for="exportIncludeTitles"><input type="checkbox" id="exportIncludeTitles" checked> <span data-i18n="navigator.export.includeTitles">Include Book / Chapter / Scene titles</span></label>
+<label class="check-row" for="exportMarkMissing"><input type="checkbox" id="exportMarkMissing"> <span data-i18n="navigator.export.markMissing">Mark targets without text</span></label>
+<label class="check-row" for="exportExpandMentions"><input type="checkbox" id="exportExpandMentions"> <span data-i18n="navigator.export.expandMentions">Expand @mentions to entity names</span></label>
+<label class="check-row" for="exportIncludeProvenance"><input type="checkbox" id="exportIncludeProvenance"> <span data-i18n="navigator.export.includeProvenance">Include authorship map (provenance-summary.md)</span></label>
+</div>
+</div></details>
+<div class="toolbar"><button type="button" class="secondary" id="exportPreview" data-i18n="navigator.export.preview">Preview compile</button><button type="button" id="exportDownload" data-i18n="navigator.export.download">Download export</button><span id="exportStatus" class="status" role="status" aria-live="polite"></span></div>
+<div id="exportPreviewOutput" class="export-preview agent-report-markdown" tabindex="0"><div class="empty" data-i18n="navigator.export.emptyPreview">Nothing to export yet.</div></div>
+</section>
 </div>
 <div id="navPanelLore" role="tabpanel" aria-labelledby="navTabLore" data-nav-panel="lore" hidden>
 <section class="panel stack">
