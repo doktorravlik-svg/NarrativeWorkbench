@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse, urlsplit
 
 from .agent_roles import AgentRoleRunner
+from .canon_extract import extract_after_accept, run_llm_canon_extract
 from .runtime import resolve_output_lang
 from novelforge_adapter.common import NotFoundError
 
@@ -74,6 +75,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
     agent_role_jobs = {}
     agent_role_threads = {}
     agent_role_jobs_lock = threading.Lock()
+    canon_extract_jobs = {}
+    canon_extract_threads = {}
+    canon_extract_jobs_lock = threading.Lock()
+    MAX_CANON_EXTRACT_JOBS = 20
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "NovelForgeAuthoring/0.1"
@@ -339,6 +344,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
                     self._send(200, {"ok": True, "details": adapter.get_writing_target(
                         branch_uid, object_type, target_uid)})
+                elif parsed.path == "/api/canon-extract/status":
+                    request_uid = (query.get("request_uid") or [""])[0]
+                    if not request_uid:
+                        raise ValueError("request_uid is required")
+                    with canon_extract_jobs_lock:
+                        job = canon_extract_jobs.get(request_uid)
+                        if job is None:
+                            self._send(404, {"ok": False, "error": "unknown Canon Extract request"})
+                            return
+                        snapshot = {key: value for key, value in job.items()
+                                    if key not in ("cancel_event",)}
+                    self._send(200, {"ok": True, "job": snapshot})
                 elif parsed.path == "/api/canon-proposals":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     status = (query.get("status") or [None])[0]
@@ -481,9 +498,26 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         for key in ("target_type", "target_uid", "draft_uid"):
                             if not isinstance(data.get(key), str) or not data[key].strip():
                                 raise ValueError(key + " is required")
+                        if data["target_type"] not in ("freeform", "scene", "chapter"):
+                            raise ValueError("target_type must be freeform, scene or chapter")
                         result = adapter.create_canon_proposals_from_candidate(
                             branch_uid, data["target_type"], data["target_uid"],
                             data["draft_uid"], expected, actor="standalone_ui")
+                    elif action == "extract_records":
+                        for key in ("target_type", "target_uid", "draft_uid"):
+                            if not isinstance(data.get(key), str) or not data[key].strip():
+                                raise ValueError(key + " is required")
+                        if data["target_type"] not in ("freeform", "scene", "chapter"):
+                            raise ValueError("target_type must be freeform, scene or chapter")
+                        records = data.get("records")
+                        if not isinstance(records, list) or len(records) > 100:
+                            raise ValueError("records must be an array of at most 100 items")
+                        if not reason.strip():
+                            raise ValueError("reason is required to save a fact as Canon Proposal")
+                        result = adapter.create_canon_proposals_from_records(
+                            branch_uid, data["target_type"], data["target_uid"],
+                            data["draft_uid"], records, expected,
+                            actor="standalone_ui", rationale=reason)
                     elif action == "review":
                         if not isinstance(proposal_uid, str) or not proposal_uid.strip():
                             raise ValueError("proposal_uid is required")
@@ -500,8 +534,115 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             branch_uid, proposal_uid, expected,
                             reason=reason, actor="standalone_ui")
                     else:
-                        raise ValueError("action must be extract, review or apply")
+                        raise ValueError("action must be extract, extract_records, review or apply")
                     self._send(200, {"ok": True, "result": result})
+                elif self.path == "/api/canon-extract":
+                    branch_uid = data.get("branch_uid")
+                    target_type = data.get("target_type", "freeform")
+                    target_uid = data.get("target_uid")
+                    draft_uid = data.get("draft_uid")
+                    prompt = data.get("prompt") or ""
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if target_type not in ("freeform", "scene", "chapter"):
+                        raise ValueError("target_type must be freeform, scene or chapter")
+                    if not all(isinstance(x, str) and x.strip() for x in (target_uid, draft_uid)):
+                        raise ValueError("target_uid and draft_uid are required")
+                    if not isinstance(prompt, str) or len(prompt) > 20000:
+                        raise ValueError("prompt must be text of at most 20000 characters")
+                    request_uid = data.get("request_uid") or ("nfcanon-" + uuid.uuid4().hex)
+                    if not isinstance(request_uid, str) or not request_uid.strip() or len(request_uid) > 128:
+                        raise ValueError("request_uid must be 1-128 characters")
+                    job = {
+                        "request_uid": request_uid, "branch_uid": branch_uid,
+                        "target_type": target_type, "target_uid": target_uid,
+                        "draft_uid": draft_uid, "state": "queued", "phase": "queued",
+                        "created_at": time.time(), "cancel_requested": False,
+                        "cancel_event": threading.Event(), "result": None, "error": None,
+                    }
+                    with canon_extract_jobs_lock:
+                        for old_uid in list(canon_extract_jobs):
+                            if len(canon_extract_jobs) < MAX_CANON_EXTRACT_JOBS:
+                                break
+                            old_job = canon_extract_jobs[old_uid]
+                            if old_job.get("state") in ("completed", "failed", "cancelled"):
+                                canon_extract_jobs.pop(old_uid, None)
+                        if request_uid in canon_extract_jobs:
+                            raise ValueError("request_uid is already in use")
+                        if len(canon_extract_jobs) >= MAX_CANON_EXTRACT_JOBS:
+                            raise AgentRoleCapacityError("Canon Extract job history is full")
+                        canon_extract_jobs[request_uid] = job
+
+                    def run_canon_extract_job():
+                        with canon_extract_jobs_lock:
+                            current = canon_extract_jobs.get(request_uid)
+                            if current is not None:
+                                current["state"] = "running"
+                                current["phase"] = "extracting"
+                        try:
+                            result = run_llm_canon_extract(
+                                runtime, adapter, branch_uid, target_type,
+                                target_uid, draft_uid, prompt=prompt,
+                                cancel_event=job["cancel_event"])
+                        except Exception as exc:
+                            with canon_extract_jobs_lock:
+                                current = canon_extract_jobs.get(request_uid)
+                                if current is not None:
+                                    current["state"] = ("cancelled" if job["cancel_event"].is_set()
+                                                        else "failed")
+                                    current["phase"] = current["state"]
+                                    current["error"] = {"type": type(exc).__name__,
+                                                        "message": str(exc)}
+                            return
+                        finally:
+                            with canon_extract_jobs_lock:
+                                canon_extract_threads.pop(request_uid, None)
+                        with canon_extract_jobs_lock:
+                            current = canon_extract_jobs.get(request_uid)
+                            if current is None:
+                                return
+                            if job["cancel_event"].is_set():
+                                current["state"] = "cancelled"
+                                current["phase"] = "cancelled"
+                                return
+                            current["state"] = "completed"
+                            current["phase"] = "completed"
+                            current["result"] = result
+
+                    worker = threading.Thread(target=run_canon_extract_job,
+                                                name="NovelForgeCanon-" + request_uid[:24],
+                                                daemon=True)
+                    with canon_extract_jobs_lock:
+                        canon_extract_threads[request_uid] = worker
+                    worker.start()
+                    self._send(202, {"ok": True, "request_uid": request_uid,
+                                     "job": {"state": "queued", "phase": "queued"}})
+                elif self.path == "/api/project/metadata":
+                    branch_uid = data.get("branch_uid")
+                    expected = data.get("expected_version")
+                    fields = data.get("fields")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if isinstance(expected, bool) or not isinstance(expected, int):
+                        raise ValueError("expected_version must be an integer")
+                    if not isinstance(fields, dict) or not fields:
+                        raise ValueError("fields must be a non-empty object")
+                    _allowed = ("output_lang", "author_voice_sample",
+                                "canon_extract_after_accept", "canon_extract_ask_on_accept")
+                    if set(fields) - set(_allowed):
+                        raise ValueError("fields contains unsupported keys")
+                    for key in _allowed:
+                        if key not in fields:
+                            continue
+                        value = fields[key]
+                        if key in ("canon_extract_after_accept", "canon_extract_ask_on_accept"):
+                            if not isinstance(value, bool):
+                                raise ValueError(key + " must be a boolean")
+                        elif value is not None and (not isinstance(value, str) or len(value) > 20000):
+                            raise ValueError(key + " must be text of at most 20000 characters")
+                    result = adapter.update_project_metadata(branch_uid, fields, expected)
+                    self._send(200, {"ok": True, "hierarchy": result,
+                                     "state_version": adapter.get_state_version(branch_uid)})
                 elif self.path == "/api/hierarchy":
                     branch_uid = data.get("branch_uid")
                     object_type = data.get("object_type")
@@ -940,8 +1081,20 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     args = ((branch_uid, target_uid, draft_uid, adapter.get_state_version(branch_uid))
                             if target_type == "freeform" else
                             (branch_uid, target_type, target_uid, draft_uid, adapter.get_state_version(branch_uid)))
+                    canon_extract = data.get("canon_extract")
+                    if canon_extract is not None and not isinstance(canon_extract, bool):
+                        raise ValueError("canon_extract must be a boolean")
                     result = method(*args, reason=data.get("reason", ""), actor="standalone_ui")
-                    self._send(200, {"ok": True, "draft": result})
+                    # Phase 5: deterministic Canon Extract runs only AFTER the
+                    # Accept transaction committed; failures never roll it back.
+                    canon_extract_status = None
+                    if action == "accept":
+                        canon_extract_status = extract_after_accept(
+                            adapter, branch_uid, target_type, target_uid, draft_uid,
+                            adapter.get_state_version(branch_uid),
+                            actor="standalone_ui", force=bool(canon_extract))
+                    self._send(200, {"ok": True, "draft": result,
+                                     "canon_extract": canon_extract_status})
                 else:
                     self._send(404, {"ok": False, "error": "not found"})
             except OverflowError as exc:
@@ -964,7 +1117,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     runtime.cancel_generation(uid)
                 except Exception:
                     pass
+            with canon_extract_jobs_lock:
+                canon_active = [(uid, job) for uid, job in canon_extract_jobs.items()
+                                if job.get("state") not in ("completed", "failed", "cancelled")]
+                for _uid, job in canon_active:
+                    job["cancel_requested"] = True
+                    job["cancel_event"].set()
             super().shutdown()
+            with canon_extract_jobs_lock:
+                canon_workers = list(canon_extract_threads.values())
+            for worker in canon_workers:
+                if worker is not threading.current_thread():
+                    worker.join(timeout=2.0)
             with agent_role_jobs_lock:
                 workers = list(agent_role_threads.values())
             for worker in workers:

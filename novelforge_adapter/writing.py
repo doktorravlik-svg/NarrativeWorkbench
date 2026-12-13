@@ -305,6 +305,81 @@ class WritingMixin:
             self.db.rollback()
             raise
 
+    def _project_metadata_dict(self, metadata):
+        if isinstance(metadata, dict):
+            return dict(metadata)
+        try:
+            parsed = json.loads(metadata or "{}")
+        except (TypeError, ValueError):
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    def update_project_metadata(self, branch_uid, fields, expected_version):
+        """Merge whitelisted keys into writing_projects.metadata (story-shared).
+
+        Branch version still gates the write (optimistic locking) even though
+        the project row itself is shared across the story's branches.
+        """
+        allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
+                   "canon_extract_ask_on_accept"}
+        if not isinstance(fields, dict) or not fields or set(fields) - allowed:
+            raise StorageError("invalid project metadata update")
+        for key, value in fields.items():
+            if key in ("canon_extract_after_accept", "canon_extract_ask_on_accept"):
+                if not isinstance(value, bool):
+                    raise StorageError(key + " must be a boolean")
+            elif value is not None and not isinstance(value, str):
+                raise StorageError(key + " must be text or null")
+        branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
+        if not branches:
+            raise StorageError("unknown branch")
+        story_uid = branches[0]["story_uid"]
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            projects = self.db.query(
+                "SELECT project_uid,metadata FROM writing_projects WHERE story_uid=?", (story_uid,))
+            if not projects:
+                raise StorageError("this story has no writing project yet")
+            metadata = self._project_metadata_dict(projects[0]["metadata"])
+            for key, value in fields.items():
+                if value is None:
+                    metadata.pop(key, None)
+                elif isinstance(value, str) and not value.strip():
+                    metadata.pop(key, None)
+                else:
+                    metadata[key] = value
+            self.db.exec("UPDATE writing_projects SET metadata=?,updated_at=? WHERE project_uid=?",
+                         (json.dumps(metadata, ensure_ascii=False), now_ts(),
+                          projects[0]["project_uid"]))
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                            "WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed while saving project metadata")
+            result = self.get_writing_hierarchy(branch_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def resolve_canon_extract_after_accept(self, branch_uid):
+        """Author opt-in for post-Accept Canon Extract (default: off).
+
+        Mirrors resolve_output_lang(): project metadata via
+        get_writing_hierarchy(); any failure reads as disabled.
+        """
+        try:
+            hierarchy = self.get_writing_hierarchy(branch_uid) or {}
+        except Exception:
+            return False
+        project = hierarchy.get("project") or {}
+        if not isinstance(project, dict):
+            return False
+        metadata = self._project_metadata_dict(project.get("metadata"))
+        return metadata.get("canon_extract_after_accept") is True
+
     def update_writing_metadata(self, branch_uid, object_type, object_uid, fields, expected_version):
         allowed = ({"title", "pov_uid", "story_time_start", "story_time_end"}
                    if object_type == "chapter" else

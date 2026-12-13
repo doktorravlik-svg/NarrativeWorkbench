@@ -1,6 +1,6 @@
 // Editor/Candidate feature module. Candidate state is private to this domain.
 export function createEditor(deps) {
-  const { api, $, $$, esc, status, notify, state, captureNavigationContext, isNavigationContextCurrent, diff, getEditorContent, setEditorContent, withLock, toolbarLangFor } = deps;
+  const { api, $, $$, esc, status, notify, state, captureNavigationContext, isNavigationContextCurrent, diff, getEditorContent, setEditorContent, withLock, toolbarLangFor, onCandidateAccepted } = deps;
   let drafts = [];
   let selected = null;
   // Mutation guards: withLock disables the clicked button only, so programmatic
@@ -87,6 +87,8 @@ export function createEditor(deps) {
   function syncCandidateActions() {
     const extractBtn = $("extractCanon");
     if (extractBtn) extractBtn.disabled = !(selected && state.branch && state.targetUid);
+    const llmBtn = $("extractCanonLlm");
+    if (llmBtn) llmBtn.disabled = !(selected && state.branch && state.targetUid);
     const saveBtn = $("saveRevision");
     if (saveBtn) saveBtn.disabled = !(state.branch && state.targetUid && getEditorContent().trim());
     syncEditParentLabel();
@@ -203,11 +205,33 @@ export function createEditor(deps) {
       }
       const reason = action === "accept" ? (window.NF_I18N?.t("editor.authorAcceptedCandidate") || "Author accepted Candidate") : action === "reject" ? (window.NF_I18N?.t("editor.authorRejectedCandidate") || "Author rejected Candidate") : (window.NF_I18N?.t("editor.authorSentToReview") || "Author sent Candidate to review");
       const context = captureNavigationContext(state);
-      await api("/api/drafts/" + encodeURIComponent(uid) + "/" + action, { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, reason });
+      const t = (k, fb, vars) => { const v = window.NF_I18N?.t(k, vars); return typeof v === "string" && v && v !== k ? v : fb; };
+      let canonExtract = false;
+      if (action === "accept" && typeof onCandidateAccepted === "function") {
+        const meta = (() => {
+          try {
+            const raw = state.hierarchyCache?.project?.metadata;
+            const parsed = typeof raw === "string" ? JSON.parse(raw || "{}") : (raw || {});
+            return parsed && typeof parsed === "object" ? parsed : {};
+          } catch { return {}; }
+        })();
+        if (meta.canon_extract_after_accept === true) {
+          canonExtract = true;
+        } else if (meta.canon_extract_ask_on_accept === true) {
+          canonExtract = await deps.askConfirm({
+            title: t("canon.extractAfterAccept.askTitle", "Create Canon Proposals after Accept?"),
+            message: t("canon.extractAfterAccept.askMessage", "Deterministically parse this Candidate's proposed_state into pending Canon Proposals? Canon itself does not change; approve -> apply still applies."),
+            confirmText: t("canon.extractAfterAccept.askConfirm", "Create proposals"),
+          });
+        }
+      }
+      const accepted = await api("/api/drafts/" + encodeURIComponent(uid) + "/" + action, { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, reason, canon_extract: canonExtract });
       if (!isNavigationContextCurrent(state, context)) return;
       const doneKey = action === "accept" ? "editor.candidateAccepted" : action === "reject" ? "editor.candidateRejected" : "editor.candidateReviewed";
       const doneText = window.NF_I18N?.t(doneKey);
       notify(doneText && doneText !== doneKey ? doneText : (window.NF_I18N?.t("editor.candidate") || "Candidate ") + " " + action);
+      if (typeof onCandidateAccepted === "function") await onCandidateAccepted(action, accepted?.canon_extract || null);
+      if (!isNavigationContextCurrent(state, context)) return;
       await loadDrafts();
       if (action === "accept" && deps.loadTimeline) await deps.loadTimeline();
     } catch (e) {
@@ -375,6 +399,23 @@ export function createEditor(deps) {
   function refreshCompareHint() { syncCompareControls(); }
   function resetForBranch() { drafts = []; selected = null; syncCompareControls(); syncCandidateActions(); }
   function getSelected() { return selected; }
+
+  function getSelectedDraft() { return drafts.find(x => x.draft_uid === selected) || null; }
+
+  // Current editor selection text (public DOM API only, no vendor internals).
+  // Returns "" when there is no usable selection inside the editable sheet.
+  function getSelectionText() {
+    try {
+      const sel = window.getSelection?.();
+      if (!sel || !sel.rangeCount || sel.isCollapsed) return "";
+      const range = sel.getRangeAt(0);
+      const host = $("editor");
+      if (!host || (range.commonAncestorContainer !== host
+        && !(range.commonAncestorContainer instanceof Node
+          && host.contains(range.commonAncestorContainer)))) return "";
+      return String(sel.toString() || "");
+    } catch { return ""; }
+  }
 
   let typingTimer = null;
   function markTypingActivity() {
@@ -585,5 +626,5 @@ function updateEditorWordCount(fromInput = false) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getSelectionText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint };
 }

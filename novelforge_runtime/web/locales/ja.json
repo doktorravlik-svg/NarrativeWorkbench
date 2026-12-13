@@ -243,6 +243,51 @@
         "locations": "場所",
         "events": "イベント",
         "facts": "事実"
+      },
+      "audit": {
+        "title": "Lore 監査（事前チェック）",
+        "subtitle": "読み取り専用 · 決定的",
+        "hint": "読み込み済みの continuity インデックスで重複、空のカード、重なる名前をチェックし、現在のエディター本文でのキー一致も確認します。何も変更されません。",
+        "run": "Lore 監査を実行",
+        "emptyState": "監査を実行すると結果が表示されます。",
+        "empty": "このブランチでは Lore エンティティがまだ読み込まれていません。",
+        "duplicateId": "重複した id: {ids}",
+        "duplicateLabel": "異なる id で同じ名前: {ids}",
+        "emptyCard": "空のカード: {id}",
+        "overlap": "重なる名前: {a} / {b}",
+        "triggerHits": "現在のエディター本文に一致するキー: {count}",
+        "clean": "重複、空のカード、明らかな名前の重なりは見つかりませんでした。",
+        "failed": "Lore 監査に失敗しました: {message}"
+      },
+      "ooc": {
+        "title": "世界アシスタント（OOC）",
+        "subtitle": "読み取り専用の質問",
+        "hint": "世界の整合性や新しいエンティティについてモデルに質問します。回答は読み取り専用レポートです。事実を保存すると保留中の Canon 提案が作成されます。",
+        "questionLabel": "OOC 質問",
+        "questionPlaceholder": "例: この場所は前の章と矛盾しますか？",
+        "run": "アシスタントに質問",
+        "saveAsFact": "Canon 提案として保存…",
+        "emptyState": "OOC 回答はまだありません。",
+        "enterQuestion": "世界に関する場外（OOC）の質問を入力してください。",
+        "noBranch": "まずブランチを選択してください。",
+        "running": "モデルに質問中（読み取り専用）…",
+        "failed": "OOC アシスタントに失敗しました",
+        "done": "回答の準備ができました（読み取り専用、何も保存されていません）。",
+        "noFact": "まず OOC アシスタントを実行し、対象を選択してください。",
+        "saveTitle": "Canon 提案として保存しますか？",
+        "saveMessage": "保留中の Canon 提案が作成されるだけです。Canon は approve -> apply で変更されます。",
+        "saveConfirm": "提案を作成",
+        "factTitle": "Canon レコード JSON",
+        "factMessage": "1 つのレコードオブジェクトを貼り付けてください（英語キー type/id/field/scope/ref/was/now/cause/when/certainty/status）。",
+        "factLabel": "レコード JSON",
+        "badJson": "レコード JSON が無効です。",
+        "badRecord": "レコードは単一の JSON オブジェクトである必要があります。",
+        "reasonTitle": "理由",
+        "reasonMessage": "この事実を保存するのはなぜですか？（監査理由）",
+        "reasonLabel": "理由",
+        "reasonRequired": "監査理由が必要です。",
+        "noSourceDraft": "まず候補を選択してください。提案には不変のソース候補が必要です。",
+        "saved": "保留中の Canon 提案を作成しました。Canon レビューで確認してください。"
       }
     }
   },
@@ -266,7 +311,9 @@
         "fromCandidate": "候補から: {draftUid} · {targetType} · {targetUid}",
         "approve": "✓ 提案を承認",
         "reject": "✕ 却下",
-        "apply": "正典に適用"
+        "apply": "正典に適用",
+        "extractLlm": "LLM で事実を抽出…",
+        "createCardFromSelection": "選択範囲からカードを作成…"
       },
       "details": {
         "title": "チャプター / シーンの詳細",
@@ -902,7 +949,33 @@
     "applyTitle": "Canon提案を適用しますか？",
     "applyMessage": "この承認済み提案をCanonに適用しますか？原稿の状態が変更されます。",
     "applied": "Canon提案を適用しました",
-    "reviewed": "Canon提案を確認しました"
+    "reviewed": "Canon提案を確認しました",
+    "extractAfterAccept": {
+      "askTitle": "承認後に Canon 提案を作成しますか？",
+      "askMessage": "この候補の proposed_state を決定論的に保留中の Canon 提案に変換しますか？Canon 自体は変わりません。approve -> apply が引き続き必要です。",
+      "askConfirm": "提案を作成",
+      "failed": "承認後の Canon 抽出に失敗しました（承認は保持されます）: ",
+      "failedShort": "承認後の Canon 抽出に失敗しました。承認は保持されます。",
+      "created": "承認後に作成された Canon 提案: {count}"
+    },
+    "llmExtract": {
+      "noCandidate": "まず候補を選択してください。",
+      "alreadyRunning": "Canon 抽出はすでに実行中です。待機するかキャンセルしてください。",
+      "started": "Canon 抽出を開始しました…",
+      "running": "事実を抽出中…",
+      "failed": "Canon 抽出に失敗しました",
+      "done": "Canon 抽出が完了しました: 新規 {count} 件、既存 {existing} 件。",
+      "parseError": "プロバイダーの応答に JSON 配列が含まれていませんでした。",
+      "rejected": "検証で拒否されたレコード: {count} 件。"
+    },
+    "selectionCard": {
+      "noSelection": "まずエディターで断片を選択してください。",
+      "noTarget": "まずブランチと執筆対象を選択してください。",
+      "instruction": "この NPC/場所を 1 つ以上の Canon レコードとして記述してください（JSON 配列、英語キー）。",
+      "fieldsHint": "許可されるフィールド: {fields}",
+      "reason": "Canon カード抽出用の選択抜粋",
+      "noCandidate": "選択候補が作成されませんでした。"
+    }
   },
   "api": {
     "requestFailed": "リクエストに失敗しました。詳細は診断を確認してください。",

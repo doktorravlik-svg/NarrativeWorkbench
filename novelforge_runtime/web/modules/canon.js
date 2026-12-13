@@ -1,7 +1,12 @@
 // modules/canon.js — Canon Proposal lifecycle (extract → review → apply).
 import { captureNavigationContext, isNavigationContextCurrent } from "./state.js";
 
-export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18n, editor, loadBranches, canonRecordMarkup, askText, askConfirm, withButtonBusy }) {
+export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18n, editor, loadBranches, canonRecordMarkup, askText, askConfirm, withButtonBusy, loadDrafts }) {
+  const t = (/** @type {string} */ k, /** @type {string} */ fb, /** @type {any} */ vars) => {
+    const v = window.NF_I18N?.t(k, vars);
+    return typeof v === "string" && v && v !== k ? v : fb;
+  };
+  let llmExtractInFlight = false;
   async function loadCanonProposals() {
     if (!state.branch) {
       $("canonProposals").innerHTML = i18n.t('app.selectBranch') || "Select a branch.";
@@ -78,6 +83,115 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
     return run();
   }
 
+  // Post-Accept hook (editor.js): refresh Canon Review whenever proposals may
+  // have appeared. Accepts both the accept response status and a bare flag.
+  async function onCandidateAccepted(action, canonExtract) {
+    if (action !== "accept") return;
+    try {
+      if (canonExtract && canonExtract.ok === false) {
+        notify(t("canon.extractAfterAccept.failed", "Canon Extract after Accept failed (Accept kept): ") + String(canonExtract.error || ""), true);
+        status("canonStatus", t("canon.extractAfterAccept.failedShort", "Post-Accept Canon Extract failed; Accept kept."), true);
+      }
+      await loadCanonProposals();
+      if (canonExtract?.count) {
+        notify(t("canon.extractAfterAccept.created", "Canon Proposals created after Accept: {count}", { count: canonExtract.count }));
+      }
+    } catch (e) {
+      notify(e.message, true);
+    }
+  }
+
+  // Selection -> new Candidate (via /api/drafts/manual) -> LLM Extractor job.
+  // The proposal source is always that immutable Candidate; no direct
+  // selection -> proposal path exists.
+  async function createCardFromSelection() {
+    if (llmExtractInFlight) return;
+    const context = captureNavigationContext(state);
+    const branchUid = state.branch;
+    try {
+      const text = editor.getSelectionText ? String(editor.getSelectionText() || "") : "";
+      if (!text.trim()) throw new Error(t("canon.selectionCard.noSelection", "Select a fragment in the editor first."));
+      if (!branchUid || !state.targetUid) throw new Error(t("canon.selectionCard.noTarget", "Select a branch and writing target first."));
+      const b = await api("/api/branches");
+      if (!isNavigationContextCurrent(state, context)) return;
+      const branch = b.branches.find(x => x.branch_uid === branchUid);
+      if (!branch) throw new Error(window.NF_I18N?.t("forms.branchNoLongerExists") || "Branch no longer exists");
+      const fields = ["character.current_location", "item.owner", "item.condition",
+        "character.allegiance", "relationship.trust", "character.identity.birth_place"];
+      const instruction = [
+        t("canon.selectionCard.instruction", "Describe this NPC/location as one or more Canon records (JSON array, English keys)."),
+        t("canon.selectionCard.fieldsHint", "Allowed fields: {fields}", { fields: fields.join(", ") }),
+      ].join("\n");
+      const created = await api("/api/drafts/manual", {
+        branch_uid: branchUid, target_type: state.targetType, target_uid: state.targetUid,
+        content: text, parent_draft_uid: editor.getSelected ? editor.getSelected() : null,
+        reason: t("canon.selectionCard.reason", "Selection excerpt for Canon card extraction"),
+      });
+      if (!isNavigationContextCurrent(state, context)) return;
+      const draftUid = created?.draft?.draft_uid;
+      if (!draftUid) throw new Error(t("canon.selectionCard.noCandidate", "Selection Candidate was not created."));
+      if (typeof loadDrafts === "function") await loadDrafts();
+      if (!isNavigationContextCurrent(state, context)) return;
+      await runLlmExtract({ draftUid, prompt: instruction, context });
+    } catch (e) {
+      if (isNavigationContextCurrent(state, context)) {
+        notify(e.message, true);
+        status("canonStatus", e.message, true);
+      }
+    }
+  }
+
+  async function runLlmExtract(opts) {
+    const context = opts.context || captureNavigationContext(state);
+    const branchUid = state.branch;
+    const draftUid = opts.draftUid || (editor.getSelected ? editor.getSelected() : null);
+    if (!branchUid || !state.targetUid || !draftUid) {
+      throw new Error(t("canon.llmExtract.noCandidate", "Select a Candidate first."));
+    }
+    if (llmExtractInFlight) throw new Error(t("canon.llmExtract.alreadyRunning", "Canon Extract is already running; wait or cancel first."));
+    llmExtractInFlight = true;
+    const btn = $("extractCanonLlm");
+    if (btn) btn.disabled = true;
+    const requestUid = "nfcanon-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    try {
+      status("canonStatus", t("canon.llmExtract.started", "Canon Extract started…"));
+      await api("/api/canon-extract", {
+        branch_uid: branchUid, target_type: state.targetType, target_uid: state.targetUid,
+        draft_uid: draftUid, prompt: opts.prompt || "", request_uid: requestUid,
+      });
+      if (!isNavigationContextCurrent(state, context)) return;
+      let job = null;
+      while (true) {
+        const d = await api("/api/canon-extract/status?request_uid=" + encodeURIComponent(requestUid));
+        if (!isNavigationContextCurrent(state, context)) return;
+        job = d.job;
+        if (job.state === "completed") break;
+        if (job.state === "failed" || job.state === "cancelled") {
+          throw new Error(job.error?.message || t("canon.llmExtract.failed", "Canon Extract failed"));
+        }
+        status("canonStatus", t("canon.llmExtract.running", "Extracting facts…"));
+        await new Promise(resolve => setTimeout(resolve, 800));
+      }
+      const result = job.result || {};
+      await loadCanonProposals();
+      if (!isNavigationContextCurrent(state, context)) return;
+      const rejectedCount = (result.rejected || []).length;
+      const parts = [t("canon.llmExtract.done", "Canon Extract done: {count} new proposal(s), {existing} existing.", { count: result.count || 0, existing: result.existing || 0 })];
+      if (result.parse_error) parts.push(t("canon.llmExtract.parseError", "Provider reply had no JSON array.") + " " + result.parse_error);
+      if (rejectedCount) parts.push(t("canon.llmExtract.rejected", "{count} record(s) rejected by validation.", { count: rejectedCount }));
+      notify(parts.join(" "));
+      status("canonStatus", parts.join(" "));
+    } catch (e) {
+      if (isNavigationContextCurrent(state, context)) {
+        notify(e.message, true);
+        status("canonStatus", e.message, true);
+      }
+    } finally {
+      llmExtractInFlight = false;
+      if (btn && isNavigationContextCurrent(state, context)) btn.disabled = false;
+    }
+  }
+
   function bind() {
     $("extractCanon").onclick = async () => {
       const context = captureNavigationContext(state);
@@ -98,7 +212,14 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
       }
     };
     $("refreshCanon").onclick = () => loadCanonProposals();
+    const llmBtn = $("extractCanonLlm");
+    if (llmBtn) llmBtn.onclick = () => runLlmExtract({}).catch(e => {
+      notify(e.message, true);
+      status("canonStatus", e.message, true);
+    });
+    const cardBtn = $("createCardFromSelection");
+    if (cardBtn) cardBtn.onclick = () => createCardFromSelection();
   }
 
-  return { bind, loadCanonProposals, canonAction, refresh: loadCanonProposals };
+  return { bind, loadCanonProposals, canonAction, refresh: loadCanonProposals, onCandidateAccepted, runLlmExtract, createCardFromSelection };
 }

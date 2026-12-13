@@ -243,6 +243,51 @@
         "locations": "地点",
         "events": "事件",
         "facts": "事实"
+      },
+      "audit": {
+        "title": "Lore 审计（预检）",
+        "subtitle": "只读 · 确定性",
+        "hint": "检查已加载的 continuity 索引中的重复项、空卡片和重叠名称，并测试当前编辑器文本中的键触发。不会更改任何内容。",
+        "run": "运行 Lore 审计",
+        "emptyState": "运行审计后查看结果。",
+        "empty": "此分支尚未加载任何 Lore 实体。",
+        "duplicateId": "重复 id：{ids}",
+        "duplicateLabel": "不同 id 下的相同名称：{ids}",
+        "emptyCard": "空卡片：{id}",
+        "overlap": "重叠的名称：{a} / {b}",
+        "triggerHits": "与当前编辑器文本匹配的键：{count}",
+        "clean": "未发现重复项、空卡片或明显的名称重叠。",
+        "failed": "Lore 审计失败：{message}"
+      },
+      "ooc": {
+        "title": "世界助手（OOC）",
+        "subtitle": "只读提问",
+        "hint": "向模型询问世界一致性或新实体。答案为只读报告；保存事实会创建待处理的 Canon 提案。",
+        "questionLabel": "OOC 问题",
+        "questionPlaceholder": "例如：此地点是否与前几章矛盾？",
+        "run": "询问助手",
+        "saveAsFact": "保存为 Canon 提案…",
+        "emptyState": "尚无 OOC 回答。",
+        "enterQuestion": "请输入关于世界的出戏（OOC）问题。",
+        "noBranch": "请先选择分支。",
+        "running": "正在询问模型（只读）…",
+        "failed": "OOC 助手失败",
+        "done": "回答已就绪（只读，未保存任何内容）。",
+        "noFact": "请先运行 OOC 助手并选择目标。",
+        "saveTitle": "保存为 Canon 提案？",
+        "saveMessage": "这仅创建待处理的 Canon 提案；Canon 通过 approve -> apply 变更。",
+        "saveConfirm": "创建提案",
+        "factTitle": "Canon 记录 JSON",
+        "factMessage": "粘贴一个记录对象（英文键 type/id/field/scope/ref/was/now/cause/when/certainty/status）。",
+        "factLabel": "记录 JSON",
+        "badJson": "记录 JSON 无效。",
+        "badRecord": "记录必须是单个 JSON 对象。",
+        "reasonTitle": "理由",
+        "reasonMessage": "为何保存此事实？（审计理由）",
+        "reasonLabel": "理由",
+        "reasonRequired": "需要审计理由。",
+        "noSourceDraft": "请先选择候选；提案需要不可变的源候选。",
+        "saved": "已创建待处理的 Canon 提案；请在 Canon 审查中查看。"
       }
     }
   },
@@ -266,7 +311,9 @@
         "fromCandidate": "来自候选：{draftUid} · {targetType} · {targetUid}",
         "approve": "✓ 批准提案",
         "reject": "✕ 拒绝",
-        "apply": "应用到正典"
+        "apply": "应用到正典",
+        "extractLlm": "用 LLM 提取事实…",
+        "createCardFromSelection": "从选区创建卡片…"
       },
       "details": {
         "title": "章 / 场景详情",
@@ -902,7 +949,33 @@
     "applyTitle": "应用该 Canon 提案吗？",
     "applyMessage": "将此已批准的提案应用到 Canon？这将更改手稿状态。",
     "applied": "Canon 提案已应用",
-    "reviewed": "Canon 提案已审查"
+    "reviewed": "Canon 提案已审查",
+    "extractAfterAccept": {
+      "askTitle": "接受后创建 Canon 提案？",
+      "askMessage": "是否将此候选的 proposed_state 确定性地解析为待处理的 Canon 提案？Canon 本身不会改变；仍需 approve -> apply。",
+      "askConfirm": "创建提案",
+      "failed": "接受后的 Canon 提取失败（接受已保留）：",
+      "failedShort": "接受后的 Canon 提取失败；接受已保留。",
+      "created": "接受后已创建 Canon 提案：{count}"
+    },
+    "llmExtract": {
+      "noCandidate": "请先选择候选。",
+      "alreadyRunning": "Canon 提取已在运行；请等待或取消。",
+      "started": "Canon 提取已开始…",
+      "running": "正在提取事实…",
+      "failed": "Canon 提取失败",
+      "done": "Canon 提取完成：新增提案 {count} 项，已有 {existing} 项。",
+      "parseError": "提供商回复中没有 JSON 数组。",
+      "rejected": "验证拒绝的记录：{count} 条。"
+    },
+    "selectionCard": {
+      "noSelection": "请先在编辑器中选择一段文本。",
+      "noTarget": "请先选择分支和写作目标。",
+      "instruction": "将此 NPC/地点描述为一条或多条 Canon 记录（JSON 数组，英文键）。",
+      "fieldsHint": "允许的字段：{fields}",
+      "reason": "用于 Canon 卡片提取的选区摘录",
+      "noCandidate": "选区候选未创建。"
+    }
   },
   "api": {
     "requestFailed": "请求失败。请参阅诊断了解详情。",

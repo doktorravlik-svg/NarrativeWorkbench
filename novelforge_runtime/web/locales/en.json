@@ -243,6 +243,51 @@
         "locations": "Locations",
         "events": "Events",
         "facts": "Facts"
+      },
+      "audit": {
+        "title": "Lore audit (preflight)",
+        "subtitle": "Read-only · deterministic",
+        "hint": "Checks duplicates, empty cards and overlapping names over the loaded continuity index, plus key hits on the current editor text. Nothing is changed.",
+        "run": "Run Lore audit",
+        "emptyState": "Run the audit to see findings.",
+        "empty": "No Lore entities loaded yet for this branch.",
+        "duplicateId": "Duplicate id: {ids}",
+        "duplicateLabel": "Same name under different ids: {ids}",
+        "emptyCard": "Empty card: {id}",
+        "overlap": "Overlapping names: {a} / {b}",
+        "triggerHits": "Keys matching the current editor text: {count}",
+        "clean": "No duplicates, empty cards or obvious name overlaps found.",
+        "failed": "Lore audit failed: {message}"
+      },
+      "ooc": {
+        "title": "World assistant (OOC)",
+        "subtitle": "Read-only questions",
+        "hint": "Ask the model about world consistency or new entities. Answers are read-only reports; saving a fact creates a pending Canon Proposal.",
+        "questionLabel": "OOC question",
+        "questionPlaceholder": "e.g. Does this location contradict earlier chapters?",
+        "run": "Ask assistant",
+        "saveAsFact": "Save as Canon Proposal…",
+        "emptyState": "No OOC answer yet.",
+        "enterQuestion": "Enter an out-of-character question about the world.",
+        "noBranch": "Select a branch first.",
+        "running": "Asking the model (read-only)…",
+        "failed": "OOC assistant failed",
+        "done": "Answer ready (read-only, nothing saved).",
+        "noFact": "Run the OOC assistant first and select a target.",
+        "saveTitle": "Save as Canon Proposal?",
+        "saveMessage": "This creates a pending Canon Proposal only; Canon changes on approve -> apply.",
+        "saveConfirm": "Create proposal",
+        "factTitle": "Canon record JSON",
+        "factMessage": "Paste one record object (English keys type/id/field/scope/ref/was/now/cause/when/certainty/status).",
+        "factLabel": "Record JSON",
+        "badJson": "Record JSON is not valid JSON.",
+        "badRecord": "Record must be a single JSON object.",
+        "reasonTitle": "Reason",
+        "reasonMessage": "Why save this fact? (audit reason)",
+        "reasonLabel": "Reason",
+        "reasonRequired": "An audit reason is required.",
+        "noSourceDraft": "Select a Candidate first; a proposal needs an immutable source Candidate.",
+        "saved": "Pending Canon Proposal created; review it in Canon Review."
       }
     }
   },
@@ -262,6 +307,8 @@
         "refresh": "Refresh",
         "subtitle": "Review is separate from Canon. Apply is an explicit commit.",
         "extractProposals": "Create Canon proposals",
+        "extractLlm": "Extract facts with LLM…",
+        "createCardFromSelection": "Create card from selection…",
         "empty": "Select a branch.",
         "fromCandidate": "From Candidate: {draftUid} · {targetType} · {targetUid}",
         "approve": "✓ Approve proposal",
@@ -902,7 +949,33 @@
     "applyTitle": "Apply Canon proposal?",
     "applyMessage": "Apply this approved proposal to Canon? This changes the manuscript state.",
     "applied": "Canon proposal applied",
-    "reviewed": "Canon proposal reviewed"
+    "reviewed": "Canon proposal reviewed",
+    "extractAfterAccept": {
+      "askTitle": "Create Canon Proposals after Accept?",
+      "askMessage": "Deterministically parse this Candidate's proposed_state into pending Canon Proposals? Canon itself does not change; approve -> apply still applies.",
+      "askConfirm": "Create proposals",
+      "failed": "Canon Extract after Accept failed (Accept kept): ",
+      "failedShort": "Post-Accept Canon Extract failed; Accept kept.",
+      "created": "Canon Proposals created after Accept: {count}"
+    },
+    "llmExtract": {
+      "noCandidate": "Select a Candidate first.",
+      "alreadyRunning": "Canon Extract is already running; wait or cancel first.",
+      "started": "Canon Extract started…",
+      "running": "Extracting facts…",
+      "failed": "Canon Extract failed",
+      "done": "Canon Extract done: {count} new proposal(s), {existing} existing.",
+      "parseError": "Provider reply had no JSON array.",
+      "rejected": "{count} record(s) rejected by validation."
+    },
+    "selectionCard": {
+      "noSelection": "Select a fragment in the editor first.",
+      "noTarget": "Select a branch and writing target first.",
+      "instruction": "Describe this NPC/location as one or more Canon records (JSON array, English keys).",
+      "fieldsHint": "Allowed fields: {fields}",
+      "reason": "Selection excerpt for Canon card extraction",
+      "noCandidate": "Selection Candidate was not created."
+    }
   },
   "api": {
     "requestFailed": "Request failed. See diagnostics for details.",

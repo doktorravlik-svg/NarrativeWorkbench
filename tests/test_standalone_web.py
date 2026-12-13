@@ -21,6 +21,10 @@ class _Adapter:
         self.version = 1
         self.agent_reports = []
         self.search_calls = []
+        self.project_metadata = {"canon_extract_after_accept": False}
+        self.canon_extract_calls = []
+        self.canon_record_calls = []
+        self.project_metadata_calls = []
 
     def list_branches(self):
         return list(self.branches)
@@ -124,6 +128,41 @@ class _Adapter:
         self.drafts.append(draft)
         self.version += 1
         return draft
+
+    def resolve_canon_extract_after_accept(self, branch_uid):
+        return bool(self.project_metadata.get("canon_extract_after_accept"))
+
+    def create_canon_proposals_from_candidate(self, branch_uid, target_type,
+                                              target_uid, draft_uid,
+                                              expected_version, actor="user"):
+        self.canon_extract_calls.append({
+            "branch_uid": branch_uid, "target_type": target_type,
+            "target_uid": target_uid, "draft_uid": draft_uid,
+            "expected_version": expected_version, "actor": actor})
+        return {"created": ["cprop-fake"], "count": 1, "existing": 0}
+
+    def create_canon_proposals_from_records(self, branch_uid, target_type,
+                                            target_uid, draft_uid, records,
+                                            expected_version, actor="user",
+                                            rationale=None):
+        self.canon_record_calls.append({
+            "branch_uid": branch_uid, "target_type": target_type,
+            "target_uid": target_uid, "draft_uid": draft_uid,
+            "records": records, "expected_version": expected_version,
+            "actor": actor, "rationale": rationale})
+        return {"created": ["cprop-rec"], "count": 1, "existing": 0}
+
+    def update_project_metadata(self, branch_uid, fields, expected_version):
+        self.project_metadata_calls.append({
+            "branch_uid": branch_uid, "fields": dict(fields),
+            "expected_version": expected_version})
+        self.project_metadata.update(fields)
+        self.version += 1
+        return {"project": {"metadata": dict(self.project_metadata)}}
+
+    def list_canon_proposals(self, branch_uid, status=None, target_type=None,
+                             target_uid=None):
+        return []
 
     def get_state_version(self, branch_uid):
         return self.version
@@ -1007,6 +1046,105 @@ class AuthoringWebTests(unittest.TestCase):
     def test_rejects_non_loopback_bind(self):
         with self.assertRaises(ValueError):
             create_server(self.adapter, self.runtime, host="0.0.0.0")
+
+    # ---- Phase 5: Canon Extract -------------------------------------------
+    def _accept_freeform(self, draft_uid, extra=None):
+        payload = {"branch_uid": "b1", "document_uid": "doc-1"}
+        payload.update(extra or {})
+        return self.request("/api/drafts/" + draft_uid + "/accept", payload)
+
+    def test_accept_without_flag_skips_canon_extract(self):
+        self.adapter.create_freeform_document("b1", title="Novel")
+        status, draft = self.request("/api/drafts/manual", {
+            "branch_uid": "b1", "document_uid": "doc-1", "content": "Text"})
+        self.assertEqual(status, 201)
+        uid = draft["draft"]["draft_uid"]
+        _, accepted = self._accept_freeform(uid)
+        self.assertEqual(accepted["draft"]["status"], "accepted")
+        self.assertFalse(accepted["canon_extract"]["enabled"])
+        self.assertEqual(self.adapter.canon_extract_calls, [])
+
+    def test_accept_with_flag_creates_proposals(self):
+        self.adapter.create_freeform_document("b1", title="Novel")
+        _, draft = self.request("/api/drafts/manual", {
+            "branch_uid": "b1", "document_uid": "doc-1", "content": "Text"})
+        uid = draft["draft"]["draft_uid"]
+        _, accepted = self._accept_freeform(uid, {"canon_extract": True})
+        self.assertTrue(accepted["canon_extract"]["enabled"])
+        self.assertEqual(accepted["canon_extract"]["count"], 1)
+        self.assertEqual(len(self.adapter.canon_extract_calls), 1)
+
+    def test_accept_with_project_flag_extracts(self):
+        self.adapter.create_freeform_document("b1", title="Novel")
+        _, draft = self.request("/api/drafts/manual", {
+            "branch_uid": "b1", "document_uid": "doc-1", "content": "Text"})
+        uid = draft["draft"]["draft_uid"]
+        status, meta = self.request("/api/project/metadata", {
+            "branch_uid": "b1", "expected_version": self.adapter.version,
+            "fields": {"canon_extract_after_accept": True}})
+        self.assertEqual(status, 200)
+        _, accepted = self._accept_freeform(uid)
+        self.assertTrue(accepted["canon_extract"]["enabled"])
+        self.assertEqual(len(self.adapter.canon_extract_calls), 1)
+
+    def test_project_metadata_route_validation(self):
+        for payload, code in (
+            ({"branch_uid": "b1", "expected_version": 1,
+              "fields": {"bogus": 1}}, 400),
+            ({"branch_uid": "b1", "expected_version": True,
+              "fields": {"canon_extract_after_accept": True}}, 400),
+            ({"branch_uid": "b1", "expected_version": 1,
+              "fields": {"canon_extract_after_accept": "yes"}}, 400),
+        ):
+            with self.assertRaises(HTTPError) as caught:
+                self.request("/api/project/metadata", payload)
+            self.assertEqual(caught.exception.code, code, payload)
+
+    def test_extract_records_action_requires_reason(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/canon-proposals", {
+                "branch_uid": "b1", "action": "extract_records",
+                "target_type": "freeform", "target_uid": "doc-1",
+                "draft_uid": "draft-1", "records": [],
+                "expected_version": 1, "reason": ""})
+        self.assertEqual(caught.exception.code, 400)
+        record = {"type": "item", "id": "k", "field": "owner", "scope": "mutable",
+                  "ref": "E1", "was": "a", "now": "b", "cause": "c",
+                  "when": "Day 1, 10:00", "certainty": "confirmed",
+                  "status": "active"}
+        status, result = self.request("/api/canon-proposals", {
+            "branch_uid": "b1", "action": "extract_records",
+            "target_type": "freeform", "target_uid": "doc-1",
+            "draft_uid": "draft-1", "records": [record],
+            "expected_version": 1, "reason": "author confirmed fact"})
+        self.assertEqual(status, 200)
+        self.assertEqual(result["result"]["count"], 1)
+        self.assertEqual(self.adapter.canon_record_calls[0]["rationale"],
+                         "author confirmed fact")
+
+    def test_canon_extract_job_endpoint(self):
+        # The fake client replies "Mock role report" (no JSON), so the job
+        # must complete with a parse_error and zero proposals — never Canon.
+        self.adapter.create_freeform_document("b1", title="Novel")
+        _, draft = self.request("/api/drafts/manual", {
+            "branch_uid": "b1", "document_uid": "doc-1", "content": "Text"})
+        uid = draft["draft"]["draft_uid"]
+        status, started = self.request("/api/canon-extract", {
+            "branch_uid": "b1", "target_type": "freeform",
+            "target_uid": "doc-1", "draft_uid": uid,
+            "request_uid": "canon-job-1"})
+        self.assertEqual(status, 202)
+        job = None
+        for _ in range(50):
+            _, snapshot = self.request(
+                "/api/canon-extract/status?request_uid=canon-job-1")
+            job = snapshot["job"]
+            if job["state"] in ("completed", "failed", "cancelled"):
+                break
+            time.sleep(0.02)
+        self.assertEqual(job["state"], "completed", job)
+        self.assertIn("parse_error", job["result"])
+        self.assertEqual(job["result"]["count"], 0)
 
 
 if __name__ == "__main__":

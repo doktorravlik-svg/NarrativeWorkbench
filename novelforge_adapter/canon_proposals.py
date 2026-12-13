@@ -40,13 +40,52 @@ class CanonProposalMixin:
             verdict, detail = self.validator.validate_update(record, False)
             if verdict != "accept":
                 raise StorageError("Candidate contains an invalid Canon record: %s" % detail)
+        validated = []
+        for index, record in enumerate(blocks):
+            validated.append((index, record))
+        return self._insert_canon_proposals(
+            branch_uid, target_type, target_uid, draft_uid, validated,
+            expected_version, actor,
+            "Extracted from immutable Candidate version %s" % draft["version_no"])
+
+    def _validate_canon_records(self, records):
+        """Validate a records batch; raise StorageError on the first bad record."""
+        if not isinstance(records, list):
+            raise StorageError("Canon records must be an array")
+        for record in records:
+            if not isinstance(record, dict):
+                raise StorageError("Canon records contain a non-object record")
+            verdict, detail = self.validator.validate_update(record, False)
+            if verdict != "accept":
+                raise StorageError("invalid Canon record: %s" % detail)
+        return records
+
+    def create_canon_proposals_from_records(self, branch_uid, target_type, target_uid,
+                                            draft_uid, records, expected_version,
+                                            actor="user", rationale=None):
+        """Create pending Canon Proposals from already-built records (LLM/OOC path).
+
+        ``draft_uid`` (the immutable source Candidate) is required purely as
+        provenance: apply re-reads it via _proposal_source_draft(). Nothing is
+        written to Canon here; review/apply stay the only way in.
+        """
+        self._proposal_source_draft(branch_uid, target_type, target_uid, draft_uid)
+        self._validate_canon_records(records)
+        indexed = list(enumerate(records))
+        return self._insert_canon_proposals(
+            branch_uid, target_type, target_uid, draft_uid, indexed,
+            expected_version, actor, rationale or "Extracted by Canon Extractor")
+
+    def _insert_canon_proposals(self, branch_uid, target_type, target_uid, draft_uid,
+                                indexed_records, expected_version, actor, rationale):
+        """Shared insertion core: source_hash dedup + one version bump per batch."""
         self.db.begin()
         try:
             if self.get_state_version(branch_uid) != expected_version:
                 raise VersionConflict("branch state changed")
             created = []
             new_count = 0
-            for index, record in enumerate(blocks):
+            for index, record in indexed_records:
                 proposal_uid = "cprop-" + uuid.uuid4().hex
                 record_json = json.dumps(record, ensure_ascii=False, sort_keys=True)
                 source_hash = sha256({"draft": draft_uid, "index": index, "record": record})
@@ -62,8 +101,7 @@ class CanonProposalMixin:
                     "proposed_record,rationale,status,created_by,created_at) "
                     "VALUES (?,?,?,?,?,?,?,?, 'pending',?,?)",
                     (proposal_uid, branch_uid, target_type, target_uid, draft_uid, source_hash,
-                     record_json, "Extracted from immutable Candidate version %s" % draft["version_no"],
-                     actor, now_ts()))
+                     record_json, rationale, actor, now_ts()))
                 self._canon_proposal_audit(proposal_uid, branch_uid, "created", actor, "")
                 created.append(proposal_uid)
                 new_count += 1

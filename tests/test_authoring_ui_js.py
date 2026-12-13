@@ -581,7 +581,7 @@ assert '.prompt-dialog{' in css, "Shared prompt dialog must be themed by app tok
 # askText cancel semantics (null) distinct from ok-empty (""), and surface
 # VersionConflict without losing the draft (notify + status + reload).
 canon_js = scripts[13]
-assert "export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18n, editor, loadBranches, canonRecordMarkup, askText, askConfirm, withButtonBusy })" in canon_js, "Canon feature must declare notify/askText/askConfirm/withButtonBusy deps explicitly"
+assert "export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18n, editor, loadBranches, canonRecordMarkup, askText, askConfirm, withButtonBusy, loadDrafts })" in canon_js, "Canon feature must declare notify/askText/askConfirm/withButtonBusy/loadDrafts deps explicitly"
 assert "deps.askText" not in canon_js, "Canon must not reference an undeclared deps object"
 assert "canon.approveTitle" in canon_js and "canon.rejectTitle" in canon_js and "canon.applyTitle" in canon_js and "canon.applyMessage" in canon_js, "Approve/reject/apply must have separate localized confirmations"
 assert "common.applyInCanon" in canon_js and "common.approveProposal" in canon_js and "common.reject" in canon_js, "Canon confirmations must use the localized action labels"

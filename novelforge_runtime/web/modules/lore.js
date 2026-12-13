@@ -4,7 +4,7 @@
 // quick-look popover. Card clicks reuse entities.show() — this module never
 // builds a second popover. Escape/focus-return for the popover is owned by
 // entities.js; "Open in Lore" arrives here via openInLore(entity).
-export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensureNavigatorVisible }) {
+export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensureNavigatorVisible, api, state, status, notify, askConfirm, askText, getSelectedDraft, getEditorText }) {
   const t = (/** @type {string} */ k, /** @type {string} */ fb, /** @type {any} */ vars) => {
     const v = window.NF_I18N?.t(k, vars);
     return typeof v === "string" && v && v !== k ? v : fb;
@@ -19,6 +19,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   let kindFilter = "all";
   let query = "";
   let highlightedId = "";
+  let oocInFlight = false;
+  let lastOocReport = "";
 
   function items() {
     return (mentions?.getItems?.() || []).slice().sort((a, b) =>
@@ -86,7 +88,207 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }
   }
 
+  // ---- Phase 5: deterministic Lore audit (read-only, fail-soft) -------------
+  function fold(s) { return String(s ?? "").trim().toLowerCase(); }
+
+  function auditLore() {
+    const host = $("loreAuditOutput");
+    if (!host) return;
+    try {
+      const all = items();
+      const lines = [];
+      if (!all.length) {
+        lines.push(t("navigator.lore.audit.empty", "No Lore entities loaded yet for this branch."));
+      } else {
+        const byId = new Map(), byLabel = new Map();
+        for (const x of all) {
+          const idKey = fold(x.id), labelKey = fold(x.label || x.id);
+          if (!byId.has(idKey)) byId.set(idKey, []);
+          byId.get(idKey).push(x);
+          if (labelKey) {
+            if (!byLabel.has(labelKey)) byLabel.set(labelKey, []);
+            byLabel.get(labelKey).push(x);
+          }
+        }
+        for (const g of [...byId.values()].filter(v => v.length > 1)) {
+          lines.push(t("navigator.lore.audit.duplicateId", "Duplicate id: {ids}", { ids: g.map(x => x.id).join(", ") }));
+        }
+        for (const g of [...byLabel.values()].filter(v => v.length > 1
+          && new Set(v.map(x => fold(x.id))).size > 1)) {
+          lines.push(t("navigator.lore.audit.duplicateLabel", "Same name under different ids: {ids}", { ids: g.map(x => x.id).join(", ") }));
+        }
+        for (const x of all) {
+          if (!fold(x.label) && !(x.source_refs || []).length) {
+            lines.push(t("navigator.lore.audit.emptyCard", "Empty card: {id}", { id: x.id }));
+          }
+        }
+        const names = all.map(x => ({ id: fold(x.id), label: fold(x.label || x.id), raw: x.id }))
+          .filter(x => x.id.length >= 4 || x.label.length >= 4);
+        const seenOverlap = new Set();
+        for (let i = 0; i < names.length; i++) {
+          for (let j = 0; j < names.length; j++) {
+            if (i === j) continue;
+            const a = names[i], b = names[j];
+            if ((a.id && b.label.includes(a.id)) || (a.label.length >= 4 && b.label.includes(a.label))) {
+              const key = [a.raw, b.raw].sort().join("|");
+              if (!seenOverlap.has(key)) {
+                seenOverlap.add(key);
+                lines.push(t("navigator.lore.audit.overlap", "Overlapping names: {a} / {b}", { a: a.raw, b: b.raw }));
+              }
+            }
+          }
+        }
+        const text = fold(typeof getEditorText === "function" ? (getEditorText() || "") : "");
+        if (text) {
+          const hits = all.filter(x => {
+            const id = fold(x.id), label = fold(x.label || x.id);
+            return (id.length >= 3 && text.includes(id)) || (label.length >= 3 && text.includes(label));
+          });
+          lines.push(t("navigator.lore.audit.triggerHits", "Keys matching the current editor text: {count}", { count: hits.length }));
+          for (const x of hits.slice(0, 20)) lines.push("· " + String(x.id));
+        }
+        if (!lines.length) {
+          lines.push(t("navigator.lore.audit.clean", "No duplicates, empty cards or obvious name overlaps found."));
+        }
+      }
+      const pre = document.createElement("pre");
+      pre.className = "draft";
+      pre.textContent = lines.join("\n");
+      host.replaceChildren(pre);
+    } catch (e) {
+      const pre = document.createElement("pre");
+      pre.className = "draft";
+      pre.textContent = t("navigator.lore.audit.failed", "Lore audit failed: {message}", { message: e.message });
+      host.replaceChildren(pre);
+    }
+  }
+
+  // ---- Phase 5: read-only OOC (about-the-world) assistant -------------------
+  async function runOocAssistant() {
+    if (oocInFlight) return;
+    const question = $("loreOocQuestion")?.value?.trim() || "";
+    if (!question) {
+      status?.("loreOocStatus", t("navigator.lore.ooc.enterQuestion", "Enter an out-of-character question about the world."), true);
+      return;
+    }
+    if (!api || !state?.branch) {
+      status?.("loreOocStatus", t("navigator.lore.ooc.noBranch", "Select a branch first."), true);
+      return;
+    }
+    oocInFlight = true;
+    const btn = $("runLoreOoc");
+    if (btn) btn.disabled = true;
+    const requestUid = "nfrole-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    try {
+      status?.("loreOocStatus", t("navigator.lore.ooc.running", "Asking the model (read-only)…"));
+      await api("/api/agent-roles/run", {
+        role_id: "continuity_editor", branch_uid: state.branch, prompt: question,
+        target_type: state.targetType || "freeform", target_uid: state.targetUid || null,
+        source_draft_uid: null, mode: "Novel", pov_char: null,
+        output_lang: null, request_uid: requestUid, stream: true,
+      });
+      let job = null;
+      while (true) {
+        const d = await api("/api/agent-roles/status?request_uid=" + encodeURIComponent(requestUid));
+        job = d.job;
+        if (job.state === "completed") break;
+        if (job.state === "failed" || job.state === "cancelled") {
+          throw new Error(job.error?.message || t("navigator.lore.ooc.failed", "OOC assistant failed"));
+        }
+        await new Promise(resolve => setTimeout(resolve, 800));
+      }
+      lastOocReport = String(job.agent_role?.report || "");
+      const host = $("loreOocOutput");
+      if (host) {
+        const pre = document.createElement("pre");
+        pre.className = "draft";
+        pre.textContent = lastOocReport;
+        host.replaceChildren(pre);
+      }
+      const saveBtn = $("saveOocAsFact");
+      if (saveBtn) saveBtn.hidden = !lastOocReport;
+      status?.("loreOocStatus", t("navigator.lore.ooc.done", "Answer ready (read-only, nothing saved)."));
+    } catch (e) {
+      status?.("loreOocStatus", e.message, true);
+      notify?.(e.message, true);
+    } finally {
+      oocInFlight = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // Save an OOC-derived fact as a pending Canon Proposal: the author supplies
+  // one explicit record JSON plus an audit reason; approve -> apply still
+  // applies. No direct ledger writes from here.
+  async function saveOocAsFact() {
+    const fail = (msg) => { status?.("loreOocStatus", msg, true); notify?.(msg, true); };
+    if (!lastOocReport || !api || !state?.branch || !state?.targetUid
+      || typeof askText !== "function" || typeof askConfirm !== "function") {
+      fail(t("navigator.lore.ooc.noFact", "Run the OOC assistant first and select a target."));
+      return;
+    }
+    const confirmed = await askConfirm({
+      title: t("navigator.lore.ooc.saveTitle", "Save as Canon Proposal?"),
+      message: t("navigator.lore.ooc.saveMessage", "This creates a pending Canon Proposal only; Canon changes on approve -> apply."),
+      confirmText: t("navigator.lore.ooc.saveConfirm", "Create proposal"),
+    });
+    if (!confirmed) return;
+    const raw = await askText({
+      title: t("navigator.lore.ooc.factTitle", "Canon record JSON"),
+      message: t("navigator.lore.ooc.factMessage", "Paste one record object (English keys type/id/field/scope/ref/was/now/cause/when/certainty/status)."),
+      label: t("navigator.lore.ooc.factLabel", "Record JSON"),
+      confirmText: t("navigator.lore.ooc.saveConfirm", "Create proposal"),
+    });
+    if (raw === null) return;
+    let record;
+    try { record = JSON.parse(raw); } catch {
+      fail(t("navigator.lore.ooc.badJson", "Record JSON is not valid JSON."));
+      return;
+    }
+    if (!record || typeof record !== "object" || Array.isArray(record)) {
+      fail(t("navigator.lore.ooc.badRecord", "Record must be a single JSON object."));
+      return;
+    }
+    const reason = await askText({
+      title: t("navigator.lore.ooc.reasonTitle", "Reason"),
+      message: t("navigator.lore.ooc.reasonMessage", "Why save this fact? (audit reason)"),
+      label: t("navigator.lore.ooc.reasonLabel", "Reason"),
+      confirmText: t("navigator.lore.ooc.saveConfirm", "Create proposal"),
+    });
+    if (reason === null || !String(reason).trim()) {
+      fail(t("navigator.lore.ooc.reasonRequired", "An audit reason is required."));
+      return;
+    }
+    const sourceDraft = typeof getSelectedDraft === "function" ? getSelectedDraft()?.draft_uid : null;
+    if (!sourceDraft) {
+      fail(t("navigator.lore.ooc.noSourceDraft", "Select a Candidate first; a proposal needs an immutable source Candidate."));
+      return;
+    }
+    try {
+      const branches = await api("/api/branches");
+      const branch = (branches.branches || []).find(x => x.branch_uid === state.branch);
+      if (!branch) throw new Error(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+      await api("/api/canon-proposals", {
+        branch_uid: state.branch, action: "extract_records",
+        target_type: state.targetType, target_uid: state.targetUid,
+        draft_uid: sourceDraft, records: [record],
+        expected_version: branch.state_version, reason: String(reason),
+      });
+      const done = t("navigator.lore.ooc.saved", "Pending Canon Proposal created; review it in Canon Review.");
+      status?.("loreOocStatus", done);
+      notify?.(done);
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+
   function bind() {
+    const auditBtn = $("runLoreAudit");
+    if (auditBtn) auditBtn.onclick = () => auditLore();
+    const oocBtn = $("runLoreOoc");
+    if (oocBtn) oocBtn.onclick = () => runOocAssistant();
+    const oocSave = $("saveOocAsFact");
+    if (oocSave) oocSave.onclick = () => saveOocAsFact();
     const search = $("loreSearch");
     search?.addEventListener("input", () => { query = search.value; render(); });
     $("loreKindFilters")?.addEventListener("click", e => {
@@ -119,5 +321,5 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     $("navTabLore")?.addEventListener("click", render);
   }
 
-  return { bind, render, openInLore, refresh: render };
+  return { bind, render, openInLore, refresh: render, auditLore, runOocAssistant, saveOocAsFact };
 }

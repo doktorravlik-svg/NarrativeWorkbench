@@ -243,6 +243,51 @@
         "locations": "Orte",
         "events": "Ereignisse",
         "facts": "Fakten"
+      },
+      "audit": {
+        "title": "Lore-Audit (Vorprüfung)",
+        "subtitle": "Nur lesen · deterministisch",
+        "hint": "Prüft Duplikate, leere Karten und überlappende Namen über den geladenen Continuity-Index sowie Schlüsseltreffer im aktuellen Editor-Text. Nichts wird geändert.",
+        "run": "Lore-Audit ausführen",
+        "emptyState": "Führen Sie den Audit aus, um Befunde zu sehen.",
+        "empty": "Für diesen Branch sind noch keine Lore-Entitäten geladen.",
+        "duplicateId": "Doppeltes id: {ids}",
+        "duplicateLabel": "Gleicher Name unter verschiedenen ids: {ids}",
+        "emptyCard": "Leere Karte: {id}",
+        "overlap": "Überlappende Namen: {a} / {b}",
+        "triggerHits": "Schlüssel, die auf den aktuellen Editor-Text passen: {count}",
+        "clean": "Keine Duplikate, leeren Karten oder offensichtlichen Namensüberlappungen gefunden.",
+        "failed": "Lore-Audit fehlgeschlagen: {message}"
+      },
+      "ooc": {
+        "title": "Weltassistent (OOC)",
+        "subtitle": "Nur-Lese-Fragen",
+        "hint": "Fragen Sie das Modell zu Weltkonsistenz oder neuen Entitäten. Antworten sind Nur-Lese-Berichte; das Speichern eines Fakts erstellt einen ausstehenden Canon-Vorschlag.",
+        "questionLabel": "OOC-Frage",
+        "questionPlaceholder": "z. B. Widerspricht dieser Ort früheren Kapiteln?",
+        "run": "Assistenten fragen",
+        "saveAsFact": "Als Canon-Vorschlag speichern…",
+        "emptyState": "Noch keine OOC-Antwort.",
+        "enterQuestion": "Geben Sie eine Out-of-Character-Frage zur Welt ein.",
+        "noBranch": "Wählen Sie zuerst einen Branch.",
+        "running": "Modell wird gefragt (nur lesen)…",
+        "failed": "OOC-Assistent fehlgeschlagen",
+        "done": "Antwort bereit (nur lesen, nichts gespeichert).",
+        "noFact": "Führen Sie zuerst den OOC-Assistenten aus und wählen Sie ein Ziel.",
+        "saveTitle": "Als Canon-Vorschlag speichern?",
+        "saveMessage": "Dies erstellt nur einen ausstehenden Canon-Vorschlag; der Kanon ändert sich erst mit approve -> apply.",
+        "saveConfirm": "Vorschlag erstellen",
+        "factTitle": "Canon-Datensatz-JSON",
+        "factMessage": "Fügen Sie ein Datensatz-Objekt ein (englische Schlüssel type/id/field/scope/ref/was/now/cause/when/certainty/status).",
+        "factLabel": "Datensatz-JSON",
+        "badJson": "Datensatz-JSON ist ungültig.",
+        "badRecord": "Der Datensatz muss ein einzelnes JSON-Objekt sein.",
+        "reasonTitle": "Grund",
+        "reasonMessage": "Warum diesen Fakt speichern? (Audit-Grund)",
+        "reasonLabel": "Grund",
+        "reasonRequired": "Ein Audit-Grund ist erforderlich.",
+        "noSourceDraft": "Wählen Sie zuerst einen Kandidaten; ein Vorschlag benötigt einen unveränderlichen Quellkandidaten.",
+        "saved": "Ausstehender Canon-Vorschlag erstellt; prüfen Sie ihn in der Canon-Prüfung."
       }
     }
   },
@@ -266,7 +311,9 @@
         "fromCandidate": "Aus Kandidat: {draftUid} · {targetType} · {targetUid}",
         "approve": "✓ Vorschlag genehmigen",
         "reject": "✕ Ablehnen",
-        "apply": "Im Kanon anwenden"
+        "apply": "Im Kanon anwenden",
+        "extractLlm": "Fakten mit LLM extrahieren…",
+        "createCardFromSelection": "Karte aus Auswahl erstellen…"
       },
       "details": {
         "title": "Kapitel- / Szenendetails",
@@ -902,7 +949,33 @@
     "applyTitle": "Canon-Vorschlag anwenden?",
     "applyMessage": "Diesen genehmigten Vorschlag auf Canon anwenden? Dies ändert den Manuskriptzustand.",
     "applied": "Canon-Vorschlag angewendet",
-    "reviewed": "Canon-Vorschlag geprüft"
+    "reviewed": "Canon-Vorschlag geprüft",
+    "extractAfterAccept": {
+      "askTitle": "Canon-Vorschläge nach dem Annehmen erstellen?",
+      "askMessage": "proposed_state dieses Kandidaten deterministisch in ausstehende Canon-Vorschläge umwandeln? Der Kanon selbst ändert sich nicht; approve -> apply bleibt nötig.",
+      "askConfirm": "Vorschläge erstellen",
+      "failed": "Canon-Extraktion nach dem Annehmen fehlgeschlagen (Annahme bleibt erhalten): ",
+      "failedShort": "Canon-Extraktion nach dem Annehmen fehlgeschlagen; Annahme bleibt erhalten.",
+      "created": "Canon-Vorschläge nach dem Annehmen erstellt: {count}"
+    },
+    "llmExtract": {
+      "noCandidate": "Wählen Sie zuerst einen Kandidaten.",
+      "alreadyRunning": "Canon-Extraktion läuft bereits; warten Sie oder brechen Sie ab.",
+      "started": "Canon-Extraktion gestartet…",
+      "running": "Fakten werden extrahiert…",
+      "failed": "Canon-Extraktion fehlgeschlagen",
+      "done": "Canon-Extraktion fertig: {count} neue Vorschläge, {existing} bereits vorhanden.",
+      "parseError": "Die Anbieterantwort enthielt kein JSON-Array.",
+      "rejected": "{count} Datensatz/Datensätze von der Validierung abgelehnt."
+    },
+    "selectionCard": {
+      "noSelection": "Markieren Sie zuerst ein Fragment im Editor.",
+      "noTarget": "Wählen Sie zuerst einen Branch und ein Schreibziel.",
+      "instruction": "Beschreiben Sie diesen NPC/Ort als einen oder mehrere Canon-Datensätze (JSON-Array, englische Schlüssel).",
+      "fieldsHint": "Zulässige Felder: {fields}",
+      "reason": "Auswahl-Auszug zur Canon-Kartenextraktion",
+      "noCandidate": "Auswahl-Kandidat wurde nicht erstellt."
+    }
   },
   "api": {
     "requestFailed": "Anfrage fehlgeschlagen. Details finden Sie in der Diagnose.",

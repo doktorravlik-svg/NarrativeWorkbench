@@ -243,6 +243,51 @@
         "locations": "Lieux",
         "events": "Événements",
         "facts": "Faits"
+      },
+      "audit": {
+        "title": "Audit du lore (précontrôle)",
+        "subtitle": "Lecture seule · déterministe",
+        "hint": "Vérifie les doublons, cartes vides et noms qui se chevauchent sur l’index de continuité chargé, plus les déclenchements de clés sur le texte actuel de l’éditeur. Rien n’est modifié.",
+        "run": "Lancer l’audit du lore",
+        "emptyState": "Lancez l’audit pour voir les résultats.",
+        "empty": "Aucune entité de lore chargée pour cette branche.",
+        "duplicateId": "Id en double : {ids}",
+        "duplicateLabel": "Même nom sous des id différents : {ids}",
+        "emptyCard": "Carte vide : {id}",
+        "overlap": "Noms qui se chevauchent : {a} / {b}",
+        "triggerHits": "Clés correspondant au texte actuel de l’éditeur : {count}",
+        "clean": "Aucun doublon, carte vide ni chevauchement évident de noms trouvé.",
+        "failed": "Échec de l’audit du lore : {message}"
+      },
+      "ooc": {
+        "title": "Assistant monde (OOC)",
+        "subtitle": "Questions en lecture seule",
+        "hint": "Interrogez le modèle sur la cohérence du monde ou de nouvelles entités. Les réponses sont des rapports en lecture seule ; enregistrer un fait crée une proposition Canon en attente.",
+        "questionLabel": "Question OOC",
+        "questionPlaceholder": "ex. : Ce lieu contredit-il les chapitres précédents ?",
+        "run": "Interroger l’assistant",
+        "saveAsFact": "Enregistrer comme proposition Canon…",
+        "emptyState": "Aucune réponse OOC pour le moment.",
+        "enterQuestion": "Saisissez une question hors personnage sur le monde.",
+        "noBranch": "Sélectionnez d’abord une branche.",
+        "running": "Interrogation du modèle (lecture seule)…",
+        "failed": "Échec de l’assistant OOC",
+        "done": "Réponse prête (lecture seule, rien enregistré).",
+        "noFact": "Lancez d’abord l’assistant OOC et sélectionnez une cible.",
+        "saveTitle": "Enregistrer comme proposition Canon ?",
+        "saveMessage": "Ceci crée uniquement une proposition Canon en attente ; le canon change avec approve -> apply.",
+        "saveConfirm": "Créer la proposition",
+        "factTitle": "JSON de l’enregistrement Canon",
+        "factMessage": "Collez un objet d’enregistrement (clés anglaises type/id/field/scope/ref/was/now/cause/when/certainty/status).",
+        "factLabel": "JSON de l’enregistrement",
+        "badJson": "Le JSON de l’enregistrement est invalide.",
+        "badRecord": "L’enregistrement doit être un seul objet JSON.",
+        "reasonTitle": "Motif",
+        "reasonMessage": "Pourquoi enregistrer ce fait ? (motif d’audit)",
+        "reasonLabel": "Motif",
+        "reasonRequired": "Un motif d’audit est requis.",
+        "noSourceDraft": "Sélectionnez d’abord un candidat ; une proposition exige un candidat source immuable.",
+        "saved": "Proposition Canon en attente créée ; vérifiez-la dans Canon Review."
       }
     }
   },
@@ -266,7 +311,9 @@
         "fromCandidate": "Depuis le candidat : {draftUid} · {targetType} · {targetUid}",
         "approve": "✓ Approuver la proposition",
         "reject": "✕ Rejeter",
-        "apply": "Appliquer dans le Canon"
+        "apply": "Appliquer dans le Canon",
+        "extractLlm": "Extraire les faits avec le LLM…",
+        "createCardFromSelection": "Créer une carte depuis la sélection…"
       },
       "details": {
         "title": "Détails du chapitre / de la scène",
@@ -902,7 +949,33 @@
     "applyTitle": "Appliquer la proposition Canon ?",
     "applyMessage": "Appliquer cette proposition approuvée au Canon ? Cela modifie l’état du manuscrit.",
     "applied": "Proposition Canon appliquée",
-    "reviewed": "Proposition Canon examinée"
+    "reviewed": "Proposition Canon examinée",
+    "extractAfterAccept": {
+      "askTitle": "Créer des propositions Canon après l’acceptation ?",
+      "askMessage": "Analyser déterministiquement le proposed_state de ce candidat en propositions Canon en attente ? Le canon lui-même ne change pas ; approve -> apply reste requis.",
+      "askConfirm": "Créer les propositions",
+      "failed": "L’extraction Canon après acceptation a échoué (acceptation conservée) : ",
+      "failedShort": "L’extraction Canon après acceptation a échoué ; acceptation conservée.",
+      "created": "Propositions Canon créées après acceptation : {count}"
+    },
+    "llmExtract": {
+      "noCandidate": "Sélectionnez d’abord un candidat.",
+      "alreadyRunning": "L’extraction Canon est déjà en cours ; attendez ou annulez.",
+      "started": "Extraction Canon démarrée…",
+      "running": "Extraction des faits…",
+      "failed": "Échec de l’extraction Canon",
+      "done": "Extraction Canon terminée : {count} nouvelle(s) proposition(s), {existing} déjà existante(s).",
+      "parseError": "La réponse du fournisseur ne contenait pas de tableau JSON.",
+      "rejected": "{count} enregistrement(s) rejeté(s) par la validation."
+    },
+    "selectionCard": {
+      "noSelection": "Sélectionnez d’abord un fragment dans l’éditeur.",
+      "noTarget": "Sélectionnez d’abord une branche et une cible d’écriture.",
+      "instruction": "Décrivez ce PNJ/lieu comme un ou plusieurs enregistrements Canon (tableau JSON, clés anglaises).",
+      "fieldsHint": "Champs autorisés : {fields}",
+      "reason": "Extrait sélectionné pour l’extraction de carte Canon",
+      "noCandidate": "Le candidat de la sélection n’a pas été créé."
+    }
   },
   "api": {
     "requestFailed": "La requête a échoué. Consultez les diagnostics pour plus de détails.",
