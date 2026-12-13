@@ -140,7 +140,13 @@
     "mentionIndexUnavailable": "멘션 인덱스를 사용할 수 없음: ",
     "noProfileLoaded": "불러온 프로필이 없습니다. 런타임 기본값을 사용합니다.",
     "profilesUnavailable": "프로필을 사용할 수 없음: ",
-    "advancedParameters": "모델 매개변수 (고급)"
+    "advancedParameters": "모델 매개변수 (고급)",
+    "backup": {
+      "download": "Download project backup (.db)",
+      "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
+      "downloaded": "Backup downloaded",
+      "failed": "Backup failed"
+    }
   },
   "navigator": {
     "branches": {

@@ -140,7 +140,13 @@
     "mentionIndexUnavailable": "提及索引不可用：",
     "noProfileLoaded": "未加载配置；使用 Runtime 默认值。",
     "profilesUnavailable": "配置不可用：",
-    "advancedParameters": "模型参数（高级）"
+    "advancedParameters": "模型参数（高级）",
+    "backup": {
+      "download": "Download project backup (.db)",
+      "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
+      "downloaded": "Backup downloaded",
+      "failed": "Backup failed"
+    }
   },
   "navigator": {
     "branches": {

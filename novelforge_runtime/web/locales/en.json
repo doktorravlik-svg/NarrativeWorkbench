@@ -140,7 +140,13 @@
     "mentionIndexUnavailable": "Mention index unavailable: ",
     "noProfileLoaded": "No profile loaded; using the Runtime default.",
     "profilesUnavailable": "Profiles unavailable: ",
-    "advancedParameters": "Model parameters (advanced)"
+    "advancedParameters": "Model parameters (advanced)",
+    "backup": {
+      "download": "Download project backup (.db)",
+      "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
+      "downloaded": "Backup downloaded",
+      "failed": "Backup failed"
+    }
   },
   "navigator": {
     "branches": {

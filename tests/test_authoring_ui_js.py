@@ -722,3 +722,6 @@ assert 'id="loreShowMore"' in html and 'id="loreList"' in html, "Lore tab must e
 assert "PAGE_SIZE = 100" in lore_js and "windowed" in lore_js and "renderLimit" in lore_js, "Lore rendering must cap the DOM window (first 100 cards) while counters keep using the full list"
 assert "setTimeout" in lore_js and ", 120" in lore_js, "Lore search input must debounce renders by 120 ms on large indexes"
 assert "loreShowMore" in lore_js and "renderLimit += PAGE_SIZE" in lore_js, "Show more must widen the Lore render window in page steps"
+assert 'id="downloadBackup"' in html and 'id="backupStatus"' in html, "Header diagnostics must expose the backup download control with a status region"
+assert '"/api/backup/download"' in scripts[18] and "createObjectURL" in scripts[18], "Status board must download the verified .db backup through the thin endpoint"
+assert "app.backup.restoreHint" in html, "Header must carry the CLI-only restore instruction (no live restore from the browser)"

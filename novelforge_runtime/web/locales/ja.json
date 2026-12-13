@@ -140,7 +140,13 @@
     "mentionIndexUnavailable": "メンションインデックスを利用できません: ",
     "noProfileLoaded": "プロファイルが読み込まれていません。ランタイムの既定値を使用します。",
     "profilesUnavailable": "プロファイルを利用できません: ",
-    "advancedParameters": "モデルパラメータ（詳細）"
+    "advancedParameters": "モデルパラメータ（詳細）",
+    "backup": {
+      "download": "Download project backup (.db)",
+      "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
+      "downloaded": "Backup downloaded",
+      "failed": "Backup failed"
+    }
   },
   "navigator": {
     "branches": {

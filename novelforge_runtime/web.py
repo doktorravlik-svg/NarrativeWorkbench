@@ -17,6 +17,7 @@ from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
                        parse_manuscript, preview_manuscript)
 from .preset_png import (export_preset_png, import_preset_png,
                          preview_preset_png)
+from .backup import create_backup as _create_db_backup
 from .presets import PresetError, PresetReadOnlyError, PresetStore
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .runtime import resolve_output_lang
@@ -317,6 +318,48 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     summary = (load_usage_summary(journal) if journal is not None
                                else {"path": "", "entries": 0, "providers": []})
                     self._send(200, {"ok": True, "usage": summary})
+                elif parsed.path == "/api/backup/download":
+                    # Phase 6 slice 11: download a verified project backup
+                    # (.db). Thin wrapper over create_backup: the snapshot
+                    # is written to a temp file beside the live database,
+                    # streamed as an attachment, then removed. Restore is
+                    # deliberately NOT offered here — it stays a CLI-only
+                    # operation on a closed application (restore_backup
+                    # refuses to run under -wal/-shm sidecars).
+                    import os as _os
+                    import tempfile as _tempfile
+                    from datetime import datetime as _datetime
+                    db_file = ""
+                    try:
+                        conn = getattr(getattr(adapter, "db", None), "conn", None)
+                        if conn is not None:
+                            for row in conn.execute("PRAGMA database_list"):
+                                if row[1] == "main" and row[2]:
+                                    db_file = row[2]
+                                    break
+                    except Exception:
+                        db_file = ""
+                    if not db_file:
+                        raise ValueError("database path is unavailable")
+                    stamp = _datetime.now().strftime("%Y%m%d-%H%M%S")
+                    filename = "novelforge-backup-%s.db" % stamp
+                    fd, tmp_path = _tempfile.mkstemp(
+                        prefix=".novelforge-backup-", suffix=".tmp",
+                        dir=str(Path(db_file).parent))
+                    _os.close(fd)
+                    try:
+                        _create_db_backup(db_file, tmp_path)
+                        with open(tmp_path, "rb") as stream:
+                            payload = stream.read()
+                    finally:
+                        try:
+                            _os.unlink(tmp_path)
+                        except OSError:
+                            pass
+                    disposition = ("attachment; filename=\"" + filename + "\"; "
+                                   "filename*=UTF-8''" + quote(filename))
+                    self._send(200, payload, "application/octet-stream",
+                               headers={"Content-Disposition": disposition})
                 elif parsed.path == "/api/branches":
                     self._send(200, {"ok": True, "branches": adapter.list_branches()})
                 elif parsed.path == "/api/hierarchy":
