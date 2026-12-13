@@ -38,7 +38,7 @@ input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-col
     transition:opacity .2s ease,display .2s allow-discrete;
   }
   .command-palette[hidden]{
-    display:none;
+    display:none!important;
     opacity:0;
   }
 
@@ -47,7 +47,7 @@ input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-col
     transition:opacity .18s ease,translate .18s ease,display .18s allow-discrete;
   }
   .mention-menu[hidden],.entity-popover[hidden]{
-    display:none;
+    display:none!important;
     opacity:0;
     translate:0 6px;
   }
@@ -97,7 +97,6 @@ input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-col
   background:var(--panel);
   background:color-mix(in srgb,var(--info,#7fa8ff) 10%,var(--panel));
   color:var(--text);
-  box-shadow:0 12px 40px rgb(0 0 0 / .45);
   box-shadow:var(--shadow-2,0 12px 40px rgb(0 0 0 / .45));
   font-size:.8125rem;animation:nf-toast-in .22s ease both;
 }

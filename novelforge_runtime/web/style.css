@@ -393,18 +393,7 @@ header.header-compact #nfShortcutsBtn:hover{border-color:var(--accent);color:var
 body.typing .workspace-status .status-divider{opacity:.15}
 body.typing .workspace-status:hover .status-divider,body.typing .workspace-status:focus-within .status-divider{opacity:.7}
 
-.workspace-status #editorWordCount{
-  display:inline-flex;align-items:center;gap:4px;min-width:0;
-  font-size:.6875rem;font-weight:500;font-variant-numeric:tabular-nums;
-  color:var(--muted);
-}
-.workspace-status #editorWordCount .wc-num{
-  display:inline-block;padding:0 6px;border-radius:999px;
-  font-weight:700;font-variant-numeric:tabular-nums;
-  color:var(--accent-fg);background:var(--accent);
-}
-.workspace-status #editorWordCount.bad{color:var(--warn)}
-.workspace-status #editorWordCount.bad .wc-num{color:var(--accent-fg);background:var(--warn)}
+/* Мёртвый код удалён: счётчик живёт в .writing-toolbar (см. ниже); в футере .workspace-status элемента #editorWordCount нет. */
 
 
 /* ---------- 5. Navigator Pane ---------- */
