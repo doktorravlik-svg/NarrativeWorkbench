@@ -20,7 +20,7 @@ The original `novelforge_adapter0.1.4.py` implementation was 3,471 lines. Its im
 | `continuity_review.py` | Author-declared scene prerequisites/establishments for knowledge, events and presence/location transitions | Semantic inference from prose or automatic manuscript edits |
 | `editorial_review.py` | Evidence-backed read-only aggregation of integrity and declared-continuity findings | Prose rewriting, model calls, Candidate or Canon mutation |
 | `search.py` | Full-text narrative search (FTS5 `fts_narrative`), POV ACL filtering, bm25 ranking + native snippet, story-alias expansion | Index mutation (triggers own that), Canon or manuscript mutation |
-| `morphology.py` | Zero-dependency multilingual morphology: Unicode casefold/NFC, orthographic variants, script-aware tokenizer, ru/uk/en/de/romance affix stemmer, suppletive groups, CJK/RTL handling, FTS5 query builder | External NLP dependencies, dictionaries, network calls |
+| `morphology.py` | Zero-dependency multilingual morphology: Unicode casefold/NFC, Tier-0 `fold_diacritics()` comparison key (NFC + casefold + strip Mn; no transliteration/indexing/display), orthographic variants, script-aware tokenizer, ru/uk/en/de/romance affix stemmer, suppletive groups, CJK/RTL handling, FTS5 query builder | External NLP dependencies, dictionaries, network calls |
 | `analytics.py` | Read-only narrative analytics: Markdown export, sentence-level draft diff, pacing/readability metrics, point-in-time entity state, Chekhov's-gun thread audit, adjacent-sentence repetition | State mutation, model calls, schema changes |
 | `tests_compat.py` | Legacy `run_infra_tests` and `run_integration_tests` exports | Production runtime logic |
 | `__init__.py` | Public Adapter class composed from mixins and exports | New business logic |
@@ -67,6 +67,8 @@ The Runtime package is separate from Adapter storage and must remain provider-ne
 | profiles.py | Runtime sampling profiles | Provider credentials |
 | backup.py | Verified SQLite backup/restore | Model/provider API calls |
 | web.py | Loopback HTTP API and local UI integration | Direct SQL access outside Adapter public API |
+| canon_extract.py | Deterministic post-Accept extraction (opt-in, fail-soft) and explicit LLM Canon Extractor job; ISO `target_lang`, `max_tokens<2000` guard, fail-soft script `lang_mismatch`; pending proposals only | Implicit extraction on generation, direct Canon mutation |
+| mcp_server.py | Thin MCP stdio adapter over loopback REST (12 tools); write-lite = list proposals + create pending proposals via `extract_records` only | Review/apply Canon, direct DB access |
 
 Agent Roles contract:
 - Roles use the configured Runtime client contract, never import a transport class.
@@ -94,5 +96,6 @@ Agent Report persistence is implemented in novelforge_adapter/agent_reports.py w
 - `fts_narrative` (FTS5, `prefix='2 3 4'`, `unicode61 remove_diacritics 2`) is populated by `AFTER INSERT/UPDATE/DELETE` triggers on accepted drafts, active scene notes and active ledger rows (`_mig_0114`/`_mig_0115`). It is derived state: never hashed, never forked, never counted in integrity checks.
 - `SearchMixin.search_narrative(branch_uid, query, pov_char, participants, kinds, limit, lang)` ranks with `bm25(fts_narrative, 0,0,0,0, 2.0, 1.0)` (title 2x body), returns a native `snippet()`, over-fetches `limit*4` before ACL filtering so secrets cannot crowd out visible rows, and expands character short-names to canonical ids via `story_aliases`.
 - `build_writing_context(..., search_query=..., search_lang=...)` adds a W5 `writing_retrieval` block (POV-filtered, deduped against L1-L4/W0-W4). `AgentRoleRunner` auto-fills `search_query` for `continuity_editor`/`planner`.
+- Author-pinned ledger facts (`pinned_facts` in story-shared project `metadata`, keys `type:id:field`, resolved by `resolve_pinned_facts()`) are never budget-dropped in `build_context`/`build_writing_context` once ACL/POV filtering has passed; pinning never broadens ACL.
 - `AnalyticsMixin` methods are read-only and branch-scoped; `export_branch_markdown` is scoped to the branch's `story_uid`; `get_entity_state_at_event`/`audit_narrative_threads` accept `pov_char`/`participants` and apply the ACL to secret/knowledge/clue rows.
 - Freeform drafts are at parity with scene/chapter drafts (`_mig_0113`: no-delete, status machine, accepted-pointer validation).

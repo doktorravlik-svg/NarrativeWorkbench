@@ -48,7 +48,7 @@ Users on Windows 7/8.1 run either legacy engines (**Chrome/Edge 109, Firefox 115
   * `text-wrap: balance` / `pretty` -> precede with standard wrapping rules.
   * `content-visibility: auto; contain-intrinsic-size: auto 120px;` on repeating cards (`.draft`, `.timeline-item`, `.scene-card`) -> works in Chromium 109+ and is safely ignored in Firefox 115 ESR.
 * **Multi-Property `@supports` Blocks:** Reserve `@supports (...)` strictly for multi-property enhancements (`@supports selector(:has(*))`, `@supports (transition-behavior: allow-discrete)` for `@starting-style` entry animations).
-* **JS Feature Detection:** Gate post-2022 APIs (`HTMLElement.prototype.popover`, `Object.groupBy`, `toSorted()`) behind `typeof` / `in` checks with concise ES2022 fallbacks.
+* **JS Feature Detection:** Gate post-2022 APIs (`HTMLElement.prototype.popover`, `Object.groupBy`, `toSorted()`, `Intl.Segmenter`) behind `typeof` / `in` checks with concise ES2022 fallbacks. Editor segmentation (`segmentText`/`getSelectionSegments` in `modules/editor.js`) feature-detects `Intl.Segmenter` and falls back to `getSelectionText()`/whitespace splits for the Firefox 115 ESR baseline; never sniff the user agent or patch AutumnNote internals.
 
 ## 3. HTML Standards, Modules & Prototyping Protocol
 
@@ -105,6 +105,7 @@ These architectural rules apply to **every** new component, refactored pane, or 
 * **Inline Diff, Archivist Clarity & Publishing Ergonomics:**
   * Wire `diff_drafts()` (`Unified` / `Split` toggle) using theme-aware tints + border cues (never color-only) with 1-click child Candidate creation and non-destructive `Split / Merge Scene` or `Darlings` snippet recovery.
   * Clearly distinguish non-destructive actions (`Canon Extract` → `Approve` → explicit `Apply` via `/api/canon-proposals`, `Continuity`, `Integrity Audit`) from `Writer` prose generation. Support streaming progress, cancellation, and explicit saving of ephemeral `Planner` / `Continuity Editor` / `Line Editor` / `Reader` reports into `agent_reports` (append-only).
+  * Lore audit alias actions are reachable from the audit-output toolbar, but they only confirm (`askConfirm` shows source/target) and create a pending Canon Proposal via `extract_records` with `expected_version` + audit `reason` (`character.name`/`location.name`); Canon changes only on `approve → apply`. The current UI proposes the first duplicate pair only — do not document per-pair buttons. LLM Canon Extract forwards `target_lang` and surfaces script-level `lang_mismatch` without blocking validated proposals; MCP write-lite (`list_canon_proposals`/`propose_canon_records`) is likewise proposals-only, never review/apply.
   * Provide a `Mobile Reader Preview` preset (`~375px` column width) inside `Sheet style` highlighting overly dense paragraphs (> ~5 mobile lines), an optional episode word/character target meter in the status bar, and `Clean Manuscript` vs `Full Story Bible` presets for `export_branch_markdown()` (respecting backend ACL visibility).
 
 ## 6. Bidirectional Zoom (50%–200%), Half-Screen & Ultrawide Reflow
