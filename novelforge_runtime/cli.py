@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 
 from novelforge_adapter import Adapter
-from .providers import load_provider_config, create_provider
+from .providers import (create_provider, load_provider_config,
+                        load_role_provider_config)
 from .diagnostics import RuntimeDiagnostics
 from .runtime import NovelForgeRuntime
 from .agent_roles import AgentRoleRunner
@@ -165,14 +166,27 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     cfg = _settings(args)
-    def make_client():
-        pcfg = load_provider_config(cfg["providers"], cfg["provider"] or None)
-        if cfg["api"]: pcfg["base_url"] = cfg["api"]
-        if cfg["model"]: pcfg["model"] = cfg["model"]
-        if cfg["connect_timeout"]: pcfg["connect_timeout"] = cfg["connect_timeout"]
-        if cfg["read_timeout"]: pcfg["read_timeout"] = cfg["read_timeout"]
+    def make_client(role_id=None):
+        if role_id:
+            pcfg = load_role_provider_config(cfg["providers"], role_id, cfg["provider"] or None)
+        else:
+            pcfg = load_provider_config(cfg["providers"], cfg["provider"] or None)
+        if not role_id:
+            if cfg["api"]: pcfg["base_url"] = cfg["api"]
+            if cfg["model"]: pcfg["model"] = cfg["model"]
+            if cfg["connect_timeout"]: pcfg["connect_timeout"] = cfg["connect_timeout"]
+            if cfg["read_timeout"]: pcfg["read_timeout"] = cfg["read_timeout"]
         diagnostics = RuntimeDiagnostics(cfg["diagnostics"])
         return pcfg, create_provider(pcfg, diagnostics=diagnostics)
+
+    _role_client_cache = {}
+
+    def role_provider_factory(role_id):
+        if role_id not in _role_client_cache:
+            pcfg, client = make_client(role_id)
+            _role_client_cache[role_id] = (
+                client, pcfg["model"], pcfg["id"], pcfg.get("system_prompt_lang", "en"))
+        return _role_client_cache[role_id]
 
     if args.command == "role" and args.action == "list":
         print(json.dumps(AgentRoleRunner.list_roles(), ensure_ascii=False, indent=2))
@@ -221,7 +235,9 @@ def main(argv=None):
                 parser.error("role run requires --role, --branch and --prompt")
             pcfg, client = make_client()
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
-                                        profile=get_profile(cfg["profiles"], args.profile_name))
+                                        profile=get_profile(cfg["profiles"], args.profile_name),
+                                        system_prompt_lang=pcfg.get("system_prompt_lang", "en"),
+                                        role_provider_factory=role_provider_factory)
             runner = AgentRoleRunner(runtime)
             result = runner.run(
                 args.role_id, args.branch, args.prompt,
@@ -255,7 +271,9 @@ def main(argv=None):
         elif args.command == "serve":
             pcfg, client = make_client()
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
-                                        profile=get_profile(cfg["profiles"], args.profile_name))
+                                        profile=get_profile(cfg["profiles"], args.profile_name),
+                                        system_prompt_lang=pcfg.get("system_prompt_lang", "en"),
+                                        role_provider_factory=role_provider_factory)
             runtime.profile_name = args.profile_name
             runtime.profiles = load_profiles(cfg["profiles"])
             server = create_server(adapter, runtime, host=args.host, port=args.port)
@@ -283,7 +301,8 @@ def main(argv=None):
         elif args.command == "generate":
             pcfg, client = make_client()
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
-                                        profile=get_profile(cfg["profiles"], args.profile_name))
+                                        profile=get_profile(cfg["profiles"], args.profile_name),
+                                        system_prompt_lang=pcfg.get("system_prompt_lang", "en"))
             runtime.profile_name = args.profile_name
             result = runtime.generate(args.branch, args.prompt, mode=args.mode, task=args.task,
                 target_type=args.target_type, target_uid=args.target, title=args.title,

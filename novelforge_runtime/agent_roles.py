@@ -3,6 +3,7 @@
 Review roles return ephemeral reports only. Writer delegates to the existing
 immutable Candidate workflow. This module never persists reports or edits Canon.
 """
+import copy
 from contextlib import nullcontext
 from datetime import datetime, timezone
 import hashlib
@@ -87,13 +88,45 @@ class AgentRoleError(ValueError):
 class AgentRoleRunner:
     """Run one explicitly selected role over the configured Runtime provider."""
 
-    def __init__(self, runtime):
+    def __init__(self, runtime, role_routing=None):
         if not isinstance(runtime, NovelForgeRuntime):
             # Duck-typed runtimes are useful for tests and embedded integrations.
             required = ("adapter", "client", "model", "profile", "_context_text")
             if not all(hasattr(runtime, name) for name in required):
                 raise TypeError("runtime does not implement the NovelForge Runtime contract")
         self.runtime = runtime
+        # Phase 6 role_routing (providers.json): optional callable
+        # role_id -> (client, model, provider_name, system_prompt_lang) or a
+        # plain dict of the same tuples. None keeps the single active provider.
+        self.role_routing = role_routing
+
+    def _routed_provider(self, role_id):
+        routing = self.role_routing
+        if routing is None:
+            routing = getattr(self.runtime, "role_provider_factory", None)
+        if routing is None:
+            return None
+        value = routing(role_id) if callable(routing) else routing.get(role_id)
+        if value is None:
+            return None
+        client, model, provider_name, routed_lang = value
+        return client, model, provider_name, routed_lang
+
+    def _runtime_for_writer(self, role_id):
+        routed = self._routed_provider(role_id)
+        if routed is None:
+            return self.runtime, None
+        client, model, _provider_name, routed_lang = routed
+        if isinstance(self.runtime, NovelForgeRuntime):
+            clone = copy.copy(self.runtime)
+            clone.client = client
+            clone.model = model
+            if routed_lang:
+                clone.system_prompt_lang = routed_lang
+            return clone, routed
+        # Duck-typed runtimes cannot be safely swapped per-request under
+        # concurrency; keep the shared instance and report no routing.
+        return self.runtime, None
 
     @staticmethod
     def list_roles():
@@ -147,7 +180,8 @@ class AgentRoleRunner:
 
         if role_id == "writer":
             writer_prompt = spec["instruction"] + "\n\nAUTHOR REQUEST:\n" + prompt
-            result = self.runtime.generate(
+            writer_runtime, routed = self._runtime_for_writer(role_id)
+            result = writer_runtime.generate(
                 branch_uid, writer_prompt, mode=mode, task=task, target_type=target_type,
                 target_uid=target_uid, title=title, pov_char=pov_char,
                 participants=participants or [], context_budget=context_budget,
@@ -160,6 +194,9 @@ class AgentRoleRunner:
                 "kind": "candidate", "role_id": role_id, "label": spec["label"],
                 "request_uid": request_uid, "branch_uid": branch_uid,
                 "provider": result.get("provider"), "model": result.get("model"),
+                "system_prompt_lang": result.get("system_prompt_lang",
+                                                 getattr(writer_runtime, "system_prompt_lang", "en")),
+                "routed_provider": routed[2] if routed else None,
                 "result": result.get("result"), "candidate_created": True,
             }
 
@@ -230,8 +267,13 @@ class AgentRoleRunner:
 
         if cancel_event is not None and cancel_event.is_set():
             raise AgentRoleError("role execution cancelled before provider request")
-        raw_report = self.runtime.client.chat(
-            messages, model=self.runtime.model, profile=profile, stream=stream,
+        routed = self._routed_provider(role_id)
+        if routed is not None:
+            role_client, role_model, _routed_name, _routed_lang = routed
+        else:
+            role_client, role_model = self.runtime.client, self.runtime.model
+        raw_report = role_client.chat(
+            messages, model=role_model, profile=profile, stream=stream,
             on_update=on_update, cancel_event=cancel_event, request_uid=request_uid)
         if cancel_event is not None and cancel_event.is_set():
             raise AgentRoleError("role execution cancelled")
@@ -247,8 +289,11 @@ class AgentRoleRunner:
             "kind": "report", "role_id": role_id, "label": spec["label"],
             "request_uid": request_uid, "branch_uid": branch_uid,
             "branch_state_version": start_version,
-            "provider": getattr(self.runtime.client, "provider_name", "custom"),
-            "model": self.runtime.model,
+            "provider": (routed[2] if routed else getattr(role_client, "provider_name", "custom")),
+            "model": role_model,
+            "system_prompt_lang": (routed[3] if routed and routed[3]
+                                   else getattr(self.runtime, "system_prompt_lang", "en")),
+            "routed_provider": routed[2] if routed else None,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "source": ({
                 "target_type": target_type, "target_uid": target_uid,

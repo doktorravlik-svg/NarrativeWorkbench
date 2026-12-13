@@ -397,12 +397,23 @@ class I18nTests(unittest.TestCase):
         # deliberate exception is output_lang (Phase 4 prose contour) in the
         # generation stack; core_prompt.py must stay free of it entirely.
         backend = ROOT / "novelforge_runtime"
+        import re as _re
         for name in ("core_prompt.py", "runtime.py", "agent_roles.py", "web.py"):
             src = (backend / name).read_text(encoding="utf-8")
-            for token in ("nf_lang", "ui_lang", "prompt_lang", "localStorage"):
+            for token in ("nf_lang", "ui_lang", "localStorage"):
                 self.assertNotIn(token, src, f"{name} must not reference {token}")
+            # Bare prompt_lang is forbidden; the Phase 6 field
+            # system_prompt_lang is a different identifier and is allowed.
+            self.assertIsNone(_re.search(r"\bprompt_lang\b", src),
+                              f"{name} must not reference prompt_lang")
         self.assertNotIn("output_lang", (backend / "core_prompt.py").read_text(encoding="utf-8"),
                          "core_prompt.py must not reference output_lang (prompt_lang stays en)")
+        # Phase 6 deliberately added system_prompt_lang as provider-profile
+        # infrastructure (en|zh choice, default en). It is carried on the
+        # provider/runtime, never rendered by build_core_prompt, and must not
+        # follow ui_lang. core_prompt.py stays free of it entirely.
+        self.assertNotIn("system_prompt_lang", (backend / "core_prompt.py").read_text(encoding="utf-8"),
+                         "core_prompt.py must not reference system_prompt_lang")
 
         # Live path: a review role's system message is assembled from the
         # English prefix + label + instruction, under any env trap.

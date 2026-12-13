@@ -13,6 +13,40 @@ class ProviderConfigError(ValueError):
     pass
 
 
+_SYSTEM_PROMPT_LANGS = ("en", "zh")
+
+
+def _validate_system_prompt_lang(value, provider_id):
+    if value is None or value == "":
+        return "en"
+    if not isinstance(value, str) or value not in _SYSTEM_PROMPT_LANGS:
+        raise ProviderConfigError(
+            "provider %s system_prompt_lang must be one of: %s" % (provider_id, ", ".join(_SYSTEM_PROMPT_LANGS)))
+    return value
+
+
+def resolve_role_provider_id(data, role_id, active_id):
+    """Resolve role_routing[role_id] to a provider id with active fallback.
+
+    Unknown roles or ids are ignored (fallback); malformed structure raises.
+    """
+    routing = data.get("role_routing") if isinstance(data, dict) else None
+    if routing is None:
+        return active_id
+    if not isinstance(routing, dict):
+        raise ProviderConfigError("role_routing must be an object mapping role_id to provider id")
+    for key, value in routing.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise ProviderConfigError("role_routing keys and values must be strings")
+    routed = routing.get(role_id)
+    providers = data.get("providers") if isinstance(data, dict) else None
+    if routed and isinstance(providers, dict) and routed in providers:
+        return routed
+    if routed and routed == "koboldcpp" and not providers:
+        return routed
+    return active_id
+
+
 def load_provider_config(path=None, selected=None, environ=None):
     environ = os.environ if environ is None else environ
     path = Path(path or environ.get("NOVELFORGE_PROVIDERS_PATH", "data/providers.json")).expanduser()
@@ -59,7 +93,30 @@ def load_provider_config(path=None, selected=None, environ=None):
         "read_timeout":_to_float(cfg.get("read_timeout",environ.get("NOVELFORGE_READ_TIMEOUT","180")),"read_timeout"),
         "timeout":_to_float(cfg.get("timeout",environ.get("NOVELFORGE_REQUEST_TIMEOUT","600")),"timeout"),
         "native_parameters":bool(cfg.get("native_parameters",False)),"headers":headers,
+        "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
         "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models")}
+
+
+def load_role_provider_config(path=None, role_id=None, selected=None, environ=None):
+    """Load provider config resolved through optional role_routing.
+
+    Delegates to load_provider_config with the routed provider id; roles
+    without routing (or routing to unknown ids) fall back to the active
+    provider, mirroring load_provider_config's own fallback chain.
+    Structure of role_routing itself is validated by that call path too.
+    """
+    environ = os.environ if environ is None else environ
+    cfg_path = Path(path or environ.get("NOVELFORGE_PROVIDERS_PATH", "data/providers.json")).expanduser()
+    routed_id = None
+    if role_id and cfg_path.is_file():
+        try:
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ProviderConfigError("cannot read provider configuration: %s" % exc) from exc
+        if isinstance(data, dict) and data.get("version") == 1 and isinstance(data.get("providers"), dict):
+            active_id = selected or environ.get("NOVELFORGE_PROVIDER") or data.get("active") or "koboldcpp"
+            routed_id = resolve_role_provider_id(data, role_id, active_id)
+    return load_provider_config(path, routed_id, environ)
 
 
 def create_provider(config, diagnostics=None):

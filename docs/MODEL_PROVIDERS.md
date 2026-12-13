@@ -19,6 +19,23 @@ Example environment setup (PowerShell or Windows user environment; do not put se
 
 For other compatible services, set `base_url`, `model`, and optionally `api_key_env`, `headers`, `chat_path`, and `models_path`. Provider JSON contains only the name of the secret environment variable, never the secret itself.
 
+### Role routing (`role_routing`, Phase 6)
+
+`data/providers.json` may declare an optional top-level `role_routing` object mapping Agent Role ids (`writer`, `planner`, `continuity_editor`, `line_editor`, `reader`) to provider ids:
+
+```json
+"role_routing": { "writer": "koboldcpp", "continuity_editor": "openrouter" }
+```
+
+- Roles without an entry, or entries naming unknown providers, fall back to the active provider (`active` / `NOVELFORGE_PROVIDER` / `koboldcpp`). Malformed structures (non-object, non-string keys/values) fail startup with a configuration error instead of silently mis-routing.
+- Report roles call their routed client/model directly; the `writer` role runs on a per-request clone of the runtime with the routed client/model, so the shared runtime is never mutated. Routed provider/model are recorded in the role result (`provider`, `model`, `routed_provider`).
+- Plain generation (`/api/generate`, CLI `generate`) always uses the active provider; routing applies to Agent Roles only.
+- API keys still come only from `api_key_env` environment variables.
+
+### System prompt language (`system_prompt_lang`, Phase 6 infrastructure)
+
+Each provider entry may set `"system_prompt_lang": "en" | "zh"` (default `en`). NovelForge Core 2.2.4 and Agent Role instructions ship in English; this field records the provider's prompt-language choice for future `zh` content profiles (useful for Qwen/DeepSeek/GLM endpoints) but does not yet render translated prompts. It never interacts with the browser UI language or the prose `output_lang` contour, and Output Contract keys stay English under any value. Invalid values fail provider loading.
+
 Use the same sampling profile format across providers. Standard OpenAI-compatible parameters are sent by default. KoboldCPP-only parameters such as `top_k`, `min_p`, DRY controls, XTC (`xtc_threshold`, `xtc_probability`), Dynatemp (`dynatemp_range`, `dynatemp_exponent`), `ignore_eos`, `stop` and `seed` are sent only by the KoboldCPP transport, so they do not break hosted APIs that reject unknown fields. `reasoning_effort` accepts `none`, `minimal`, `low`, `medium` or `high` (hybrid reasoning models such as Qwen3/4 and Gemma 4 use `none`/`minimal` to disable or minimise thinking).
 
 ## KoboldCpp upstream compatibility note (checked 2026-12-05)

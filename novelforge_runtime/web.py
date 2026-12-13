@@ -236,6 +236,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     payload = {"ok": True, "adapter": "ready", "branches": len(adapter.list_branches()),
                         "provider": {"id": provider_name, **provider_status}, "model": runtime.model,
                         "profile": getattr(runtime, "profile_name", "custom"), "diagnostics": diagnostic_state}
+                    # Phase 6: surface routing/language without secrets.
+                    payload["provider"]["system_prompt_lang"] = getattr(
+                        runtime, "system_prompt_lang", "en")
+                    if getattr(runtime, "role_provider_factory", None) is not None:
+                        payload["provider"]["role_routing"] = "configured"
                     if provider_name == "koboldcpp": payload["koboldcpp"] = provider_status
                     self._send(200, payload)
                 elif parsed.path == "/api/profiles":

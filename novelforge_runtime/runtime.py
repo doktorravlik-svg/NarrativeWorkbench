@@ -62,14 +62,33 @@ def output_language_directive(output_lang):
             "JSON keys and [TRACKER_UPDATE] fields strictly in English." % output_lang)
 
 
+def _validate_system_prompt_lang(value):
+    if value is None or value == "":
+        return "en"
+    if not isinstance(value, str) or value not in ("en", "zh"):
+        raise ValueError("system_prompt_lang must be one of: en, zh")
+    return value
+
+
 class NovelForgeRuntime:
-    def __init__(self, adapter, client, core_source, model, profile=None, context_budget=6000):
+    def __init__(self, adapter, client, core_source, model, profile=None, context_budget=6000,
+                 system_prompt_lang="en", role_provider_factory=None):
         self.adapter = adapter
         self.client = client
         self.core_source = core_source
         self.model = model
         self.profile = dict(DEFAULT_PROFILE if profile is None else profile)
         self.context_budget = int(context_budget)
+        # Phase 6 infrastructure only: records the provider's prompt-language
+        # choice. Core 2.2.4 and role instructions ship in English; a zh
+        # content profile is a separate task and must not change the browser
+        # UI language or the prose language. build_core_prompt keeps its
+        # (core_source, mode) signature — the language is carried, not rendered.
+        self.system_prompt_lang = _validate_system_prompt_lang(system_prompt_lang)
+        # Optional callable role_id -> (client, model, provider_name,
+        # system_prompt_lang) for Agent Role routing; None keeps the single
+        # active provider for every role (previous behaviour).
+        self.role_provider_factory = role_provider_factory
 
     @staticmethod
     def _context_text(pack):
@@ -242,7 +261,8 @@ class NovelForgeRuntime:
                         "profile":effective_profile,"stream":bool(stream),
                         "api_base":getattr(self.client,"base_url",None),
                         "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
-                        "pov_char":pov_char, "output_lang":output_lang})
+                        "pov_char":pov_char, "output_lang":output_lang,
+                        "system_prompt_lang":self.system_prompt_lang})
         except Exception as exc:
             diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
             raise
@@ -251,6 +271,7 @@ class NovelForgeRuntime:
         return {"request_uid":request_uid,"branch_uid":branch_uid,
             "target_type":target_type,"target_uid":target_uid,"mode":mode,"model":self.model,
             "pov_char":pov_char,"output_lang":output_lang,
+            "system_prompt_lang":self.system_prompt_lang,
             "expected_state_version":expected_version,
             "context":{"blocks":len(context.get("blocks",[])),
                 "estimated_tokens":context.get("est_tokens",0),

@@ -69,6 +69,7 @@ The Runtime package is separate from Adapter storage and must remain provider-ne
 | web.py | Loopback HTTP API and local UI integration | Direct SQL access outside Adapter public API |
 | canon_extract.py | Deterministic post-Accept extraction (opt-in, fail-soft) and explicit LLM Canon Extractor job; ISO `target_lang`, `max_tokens<2000` guard, fail-soft script `lang_mismatch`; pending proposals only | Implicit extraction on generation, direct Canon mutation |
 | mcp_server.py | Thin MCP stdio adapter over loopback REST (12 tools); write-lite = list proposals + create pending proposals via `extract_records` only | Review/apply Canon, direct DB access |
+| providers.py (Phase 6) | Provider config with optional `role_routing` (role → provider_id, fallback to active, keys only via `api_key_env`) and per-provider `system_prompt_lang: en|zh` (default `en`, infrastructure only) | Secrets in JSON, implicit extraction on generation |
 
 Agent Roles contract:
 - Roles use the configured Runtime client contract, never import a transport class.
