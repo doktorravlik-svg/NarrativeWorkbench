@@ -785,6 +785,30 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 raise ValueError("author_note.role must be system or user")
                         result = adapter.save_author_note(branch_uid, target_type,
                                                           target_uid, note, expected)
+                    elif action == "summary" and target_type in ("scene", "chapter"):
+                        summary = data.get("summary")
+                        reason = data.get("reason", "")
+                        if not isinstance(reason, str) or not reason.strip():
+                            raise ValueError("summary save requires a reason")
+                        if summary is not None:
+                            if not isinstance(summary, dict):
+                                raise ValueError("summary must be an object or null")
+                            if set(summary) - {"text", "draft_uid", "role"}:
+                                raise ValueError("summary contains unsupported keys")
+                            text = summary.get("text")
+                            if not isinstance(text, str) or not text.strip():
+                                raise ValueError("summary.text must not be empty")
+                            if len(text) > 12000:
+                                raise ValueError("summary.text exceeds 12000 characters")
+                            draft_uid = summary.get("draft_uid")
+                            if not isinstance(draft_uid, str) or not draft_uid.strip():
+                                raise ValueError("summary.draft_uid is required")
+                            role = summary.get("role", "planner")
+                            if role not in ("planner", "line_editor"):
+                                raise ValueError("summary.role must be planner or line_editor")
+                        result = adapter.save_summary(branch_uid, target_type,
+                                                      target_uid, summary, expected,
+                                                      reason=reason)
                     elif action in ("archive_note", "archive_beat") and target_type == "scene":
                         item_uid = data.get("item_uid", "")
                         if not isinstance(item_uid, str) or not item_uid.strip():

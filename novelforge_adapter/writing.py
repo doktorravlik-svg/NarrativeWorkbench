@@ -550,6 +550,162 @@ class WritingMixin:
             self.db.rollback()
             raise
 
+    _SUMMARY_ROLES = ("planner", "line_editor")
+    _SUMMARY_MAX_LEN = 12000
+
+    @classmethod
+    def _summary_key(cls, object_type):
+        return "scene_summary" if object_type == "scene" else "chapter_summary"
+
+    def _summary_accepted_draft(self, branch_uid, object_type, object_uid):
+        """(draft_uid, content, content_hash) of the accepted draft, or None.
+
+        Named distinctly from ``AnalyticsMixin._accepted_draft`` (which
+        returns accepted content only) to avoid shadowing it in the Adapter MRO.
+        """
+        table, key = self._draft_table(object_type)
+        rows = self.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+            (branch_uid, object_type, object_uid))
+        if not rows or not rows[0]["accepted_draft_uid"]:
+            return None
+        accepted_uid = rows[0]["accepted_draft_uid"]
+        draft_rows = self.db.query(
+            "SELECT draft_uid,content,content_hash,status FROM %s WHERE branch_uid=? "
+            "AND %s=? AND draft_uid=?" % (table, key),
+            (branch_uid, object_uid, accepted_uid))
+        if not draft_rows or draft_rows[0]["status"] != "accepted":
+            return None
+        draft = dict(draft_rows[0])
+        if hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != draft["content_hash"]:
+            return None
+        return draft["draft_uid"], draft["content"], draft["content_hash"]
+
+    def resolve_summary(self, branch_uid, object_type, object_uid):
+        """Hierarchical accepted-text summary for a chapter/scene, or ``None``.
+
+        Stored in ``writing_object_state.metadata.scene_summary`` /
+        ``chapter_summary`` as ``{text, draft_uid, content_hash, role,
+        created_at}`` (no schema migration). Invalid shapes resolve to
+        ``None`` rather than raising — context building must never fail on a
+        malformed summary. Freshness against the accepted draft is the
+        caller's job (see ``build_writing_context``: a stale summary falls
+        back to the ordinary scene-window/budget truncation).
+        """
+        if object_type not in ("chapter", "scene") or not object_uid:
+            return None
+        try:
+            rows = self.db.query(
+                "SELECT metadata FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+                (branch_uid, object_type, object_uid))
+        except Exception:
+            return None
+        if not rows:
+            return None
+        metadata = self._metadata_dict(rows[0]["metadata"])
+        summary = metadata.get(self._summary_key(object_type))
+        if not isinstance(summary, dict):
+            return None
+        text = summary.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return None
+        draft_uid = summary.get("draft_uid")
+        content_hash = summary.get("content_hash")
+        if not isinstance(draft_uid, str) or not draft_uid.strip():
+            return None
+        if not isinstance(content_hash, str) or not content_hash.strip():
+            return None
+        role = summary.get("role")
+        if role not in self._SUMMARY_ROLES:
+            role = "planner"
+        summary_reason = summary.get("summary_reason")
+        if not isinstance(summary_reason, str):
+            summary_reason = ""
+        created_at = summary.get("created_at")
+        if isinstance(created_at, bool) or not isinstance(created_at, int):
+            created_at = 0
+        return {"text": text.strip(), "draft_uid": draft_uid.strip(),
+                "content_hash": content_hash.strip(), "role": role,
+                "created_at": created_at, "summary_reason": summary_reason.strip()}
+
+    def save_summary(self, branch_uid, object_type, object_uid, summary,
+                     expected_version, reason=""):
+        """Persist (or clear, with ``None``) the hierarchical summary.
+
+        Mirrors ``save_author_note``: metadata lives in
+        ``writing_object_state.metadata`` so forks copy it and the branch
+        ``state_version`` advances exactly once. The accepted draft is
+        resolved server-side — the client-supplied ``content_hash`` is never
+        trusted, and a summary whose ``draft_uid`` is not the object's
+        current accepted draft is rejected, so a summary can never point at
+        unaccepted or superseded text. ``reason`` is required and stored in
+        the summary metadata itself (``summary_reason``): ``writing_audit``
+        is append-only with a CHECK-closed action set for draft lifecycle
+        events, and this slice deliberately avoids a schema migration.
+        """
+        if object_type not in ("chapter", "scene"):
+            raise StorageError("valid chapter/scene is required")
+        if not isinstance(reason, str) or not reason.strip():
+            raise StorageError("summary save requires an audit reason")
+        if not self._writing_object_belongs(branch_uid, object_type, object_uid):
+            raise StorageError("writing object does not belong to branch story")
+        key = self._summary_key(object_type)
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            rows = self.db.query(
+                "SELECT metadata FROM writing_object_state WHERE branch_uid=? AND object_type=? "
+                "AND object_uid=? AND lifecycle_state='active'",
+                (branch_uid, object_type, object_uid))
+            metadata = self._metadata_dict(rows[0]["metadata"]) if rows else {}
+            accepted = self._summary_accepted_draft(branch_uid, object_type, object_uid)
+            if summary is None:
+                if accepted is None:
+                    raise StorageError("no accepted draft to clear a summary for")
+                metadata.pop(key, None)
+            else:
+                if not isinstance(summary, dict):
+                    raise StorageError("summary must be an object or null")
+                if set(summary) - {"text", "draft_uid", "role"}:
+                    raise StorageError("summary contains unsupported keys")
+                text = summary.get("text")
+                if not isinstance(text, str) or not text.strip():
+                    raise StorageError("summary text must not be empty")
+                if len(text) > self._SUMMARY_MAX_LEN:
+                    raise StorageError("summary text exceeds %d characters" % self._SUMMARY_MAX_LEN)
+                role = summary.get("role", "planner")
+                if role not in self._SUMMARY_ROLES:
+                    raise StorageError("summary role must be planner or line_editor")
+                if accepted is None:
+                    raise StorageError("summary requires an accepted draft for this object")
+                draft_uid, _content, content_hash = accepted
+                if summary.get("draft_uid") != draft_uid:
+                    raise StorageError("summary draft_uid is not the accepted draft")
+                metadata[key] = {"text": text.strip(), "draft_uid": draft_uid,
+                                 "content_hash": content_hash, "role": role,
+                                 "created_at": now_ts(),
+                                 "summary_reason": reason.strip()}
+            self.db.exec(
+                "INSERT INTO writing_object_state "
+                "(branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+                "VALUES (?,?,?,'drafting','',?,?) "
+                "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
+                "metadata=excluded.metadata,updated_at=excluded.updated_at",
+                (branch_uid, object_type, object_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
+            # The writing_object_state upsert bumps branches.state_version via
+            # trigger, so verify the +1 delta (mirrors save_author_note).
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while saving summary")
+            result = self.get_writing_target(branch_uid, object_type, object_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
     def update_writing_metadata(self, branch_uid, object_type, object_uid, fields, expected_version):
         allowed = ({"title", "pov_uid", "story_time_start", "story_time_end"}
                    if object_type == "chapter" else

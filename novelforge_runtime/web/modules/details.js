@@ -1,10 +1,10 @@
 // modules/details.js — Chapter/Scene metadata, notes, beats, continuity, audit, context preview.
 export function createDetailsFeature(deps) {
-  const { $, $$, api, state, esc, status, i18n, withLock, withButtonBusy, continuity, loadBranches, captureNavigationContext, isNavigationContextCurrent, findingCards } = deps;
+  const { $, $$, api, state, esc, status, i18n, withLock, withButtonBusy, continuity, loadBranches, captureNavigationContext, isNavigationContextCurrent, findingCards, askText, askConfirm } = deps;
 
   function clearTargetDetails() {
     state.details = null;
-    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText"].forEach(id => { if ($(id)) $(id).value = ""; });
+    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText", "summaryText"].forEach(id => { if ($(id)) $(id).value = ""; });
     ["notesList", "beatsList", "continuity-requires", "continuity-establishes", "continuity-requires_presence", "continuity-establishes_presence", "continuity-arrivals", "continuity-departures", "continuity-requires_events", "continuity-establishes_events", "continuity-event_links"].forEach(id => { if ($(id)) $(id).innerHTML = ""; });
     ["detailsStatus", "sceneTimeline", "locationTimelineOutput", "eventLinksOutput", "impactOutput", "contextOutput", "editorialOutput", "auditOutput"].forEach(id => { if ($(id)) $(id).textContent = ""; });
   }
@@ -36,6 +36,10 @@ export function createDetailsFeature(deps) {
       if ($("authorNoteText")) $("authorNoteText").value = authorNote?.text || "";
       if ($("authorNoteDepth")) $("authorNoteDepth").value = String(authorNote?.depth ?? 4);
       if ($("authorNoteRole")) $("authorNoteRole").value = authorNote?.role === "user" ? "user" : "system";
+      const summaryKey = state.targetType === "scene" ? "scene_summary" : "chapter_summary";
+      const summary = (meta && typeof meta[summaryKey] === "object" && meta[summaryKey]) || null;
+      if ($("summaryText")) $("summaryText").value = summary?.text || "";
+      if ($("summaryRole")) $("summaryRole").value = summary?.role === "line_editor" ? "line_editor" : "planner";
       const continuityValue = meta.continuity_review || {};
       continuity.renderContinuityForm(continuityValue);
       $("continuityJson").value = JSON.stringify(continuityValue, null, 2);
@@ -223,6 +227,81 @@ export function createDetailsFeature(deps) {
     };
     if ($("saveAuthorNote")) $("saveAuthorNote").onclick = () => withLock("saveAuthorNote", () => saveAuthorNote(false));
     if ($("clearAuthorNote")) $("clearAuthorNote").onclick = () => withLock("clearAuthorNote", () => saveAuthorNote(true));
+    // Phase 6 slice 6 — hierarchical summary of the accepted text. Generation
+    // runs the existing planner / line_editor Agent Role against the accepted
+    // draft as source Candidate and only fills the textarea (ephemeral);
+    // saving is explicit (askConfirm + askText reason) through the same
+    // optimistic-locked /api/writing/save path as the Author's Note.
+    const summaryStatus = (text) => { if ($("summaryStatus")) $("summaryStatus").textContent = text; };
+    const acceptedDraftForSummary = async (context) => {
+      if (!["scene", "chapter"].includes(context.targetType) || !context.branch || !context.targetUid) {
+        throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.selectTarget") || "Select a Chapter or Scene first");
+      }
+      const d = await api("/api/drafts?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + context.targetType + "&target_uid=" + encodeURIComponent(context.targetUid));
+      if (!isNavigationContextCurrent(state, context)) return null;
+      const accepted = (d.drafts || []).find(x => x.status === "accepted");
+      if (!accepted) throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.noAccepted") || "No accepted draft for this target; accept a Candidate first");
+      return accepted;
+    };
+    const generateSummary = async () => {
+      const context = captureNavigationContext(state);
+      try {
+        const role = $("summaryRole")?.value === "line_editor" ? "line_editor" : "planner";
+        const accepted = await acceptedDraftForSummary(context);
+        if (!accepted || !isNavigationContextCurrent(state, context)) return;
+        const prompt = (window.NF_I18N?.t("inspector.scene.details.summary.prompt") || "Summarize the accepted text of this target in at most 200 words, preserving only facts the continuation must remember (events, promises, injuries, locations). Reply with the summary only.") + "\n\n" + (accepted.content || "");
+        if (prompt.length > 19000) throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.tooLong") || "Accepted text is too long to summarize in one request");
+        const requestUid = "role-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+        summaryStatus(window.NF_I18N?.t("inspector.scene.details.summary.generating") || "Generating…");
+        await api("/api/agent-roles/run", { role_id: role, branch_uid: context.branch, prompt, target_type: context.targetType, target_uid: context.targetUid, source_draft_uid: accepted.draft_uid, mode: "Novel", request_uid: requestUid, stream: true });
+        if (!isNavigationContextCurrent(state, context)) { await api("/api/agent-roles/cancel", { request_uid: requestUid }); return; }
+        let job = null;
+        while (true) {
+          const d = await api("/api/agent-roles/status?request_uid=" + encodeURIComponent(requestUid)); job = d.job;
+          if (!isNavigationContextCurrent(state, context)) { await api("/api/agent-roles/cancel", { request_uid: requestUid }); return; }
+          if (job.state === "completed") break;
+          if (job.state === "failed" || job.state === "cancelled") throw new Error(job.error?.message || (window.NF_I18N?.t("inspector.scene.details.summary.failed") || "Summary generation failed"));
+          await new Promise(r => setTimeout(r, 700));
+        }
+        const result = job.agent_role || {};
+        const text = typeof result.report === "string" ? result.report.trim() : "";
+        if (!text) throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.empty") || "The role returned no summary text");
+        if ($("summaryText")) $("summaryText").value = text.slice(0, 12000);
+        summaryStatus(window.NF_I18N?.t("inspector.scene.details.summary.generated") || "Generated — review, then Save summary");
+      } catch (e) {
+        if (isNavigationContextCurrent(state, context)) summaryStatus(e.message);
+      }
+    };
+    const saveSummary = async (clear) => {
+      try {
+        const context = captureNavigationContext(state);
+        if (!["scene", "chapter"].includes(context.targetType) || !context.branch || !context.targetUid) {
+          throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.selectTarget") || "Select a Chapter or Scene first");
+        }
+        const role = $("summaryRole")?.value === "line_editor" ? "line_editor" : "planner";
+        if (!clear) {
+          const accepted = await acceptedDraftForSummary(context);
+          if (!accepted || !isNavigationContextCurrent(state, context)) return;
+          const text = ($("summaryText")?.value || "").trim();
+          if (!text) throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.emptyText") || "Summary text is empty");
+          if (text.length > 12000) throw new Error(window.NF_I18N?.t("inspector.scene.details.summary.tooBig") || "Summary exceeds 12000 characters");
+          const ok = await askConfirm({ title: window.NF_I18N?.t("inspector.scene.details.summary.saveTitle") || "Save summary", message: window.NF_I18N?.t("inspector.scene.details.summary.saveMessage") || "Save this summary for the accepted text? It will be used as context while it still matches the accepted draft." });
+          if (!ok || !isNavigationContextCurrent(state, context)) return;
+          const reason = await askText({ title: window.NF_I18N?.t("inspector.scene.details.summary.reasonTitle") || "Audit reason", label: window.NF_I18N?.t("inspector.scene.details.summary.reasonLabel") || "Reason (required)", confirmText: window.NF_I18N?.t("inspector.scene.details.summary.save") || "Save summary" });
+          if (reason == null || !isNavigationContextCurrent(state, context)) return;
+          await saveWriting("summary", { summary: { text, draft_uid: accepted.draft_uid, role }, reason: reason.trim() });
+          status("detailsStatus", window.NF_I18N?.t("forms.summarySaved") || "Summary saved");
+        } else {
+          const reason = await askText({ title: window.NF_I18N?.t("inspector.scene.details.summary.clearTitle") || "Clear summary", label: window.NF_I18N?.t("inspector.scene.details.summary.reasonLabel") || "Reason (required)", confirmText: window.NF_I18N?.t("inspector.scene.details.summary.clear") || "Clear" });
+          if (reason == null || !isNavigationContextCurrent(state, context)) return;
+          await saveWriting("summary", { summary: null, reason: reason.trim() });
+          status("detailsStatus", window.NF_I18N?.t("forms.summarySaved") || "Summary saved");
+        }
+      } catch (e) { status("detailsStatus", e.message, true); }
+    };
+    if ($("generateSummary")) $("generateSummary").onclick = () => withLock("generateSummary", () => generateSummary());
+    if ($("saveSummary")) $("saveSummary").onclick = () => withLock("saveSummary", () => saveSummary(false));
+    if ($("clearSummary")) $("clearSummary").onclick = () => withLock("clearSummary", () => saveSummary(true));
     $("addNote").onclick = () => withLock("addNote", async () => {
       try {
         await saveWriting("note", { note_type: $("noteType").value, content: $("noteContent").value });

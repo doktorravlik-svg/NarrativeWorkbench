@@ -486,6 +486,32 @@
           "save": "Save Author's Note",
           "clear": "Clear",
           "hint": "Injected as the last message of every generation for this Chapter/Scene. Blank text on save clears the note."
+        },
+        "summary": {
+          "label": "Summary of accepted text",
+          "placeholder": "Generate a summary or paste your own…",
+          "role": "Role",
+          "rolePlanner": "Planner",
+          "roleLineEditor": "Line editor",
+          "generate": "Generate summary",
+          "save": "Save summary",
+          "clear": "Clear",
+          "hint": "Used as context for later chapters and scenes while it still matches the accepted text. Saving requires a reason; generation alone never writes to the project.",
+          "selectTarget": "Select a Chapter or Scene first",
+          "noAccepted": "No accepted draft for this target; accept a Candidate first",
+          "prompt": "Summarize the accepted text of this target in at most 200 words, preserving only facts the continuation must remember (events, promises, injuries, locations). Reply with the summary only.",
+          "tooLong": "Accepted text is too long to summarize in one request",
+          "generating": "Generating…",
+          "failed": "Summary generation failed",
+          "empty": "The role returned no summary text",
+          "generated": "Generated — review, then Save summary",
+          "emptyText": "Summary text is empty",
+          "tooBig": "Summary exceeds 12000 characters",
+          "saveTitle": "Save summary",
+          "saveMessage": "Save this summary for the accepted text? It will be used as context while it still matches the accepted draft.",
+          "reasonTitle": "Audit reason",
+          "reasonLabel": "Reason (required)",
+          "clearTitle": "Clear summary"
         }
       }
     },
@@ -1012,7 +1038,8 @@
     "cancellationRequested": "취소가 요청되었습니다",
     "remove": "제거",
     "removeContinuityRow": "{category} {row}행 제거",
-    "authorNoteSaved": "Author's Note saved"
+    "authorNoteSaved": "Author's Note saved",
+    "summarySaved": "Summary saved"
   },
   "search": {
     "scene": "장면",

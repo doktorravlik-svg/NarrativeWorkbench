@@ -492,6 +492,41 @@ class ContextMixin:
                                   json.dumps(compact, ensure_ascii=False, sort_keys=True),
                                   "W4", 560, object_uid+":scene-index", "compact_chapter_scene_index")
 
+        # Phase 6 slice 6 — hierarchical accepted-text summaries. For long
+        # manuscripts the saved per-scene / per-chapter summaries stand in
+        # for distant accepted text instead of a hard scene-window/budget
+        # truncation. A summary is injected only while its stored
+        # draft_uid/content_hash still match the object's accepted draft;
+        # a stale summary is skipped (recorded in `dropped`) and the
+        # ordinary fallback applies. Summaries never replace accepted text
+        # in export/Accept — they are context-only, below outline/notes
+        # (W1/W2) and above FTS retrieval (W5). RP mode returns earlier and
+        # never reaches this block.
+        resolve_summary = getattr(self, "resolve_summary", None)
+        accepted_draft = getattr(self, "_summary_accepted_draft", None)
+        if resolve_summary is not None and accepted_draft is not None and object_type in ("scene", "chapter"):
+            def _summary_block(obj_type, obj_uid, field_path):
+                try:
+                    summary = resolve_summary(branch_uid, obj_type, obj_uid)
+                except Exception:
+                    summary = None
+                if not summary:
+                    return
+                try:
+                    accepted = accepted_draft(branch_uid, obj_type, obj_uid)
+                except Exception:
+                    accepted = None
+                if (accepted is None or summary["draft_uid"] != accepted[0]
+                        or summary["content_hash"] != accepted[2]):
+                    dropped.append((obj_uid + ":summary", "stale_%s_summary" % obj_type))
+                    return
+                add_writing_block("%s_summary" % obj_type, field_path, summary["text"],
+                                  "W4", 500, obj_uid + ":summary",
+                                  "accepted_text_summary")
+            _summary_block(object_type, object_uid, object_type + "_summary")
+            if object_type == "scene" and chapter:
+                _summary_block("chapter", chapter["chapter_uid"], "chapter_summary")
+
         if selected_draft_uid is not None:
             if task != "revision":
                 return {"blocks": [], "fail_closed": True,

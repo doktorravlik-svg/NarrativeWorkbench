@@ -712,3 +712,8 @@ assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id=
 assert 'saveWriting("author_note"' in scripts[17] and 'meta.author_note' in scripts[17], "Details module must load and save the Author's Note through the existing writing/save action"
 assert 'on' + 'click="' not in html and 'on' + 'change="' not in html and 'on' + 'input="' not in html, "No inline event handlers may appear in markup (CSP script-src 'self')"
 assert "innerHTML" not in worldinfo_js, "World Info preview must render through textContent/DOM builders only, never innerHTML"
+assert 'id="summaryText"' in html and 'id="summaryRole"' in html and 'id="generateSummary"' in html and 'id="saveSummary"' in html and 'id="clearSummary"' in html, "Details form must expose the summary block (text/role/generate/save/clear) next to the Author's Note"
+assert 'saveWriting("summary"' in scripts[17] and "scene_summary" in scripts[17] and "chapter_summary" in scripts[17], "Details module must load and save chapter/scene summaries through the writing/save action"
+assert '"/api/agent-roles/run"' in scripts[17] and "source_draft_uid" in scripts[17] and '"/api/drafts?' in scripts[17], "Summary generation must run planner/line_editor against the accepted draft as source Candidate"
+assert "askConfirm" in scripts[17] and "askText" in scripts[17], "Summary save must require explicit confirmation and an audit reason before writing"
+assert 'askText,askConfirm' in scripts[0], "App entry must inject askText/askConfirm into the Details feature"
