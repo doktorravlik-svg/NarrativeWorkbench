@@ -164,11 +164,39 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     }
   }
 
+  // Phase 6 slice 12: Project menu — compact header menu over the panels
+  // that already exist (Compile/Export, Import in the Navigator
+  // Manuscript tab; Backup download in header diagnostics). Items only
+  // navigate to those surfaces; Find & Replace stays disabled until its
+  // phase lands (menu items never lead nowhere).
+  function bindProjectMenu() {
+    const menu = $("projectMenu");
+    if (!menu) return;
+    const closeMenu = () => { menu.removeAttribute("open"); };
+    const revealPanel = (panelId) => {
+      const workspace = $("workspace");
+      if (workspace && !workspace.classList.contains("zen-mode")
+          && workspace.classList.contains("nav-collapsed")) {
+        workspace.classList.remove("nav-collapsed");
+      }
+      const panel = $(panelId);
+      if (panel) {
+        panel.scrollIntoView({ block: "nearest" });
+        const target = panel.querySelector("button:not([disabled]), input, select, textarea");
+        target?.focus?.();
+      }
+    };
+    $("projectMenuExport")?.addEventListener("click", () => { closeMenu(); revealPanel("exportPanel"); });
+    $("projectMenuImport")?.addEventListener("click", () => { closeMenu(); revealPanel("importPanel"); });
+    $("projectMenuBackup")?.addEventListener("click", () => { void downloadBackup(); closeMenu(); });
+  }
+
   function bind() {
     const testButton = $("testProvider");
     if (testButton) testButton.onclick = () => { testProvider(); };
     const backupButton = $("downloadBackup");
     if (backupButton) backupButton.onclick = () => { void downloadBackup(); };
+    bindProjectMenu();
     const profileSelect = $("runtimeProfile");
     if (profileSelect) profileSelect.onchange = () => {
       state.runtimeProfile = profileSelect.value;

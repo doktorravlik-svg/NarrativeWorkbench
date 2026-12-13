@@ -146,6 +146,14 @@
       "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
       "downloaded": "Backup downloaded",
       "failed": "Backup failed"
+    },
+    "projectMenu": {
+      "label": "Project ▾",
+      "export": "Compile / Export",
+      "import": "Import manuscript",
+      "backup": "Download backup (.db)",
+      "findReplace": "Find & Replace",
+      "findReplaceHint": "Global Find & Replace arrives in a later phase"
     }
   },
   "navigator": {

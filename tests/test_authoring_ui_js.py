@@ -725,3 +725,8 @@ assert "loreShowMore" in lore_js and "renderLimit += PAGE_SIZE" in lore_js, "Sho
 assert 'id="downloadBackup"' in html and 'id="backupStatus"' in html, "Header diagnostics must expose the backup download control with a status region"
 assert '"/api/backup/download"' in scripts[18] and "createObjectURL" in scripts[18], "Status board must download the verified .db backup through the thin endpoint"
 assert "app.backup.restoreHint" in html, "Header must carry the CLI-only restore instruction (no live restore from the browser)"
+
+assert 'id="projectMenu"' in html and 'id="projectMenuButton"' in html and 'id="projectMenuExport"' in html and 'id="projectMenuImport"' in html and 'id="projectMenuBackup"' in html and 'id="projectMenuFindReplace"' in html, "Header must expose the Project menu with nav items over the existing panels"
+assert 'id="projectMenuFindReplace"' in html and 'disabled' in html.split('id="projectMenuExport"')[1].split('id="projectMenuFindReplace"')[1][:120], "Find & Replace must stay disabled until its phase lands (menu items never lead nowhere)"
+assert "bindProjectMenu" in scripts[18] and '"exportPanel"' in scripts[18] and '"importPanel"' in scripts[18], "Project menu must navigate to the existing Export/Import panels"
+assert "header-project-menu" in (ROOT / "novelforge_runtime" / "web" / "style.css").read_text(encoding="utf-8"), "Project menu styles must live in style.css with theme tokens"
