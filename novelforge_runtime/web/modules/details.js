@@ -53,6 +53,7 @@ export function createDetailsFeature(deps) {
       $$("[data-archive-note]", $("notesList")).forEach(b => b.onclick = () => saveWriting("archive_note", { item_uid: b.dataset.archiveNote }));
       $$("[data-archive-beat]", $("beatsList")).forEach(b => b.onclick = () => saveWriting("archive_beat", { item_uid: b.dataset.archiveBeat }));
       status("detailsStatus", window.NF_I18N?.t("forms.detailsLoaded") || "Details loaded");
+      deps.onDetailsLoaded?.();
       refreshTargetProgress();
       await loadTimeline();
     } catch (e) {

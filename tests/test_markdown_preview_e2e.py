@@ -204,6 +204,20 @@ class MarkdownPreviewE2ETests(unittest.TestCase):
             })""")
         self.assertIn("DOMPurify is unavailable", unavailable)
 
+    def test_ruby_furigana_and_pinyin_survive_safely(self):
+        # Phase 7: a strict ruby sequence renders as real annotation
+        # markup; attribute-bearing or nested variants stay escaped text.
+        result = self.render(
+            "<ruby>漢字<rp>(</rp><rt>kanji</rt><rp>)</rp></ruby> and "
+            "<ruby>北京<rt>beijing</rt></ruby> and "
+            "<ruby onclick=\"alert(1)\">漢<rt>kan</rt></ruby>")
+        self.assertIn("RUBY", result["tags"])
+        self.assertIn("RT", result["tags"])
+        self.assertIn("RP", result["tags"])
+        self.assertEqual(result["dangerous"], 0)
+        # The hostile variant was NOT unescaped (handler stays as text).
+        self.assertIn('onclick="alert(1)"', result["text"])
+
     def test_no_page_errors(self):
         self.render(ATTACK_MARKDOWN)
         self.render(LINKS_MARKDOWN)

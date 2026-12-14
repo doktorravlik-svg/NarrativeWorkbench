@@ -25,6 +25,9 @@ import { createReceiptFeature } from "./modules/receipts.js";
 import { createFindReplaceFeature } from "./modules/findreplace.js";
 import { createBranchGraphFeature } from "./modules/branchgraph.js";
 import { createHelpFeature } from "./modules/help.js";
+import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
+import { createSceneHudFeature } from "./modules/scenehud.js";
+import { createRegexPostFeature } from "./modules/regexpost.js";
 import { createI18n } from "./modules/i18n.js";
 import { handleWorkspaceShortcut } from "./modules/shortcuts.js";
 import { $, $$, esc, status, notify, askText, askConfirm, findingTone, findingCards, canonRecordMarkup, withLock, withButtonBusy } from "./modules/dom.js";
@@ -176,7 +179,7 @@ const i18n=createI18n({$,state:uiState});
 try { await i18n.init(); } catch (e) { console.warn("[i18n] init failed:", e.message); }
 window.NF_I18N=i18n;
 
-const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
+const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onDraftsLoaded:()=>sceneHudFeature?.renderSwipe?.(),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
 const {loadDrafts,draftAction,renderCandidateDiff,updateEditorWordCount,initEditorStyleCustomizer,attemptRestoreEditorBuffer,discardBufferForTarget}=editor;
 editorStyleApply = initEditorStyleCustomizer();
 editor.bind();
@@ -187,11 +190,11 @@ const workspace=createWorkspaceFeature({$,state:uiState,uiKey,readUIPreferences,
 let continuityDefinitions = {};
 const continuity=createContinuityFeature({$,$$,api,state:uiState,esc,status,i18n,getDefinitions:()=>continuityDefinitions,setDefinitions:(d)=>{continuityDefinitions=d;},withLock,withButtonBusy,findingCards,captureNavigationContext,isNavigationContextCurrent});
 continuityDefinitions = continuity.buildContinuityDefinitions();
-const details=createDetailsFeature({$,$$,api,state:uiState,esc,status,i18n,withLock,withButtonBusy,continuity,loadBranches:()=>loadBranches(),captureNavigationContext,isNavigationContextCurrent,findingCards,askText,askConfirm,mentionItems:()=>mentions?.getItems?.()||[],onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()});
+const details=createDetailsFeature({$,$$,api,state:uiState,esc,status,i18n,withLock,withButtonBusy,continuity,loadBranches:()=>loadBranches(),captureNavigationContext,isNavigationContextCurrent,findingCards,askText,askConfirm,mentionItems:()=>mentions?.getItems?.()||[],onFindingsRendered:()=>receipts?.decorateFindingsOutput?.(),onDetailsLoaded:()=>{sceneHudFeature?.renderHud?.();sceneBlueprintFeature?.render?.();}});
 const {bind:detailsBind,loadDetails,saveWriting,clearTargetDetails}=details;
 const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,saveUIPrefs:()=>workspace.saveUIPrefs()});
 const {getRuntimeProfileOverride}=statusboard;
-const palette=createPaletteFeature({$,$$,api,state:uiState,esc,setWritingView,setInspectorTab:workspace.setInspectorTab,selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u),selectDocument:(u)=>selectDocument(u),loadDetails,loadDrafts,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),editor,openDraft:editor.openDraft});
+const palette=createPaletteFeature({$,$$,api,state:uiState,esc,setWritingView,setInspectorTab:workspace.setInspectorTab,selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u),selectDocument:(u)=>selectDocument(u),loadDetails,loadDrafts,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),editor,openDraft:editor.openDraft,getMentionItems:()=>mentions?.getItems?.()||[]});
 const canon=createCanonFeature({$,$$,api,state:uiState,esc,status,notify,i18n,editor,loadBranches:()=>loadBranches(),canonRecordMarkup,askText,askConfirm,withButtonBusy,loadDrafts:()=>loadDrafts()});
 const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState,selectBranch,saveUIPrefs:()=>workspace.saveUIPrefs(),clearTargetDetails,clearEditorSelection,updateEditorWordCount,cancelActiveRoleForNavigation,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),loadCorkboard:()=>corkboardFeature.loadCorkboard(),loadPlotGrid:()=>plotGridFeature.loadPlotGrid(),loadBranchGraph:()=>branchGraphFeature.loadBranchGraph(),advanceNavigationContext,setEditorContent,askConfirm,askText,attemptRestoreEditorBuffer,discardBufferForTarget,updateGenerateEffectiveHint:(targetType)=>updateGenerateEffectiveHint(targetType)});
 const exportFeature=createExportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent});
@@ -244,6 +247,19 @@ const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,sta
 findReplaceFeature.bind();
 const branchGraphFeature = createBranchGraphFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,selectBranch:(uid)=>selectBranch(uid),showEntity:(entity,x,y)=>entities.show(entity,x,y)});
 const helpFeature = createHelpFeature({$});
+const sceneHudFeature = createSceneHudFeature({
+  $, api, state: uiState, status, esc, editor,
+  getMentionItems: () => mentions?.getItems?.() || [],
+  captureNavigationContext, isNavigationContextCurrent,
+});
+sceneHudFeature.bind();
+const sceneBlueprintFeature = createSceneBlueprintFeature({
+  $, api, state: uiState, status, saveWriting,
+  captureNavigationContext, isNavigationContextCurrent, withLock,
+});
+sceneBlueprintFeature.bind();
+const regexPostFeature = createRegexPostFeature({ $, status });
+regexPostFeature.bind();
 branchGraphFeature.bind();
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.
@@ -521,9 +537,12 @@ $("generate").onclick=async()=>{
   const effectivePov=(context.targetType==="scene"||context.targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
   const effectiveOutputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
   updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
-  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride()});
+  const regexPostRules=regexPostFeature.getRulesForGenerate();
+  if(regexPostRules===null){$("generate").disabled=false;$("cancelGenerate").disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
+  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
   if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
-  status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready")));
+  const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
+  status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
   await loadDrafts();await details.loadTimeline();
  }catch(e){
   if(requestUid&&uiState.activeRequestUid===requestUid&&isNavigationContextCurrent(uiState,context)){status("genStatus",e.message,true);notify(e.message,true);}

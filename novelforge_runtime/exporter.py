@@ -223,14 +223,51 @@ def markdown_to_plain_text(markdown):
     return text.strip() + "\n"
 
 
+_RUBY_PLAIN_TEXT = r"(?:(?!</?(?:ruby|rt|rp)>)[^<])*"
+_RUBY_SEQUENCE_RE = re.compile(
+    r"<ruby>(?:%s|<rp>%s</rp>|<rt>%s</rt>)*?</ruby>"
+    % (_RUBY_PLAIN_TEXT, _RUBY_PLAIN_TEXT, _RUBY_PLAIN_TEXT),
+    re.IGNORECASE,
+)
+_RUBY_UNSAFE_RE = re.compile(
+    r"\bon\w+\s*=|\bstyle\s*=|\bhref\s*=|\bsrc\s*=|javascript:", re.IGNORECASE)
+
+
+def _validated_ruby_sequences(text):
+    sequences = []
+    for match in _RUBY_SEQUENCE_RE.finditer(text or ""):
+        sequence = match.group(0)
+        if not re.search(r"<rt>(?:(?!</?(?:ruby|rt|rp)>)[^<])*?</rt>",
+                         sequence, re.IGNORECASE):
+            continue
+        if _RUBY_UNSAFE_RE.search(sequence):
+            continue
+        sequences.append(sequence)
+    return sequences
+
+
 def _escape_raw_html_outside_code(markdown):
     """Escape raw HTML in prose so mistune cannot emit script/style/embed.
 
     Fenced code blocks pass through untouched (their content is literal).
+    Phase 7 furigana/pinyin: a strict ruby sequence (balanced rt/rp,
+    plain-text segments, no attributes/handlers) is the single narrow
+    exception — it is restored to real markup after escaping so HTML and
+    EPUB exports carry the reading annotation; every other raw tag stays
+    escaped text.
     """
     chunks = _CODE_FENCE_RE.split(markdown or "")
     for index in range(0, len(chunks), 2):
-        chunks[index] = _html_escape(chunks[index], quote=False)
+        chunk = chunks[index]
+        placeholders = []
+        for sequence in _validated_ruby_sequences(chunk):
+            placeholder = "\uE000NF_RUBY_%d\uE001" % len(placeholders)
+            placeholders.append((placeholder, sequence))
+            chunk = chunk.replace(sequence, placeholder)
+        chunk = _html_escape(chunk, quote=False)
+        for placeholder, sequence in placeholders:
+            chunk = chunk.replace(placeholder, sequence)
+        chunks[index] = chunk
     return "".join(chunks)
 
 

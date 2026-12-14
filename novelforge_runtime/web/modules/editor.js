@@ -292,6 +292,7 @@ export function createEditor(deps) {
         ? (window.NF_I18N?.t('editor.noCandidatesYetFreeform') || 'Draft is empty — start writing or generate the first version.')
         : (window.NF_I18N?.t('editor.noCandidatesYet') || 'No Candidates yet. Write an instruction above and generate, or create a manual revision.')) + '</div>';
     $$("[data-action]", $("drafts")).forEach(b => b.onclick = () => draftAction(b.dataset.action, b.dataset.id, b));
+    deps.onDraftsLoaded?.();
     syncCandidateActions();
     updateBufferStatus();
   }
@@ -1188,5 +1189,5 @@ export function createEditor(deps) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, replaceBufferKeepingBaseline, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getDrafts: () => drafts.slice(), getEditorContent, replaceBufferKeepingBaseline, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }

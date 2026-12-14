@@ -960,6 +960,35 @@
       "timeout": "Рерайт тривав надто довго",
       "anchorLost": "Виділений текст змінився під час рерайту; нічого не збережено.",
       "candidateReason": "inline rewrite"
+    },
+    "swipe": {
+      "label": "Candidate",
+      "prev": "Попередній Candidate",
+      "next": "Наступний Candidate",
+      "count": "v{current} / {total}",
+      "empty": "Немає Candidates",
+      "loading": "Завантаження Candidate…"
+    },
+    "splitScreen": {
+      "toggle": "Split-редактор",
+      "title": "Розділений перегляд",
+      "select": "Інша сцена або сутність для read-only панелі",
+      "close": "Закрити розділений перегляд",
+      "readOnly": "Read-only перегляд — редагований буфер лишається в основному редакторі.",
+      "empty": "Поки що нічого переглядати."
+    },
+    "regexPost": {
+      "title": "Regex-правила генерації",
+      "hint": "Лише власні правила (localStorage), лінійний прохід до збереження згенерованого Candidate. Невалідні патерни вимикаються з видимою помилкою; сира відповідь провайдера зберігається в provenance.",
+      "pattern": "Патерн",
+      "replacement": "Заміна",
+      "flags": "Прапори",
+      "add": "Додати правило",
+      "remove": "Видалити правило",
+      "enabled": "Увімкнено",
+      "errorsTitle": "Невалідне regex-правило (вимкнено)",
+      "applied": "Regex-постобробку застосовано",
+      "noRules": "Regex-правила генерації не налаштовано."
     }
   },
   "entity": {
@@ -1200,7 +1229,48 @@
     "openPulse": "Відкрити пульс письма",
     "openLens": "Відкрити текстову лінзу",
     "quickPulse": "Перемкнути пульс письма",
-    "quickLens": "Перемкнути текстову лінзу"
+    "quickLens": "Перемкнути текстову лінзу",
+    "previewTitle": "Попередній перегляд",
+    "previewEmpty": "Немає перегляду",
+    "previewScene": "Перегляд сцени",
+    "previewNote": "Перегляд нотатки",
+    "previewSnippet": "Перегляд результату пошуку",
+    "previewEntity": "Перегляд сутності Lore",
+    "previewCommand": "Перегляд команди",
+    "previewOpenHint": "Enter відкриває цей результат; буфер редактора не змінюється.",
+    "previewEntityMissing": "Цей Canon-хіт не має завантаженої картки Lore."
+  },
+  "sceneBlueprint": {
+    "title": "Креслення сцени",
+    "subtitle": "Біти · темп · критичні чек-листи",
+    "hint": "Шаблонні біти додаються в наявні біти сцени лише за явним натисканням на відсутніх; темп — детермінована підказка, ніколи не переписування.",
+    "apply": "Додати шаблонний біт",
+    "pace": "Темп",
+    "paceBuild": "Розгін",
+    "paceClimax": "Кульмінація",
+    "paceWindDown": "Спад",
+    "paceEmpty": "Не задано",
+    "checklistReader": "Чек-лист критики Reader",
+    "checklistLineEditor": "Чек-лист критики Line Editor",
+    "checklistRun": "Запустити read-only чек-лист",
+    "checklistHint": "Чек-листи запускають лише наявні report-ролі; результат — звіт, ніколи не Candidate і не переписує прозу.",
+    "types": {
+      "goalSetup": "Постановка мети",
+      "risingTension": "Наростання напруги",
+      "turn": "Поворот",
+      "climax": "Кульмінація",
+      "aftermath": "Наслідки"
+    }
+  },
+  "sceneHud": {
+    "toggle": "HUD сцени",
+    "who": "Хто в кадрі",
+    "location": "Локація",
+    "time": "Story time",
+    "status": "Стан",
+    "inventory": "Інвентар / нотатки",
+    "notSet": "Не задано",
+    "unsupported": "HUD сцени доступний лише для цілей Scene."
   },
   "continuity": {},
   "forms": {

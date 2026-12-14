@@ -960,6 +960,35 @@
       "timeout": "Рерайт занял слишком много времени",
       "anchorLost": "Выделенный текст изменился во время рерайта; ничего не сохранено.",
       "candidateReason": "inline rewrite"
+    },
+    "swipe": {
+      "label": "Candidate",
+      "prev": "Предыдущий Candidate",
+      "next": "Следующий Candidate",
+      "count": "v{current} / {total}",
+      "empty": "Нет Candidates",
+      "loading": "Загрузка Candidate…"
+    },
+    "splitScreen": {
+      "toggle": "Split-редактор",
+      "title": "Разделённое превью",
+      "select": "Другая сцена или сущность для read-only панели",
+      "close": "Закрыть разделённое превью",
+      "readOnly": "Read-only предпросмотр — редактируемый буфер остаётся в основном редакторе.",
+      "empty": "Пока нечего предпросмотреть."
+    },
+    "regexPost": {
+      "title": "Regex-правила генерации",
+      "hint": "Только свои правила (localStorage), линейный проход до сохранения сгенерированного Candidate. Невалидные паттерны отключаются с видимой ошибкой; сырой ответ провайдера сохраняется в provenance.",
+      "pattern": "Паттерн",
+      "replacement": "Замена",
+      "flags": "Флаги",
+      "add": "Добавить правило",
+      "remove": "Удалить правило",
+      "enabled": "Включено",
+      "errorsTitle": "Невалидное regex-правило (отключено)",
+      "applied": "Regex-постобработка применена",
+      "noRules": "Regex-правила генерации не настроены."
     }
   },
   "entity": {
@@ -1200,7 +1229,48 @@
     "openPulse": "Открыть пульс письма",
     "openLens": "Открыть текстовую линзу",
     "quickPulse": "Переключить пульс письма",
-    "quickLens": "Переключить текстовую линзу"
+    "quickLens": "Переключить текстовую линзу",
+    "previewTitle": "Предпросмотр",
+    "previewEmpty": "Нет предпросмотра",
+    "previewScene": "Предпросмотр сцены",
+    "previewNote": "Предпросмотр заметки",
+    "previewSnippet": "Предпросмотр результата поиска",
+    "previewEntity": "Предпросмотр сущности Lore",
+    "previewCommand": "Предпросмотр команды",
+    "previewOpenHint": "Enter открывает этот результат; буфер редактора не затрагивается.",
+    "previewEntityMissing": "У этого Canon-хита нет загруженной карточки Lore."
+  },
+  "sceneBlueprint": {
+    "title": "Чертёж сцены",
+    "subtitle": "Биты · темп · критические чек-листы",
+    "hint": "Шаблонные биты добавляются в существующие биты сцены только по явному нажатию на отсутствующих; темп — детерминированная подсказка, никогда не переписывание.",
+    "apply": "Добавить шаблонный бит",
+    "pace": "Темп",
+    "paceBuild": "Разгон",
+    "paceClimax": "Кульминация",
+    "paceWindDown": "Спад",
+    "paceEmpty": "Не задан",
+    "checklistReader": "Чек-лист критики Reader",
+    "checklistLineEditor": "Чек-лист критики Line Editor",
+    "checklistRun": "Запустить read-only чек-лист",
+    "checklistHint": "Чек-листы запускают только существующие report-роли; результат — отчёт, никогда не Candidate и не переписывает прозу.",
+    "types": {
+      "goalSetup": "Постановка цели",
+      "risingTension": "Нарастание напряжения",
+      "turn": "Поворот",
+      "climax": "Кульминация",
+      "aftermath": "Последствия"
+    }
+  },
+  "sceneHud": {
+    "toggle": "HUD сцены",
+    "who": "Кто в кадре",
+    "location": "Локация",
+    "time": "Story time",
+    "status": "Состояние",
+    "inventory": "Инвентарь / заметки",
+    "notSet": "Не задано",
+    "unsupported": "HUD сцены доступен только для целей Scene."
   },
   "continuity": {},
   "forms": {

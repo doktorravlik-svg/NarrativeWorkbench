@@ -960,6 +960,35 @@
       "timeout": "リライトがタイムアウトしました",
       "anchorLost": "書き直し中に選択テキストが変更されました。何も保存されませんでした。",
       "candidateReason": "inline rewrite"
+    },
+    "swipe": {
+      "label": "Candidate",
+      "prev": "Previous Candidate",
+      "next": "Next Candidate",
+      "count": "v{current} / {total}",
+      "empty": "No Candidates",
+      "loading": "Loading Candidate…"
+    },
+    "splitScreen": {
+      "toggle": "Split editor",
+      "title": "Split preview",
+      "select": "Other scene or entity for the read-only pane",
+      "close": "Close split preview",
+      "readOnly": "Read-only preview — the editable buffer stays in the main editor.",
+      "empty": "Nothing to preview yet."
+    },
+    "regexPost": {
+      "title": "Generation regex rules",
+      "hint": "Own rules only (localStorage), applied linearly before a generated Candidate is saved. Invalid patterns are disabled with a visible error; the provider's raw response is preserved in provenance.",
+      "pattern": "Pattern",
+      "replacement": "Replacement",
+      "flags": "Flags",
+      "add": "Add rule",
+      "remove": "Remove rule",
+      "enabled": "Enabled",
+      "errorsTitle": "Invalid regex rule (disabled)",
+      "applied": "Regex post-processing applied",
+      "noRules": "No generation regex rules configured."
     }
   },
   "entity": {
@@ -1200,7 +1229,48 @@
     "openPulse": "執筆ペースを開く",
     "openLens": "テキストレンズを開く",
     "quickPulse": "執筆ペースの切り替え",
-    "quickLens": "テキストレンズの切り替え"
+    "quickLens": "テキストレンズの切り替え",
+    "previewTitle": "Preview",
+    "previewEmpty": "No preview",
+    "previewScene": "Scene preview",
+    "previewNote": "Note preview",
+    "previewSnippet": "Search result preview",
+    "previewEntity": "Lore entity preview",
+    "previewCommand": "Command preview",
+    "previewOpenHint": "Enter opens this result; the editor buffer is untouched.",
+    "previewEntityMissing": "This Canon hit has no Lore card loaded."
+  },
+  "sceneBlueprint": {
+    "title": "Scene blueprint",
+    "subtitle": "Beats · pace · critique checklists",
+    "hint": "Template beats are added to the existing Scene Beats on explicit gaps only; pace is a deterministic suggestion, never a rewrite.",
+    "apply": "Add template beat",
+    "pace": "Pace",
+    "paceBuild": "Build",
+    "paceClimax": "Climax",
+    "paceWindDown": "Wind down",
+    "paceEmpty": "Not set",
+    "checklistReader": "Reader critique checklist",
+    "checklistLineEditor": "Line Editor critique checklist",
+    "checklistRun": "Run read-only checklist",
+    "checklistHint": "Checklists run existing report roles only; results are reports, never Candidates, and never rewrite prose.",
+    "types": {
+      "goalSetup": "Goal setup",
+      "risingTension": "Rising tension",
+      "turn": "Turn",
+      "climax": "Climax",
+      "aftermath": "Aftermath"
+    }
+  },
+  "sceneHud": {
+    "toggle": "Scene HUD",
+    "who": "In frame",
+    "location": "Location",
+    "time": "Story time",
+    "status": "State",
+    "inventory": "Inventory / notes",
+    "notSet": "Not set",
+    "unsupported": "Scene HUD is available for Scene targets only."
   },
   "continuity": {},
   "forms": {

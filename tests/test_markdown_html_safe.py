@@ -93,6 +93,10 @@ class MarkdownHtmlSafeTests(unittest.TestCase):
             "em", "strong", "del", "ul", "ol", "li",
             "blockquote", "pre", "code", "hr", "br",
             "table", "thead", "tbody", "tr", "th", "td", "a",
+            # Phase 7 furigana/pinyin: reading annotations, text only —
+            # no attributes are allowlisted for them (below), so handlers,
+            # style, id and href payloads on ruby tags are stripped.
+            "ruby", "rt", "rp",
         ])
         self.assertEqual(self.allowed_attr, ["href", "title"])
         self.assertTrue(set(self.forbid_tags).isdisjoint(self.allowed_tags))
@@ -149,6 +153,17 @@ class MarkdownHtmlSafeTests(unittest.TestCase):
         ]
         for payload in payloads:
             self.assert_within_allowlist(self.clean(payload), payload)
+
+    def test_ruby_annotations_survive_without_attributes(self):
+        # Phase 7: ruby/rt/rp survive the nh3 layer as text carriers only.
+        elements = self.clean("<ruby>漢<rt>kan</rt></ruby>")
+        self.assertEqual([t for t, _ in elements], ["ruby", "rt"])
+        hostile = self.clean(
+            '<ruby onclick="alert(1)" style="display:none">漢'
+            '<rt href="javascript:alert(1)" id="x">kan</rt></ruby>')
+        for tag, attrs in hostile:
+            self.assertIn(tag, ("ruby", "rt", "rp"))
+            self.assertEqual(attrs, {}, f"ruby attrs leaked: {tag} {attrs}")
 
     def test_event_handlers_styles_and_ids_are_stripped(self):
         elements = self.clean(

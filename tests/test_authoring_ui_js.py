@@ -895,3 +895,35 @@ assert 'innerHTML' not in help_js, "Help copy must render through textContent/DO
 assert 'createHelpFeature' in scripts[0] and 'helpFeature.bind()' in scripts[0], "App entry must wire the help feature"
 assert '"/modules/help.js": ("modules/help.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Help module must be registered in the static whitelist"
 assert '.help-dialog{' in css and '.help-dialog-inner{' in css and '.help-body{' in css and '.help-section{' in css, "Help dialog styles must live in style.css with theme tokens"
+
+# --- Phase 7 remaining items: Quick Switcher, blueprints, furigana, HUD,
+# Split-Screen, Swipe Picker, regex post-processing ------------------------
+palette_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "palette.js").read_text(encoding="utf-8")
+assert 'id="commandPreview"' in html and 'id="commandPreviewBody"' in html and 'command-palette-split' in html, "Palette must be two-pane with a preview aside"
+assert 'function renderCommandPreview' in palette_js and 'commands.previewScene' in palette_js and 'commands.previewEntity' in palette_js and 'getMentionItems' in palette_js, "Preview must render the active item from already-loaded data (search fields + mentionItems)"
+assert 'commands.previewOpenHint' in palette_js and 'document.createElement("mark")' in palette_js, "FTS snippet markers must render as text segments, never innerHTML"
+assert 'renderCommandPreview(items[commandIndex]' in palette_js, "Arrow/hover navigation must repaint only the preview (no navigation, no new requests)"
+blueprint_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "sceneblueprint.js").read_text(encoding="utf-8")
+assert 'id="sceneBlueprintPanel"' in html and 'id="sceneBlueprintTemplates"' in html and 'sceneBlueprint.title' in html and 'sceneBlueprint.checklistReader' in html, "Scene details must expose the blueprint panel with templates, pace and checklists"
+assert 'export function createSceneBlueprintFeature' in blueprint_js and 'goal_setup' in blueprint_js and 'rising_tension' in blueprint_js and 'aftermath' in blueprint_js, "Blueprint templates must reuse the existing beat types"
+assert 'saveWriting("beat"' in blueprint_js and 'presentBeatTypes' in blueprint_js and 'suggestedPace' in blueprint_js, "Template beats add only absent types through the beat save; pace is deterministic"
+assert 'READ-ONLY CRITIQUE CHECKLIST' in blueprint_js and '"/api/agent-roles/run"' in blueprint_js and 'source_draft_uid' in blueprint_js, "Checklists must run existing report roles against the accepted Candidate"
+assert 'innerHTML' not in blueprint_js, "Blueprint panel must render via DOM builders only"
+hud_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenehud.js").read_text(encoding="utf-8")
+assert 'id="sceneHud"' in html and 'id="sceneHudWho"' in html and 'id="sceneHudLocation"' in html and 'id="sceneHudTime"' in html and 'sceneHud.toggle' in html, "Editor must expose the collapsible Scene HUD plaque"
+assert 'export function createSceneHudFeature' in hud_js and 'function renderHud' in hud_js and 'state.targetType === "scene"' in hud_js, "HUD must render from state.details for Scene targets only"
+assert 'id="swipePrev"' in html and 'id="swipeNext"' in html and 'id="swipeCount"' in html and 'editor.swipe.count' in hud_js and 'editor.openDraft' in hud_js, "Swipe Picker must navigate Candidates through the existing openDraft (unsaved-confirm owner)"
+assert 'getDrafts: () => drafts.slice()' in editor_js, "Editor must expose the loaded draft list for the Swipe Picker"
+assert 'id="editorSplitPane"' in html and 'id="editorSplitSelect"' in html and 'editor.splitScreen.readOnly' in html and 'editor.splitScreen.title' in html, "Split-Screen pane must be a read-only second entity/scene preview"
+assert 's.scene_uid !== state.targetUid' in hud_js and '"/api/drafts?branch_uid="' in hud_js and 'accepted' in hud_js, "Split preview must exclude the current scene and show accepted text read-only"
+assert 'innerHTML' not in hud_js and 'createElement("mark")' not in hud_js, "HUD/Swipe/Split must render via textContent/DOM builders only"
+assert '.scene-hud{' in css and '.editor-split-wrap.split-open{' in css and '.swipe-picker{' in css and '.command-preview{' in css, "Phase 7 surfaces need theme-token styles in style.css"
+regex_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "regexpost.js").read_text(encoding="utf-8")
+assert 'id="regexPostPanel"' in html and 'id="regexPostRules"' in html and 'editor.regexPost.title' in html, "Generate panel must expose the regex rules editor"
+assert 'export function createRegexPostFeature' in regex_js and 'nf_generation_regex_rules' in regex_js and 'function validateRegexRule' in regex_js, "Regex rules must persist in localStorage with synchronous validation"
+assert 'editor.regexPost.errorsTitle' in regex_js and 'getRulesForGenerate' in regex_js and 'new RegExp' in regex_js and 'eval(' not in regex_js and 'Function(' not in regex_js, "Invalid regex must be a visible disabled error; no eval/new Function execution"
+assert 'regex_post_rules:regexPostRules' in scripts[0] and 'regex_postprocessing?.applied_rule_indexes' in scripts[0], "Generate must forward rules and surface applied provenance in the status line"
+assert 'reader' in blueprint_js and 'line_editor' in blueprint_js and 'Paragraph map' in blueprint_js, "Critique checklists cover reader + line_editor with a deterministic paragraph map"
+markdown_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "markdown.js").read_text(encoding="utf-8")
+assert '"ruby", "rt", "rp"' in markdown_js and 'validatedRubySequences' in markdown_js and 'restoreRubyMarkup' in markdown_js, "Markdown preview must carry strict ruby annotations through the fail-closed pipeline"
+assert '"/modules/sceneblueprint.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") and '"/modules/scenehud.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") and '"/modules/regexpost.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "New Phase 7 modules must be registered in the static whitelist"

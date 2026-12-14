@@ -198,7 +198,7 @@ class NovelForgeRuntime:
                  pov_char=None, participants=None, context_budget=None, stream=False,
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
-                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None):
+                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
@@ -348,7 +348,8 @@ class NovelForgeRuntime:
                         "api_base":getattr(self.client,"base_url",None),
                         "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
                         "pov_char":pov_char, "output_lang":output_lang,
-                        "system_prompt_lang":self.system_prompt_lang})
+                        "system_prompt_lang":self.system_prompt_lang},
+                    regex_post_rules=regex_post_rules)
         except Exception as exc:
             diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
             raise
@@ -427,7 +428,8 @@ class NovelForgeRuntime:
                             "selected_draft_uid": selected_draft_uid, "agent_role": agent_role,
                             "pov_char": pov_char, "output_lang": output_lang,
                             "system_prompt_lang": self.system_prompt_lang,
-                            "auto_repair_attempt": attempt})
+                            "auto_repair_attempt": attempt},
+                        regex_post_rules=regex_post_rules)
                 except Exception as exc:
                     diagnostic("runtime_generation_failed", stage="auto_repair_persistence",
                                error_type=type(exc).__name__)

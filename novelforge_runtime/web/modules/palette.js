@@ -1,8 +1,9 @@
 // modules/palette.js — Command palette (Ctrl+K) and manuscript search.
-export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, setInspectorTab, selectHierarchyTarget, selectDocument, loadDetails, loadDrafts, loadCanonProposals, loadTimeline, loadChapterBoard, editor, openDraft }) {
+export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, setInspectorTab, selectHierarchyTarget, selectDocument, loadDetails, loadDrafts, loadCanonProposals, loadTimeline, loadChapterBoard, editor, openDraft, getMentionItems }) {
   let commandItems = [];
   let commandIndex = 0;
   let searchResults = [];
+  let currentItems = [];
   let searchSeq = 0;
   let searchTimer = null;
 
@@ -33,6 +34,109 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     });
   }
 
+  // Phase 7 Quick Switcher preview: renders the ACTIVE item from data
+  // already in memory (search hit fields + already-loaded mentionItems).
+  // No new endpoint and no request per arrow move; arrows only repaint.
+  // All text goes through textContent builders — FTS snippets arrive with
+  // «» markers, rendered as plain segments (never innerHTML).
+  function mentionItemFor(hit) {
+    const items = typeof getMentionItems === "function" ? (getMentionItems() || []) : [];
+    const keys = [hit?.title, hit?.source_uid, hit?.parent_uid].filter(Boolean).map(String);
+    return items.find(item => keys.includes(String(item.id)) || keys.includes(String(item.label))) || null;
+  }
+
+  function previewKindFor(item) {
+    if (!item) return null;
+    if (item.previewKind) return item.previewKind;
+    if (item.source_kind) {
+      if (item.source_kind === "scene_draft") return "scene";
+      if (item.source_kind === "scene_note") return "note";
+      if (item.source_kind === "ledger") return "entity";
+      return "snippet";
+    }
+    return "command";
+  }
+
+  function appendSnippet(body, snippet) {
+    const text = String(snippet || "");
+    const paragraph = document.createElement("p");
+    paragraph.className = "command-preview-snippet";
+    const parts = text.split("«");
+    parts.forEach((part, partIndex) => {
+      if (partIndex > 0) {
+        const closeAt = part.indexOf("»");
+        if (closeAt >= 0) {
+          const mark = document.createElement("mark");
+          mark.textContent = part.slice(0, closeAt);
+          paragraph.append(mark, document.createTextNode(part.slice(closeAt + 1)));
+          return;
+        }
+      }
+      paragraph.append(document.createTextNode(part));
+    });
+    body.append(paragraph);
+  }
+
+  function renderCommandPreview(item) {
+    const body = $("commandPreviewBody");
+    if (!body) return;
+    body.replaceChildren();
+    const kind = previewKindFor(item);
+    if (!item || !kind) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = t("commands.previewEmpty", "No preview");
+      body.append(empty);
+      return;
+    }
+    const heading = document.createElement("h4");
+    const titleKey = {
+      scene: "commands.previewScene", note: "commands.previewNote",
+      snippet: "commands.previewSnippet", entity: "commands.previewEntity",
+      command: "commands.previewCommand",
+    }[kind] || "commands.previewTitle";
+    const fallbackTitle = {
+      scene: "Scene preview", note: "Note preview", snippet: "Search result preview",
+      entity: "Lore entity preview", command: "Command preview",
+    }[kind] || "Preview";
+    heading.textContent = t(titleKey, fallbackTitle);
+    body.append(heading);
+    const title = document.createElement("p");
+    title.className = "command-preview-title";
+    title.textContent = String(item.label || item.title || "");
+    body.append(title);
+    if (item.snippet) appendSnippet(body, item.snippet);
+    else if (item.hint) {
+      const hint = document.createElement("p");
+      hint.className = "muted";
+      hint.textContent = String(item.hint);
+      body.append(hint);
+    }
+    if (kind === "entity" || item.source_kind === "ledger") {
+      const entity = item.entity || mentionItemFor(item.hit || item);
+      if (entity) {
+        const card = document.createElement("div");
+        card.className = "command-preview-entity";
+        const line = document.createElement("p");
+        line.textContent = String(entity.label || entity.id || "");
+        const meta = document.createElement("p");
+        meta.className = "muted";
+        meta.textContent = String(entity.kind || "") + (entity.id ? " · " + String(entity.id) : "");
+        card.append(line, meta);
+        body.append(card);
+      } else {
+        const missing = document.createElement("p");
+        missing.className = "muted";
+        missing.textContent = t("commands.previewEntityMissing", "This Canon hit has no Lore card loaded.");
+        body.append(missing);
+      }
+    }
+    const hint = document.createElement("p");
+    hint.className = "muted command-preview-hint";
+    hint.textContent = t("commands.previewOpenHint", "Enter opens this result; the editor buffer is untouched.");
+    body.append(hint);
+  }
+
   function searchResultItem(hit) {
     const kind = hit.source_kind || "result";
     let hint = kind, run = () => {};
@@ -41,7 +145,14 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     else if (kind === "chapter_draft") { hint = t("commands.chapter", "Chapter") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectHierarchyTarget("chapter", hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
     else if (kind === "freeform_draft") { hint = t("commands.document", "Document") + " · " + kind; run = async () => { if (!hit.parent_uid) return; await selectDocument(hit.parent_uid); if (hit.source_uid && typeof openDraft === "function") await openDraft(hit.source_uid); }; }
     else { hint = t("commands.canon", "Canon") + " · " + kind; }
-    return { label: hit.title || hit.source_uid || kind, hint: hint + (hit.snippet ? " · " + hit.snippet : ""), run: run };
+    return {
+      label: hit.title || hit.source_uid || kind,
+      hint: hint + (hit.snippet ? " · " + hit.snippet : ""),
+      run: run,
+      source_kind: hit.source_kind, title: hit.title, snippet: hit.snippet,
+      parent_uid: hit.parent_uid, source_uid: hit.source_uid, hit,
+      entity: kind === "ledger" ? mentionItemFor(hit) : null,
+    };
   }
 
   async function renderCommandResults(doSearch) {
@@ -59,11 +170,13 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     }
     if (seq !== searchSeq) return;
     const items = [...base, ...searchResults];
+    currentItems = items;
     commandIndex = Math.min(commandIndex, Math.max(0, items.length - 1));
     $("commandResults").innerHTML = items.length
       ? items.map((x, i) => '<button type="button" tabindex="-1" role="option" id="command-option-' + i + '" class="command-result' + (i === commandIndex ? " active" : "") + '" aria-selected="' + (i === commandIndex ? "true" : "false") + '" data-command-index="' + i + '"><b>' + esc(x.label) + '</b><span class="muted">' + esc(x.hint) + '</span></button>').join("")
       : '<div class="empty">' + esc(t("commands.noMatches", "No matches")) + '</div>';
     syncComboboxState(items);
+    renderCommandPreview(items[commandIndex] || null);
     $$("[data-command-index]", $("commandResults")).forEach(b => {
       b.onclick = () => { const item = items[Number(b.dataset.commandIndex)]; closeCommandPalette(); item?.run(); };
       b.onmouseenter = () => {
@@ -73,6 +186,7 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
           x.setAttribute("aria-selected", String(i === commandIndex));
         });
         syncComboboxState(items);
+        renderCommandPreview(items[commandIndex] || null);
       };
     });
     return items;
@@ -158,6 +272,7 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
           });
           options[commandIndex]?.scrollIntoView({ block: "nearest" });
           syncComboboxState(options);
+          renderCommandPreview(currentItems[commandIndex] || null);
         } else if (e.key === "Enter" && options[commandIndex]) {
           e.preventDefault();
           options[commandIndex].click();
