@@ -191,7 +191,7 @@ const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState
 const exportFeature=createExportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent});
 const importFeature=createImportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm,loadDocuments:()=>loadDocuments()});
 const worldInfoFeature=createWorldInfoFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm});
-const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,loadDocuments,selectDocument,renderTarget,renderBreadcrumb}=navigatorFeature;
+const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb}=navigatorFeature;
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
 const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues});
@@ -247,6 +247,22 @@ document.addEventListener("keydown", e => handleWorkspaceShortcut(e, {
   },
   saveCandidate: () => editor.saveRevision(),
   generateCandidate: () => $("generate")?.click(),
+  // Alt+↑/↓ neighbour-scene step: consumed when a neighbour exists (sync
+  // lookup); the switch itself is fire-and-forget through
+  // selectHierarchyTarget, which owns the unsaved-buffer confirm. At the
+  // chapter boundary the keypress is consumed too and announced in the status
+  // bar (first/last scene) instead of scrolling silently — never a wrap-around.
+  selectSiblingScene: (delta) => {
+    if (findSiblingSceneUid(delta)) {
+      void selectSiblingScene(delta);
+      return true;
+    }
+    const boundary = siblingSceneBoundary(delta);
+    if (!boundary) return false;
+    notify(window.NF_I18N?.t(boundary === "first" ? "shortcuts.rows.firstScene" : "shortcuts.rows.lastScene")
+      || (boundary === "first" ? "First scene in chapter" : "Last scene in chapter"));
+    return true;
+  },
 }));
 async function setLang(lang) {
   if (!(await i18n.setLang(lang))) {

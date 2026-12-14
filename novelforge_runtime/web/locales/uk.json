@@ -1243,7 +1243,11 @@
       "help": "Ця довідка",
       "mention": "Згадати сутність",
       "navigate": "Навігація по списку",
-      "print": "Друк рукопису"
+      "print": "Друк рукопису",
+      "prevScene": "Previous scene in chapter",
+      "nextScene": "Next scene in chapter",
+      "firstScene": "First scene in chapter",
+      "lastScene": "Last scene in chapter"
     },
     "title": "Гарячі клавіші",
     "close": "Закрити"

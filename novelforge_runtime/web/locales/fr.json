@@ -1243,7 +1243,11 @@
       "help": "Cette aide",
       "mention": "Mentionner une entité",
       "navigate": "Naviguer dans la liste",
-      "print": "Imprimer le manuscrit"
+      "print": "Imprimer le manuscrit",
+      "prevScene": "Previous scene in chapter",
+      "nextScene": "Next scene in chapter",
+      "firstScene": "First scene in chapter",
+      "lastScene": "Last scene in chapter"
     },
     "title": "Raccourcis clavier",
     "close": "Fermer"

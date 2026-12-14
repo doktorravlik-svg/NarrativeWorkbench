@@ -16,12 +16,14 @@ class WorkspaceShortcutTests(unittest.TestCase):
 import assert from "node:assert/strict";
 const calls = [];
 let prevented = 0;
+let paletteOpen = false;
 const actions = {
   openCommandPalette: () => calls.push("open"),
   closeCommandPalette: () => calls.push("close"),
-  isCommandPaletteOpen: () => true,
+  isCommandPaletteOpen: () => paletteOpen,
   saveCandidate: () => calls.push("save"),
-  generateCandidate: () => calls.push("generate")
+  generateCandidate: () => calls.push("generate"),
+  selectSiblingScene: (delta) => { calls.push("sibling:" + delta); return delta !== 99; }
 };
 function fire(key, targetId = "", extra = {}) {
   return handleWorkspaceShortcut({
@@ -41,9 +43,41 @@ assert.equal(fire("Enter", "prompt", {isComposing: true}), false);
 assert.equal(fire("Enter", "prompt", {repeat: true}), false);
 assert.deepEqual(calls, ["save", "open", "generate"]);
 assert.equal(prevented, 3);
+paletteOpen = true;
 assert.equal(handleWorkspaceShortcut({key: "Escape", defaultPrevented: false, preventDefault() { prevented += 1; }}, actions), true);
 assert.equal(calls.at(-1), "close");
 assert.equal(prevented, 4);
+paletteOpen = false;
+
+// --- Alt+↑/↓ neighbour-scene stepping (Phase 7) ---
+function fireAlt(key, extra = {}) {
+  return handleWorkspaceShortcut({
+    key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: true,
+    defaultPrevented: false, isComposing: false, repeat: false,
+    target: { id: "", closest: () => null },
+    preventDefault() { prevented += 1; },
+    ...extra
+  }, actions);
+}
+assert.equal(fireAlt("ArrowDown"), true);
+assert.equal(fireAlt("ArrowUp"), true);
+assert.equal(calls.at(-2), "sibling:1");
+assert.equal(calls.at(-1), "sibling:-1");
+assert.equal(prevented, 6);
+// Editor focus keeps the caret arrows (guard NOT weakened).
+assert.equal(fireAlt("ArrowDown", {target: {id: "", closest: (s) => s === "#editor, .an-container, .an-portal, .an-mention-dropdown" ? {} : null}}), false);
+// Form fields keep their native arrows.
+assert.equal(fireAlt("ArrowDown", {target: {id: "", closest: (s) => s.startsWith("input") ? {} : null}}), false);
+// Open palette keeps its own arrow navigation.
+paletteOpen = true;
+assert.equal(fireAlt("ArrowDown"), false);
+paletteOpen = false;
+// Alt+Shift / Ctrl+Alt / repeat / IME composition are not the scene step.
+assert.equal(fireAlt("ArrowDown", {shiftKey: true}), false);
+assert.equal(fireAlt("ArrowDown", {ctrlKey: true}), false);
+assert.equal(fireAlt("ArrowDown", {repeat: true}), false);
+assert.equal(fireAlt("ArrowDown", {isComposing: true}), false);
+assert.equal(prevented, 6);
 '''
         with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8", delete=False) as stream:
             stream.write(script)

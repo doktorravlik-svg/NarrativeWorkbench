@@ -341,5 +341,56 @@ export function createNavigator(deps) {
   }
 
 
-  return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, loadDocuments, selectDocument, renderTarget, renderBreadcrumb };
+  // Alt+↑/↓ scene stepping (Phase 7): neighbour scene of the CURRENT chapter
+  // by order_index (scene_number then scene_uid break ties deterministically).
+  // The hierarchy payload is already branch-scoped and hides tombstoned
+  // scenes, so the order here matches the Navigator tree. The actual switch
+  // goes through selectHierarchyTarget, which owns the unsaved-buffer
+  // confirm, so a declined discard aborts the step with the buffer untouched.
+  // Synchronous lookup so the keyboard handler can decide — before any async
+  // confirm — whether the keypress is consumed at all, and (at the chapter
+  // boundary) announce via "first"/"last" instead of silently scrolling.
+  function sortedSiblingScenes() {
+    if (state.targetType !== "scene" || !state.targetUid) return null;
+    const scenes = state.hierarchyCache?.scenes || [];
+    const current = scenes.find(s => s.scene_uid === state.targetUid);
+    if (!current) return null;
+    const siblings = scenes
+      .filter(s => s.chapter_uid === current.chapter_uid)
+      .sort((a, b) =>
+        (Number(a.order_index) || 0) - (Number(b.order_index) || 0) ||
+        (Number(a.scene_number) || 0) - (Number(b.scene_number) || 0) ||
+        String(a.scene_uid).localeCompare(String(b.scene_uid)));
+    const index = siblings.findIndex(s => s.scene_uid === current.scene_uid);
+    return index < 0 ? null : { siblings, index };
+  }
+
+  function findSiblingSceneUid(delta) {
+    const located = sortedSiblingScenes();
+    if (!located) return null;
+    return located.siblings[located.index + delta]?.scene_uid || null;
+  }
+
+  // "first" when Alt+↑ is pressed on the first scene of the chapter, "last"
+  // when Alt+↓ is pressed on the last one; null elsewhere (neighbour exists,
+  // no scene target, or the selected scene is absent from the cache). The
+  // caller consumes the keypress at a boundary and notifies the author;
+  // there is never a wrap-around into another chapter.
+  function siblingSceneBoundary(delta) {
+    const located = sortedSiblingScenes();
+    if (!located) return null;
+    const target = located.index + delta;
+    if (target >= 0 && target < located.siblings.length) return null;
+    return delta < 0 ? "first" : "last";
+  }
+
+  async function selectSiblingScene(delta) {
+    const uid = findSiblingSceneUid(delta);
+    if (!uid) return false;
+    const before = state.targetUid;
+    await selectHierarchyTarget("scene", uid);
+    return state.targetUid === uid && state.targetUid !== before;
+  }
+
+  return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, selectSiblingScene, findSiblingSceneUid, siblingSceneBoundary, loadDocuments, selectDocument, renderTarget, renderBreadcrumb };
 }

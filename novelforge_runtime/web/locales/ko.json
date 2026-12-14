@@ -1243,7 +1243,11 @@
       "help": "이 도움말",
       "mention": "개체 언급",
       "navigate": "목록 탐색",
-      "print": "원고 인쇄"
+      "print": "원고 인쇄",
+      "prevScene": "Previous scene in chapter",
+      "nextScene": "Next scene in chapter",
+      "firstScene": "First scene in chapter",
+      "lastScene": "Last scene in chapter"
     },
     "title": "키보드 단축키",
     "close": "閉じる"

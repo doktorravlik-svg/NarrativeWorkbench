@@ -21,6 +21,27 @@ export function handleWorkspaceShortcut(event, actions) {
   const mod = Boolean(event.ctrlKey || event.metaKey);
   const key = String(event.key || "").toLowerCase();
 
+  // Phase 7: Alt+↑/↓ — previous/next scene of the current chapter. Pure Alt
+  // only (no Ctrl/Meta/Shift); never inside the editor (writing caret keeps
+  // its own arrows), a form field, an open palette, or an open modal dialog.
+  // Works in Zen mode too (navigator pane is hidden/inert there). The action
+  // owns the unsaved-confirm via selectHierarchyTarget and returns true both
+  // for a real step and at the chapter boundary (where it announces
+  // first/last scene instead of wrapping), so preventDefault applies exactly
+  // when the action handled the keypress.
+  if (event.altKey && !mod && !event.shiftKey && (key === "arrowup" || key === "arrowdown")) {
+    if (isEditorTarget(event.target)) return false;
+    const target = event.target;
+    const isFormField = target?.closest?.("input, textarea, select, [contenteditable]") != null;
+    if (isFormField) return false;
+    if (actions.isCommandPaletteOpen?.()) return false;
+    if (typeof document !== "undefined" && document.querySelector?.("dialog[open]")) return false;
+    const handled = actions.selectSiblingScene?.(key === "arrowup" ? -1 : 1);
+    if (!handled) return false;
+    event.preventDefault();
+    return true;
+  }
+
   if (key === "escape" && actions.isCommandPaletteOpen?.()) {
     event.preventDefault();
     actions.closeCommandPalette?.();

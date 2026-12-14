@@ -83,6 +83,8 @@
     ['@', 'shortcuts.rows.mention'],
     ['↑ ↓ · Enter', 'shortcuts.rows.navigate'],
     ['Ctrl / ⌘ + P', 'shortcuts.rows.print'],
+    ['Alt + ↑', 'shortcuts.rows.prevScene'],
+    ['Alt + ↓', 'shortcuts.rows.nextScene'],
     ['Ctrl / ⌘ + \\', 'commands.quickPulse'],
     ['Alt / ⌥ + L', 'commands.quickLens'],
   ];

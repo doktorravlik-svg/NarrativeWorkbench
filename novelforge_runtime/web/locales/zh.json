@@ -1243,7 +1243,11 @@
       "help": "此帮助",
       "mention": "提及实体",
       "navigate": "导航列表",
-      "print": "打印手稿"
+      "print": "打印手稿",
+      "prevScene": "Previous scene in chapter",
+      "nextScene": "Next scene in chapter",
+      "firstScene": "First scene in chapter",
+      "lastScene": "Last scene in chapter"
     },
     "title": "键盘快捷键",
     "close": "关闭"

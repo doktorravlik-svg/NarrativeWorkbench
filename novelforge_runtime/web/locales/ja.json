@@ -1243,7 +1243,11 @@
       "help": "このヘルプ",
       "mention": "エンティティに言及",
       "navigate": "リストを移動",
-      "print": "原稿を印刷"
+      "print": "原稿を印刷",
+      "prevScene": "Previous scene in chapter",
+      "nextScene": "Next scene in chapter",
+      "firstScene": "First scene in chapter",
+      "lastScene": "Last scene in chapter"
     },
     "title": "ショートカット",
     "close": "閉じる"

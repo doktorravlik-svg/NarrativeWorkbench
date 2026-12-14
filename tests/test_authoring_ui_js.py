@@ -821,3 +821,16 @@ assert 'el("del", "diff-tok-del"' in bc_js and 'el("ins", "diff-tok-ins"' in bc_
 assert 'diffTokens' in scripts[1] and 'diffRich' in scripts[1] and 'MAX_TOKEN_STEPS=2000' in scripts[1], "web/diff.js must expose the token-level diffRich built on the shared Myers core"
 assert '"/modules/branchcompare.js": ("modules/branchcompare.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Branch compare module must be registered in the static whitelist"
 assert '.branch-compare{' in css and '.diff-change-block{' in css and '.diff-tok-del{' in css and '.diff-tok-ins{' in css and '.diff-hunk-actions button[aria-pressed="true"]{' in css and '.diff-tok-del,.diff-tok-ins{text-decoration:underline wavy HighlightText}' in css, "Cross-Branch diff needs the change-block/toggle styles plus forced-colors rules (never color alone: markers + del/ins semantics)"
+
+# --- Phase 7: Alt+↑/↓ neighbour-scene stepping ---------------------------------
+# shortcuts.js gains a narrowly-scoped Alt branch BEFORE the `!mod` guard
+# (pure Alt only, never inside the editor/form/palette/dialog); navigator.js
+# resolves the neighbour by order_index within the CURRENT chapter only and
+# switches through selectHierarchyTarget (which owns the unsaved-confirm).
+assert 'key === "arrowup" || key === "arrowdown"' in scripts[10] and 'actions.selectSiblingScene' in scripts[10], "Alt+Arrow scene stepping must live in shortcuts.js behind the pure-Alt branch"
+assert 'if (!mod || event.altKey) return false;' in scripts[10], "The Ctrl/Cmd guard must stay intact below the Alt branch (editor caret arrows are never stolen)"
+assert 'findSiblingSceneUid' in scripts[5] and 'selectSiblingScene' in scripts[5] and 's.chapter_uid === current.chapter_uid' in scripts[5], "Navigator must resolve the neighbour scene by order_index within the current chapter only"
+assert 'siblingSceneBoundary' in scripts[5] and '"first"' in scripts[5] and '"last"' in scripts[5], "Navigator must classify the chapter-boundary case (first/last scene) for the status announcement"
+assert 'selectSiblingScene: (delta)' in scripts[0] and 'findSiblingSceneUid(delta)' in scripts[0] and 'siblingSceneBoundary(delta)' in scripts[0] and 'shortcuts.rows.firstScene' in scripts[0] and 'shortcuts.rows.lastScene' in scripts[0], "App entry must wire Alt stepping through the navigator sync lookup and announce the chapter boundary in the status bar"
+modern_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "modern-layer.js").read_text(encoding="utf-8")
+assert "'Alt + ↑'" in modern_js and "'Alt + ↓'" in modern_js and 'shortcuts.rows.prevScene' in modern_js and 'shortcuts.rows.nextScene' in modern_js, "Shortcuts help must document Alt+↑/↓ scene stepping"
