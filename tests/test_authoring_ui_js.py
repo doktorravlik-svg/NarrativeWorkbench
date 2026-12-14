@@ -493,6 +493,40 @@ for (const [before, after] of cases) {
   assert.strictEqual(edits.filter(x => x.type !== "insert").map(x => x.value).join("\\n"), before);
   assert.strictEqual(edits.filter(x => x.type !== "delete").map(x => x.value).join("\\n"), after);
 }
+// Phase 7 slice 6: token-level diffRich reconstruction + word granularity.
+const richCases = [
+  ["opening\\nold paragraph\\nclosing", "opening\\nnew paragraph one\\nnew paragraph two\\nclosing"],
+  ["The brave knight entered.", "The new knight entered."],
+  ["В лесу стояла тихая ночь.", "В лесу стояла громкая ночь."],
+  ["", ""],
+  ["same\\nsame", "same\\nsame"],
+  ["a\\tb, c!", "a\\tb, d?"]
+];
+for (const [before, after] of richCases) {
+  const segs = NovelForgeDiff.diffRich(before, after);
+  const fakeA = before === "" ? [] : before.split("\\n");
+  const fakeB = after === "" ? [] : after.split("\\n");
+  const joinedA = segs.flatMap(s => s.kind === "equal" ? s.lines : s.a);
+  const joinedB = segs.flatMap(s => s.kind === "equal" ? s.lines : s.b);
+  assert.deepStrictEqual(joinedA, fakeA);
+  assert.deepStrictEqual(joinedB, fakeB);
+  for (const seg of segs) {
+    if (seg.kind !== "change") continue;
+    for (const pair of seg.pairs) {
+      if (!pair.tokenized) continue;
+      assert.strictEqual(pair.aParts.map(p => p.value).join(""), pair.a);
+      assert.strictEqual(pair.bParts.map(p => p.value).join(""), pair.b);
+    }
+  }
+}
+const brave = NovelForgeDiff.diffTokens("The brave knight", "The new knight");
+assert.strictEqual(brave.tokenized, true);
+assert.deepStrictEqual(brave.ops.map(o => o.type + ":" + o.value), ["equal:The", "equal: ", "delete:brave", "insert:new", "equal: ", "equal:knight"]);
+assert.deepStrictEqual(NovelForgeDiff.tokenize("В лесу!"), ["В", " ", "лесу", "!"]);
+const huge = "word ".repeat(1500);
+assert.strictEqual(NovelForgeDiff.diffTokens(huge, huge + "extra").tokenized, false);
+const cjk = "中".repeat(60);
+assert.strictEqual(NovelForgeDiff.diffTokens(cjk, cjk).tokenized, false);
 """)
     diff_test_path = stream.name
 try:
@@ -776,3 +810,14 @@ assert 'id="loreRegistryBody"' in html and 'class="entity-registry"' in html, "L
 assert "renderRegistry" in lore_js and "data-lore-registry-id" in lore_js and "openInLore" in lore_js, "Registry rows must open the corresponding Lore card"
 assert 'id="exportStats"' in html and 'id="exportStatsOutput"' in html, "Export panel must expose manuscript statistics as a compile-gap preview"
 assert '"/api/stats/manuscript' in export_js and "loadStats" in export_js, "Export statistics must load from the read-only stats endpoint"
+
+# --- Phase 7 slice 6 (п. 335): Cross-Branch Compare + word-level diff --------
+bc_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "branchcompare.js").read_text(encoding="utf-8")
+assert 'id="branchCompareSelect"' in html and 'id="compareBranchesBtn"' in html and 'id="branchCompareStatus"' in html and 'id="branchDiffOutput"' in html and 'id="applyBranchMergeBtn"' in html and 'app.writingViews.diff.branch.title' in html and 'app.writingViews.diff.branch.applyButton' in html, "Diff view must expose the Cross-Branch Compare panel (Phase 7 slice 6)"
+assert 'import { createBranchCompareFeature } from "./modules/branchcompare.js";' in scripts[0] and 'createBranchCompareFeature({' in scripts[0], "App entry must wire the Cross-Branch Compare feature"
+assert 'export function createBranchCompareFeature' in bc_js and '"/api/drafts/manual"' in bc_js and 'parent_draft_uid' in bc_js and 'diffRich' in bc_js and 'isNavigationContextCurrent' in bc_js, "Cross-Branch Compare must diff accepted texts via diffRich and create ONE child Candidate via /api/drafts/manual under the navigation-context guard"
+assert 'innerHTML' not in bc_js, "Cross-Branch Compare must render through DOM builders/textContent only (LLM/manuscript text is untrusted)"
+assert 'el("del", "diff-tok-del"' in bc_js and 'el("ins", "diff-tok-ins"' in bc_js and 'aria-pressed' in bc_js, "Word-level parts must render as <del>/<ins> DOM nodes and paragraph picks must be aria-pressed toggles"
+assert 'diffTokens' in scripts[1] and 'diffRich' in scripts[1] and 'MAX_TOKEN_STEPS=2000' in scripts[1], "web/diff.js must expose the token-level diffRich built on the shared Myers core"
+assert '"/modules/branchcompare.js": ("modules/branchcompare.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Branch compare module must be registered in the static whitelist"
+assert '.branch-compare{' in css and '.diff-change-block{' in css and '.diff-tok-del{' in css and '.diff-tok-ins{' in css and '.diff-hunk-actions button[aria-pressed="true"]{' in css and '.diff-tok-del,.diff-tok-ins{text-decoration:underline wavy HighlightText}' in css, "Cross-Branch diff needs the change-block/toggle styles plus forced-colors rules (never color alone: markers + del/ins semantics)"

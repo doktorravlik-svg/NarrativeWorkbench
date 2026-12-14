@@ -11,6 +11,31 @@ interface NovelForgeDiff {
     oldStr: string,
     newStr: string
   ): Array<{ type: "equal" | "delete" | "insert"; value: string }>;
+  tokenize(line: string): string[];
+  diffTokens(
+    oldLine: string,
+    newLine: string
+  ): { ops: Array<{ type: "equal" | "delete" | "insert"; value: string }>; tokenized: boolean };
+  diffRich(
+    oldStr: string,
+    newStr: string
+  ): Array<
+    | { kind: "equal"; lines: string[] }
+    | {
+        kind: "change";
+        a: string[];
+        b: string[];
+        pairs: Array<{
+          a: string;
+          b: string;
+          tokenized: boolean;
+          aParts: Array<{ type: "equal" | "delete"; value: string }>;
+          bParts: Array<{ type: "equal" | "insert"; value: string }>;
+        }>;
+      }
+  >;
+  MAX_MYERS_STEPS: number;
+  MAX_TOKEN_STEPS: number;
 }
 
 declare global {

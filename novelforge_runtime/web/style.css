@@ -657,6 +657,12 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .diff-table-wrap{overflow:auto}
 .diff-table{width:100%;border-collapse:collapse;table-layout:fixed}
 .diff-table th,.diff-table td{width:50%;vertical-align:top;border:1px solid var(--line);padding:5px 8px;text-align:left;font:13px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.branch-compare{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.diff-change-block{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;margin:6px 0;padding:4px 2px;background:var(--panel2)}
+.diff-tok-del{text-decoration:line-through;text-decoration-thickness:1px;background:color-mix(in srgb,var(--danger) 22%,transparent);border-radius:2px}
+.diff-tok-ins{text-decoration:underline;background:color-mix(in srgb,var(--good) 22%,transparent);border-radius:2px}
+.diff-hunk-actions{display:flex;gap:6px;flex-wrap:wrap;padding:4px 6px}
+.diff-hunk-actions button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
 
 .scene-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .scene-card{padding:12px;border:1px solid var(--field-line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
@@ -1068,6 +1074,9 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   .lore-filters button[aria-pressed="true"]{background:Highlight;color:HighlightText;border-color:Highlight}
   .check-status.check-good{color:CanvasText;border-color:CanvasText}
   .check-status.check-bad{color:Highlight;border-color:Highlight}
+  .diff-change-block{border-color:Highlight}
+  .diff-hunk-actions button[aria-pressed="true"]{background:Highlight;color:HighlightText;border-color:Highlight}
+  .diff-tok-del,.diff-tok-ins{text-decoration:underline wavy HighlightText}
   .finding-critical,.finding-warning,.finding-good{border-left-width:4px;border-style:solid}
   header.header-compact #providerTestStatus.good{border-color:CanvasText;color:CanvasText;border-style:solid}
   header.header-compact #providerTestStatus.bad{border-color:Highlight;color:Highlight;border-style:solid}
