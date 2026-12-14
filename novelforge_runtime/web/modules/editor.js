@@ -102,11 +102,13 @@ export function createEditor(deps) {
         updateBufferStatus();
         return null;
       }
-      if (getEditorContent() === saved.content) {
-        // Already the live text (e.g. debounce wrote then user stayed) — just
-        // re-baseline is wrong: keep buffer until fixed, mark dirty state.
-      }
+      // setEditorContent re-baselines editorOriginalContent (app.js), which
+      // would make the restored text look clean and wipe a stale buffer on
+      // the counter recompute; keep the pre-restore baseline so
+      // updateEditorWordCount() recomputes dirty=true for the restored text.
+      const baseline = state.editorOriginalContent;
       setEditorContent(saved.content);
+      state.editorOriginalContent = baseline;
       state.editorDirty = true;
       state.editorBufferSavedAt = saved.savedAt;
       state.editorBufferConflict = null;
@@ -290,6 +292,7 @@ export function createEditor(deps) {
             confirmText: window.NF_I18N?.t("editor.discardChanges"),
           });
           if (!ok) return;
+          discardBufferForTarget();
         }
         selected = uid;
         const d = drafts.find(x => x.draft_uid === uid);
@@ -499,6 +502,7 @@ export function createEditor(deps) {
         confirmText: window.NF_I18N?.t("editor.discardChanges"),
       });
       if (!ok) return null;
+      discardBufferForTarget();
     }
     const context = captureNavigationContext(state);
     if (!drafts.some(item => item.draft_uid === uid)) await loadDrafts();
@@ -691,8 +695,10 @@ export function createEditor(deps) {
     } else {
       if (bufferSaveTimer) { clearTimeout(bufferSaveTimer); bufferSaveTimer = null; }
       const key = draftBufferKey();
-      if (key && readEditorBuffer(key) && getEditorContent() === state.editorOriginalContent) {
-        // Editor returned to baseline: buffer no longer represents unsaved work.
+      if (key && fromInput && readEditorBuffer(key) && getEditorContent() === state.editorOriginalContent) {
+        // Typed back to baseline: buffer no longer represents unsaved work.
+        // fromInput guard: programmatic clears (navigator setEditorContent(""))
+        // must NOT wipe the/new target's buffer before restore is offered.
         clearEditorBuffer(key);
       }
     }
