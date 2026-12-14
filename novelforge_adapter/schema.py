@@ -62,6 +62,7 @@ class SchemaMixin:
                 ("0.1.14", self._mig_0114),
                 ("0.1.15", self._mig_0115),
                 ("0.1.16", self._mig_0116),
+                ("0.1.17", self._mig_0117),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -901,6 +902,63 @@ class SchemaMixin:
                 " object_type TEXT NOT NULL CHECK(object_type IN ('scene','chapter')), object_uid TEXT NOT NULL,"
                 " draft_uid TEXT, action TEXT NOT NULL CHECK(action IN"
                 " ('candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline','scene_split','scene_merge')),"
+                " before_hash TEXT, after_hash TEXT, reason TEXT NOT NULL DEFAULT '',"
+                " actor TEXT NOT NULL DEFAULT 'user', source_message_uid TEXT, source_swipe_uid TEXT,"
+                " source_revision INTEGER, is_baseline INTEGER NOT NULL DEFAULT 0 CHECK(is_baseline IN (0,1)),"
+                " created_at INTEGER NOT NULL)")
+            self.db.exec(
+                "INSERT INTO writing_audit_new "
+                "SELECT * FROM writing_audit")
+            self.db.exec("DROP TABLE writing_audit")
+            self.db.exec("ALTER TABLE writing_audit_new RENAME TO writing_audit")
+            self.db.exec(
+                "CREATE INDEX IF NOT EXISTS idx_writing_audit_branch_object "
+                "ON writing_audit(branch_uid,object_type,object_uid,created_at)")
+            self.db.exec(
+                "CREATE TRIGGER IF NOT EXISTS trg_writing_audit_owner_insert BEFORE INSERT ON writing_audit BEGIN "
+                "SELECT CASE "
+                "WHEN NEW.object_type='scene' AND NOT EXISTS (SELECT 1 FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+                "JOIN writing_books b ON b.book_uid=c.book_uid JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "JOIN branches br ON br.branch_uid=NEW.branch_uid WHERE s.scene_uid=NEW.object_uid AND p.story_uid=br.story_uid) "
+                "THEN RAISE(ABORT,'audit scene does not belong to branch story') "
+                "WHEN NEW.object_type='chapter' AND NOT EXISTS (SELECT 1 FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
+                "JOIN writing_projects p ON p.project_uid=b.project_uid JOIN branches br ON br.branch_uid=NEW.branch_uid "
+                "WHERE c.chapter_uid=NEW.object_uid AND p.story_uid=br.story_uid) "
+                "THEN RAISE(ABORT,'audit chapter does not belong to branch story') END; END")
+            self.db.exec(
+                "CREATE TRIGGER IF NOT EXISTS trg_writing_audit_immutable_update "
+                "BEFORE UPDATE ON writing_audit BEGIN SELECT RAISE(ABORT,'writing audit is append-only'); END")
+            self.db.exec(
+                "CREATE TRIGGER IF NOT EXISTS trg_writing_audit_immutable_delete "
+                "BEFORE DELETE ON writing_audit BEGIN SELECT RAISE(ABORT,'writing audit is append-only'); END")
+            fk_errors = self.db.query("PRAGMA foreign_key_check")
+            if fk_errors:
+                raise StorageError("foreign_key_check failed after writing_audit rebuild: %d violation(s)" % len(fk_errors))
+        finally:
+            self.db.exec("PRAGMA foreign_keys=ON")
+
+    def _mig_0117(self):
+        """Widen the writing_audit action CHECK with chapter_moved/scene_moved.
+
+        Phase 8 slice 8.1 (Nested Tree DnD) audits structural moves of chapters
+        and scenes through writing_audit; the 0.1.16 CHECK only admits the
+        draft lifecycle actions plus scene_split/scene_merge. SQLite cannot
+        ALTER a CHECK constraint, so rebuild the table under a temp name (FK
+        enforcement off during the copy, then a foreign_key_check gate) and
+        recreate index/triggers verbatim — same pattern as _mig_0116.
+        """
+        self.db.exec("PRAGMA foreign_keys=OFF")
+        try:
+            self.db.exec("DROP INDEX IF EXISTS idx_writing_audit_branch_object")
+            self.db.exec("DROP TRIGGER IF EXISTS trg_writing_audit_owner_insert")
+            self.db.exec("DROP TRIGGER IF EXISTS trg_writing_audit_immutable_update")
+            self.db.exec("DROP TRIGGER IF EXISTS trg_writing_audit_immutable_delete")
+            self.db.exec(
+                "CREATE TABLE writing_audit_new ("
+                "audit_uid TEXT PRIMARY KEY, branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+                " object_type TEXT NOT NULL CHECK(object_type IN ('scene','chapter')), object_uid TEXT NOT NULL,"
+                " draft_uid TEXT, action TEXT NOT NULL CHECK(action IN"
+                " ('candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline','scene_split','scene_merge','chapter_moved','scene_moved')),"
                 " before_hash TEXT, after_hash TEXT, reason TEXT NOT NULL DEFAULT '',"
                 " actor TEXT NOT NULL DEFAULT 'user', source_message_uid TEXT, source_swipe_uid TEXT,"
                 " source_revision INTEGER, is_baseline INTEGER NOT NULL DEFAULT 0 CHECK(is_baseline IN (0,1)),"

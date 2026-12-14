@@ -834,3 +834,17 @@ assert 'siblingSceneBoundary' in scripts[5] and '"first"' in scripts[5] and '"la
 assert 'selectSiblingScene: (delta)' in scripts[0] and 'findSiblingSceneUid(delta)' in scripts[0] and 'siblingSceneBoundary(delta)' in scripts[0] and 'shortcuts.rows.firstScene' in scripts[0] and 'shortcuts.rows.lastScene' in scripts[0], "App entry must wire Alt stepping through the navigator sync lookup and announce the chapter boundary in the status bar"
 modern_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "modern-layer.js").read_text(encoding="utf-8")
 assert "'Alt + ↑'" in modern_js and "'Alt + ↓'" in modern_js and 'shortcuts.rows.prevScene' in modern_js and 'shortcuts.rows.nextScene' in modern_js, "Shortcuts help must document Alt+↑/↓ scene stepping"
+
+# --- Phase 8 slice 8.1: Navigator chapter/scene move (DnD + move menu) ----------
+# navigator.js: movable Chapter/Scene nodes carry data-move-* attributes, the
+# tree is role="tree"/treeitem, drag only PROPOSES (drop-allowed/drop-before/
+# drop-after/drop-inside marks) and requestMove gates the POST behind
+# confirm + required audit reason with a VersionConflict rollback that never
+# touches the editor buffer/selection. Alt+↑/↓ stepping above stays navigation.
+assert 'data-move-type' in scripts[5] and 'data-move-parent' in scripts[5] and 'data-move-index' in scripts[5] and 'role="treeitem"' in scripts[5] and 'setAttribute("role", "tree")' in scripts[5], "Navigator must render Chapter/Scene nodes as movable ARIA treeitems"
+assert 'draggable="true"' in scripts[5] and 'drop-allowed' in scripts[5] and 'drop-before' in scripts[5] and 'drop-after' in scripts[5] and 'drop-inside' in scripts[5] and 'markAllowedZones' in scripts[5] and 'moveDropAllowed' in scripts[5], "DnD must highlight allowed drop zones before the drop (never color-only: zone classes + outline/box-shadow cues)"
+assert 'async function requestMove' in scripts[5] and 'action: "move"' in scripts[5] and 'new_parent_uid' in scripts[5] and 'new_index' in scripts[5] and 'navigator.move.reasonRequired' in scripts[5], "Move must POST action=move with the destination parent/index behind a required audit reason"
+assert 'e?.code === "VersionConflict"' in scripts[5] and 'navigator.move.conflict' in scripts[5] and 'moveInFlight' in scripts[5], "A VersionConflict reply must roll the preview back (tree reload, buffer untouched) instead of leaving a stale tree"
+assert 'data-move-up' in scripts[5] and 'data-move-down' in scripts[5] and 'data-move-to' in scripts[5] and 'openMoveMenu' in scripts[5] and 'attemptRestoreEditorBuffer, discardBufferForTarget, askConfirm, askText' in scripts[5], "Keyboard/menu move alternative (up/down/move-to) must be wired through the injected prompt dialogs"
+assert 'id="moveNodeDialog"' in html and 'id="moveNodeParent"' in html and 'id="moveNodePosition"' in html and 'id="moveNodeOk"' in html and 'id="moveNodeCancel"' in html, "Navigator move menu dialog must exist in index.html"
+assert '.hierarchy-node.drop-allowed{' in css and '.hierarchy-node.drop-before{' in css and '.hierarchy-node.drop-after{' in css and '.hierarchy-node.drop-inside{' in css and '.node-move-btn{' in css, "Move UI needs drop-zone and move-button styles in style.css"

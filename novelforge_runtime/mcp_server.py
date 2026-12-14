@@ -20,7 +20,7 @@ SERVER_NAME = "novelforge"
 try:  # Keep the server importable even when the Adapter package is unavailable.
     from novelforge_adapter.common import ADAPTER_RELEASE as _RELEASE
 except Exception:  # pragma: no cover - fallback only
-    _RELEASE = "0.1.16"
+    _RELEASE = "0.1.17"
 SERVER_VERSION = _RELEASE
 
 

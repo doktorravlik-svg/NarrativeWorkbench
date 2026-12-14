@@ -167,6 +167,18 @@ class SplitSceneTests(unittest.TestCase):
 
     def test_split_version_conflict_writes_nothing(self):
         a, fx = self.fx.adapter, self.fx
+        text = "Alpha one. Beta two."
+        fx.accept(fx.scene["scene_uid"], text)
+        before = a.get_state_version("b1")
+        with self.assertRaises(VersionConflict):
+            a.split_scene_at("b1", fx.scene["scene_uid"], text.index("Beta"),
+                             before + 3, reason="conflict")
+        self.assertEqual(a.get_state_version("b1"), before)
+        self.assertEqual(len(fx.visible_scenes()), 3)
+        self.assertEqual(fx.accepted_content(fx.scene["scene_uid"]), text)
+        self.assertEqual(
+            a.db.query("SELECT COUNT(*) AS n FROM writing_audit "
+                       "WHERE action='scene_split'")[0]["n"], 0)
 
 
 class MergeSceneTests(unittest.TestCase):

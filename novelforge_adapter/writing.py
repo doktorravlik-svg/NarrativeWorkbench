@@ -1084,6 +1084,231 @@ class WritingMixin:
             self.db.rollback()
             raise
 
+    def move_writing_object(self, branch_uid, object_type, object_uid,
+                            new_parent_type, new_parent_uid, new_index,
+                            expected_version, reason="", actor="user"):
+        """Relocate a chapter/scene inside the shared hierarchy (Phase 8 slice 8.1).
+
+        One transaction, optimistic locking (``expected_version``) and an audit
+        ``reason`` — the same discipline as split/merge. The hierarchy tables
+        are story-shared (never branch-local), so the move is validated against
+        the branch's story on the server: a chapter moves only between books of
+        that story (``Book -> Chapter``) and a scene only into a chapter of
+        that story (``Chapter -> Scene``). ``new_index`` is the position in the
+        destination sibling list as the author sees it (0-based, clamped to the
+        sibling count); the server renumbers EVERY physical row of the
+        affected parent(s) — tombstoned (merged-away) scenes included, since
+        the UNIQUE(parent, order_index/number) indexes cover all rows — to a
+        dense physical sequence, mapping the visible index onto the physical
+        slot just before the visible sibling at that index (or the physical
+        end). Hidden rows keep their relative physical order and are never
+        made visible or hidden by a move; other branches keep seeing the
+        moved object at its new story-shared position.
+
+        ``state_version`` is bumped EXACTLY ONCE via the conditional
+        ``UPDATE branches ... WHERE state_version=?`` — writing_chapters/
+        writing_scenes carry no ``trg_wos_state_*`` trigger. The audit row
+        (``chapter_moved``/``scene_moved``, schema 0.1.17) carries the old and
+        new parent/index in ``before_hash``/``after_hash`` so the structural
+        change stays reconstructable without a second audit table.
+        """
+        if object_type not in ("chapter", "scene"):
+            raise StorageError("object_type must be chapter or scene")
+        if new_parent_type not in ("book", "chapter"):
+            raise StorageError("new_parent_type must be book or chapter")
+        if object_type == "chapter" and new_parent_type != "book":
+            raise StorageError("chapter parent must be a book")
+        if object_type == "scene" and new_parent_type != "chapter":
+            raise StorageError("scene parent must be a chapter")
+        if isinstance(new_index, bool) or not isinstance(new_index, int) or new_index < 0:
+            raise StorageError("new_index must be a non-negative integer")
+        if not isinstance(reason, str) or not reason.strip():
+            raise StorageError("move requires an audit reason")
+        if not self._writing_object_belongs(branch_uid, object_type, object_uid):
+            raise StorageError("writing object does not belong to branch story")
+        rows = self.db.query("SELECT * FROM writing_%ss WHERE %s_uid=?" % (
+            "chapter" if object_type == "chapter" else "scene",
+            object_type), (object_uid,))
+        if not rows:
+            raise StorageError("writing object not found")
+        obj = dict(rows[0])
+        parent_col = "book_uid" if object_type == "chapter" else "chapter_uid"
+        old_parent_uid = obj[parent_col]
+        old_index = int(obj["order_index"])
+        # Destination parent must belong to the same story as the branch.
+        if object_type == "chapter":
+            dest = self.db.query(
+                "SELECT b.book_uid FROM writing_books b "
+                "JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "JOIN branches br ON br.branch_uid=? WHERE b.book_uid=? AND p.story_uid=br.story_uid",
+                (branch_uid, new_parent_uid))
+        else:
+            dest = self.db.query(
+                "SELECT c.chapter_uid FROM writing_chapters c "
+                "JOIN writing_books b ON b.book_uid=c.book_uid "
+                "JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "JOIN branches br ON br.branch_uid=? WHERE c.chapter_uid=? AND p.story_uid=br.story_uid",
+                (branch_uid, new_parent_uid))
+        if not dest:
+            raise StorageError("destination parent does not belong to branch story")
+
+        def physical(parent_uid):
+            # Every physical row under the parent, tombstoned ones included:
+            # order_index/scene_number are story-shared slots and the UNIQUE
+            # indexes cover ALL rows, so dense renumbering must include the
+            # hidden rows (they keep their relative physical slot; they are
+            # never made visible or hidden by a move).
+            return [dict(r) for r in self.db.query(
+                "SELECT * FROM writing_%ss WHERE %s=? ORDER BY order_index,%s_uid" % (
+                    "chapter" if object_type == "chapter" else "scene",
+                    parent_col, object_type), (parent_uid,))]
+
+        def is_visible(row):
+            if object_type != "scene":
+                return True
+            return not self.db.query(
+                "SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
+                "AND ts.object_type='scene' AND ts.object_uid=? "
+                "AND ts.lifecycle_state='tombstoned'",
+                (branch_uid, row["scene_uid"]))
+
+        def visible_uids(rows):
+            return [r["%s_uid" % object_type] for r in rows if is_visible(r)]
+
+        # The moved object itself must be VISIBLE in this branch: a
+        # tombstoned (merged-away) scene is not part of the author's sibling
+        # list, so it can neither be reordered nor moved (split/merge guard).
+        old_visible = [r for r in physical(old_parent_uid) if is_visible(r)]
+        if object_type == "scene" and not any(
+                r["scene_uid"] == object_uid for r in old_visible):
+            raise StorageError("scene is hidden in this branch (merged away)")
+        # The author-visible old position is the index inside the visible
+        # sibling list; the raw order_index may disagree when a tombstoned
+        # scene still occupies a slot.
+        old_index = next(i for i, r in enumerate(old_visible)
+                         if r["%s_uid" % object_type] == object_uid)
+        tables = ("writing_chapters", "chapter_uid") if object_type == "chapter" \
+            else ("writing_scenes", "scene_uid")
+        meta_col = object_type + "_number"
+        # Collision-safe dense PHYSICAL renumbering: stage every physical
+        # row of the affected parent(s) at ABSOLUTE offsets (1000000+slot —
+        # relative +2000000 from different bases could collide across
+        # parents), then settle to dense 0-based order_index / 1-based
+        # number. The moved object joins the destination staging under its
+        # NEW parent, so same-parent and cross-parent share one path.
+        def stage(rows, parent_uid=None):
+            for slot, row in enumerate(rows):
+                if parent_uid is None:
+                    self.db.exec(
+                        "UPDATE %s SET order_index=?,%s=?,updated_at=? "
+                        "WHERE %s=?" % (tables[0], meta_col, tables[1]),
+                        (1000000 + slot, 1000000 + slot + 1, now,
+                         row[tables[1]]))
+                else:
+                    self.db.exec(
+                        "UPDATE %s SET %s=?,order_index=?,%s=?,updated_at=? "
+                        "WHERE %s=?" % (tables[0], parent_col, meta_col,
+                                        tables[1]),
+                        (parent_uid, 1000000 + slot, 1000000 + slot + 1, now,
+                         row[tables[1]]))
+
+        def settle(uids):
+            for pos, uid in enumerate(uids):
+                self.db.exec(
+                    "UPDATE %s SET order_index=?,%s=?,updated_at=? WHERE %s=?" % (
+                        tables[0], meta_col, tables[1]),
+                    (pos, pos + 1, now, uid))
+
+        def placed_physical(rows, target):
+            # Physical permutation for a visible-index insert: remove the
+            # moved row, then re-insert it just before the visible sibling
+            # currently at `target` (physical end when target is past the
+            # last visible sibling). Hidden rows keep their relative order.
+            rest = [r for r in rows if r[tables[1]] != object_uid]
+            vis = [r[tables[1]] for r in rest if is_visible(r)]
+            if target < len(vis):
+                before_uid = vis[target]
+                idx = next(i for i, r in enumerate(rest)
+                           if r[tables[1]] == before_uid)
+            else:
+                idx = len(rest)
+            rest.insert(idx, {"%s_uid" % object_type: object_uid})
+            return [r[tables[1]] for r in rest]
+
+        now = now_ts()
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            before = json.dumps({"parent_uid": old_parent_uid, "index": old_index},
+                                sort_keys=True)
+            if old_parent_uid == new_parent_uid:
+                rows = physical(old_parent_uid)
+                order = [r[tables[1]] for r in rows]
+                placed_vis = [u for u in visible_uids(rows) if u != object_uid]
+                target = max(0, min(new_index, len(placed_vis)))
+                placed = placed_physical(rows, target)
+                if placed == order or target == old_index:
+                    # No-op: the requested visible position already holds
+                    # (even when a hidden row sits between this object and
+                    # the next visible sibling). Close the transaction —
+                    # no bump, no audit, no renumbering.
+                    self.db.commit()
+                    return {"object_type": object_type, "object_uid": object_uid,
+                            "old_parent_uid": old_parent_uid, "new_parent_uid": new_parent_uid,
+                            "old_index": old_index, "new_index": old_index,
+                            "moved": False, "state_version": expected_version}
+                after = json.dumps({"parent_uid": new_parent_uid, "index": target},
+                                   sort_keys=True)
+                stage(rows)
+                settle(placed)
+            else:
+                # Cross-parent move: detach from the old physical list
+                # (renumber the remainder densely), then insert into the
+                # destination at the visible index `new_index`. The moved
+                # object is staged LAST under its NEW parent (slot =
+                # destination physical count) so no staged value collides
+                # with a destination row staged earlier.
+                old_rows = physical(old_parent_uid)
+                remaining = [r for r in old_rows
+                             if r[tables[1]] != object_uid]
+                dest_rows = physical(new_parent_uid)
+                dest_visible = visible_uids(dest_rows)
+                target = max(0, min(new_index, len(dest_visible)))
+                dest_order = placed_physical(
+                    dest_rows + [{"%s_uid" % object_type: object_uid}], target)
+                after = json.dumps({"parent_uid": new_parent_uid, "index": target},
+                                   sort_keys=True)
+                stage(dest_rows)
+                # Move the object under its NEW parent at the first free
+                # staged slot (past every destination row staged above).
+                self.db.exec(
+                    "UPDATE %s SET %s=?,order_index=?,%s=?,updated_at=? "
+                    "WHERE %s=?" % (tables[0], parent_col, meta_col,
+                                    tables[1]),
+                    (new_parent_uid, 1000000 + len(dest_rows),
+                     1000000 + len(dest_rows) + 1, now, object_uid))
+                settle(dest_order)
+                stage(remaining)
+                settle([r[tables[1]] for r in remaining])
+            audit_action = "chapter_moved" if object_type == "chapter" else "scene_moved"
+            self._writing_audit(branch_uid, object_type, object_uid, None,
+                                audit_action, before_hash=before, after_hash=after,
+                                reason=reason.strip(), actor=actor)
+            if self.db.exec(
+                    "UPDATE branches SET state_version=state_version+1 "
+                    "WHERE branch_uid=? AND state_version=?",
+                    (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed during move")
+            self.db.commit()
+            return {"object_type": object_type, "object_uid": object_uid,
+                    "old_parent_uid": old_parent_uid, "new_parent_uid": new_parent_uid,
+                    "old_index": old_index, "new_index": target, "moved": True,
+                    "state_version": expected_version + 1}
+        except Exception:
+            self.db.rollback()
+            raise
+
     def audit_writing_target(self, branch_uid, object_type, object_uid):
         """Check structural integrity and deterministic continuity signals without changing data."""
         from datetime import datetime

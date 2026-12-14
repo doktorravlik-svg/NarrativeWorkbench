@@ -1078,6 +1078,27 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             result = adapter.merge_scene_with_previous(
                                 branch_uid, target_uid, expected,
                                 reason=reason, actor="standalone_ui")
+                    elif action == "move" and target_type in ("chapter", "scene"):
+                        # Phase 8 slice 8.1: Nested Tree DnD — structural move of
+                        # a chapter/scene. Validation BEFORE adapter; the server
+                        # re-checks parentage/story, expected_version (409) and
+                        # audit reason inside the adapter transaction.
+                        reason = data.get("reason", "")
+                        if not isinstance(reason, str) or not reason.strip():
+                            raise ValueError("move requires a reason")
+                        if len(reason) > 1000:
+                            raise ValueError("reason exceeds 1000 characters")
+                        new_parent_type = "book" if target_type == "chapter" else "chapter"
+                        new_parent_uid = data.get("new_parent_uid")
+                        if not isinstance(new_parent_uid, str) or not new_parent_uid.strip():
+                            raise ValueError("new_parent_uid is required")
+                        new_index = data.get("new_index", 0)
+                        if isinstance(new_index, bool) or not isinstance(new_index, int) or new_index < 0:
+                            raise ValueError("new_index must be a non-negative integer")
+                        result = adapter.move_writing_object(
+                            branch_uid, target_type, target_uid,
+                            new_parent_type, new_parent_uid, new_index, expected,
+                            reason=reason, actor="standalone_ui")
                     elif action in ("archive_note", "archive_beat") and target_type == "scene":
                         item_uid = data.get("item_uid", "")
                         if not isinstance(item_uid, str) or not item_uid.strip():

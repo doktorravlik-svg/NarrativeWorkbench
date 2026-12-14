@@ -53,6 +53,7 @@ class I18nTests(unittest.TestCase):
         # from the dictionaries without the || form.
         new_keys = {
             "navigator.nodeTypes.", "navigator.addNode", "navigator.nodeName",
+            "navigator.move.",
             "navigator.branchVersion", "editor.unsavedChangesTitle",
             "editor.discardChanges", "editor.acceptConfirmTitle",
             "editor.rejectConfirmTitle", "editor.acceptConfirmMessage",

@@ -284,6 +284,15 @@
 <div class="toolbar prompt-dialog-actions"><button type="button" class="secondary" id="promptDialogCancel"></button><button type="submit" id="promptDialogOk"></button></div>
 </form>
 </dialog>
+<dialog id="moveNodeDialog" class="prompt-dialog">
+<form id="moveNodeForm" method="dialog">
+<h2 id="moveNodeTitle"></h2>
+<p id="moveNodeMessage" class="muted"></p>
+<label for="moveNodeParent"><span id="moveNodeParentLabel"></span><select id="moveNodeParent"></select></label>
+<label for="moveNodePosition"><span id="moveNodePositionLabel"></span><select id="moveNodePosition"></select></label>
+<div class="toolbar prompt-dialog-actions"><button type="button" class="secondary" id="moveNodeCancel"></button><button type="submit" id="moveNodeOk"></button></div>
+</form>
+</dialog>
 <script src="/modules/diagnostics-bootstrap.js"></script>
 <script src="/vendor/marked-18.4.0.umd.js"></script>
 <script src="/vendor/purify-3.5.1.min.js"></script>

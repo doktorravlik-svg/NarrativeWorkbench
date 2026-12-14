@@ -303,6 +303,28 @@
       "chapter": "章",
       "scene": "场景"
     },
+    "move": {
+      "up": "Move up",
+      "down": "Move down",
+      "moveTo": "Move to…",
+      "dragHint": "Drag to reorder, or use the move buttons",
+      "alreadyThere": "Already at this position",
+      "confirmTitle": "Move node?",
+      "confirm": "Move",
+      "confirmMessage": "Move “{title}” to position {position} in “{parent}”?",
+      "reasonTitle": "Audit reason",
+      "reasonLabel": "Reason (required)",
+      "reasonRequired": "An audit reason is required.",
+      "done": "Node moved",
+      "conflict": "The manuscript changed elsewhere — the move was rolled back. Your editor text is untouched.",
+      "branchGone": "Branch no longer exists",
+      "unavailable": "Move menu unavailable",
+      "menuTitle": "Move node",
+      "menuMessage": "Choose the new parent and position for “{title}”.",
+      "parent": "Parent",
+      "positionLabel": "Position",
+      "position": "Position {position}"
+    },
     "nodeName": "名称",
     "branchVersion": "版本 {version}",
     "tabs": {

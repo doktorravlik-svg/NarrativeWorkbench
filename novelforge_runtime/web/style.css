@@ -429,6 +429,19 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .create-branch-fields{margin-top:10px}
 .hierarchy-node{cursor:pointer}
 .hierarchy-node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hierarchy-node[draggable="true"]{cursor:grab}
+.hierarchy-node.dragging{opacity:.55}
+.hierarchy-node.drop-allowed{outline:1px dashed var(--accent);outline-offset:-1px}
+.hierarchy-node.drop-before{box-shadow:inset 0 3px 0 var(--accent)}
+.hierarchy-node.drop-after{box-shadow:inset 0 -3px 0 var(--accent)}
+.hierarchy-node.drop-inside{outline:2px solid var(--accent);outline-offset:-2px}
+.node-move-btn{min-width:28px;min-height:28px;padding:2px 4px}
+@media (forced-colors: active){
+  .hierarchy-node.drop-allowed{outline-color:Highlight}
+  .hierarchy-node.drop-inside{outline-color:Highlight}
+  .hierarchy-node.drop-before{box-shadow:inset 0 3px 0 Highlight}
+  .hierarchy-node.drop-after{box-shadow:inset 0 -3px 0 Highlight}
+}
 .node-title{padding:2px 4px;background:transparent;border-color:transparent;font-weight:700;text-align:left;width:auto}
 .node-title:hover{border-color:var(--accent)}
 
