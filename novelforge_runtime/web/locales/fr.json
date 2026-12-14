@@ -76,7 +76,8 @@
       "tabs": {
         "editor": "Éditeur",
         "diff": "Diff",
-        "timeline": "Chronologie"
+        "timeline": "Chronologie",
+        "corkboard": "Tableau-liège"
       },
       "candidateEditor": "Éditeur de candidat",
       "sheetStyle": "Aa Style de feuille",
@@ -136,6 +137,22 @@
         "refresh": "Actualiser",
         "subtitle": "Ordre des scènes, temps de l'histoire, POV, beats, statut d'écriture et vérifications déterministes de continuité déclarée. Aucune déduction depuis la prose.",
         "empty": "Sélectionnez un chapitre ou une scène pour afficher son tableau de chapitre."
+      },
+      "corkboard": {
+        "title": "Tableau-liège",
+        "subtitle": "Cartes de scènes du chapitre, du livre ou du projet actuel. Faites glisser une carte pour proposer un nouvel ordre — rien ne bouge avant votre confirmation.",
+        "scope": "Portée",
+        "scopeChapter": "Chapitre",
+        "scopeBook": "Livre",
+        "scopeProject": "Projet",
+        "empty": "Sélectionnez un chapitre ou une scène pour afficher ses scènes en cartes.",
+        "dragHint": "Faire glisser pour réordonner",
+        "stale": "Résumé obsolète",
+        "noSynopsis": "Aucun résumé du texte accepté pour l'instant.",
+        "hook": "Accroche : {text}",
+        "moveUp": "Monter",
+        "moveDown": "Descendre",
+        "sortableUnavailable": "Glisser-déposer indisponible — utilisez les boutons ↑ / ↓ pour réordonner."
       }
     },
     "selectBranchFirst": "Sélectionnez d'abord une branche",

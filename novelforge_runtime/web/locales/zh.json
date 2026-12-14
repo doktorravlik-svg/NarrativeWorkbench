@@ -76,7 +76,8 @@
       "tabs": {
         "editor": "编辑器",
         "diff": "对比",
-        "timeline": "章节时间线"
+        "timeline": "章节时间线",
+        "corkboard": "软木板"
       },
       "candidateEditor": "候选编辑器",
       "sheetStyle": "Aa 稿纸样式",
@@ -136,6 +137,22 @@
         "refresh": "刷新",
         "subtitle": "场景顺序、故事时间、POV、节拍、创作状态以及声明连续性的确定性检查。不从正文中推断。",
         "empty": "请选择章节或场景以查看章节面板。"
+      },
+      "corkboard": {
+        "title": "软木板",
+        "subtitle": "当前章节、书籍或项目的场景卡片。拖拽卡片可提议新的顺序——只有在您确认后才会移动。",
+        "scope": "范围",
+        "scopeChapter": "章节",
+        "scopeBook": "书籍",
+        "scopeProject": "项目",
+        "empty": "请选择章节或场景，即可将场景以卡片形式查看。",
+        "dragHint": "拖拽以重新排序",
+        "stale": "摘要已过期",
+        "noSynopsis": "尚无已接受文本的摘要。",
+        "hook": "钩子：{text}",
+        "moveUp": "上移",
+        "moveDown": "下移",
+        "sortableUnavailable": "无法拖拽 —— 请使用 ↑ / ↓ 按钮重新排序。"
       }
     },
     "selectBranchFirst": "请先选择分支",

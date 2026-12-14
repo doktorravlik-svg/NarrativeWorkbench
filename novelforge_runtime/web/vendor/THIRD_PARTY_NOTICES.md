@@ -40,3 +40,12 @@ Exact asset SHA-256 hashes and byte sizes are recorded in `vendor-manifest.json`
 - Upstream: https://github.com/cure53/DOMPurify
 - Package asset: `package/dist/purify.min.js`
 - Dual license: MPL-2.0 OR Apache-2.0; see both accompanying license files.
+
+## SortableJS 1.15.7
+
+- Upstream: https://github.com/SortableJS/Sortable
+- Package asset: `package/Sortable.min.js` (single standalone UMD bundle, zero transitive dependencies)
+- License: MIT; see `LICENSE-SortableJS-MIT.txt`.
+- The tarball's npm SRI sha512 was verified against the official npm registry metadata
+  before extraction. The file is lazy-loaded only when the Corkboard writing view is
+  first opened (`modules/corkboard.js`); it is never requested at cold start.

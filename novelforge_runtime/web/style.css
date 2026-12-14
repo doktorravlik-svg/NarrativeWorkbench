@@ -681,6 +681,22 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .scene-card{padding:12px;border:1px solid var(--field-line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
 .scene-card p{margin:0;font-size:13px}
 
+/* Phase 8.2 Corkboard: drag-reorderable scene cards over the chapter board
+   grid. SortableJS drives the drag; classes below are Sortable's ghost/
+   chosen/drag hooks. No JS-injected styles (style_mode: none). */
+.corkboard-group h3{margin:14px 0 8px}
+.corkboard-handle{cursor:grab;user-select:none;padding:2px 4px;color:var(--muted)}
+.corkboard-handle:active{cursor:grabbing}
+.corkboard-card{gap:8px}
+.corkboard-synopsis{text-wrap:pretty}
+.corkboard-hook{font-style:italic}
+.corkboard-stale{background:var(--warn-bg,var(--panel));border-color:var(--warn-line,var(--field-line))}
+.corkboard-actions{margin-top:auto}
+.corkboard-ghost{opacity:.45;outline:2px dashed var(--field-line)}
+.corkboard-chosen{outline:2px solid var(--accent);outline-offset:1px}
+.corkboard-drag{box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:.92}
+@media (prefers-reduced-motion: reduce){.corkboard-drag{box-shadow:none}}
+
 /* Highlighting numerical values in #editorWordCount (live DOM spans from editor.js) */
 .writing-toolbar #editorWordCount .wc-num {
   display: inline-block;

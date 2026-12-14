@@ -35,7 +35,7 @@ export const state = {
 const THEMES = new Set(["obsidian", "paper", "sepia"]);
 const INSPECTOR_TABS = new Set(["scene", "agents", "candidates", "checks", "generate"]);
 const NAV_TABS = new Set(["manuscript", "lore"]);
-const WRITING_VIEWS = new Set(["editor", "diff", "timeline"]);
+const WRITING_VIEWS = new Set(["editor", "diff", "timeline", "corkboard"]);
 
 function boundedNumber(value, fallback, min, max) {
   const number = Number(value);

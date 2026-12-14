@@ -76,7 +76,8 @@
       "tabs": {
         "editor": "Editor",
         "diff": "Diff",
-        "timeline": "Chapter Timeline"
+        "timeline": "Chapter Timeline",
+        "corkboard": "Corkboard"
       },
       "candidateEditor": "Candidate editor",
       "sheetStyle": "Aa Sheet style",
@@ -136,6 +137,22 @@
         "refresh": "Refresh",
         "subtitle": "Scene order, story time, POV, Beats, authoring status and deterministic declared-continuity checks. No prose inference.",
         "empty": "Select a Chapter or Scene to view its chapter board."
+      },
+      "corkboard": {
+        "title": "Corkboard",
+        "subtitle": "Scene cards for the current chapter, book or project. Drag a card to propose a new order — nothing moves until you confirm.",
+        "scope": "Scope",
+        "scopeChapter": "Chapter",
+        "scopeBook": "Book",
+        "scopeProject": "Project",
+        "empty": "Select a Chapter or Scene to view its scenes as cards.",
+        "dragHint": "Drag to reorder",
+        "stale": "Stale summary",
+        "noSynopsis": "No accepted-text summary yet.",
+        "hook": "Hook: {text}",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "sortableUnavailable": "Drag unavailable — use the ↑ / ↓ buttons to reorder."
       }
     },
     "selectBranchFirst": "Select a branch first",

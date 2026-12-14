@@ -206,6 +206,26 @@
       "npm_integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==",
       "tarball_sha256": "a13c474a366d6541480de303d81602ee7c5c2f1f4f343e8ccb0cc004a4e9e7ca",
       "version": "3.5.1"
+    },
+    {
+      "asset_file": "sortable.min.js",
+      "asset_path_in_package": "Sortable.min.js",
+      "asset_sha256": "bf4241bc73fef7f11c59a283a69fe8051cdd31c6d8ff5a2b9ba219e7831fcf76",
+      "asset_size_bytes": 45478,
+      "license": "MIT",
+      "license_files": [
+        "LICENSE-SortableJS-MIT.txt"
+      ],
+      "name": "sortablejs",
+      "npm_integrity": "sha512-Kk8wLQPlS+yi1ZEf48a4+fzHa4yxjC30M/Sr2AnQu+f/MPwvvX9XjZ6OWejiz8crBsLwSq8GHqaxaET7u6ux0A==",
+      "tarball_sha256": "66cbfc8fa18860783584fe0c346baf6cbf3399da72d23d21053425ba232abed4",
+      "version": "1.15.7",
+      "loading": "lazy",
+      "load_trigger": "Corkboard writing view first opened (modules/corkboard.js ensureSortable dynamic import)",
+      "runtime_imports": [],
+      "style_mode": "dynamic-geometry",
+      "bundled_dependencies": [],
+      "notes": "Lazy-loaded only when the Corkboard writing view opens; never requested at cold start (covered by tests/test_phase8_corkboard_e2e.py). Official npm tarball sortablejs-1.15.7.tgz; SRI sha512 verified before extraction; single standalone UMD bundle, zero transitive dependencies."
     }
   ],
   "source": "official npm registry package tarballs; npm SRI sha512 verified before extraction"

@@ -76,7 +76,8 @@
       "tabs": {
         "editor": "Editor",
         "diff": "Diff",
-        "timeline": "Zeitleiste"
+        "timeline": "Zeitleiste",
+        "corkboard": "Pinnwand"
       },
       "candidateEditor": "Kandidaten-Editor",
       "sheetStyle": "Aa Blattstil",
@@ -136,6 +137,22 @@
         "refresh": "Aktualisieren",
         "subtitle": "Szenenreihenfolge, Story-Zeit, POV, Beats, Schreibstatus und deterministische Prüfungen deklarierter Kontinuität. Keine Ableitung aus Prosa.",
         "empty": "Wählen Sie ein Kapitel oder eine Szene aus, um die Kapitelübersicht anzuzeigen."
+      },
+      "corkboard": {
+        "title": "Pinnwand",
+        "subtitle": "Szenenkarten für das aktuelle Kapitel, Buch oder Projekt. Ziehen Sie eine Karte, um eine neue Reihenfolge vorzuschlagen — nichts bewegt sich, bis Sie bestätigen.",
+        "scope": "Bereich",
+        "scopeChapter": "Kapitel",
+        "scopeBook": "Buch",
+        "scopeProject": "Projekt",
+        "empty": "Wählen Sie ein Kapitel oder eine Szene, um ihre Szenen als Karten anzuzeigen.",
+        "dragHint": "Zum Neuordnen ziehen",
+        "stale": "Zusammenfassung veraltet",
+        "noSynopsis": "Noch keine Zusammenfassung des angenommenen Texts.",
+        "hook": "Haken: {text}",
+        "moveUp": "Nach oben",
+        "moveDown": "Nach unten",
+        "sortableUnavailable": "Ziehen nicht verfügbar — verwenden Sie die ↑ / ↓-Schaltflächen zum Neuordnen."
       }
     },
     "selectBranchFirst": "Wählen Sie zuerst einen Zweig aus",

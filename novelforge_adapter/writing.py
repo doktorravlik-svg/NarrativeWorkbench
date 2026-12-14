@@ -185,6 +185,25 @@ class WritingMixin:
         rows = self.db.query(
             "SELECT s.*,COALESCE(st.status,s.status) AS branch_status,st.outline_text,st.metadata,"
             "st.accepted_draft_uid,"
+            # Phase 8.2 Corkboard: the accepted-text summary (synopsis) rides
+            # along so a card needs no second round trip; `summary_stale`
+            # mirrors build_writing_context freshness (summary draft_uid no
+            # longer the pointer's accepted draft). Both stay honest when
+            # there is no summary at all (synopsis NULL, stale 0).
+            "(SELECT json_extract(sm.metadata,'$.scene_summary.text') "
+            "FROM writing_object_state sm WHERE sm.branch_uid=? AND sm.object_type='scene' "
+            "AND sm.object_uid=s.scene_uid AND sm.lifecycle_state='active') AS synopsis,"
+            "(SELECT CASE WHEN sm2.metadata IS NOT NULL "
+            "AND json_extract(sm2.metadata,'$.scene_summary.draft_uid') IS NOT NULL "
+            "AND json_extract(sm2.metadata,'$.scene_summary.draft_uid') "
+            "IS NOT st.accepted_draft_uid THEN 1 ELSE 0 END "
+            "FROM writing_object_state sm2 WHERE sm2.branch_uid=? AND sm2.object_type='scene' "
+            "AND sm2.object_uid=s.scene_uid AND sm2.lifecycle_state='active') AS summary_stale,"
+            # Scene hook for the card: the LAST active authoring beat whose
+            # type is 'hook' (case-insensitive), in beat order.
+            "(SELECT bt.content FROM writing_scene_beats bt WHERE bt.branch_uid=? "
+            "AND bt.scene_uid=s.scene_uid AND bt.lifecycle_state='active' "
+            "AND lower(bt.beat_type)='hook' ORDER BY bt.beat_order DESC,bt.beat_uid DESC LIMIT 1) AS hook,"
             "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid "
             "AND n.lifecycle_state='active') AS note_count,"
             "(SELECT COUNT(*) FROM writing_scene_beats bt WHERE bt.branch_uid=? AND bt.scene_uid=s.scene_uid "
@@ -197,7 +216,10 @@ class WritingMixin:
             "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
             "AND ts.lifecycle_state='tombstoned') "
             "ORDER BY s.order_index,s.scene_uid",
-            (branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid))
+            # 7 branch-uid placeholders (2 new Corkboard subqueries + hook +
+            # note/beat/draft counts + join), then chapter, then the tombstone
+            # guard's branch_uid — 9 placeholders in total.
+            (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid))
         scenes = []
         for row in rows:
             item = dict(row)
@@ -207,6 +229,7 @@ class WritingMixin:
                 metadata = {}
             block = metadata.get("continuity_review", {}) if isinstance(metadata, dict) else {}
             item["continuity_review"] = block if isinstance(block, dict) else {}
+            item["summary_stale"] = bool(item.get("summary_stale"))
             item.pop("metadata", None)
             item.pop("outline_text", None)
             scenes.append(item)

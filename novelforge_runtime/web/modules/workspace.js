@@ -143,9 +143,9 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
   }
 
   function applyWritingView() {
-    const views = { editor: $("writingViewEditor"), diff: $("writingViewDiff"), timeline: $("writingViewTimeline") };
+    const views = { editor: $("writingViewEditor"), diff: $("writingViewDiff"), timeline: $("writingViewTimeline"), corkboard: $("writingViewCorkboard") };
     for (const [k, v] of Object.entries(views)) { if (v) v.hidden = k !== state.writingView; }
-    const tabMap = { editor: "viewEditor", diff: "viewDiff", timeline: "viewTimeline" };
+    const tabMap = { editor: "viewEditor", diff: "viewDiff", timeline: "viewTimeline", corkboard: "viewCorkboard" };
     for (const [k, id] of Object.entries(tabMap)) {
       const btn = $(id);
       if (btn) {
@@ -166,7 +166,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
   }
 
   function setWritingView(name) {
-    if (!["editor", "diff", "timeline"].includes(name)) return;
+    if (!["editor", "diff", "timeline", "corkboard"].includes(name)) return;
     state.writingView = name;
     applyWritingView();
     saveUIPrefs();
@@ -238,7 +238,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
       el.addEventListener("keydown", e => {
         const key = /** @type {KeyboardEvent} */ (e).key;
         const idx = viewTabs.indexOf(tab);
-        const nameOf = t => ({ viewEditor: "editor", viewDiff: "diff", viewTimeline: "timeline" }[t.id]);
+        const nameOf = t => ({ viewEditor: "editor", viewDiff: "diff", viewTimeline: "timeline", viewCorkboard: "corkboard" }[t.id]);
         if (key === "Home" || key === "End") {
           e.preventDefault();
           const target = viewTabs[key === "Home" ? 0 : viewTabs.length - 1];
