@@ -835,6 +835,30 @@
       "accepted": "Angenommen",
       "rejected": "Abgelehnt",
       "archived": "Archiviert"
+    },
+    "paragraphFocus": {
+      "toggle": "Absatzfokus (andere Absätze abdunkeln)",
+      "on": "Absatzfokus aktiv",
+      "unsupported": "Paragraph Focus wird in dieser Browser-Engine nicht unterstützt."
+    },
+    "rewrite": {
+      "title": "Inline-Umschreibung",
+      "subtitle": "Auswahl → neuer Patch-Candidate",
+      "dialLabel": "Eingriffsebene der KI",
+      "dialProofread": "Korrektorat",
+      "dialPolish": "Leichte Politur",
+      "dialCoauthor": "Co-Autor",
+      "dialExpand": "Erweiterung",
+      "run": "Auswahl umschreiben",
+      "hint": "Ohne Auswahl wird der Absatz an der Cursorposition umgeschrieben. Das Ergebnis wird als neuer Child-Candidate gespeichert — Editorpuffer und akzeptierter Text bleiben unberührt.",
+      "noSelection": "Wählen Sie zuerst Text aus (oder setzen Sie den Cursor in einen Absatz).",
+      "running": "Umschreiben…",
+      "done": "Patch-Candidate erstellt",
+      "empty": "Das Modell hat eine leere Umschreibung zurückgegeben.",
+      "failed": "Umschreibung fehlgeschlagen",
+      "timeout": "Umschreibung-Zeitüberschreitung",
+      "anchorLost": "Der ausgewählte Text hat sich während der Umschreibung geändert; nichts wurde gespeichert.",
+      "candidateReason": "inline rewrite"
     }
   },
   "entity": {

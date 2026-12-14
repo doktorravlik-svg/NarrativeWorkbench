@@ -835,6 +835,30 @@
       "accepted": "수락됨",
       "rejected": "거부됨",
       "archived": "보관됨"
+    },
+    "paragraphFocus": {
+      "toggle": "문단 포커스 (다른 문단 어둡게)",
+      "on": "문단 포커스 켜짐",
+      "unsupported": "이 브라우저 엔진에서는 문단 포커스가 지원되지 않습니다."
+    },
+    "rewrite": {
+      "title": "인라인 다시 쓰기",
+      "subtitle": "선택 영역 → 새 패치 후보",
+      "dialLabel": "AI 개입 수준",
+      "dialProofread": "교정",
+      "dialPolish": "가벼운 다듬기",
+      "dialCoauthor": "공동 집필",
+      "dialExpand": "확장",
+      "run": "선택 영역 다시 쓰기",
+      "hint": "선택 영역이 없으면 캐럿이 있는 문단이 다시 쓰여집니다. 결과는 새 자식 후보로 저장됩니다 — 편집기 버퍼와 승인된 텍스트는 변경되지 않습니다.",
+      "noSelection": "먼저 텍스트를 선택하세요 (또는 문단에 캐럿을 두세요).",
+      "running": "다시 쓰는 중…",
+      "done": "패치 후보가 생성되었습니다",
+      "empty": "모델이 빈 다시 쓰기를 반환했습니다.",
+      "failed": "다시 쓰기에 실패했습니다",
+      "timeout": "다시 쓰기 시간이 초과되었습니다",
+      "anchorLost": "다시 쓰기 중 선택한 텍스트가 변경되었습니다. 아무것도 저장되지 않았습니다.",
+      "candidateReason": "inline rewrite"
     }
   },
   "entity": {

@@ -17,6 +17,8 @@ from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
                        parse_manuscript, preview_manuscript)
 from .preset_png import (export_preset_png, import_preset_png,
                          preview_preset_png)
+from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
+                      validate_rewrite_request)
 from .backup import create_backup as _create_db_backup
 from .presets import PresetError, PresetReadOnlyError, PresetStore
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
@@ -30,7 +32,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -91,6 +93,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
     canon_extract_threads = {}
     canon_extract_jobs_lock = threading.Lock()
     MAX_CANON_EXTRACT_JOBS = 20
+    rewrite_jobs = {}
+    rewrite_threads = {}
+    rewrite_jobs_lock = threading.Lock()
+    MAX_REWRITE_JOBS = 20
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "NovelForgeAuthoring/0.1"
@@ -464,6 +470,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         snapshot = {key: value for key, value in job.items()
                                     if key not in ("cancel_event",)}
                     self._send(200, {"ok": True, "job": snapshot})
+                elif parsed.path == "/api/rewrite/status":
+                    request_uid = (query.get("request_uid") or [""])[0]
+                    if not request_uid:
+                        raise ValueError("request_uid is required")
+                    with rewrite_jobs_lock:
+                        job = rewrite_jobs.get(request_uid)
+                        if job is None:
+                            self._send(404, {"ok": False, "error": "unknown Rewrite request"})
+                            return
+                        snapshot = {key: value for key, value in job.items()
+                                    if key not in ("cancel_event",)}
+                    self._send(200, {"ok": True, "job": snapshot})
                 elif parsed.path == "/api/canon-proposals":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     status = (query.get("status") or [None])[0]
@@ -811,6 +829,80 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                                 daemon=True)
                     with canon_extract_jobs_lock:
                         canon_extract_threads[request_uid] = worker
+                    worker.start()
+                    self._send(202, {"ok": True, "request_uid": request_uid,
+                                     "job": {"state": "queued", "phase": "queued"}})
+                elif self.path == "/api/rewrite":
+                    # Phase 7 slice 4: local inline rewrite as a background
+                    # job (mirror of /api/canon-extract). Validation happens
+                    # BEFORE any provider call; the job only returns a
+                    # replacement — the client saves the spliced text as a
+                    # new child Candidate via /api/drafts/manual.
+                    fragment, instruction, dial = validate_rewrite_request(
+                        data.get("fragment"), data.get("instruction"),
+                        data.get("dial"))
+                    request_uid = data.get("request_uid") or ("nfrewrite-" + uuid.uuid4().hex)
+                    if not isinstance(request_uid, str) or not request_uid.strip() or len(request_uid) > 128:
+                        raise ValueError("request_uid must be 1-128 characters")
+                    job = {
+                        "request_uid": request_uid, "dial": dial,
+                        "state": "queued", "phase": "queued",
+                        "created_at": time.time(), "cancel_requested": False,
+                        "cancel_event": threading.Event(), "result": None, "error": None,
+                    }
+                    with rewrite_jobs_lock:
+                        for old_uid in list(rewrite_jobs):
+                            if len(rewrite_jobs) < MAX_REWRITE_JOBS:
+                                break
+                            old_job = rewrite_jobs[old_uid]
+                            if old_job.get("state") in ("completed", "failed", "cancelled"):
+                                rewrite_jobs.pop(old_uid, None)
+                        if request_uid in rewrite_jobs:
+                            raise ValueError("request_uid is already in use")
+                        if len(rewrite_jobs) >= MAX_REWRITE_JOBS:
+                            raise AgentRoleCapacityError("Rewrite job history is full")
+                        rewrite_jobs[request_uid] = job
+
+                    def run_rewrite_job():
+                        with rewrite_jobs_lock:
+                            current = rewrite_jobs.get(request_uid)
+                            if current is not None:
+                                current["state"] = "running"
+                                current["phase"] = "rewriting"
+                        try:
+                            result = run_inline_rewrite(
+                                runtime, fragment, instruction=instruction,
+                                dial=dial, cancel_event=job["cancel_event"])
+                        except Exception as exc:
+                            with rewrite_jobs_lock:
+                                current = rewrite_jobs.get(request_uid)
+                                if current is not None:
+                                    current["state"] = ("cancelled" if job["cancel_event"].is_set()
+                                                        else "failed")
+                                    current["phase"] = current["state"]
+                                    current["error"] = {"type": type(exc).__name__,
+                                                        "message": str(exc)}
+                            return
+                        finally:
+                            with rewrite_jobs_lock:
+                                rewrite_threads.pop(request_uid, None)
+                        with rewrite_jobs_lock:
+                            current = rewrite_jobs.get(request_uid)
+                            if current is None:
+                                return
+                            if job["cancel_event"].is_set():
+                                current["state"] = "cancelled"
+                                current["phase"] = "cancelled"
+                                return
+                            current["state"] = "completed"
+                            current["phase"] = "completed"
+                            current["result"] = result
+
+                    worker = threading.Thread(target=run_rewrite_job,
+                                                name="NovelForgeRewrite-" + request_uid[:24],
+                                                daemon=True)
+                    with rewrite_jobs_lock:
+                        rewrite_threads[request_uid] = worker
                     worker.start()
                     self._send(202, {"ok": True, "request_uid": request_uid,
                                      "job": {"state": "queued", "phase": "queued"}})
@@ -1628,7 +1720,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 for _uid, job in canon_active:
                     job["cancel_requested"] = True
                     job["cancel_event"].set()
+            with rewrite_jobs_lock:
+                rewrite_active = [(uid, job) for uid, job in rewrite_jobs.items()
+                                  if job.get("state") not in ("completed", "failed", "cancelled")]
+                for _uid, job in rewrite_active:
+                    job["cancel_requested"] = True
+                    job["cancel_event"].set()
             super().shutdown()
+            with rewrite_jobs_lock:
+                rewrite_workers = list(rewrite_threads.values())
+            for worker in rewrite_workers:
+                if worker is not threading.current_thread():
+                    worker.join(timeout=2.0)
             with canon_extract_jobs_lock:
                 canon_workers = list(canon_extract_threads.values())
             for worker in canon_workers:

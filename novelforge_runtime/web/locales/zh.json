@@ -835,6 +835,30 @@
       "accepted": "已接受",
       "rejected": "已拒绝",
       "archived": "已归档"
+    },
+    "paragraphFocus": {
+      "toggle": "段落聚焦（调暗其他段落）",
+      "on": "段落聚焦已开启",
+      "unsupported": "此浏览器引擎不支持段落聚焦。"
+    },
+    "rewrite": {
+      "title": "行内重写",
+      "subtitle": "选区 → 新的补丁候选",
+      "dialLabel": "AI 干预程度",
+      "dialProofread": "校对",
+      "dialPolish": "轻度润色",
+      "dialCoauthor": "合作创作",
+      "dialExpand": "扩展",
+      "run": "重写选区",
+      "hint": "未选择文本时，将重写光标所在段落。结果保存为新的子候选 — 编辑器缓冲和已接受文本不受影响。",
+      "noSelection": "请先选择文本（或将光标置于段落中）。",
+      "running": "重写中…",
+      "done": "补丁候选已创建",
+      "empty": "模型返回了空的重写。",
+      "failed": "重写失败",
+      "timeout": "重写超时",
+      "anchorLost": "重写期间所选文本已更改；未保存任何内容。",
+      "candidateReason": "inline rewrite"
     }
   },
   "entity": {

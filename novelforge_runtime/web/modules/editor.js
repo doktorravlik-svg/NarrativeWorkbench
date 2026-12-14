@@ -567,6 +567,153 @@ export function createEditor(deps) {
     return text ? segmentText(text, granularity || "word") : [];
   }
 
+  // Selection anchor for the inline-rewrite patch flow (Phase 7 slice 4):
+  // the selected fragment plus the 1-based occurrence index of the selection
+  // start among all occurrences of that fragment in the current buffer,
+  // and the buffer text itself (the splice base). Public DOM only.
+  function getSelectionAnchor() {
+    try {
+      const text = getSelectionText();
+      const content = getEditorContent();
+      if (!text || !content) return null;
+      const sel = window.getSelection?.();
+      if (!sel || !sel.rangeCount) return null;
+      const range = sel.getRangeAt(0);
+      const root = document.querySelector("#editor + .an-container .an-editable");
+      if (!root || !root.contains(range.startContainer)) return null;
+      // Flat offset of the selection start: concatenate text nodes in
+      // document order (block boundaries contribute one "\n", mirroring
+      // the markdown buffer's paragraph breaks as closely as the DOM allows;
+      // the client re-resolves the anchor against the buffer by fragment +
+      // occurrence, so a boundary mismatch simply fails closed).
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          return node.nodeValue && node.nodeValue.length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        },
+      });
+      let offset = -1;
+      let node;
+      let flat = "";
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        const atBlockStart = parent && parent !== root && parent.firstChild === node;
+        if (atBlockStart && flat && !flat.endsWith("\n")) flat += "\n";
+        const start = flat.length;
+        flat += node.nodeValue || "";
+        if (node === range.startContainer) { offset = start + (range.startOffset || 0); break; }
+      }
+      if (offset < 0) return null;
+      let occurrence = 0;
+      let at = -1;
+      while ((at = content.indexOf(text, at + 1)) !== -1) {
+        occurrence += 1;
+        if (Math.abs(at - offset) <= 2 || at > offset + 2) break;
+      }
+      return { fragment: text, occurrenceIndex: Math.max(1, occurrence), content, offset };
+    } catch { return null; }
+  }
+
+  // Phase 7 slice 4 (п. 329): Paragraph Focus — the paragraph holding the
+  // caret stays full-strength, every other paragraph dims via a CSS Custom
+  // Highlight with a translucent background (no text-color change, so prose
+  // contrast is untouched). Ranges never mutate the AutumnNote DOM. Without
+  // CSS.highlights/Highlight (Firefox 115 ESR baseline) the toggle is an
+  // honest no-op with a status line — never class-toggling on vendor blocks.
+  const PARAGRAPH_FOCUS_PREF_KEY = "nf_paragraph_focus";
+  const PARAGRAPH_FOCUS_KEY = "nf-paragraph-focus";
+  let paragraphFocusOn = false;
+  let paragraphFocusBound = false;
+  try { paragraphFocusOn = localStorage.getItem(PARAGRAPH_FOCUS_PREF_KEY) === "1"; } catch { /* defaults */ }
+  function paragraphFocusSupported() {
+    return typeof CSS !== "undefined" && typeof CSS.highlights !== "undefined" && typeof Highlight === "function";
+  }
+  function paragraphFocusStatus() {
+    const el = $("paragraphFocusStatus");
+    if (!el) return;
+    if (!paragraphFocusOn) { el.textContent = ""; el.classList.remove("bad"); return; }
+    if (!paragraphFocusSupported()) {
+      el.textContent = window.NF_I18N?.t("editor.paragraphFocus.unsupported")
+        || "Paragraph focus is not supported in this browser.";
+      el.classList.add("bad");
+      return;
+    }
+    el.classList.remove("bad");
+    el.textContent = window.NF_I18N?.t("editor.paragraphFocus.on") || "Paragraph focus on";
+  }
+  function paragraphBlocks(root) {
+    // Paragraph blocks under the editable root: element children that hold
+    // text (div/p/li/blockquote/headings), plus the leading bare text node
+    // when the first paragraph has no wrapper (AutumnNote renders the first
+    // paragraph as a bare text node — same shape highlights.js relies on).
+    const blocks = [];
+    let bareText = "";
+    let bareNode = null;
+    for (const child of root.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        if (child.nodeValue && child.nodeValue.trim()) { bareText += child.nodeValue; bareNode = child; }
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      const text = child.textContent || "";
+      if (!text.trim()) continue;
+      if (bareText.trim()) { blocks.push({ node: bareNode, text: bareText }); bareText = ""; bareNode = null; }
+      blocks.push({ element: child, text });
+    }
+    if (bareText.trim()) blocks.push({ node: bareNode, text: bareText });
+    return blocks;
+  }
+  function refreshParagraphFocus() {
+    if (!paragraphFocusSupported()) { paragraphFocusStatus(); return; }
+    CSS.highlights.delete(PARAGRAPH_FOCUS_KEY);
+    const toggle = $("toggleParagraphFocus");
+    if (toggle) toggle.checked = paragraphFocusOn;
+    if (!paragraphFocusOn) { paragraphFocusStatus(); return; }
+    const root = document.querySelector("#editor + .an-container .an-editable");
+    if (!root) { paragraphFocusStatus(); return; }
+    const sel = window.getSelection?.();
+    const active = sel && sel.rangeCount && root.contains(sel.getRangeAt(0).startContainer)
+      ? sel.getRangeAt(0).startContainer : null;
+    const blocks = paragraphBlocks(root);
+    if (blocks.length < 2) { paragraphFocusStatus(); return; }
+    const ranges = [];
+    for (const block of blocks) {
+      const holdsCaret = active && ((block.element && block.element.contains(active))
+        || (!block.element && block.node && (active === block.node || (active.parentNode === root && block.node === active))));
+      if (holdsCaret) continue;
+      if (!block.element && !block.node) continue;
+      const range = document.createRange();
+      if (block.element) range.selectNodeContents(block.element);
+      else range.selectNode(block.node);
+      ranges.push(range);
+    }
+    if (ranges.length) CSS.highlights.set(PARAGRAPH_FOCUS_KEY, new Highlight(...ranges));
+    paragraphFocusStatus();
+  }
+  function setParagraphFocus(on) {
+    paragraphFocusOn = !!on;
+    try { localStorage.setItem(PARAGRAPH_FOCUS_PREF_KEY, paragraphFocusOn ? "1" : "0"); } catch { /* storage unavailable */ }
+    const toggle = $("toggleParagraphFocus");
+    if (toggle) toggle.checked = paragraphFocusOn;
+    if (!paragraphFocusOn && paragraphFocusSupported()) CSS.highlights.delete(PARAGRAPH_FOCUS_KEY);
+    refreshParagraphFocus();
+  }
+  function bindParagraphFocus() {
+    if (paragraphFocusBound) return;
+    paragraphFocusBound = true;
+    const toggle = $("toggleParagraphFocus");
+    if (toggle) {
+      toggle.checked = paragraphFocusOn;
+      toggle.addEventListener("change", () => setParagraphFocus(toggle.checked));
+    }
+    document.addEventListener("selectionchange", () => {
+      if (paragraphFocusOn) refreshParagraphFocus();
+    });
+    document.addEventListener("nf-editor-content-replaced", () => {
+      if (paragraphFocusOn) refreshParagraphFocus();
+    });
+    paragraphFocusStatus();
+  }
+
   // Current editor selection text (public DOM API only, no vendor internals).
   // Returns "" when there is no usable selection inside the editable sheet.
   function getSelectionText() {
@@ -918,5 +1065,5 @@ export function createEditor(deps) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getSelectionText, getSelectionSegments, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, getSelectionText, getSelectionSegments, getSelectionAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }

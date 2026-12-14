@@ -835,6 +835,30 @@
       "accepted": "Accepté",
       "rejected": "Rejeté",
       "archived": "Archivé"
+    },
+    "paragraphFocus": {
+      "toggle": "Focus paragraphe (estomper les autres paragraphes)",
+      "on": "Focus paragraphe activé",
+      "unsupported": "Le focus paragraphe n’est pas pris en charge par ce moteur de navigateur."
+    },
+    "rewrite": {
+      "title": "Réécriture en ligne",
+      "subtitle": "Sélection → nouveau candidat patch",
+      "dialLabel": "Niveau d’intervention de l’IA",
+      "dialProofread": "Relecture",
+      "dialPolish": "Polissage léger",
+      "dialCoauthor": "Co-auteur",
+      "dialExpand": "Développement",
+      "run": "Réécrire la sélection",
+      "hint": "Sans sélection, le paragraphe sous le curseur est réécrit. Le résultat est enregistré comme nouveau candidat enfant — le tampon de l’éditeur et le texte accepté restent intacts.",
+      "noSelection": "Sélectionnez d’abord du texte (ou placez le curseur dans un paragraphe).",
+      "running": "Réécriture…",
+      "done": "Candidat patch créé",
+      "empty": "Le modèle a renvoyé une réécriture vide.",
+      "failed": "Échec de la réécriture",
+      "timeout": "Délai de réécriture dépassé",
+      "anchorLost": "Le texte sélectionné a changé pendant la réécriture ; rien n’a été enregistré.",
+      "candidateReason": "inline rewrite"
     }
   },
   "entity": {

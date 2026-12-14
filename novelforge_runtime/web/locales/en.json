@@ -835,6 +835,30 @@
       "accepted": "Accepted",
       "rejected": "Rejected",
       "archived": "Archived"
+    },
+    "paragraphFocus": {
+      "toggle": "Paragraph focus (dim other paragraphs)",
+      "on": "Paragraph focus on",
+      "unsupported": "Paragraph Focus is not supported in this browser engine."
+    },
+    "rewrite": {
+      "title": "Inline rewrite",
+      "subtitle": "Selection → new patch Candidate",
+      "dialLabel": "AI intervention level",
+      "dialProofread": "Proofread",
+      "dialPolish": "Light polish",
+      "dialCoauthor": "Co-author",
+      "dialExpand": "Expand",
+      "run": "Rewrite selection",
+      "hint": "With no selection, the paragraph at the caret is rewritten. The result is saved as a new child Candidate — the editor buffer and accepted text stay untouched.",
+      "noSelection": "Select text (or place the caret in a paragraph) first.",
+      "running": "Rewriting…",
+      "done": "Patch Candidate created",
+      "empty": "The model returned an empty rewrite.",
+      "failed": "Rewrite failed",
+      "timeout": "Rewrite timed out",
+      "anchorLost": "The selected text changed while rewriting; nothing was saved.",
+      "candidateReason": "inline rewrite"
     }
   },
   "entity": {

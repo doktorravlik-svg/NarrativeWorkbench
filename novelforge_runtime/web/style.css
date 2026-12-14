@@ -595,6 +595,13 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 @media(prefers-reduced-motion:reduce){
   ::highlight(nf-repeat-highlight),::highlight(nf-entity-highlight){transition:none}
 }
+/* Paragraph Focus (Phase 7 slice 4): every paragraph except the caret one
+   gets a translucent dim background. Text color is untouched, so prose
+   contrast is preserved; the active paragraph is simply not painted. */
+::highlight(nf-paragraph-focus){
+  background-color:rgb(0 0 0/.24);
+  background-color:color-mix(in srgb,var(--text) 18%,transparent);
+}
 
 #editor + .an-container .an-toolbar{background:var(--ed-bar,var(--panel2));flex:none;flex-wrap:wrap;max-height:none;overflow-x:visible;overflow-y:visible;height:auto;min-height:44px;align-content:flex-start;font-size:inherit}
 #editor + .an-container .an-toolbar .an-btn-group{flex:none;flex-wrap:nowrap;align-items:center;min-width:0;max-width:100%}
@@ -1069,6 +1076,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   .project-menu-items button:disabled{color:GrayText;border-color:GrayText}
   ::highlight(nf-repeat-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline wavy HighlightText}
   ::highlight(nf-entity-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline dotted HighlightText}
+  ::highlight(nf-paragraph-focus){background-color:Highlight;color:HighlightText}
 }
 
 @media(prefers-contrast:more){
