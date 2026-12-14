@@ -141,7 +141,10 @@ class AnalyticsMixin:
                 out.append("## " + (chapter["title"] or "Chapter"))
                 scenes = self.db.query(
                     "SELECT scene_uid,title FROM writing_scenes WHERE chapter_uid=? "
-                    "ORDER BY order_index,scene_uid", (chapter["chapter_uid"],))
+                    "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
+                    "AND ts.object_type='scene' AND ts.object_uid=writing_scenes.scene_uid "
+                    "AND ts.lifecycle_state='tombstoned') "
+                    "ORDER BY order_index,scene_uid", (chapter["chapter_uid"], branch_uid))
                 for scene in scenes:
                     out.append("### " + (scene["title"] or "Scene"))
                     content = self._accepted_draft(branch_uid, "scene", scene["scene_uid"])
@@ -285,8 +288,12 @@ class AnalyticsMixin:
             for chapter in chapters:
                 scenes = self.db.query(
                     "SELECT scene_uid,title,scene_number FROM writing_scenes "
-                    "WHERE chapter_uid=? ORDER BY order_index,scene_uid",
-                    (chapter["chapter_uid"],))
+                    "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                    "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                    "AND ts.object_uid=writing_scenes.scene_uid "
+                    "AND ts.lifecycle_state='tombstoned') "
+                    "ORDER BY order_index,scene_uid",
+                    (chapter["chapter_uid"], branch_uid))
                 scenes_out = [{
                     "scene_uid": scene["scene_uid"],
                     "title": scene["title"] or "Scene",
@@ -498,7 +505,12 @@ class AnalyticsMixin:
             "FROM writing_books b "
             "JOIN writing_chapters c ON c.book_uid=b.book_uid "
             "JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid "
-            "ORDER BY b.title,c.chapter_number,s.order_index,s.scene_uid")
+            # Phase 7 slice 5: merged-away scenes are not compile gaps here.
+            "WHERE NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
+            "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+            "AND ts.lifecycle_state='tombstoned') "
+            "ORDER BY b.title,c.chapter_number,s.order_index,s.scene_uid",
+            (branch_uid,))
         chapters = {}
         order = []
         total = {"words": 0, "sentences": 0, "scenes": 0,

@@ -453,8 +453,12 @@ class ContextMixin:
                 "COALESCE(ws.status,s.status) AS branch_status,s.pov_uid,s.location_uid,s.story_time_anchor "
                 "FROM writing_scenes s LEFT JOIN writing_object_state ws ON ws.branch_uid=? "
                 "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
-                "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
-                (branch_uid,chapter["chapter_uid"]))
+                # Phase 7 slice 5: merged-away scenes are not visible neighbors.
+                "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+                "AND ts.lifecycle_state='tombstoned') "
+                "ORDER BY s.order_index,s.scene_uid",
+                (branch_uid,chapter["chapter_uid"],branch_uid))
             index = next((i for i,row in enumerate(siblings) if row["scene_uid"] == object_uid), None)
             if index is not None and window:
                 neighbor_rows = []
@@ -481,8 +485,11 @@ class ContextMixin:
                 "COALESCE(ws.status,s.status) AS branch_status,s.pov_uid,s.location_uid,s.story_time_anchor "
                 "FROM writing_scenes s LEFT JOIN writing_object_state ws ON ws.branch_uid=? "
                 "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
-                "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid LIMIT 12",
-                (branch_uid,object_uid))
+                "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+                "AND ts.lifecycle_state='tombstoned') "
+                "ORDER BY s.order_index,s.scene_uid LIMIT 12",
+                (branch_uid,object_uid,branch_uid))
             compact = [{"scene_uid": r["scene_uid"], "scene_number": r["scene_number"],
                         "title": r["title"], "status": r["branch_status"], "pov_uid": r["pov_uid"],
                         "location_uid": r["location_uid"], "story_time_anchor": r["story_time_anchor"]}

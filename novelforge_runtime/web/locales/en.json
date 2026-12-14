@@ -1311,5 +1311,26 @@
   "toasts": {
     "region": "Notifications",
     "dismiss": "Dismiss notification"
+  },
+  "sceneSplitMerge": {
+    "title": "Split / merge scene",
+    "subtitle": "Accepted text · audit reason required",
+    "splitRun": "Split at caret",
+    "mergeRun": "Merge with previous",
+    "hint": "Split at the editor caret creates a new Scene right after this one; merge joins this scene with the previous one. The editor buffer is never changed; unsaved edits block split.",
+    "splitTitle": "Split scene here?",
+    "splitMessage": "The accepted text will be split at the caret. Before: …{before} | After: {after}… The tail becomes a new scene and both halves become new accepted Candidates.",
+    "splitDone": "Scene split",
+    "mergeTitle": "Merge scenes?",
+    "mergeMessage": "Merge “{previous}” into “{current}”? The combined text becomes the accepted text here; the previous scene is hidden in this branch (its history is kept, other branches still see it).",
+    "mergeDone": "Scenes merged",
+    "reasonTitle": "Audit reason",
+    "reasonLabel": "Reason (required)",
+    "reasonRequired": "An audit reason is required.",
+    "selectSceneFirst": "Select a Scene first.",
+    "dirtyBuffer": "Save or discard the unsaved editor changes before splitting — the split point must match the accepted text.",
+    "noCaret": "Place the caret inside the scene text first.",
+    "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
+    "noPrevious": "This scene has no previous scene to merge with."
   }
 }

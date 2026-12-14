@@ -613,6 +613,42 @@ export function createEditor(deps) {
     } catch { return null; }
   }
 
+  // Caret anchor for the Split Scene flow (Phase 7 slice 5): the flat offset
+  // of the caret (or selection start) inside the current buffer, computed the
+  // same way as getSelectionAnchor but for collapsed selections too. The
+  // split UI resolves this offset against the ACCEPTED draft text and refuses
+  // to submit when the editor buffer is dirty, so the offset always lands on
+  // the accepted manuscript. Public DOM only.
+  function getCaretAnchor() {
+    try {
+      const content = getEditorContent();
+      if (!content) return null;
+      const sel = window.getSelection?.();
+      if (!sel || !sel.rangeCount) return null;
+      const range = sel.getRangeAt(0);
+      const root = document.querySelector("#editor + .an-container .an-editable");
+      if (!root || !root.contains(range.startContainer)) return null;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          return node.nodeValue && node.nodeValue.length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        },
+      });
+      let offset = -1;
+      let node;
+      let flat = "";
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        const atBlockStart = parent && parent !== root && parent.firstChild === node;
+        if (atBlockStart && flat && !flat.endsWith("\n")) flat += "\n";
+        const start = flat.length;
+        flat += node.nodeValue || "";
+        if (node === range.startContainer) { offset = start + (range.startOffset || 0); break; }
+      }
+      if (offset < 0) return null;
+      return { content, offset };
+    } catch { return null; }
+  }
+
   // Phase 7 slice 4 (п. 329): Paragraph Focus — the paragraph holding the
   // caret stays full-strength, every other paragraph dims via a CSS Custom
   // Highlight with a translucent background (no text-color change, so prose
@@ -1065,5 +1101,5 @@ export function createEditor(deps) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, getSelectionText, getSelectionSegments, getSelectionAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }

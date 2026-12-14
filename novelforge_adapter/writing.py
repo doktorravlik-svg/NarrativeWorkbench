@@ -39,10 +39,18 @@ class WritingMixin:
                                      "WHERE b.project_uid=? ORDER BY b.order_index,c.order_index,c.chapter_uid",
                                      (project["project_uid"],))
             else:
+                # Phase 7 slice 5: scenes merged away in THIS branch stay
+                # physical rows (other branches still see them) but are hidden
+                # from this branch's tree. The NOT EXISTS guard below binds to
+                # the queried branch_uid — hierarchy is branch-scoped, not
+                # story-shared, for merged scenes.
                 rows = self.db.query("SELECT s.* FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
                                      "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
+                                     "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                                     "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                                     "AND ts.object_uid=s.scene_uid AND ts.lifecycle_state='tombstoned') "
                                      "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
-                                     (project["project_uid"],))
+                                     (project["project_uid"], branch_uid))
             plural_key = {"series": "series", "book": "books", "arc": "arcs", "chapter": "chapters", "scene": "scenes"}[key]
             result[plural_key] = [dict(row) for row in rows]
         return result
@@ -184,8 +192,12 @@ class WritingMixin:
             "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count "
             "FROM writing_scenes s LEFT JOIN writing_object_state st ON st.branch_uid=? "
             "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='active' "
-            "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
-            (branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid))
+            # Phase 7 slice 5: merged-away scenes leave this branch's timeline.
+            "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+            "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+            "AND ts.lifecycle_state='tombstoned') "
+            "ORDER BY s.order_index,s.scene_uid",
+            (branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid))
         scenes = []
         for row in rows:
             item = dict(row)
@@ -811,6 +823,265 @@ class WritingMixin:
             return {"archived": True, "item_uid": item_uid, "item_type": item_type}
         except Exception:
             self.db.rollback()
+
+    # ---------- Phase 7 slice 5: Split / Merge Scene ----------
+    # Split: the head stays on the original scene, the tail becomes a NEW
+    # scene right after it. Both halves are persisted as brand-new accepted
+    # Candidates (parent = the previously accepted draft via _cp style raw
+    # inserts), so accepted text, Candidate history and the audit trail stay
+    # append-only — nothing is edited in place. Renumbering happens while
+    # scene_number/order_index are still nullable-checked (CHECK >= 1 /
+    # >= 0), so the shift first pushes rows to negative offsets, inserts the
+    # new scene, then settles every row into its final dense position.
+    # Merge: concatenates the accepted texts of this scene and the previous
+    # (branch-visible) sibling into ONE new accepted Candidate here and hides
+    # the previous scene for THIS branch only
+    # (writing_object_state.lifecycle_state='tombstoned'). The physical
+    # scene row and all its drafts/audit survive, so other branches of the
+    # story keep seeing it and the merge stays reversible in principle.
+
+    def _sm_branch_scenes(self, branch_uid, chapter_uid):
+        """Visible scenes of one chapter for this branch, in order.
+
+        A scene hidden for this branch (merged away: tombstoned state row)
+        is excluded here and at every read surface (hierarchy, timeline,
+        context window, continuity reviews/index, audits, compile).
+        """
+        return [dict(r) for r in self.db.query(
+            "SELECT s.* FROM writing_scenes s JOIN writing_chapters c "
+            "ON c.chapter_uid=s.chapter_uid JOIN writing_books b ON b.book_uid=c.book_uid "
+            "JOIN writing_projects p ON p.project_uid=b.project_uid "
+            "JOIN branches br ON br.branch_uid=? WHERE s.chapter_uid=? AND p.story_uid=br.story_uid "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state st WHERE st.branch_uid=? "
+            "AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+            "AND st.lifecycle_state='tombstoned') "
+            "ORDER BY s.order_index,s.scene_uid",
+            (branch_uid, chapter_uid, branch_uid))]
+
+    def _sm_accepted(self, branch_uid, scene_uid):
+        rows = self.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type='scene' AND object_uid=? AND lifecycle_state='active'",
+            (branch_uid, scene_uid))
+        if not rows or not rows[0]["accepted_draft_uid"]:
+            return None
+        drafts = self.db.query(
+            "SELECT * FROM writing_scene_drafts WHERE branch_uid=? AND scene_uid=? "
+            "AND draft_uid=? AND status='accepted'",
+            (branch_uid, scene_uid, rows[0]["accepted_draft_uid"]))
+        if not drafts:
+            return None
+        return dict(drafts[0])
+
+    def _sm_insert_accepted(self, branch_uid, scene_uid, content, parent_draft_uid,
+                            reason, now):
+        # Raw fork-style insert INSIDE the caller's transaction: create_draft
+        # would open its own transaction and re-check expected_version.
+        version_no = self.db.query(
+            "SELECT COALESCE(MAX(version_no),0)+1 AS n FROM writing_scene_drafts "
+            "WHERE branch_uid=? AND scene_uid=?", (branch_uid, scene_uid))[0]["n"]
+        draft_uid = "sdraft-" + uuid.uuid4().hex
+        self.db.exec(
+            "INSERT INTO writing_scene_drafts (draft_uid,branch_uid,scene_uid,version_no,"
+            "content,content_hash,status,source_type,source_message_uid,source_swipe_uid,"
+            "source_revision,parent_draft_uid,reason,metadata,created_at,accepted_at) "
+            "VALUES (?,?,?,?,?,?, 'accepted','manual',NULL,NULL,NULL,?,?,?,?,?)",
+            (draft_uid, branch_uid, scene_uid, version_no, content,
+             hashlib.sha256(content.encode("utf-8")).hexdigest(), parent_draft_uid,
+             reason, "{}", now, now))
+        return draft_uid
+
+    def _sm_point_state(self, branch_uid, scene_uid, draft_uid, content, now):
+        self.db.exec(
+            "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,"
+            "outline_text,accepted_draft_uid,metadata,content_hash,lifecycle_state,updated_at) "
+            "VALUES (?,?,?,'accepted','',?,'{}',?,'active',?) "
+            "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
+            "accepted_draft_uid=excluded.accepted_draft_uid,status='accepted',"
+            "content_hash=excluded.content_hash,lifecycle_state='active',updated_at=excluded.updated_at",
+            (branch_uid, "scene", scene_uid, draft_uid,
+             hashlib.sha256(content.encode("utf-8")).hexdigest(), now))
+
+    def split_scene_at(self, branch_uid, scene_uid, split_offset, expected_version,
+                       reason="", actor="user", title=None):
+        """Split the accepted scene text at a character offset (Phase 7 slice 5).
+
+        The head ``content[:offset]`` stays on this scene and the tail becomes
+        a new scene immediately after it; both halves are committed in ONE
+        transaction as new accepted Candidates (parent = the previously
+        accepted draft). Offsets are accepted-text character offsets — the UI
+        resolves the caret against the buffer and refuses to submit a dirty
+        editor, so the split always operates on the accepted text itself.
+        """
+        if isinstance(split_offset, bool) or not isinstance(split_offset, int):
+            raise StorageError("split_offset must be an integer")
+        if not isinstance(reason, str) or not reason.strip():
+            raise StorageError("scene split requires an audit reason")
+        if title is not None:
+            if not isinstance(title, str) or not title.strip():
+                raise StorageError("title must be non-empty text when supplied")
+            title = title.strip()
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("scene does not belong to branch story")
+        rows = self.db.query("SELECT * FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+        if not rows:
+            raise StorageError("scene not found")
+        scene = dict(rows[0])
+        accepted = self._sm_accepted(branch_uid, scene_uid)
+        if accepted is None:
+            raise StorageError("scene split requires an accepted draft")
+        content = accepted["content"]
+        if split_offset < 1 or split_offset >= len(content):
+            raise StorageError("split position must leave text on both sides of the split")
+        head = content[:split_offset].rstrip()
+        tail = content[split_offset:].lstrip()
+        if not head.strip() or not tail.strip():
+            raise StorageError("split position must leave non-empty text on both sides")
+        chapter_uid = scene["chapter_uid"]
+        visible = self._sm_branch_scenes(branch_uid, chapter_uid)
+        if not any(s["scene_uid"] == scene_uid for s in visible):
+            raise StorageError("scene is hidden in this branch (merged away)")
+        now = now_ts()
+        new_scene_uid = "wscene-" + uuid.uuid4().hex
+        new_title = title or (scene["title"].rstrip() + " (part 2)")
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            # Free the (chapter, order_index)/(chapter, scene_number) slots
+            # for the insert: CHECK(scene_number>=1) forbids negative staging,
+            # so later siblings first jump to temporary +1000000 offsets.
+            for sibling in visible:
+                if sibling["scene_uid"] == scene_uid:
+                    continue
+                if int(sibling["order_index"]) > int(scene["order_index"]):
+                    self.db.exec(
+                        "UPDATE writing_scenes SET order_index=?+1000000,"
+                        "scene_number=?+1000000,updated_at=? WHERE scene_uid=?",
+                        (int(sibling["order_index"]), int(sibling["scene_number"]),
+                         now, sibling["scene_uid"]))
+            self.db.exec(
+                "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (new_scene_uid, chapter_uid, int(scene["scene_number"]) + 1,
+                 int(scene["order_index"]) + 1, new_title, scene["status"],
+                 scene.get("pov_uid"), scene.get("location_uid"),
+                 scene.get("story_time_anchor"), "{}", now, now))
+            # Settle later siblings one slot up (the new scene already holds
+            # its final number/order, earlier scenes keep theirs).
+            for sibling in visible:
+                if sibling["scene_uid"] == scene_uid:
+                    continue
+                if int(sibling["order_index"]) <= int(scene["order_index"]):
+                    continue
+                self.db.exec(
+                    "UPDATE writing_scenes SET order_index=?,scene_number=?,updated_at=? "
+                    "WHERE scene_uid=?",
+                    (int(sibling["order_index"]) + 1, int(sibling["scene_number"]) + 1,
+                     now, sibling["scene_uid"]))
+            head_draft_uid = self._sm_insert_accepted(
+                branch_uid, scene_uid, head, accepted["draft_uid"], reason.strip(), now)
+            self._sm_point_state(branch_uid, scene_uid, head_draft_uid, head, now)
+            self.db.exec(
+                "UPDATE writing_scene_drafts SET status='archived' WHERE draft_uid=?",
+                (accepted["draft_uid"],))
+            tail_draft_uid = self._sm_insert_accepted(
+                branch_uid, new_scene_uid, tail, None, reason.strip(), now)
+            self._sm_point_state(branch_uid, new_scene_uid, tail_draft_uid, tail, now)
+            self._writing_audit(branch_uid, "scene", scene_uid, head_draft_uid,
+                                "scene_split", before_hash=accepted["content_hash"],
+                                after_hash=hashlib.sha256(head.encode("utf-8")).hexdigest(),
+                                reason=reason.strip(), actor=actor)
+            self._writing_audit(branch_uid, "scene", new_scene_uid, tail_draft_uid,
+                                "scene_split", before_hash=None,
+                                after_hash=hashlib.sha256(tail.encode("utf-8")).hexdigest(),
+                                reason=reason.strip(), actor=actor)
+            if self.get_state_version(branch_uid) != expected_version + 2:
+                raise VersionConflict("branch state changed during scene split")
+            new_scene = self._get_writing_row("scene", new_scene_uid)
+            self.db.commit()
+            return {"scene": new_scene, "source_scene_uid": scene_uid,
+                    "new_scene_uid": new_scene_uid, "chapter_uid": chapter_uid,
+                    "head_draft_uid": head_draft_uid, "tail_draft_uid": tail_draft_uid,
+                    "state_version": expected_version + 2}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def merge_scene_with_previous(self, branch_uid, scene_uid, expected_version,
+                                  reason="", actor="user"):
+        """Merge this scene's accepted text after the previous visible sibling.
+
+        The concatenated text (previous + blank line + this scene, in reading
+        order) becomes ONE new accepted Candidate on this scene; the previous
+        scene is hidden for THIS branch only (tombstoned state row) — its
+        physical row, drafts and audit survive and other branches keep
+        seeing it. Audit ``scene_merge`` is written for both scenes.
+        """
+        if not isinstance(reason, str) or not reason.strip():
+            raise StorageError("scene merge requires an audit reason")
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("scene does not belong to branch story")
+        rows = self.db.query("SELECT * FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+        if not rows:
+            raise StorageError("scene not found")
+        scene = dict(rows[0])
+        chapter_uid = scene["chapter_uid"]
+        visible = self._sm_branch_scenes(branch_uid, chapter_uid)
+        index = next((i for i, s in enumerate(visible) if s["scene_uid"] == scene_uid), None)
+        if index is None:
+            raise StorageError("scene is hidden in this branch (merged away)")
+        if index == 0:
+            raise StorageError("scene has no previous scene to merge with")
+        previous = visible[index - 1]
+        current_accepted = self._sm_accepted(branch_uid, scene_uid)
+        previous_accepted = self._sm_accepted(branch_uid, previous["scene_uid"])
+        if current_accepted is None or previous_accepted is None:
+            raise StorageError("scene merge requires accepted drafts for both scenes")
+        merged = (previous_accepted["content"].rstrip() + "\n\n"
+                  + current_accepted["content"].lstrip())
+        if not merged.strip():
+            raise StorageError("merged text must not be empty")
+        now = now_ts()
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            new_draft_uid = self._sm_insert_accepted(
+                branch_uid, scene_uid, merged, current_accepted["draft_uid"],
+                reason.strip(), now)
+            self._sm_point_state(branch_uid, scene_uid, new_draft_uid, merged, now)
+            self.db.exec(
+                "UPDATE writing_scene_drafts SET status='archived' WHERE draft_uid=?",
+                (current_accepted["draft_uid"],))
+            self.db.exec(
+                "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,"
+                "outline_text,accepted_draft_uid,metadata,content_hash,lifecycle_state,updated_at) "
+                "VALUES (?,?,?,'archived','',NULL,'{}','','tombstoned',?) "
+                "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
+                "status='archived',accepted_draft_uid=NULL,lifecycle_state='tombstoned',"
+                "updated_at=excluded.updated_at",
+                (branch_uid, "scene", previous["scene_uid"], now))
+            # Archive the hidden scene's accepted draft in THIS branch so its
+            # text stops matching search here (drafts are branch-scoped; the
+            # pointer was cleared above, which the archive trigger requires).
+            self.db.exec(
+                "UPDATE writing_scene_drafts SET status='archived' WHERE draft_uid=?",
+                (previous_accepted["draft_uid"],))
+            self._writing_audit(branch_uid, "scene", scene_uid, new_draft_uid,
+                                "scene_merge", before_hash=current_accepted["content_hash"],
+                                after_hash=hashlib.sha256(merged.encode("utf-8")).hexdigest(),
+                                reason=reason.strip(), actor=actor)
+            self._writing_audit(branch_uid, "scene", previous["scene_uid"], None,
+                                "scene_merge", before_hash=previous_accepted["content_hash"],
+                                after_hash=None, reason=reason.strip(), actor=actor)
+            if self.get_state_version(branch_uid) != expected_version + 2:
+                raise VersionConflict("branch state changed during scene merge")
+            self.db.commit()
+            return {"scene_uid": scene_uid, "previous_scene_uid": previous["scene_uid"],
+                    "merged_draft_uid": new_draft_uid, "chapter_uid": chapter_uid,
+                    "state_version": expected_version + 2}
+        except Exception:
+            self.db.rollback()
             raise
 
     def audit_writing_target(self, branch_uid, object_type, object_uid):
@@ -871,7 +1142,12 @@ class WritingMixin:
                 parent = dict(parent_rows[0])
                 siblings = [dict(x) for x in self.db.query(
                     "SELECT scene_uid,scene_number,order_index,story_time_anchor,pov_uid FROM writing_scenes "
-                    "WHERE chapter_uid=? ORDER BY order_index,scene_uid", (parent["chapter_uid"],))]
+                    # Phase 7 slice 5: merged-away scenes are not numbering gaps.
+                    "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                    "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                    "AND ts.object_uid=writing_scenes.scene_uid "
+                    "AND ts.lifecycle_state='tombstoned') "
+                    "ORDER BY order_index,scene_uid", (parent["chapter_uid"], branch_uid))]
                 numbers = [int(x["scene_number"]) for x in siblings]
                 if numbers != list(range(1, len(numbers) + 1)):
                     add("warning", "scene_number_gap", "Scene numbering contains gaps or is not ordered consecutively.",
@@ -913,7 +1189,11 @@ class WritingMixin:
                     add("info", "mixed_timezone_awareness", "Chapter time range mixes timezone-aware and naive values.")
             scenes = [dict(x) for x in self.db.query(
                 "SELECT scene_uid,scene_number,order_index,story_time_anchor FROM writing_scenes "
-                "WHERE chapter_uid=? ORDER BY order_index,scene_uid", (object_uid,))]
+                "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                "AND ts.object_uid=writing_scenes.scene_uid "
+                "AND ts.lifecycle_state='tombstoned') "
+                "ORDER BY order_index,scene_uid", (object_uid, branch_uid))]
             numbers = [int(x["scene_number"]) for x in scenes]
             if numbers != list(range(1, len(numbers) + 1)):
                 add("warning", "scene_number_gap", "Scene numbering contains gaps or is not ordered consecutively.",

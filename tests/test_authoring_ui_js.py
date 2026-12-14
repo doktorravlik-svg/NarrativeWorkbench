@@ -70,6 +70,14 @@ assert 'id="rewriteSelectionBtn"' in html and 'id="rewriteDial"' in html and 'ed
 assert 'import { createRewriteFeature } from "./modules/rewrite.js";' in scripts[0] and 'editor.bindParagraphFocus()' in scripts[0] and 'createRewriteFeature({' in scripts[0], "App entry must wire Paragraph Focus and the inline rewrite feature"
 assert 'export function createRewriteFeature' in rewrite_js and '"/api/rewrite"' in rewrite_js and 'rewrite/status' in rewrite_js and '"/api/drafts/manual"' in rewrite_js and 'getSelectionAnchor' in rewrite_js and 'caretParagraph' in rewrite_js, "Inline rewrite must run as a polled background job and save the spliced text as a new child Candidate via /api/drafts/manual"
 assert 'function getSelectionAnchor()' in scripts[6] and 'occurrenceIndex' in scripts[6] and 'getEditorContent()' in scripts[6], "Editor must expose a selection anchor (fragment + occurrence index + buffer base) for the rewrite splice"
+# --- Phase 7 slice 5 (п. 333 tail): Split / Merge Scene ---
+sm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenesplitmerge.js").read_text(encoding="utf-8")
+assert 'id="sceneSplitMergePanel"' in html and 'id="splitSceneBtn"' in html and 'id="mergeSceneBtn"' in html and 'id="sceneSplitMergeStatus"' in html and 'sceneSplitMerge.title' in html, "Checks panel must expose the Split/Merge Scene panel with both actions and a live status line (Phase 7 slice 5)"
+assert 'import { createSceneSplitMergeFeature } from "./modules/scenesplitmerge.js";' in scripts[0] and 'createSceneSplitMergeFeature({' in scripts[0], "App entry must wire the Split/Merge Scene feature"
+assert 'export function createSceneSplitMergeFeature' in sm_js and '"split_scene"' in sm_js and '"merge_scene"' in sm_js and 'expected_version' in sm_js and 'getCaretAnchor' in sm_js and 'state.editorDirty' in sm_js, "Split/Merge must POST writing/save actions with expected_version, resolve the caret against the accepted text, and refuse a dirty buffer"
+assert 'function getCaretAnchor()' in scripts[6] and 'getCaretAnchor,' in scripts[6], "Editor must expose a caret anchor (collapsed-selection offset) for the split flow"
+assert 'innerHTML' not in sm_js and 'createElement' not in sm_js, "Split/Merge module must not build markup strings (status via textContent helpers only)"
+
 assert 'innerHTML' not in rewrite_js and 'createElement' not in rewrite_js, "Rewrite module must not build markup strings (status via textContent helpers only)"
 
 assert '.pill.unsaved' in css and 'color: var(--accent-fg)' in css, "Unsaved pill needs readable foreground on danger background across themes"

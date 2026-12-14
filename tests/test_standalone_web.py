@@ -25,6 +25,8 @@ class _Adapter:
         self.canon_extract_calls = []
         self.canon_record_calls = []
         self.repeated_calls = []
+        self.scene_split_calls = []
+        self.scene_merge_calls = []
         self.project_metadata_calls = []
 
     def list_branches(self):
@@ -110,6 +112,25 @@ class _Adapter:
     def update_writing_metadata(self, branch_uid, object_type, object_uid, fields, expected_version):
         self.version += 1
         return {"object": fields}
+
+    def split_scene_at(self, branch_uid, scene_uid, split_offset, expected_version,
+                       reason="", actor="user", title=None):
+        self.scene_split_calls.append({
+            "branch_uid": branch_uid, "scene_uid": scene_uid,
+            "split_offset": split_offset, "expected_version": expected_version,
+            "reason": reason, "actor": actor, "title": title})
+        self.version += 2
+        return {"new_scene_uid": "scene-2", "source_scene_uid": scene_uid,
+                "state_version": self.version}
+
+    def merge_scene_with_previous(self, branch_uid, scene_uid, expected_version,
+                                  reason="", actor="user"):
+        self.scene_merge_calls.append({
+            "branch_uid": branch_uid, "scene_uid": scene_uid,
+            "expected_version": expected_version, "reason": reason, "actor": actor})
+        self.version += 2
+        return {"scene_uid": scene_uid, "previous_scene_uid": "scene-1",
+                "state_version": self.version}
 
     def list_freeform_documents(self, branch_uid):
         return [x for x in self.documents if x["branch_uid"] == branch_uid]

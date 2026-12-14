@@ -173,10 +173,15 @@ class DeclaredContinuityMixin:
             "JOIN writing_books b ON b.book_uid=c.book_uid "
             "LEFT JOIN writing_object_state st ON st.object_type='scene' "
             "AND st.object_uid=s.scene_uid AND st.branch_uid=? AND st.lifecycle_state='active' "
+            # Phase 7 slice 5: merged-away scenes (tombstoned in this branch)
+            # never establish facts/presence for later scenes.
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
+            "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+            "AND ts.lifecycle_state='tombstoned') "
             "WHERE b.book_uid=(SELECT c2.book_uid FROM writing_scenes s2 "
             "JOIN writing_chapters c2 ON c2.chapter_uid=s2.chapter_uid WHERE s2.scene_uid=?) "
             "ORDER BY c.order_index,c.chapter_number,s.order_index,s.scene_uid",
-            (branch_uid, scene_uid))
+            (branch_uid, branch_uid, scene_uid))
         current_index = next((i for i, row in enumerate(rows) if row["scene_uid"] == scene_uid), None)
         if current_index is None:
             raise StorageError("scene not found in its book")
@@ -335,7 +340,7 @@ class DeclaredContinuityMixin:
         """Read ordered scene declarations for one branch; no prose or cross-branch inference."""
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch")
-        params = [branch_uid, branch_uid]
+        params = [branch_uid, branch_uid, branch_uid]
         book_filter = ""
         if book_uid:
             belongs = self.db.query(
@@ -358,6 +363,11 @@ class DeclaredContinuityMixin:
             "JOIN branches br ON br.story_uid=p.story_uid "
             "LEFT JOIN writing_object_state st ON st.branch_uid=? AND st.object_type='scene' "
             "AND st.object_uid=s.scene_uid AND st.lifecycle_state='active' "
+            # Phase 7 slice 5: scenes merged away in this branch (tombstoned
+            # state) are invisible to continuity review/index entirely.
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
+            "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+            "AND ts.lifecycle_state='tombstoned') "
             "WHERE br.branch_uid=?" + book_filter +
             " ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid", tuple(params))]
 
