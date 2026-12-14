@@ -25,6 +25,11 @@ export const state = {
   pipelineCancelRequested: false,
   editorDirty: false,
   editorOriginalContent: "",
+  // Phase 7 slice 3: quiet draft buffer restore
+  editorBufferSavedAt: null,
+  editorBufferVersion: null,
+  editorBufferConflict: null,
+  editorFixedVersion: null,
 };
 
 const THEMES = new Set(["obsidian", "paper", "sepia"]);

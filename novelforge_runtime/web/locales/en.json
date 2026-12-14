@@ -811,6 +811,16 @@
     "noCandidatesYetFreeform": "Draft is empty — start writing or generate the first version.",
     "unsavedChangesTitle": "Unsaved changes",
     "discardChanges": "Discard changes",
+    "draftBufferStatus": {
+      "saved": "Draft buffer saved {time}",
+      "dirty": "Unsaved edits",
+      "fixed": "Fixed as v{version}",
+      "conflict": "Server advanced to v{version}; buffer kept, not auto-applied",
+      "restoreTitle": "Restore draft buffer?",
+      "restoreMessage": "An unsaved draft buffer from {time} was found for this target.",
+      "restoreConfirm": "Restore buffer",
+      "restoreCancel": "Discard buffer"
+    },
     "acceptConfirmTitle": "Accept Candidate?",
     "rejectConfirmTitle": "Reject Candidate?",
     "acceptConfirmMessage": "Accepting makes this Candidate the accepted manuscript version and archives the previously accepted one. This cannot be undone here.",

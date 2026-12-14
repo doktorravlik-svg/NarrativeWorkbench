@@ -811,6 +811,16 @@
     "needTwoVersionsInitial": "比較するバージョンを 2 つ選択してください。",
     "unsavedChangesTitle": "未保存の変更",
     "discardChanges": "変更を破棄",
+    "draftBufferStatus": {
+      "saved": "下書きバッファを {time} に保存しました",
+      "dirty": "未保存の編集があります",
+      "fixed": "v{version} として固定しました",
+      "conflict": "サーバーは v{version} に進んでいます。バッファは保持されますが、自動適用されません",
+      "restoreTitle": "下書きバッファを復元しますか？",
+      "restoreMessage": "{time} の未保存の下書きバッファがこの対象で見つかりました。",
+      "restoreConfirm": "バッファを復元",
+      "restoreCancel": "バッファを破棄"
+    },
     "acceptConfirmTitle": "候補を受理しますか？",
     "rejectConfirmTitle": "候補を却下しますか？",
     "acceptConfirmMessage": "受理すると、この候補が受理済み原稿バージョンとなり、以前に受理されていたものはアーカイブされます。ここから元に戻すことはできません。",

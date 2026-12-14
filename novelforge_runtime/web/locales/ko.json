@@ -811,6 +811,16 @@
     "needTwoVersionsInitial": "비교할 두 버전을 선택하세요.",
     "unsavedChangesTitle": "저장되지 않은 변경 사항",
     "discardChanges": "변경 사항 폐기",
+    "draftBufferStatus": {
+      "saved": "초안 버퍼가 {time}에 저장되었습니다",
+      "dirty": "저장되지 않은 편집이 있습니다",
+      "fixed": "v{version}으로 고정되었습니다",
+      "conflict": "서버가 v{version}으로 진행되었습니다. 버퍼는 유지되지만 자동으로 적용되지 않습니다",
+      "restoreTitle": "초안 버퍼를 복원하시겠습니까?",
+      "restoreMessage": "{time}에 저장되지 않은 초안 버퍼가 이 대상에서 발견되었습니다.",
+      "restoreConfirm": "버퍼 복원",
+      "restoreCancel": "버퍼 폐기"
+    },
     "acceptConfirmTitle": "후보를 수락하시겠습니까?",
     "rejectConfirmTitle": "후보를 거부하시겠습니까?",
     "acceptConfirmMessage": "수락하면 이 후보가 수락된 원고 버전이 되고 이전에 수락된 버전은 보관 처리됩니다. 여기서는 되돌릴 수 없습니다.",

@@ -811,6 +811,16 @@
     "needTwoVersionsInitial": "请选择两个版本进行比较。",
     "unsavedChangesTitle": "未保存的更改",
     "discardChanges": "放弃更改",
+    "draftBufferStatus": {
+      "saved": "草稿缓冲已于 {time} 保存",
+      "dirty": "有未保存的编辑",
+      "fixed": "已固定为 v{version}",
+      "conflict": "服务器已推进到 v{version}；缓冲已保留，未自动应用",
+      "restoreTitle": "恢复草稿缓冲？",
+      "restoreMessage": "在此目标中找到 {time} 的未保存草稿缓冲。",
+      "restoreConfirm": "恢复缓冲",
+      "restoreCancel": "放弃缓冲"
+    },
     "acceptConfirmTitle": "接受该候选吗？",
     "rejectConfirmTitle": "拒绝该候选吗？",
     "acceptConfirmMessage": "接受后，此候选将成为已接受的手稿版本，先前已接受的版本将被归档。此处无法撤销。",

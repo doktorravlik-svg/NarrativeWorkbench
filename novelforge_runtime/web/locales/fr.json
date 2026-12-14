@@ -811,6 +811,16 @@
     "needTwoVersionsInitial": "Sélectionnez deux versions à comparer.",
     "unsavedChangesTitle": "Modifications non enregistrées",
     "discardChanges": "Ignorer les modifications",
+    "draftBufferStatus": {
+      "saved": "Tampon de brouillon enregistré {time}",
+      "dirty": "Modifications non enregistrées",
+      "fixed": "Fixé en v{version}",
+      "conflict": "Le serveur est passé à v{version} ; tampon conservé, non appliqué automatiquement",
+      "restoreTitle": "Restaurer le tampon de brouillon ?",
+      "restoreMessage": "Un tampon de brouillon non enregistré de {time} a été trouvé pour cette cible.",
+      "restoreConfirm": "Restaurer le tampon",
+      "restoreCancel": "Ignorer le tampon"
+    },
     "acceptConfirmTitle": "Accepter le candidat ?",
     "rejectConfirmTitle": "Rejeter le candidat ?",
     "acceptConfirmMessage": "Accepter fait de ce candidat la version acceptée du manuscrit et archive la précédente. Cela ne peut pas être annulé ici.",

@@ -811,6 +811,16 @@
     "needTwoVersionsInitial": "Wählen Sie zwei Versionen zum Vergleichen.",
     "unsavedChangesTitle": "Ungespeicherte Änderungen",
     "discardChanges": "Änderungen verwerfen",
+    "draftBufferStatus": {
+      "saved": "Entwurfspuffer {time} gespeichert",
+      "dirty": "Nicht gespeicherte Änderungen",
+      "fixed": "Als v{version} fixiert",
+      "conflict": "Server ist auf v{version} vorgerückt; Puffer behalten, nicht automatisch angewendet",
+      "restoreTitle": "Entwurfspuffer wiederherstellen?",
+      "restoreMessage": "Ein nicht gespeicherter Entwurfspuffer von {time} wurde für dieses Ziel gefunden.",
+      "restoreConfirm": "Puffer wiederherstellen",
+      "restoreCancel": "Puffer verwerfen"
+    },
     "acceptConfirmTitle": "Kandidaten annehmen?",
     "rejectConfirmTitle": "Kandidaten ablehnen?",
     "acceptConfirmMessage": "Durch Annehmen wird dieser Kandidat zur angenommenen Manuskriptversion und der zuvor angenommene archiviert. Dies kann hier nicht rückgängig gemacht werden.",

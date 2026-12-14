@@ -2,17 +2,20 @@
 export function createNavigator(deps) {
   async function confirmDiscardUnsaved() {
     if (!state.editorDirty) return true;
-    return deps.askConfirm({
+    const ok = await deps.askConfirm({
       title: window.NF_I18N?.t("editor.unsavedChangesTitle"),
       message: window.NF_I18N?.t("editor.unsavedChangesWarning") || "You have unsaved changes. Discard them?",
       confirmText: window.NF_I18N?.t("editor.discardChanges"),
     });
+    if (ok && typeof discardBufferForTarget === "function") discardBufferForTarget();
+    return ok;
   }
   const {
     api, $, $$, esc, status, notify, state,
     selectBranch, saveUIPrefs, clearTargetDetails, clearEditorSelection, updateEditorWordCount,
     cancelActiveRoleForNavigation, loadDrafts, loadDetails, loadTimeline, loadChapterBoard,
     advanceNavigationContext, setEditorContent,
+    attemptRestoreEditorBuffer, discardBufferForTarget,
   } = deps;
   async function loadBranches() {
     const d = await api("/api/branches");
@@ -146,6 +149,11 @@ export function createNavigator(deps) {
 
     await loadDrafts();
     if (state.navigationEpoch !== navigationEpoch) return;
+    if (typeof attemptRestoreEditorBuffer === "function") {
+      await attemptRestoreEditorBuffer({ branch: state.branch, targetType: state.targetType, targetUid: state.targetUid, epoch: navigationEpoch });
+      if (state.navigationEpoch !== navigationEpoch) return;
+      renderTarget();
+    }
     await loadDetails();
     if (state.navigationEpoch !== navigationEpoch) return;
     if (state.writingView === "timeline") await loadChapterBoard();
@@ -235,6 +243,11 @@ export function createNavigator(deps) {
     renderBreadcrumb();
     await loadDrafts();
     if (state.navigationEpoch !== navigationEpoch) return;
+    if (typeof attemptRestoreEditorBuffer === "function") {
+      await attemptRestoreEditorBuffer({ branch: state.branch, targetType: state.targetType, targetUid: state.targetUid, epoch: navigationEpoch });
+      if (state.navigationEpoch !== navigationEpoch) return;
+      renderTarget();
+    }
 
     const notApplicable = '<div class="empty">' + esc(window.NF_I18N?.t("navigator.freeformNotApplicable") || "Not applicable for a freeform document") + '</div>';
     if ($("detailsStatus")) $("detailsStatus").textContent = window.NF_I18N?.t("navigator.freeformNotApplicable") || "Freeform target — structural metadata is not applicable";

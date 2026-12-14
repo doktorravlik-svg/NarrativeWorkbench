@@ -11,6 +11,114 @@ export function createEditor(deps) {
   let saveRevisionInFlight = false;
   let draftActionInFlight = false;
 
+  // Phase 7 slice 3: quiet draft buffer in localStorage.
+  // The buffer remembers the accepted Candidate version it was based on
+  // (`baseVersion`); on return we never auto-apply it when the server has
+  // since advanced (`state.editorBufferVersion` carries the loaded accepted
+  // version, set by loadDrafts). Key shape: prefix once, then
+  // branch:targetType:targetUid (no double colon after the prefix).
+  const BUFFER_KEY_PREFIX = "nf_draft_buffer";
+  let bufferSaveTimer = null;
+  let bufferRestoreInFlight = false;
+
+  function draftBufferKeyFor(branch, targetType, targetUid) {
+    if (!branch || !targetUid) return null;
+    return BUFFER_KEY_PREFIX + ":" + branch + ":" + targetType + ":" + targetUid;
+  }
+  function draftBufferKey() {
+    return draftBufferKeyFor(state.branch, state.targetType, state.targetUid);
+  }
+
+  function readEditorBuffer(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return null;
+      return {
+        content: typeof obj.content === "string" ? obj.content : "",
+        savedAt: typeof obj.saved_at === "string" ? obj.saved_at : null,
+        baseVersion: obj.version === null || obj.version === undefined ? null : obj.version,
+      };
+    } catch { return null; }
+  }
+
+  function writeEditorBuffer(content, baseVersion, key = draftBufferKey()) {
+    if (!key || typeof content !== "string") return null;
+    try {
+      const savedAt = new Date().toISOString();
+      localStorage.setItem(key, JSON.stringify({ content, saved_at: savedAt, version: baseVersion ?? null }));
+      state.editorBufferSavedAt = savedAt;
+      return savedAt;
+    } catch { return null; }
+  }
+
+  function clearEditorBuffer(key = draftBufferKey()) {
+    if (!key) return;
+    try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+    if (key === draftBufferKey()) {
+      state.editorBufferSavedAt = null;
+      state.editorFixedVersion = null;
+    }
+  }
+
+  function syncBufferStatusFromStorage() {
+    const key = draftBufferKey();
+    const saved = key ? readEditorBuffer(key) : null;
+    state.editorBufferSavedAt = saved ? saved.savedAt : null;
+    updateBufferStatus();
+  }
+
+  async function attemptRestoreEditorBuffer(ctx = null) {
+    if (bufferRestoreInFlight) return null;
+    const key = draftBufferKey();
+    if (!key) return null;
+    const saved = readEditorBuffer(key);
+    if (!saved || !saved.savedAt || !saved.content.trim()) return null;
+    const context = ctx || (typeof captureNavigationContext === "function" ? captureNavigationContext(state) : null);
+    const t = (k, vars) => { const v = window.NF_I18N?.t(k, vars); return typeof v === "string" && v ? v : null; };
+    const time = bufferTimeString(saved.savedAt);
+    const acceptedVersion = state.editorBufferVersion ?? null;
+    const conflict = saved.baseVersion !== null && saved.baseVersion !== undefined
+      && acceptedVersion !== null && acceptedVersion !== undefined
+      && String(saved.baseVersion) !== String(acceptedVersion);
+    if (conflict) {
+      state.editorBufferConflict = acceptedVersion;
+      state.editorBufferSavedAt = saved.savedAt;
+      updateBufferStatus();
+      return null;
+    }
+    bufferRestoreInFlight = true;
+    try {
+      const ok = await deps.askConfirm({
+        title: t("editor.draftBufferStatus.restoreTitle") || "Restore draft buffer?",
+        message: t("editor.draftBufferStatus.restoreMessage", { time }) || ("An unsaved draft buffer from " + time + " was found for this target."),
+        confirmText: t("editor.draftBufferStatus.restoreConfirm") || "Restore buffer",
+        cancelText: t("editor.draftBufferStatus.restoreCancel") || "Discard buffer",
+      });
+      if (context && typeof isNavigationContextCurrent === "function" && !isNavigationContextCurrent(state, context)) return null;
+      if (!ok) {
+        clearEditorBuffer(key);
+        updateBufferStatus();
+        return null;
+      }
+      if (getEditorContent() === saved.content) {
+        // Already the live text (e.g. debounce wrote then user stayed) — just
+        // re-baseline is wrong: keep buffer until fixed, mark dirty state.
+      }
+      setEditorContent(saved.content);
+      state.editorDirty = true;
+      state.editorBufferSavedAt = saved.savedAt;
+      state.editorBufferConflict = null;
+      updateEditorWordCount();
+      syncCandidateActions();
+      updateBufferStatus();
+      return saved;
+    } finally {
+      bufferRestoreInFlight = false;
+    }
+  }
+
   // Region-aware date caption; raw ISO stays in title for exact reference.
   // Epoch/NaN timestamps are unusable data (backend 0/default), never display them.
   function draftDateMarkup(value) {
@@ -133,6 +241,14 @@ export function createEditor(deps) {
     if (!isNavigationContextCurrent(state, context)) return;
     drafts = d.drafts || [];
     if (selected && !drafts.some(x => x.draft_uid === selected)) selected = null;
+    state.editorBufferVersion = drafts.find(x => x.status === "accepted")?.version_no ?? null;
+    if (!state.editorDirty) {
+      state.editorBufferConflict = null;
+      state.editorFixedVersion = null;
+      syncBufferStatusFromStorage();
+    } else {
+      updateBufferStatus();
+    }
     $("draftCount").textContent = window.NF_I18N ? window.NF_I18N.t("inspector.candidates.count", {count: drafts.length}) : drafts.length + " versions";
     const draftOptionLabel = (x) => "v" + esc(x.version_no) + " · " + esc(draftStatusLabel(x.status)) + " · " + esc(provenanceBadgeLabel(x));
     const draftOptions = drafts.map(x => '<option value="' + esc(x.draft_uid) + '" title="' + esc(x.status) + '">' + draftOptionLabel(x) + "</option>").join("");
@@ -160,6 +276,7 @@ export function createEditor(deps) {
         : (window.NF_I18N?.t('editor.noCandidatesYet') || 'No Candidates yet. Write an instruction above and generate, or create a manual revision.')) + '</div>';
     $$("[data-action]", $("drafts")).forEach(b => b.onclick = () => draftAction(b.dataset.action, b.dataset.id, b));
     syncCandidateActions();
+    updateBufferStatus();
   }
 
     const lock = deps.withLock || (async (_id, fn) => fn());
@@ -334,8 +451,11 @@ export function createEditor(deps) {
       notify(window.NF_I18N?.t("editor.newCandidateSaved") || "New immutable Candidate saved");
       state.editorDirty = false; // baseline normalized by setEditorContent below
       $("editReason").value = "";
+      if (bufferSaveTimer) { clearTimeout(bufferSaveTimer); bufferSaveTimer = null; }
+      clearEditorBuffer();
       await loadDrafts();
       const created = drafts.find(x => x.draft_uid === selected);
+      state.editorFixedVersion = created?.version_no ?? (d.draft?.version_no ?? null);
       setEditorContent(created?.content || content);
       updateEditorWordCount();
     } catch (e) {
@@ -395,9 +515,25 @@ export function createEditor(deps) {
     return draft;
   }
 
+  function clearBufferTimer() { if (bufferSaveTimer) { clearTimeout(bufferSaveTimer); bufferSaveTimer = null; } }
   function clearSelection() { selected = null; syncCandidateActions(); }
   function refreshCompareHint() { syncCompareControls(); }
-  function resetForBranch() { drafts = []; selected = null; syncCompareControls(); syncCandidateActions(); }
+  function resetForBranch() {
+    drafts = []; selected = null;
+    clearBufferTimer();
+    state.editorBufferSavedAt = null;
+    state.editorBufferConflict = null;
+    state.editorFixedVersion = null;
+    state.editorBufferVersion = null;
+    syncCompareControls(); syncCandidateActions(); updateBufferStatus();
+  }
+  function discardBufferForTarget() {
+    clearBufferTimer();
+    clearEditorBuffer();
+    state.editorBufferConflict = null;
+    state.editorFixedVersion = null;
+    updateBufferStatus();
+  }
   function getSelected() { return selected; }
 
   function getSelectedDraft() { return drafts.find(x => x.draft_uid === selected) || null; }
@@ -449,7 +585,71 @@ export function createEditor(deps) {
     typingTimer = setTimeout(() => document.body.classList.remove("typing"), 1500);
   }
 
-function updateEditorWordCount(fromInput = false) {
+  function bufferTimeString(savedAt) {
+    if (!savedAt) return "";
+    try {
+      const d = new Date(savedAt);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleTimeString(window.NF_I18N?.getLang?.() || "en", { hour: "2-digit", minute: "2-digit" });
+    } catch { return ""; }
+  }
+
+  function updateBufferStatus() {
+    const el = $("editorBufferStatus");
+    if (!el) return;
+    el.classList.remove("bad");
+    if (!state.branch || !state.targetUid) { el.textContent = ""; return; }
+    const tr = (key, vars) => {
+      const v = window.NF_I18N?.t(key, vars);
+      return typeof v === "string" && v && v !== key ? v : null;
+    };
+    if (state.editorBufferConflict !== null && state.editorBufferConflict !== undefined) {
+      el.textContent = tr("editor.draftBufferStatus.conflict", { version: state.editorBufferConflict })
+        || ("Server advanced to v" + state.editorBufferConflict + "; buffer kept, not auto-applied");
+      el.classList.add("bad");
+      return;
+    }
+    if (state.editorDirty) {
+      if (state.editorBufferSavedAt) {
+        el.textContent = tr("editor.draftBufferStatus.saved", { time: bufferTimeString(state.editorBufferSavedAt) })
+          || ("Draft buffer saved " + bufferTimeString(state.editorBufferSavedAt));
+      } else {
+        el.textContent = tr("editor.draftBufferStatus.dirty") || "Unsaved edits";
+      }
+      el.classList.add("bad");
+      return;
+    }
+    if (state.editorFixedVersion !== null && state.editorFixedVersion !== undefined) {
+      el.textContent = tr("editor.draftBufferStatus.fixed", { version: state.editorFixedVersion })
+        || ("Fixed as v" + state.editorFixedVersion);
+      return;
+    }
+    if (state.editorBufferSavedAt) {
+      // Buffer exists but editor is clean (restored text == baseline, or
+      // status sync after target switch): still report the saved time.
+      el.textContent = tr("editor.draftBufferStatus.saved", { time: bufferTimeString(state.editorBufferSavedAt) })
+        || ("Draft buffer saved " + bufferTimeString(state.editorBufferSavedAt));
+      return;
+    }
+    el.textContent = "";
+  }
+
+  function scheduleBufferSave() {
+    if (bufferSaveTimer) clearTimeout(bufferSaveTimer);
+    bufferSaveTimer = null;
+    const key = draftBufferKey();
+    if (!key || !state.editorDirty) return;
+    bufferSaveTimer = setTimeout(() => {
+      bufferSaveTimer = null;
+      // Fire-time snapshot: target/content may have changed since scheduling.
+      const fireKey = draftBufferKey();
+      if (!fireKey || fireKey !== key || !state.editorDirty) return;
+      writeEditorBuffer(getEditorContent(), state.editorBufferVersion, fireKey);
+      updateBufferStatus();
+    }, 1000);
+  }
+
+  function updateEditorWordCount(fromInput = false) {
     const content = getEditorContent();
     const trimmed = content.trim();
     const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
@@ -482,6 +682,21 @@ function updateEditorWordCount(fromInput = false) {
       el.replaceChildren(...nodes);
     }
     state.editorDirty = content !== state.editorOriginalContent;
+
+    // Phase 7 slice 3: debounced local draft buffer save. Clean text (back
+    // to baseline) clears a stale buffer; dirty text reschedules every
+    // keystroke and the fire-time callback re-reads fresh content.
+    if (state.editorDirty) {
+      scheduleBufferSave();
+    } else {
+      if (bufferSaveTimer) { clearTimeout(bufferSaveTimer); bufferSaveTimer = null; }
+      const key = draftBufferKey();
+      if (key && readEditorBuffer(key) && getEditorContent() === state.editorOriginalContent) {
+        // Editor returned to baseline: buffer no longer represents unsaved work.
+        clearEditorBuffer(key);
+      }
+    }
+
     el?.classList.toggle("bad", state.editorDirty);
     syncCandidateActions(); // Save gates on non-empty text; keep it live while typing
     if (fromInput) markTypingActivity();
@@ -517,6 +732,7 @@ function updateEditorWordCount(fromInput = false) {
           ? text : current + " / " + target + (useChars ? " characters" : " words");
       }
     }
+    updateBufferStatus();
   }
 
   const EDITOR_PRESETS = {
@@ -696,5 +912,5 @@ function updateEditorWordCount(fromInput = false) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getSelectionText, getSelectionSegments, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getSelectionText, getSelectionSegments, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }
