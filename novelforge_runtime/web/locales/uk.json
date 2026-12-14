@@ -77,7 +77,8 @@
         "editor": "Редактор",
         "diff": "Диф",
         "timeline": "Таймлайн глави",
-        "corkboard": "Коркова дошка"
+        "corkboard": "Коркова дошка",
+        "plotgrid": "Plot Grid"
       },
       "candidateEditor": "Редактор кандидатів",
       "sheetStyle": "Стиль аркуша (Aa)",
@@ -153,6 +154,32 @@
         "moveUp": "Вище",
         "moveDown": "Нижче",
         "sortableUnavailable": "Перетягування недоступне — скористайтеся кнопками ↑ / ↓."
+      },
+      "plotgrid": {
+        "title": "Plot Grid",
+        "subtitle": "Chapters across, arcs and characters down. Event links, unpaid threads and hanging Chekhov guns from explicit declarations and accepted text only — read-only.",
+        "empty": "Select a branch to view its Plot Grid.",
+        "emptyBook": "This branch has no chapters yet.",
+        "axis": "Arc / Character",
+        "noArc": "No arc / POV",
+        "matrixLabel": "Plot Grid matrix",
+        "establishes": "establishes",
+        "requires": "requires",
+        "linked": "linked",
+        "hangingHint": "Hanging Chekhov gun — planted but never paid off yet",
+        "gunBadge": "⚠ gun: {id}",
+        "hangingTitle": "Hanging Chekhov guns",
+        "hangingEmpty": "No hanging guns — every planted thread is paid off.",
+        "gunLine": "{id} ({kind}) — {chapter} · {scene}",
+        "gunTracker": "tracker {status}",
+        "gunEvent": "event",
+        "threadsTitle": "Unpaid narrative threads",
+        "threadsEmpty": "No unpaid promise/thread/seed records.",
+        "statusLine": "{links} event links · {guns} hanging guns · {threads} unpaid threads",
+        "sparkLabel": "Story shape by chapter",
+        "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
+        "sparkCaption": "Accepted words per chapter · bars = scenes",
+        "noAccepted": "No accepted text yet."
       }
     },
     "selectBranchFirst": "Спершу оберіть гілку",

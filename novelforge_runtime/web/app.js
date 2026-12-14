@@ -20,6 +20,7 @@ import { createRewriteFeature } from "./modules/rewrite.js";
 import { createSceneSplitMergeFeature } from "./modules/scenesplitmerge.js";
 import { createBranchCompareFeature } from "./modules/branchcompare.js";
 import { createCorkboardFeature } from "./modules/corkboard.js";
+import { createPlotGridFeature } from "./modules/plotgrid.js";
 import { createI18n } from "./modules/i18n.js";
 import { handleWorkspaceShortcut } from "./modules/shortcuts.js";
 import { $, $$, esc, status, notify, askText, askConfirm, findingTone, findingCards, canonRecordMarkup, withLock, withButtonBusy } from "./modules/dom.js";
@@ -188,7 +189,7 @@ const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,saveU
 const {getRuntimeProfileOverride}=statusboard;
 const palette=createPaletteFeature({$,$$,api,state:uiState,esc,setWritingView,setInspectorTab:workspace.setInspectorTab,selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u),selectDocument:(u)=>selectDocument(u),loadDetails,loadDrafts,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),editor,openDraft:editor.openDraft});
 const canon=createCanonFeature({$,$$,api,state:uiState,esc,status,notify,i18n,editor,loadBranches:()=>loadBranches(),canonRecordMarkup,askText,askConfirm,withButtonBusy,loadDrafts:()=>loadDrafts()});
-const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState,selectBranch,saveUIPrefs:()=>workspace.saveUIPrefs(),clearTargetDetails,clearEditorSelection,updateEditorWordCount,cancelActiveRoleForNavigation,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),loadCorkboard:()=>corkboardFeature.loadCorkboard(),advanceNavigationContext,setEditorContent,askConfirm,askText,attemptRestoreEditorBuffer,discardBufferForTarget,updateGenerateEffectiveHint:(targetType)=>updateGenerateEffectiveHint(targetType)});
+const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState,selectBranch,saveUIPrefs:()=>workspace.saveUIPrefs(),clearTargetDetails,clearEditorSelection,updateEditorWordCount,cancelActiveRoleForNavigation,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),loadCorkboard:()=>corkboardFeature.loadCorkboard(),loadPlotGrid:()=>plotGridFeature.loadPlotGrid(),advanceNavigationContext,setEditorContent,askConfirm,askText,attemptRestoreEditorBuffer,discardBufferForTarget,updateGenerateEffectiveHint:(targetType)=>updateGenerateEffectiveHint(targetType)});
 const exportFeature=createExportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent});
 const importFeature=createImportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm,loadDocuments:()=>loadDocuments()});
 const worldInfoFeature=createWorldInfoFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm});
@@ -226,10 +227,12 @@ createRewriteFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,ca
 createSceneSplitMergeFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,loadHierarchy,loadDetails,loadBranches,selectSceneFromBoard:selectHierarchyTarget,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock}).bind();
 createBranchCompareFeature({$,api,state:uiState,status,notify,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock}).bind();
 const corkboardFeature = createCorkboardFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,requestMove,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
+const plotGridFeature = createPlotGridFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 canon.bind();
 statusboard.bind();
 workspace.bind();
 corkboardFeature.bind();
+plotGridFeature.bind();
 palette.bind();
 continuity.bind();
 details.bind();
@@ -316,6 +319,7 @@ async function setLang(lang) {
       details.loadChapterBoard();
     }
     if (uiState.writingView === "corkboard") corkboardFeature.loadCorkboard();
+    if (uiState.writingView === "plotgrid") plotGridFeature.loadPlotGrid();
   }
   // AutumnNote has no live setLang: recreate a clean editor in the new UI language.
   // A dirty editor is left untouched so unsaved text is never lost on a language switch.
@@ -405,6 +409,7 @@ async function selectBranch(uid, opts = {}) {
   await canon.loadCanonProposals();
   await loadAgentReports();
   if (uiState.writingView === "corkboard") corkboardFeature.loadCorkboard();
+  if (uiState.writingView === "plotgrid") plotGridFeature.loadPlotGrid();
 }
 
 const platform = window.navigator.platform || "";
@@ -415,16 +420,18 @@ if (isMac) {
   if (kbd) kbd.textContent = "⌘K";
 }
 function setWritingView(name) {
-  if (!["editor", "diff", "timeline", "corkboard"].includes(name)) return;
+  if (!["editor", "diff", "timeline", "corkboard", "plotgrid"].includes(name)) return;
   workspace.setWritingView(name);
   if (name === "timeline") details.loadChapterBoard();
   if (name === "corkboard") corkboardFeature.loadCorkboard();
+  if (name === "plotgrid") plotGridFeature.loadPlotGrid();
   if (name === "diff") try { $("compare").click(); } catch (e) { }
 }
 $("viewEditor").onclick = () => setWritingView("editor");
 $("viewDiff").onclick = () => setWritingView("diff");
 $("viewTimeline").onclick = () => setWritingView("timeline");
 $("viewCorkboard").onclick = () => setWritingView("corkboard");
+$("viewPlotGrid").onclick = () => setWritingView("plotgrid");
 
 $("refresh").onclick = async () => {
   try {
@@ -513,6 +520,7 @@ $("refreshTimeline").onclick=()=>details.loadTimeline();
 workspace.applyWritingView();
 if(uiState.writingView==="timeline")try{details.loadChapterBoard()}catch(e){}
 if(uiState.writingView==="corkboard")try{corkboardFeature.loadCorkboard()}catch(e){}
+if(uiState.writingView==="plotgrid")try{plotGridFeature.loadPlotGrid()}catch(e){}
 function syncPaneToggleButtons() {
   const w = $("workspace");
   const zen = w.classList.contains("zen-mode");

@@ -612,6 +612,195 @@ class AnalyticsMixin:
                 unpaid.append(dict(row))
         return {"branch_uid": branch_uid, "total": len(rows), "unpaid": unpaid}
 
+    # Phase 8.3 Plot Grid: one read-only aggregate over existing projections
+    # (hierarchy + accepted-text stats + Event Linking +
+    # audit_narrative_threads). The Chekhov-gun tracker is deterministic:
+    # an established event (``establishes_events``) or a planted/hinted
+    # ``[TRACKER_UPDATE] type:foreshadowing`` record in accepted text whose
+    # event/id is never required (``requires_events``) or paid off in a
+    # LATER scene of the branch (book -> chapter -> scene order). No LLM,
+    # no writes — badges/list only; ``parse_update_block`` values are read
+    # straight from accepted Candidate text, never re-validated here.
+
+    _FORESHADOW_PLANTED = ("planted", "hinted")
+    _FORESHADOW_PAID = ("paid_off", "paid", "redeemed", "resolved")
+
+    def _tracker_foreshadows(self, content):
+        rows = []
+        for m in re.finditer(r"\[TRACKER_UPDATE\](.*?)\[/TRACKER_UPDATE\]", content or "", re.DOTALL):
+            try:
+                records = parse_update_block(m.group(1))
+            except Exception:
+                continue
+            for rec in records:
+                rtype = str(rec.get("type") or "").strip().lower()
+                status = str(rec.get("status") or "").strip().lower()
+                if rtype not in ("foreshadowing", "foreshadow"):
+                    continue
+                rows.append({
+                    "id": (rec.get("id") or rec.get("field") or "").strip(),
+                    "status": status,
+                    "ref": (rec.get("ref") or "").strip(),
+                    "cause": (rec.get("cause") or "").strip(),
+                })
+        return rows
+
+    def get_plot_grid(self, branch_uid):
+        """Branch Plot Grid payload (read-only, Phase 8.3).
+
+        Returns the branch manuscript axis (books/arcs/chapters/scenes in
+        hierarchy order, tombstoned-in-branch scenes excluded), per-chapter
+        accepted volume for the Story Shape sparkline (empty chapters keep
+        an honest zero), every explicit Event Linking declaration, the
+        unpaid promise/thread/seed audit, and deterministic hanging
+        Chekhov guns (see class notes above). Never mutates anything.
+        """
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
+        hierarchy = self.get_writing_hierarchy(branch_uid)
+        books = hierarchy.get("books") or []
+        arcs = hierarchy.get("arcs") or []
+        chapters = hierarchy.get("chapters") or []
+        scenes = hierarchy.get("scenes") or []
+        arc_by_uid = {a.get("arc_uid"): a for a in arcs}
+        book_by_uid = {b.get("book_uid"): b for b in books}
+        chapter_by_uid = {c.get("chapter_uid"): c for c in chapters}
+
+        stats = self.get_branch_manuscript_stats(branch_uid)
+        stat_by_chapter = {c["chapter_uid"]: c for c in stats.get("chapters") or []}
+        scene_by_chapter = {}
+        for s in scenes:
+            scene_by_chapter.setdefault(s.get("chapter_uid"), []).append(s)
+
+        def _num(value):
+            return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+        book_shape = []
+        for ch in chapters:
+            st = stat_by_chapter.get(ch.get("chapter_uid")) or {}
+            book_shape.append({
+                "chapter_uid": ch.get("chapter_uid"),
+                "chapter_title": ch.get("title") or "",
+                "chapter_number": ch.get("chapter_number"),
+                "book_uid": ch.get("book_uid"),
+                "book_title": (book_by_uid.get(ch.get("book_uid")) or {}).get("title") or "",
+                "arc_uid": ch.get("arc_uid"),
+                "arc_title": (arc_by_uid.get(ch.get("arc_uid")) or {}).get("title") or "",
+                "words": _num(st.get("words")),
+                "sentences": _num(st.get("sentences")),
+                "scene_count": len(scene_by_chapter.get(ch.get("chapter_uid"), [])),
+                "accepted_scenes": _num(st.get("accepted_scenes")),
+            })
+
+        events = self.get_event_link_timeline(branch_uid)
+        links = events.get("links") or []
+
+        # Scene declaration order across the branch (book/chapter/scene),
+        # the order Event Linking/dedup already projects in.
+        ordered_scenes = []
+        for ch in chapters:
+            for s in scene_by_chapter.get(ch.get("chapter_uid"), []):
+                ordered_scenes.append(s)
+        declared = {}
+        for idx, s in enumerate(ordered_scenes):
+            declared[s.get("scene_uid")] = idx
+
+        requires_at = {}
+        for link in links:
+            if link.get("link_type") == "requires_events" and link.get("event_id"):
+                requires_at.setdefault(link["event_id"], []).append(
+                    declared.get(link.get("scene_uid"), -1))
+
+        hanging = []
+        seen_established = set()
+        for link in links:
+            if link.get("link_type") != "establishes_events":
+                continue
+            event_id = link.get("event_id")
+            scene_uid = link.get("scene_uid")
+            if not event_id or not scene_uid or event_id in seen_established:
+                continue
+            seen_established.add(event_id)
+            origin = declared.get(scene_uid, -1)
+            if not any(pos > origin for pos in requires_at.get(event_id, [])):
+                hanging.append({
+                    "kind": "event",
+                    "event_id": event_id,
+                    "scene_uid": scene_uid,
+                    "scene_title": link.get("scene_title") or "",
+                    "chapter_uid": link.get("chapter_uid"),
+                    "chapter_title": link.get("chapter_title") or "",
+                    "detail": link.get("story_time") or "",
+                })
+
+        # Tracker guns: planted/hinted foreshadowing in ACCEPTED text with
+        # no later paid_off record (same id) and no later requires_events
+        # matching its ref/event id.
+        paid_at = {}
+        planted = []
+        for idx, s in enumerate(ordered_scenes):
+            content = self._accepted_draft(branch_uid, "scene", s.get("scene_uid")) or ""
+            if "[TRACKER_UPDATE]" not in content:
+                continue
+            for rec in self._tracker_foreshadows(content):
+                key = rec["id"] or rec["ref"]
+                if not key:
+                    continue
+                if rec["status"] in self._FORESHADOW_PAID:
+                    paid_at.setdefault(key, []).append(idx)
+                elif rec["status"] in self._FORESHADOW_PLANTED:
+                    planted.append((idx, key, rec, s))
+        for idx, key, rec, scene in planted:
+            if any(pos > idx for pos in paid_at.get(key, [])):
+                continue
+            ref = rec.get("ref") or ""
+            if ref and any(pos > idx for pos in requires_at.get(ref, [])):
+                continue
+            ch = chapter_by_uid.get(scene.get("chapter_uid")) or {}
+            hanging.append({
+                "kind": "tracker",
+                "event_id": key,
+                "status": rec.get("status") or "",
+                "scene_uid": scene.get("scene_uid"),
+                "scene_title": scene.get("title") or "",
+                "chapter_uid": scene.get("chapter_uid"),
+                "chapter_title": ch.get("title") or "",
+                "detail": rec.get("cause") or "",
+            })
+        hanging.sort(key=lambda g: (declared.get(g.get("scene_uid"), 1 << 30), g.get("event_id") or ""))
+
+        threads = self.audit_narrative_threads(branch_uid)
+        unpaid_threads = [{
+            "record_uid": t.get("record_uid"),
+            "rec_type": t.get("rec_type"),
+            "field_path": t.get("field_path"),
+            "now_value": t.get("now_value"),
+        } for t in threads.get("unpaid") or []]
+
+        characters = sorted({c for c in (
+            [l.get("character_uid") for l in links] +
+            [s.get("pov_uid") for s in ordered_scenes]
+        ) if isinstance(c, str) and c.strip()})
+        return {
+            "branch_uid": branch_uid,
+            "scope": "explicit_declarations_and_accepted_text_only",
+            "natural_language_inference": False,
+            "read_only": True,
+            "hierarchy": {
+                "project": hierarchy.get("project"),
+                "books": books, "arcs": arcs,
+                "chapters": chapters, "scenes": scenes,
+            },
+            "book_shape": book_shape,
+            "links": links,
+            "link_count": events.get("link_count", len(links)),
+            "metadata_issues": events.get("metadata_issues") or [],
+            "hanging_guns": hanging,
+            "unpaid_threads": unpaid_threads,
+            "unpaid_thread_count": len(unpaid_threads),
+            "characters": characters,
+        }
+
     def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4):
         """Detect adjacent-sentence tautology via shared stems (line_editor aid)."""
         content = self._accepted_draft(branch_uid, object_type, object_uid) or ""

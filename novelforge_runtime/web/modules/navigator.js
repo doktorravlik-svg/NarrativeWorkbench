@@ -13,7 +13,7 @@ export function createNavigator(deps) {
   const {
     api, $, $$, esc, status, notify, state,
     selectBranch, saveUIPrefs, clearTargetDetails, clearEditorSelection, updateEditorWordCount,
-    cancelActiveRoleForNavigation, loadDrafts, loadDetails, loadTimeline, loadChapterBoard, loadCorkboard,
+    cancelActiveRoleForNavigation, loadDrafts, loadDetails, loadTimeline, loadChapterBoard, loadCorkboard, loadPlotGrid,
     advanceNavigationContext, setEditorContent,
     attemptRestoreEditorBuffer, discardBufferForTarget, askConfirm, askText,
   } = deps;
@@ -338,6 +338,7 @@ export function createNavigator(deps) {
     if (state.navigationEpoch !== navigationEpoch) return;
     if (state.writingView === "timeline") await loadChapterBoard();
     if (state.writingView === "corkboard" && typeof loadCorkboard === "function") await loadCorkboard();
+if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") await loadPlotGrid();
   }
 
   async function loadDocuments() {

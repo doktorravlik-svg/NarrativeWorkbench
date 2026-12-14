@@ -697,6 +697,51 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .corkboard-drag{box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:.92}
 @media (prefers-reduced-motion: reduce){.corkboard-drag{box-shadow:none}}
 
+/* Phase 8.3 Plot Grid: chapters across, arcs/characters down. Sticky header
+   row + first column keep the axes visible on large matrices; the wrapper
+   scrolls both ways (focusable for keyboards). Colors are theme tokens
+   only; the sparkline is pure SVG (no JS-injected CSS). */
+.plotgrid-spark-wrap{padding:2px 0 6px}
+.plotgrid-spark{display:block;width:100%;height:64px;min-width:0}
+.plotgrid-spark-line{stroke:var(--accent)}
+.plotgrid-spark-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}
+.plotgrid-spark-zero{fill:none;stroke:var(--warn);stroke-width:1.5;stroke-dasharray:3 2}
+.plotgrid-spark-bar{fill:var(--accent-2);opacity:.55}
+.plotgrid-spark-caption{font-size:11px;margin-top:2px}
+.plotgrid-scroll{overflow:auto;max-height:62vh;max-height:62dvh;border:1px solid var(--field-line);border-radius:10px;background:var(--panel);overscroll-behavior:contain}
+.plotgrid-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.plotgrid-table{border-collapse:separate;border-spacing:0;min-width:100%}
+.plotgrid-table th,.plotgrid-table td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left;min-width:120px}
+.plotgrid-table thead th{position:sticky;top:0;z-index:12;background:var(--panel2);color:var(--text);font-size:12px;white-space:nowrap}
+.plotgrid-table .sticky-col{position:sticky;left:0;z-index:11;background:var(--panel2);min-width:132px;max-width:200px;white-space:normal;overflow-wrap:anywhere}
+.plotgrid-table thead .sticky-col{z-index:13}
+.plotgrid-chapter-title{display:block;font-weight:700}
+.plotgrid-chapter-meta{display:block;font-size:11px;margin-top:2px}
+.plotgrid-row-label{font-weight:600;font-size:12px}
+.plotgrid-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start}
+.plotgrid-scene{min-height:28px;font-size:12px;padding:4px 8px;overflow-wrap:anywhere}
+.plotgrid-badge{font-size:11px}
+.plotgrid-badge-hanging{border-color:var(--warn);color:var(--warn)}
+.plotgrid-gun{border-color:var(--warn);color:var(--warn);font-size:11px}
+.plotgrid-gun-list,.plotgrid-threads{margin:4px 0;padding-left:18px}
+.plotgrid-gun-item{margin:4px 0}
+.plotgrid-gun-link{font-size:12px;overflow-wrap:anywhere;text-align:left}
+@media (forced-colors: active){
+  .plotgrid-spark-line{stroke:Highlight}
+  .plotgrid-spark-dot{fill:Highlight}
+  .plotgrid-spark-zero{stroke:Highlight}
+  .plotgrid-spark-bar{fill:HighlightText}
+  .plotgrid-badge-hanging,.plotgrid-gun{border-color:Highlight;color:HighlightText}
+  .plotgrid-table thead th,.plotgrid-table .sticky-col{background:ButtonFace;color:ButtonText}
+}
+@media (prefers-contrast: more){
+  .plotgrid-table th,.plotgrid-table td{border-bottom-width:2px}
+  .plotgrid-badge-hanging{border-width:2px}
+}
+@media (prefers-reduced-motion: reduce){
+  .plotgrid-scroll{scroll-behavior:auto}
+}
+
 /* Highlighting numerical values in #editorWordCount (live DOM spans from editor.js) */
 .writing-toolbar #editorWordCount .wc-num {
   display: inline-block;

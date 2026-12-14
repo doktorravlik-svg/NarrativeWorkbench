@@ -335,6 +335,53 @@ export function createDetailsFeature(deps) {
         const d = await api("/api/audit?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid)), a = d.audit;
         if (!isNavigationContextCurrent(state, context)) return;
         $("auditOutput").innerHTML = '<div class="item"><b>' + esc(i18n.t("inspector.checks.audit.findings", {count: a.finding_count})) + '</b><p class="muted">' + esc(i18n.t("inspector.checks.audit.summary", {scope: a.scope})) + '</p></div>' + (typeof findingCards === "function" ? findingCards(a.findings, i18n.t("inspector.checks.audit.noFindings")) : "");
+        // Phase 8.3: hanging Chekhov guns join the Audit block (read-only;
+        // textContent only, click navigates through the board flow).
+        try {
+          const gridData = await api("/api/plot-grid?branch_uid=" + encodeURIComponent(context.branch));
+          if (!isNavigationContextCurrent(state, context)) return;
+          const guns = gridData?.grid?.hanging_guns || [];
+          const block = document.createElement("div");
+          block.className = "item plotgrid-audit-guns";
+          const bt = (key, fb, params) => { const v = window.NF_I18N?.t?.(key, params); return v && v !== key ? v : fb; };
+          const h = document.createElement("b");
+          h.textContent = bt("app.writingViews.plotgrid.hangingTitle", "Hanging Chekhov guns");
+          block.append(h);
+          if (!guns.length) {
+            const p = document.createElement("p");
+            p.className = "muted";
+            p.textContent = bt("app.writingViews.plotgrid.hangingEmpty", "No hanging guns — every planted thread is paid off.");
+            block.append(p);
+          } else {
+            const list = document.createElement("ul");
+            list.className = "plotgrid-gun-list";
+            for (const gun of guns) {
+              const li = document.createElement("li");
+              li.className = "plotgrid-gun-item";
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "secondary plotgrid-gun-link";
+              btn.dataset.plotOpen = gun.scene_uid || "";
+              const kindWord = gun.kind === "tracker"
+                ? bt("app.writingViews.plotgrid.gunTracker", "tracker {status}", { status: gun.status || "" })
+                : bt("app.writingViews.plotgrid.gunEvent", "event");
+              btn.textContent = bt("app.writingViews.plotgrid.gunLine", "{id} ({kind}) — {chapter} · {scene}", {
+                id: gun.event_id || "", kind: kindWord,
+                chapter: gun.chapter_title || gun.chapter_uid || "",
+                scene: gun.scene_title || gun.scene_uid || "",
+              });
+              if (gun.detail) btn.title = String(gun.detail);
+              btn.addEventListener("click", () => {
+                if (!btn.dataset.plotOpen) return;
+                selectSceneFromBoard(btn.dataset.plotOpen);
+              });
+              li.append(btn);
+              list.append(li);
+            }
+            block.append(list);
+          }
+          $("auditOutput").append(block);
+        } catch { /* hanging guns are best-effort in Audit; findings above stay */ }
       } catch (e) { if (isNavigationContextCurrent(state, context)) $("auditOutput").textContent = e.message; }
     });
     };
