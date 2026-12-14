@@ -500,6 +500,7 @@ class AuthoringWebTests(unittest.TestCase):
             ("/vendor/i18n/ko.umd.js", "text/javascript", "Locale_ko"),
             ("/vendor/i18n/vi.umd.js", "text/javascript", "Locale_vi"),
             ("/vendor/i18n/zh.umd.js", "text/javascript", "Locale_zh"),
+            ("/modules/help.js", "text/javascript", "export function createHelpFeature"),
             ("/diff.js", "text/javascript", "diffLines"),
             ("/locales/regions.json", "application/json", "\"en-US\":"),
             ("/locales/de.json", "application/json", "\"label\": \"Deutsch\""),

@@ -24,6 +24,7 @@ import { createPlotGridFeature } from "./modules/plotgrid.js";
 import { createReceiptFeature } from "./modules/receipts.js";
 import { createFindReplaceFeature } from "./modules/findreplace.js";
 import { createBranchGraphFeature } from "./modules/branchgraph.js";
+import { createHelpFeature } from "./modules/help.js";
 import { createI18n } from "./modules/i18n.js";
 import { handleWorkspaceShortcut } from "./modules/shortcuts.js";
 import { $, $$, esc, status, notify, askText, askConfirm, findingTone, findingCards, canonRecordMarkup, withLock, withButtonBusy } from "./modules/dom.js";
@@ -242,7 +243,11 @@ receipts.bind();
 const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
 findReplaceFeature.bind();
 const branchGraphFeature = createBranchGraphFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,selectBranch:(uid)=>selectBranch(uid),showEntity:(entity,x,y)=>entities.show(entity,x,y)});
+const helpFeature = createHelpFeature({$});
 branchGraphFeature.bind();
+// Built-in help («?» in the header): static copy from the help.*
+// dictionary keys, rendered on first open; no backend involved.
+helpFeature.bind();
 canon.bind();
 statusboard.bind();
 workspace.bind();

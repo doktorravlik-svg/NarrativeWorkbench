@@ -1103,6 +1103,25 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .prompt-dialog h2{margin:0;font-size:1rem}
 .prompt-dialog-actions{justify-content:flex-end}
 
+/* Built-in help dialog (modules/help.js): wider than prompt dialogs,
+   own scroll region; sections reuse .advanced-details accordions. */
+.help-dialog{width:min(44rem,calc(100vw - 2rem))}
+.help-dialog-inner{display:grid;gap:.625rem;padding:1rem;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+.help-dialog-inner h2{margin:0;font-size:1rem}
+.help-body{overflow-y:auto;min-height:0;display:grid;gap:.5rem;align-content:start;padding-right:2px}
+.help-intro{margin:0}
+.help-section{margin:0}
+.help-section>summary{color:var(--text)}
+.help-section p{margin:.5rem 0 0;font-size:.875rem;line-height:1.55}
+.help-shortcuts-btn{margin-top:.5rem}
+@media (forced-colors:active){
+  .help-section{border-color:CanvasText}
+  .help-section>summary{color:CanvasText}
+}
+@media (prefers-reduced-motion:reduce){
+  .help-dialog,.help-dialog::backdrop{transition:none}
+}
+
 /* ---------- 9. Container Queries & Responsive Breakpoints ---------- */
 @container (max-width:460px){
   .inspector-tabs button{font-size:.625rem;padding:.375rem .25rem;white-space:normal}

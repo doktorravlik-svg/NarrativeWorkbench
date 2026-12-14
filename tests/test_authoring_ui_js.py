@@ -878,3 +878,20 @@ assert 'document.createElement("section")' in receipts_js and 'pinCard.replaceCh
 assert 'addEventListener("pointerdown"' in receipts_js and 'setPointerCapture' in receipts_js, "Pinned card header must drag with pointer capture"
 assert 'getElementById("entityPinCard")' not in receipts_js and '$("entityPinCard")' in receipts_js, "Receipts must reuse the static #entityPinCard shell from index.html"
 assert '"entity.pin.title"' in (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8"), "Pinned card shell must be localized in markup"
+
+# --- Built-in help («?» button + #helpDialog) ---------------------------------
+# help.js renders the help.* dictionary copy into grouped <details
+# name="helpSections"> accordions inside the static #helpDialog shell;
+# opening is lazy (first click), Escape/backdrop/close return focus to
+# the opener, and the shortcuts section delegates to the existing
+# modern-layer hotkeys dialog instead of duplicating its table.
+help_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "help.js").read_text(encoding="utf-8")
+assert 'id="helpBtn"' in html and 'aria-controls="helpDialog"' in html and 'data-i18n="help.button"' in html, "Header must expose the «?» help button wired to #helpDialog"
+assert 'id="helpDialog"' in html and 'id="helpBody"' in html and 'id="helpClose"' in html and 'aria-labelledby="helpTitle"' in html, "Help dialog shell must exist in index.html with an accessible name"
+assert 'export function createHelpFeature' in help_js and 'SECTION_IDS' in help_js and 'name = "helpSections"' in help_js, "Help module must render grouped named-details accordions"
+assert 'showModal' in help_js and 'closedby' in help_js and 'returnFocus' in help_js, "Help dialog must open modally (closedby light-dismiss) and return focus to the opener"
+assert 'nfShortcutsBtn' in help_js and 'help.openShortcuts' in help_js, "Shortcuts section must delegate to the modern-layer hotkeys dialog"
+assert 'innerHTML' not in help_js, "Help copy must render through textContent/DOM builders only"
+assert 'createHelpFeature' in scripts[0] and 'helpFeature.bind()' in scripts[0], "App entry must wire the help feature"
+assert '"/modules/help.js": ("modules/help.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Help module must be registered in the static whitelist"
+assert '.help-dialog{' in css and '.help-dialog-inner{' in css and '.help-body{' in css and '.help-section{' in css, "Help dialog styles must live in style.css with theme tokens"
