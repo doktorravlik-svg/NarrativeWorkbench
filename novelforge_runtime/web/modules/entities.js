@@ -81,9 +81,21 @@ export function createEntityFeature(deps) {
     return text.slice(start, end).replace(/^['-]+|['-]+$/g, "");
   }
 
+  // The AutumnNote editable root lives in a sibling container next to
+  // #editor, not inside it — ``#editor.contains(target)`` is always false
+  // for sheet text, which silently disabled both the click and hover
+  // paths. Resolve the host the same way editor.js does (the click
+  // target's closest editable container relations cover both shapes).
+  function editorHostContains(target) {
+    if (!target) return false;
+    const host = $("editor");
+    if (host && host.contains(target)) return true;
+    const root = document.querySelector("#editor + .an-container .an-editable");
+    return !!(root && root.contains(target));
+  }
+
   function onDocumentClick(event) {
-    const editor = $("editor");
-    if (!editor || !editor.contains(event.target)) return;
+    if (!editorHostContains(event.target)) return;
     if (window.getSelection()?.toString()) return;
     if (event.target instanceof Element && (event.target.closest("button") || event.target.closest("[contenteditable='false']"))) return;
     const entity = resolve(wordFromPoint(event.clientX, event.clientY));
@@ -109,10 +121,63 @@ export function createEntityFeature(deps) {
     return { word: text.slice(start, end).replace(/^['-]+|['-]+$/g, ""), x: rect.left, y: rect.bottom + 6 };
   }
 
+  // Phase 8.5 hover quick-look: a DELAYED (600 ms) hover preview over the
+  // same #entityPopover the click path opens — a separate decision, not a
+  // data-help popover for toolbar buttons (help stays native title /
+  // data-i18n-title). Rules: only inside the editor, no selection, no drag,
+  // Escape / pointerleave / click / scroll all dismiss; it never takes
+  // focus and never intercepts the click path (click still toggles the
+  // same popover — the hover timer just previews it earlier). The click
+  // behaviour itself is unchanged.
+  const HOVER_DELAY_MS = 600;
+  let hoverTimer = null;
+  let hoverPoint = null;
+  let hoverShownFor = null;
+
+  function cancelHover() {
+    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+    hoverPoint = null;
+  }
+
+  function hideHoverPreview() {
+    cancelHover();
+    hoverShownFor = null;
+    hide();
+  }
+
+  function onDocumentPointerMove(event) {
+    if (!editorHostContains(event.target)) { cancelHover(); return; }
+    if (event.buttons) { cancelHover(); return; }
+    if (window.getSelection()?.toString()) { cancelHover(); return; }
+    if (event.isComposing || event.keyCode === 229) return;
+    const pop = $("entityPopover");
+    if (pop && !pop.hidden && hoverShownFor) return; // hover preview already up
+    const x = event.clientX, y = event.clientY;
+    if (hoverPoint && Math.abs(hoverPoint.x - x) < 4 && Math.abs(hoverPoint.y - y) < 4) return;
+    hoverPoint = { x, y };
+    cancelHover();
+    hoverTimer = setTimeout(() => {
+      hoverTimer = null;
+      const entity = resolve(wordFromPoint(x, y));
+      if (!entity) { hoverShownFor = null; return; }
+      hoverShownFor = entity.id || entity.label || "";
+      show(entity, x, y);
+    }, HOVER_DELAY_MS);
+  }
+
+  function onDocumentPointerLeave(event) {
+    if (editorHostContains(event.relatedTarget)) return;
+    if (hoverShownFor) hideHoverPreview();
+    else cancelHover();
+  }
+
   function bind() {
     document.addEventListener("click", onDocumentClick);
+    document.addEventListener("pointermove", onDocumentPointerMove, { passive: true });
+    document.addEventListener("pointerout", onDocumentPointerLeave, { passive: true });
+    document.addEventListener("scroll", () => { if (hoverShownFor) hideHoverPreview(); else cancelHover(); }, { passive: true, capture: true });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape") hide();
+      if (event.key === "Escape") { cancelHover(); hoverShownFor = null; hide(); }
       if (event.key === "." && (event.ctrlKey || event.metaKey)) {
         const editor = $("editor");
         if (!editor || !editor.contains(document.activeElement)) return;

@@ -78,7 +78,8 @@
         "diff": "差分",
         "timeline": "チャプタータイムライン",
         "corkboard": "コルクボード",
-        "plotgrid": "Plot Grid"
+        "plotgrid": "Plot Grid",
+        "branchgraph": "ブランチグラフ"
       },
       "candidateEditor": "候補エディター",
       "sheetStyle": "Aa シートスタイル",
@@ -180,6 +181,13 @@
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
         "noAccepted": "No accepted text yet."
+      },
+      "branchgraph": {
+        "title": "ブランチグラフ",
+        "subtitle": "親リンクによるブランチツリー。ノードを開くとブランチを切り替えます — 読み取り専用レイアウト、グラフライブラリなし。",
+        "empty": "ブランチはまだありません。",
+        "graphLabel": "ブランチグラフ",
+        "statusLine": "{count}ブランチ · ノードを開いて切り替え"
       }
     },
     "selectBranchFirst": "先にブランチを選択してください",
@@ -1446,5 +1454,56 @@
     "noCaret": "Place the caret inside the scene text first.",
     "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
     "noPrevious": "This scene has no previous scene to merge with."
+  },
+  "findReplace": {
+    "title": "検索と置換",
+    "subtitle": "バッファーまたは全書 · まずプレビュー",
+    "findLabel": "検索",
+    "findPlaceholder": "置換する名前またはテキスト…",
+    "replaceLabel": "置換先",
+    "wholeWord": "単語全体のみ",
+    "regexMode": "正規表現パターン（高度）",
+    "includeFreeform": "Freeformドキュメントを含める",
+    "previewRun": "書籍内でプレビュー",
+    "applyRun": "Candidateを作成",
+    "localRun": "エディタバッファーで置換",
+    "previewEmpty": "受け入れ済みテキストに一致はありません。プレビュー対象なし。",
+    "hint": "グローバル適用ではシーンごとに新しい子Candidateを作成します — 受け入れ済みテキストが直接編集されることはありません。ローカル置換はエディタバッファーのみを変更します（サーバー書き込みなし）;保持するには新しいCandidateとして明示的に保存してください。",
+    "editorUnavailable": "エディタを利用できません。",
+    "emptyFind": "検索するテキストを入力してください。",
+    "findTooLong": "検索テキストが長すぎます（最大500文字）。",
+    "invalidRegex": "無効なパターン: {error}",
+    "bufferEmpty": "エディタバッファーは空です。",
+    "noMatches": "エディタバッファーに一致はありません。",
+    "localDone": "エディタバッファーで{count}件を置換しました。保持するには新しいCandidateとして保存してください。",
+    "selectBranch": "先にブランチを選択してください。",
+    "searching": "受け入れ済みテキストを検索中…",
+    "previewStatus": "プレビュー内のシーン{scenes}件 · 受け入れ済みテキストに一致{hits}件。",
+    "freeformTag": "Freeformドキュメント",
+    "chapterTag": "章",
+    "sceneTag": "シーン",
+    "occurrences": "受け入れ済みテキストに{count}件一致",
+    "loadFailed": "受け入れ済みテキストを読み込めませんでした",
+    "noAcceptedMatches": "受け入れ済みテキストに一致なし",
+    "unacceptedWarn": "未承認のCandidateあり — プレビューは受け入れ済みテキストのみ対象です",
+    "openScene": "開く",
+    "nothingToApply": "適用するものがありません — 先にプレビューを実行してください。",
+    "tooManyScenes": "シーンが多すぎます（{count}件）。検索範囲を絞ってください。",
+    "applyTitle": "グローバル置換を適用しますか？",
+    "applyMessage": "シーンごとに新しい子Candidateを作成します（{scenes}シーン、{hits}件一致）。受け入れ済みテキストは変更されません。各CandidateにはAcceptが必要です。",
+    "applyConfirm": "Candidateを作成",
+    "reason": "グローバル検索と置換：「{find}」→「{replace}」",
+    "applyPartial": "{created}件のCandidateを作成、{failed}シーンは失敗しました。",
+    "applyDone": "新しいCandidateを{created}件作成しました。各Candidateを確認してAcceptすると変更が反映されます。"
+  },
+  "knowledgeGraph": {
+    "title": "知識グラフ",
+    "subtitle": "誰が誰の秘密を知っているか（Ledger + known_by）。読み取り専用；クイックルックカードを開くにはキャラクターをクリック。",
+    "selectBranch": "知識グラフを表示するにはブランチを選択してください。",
+    "empty": "キャラクターの知識レコードはまだありません。",
+    "graphLabel": "キャラクター知識グラフ",
+    "edgeLabel": "{from}は{to}の秘密を知っています",
+    "nodeHint": "既知の秘密{knows}件 · {knownBy}人が知っている",
+    "statusLine": "キャラクター{nodes}人 · 知識エッジ{edges}件"
   }
 }

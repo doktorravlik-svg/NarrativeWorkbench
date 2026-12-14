@@ -78,7 +78,8 @@
         "diff": "비교",
         "timeline": "챕터 타임라인",
         "corkboard": "코크보드",
-        "plotgrid": "Plot Grid"
+        "plotgrid": "Plot Grid",
+        "branchgraph": "브랜치 그래프"
       },
       "candidateEditor": "후보 편집기",
       "sheetStyle": "Aa 시트 스타일",
@@ -180,6 +181,13 @@
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
         "noAccepted": "No accepted text yet."
+      },
+      "branchgraph": {
+        "title": "브랜치 그래프",
+        "subtitle": "부모 링크 기준 브랜치 트리. 노드를 열면 브랜치가 전환됩니다 — 읽기 전용 레이아웃, 그래프 라이브러리 없음.",
+        "empty": "아직 브랜치가 없습니다.",
+        "graphLabel": "브랜치 그래프",
+        "statusLine": "브랜치 {count}개 · 노드를 열어 전환"
       }
     },
     "selectBranchFirst": "먼저 브랜치를 선택하세요",
@@ -1446,5 +1454,56 @@
     "noCaret": "Place the caret inside the scene text first.",
     "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
     "noPrevious": "This scene has no previous scene to merge with."
+  },
+  "findReplace": {
+    "title": "찾기 및 바꾸기",
+    "subtitle": "버퍼 또는 전체 책 · 먼저 미리보기",
+    "findLabel": "찾기",
+    "findPlaceholder": "바꾸려는 이름 또는 텍스트…",
+    "replaceLabel": "바꿀 내용",
+    "wholeWord": "단어 전체만",
+    "regexMode": "정규식 패턴 (고급)",
+    "includeFreeform": "Freeform 문서 포함",
+    "previewRun": "책에서 미리보기",
+    "applyRun": "Candidate 만들기",
+    "localRun": "편집기 버퍼에서 바꾸기",
+    "previewEmpty": "승인된 텍스트와 일치하는 항목이 없습니다. 미리보기할 것이 없습니다.",
+    "hint": "전역 적용은 장마다 새 자식 Candidate를 만듭니다 — 승인된 텍스트는 절대 직접 수정되지 않습니다. 로컬 바꾸기는 편집기 버퍼만 변경합니다(서버 쓰기 없음); 유지하려면 새 Candidate로 명시적으로 저장하세요.",
+    "editorUnavailable": "편집기를 사용할 수 없습니다.",
+    "emptyFind": "찾을 텍스트를 입력하세요.",
+    "findTooLong": "찾기 텍스트가 너무 깁니다(최대 500자).",
+    "invalidRegex": "잘못된 패턴: {error}",
+    "bufferEmpty": "편집기 버퍼가 비어 있습니다.",
+    "noMatches": "편집기 버퍼에 일치 항목이 없습니다.",
+    "localDone": "편집기 버퍼에서 {count}건을 바꿨습니다. 유지하려면 새 Candidate로 저장하세요.",
+    "selectBranch": "먼저 브랜치를 선택하세요.",
+    "searching": "승인된 텍스트를 검색 중…",
+    "previewStatus": "미리보기에 {scenes}개 장 · 승인된 텍스트에 {hits}건 일치.",
+    "freeformTag": "Freeform 문서",
+    "chapterTag": "챕터",
+    "sceneTag": "장",
+    "occurrences": "승인된 텍스트에 {count}건 일치",
+    "loadFailed": "승인된 텍스트를 불러올 수 없음",
+    "noAcceptedMatches": "승인된 텍스트에 일치 없음",
+    "unacceptedWarn": "미승인 Candidate 있음 — 미리보기는 승인된 텍스트만 다룹니다",
+    "openScene": "열기",
+    "nothingToApply": "적용할 것이 없습니다 — 먼저 미리보기를 실행하세요.",
+    "tooManyScenes": "장면이 너무 많습니다({count}개). 검색 범위를 좁히세요.",
+    "applyTitle": "전역 바꾸기를 적용할까요?",
+    "applyMessage": "장마다 새 자식 Candidate를 만듭니다({scenes}개 장, {hits}건 일치). 승인된 텍스트는 그대로 유지되며, 각 Candidate마다 Accept가 필요합니다.",
+    "applyConfirm": "Candidate 만들기",
+    "reason": "전역 찾기 및 바꾸기: “{find}” → “{replace}”",
+    "applyPartial": "Candidate {created}개를 만들었고, {failed}개 장은 실패했습니다.",
+    "applyDone": "새 Candidate {created}개를 만들었습니다. 각 Candidate를 검토하고 Accept하면 변경이 반영됩니다."
+  },
+  "knowledgeGraph": {
+    "title": "지식 그래프",
+    "subtitle": "누가 누구의 비밀을 아는가(Ledger + known_by). 읽기 전용; 캐릭터를 열어 빠른 보기 카드를 확인하세요.",
+    "selectBranch": "지식 그래프를 보려면 브랜치를 선택하세요.",
+    "empty": "아직 캐릭터 지식 기록이 없습니다.",
+    "graphLabel": "캐릭터 지식 그래프",
+    "edgeLabel": "{from}은(는) {to}의 비밀을 알고 있습니다",
+    "nodeHint": "아는 비밀 {knows}건 · {knownBy}명이 아는 중",
+    "statusLine": "캐릭터 {nodes}명 · 지식 간선 {edges}개"
   }
 }

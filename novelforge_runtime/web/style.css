@@ -742,6 +742,40 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   .plotgrid-scroll{scroll-behavior:auto}
 }
 
+/* Phase 8.5 graphs + Find & Replace pieces: pure SVG edges with HTML
+   <button> nodes positioned only via --branchgraph-* setProperty vars
+   (no JS-injected CSS, no <style> elements); theme tokens only. */
+.branchgraph-scroll{position:relative;overflow:auto;max-height:62vh;max-height:62dvh;border:1px solid var(--field-line);border-radius:10px;background:var(--panel);overscroll-behavior:contain}
+.branchgraph-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.branchgraph-svg{display:block;min-width:100%}
+.branchgraph-edge{stroke:var(--accent-2);stroke-width:1.5}
+.branchgraph-node{position:absolute;left:var(--branchgraph-x);top:var(--branchgraph-y);width:var(--branchgraph-w);height:var(--branchgraph-h);min-height:28px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.branchgraph-node-active{border-color:var(--accent);background:var(--item-active-bg);color:var(--text)}
+.knowledge-graph-svg{display:block;width:100%;height:auto;min-width:0}
+.knowledge-edge{stroke:var(--accent-2);stroke-width:1.5}
+.knowledge-node-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}
+.knowledge-node-label{fill:var(--text);font-size:11px}
+.knowledge-graph-list{margin:4px 0;padding-left:18px}
+.knowledge-graph-item{margin:2px 0}
+.findreplace-list{display:flex;flex-direction:column;gap:6px}
+.findreplace-item{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel2)}
+.findreplace-title{font-weight:600;overflow-wrap:anywhere}
+.findreplace-pill-warn{border-color:var(--warn);color:var(--warn)}
+.findreplace-snippet{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}
+@media (forced-colors: active){
+  .branchgraph-edge{stroke:Highlight}
+  .knowledge-edge{stroke:Highlight}
+  .knowledge-node-dot{fill:Highlight}
+  .findreplace-pill-warn{border-color:Highlight;color:HighlightText}
+}
+@media (prefers-contrast: more){
+  .branchgraph-edge{stroke-width:2.5}
+  .knowledge-edge{stroke-width:2.5}
+}
+@media (prefers-reduced-motion: reduce){
+  .branchgraph-scroll{scroll-behavior:auto}
+}
+
 /* Highlighting numerical values in #editorWordCount (live DOM spans from editor.js) */
 .writing-toolbar #editorWordCount .wc-num {
   display: inline-block;

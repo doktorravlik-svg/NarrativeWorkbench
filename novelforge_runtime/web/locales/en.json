@@ -78,7 +78,8 @@
         "diff": "Diff",
         "timeline": "Chapter Timeline",
         "corkboard": "Corkboard",
-        "plotgrid": "Plot Grid"
+        "plotgrid": "Plot Grid",
+        "branchgraph": "Branch Graph"
       },
       "candidateEditor": "Candidate editor",
       "sheetStyle": "Aa Sheet style",
@@ -180,6 +181,13 @@
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
         "noAccepted": "No accepted text yet."
+      },
+      "branchgraph": {
+        "title": "Branch Graph",
+        "subtitle": "Branch tree by parent links. Open a node to switch branches — read-only layout, no graph library.",
+        "empty": "No branches yet.",
+        "graphLabel": "Branch graph",
+        "statusLine": "{count} branch(es) · open a node to switch"
       }
     },
     "selectBranchFirst": "Select a branch first",
@@ -1446,5 +1454,56 @@
     "noCaret": "Place the caret inside the scene text first.",
     "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
     "noPrevious": "This scene has no previous scene to merge with."
+  },
+  "findReplace": {
+    "title": "Find & Replace",
+    "subtitle": "Buffer or whole book · preview first",
+    "findLabel": "Find",
+    "findPlaceholder": "Name or text to replace…",
+    "replaceLabel": "Replace with",
+    "wholeWord": "Whole word only",
+    "regexMode": "Regex pattern (advanced)",
+    "includeFreeform": "Include Freeform documents",
+    "previewRun": "Preview in book",
+    "applyRun": "Create Candidates",
+    "localRun": "Replace in editor buffer",
+    "previewEmpty": "No accepted text matches. Nothing to preview.",
+    "hint": "Global apply creates one new child Candidate per scene — accepted text is never edited in place. Local replace touches only the editor buffer (no server write); save explicitly as a new Candidate to keep it.",
+    "editorUnavailable": "Editor is unavailable.",
+    "emptyFind": "Enter text to find.",
+    "findTooLong": "Find text is too long (max 500 characters).",
+    "invalidRegex": "Invalid pattern: {error}",
+    "bufferEmpty": "The editor buffer is empty.",
+    "noMatches": "No matches in the editor buffer.",
+    "localDone": "Replaced {count} occurrence(s) in the editor buffer. Save as a new Candidate to keep them.",
+    "selectBranch": "Select a branch first.",
+    "searching": "Searching accepted text…",
+    "previewStatus": "{scenes} scene(s) in preview · {hits} with matches in accepted text.",
+    "freeformTag": "Freeform document",
+    "chapterTag": "Chapter",
+    "sceneTag": "Scene",
+    "occurrences": "{count} match(es) in accepted text",
+    "loadFailed": "could not load accepted text",
+    "noAcceptedMatches": "no matches in accepted text",
+    "unacceptedWarn": "Has unaccepted Candidate(s) — preview covers accepted text only",
+    "openScene": "Open",
+    "nothingToApply": "Nothing to apply — run a preview first.",
+    "tooManyScenes": "Too many scenes ({count}). Narrow the search.",
+    "applyTitle": "Apply global replace?",
+    "applyMessage": "Create one new child Candidate per scene ({scenes} scene(s), {hits} match(es)). Accepted text stays untouched; each Candidate needs your Accept to land.",
+    "applyConfirm": "Create Candidates",
+    "reason": "Global find & replace: “{find}” → “{replace}”",
+    "applyPartial": "Created {created} Candidate(s); {failed} scene(s) failed.",
+    "applyDone": "Created {created} new Candidate(s). Review and Accept each one to land the change."
+  },
+  "knowledgeGraph": {
+    "title": "Knowledge graph",
+    "subtitle": "Who knows whose secrets (Ledger + known_by). Read-only; open a character for the quick-look card.",
+    "selectBranch": "Select a branch to view its knowledge graph.",
+    "empty": "No character knowledge records yet.",
+    "graphLabel": "Character knowledge graph",
+    "edgeLabel": "{from} knows about {to}",
+    "nodeHint": "{knows} known secret(s) · known by {knownBy}",
+    "statusLine": "{nodes} character(s) · {edges} knowledge edge(s)"
   }
 }

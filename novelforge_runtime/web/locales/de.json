@@ -78,7 +78,8 @@
         "diff": "Diff",
         "timeline": "Zeitleiste",
         "corkboard": "Pinnwand",
-        "plotgrid": "Plot Grid"
+        "plotgrid": "Plot Grid",
+        "branchgraph": "Branch-Graph"
       },
       "candidateEditor": "Kandidaten-Editor",
       "sheetStyle": "Aa Blattstil",
@@ -180,6 +181,13 @@
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
         "noAccepted": "No accepted text yet."
+      },
+      "branchgraph": {
+        "title": "Branch-Graph",
+        "subtitle": "Branch-Baum über Elternlinks. Knoten öffnen, um Branch zu wechseln — nur Layout, keine Graph-Bibliothek.",
+        "empty": "Noch keine Branches.",
+        "graphLabel": "Branch-Graph",
+        "statusLine": "{count} Branch(es) · Knoten öffnen zum Wechseln"
       }
     },
     "selectBranchFirst": "Wählen Sie zuerst einen Zweig aus",
@@ -1446,5 +1454,56 @@
     "noCaret": "Place the caret inside the scene text first.",
     "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
     "noPrevious": "This scene has no previous scene to merge with."
+  },
+  "findReplace": {
+    "title": "Suchen & Ersetzen",
+    "subtitle": "Puffer oder ganzes Buch · zuerst Vorschau",
+    "findLabel": "Suchen",
+    "findPlaceholder": "Name oder Text zum Ersetzen…",
+    "replaceLabel": "Ersetzen durch",
+    "wholeWord": "Nur ganzes Wort",
+    "regexMode": "Regex-Muster (erweitert)",
+    "includeFreeform": "Freeform-Dokumente einschließen",
+    "previewRun": "Im Buch vorschauen",
+    "applyRun": "Candidates erstellen",
+    "localRun": "Im Editor-Puffer ersetzen",
+    "previewEmpty": "Keine Treffer im akzeptierten Text. Nichts zu zeigen.",
+    "hint": "Globales Anwenden erstellt pro Szene einen neuen Child-Candidate — akzeptierter Text wird nie direkt geändert. Lokales Ersetzen berührt nur den Editor-Puffer (kein Server-Schreibzugriff); explizit als neuen Candidate speichern, um es zu behalten.",
+    "editorUnavailable": "Editor ist nicht verfügbar.",
+    "emptyFind": "Suchtext eingeben.",
+    "findTooLong": "Suchmuster zu lang (max. 500 Zeichen).",
+    "invalidRegex": "Ungültiges Muster: {error}",
+    "bufferEmpty": "Der Editor-Puffer ist leer.",
+    "noMatches": "Keine Treffer im Editor-Puffer.",
+    "localDone": "{count} Stelle(n) im Editor-Puffer ersetzt. Als neuen Candidate speichern, um sie zu behalten.",
+    "selectBranch": "Zuerst eine Branch wählen.",
+    "searching": "Akzeptierter Text wird durchsucht…",
+    "previewStatus": "{scenes} Szene(n) in der Vorschau · {hits} mit Treffern im akzeptierten Text.",
+    "freeformTag": "Freeform-Dokument",
+    "chapterTag": "Kapitel",
+    "sceneTag": "Szene",
+    "occurrences": "{count} Treffer im akzeptierten Text",
+    "loadFailed": "akzeptierter Text konnte nicht geladen werden",
+    "noAcceptedMatches": "keine Treffer im akzeptierten Text",
+    "unacceptedWarn": "Hat nicht akzeptierte Candidates — Vorschau deckt nur akzeptierten Text ab",
+    "openScene": "Öffnen",
+    "nothingToApply": "Nichts anzuwenden — zuerst eine Vorschau ausführen.",
+    "tooManyScenes": "Zu viele Szenen ({count}). Suche eingrenzen.",
+    "applyTitle": "Globales Ersetzen anwenden?",
+    "applyMessage": "Pro Szene einen neuen Child-Candidate erstellen ({scenes} Szene(n), {hits} Treffer). Akzeptierter Text bleibt unverändert; jeder Candidate braucht Ihr Accept.",
+    "applyConfirm": "Candidates erstellen",
+    "reason": "Globales Ersetzen: „{find}“ → „{replace}“",
+    "applyPartial": "{created} Candidate(s) erstellt; {failed} Szene(n) fehlgeschlagen.",
+    "applyDone": "{created} neue(r) Candidate(s) erstellt. Jeden prüfen und akzeptieren, um die Änderung zu übernehmen."
+  },
+  "knowledgeGraph": {
+    "title": "Wissensgraph",
+    "subtitle": "Wer wessen Geheimnisse kennt (Ledger + known_by). Nur lesen; Charakter für die Quick-Look-Karte öffnen.",
+    "selectBranch": "Branch wählen, um den Wissensgraph zu sehen.",
+    "empty": "Noch keine Charakter-Wissensdatensätze.",
+    "graphLabel": "Charakter-Wissensgraph",
+    "edgeLabel": "{from} kennt die Geheimnisse von {to}",
+    "nodeHint": "{knows} bekannte(s) Geheimnis(se) · bekannt bei {knownBy}",
+    "statusLine": "{nodes} Charakter(e) · {edges} Wissens-Kante(n)"
   }
 }

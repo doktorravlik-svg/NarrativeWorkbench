@@ -121,6 +121,21 @@ export function createEditor(deps) {
     }
   }
 
+  // Phase 8.5 Find & Replace (local buffer mode): replace the editor
+  // buffer text while KEEPING the pre-restore baseline, so the replaced
+  // text stays dirty exactly like a restored draft buffer and the author
+  // saves it explicitly as a new Candidate. The server is never touched.
+  function replaceBufferKeepingBaseline(newContent) {
+    const baseline = state.editorOriginalContent;
+    setEditorContent(newContent);
+    state.editorOriginalContent = baseline;
+    state.editorDirty = true;
+    updateEditorWordCount();
+    syncCandidateActions();
+    updateBufferStatus();
+    return true;
+  }
+
   // Region-aware date caption; raw ISO stays in title for exact reference.
   // Epoch/NaN timestamps are unusable data (backend 0/default), never display them.
   function draftDateMarkup(value) {
@@ -1173,5 +1188,5 @@ export function createEditor(deps) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, replaceBufferKeepingBaseline, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }

@@ -817,3 +817,118 @@ class AnalyticsMixin:
                 repeats.append({"sentence_index": i, "shared_stems": sorted(shared),
                                 "previous": sentences[i - 1], "current": sentences[i]})
         return {"branch_uid": branch_uid, "repeat_count": len(repeats), "repeats": repeats}
+
+    # Phase 8.5 Knowledge Graph: deterministic, branch-scoped, read-only
+    # projection of the Ledger knowledge edges. Nodes are characters (the
+    # only entities that can know something); edges come from active
+    # secret/knowledge/clue records and point from every ``known_by``
+    # character to the record's owning character (parsed from the
+    # idempotency key) when that owner is known. The three-axis ACL is
+    # applied with ``can_inject``/``can_narrate`` when a ``pov_char`` is
+    # given, mirroring get_entity_state_at_event(). No LLM, no writes.
+
+    _KNOWLEDGE_TYPES = ("secret", "knowledge", "clue")
+
+    def get_knowledge_graph(self, branch_uid, pov_char=None, participants=None):
+        """Character knowledge graph for the branch (read-only, Phase 8.5).
+
+        Returns nodes (active character entities plus every character named
+        by a surviving ``known_by`` edge) and deduplicated edges
+        ``{from, to, rec_type, record_uid}``. Secrets the POV does not know
+        are dropped entirely when ``pov_char`` is given (fail-closed), so a
+        limited-POV viewer never sees the record, its owner, or its edges.
+        """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch " + branch_uid)
+        names = self._compile_name_map(branch_uid)
+        nodes = {}
+        edges = {}
+
+        def _ensure_node(entity_id):
+            node = nodes.get(entity_id)
+            if node is None:
+                label = names.get(entity_id) or entity_id
+                node = {
+                    "id": entity_id,
+                    "label": label,
+                    "kind": "character",
+                }
+                nodes[entity_id] = node
+            return node
+
+        # Active character entities (names proven by ledger rows / init
+        # cards / continuity index) always appear even without edges.
+        for row in self.db.query(
+                "SELECT entity_uid,idempotency_key FROM ledger "
+                "WHERE branch_uid=? AND rec_type='character' "
+                "AND lifecycle_state='active' AND assertion_status='active'",
+                (branch_uid,)):
+            parts = (row["idempotency_key"] or "").split("|")
+            ident = ""
+            if len(parts) >= 2 and ":" in parts[1]:
+                ident = parts[1].split(":", 1)[1].strip()
+            ident = ident or (row["entity_uid"] or "").strip()
+            if ident:
+                _ensure_node(ident)
+
+        rows = self.db.query(
+            "SELECT l.record_uid,l.rec_type,l.field_path,l.entity_uid,"
+            "l.idempotency_key,l.known_by,l.now_value,l.ref_event_uid,"
+            "e.actors AS event_actors FROM ledger l "
+            "LEFT JOIN events e ON e.event_uid=l.ref_event_uid "
+            "WHERE l.branch_uid=? AND l.rec_type IN ('secret','knowledge','clue') "
+            "AND l.lifecycle_state='active' AND l.assertion_status='active' "
+            "ORDER BY l.record_version DESC", (branch_uid,))
+        for row in rows:
+            rec = dict(row)
+            if pov_char is not None:
+                ok, _ = self.acl.can_inject(rec, pov_char, participants)
+                if not ok or not self.acl.can_narrate(rec, pov_char):
+                    continue
+            # Owner resolution: explicit entity_uid wins; otherwise the
+            # record's authoring event actor (events.actors[0]) — the
+            # idempotency key only carries the record id (vault_code),
+            # which is not a character. Key parsing stays as last resort.
+            owner = (row["entity_uid"] or "").strip()
+            if not owner:
+                actors = parse_known(row["event_actors"])
+                if actors:
+                    owner = actors[0].strip()
+            if not owner:
+                parts = (row["idempotency_key"] or "").split("|")
+                if len(parts) >= 2 and ":" in parts[1]:
+                    owner = parts[1].split(":", 1)[1].strip()
+            knowers = parse_known(row["known_by"])
+            for knower in knowers:
+                if not knower or knower == owner:
+                    continue
+                _ensure_node(knower)
+                if owner:
+                    _ensure_node(owner)
+                key = (knower, owner, row["rec_type"], row["record_uid"])
+                if key not in edges:
+                    edges[key] = {
+                        "from": knower,
+                        "to": owner,
+                        "rec_type": row["rec_type"],
+                        "record_uid": row["record_uid"],
+                    }
+            if owner:
+                _ensure_node(owner)
+        node_list = sorted(nodes.values(), key=lambda n: n["id"])
+        edge_list = sorted(
+            edges.values(),
+            key=lambda e: (e["from"], e["to"], e["rec_type"], e["record_uid"] or ""))
+        return {
+            "branch_uid": branch_uid,
+            "pov_char": pov_char,
+            "scope": "active_ledger_knowledge_records_only",
+            "read_only": True,
+            "nodes": node_list,
+            "node_count": len(node_list),
+            "edges": edge_list,
+            "edge_count": len(edge_list),
+            "hidden_by_pov": pov_char is not None,
+        }

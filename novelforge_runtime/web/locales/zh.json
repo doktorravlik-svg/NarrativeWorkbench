@@ -78,7 +78,8 @@
         "diff": "对比",
         "timeline": "章节时间线",
         "corkboard": "软木板",
-        "plotgrid": "Plot Grid"
+        "plotgrid": "Plot Grid",
+        "branchgraph": "分支图"
       },
       "candidateEditor": "候选编辑器",
       "sheetStyle": "Aa 稿纸样式",
@@ -180,6 +181,13 @@
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
         "noAccepted": "No accepted text yet."
+      },
+      "branchgraph": {
+        "title": "分支图",
+        "subtitle": "按父链接的分支树。打开节点即可切换分支——只读布局，无图形库。",
+        "empty": "暂无分支。",
+        "graphLabel": "分支图",
+        "statusLine": "{count} 个分支 · 打开节点以切换"
       }
     },
     "selectBranchFirst": "请先选择分支",
@@ -1446,5 +1454,56 @@
     "noCaret": "Place the caret inside the scene text first.",
     "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
     "noPrevious": "This scene has no previous scene to merge with."
+  },
+  "findReplace": {
+    "title": "查找与替换",
+    "subtitle": "缓冲区或全书 · 先预览",
+    "findLabel": "查找",
+    "findPlaceholder": "要替换的名称或文本…",
+    "replaceLabel": "替换为",
+    "wholeWord": "仅完整单词",
+    "regexMode": "正则表达式（高级）",
+    "includeFreeform": "包括 Freeform 文档",
+    "previewRun": "在书中预览",
+    "applyRun": "创建 Candidates",
+    "localRun": "在编辑器缓冲区替换",
+    "previewEmpty": "没有匹配的已接受文本，无预览内容。",
+    "hint": "全局应用会为每场景创建一个新子 Candidate——已接受文本永远不会被直接编辑。本地替换仅影响编辑器缓冲区（不写入服务器）；显式保存为新 Candidate 即可保留。",
+    "editorUnavailable": "编辑器不可用。",
+    "emptyFind": "输入要查找的文本。",
+    "findTooLong": "查找文本过长（最多 500 个字符）。",
+    "invalidRegex": "无效模式：{error}",
+    "bufferEmpty": "编辑器缓冲区为空。",
+    "noMatches": "编辑器缓冲区中无匹配。",
+    "localDone": "已在编辑器缓冲区替换 {count} 处。保存为新 Candidate 即可保留。",
+    "selectBranch": "请先选择分支。",
+    "searching": "正在搜索已接受文本…",
+    "previewStatus": "预览场景 {scenes} 个 · 已接受文本中匹配 {hits} 个。",
+    "freeformTag": "Freeform 文档",
+    "chapterTag": "章节",
+    "sceneTag": "场景",
+    "occurrences": "已接受文本中匹配 {count} 处",
+    "loadFailed": "无法加载已接受文本",
+    "noAcceptedMatches": "已接受文本中无匹配",
+    "unacceptedWarn": "存在未接受的 Candidate——预览仅覆盖已接受文本",
+    "openScene": "打开",
+    "nothingToApply": "无内容可应用——请先运行预览。",
+    "tooManyScenes": "场景过多（{count} 个）。请缩小搜索范围。",
+    "applyTitle": "应用全局替换？",
+    "applyMessage": "每场景创建一个新子 Candidate（{scenes} 个场景，{hits} 处匹配）。已接受文本保持不变；每个 Candidate 都需要您点 Accept 才会生效。",
+    "applyConfirm": "创建 Candidates",
+    "reason": "全局查找与替换：“{find}”→“{replace}”",
+    "applyPartial": "已创建 {created} 个 Candidate；{failed} 个场景失败。",
+    "applyDone": "已创建 {created} 个新 Candidate。请逐个审阅并点 Accept 以应用更改。"
+  },
+  "knowledgeGraph": {
+    "title": "知识图谱",
+    "subtitle": "谁知道谁的秘密（Ledger + known_by）。只读；打开角色查看快速预览卡片。",
+    "selectBranch": "选择分支以查看其知识图谱。",
+    "empty": "暂无角色知识记录。",
+    "graphLabel": "角色知识图谱",
+    "edgeLabel": "{from} 知道 {to} 的秘密",
+    "nodeHint": "已知秘密 {knows} 条 · 被 {knownBy} 人知晓",
+    "statusLine": "{nodes} 个角色 · {edges} 条知识边"
   }
 }

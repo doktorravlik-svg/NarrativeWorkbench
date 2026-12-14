@@ -78,7 +78,8 @@
         "diff": "Diff",
         "timeline": "Chronologie",
         "corkboard": "Tableau-liège",
-        "plotgrid": "Plot Grid"
+        "plotgrid": "Plot Grid",
+        "branchgraph": "Graphe des branches"
       },
       "candidateEditor": "Éditeur de candidat",
       "sheetStyle": "Aa Style de feuille",
@@ -180,6 +181,13 @@
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
         "noAccepted": "No accepted text yet."
+      },
+      "branchgraph": {
+        "title": "Graphe des branches",
+        "subtitle": "Arbre des branches par liens parents. Ouvrez un nœud pour changer de branche — mise en page en lecture seule, aucune bibliothèque de graphes.",
+        "empty": "Aucune branche pour l'instant.",
+        "graphLabel": "Graphe des branches",
+        "statusLine": "{count} branche(s) · ouvrez un nœud pour changer"
       }
     },
     "selectBranchFirst": "Sélectionnez d'abord une branche",
@@ -1446,5 +1454,56 @@
     "noCaret": "Place the caret inside the scene text first.",
     "noAccepted": "No accepted draft for this scene; accept a Candidate first.",
     "noPrevious": "This scene has no previous scene to merge with."
+  },
+  "findReplace": {
+    "title": "Rechercher & Remplacer",
+    "subtitle": "Tampon ou livre entier · aperçu d'abord",
+    "findLabel": "Rechercher",
+    "findPlaceholder": "Nom ou texte à remplacer…",
+    "replaceLabel": "Remplacer par",
+    "wholeWord": "Mot entier uniquement",
+    "regexMode": "Motif regex (avancé)",
+    "includeFreeform": "Inclure les documents Freeform",
+    "previewRun": "Aperçu dans le livre",
+    "applyRun": "Créer des Candidates",
+    "localRun": "Remplacer dans le tampon de l'éditeur",
+    "previewEmpty": "Aucun texte accepté ne correspond. Rien à afficher.",
+    "hint": "L'application globale crée un nouveau Candidate enfant par scène — le texte accepté n'est jamais modifié en place. Le remplacement local ne touche que le tampon de l'éditeur (aucune écriture serveur) ; enregistrez explicitement comme nouveau Candidate pour le conserver.",
+    "editorUnavailable": "Éditeur indisponible.",
+    "emptyFind": "Saisissez le texte à rechercher.",
+    "findTooLong": "Texte de recherche trop long (500 caractères max).",
+    "invalidRegex": "Motif invalide : {error}",
+    "bufferEmpty": "Le tampon de l'éditeur est vide.",
+    "noMatches": "Aucune correspondance dans le tampon de l'éditeur.",
+    "localDone": "{count} occurrence(s) remplacée(s) dans le tampon de l'éditeur. Enregistrez comme nouveau Candidate pour les conserver.",
+    "selectBranch": "Sélectionnez d'abord une branche.",
+    "searching": "Recherche dans le texte accepté…",
+    "previewStatus": "{scenes} scène(s) dans l'aperçu · {hits} avec des correspondances dans le texte accepté.",
+    "freeformTag": "Document Freeform",
+    "chapterTag": "Chapitre",
+    "sceneTag": "Scène",
+    "occurrences": "{count} correspondance(s) dans le texte accepté",
+    "loadFailed": "impossible de charger le texte accepté",
+    "noAcceptedMatches": "aucune correspondance dans le texte accepté",
+    "unacceptedWarn": "A des Candidates non acceptés — l'aperçu ne couvre que le texte accepté",
+    "openScene": "Ouvrir",
+    "nothingToApply": "Rien à appliquer — lancez d'abord un aperçu.",
+    "tooManyScenes": "Trop de scènes ({count}). Affinez la recherche.",
+    "applyTitle": "Appliquer le remplacement global ?",
+    "applyMessage": "Créer un nouveau Candidate enfant par scène ({scenes} scène(s), {hits} correspondance(s)). Le texte accepté reste inchangé ; chaque Candidate nécessite votre Accept.",
+    "applyConfirm": "Créer les Candidates",
+    "reason": "Recherche & remplacement global : « {find} » → « {replace} »",
+    "applyPartial": "{created} Candidate(s) créé(s) ; {failed} scène(s) en échec.",
+    "applyDone": "{created} nouveau(x) Candidate(s) créé(s). Vérifiez et acceptez chacun pour appliquer le changement."
+  },
+  "knowledgeGraph": {
+    "title": "Graphe de connaissances",
+    "subtitle": "Qui connaît les secrets de qui (Ledger + known_by). Lecture seule ; ouvrez un personnage pour la carte d'aperçu.",
+    "selectBranch": "Sélectionnez une branche pour voir son graphe de connaissances.",
+    "empty": "Aucun enregistrement de connaissances pour l'instant.",
+    "graphLabel": "Graphe de connaissances des personnages",
+    "edgeLabel": "{from} connaît les secrets de {to}",
+    "nodeHint": "{knows} secret(s) connu(s) · connu de {knownBy}",
+    "statusLine": "{nodes} personnage(s) · {edges} arête(s) de connaissance"
   }
 }
