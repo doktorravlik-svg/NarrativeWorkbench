@@ -996,6 +996,44 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 .entity-popover p{margin:4px 0 0}
 
+/* Phase 8.4 contradiction receipts + Pinned Reference. Highlight paint uses
+   the shared ::highlight(nf-receipt-highlight) rule below (with solid
+   fallback before color-mix, as elsewhere); the pin card anchors at
+   --pin-x/--pin-y via setProperty only — never inline styles. */
+::highlight(nf-receipt-highlight){
+  background-color:rgb(255 213 79 / .45);
+  background-color:color-mix(in srgb,var(--warn) 38%,transparent);
+}
+.receipt-btn{margin-top:6px}
+.receipt-slice-slot{margin-top:8px}
+.receipt-slice{
+  border:1px solid var(--warn);border-radius:8px;padding:8px 10px;
+  background:var(--panel2);color:var(--text);font-size:13px;
+}
+.receipt-slice p{margin:4px 0 0}
+.receipt-state-list{margin:6px 0 0;padding-left:18px}
+.entity-pin-card{
+  position:fixed;left:var(--pin-x,8px);top:var(--pin-y,72px);z-index:1400;
+  width:min(280px,calc(100vw - 16px));max-height:calc(100dvh - 24px);
+  overflow-y:auto;overscroll-behavior:contain;
+  padding:8px 10px;background:var(--panel);color:var(--text);
+  border:1px solid var(--field-line);border-radius:8px;
+  box-shadow:var(--shadow-2,0 10px 30px #0006);font-size:13px;
+}
+.entity-pin-head{display:flex;align-items:center;gap:6px;cursor:grab;touch-action:none}
+.entity-pin-head b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entity-pin-body p{margin:4px 0 0}
+.entity-pin-card.collapsed{width:min(220px,calc(100vw - 16px))}
+@media screen and (max-height:720px){
+  .entity-pin-card{max-height:calc(100dvh - 16px)}
+}
+@media (prefers-contrast:more){
+  .entity-pin-card,.receipt-slice{border-width:2px}
+}
+@media (prefers-reduced-motion:reduce){
+  .entity-pin-card{transition:none}
+}
+
 .command-palette{
   position:fixed;inset:0;z-index:2000;background:#0009;
   display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;
@@ -1160,6 +1198,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   ::highlight(nf-repeat-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline wavy HighlightText}
   ::highlight(nf-entity-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline dotted HighlightText}
   ::highlight(nf-paragraph-focus){background-color:Highlight;color:HighlightText}
+  ::highlight(nf-receipt-highlight){background-color:Highlight;color:HighlightText;text-decoration:underline solid HighlightText}
 }
 
 @media(prefers-contrast:more){

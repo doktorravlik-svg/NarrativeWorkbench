@@ -324,6 +324,13 @@ export function createDetailsFeature(deps) {
         const d = await api("/api/editorial-review?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid)), r = d.review;
         if (!isNavigationContextCurrent(state, context)) return;
         $("editorialOutput").innerHTML = '<div class="item"><b>' + esc(i18n.t("inspector.checks.editorialReview.findings", {count: r.finding_count})) + '</b><p class="muted">' + esc(i18n.t("inspector.checks.editorialReview.summary", {targets: r.targets_reviewed.length})) + '</p></div>' + (typeof findingCards === "function" ? findingCards(r.findings, i18n.t("inspector.checks.editorialReview.noFindings")) : "");
+        // Phase 8.4: attach receipt subjects to the parsed cards (receipts.js
+        // decorates them into clickable "Show in editor & state" buttons).
+        if (typeof findingCards === "function") {
+          const subjects = findingCards._lastReceiptData || [];
+          $("editorialOutput").querySelectorAll(".finding-card").forEach((card, i) => { card._receiptData = subjects[i]; });
+          deps.onFindingsRendered?.();
+        }
       } catch (e) { if (isNavigationContextCurrent(state, context)) $("editorialOutput").textContent = e.message; }
     });
     };
@@ -335,6 +342,13 @@ export function createDetailsFeature(deps) {
         const d = await api("/api/audit?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid)), a = d.audit;
         if (!isNavigationContextCurrent(state, context)) return;
         $("auditOutput").innerHTML = '<div class="item"><b>' + esc(i18n.t("inspector.checks.audit.findings", {count: a.finding_count})) + '</b><p class="muted">' + esc(i18n.t("inspector.checks.audit.summary", {scope: a.scope})) + '</p></div>' + (typeof findingCards === "function" ? findingCards(a.findings, i18n.t("inspector.checks.audit.noFindings")) : "");
+        // Phase 8.4: attach receipt subjects to the parsed cards (receipts.js
+        // decorates them into clickable "Show in editor & state" buttons).
+        if (typeof findingCards === "function") {
+          const subjects = findingCards._lastReceiptData || [];
+          $("auditOutput").querySelectorAll(".finding-card").forEach((card, i) => { card._receiptData = subjects[i]; });
+          deps.onFindingsRendered?.();
+        }
         // Phase 8.3: hanging Chekhov guns join the Audit block (read-only;
         // textContent only, click navigates through the board flow).
         try {

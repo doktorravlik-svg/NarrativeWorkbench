@@ -2,7 +2,7 @@
 // Uses the already-loaded continuity index (mentionItems) and never mutates the
 // editor DOM, so the WYSIWYG Candidate contract stays intact.
 export function createEntityFeature(deps) {
-  const { $, esc, openInLore } = deps;
+  const { $, esc, openInLore, onPinEntity } = deps;
   let byId = new Map();
   let byLabel = new Map();
 
@@ -41,6 +41,20 @@ export function createEntityFeature(deps) {
       if (openInLore) openInLore(entity);
       else document.querySelector('[data-nav-tab="lore"]')?.click();
     });
+    // Phase 8.4 Pinned Reference: pin this entity card over the corner of the
+    // screen so it survives hiding the Inspector (receipts.js owns the
+    // pinned card). The button is a DOM node with textContent — no markup
+    // injection path, same contract as the rest of the popover.
+    const pinBtn = document.createElement("button");
+    pinBtn.type = "button";
+    pinBtn.className = "secondary";
+    pinBtn.dataset.pinEntity = String(entity.id || "");
+    pinBtn.textContent = window.NF_I18N?.t("entity.popover.pinReference") || "Pin reference";
+    pinBtn.addEventListener("click", () => {
+      hide();
+      if (typeof onPinEntity === "function") onPinEntity(entity);
+    });
+    pop.append(pinBtn);
     pop.hidden = false;
     const w = pop.offsetWidth || 260, h = pop.offsetHeight || 120;
     pop.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";

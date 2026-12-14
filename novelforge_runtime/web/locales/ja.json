@@ -957,7 +957,15 @@
   "entity": {
     "popover": {
       "references": "{count, plural, other {# 件の宣言参照}}",
-      "openInLore": "ロアで開く"
+      "openInLore": "ロアで開く",
+      "pinReference": "Pin reference"
+    },
+    "pin": {
+      "title": "Pinned reference",
+      "close": "Close pinned reference",
+      "references": "{count} declaration reference(s)",
+      "collapse": "Collapse pinned reference",
+      "expand": "Expand pinned reference"
     }
   },
   "common": {
@@ -1044,7 +1052,16 @@
     "certainty": "確実性",
     "status": "ステータス",
     "rawJsonDev": "生 JSON（開発者向け）",
-    "finding": "指摘"
+    "finding": "指摘",
+    "receiptShow": "Show in editor & state",
+    "receiptTitle": "Contradiction receipt",
+    "receiptPainted": "Highlighted paragraph mentioning {subject}.",
+    "receiptNotFound": "No paragraph mentioning “{subject}” in the current editor text.",
+    "receiptStateLoading": "Loading entity state…",
+    "receiptStateFields": "{count} state field(s) at latest event.",
+    "receiptStateEmpty": "No ledger state recorded for this entity yet.",
+    "receiptStateFailed": "State slice unavailable: {message}",
+    "receiptStateField": "{type} · {field} = {value} (seq {seq})"
   },
   "agents": {
     "preview": "プレビュー",

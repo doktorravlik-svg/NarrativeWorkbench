@@ -848,3 +848,33 @@ assert 'e?.code === "VersionConflict"' in scripts[5] and 'navigator.move.conflic
 assert 'data-move-up' in scripts[5] and 'data-move-down' in scripts[5] and 'data-move-to' in scripts[5] and 'openMoveMenu' in scripts[5] and 'attemptRestoreEditorBuffer, discardBufferForTarget, askConfirm, askText' in scripts[5], "Keyboard/menu move alternative (up/down/move-to) must be wired through the injected prompt dialogs"
 assert 'id="moveNodeDialog"' in html and 'id="moveNodeParent"' in html and 'id="moveNodePosition"' in html and 'id="moveNodeOk"' in html and 'id="moveNodeCancel"' in html, "Navigator move menu dialog must exist in index.html"
 assert '.hierarchy-node.drop-allowed{' in css and '.hierarchy-node.drop-before{' in css and '.hierarchy-node.drop-after{' in css and '.hierarchy-node.drop-inside{' in css and '.node-move-btn{' in css, "Move UI needs drop-zone and move-button styles in style.css"
+
+# --- Phase 8 slice 8.4: contradiction receipts + Pinned Reference -------------
+# A finding card button reveals the paragraph mentioning its subject through
+# the public editor API (CSS.highlights, editor.revealParagraphContaining)
+# and renders the point-in-time state slice from /api/entity-state into the
+# static slot next to the output. The Pinned Reference card floats over a
+# corner anchored by --pin-x/--pin-y (setProperty only), collapses to its
+# header in one click, and auto-collapses when focus/caret enters the editor
+# (WCAG 2.2 §2.4.11) — never innerHTML, never <style> injection.
+receipts_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "receipts.js").read_text(encoding="utf-8")
+editor_js = scripts[6]
+assert 'id="receiptSliceAudit"' in html and 'id="receiptSliceEditorial"' in html and 'id="entityPinCard"' in html, "Audit/Editorial need static receipt slots and the pin card shell in index.html"
+assert 'export function createReceiptFeature' in receipts_js and '"/api/entity-state?' in receipts_js and 'revealParagraphContaining' in receipts_js and 'selectSceneFromBoard' in receipts_js, "Receipts module must fetch the entity-state slice and reveal the paragraph through the editor API"
+assert 'innerHTML' not in receipts_js and 'el.textContent' in receipts_js or 'textContent' in receipts_js, "Receipts must render via textContent/DOM builders only"
+assert 'function revealParagraphContaining(needle)' in editor_js and 'nf-receipt-highlight' in editor_js and 'clearReceiptHighlight' in editor_js, "Editor must expose the receipt paragraph reveal via CSS.highlights"
+assert 'revealParagraphContaining,' in editor_js and 'clearReceiptHighlight,' in editor_js, "Editor exports must include the receipt reveal/clear pair"
+assert 'entity.pin.title' in receipts_js and 'entity.pin.close' in receipts_js and 'entity.pin.references' in receipts_js, "Pinned Reference must be localized (title/close/references)"
+assert 'dataset.pinCollapse' in receipts_js and 'dataset.pinClose' in receipts_js and 'maybeCollapseForFocus' in receipts_js and 'selectionchange' in receipts_js, "Pinned card must collapse on one click and auto-collapse when the editor gains focus/caret"
+assert 'setProperty("--pin-x"' in receipts_js and 'setProperty("--pin-y"' in receipts_js and 'nf_pinned_reference_v1' in receipts_js, "Pin position must persist via CSS custom properties only"
+assert '::highlight(nf-receipt-highlight)' in css and '.entity-pin-card{' in css and '.entity-pin-head{' in css and '.receipt-slice{' in css, "Receipt highlight + slice + pin card styles must live in style.css with theme tokens"
+assert '"dom.receiptShow"' in receipts_js and '"dom.receiptTitle"' in receipts_js and '"dom.receiptPainted"' in receipts_js and '"dom.receiptNotFound"' in receipts_js, "Receipt slice must be localized (button/title/painted/not-found)"
+entities_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8")
+assert 'entity.popover.pinReference' in entities_js and 'onPinEntity' in entities_js and 'data-pin-entity' not in entities_js or 'dataset.pinEntity' in entities_js, "Entity popover must offer Pin reference through the injected onPinEntity callback"
+assert 'onPinEntity:(entity)=>receipts?.pinEntity?.(entity)' in scripts[0], "App entry must wire the entity popover pin button into the receipt feature (late-bound)"
+assert 'createReceiptFeature' in scripts[0] and 'receipts.bind()' in scripts[0] and 'onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()' in scripts[0], "App entry must wire receipts and re-decorate after Audit/Editorial renders"
+assert '_lastReceiptData' in scripts[17] and 'card._receiptData = subjects[i]' in scripts[17] and 'card._receiptData' in receipts_js, "Receipt subjects must ride DOM node properties (details.js attaches, receipts.js reads), never markup"
+assert 'document.createElement("section")' in receipts_js and 'pinCard.replaceChildren()' in receipts_js, "Pinned card must be built with DOM builders, not markup strings"
+assert 'addEventListener("pointerdown"' in receipts_js and 'setPointerCapture' in receipts_js, "Pinned card header must drag with pointer capture"
+assert 'getElementById("entityPinCard")' not in receipts_js and '$("entityPinCard")' in receipts_js, "Receipts must reuse the static #entityPinCard shell from index.html"
+assert '"entity.pin.title"' in (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8"), "Pinned card shell must be localized in markup"

@@ -21,6 +21,7 @@ import { createSceneSplitMergeFeature } from "./modules/scenesplitmerge.js";
 import { createBranchCompareFeature } from "./modules/branchcompare.js";
 import { createCorkboardFeature } from "./modules/corkboard.js";
 import { createPlotGridFeature } from "./modules/plotgrid.js";
+import { createReceiptFeature } from "./modules/receipts.js";
 import { createI18n } from "./modules/i18n.js";
 import { handleWorkspaceShortcut } from "./modules/shortcuts.js";
 import { $, $$, esc, status, notify, askText, askConfirm, findingTone, findingCards, canonRecordMarkup, withLock, withButtonBusy } from "./modules/dom.js";
@@ -183,7 +184,7 @@ const workspace=createWorkspaceFeature({$,state:uiState,uiKey,readUIPreferences,
 let continuityDefinitions = {};
 const continuity=createContinuityFeature({$,$$,api,state:uiState,esc,status,i18n,getDefinitions:()=>continuityDefinitions,setDefinitions:(d)=>{continuityDefinitions=d;},withLock,withButtonBusy,findingCards,captureNavigationContext,isNavigationContextCurrent});
 continuityDefinitions = continuity.buildContinuityDefinitions();
-const details=createDetailsFeature({$,$$,api,state:uiState,esc,status,i18n,withLock,withButtonBusy,continuity,loadBranches:()=>loadBranches(),captureNavigationContext,isNavigationContextCurrent,findingCards,askText,askConfirm,mentionItems:()=>mentions?.getItems?.()||[]});
+const details=createDetailsFeature({$,$$,api,state:uiState,esc,status,i18n,withLock,withButtonBusy,continuity,loadBranches:()=>loadBranches(),captureNavigationContext,isNavigationContextCurrent,findingCards,askText,askConfirm,mentionItems:()=>mentions?.getItems?.()||[],onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()});
 const {bind:detailsBind,loadDetails,saveWriting,clearTargetDetails}=details;
 const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,saveUIPrefs:()=>workspace.saveUIPrefs()});
 const {getRuntimeProfileOverride}=statusboard;
@@ -204,7 +205,7 @@ agents.bind();
 // lore cards reuse entities.show(), the popover's "Open in Lore" calls back
 // lore.openInLore(). Resolve the cycle with a late-bound delegate.
 let loreFeature=null;
-const entities=createEntityFeature({$,esc,openInLore:(entity)=>loreFeature?.openInLore(entity)});
+const entities=createEntityFeature({$,esc,openInLore:(entity)=>loreFeature?.openInLore(entity),onPinEntity:(entity)=>receipts?.pinEntity?.(entity)});
 const mentions=createMentionFeature({$,api,state:uiState,esc,status,entities,captureNavigationContext,isNavigationContextCurrent});
 // Phase 7 slice 2: CSS.highlights overlays (repeated phrases + Lore names).
 // getEditorRoot resolves the live .an-editable sibling each call — AutumnNote
@@ -228,6 +229,11 @@ createSceneSplitMergeFeature({$,api,state:uiState,status,notify,esc,editor,loadD
 createBranchCompareFeature({$,api,state:uiState,status,notify,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock}).bind();
 const corkboardFeature = createCorkboardFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,requestMove,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 const plotGridFeature = createPlotGridFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
+// Phase 8.4: contradiction receipts + Pinned Reference. `receipts` is
+// declared before entities (onPinEntity late-binds), so details.js — created
+// earlier — receives the decorate hook through this same late binding.
+const receipts = createReceiptFeature({$,api,state:uiState,editor,mentions,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid),openDraft:(uid)=>editor.openDraft(uid),captureNavigationContext,isNavigationContextCurrent});
+receipts.bind();
 canon.bind();
 statusboard.bind();
 workspace.bind();

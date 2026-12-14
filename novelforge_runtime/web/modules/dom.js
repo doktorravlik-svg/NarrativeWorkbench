@@ -150,7 +150,22 @@ export function findingCards(findings, emptyText) {
     return '<div class="item finding-good"><b>✓ ' + (window.NF_I18N?.t('dom.checkPassed') || 'Check passed') + '</b><p>' +
       esc(emptyText || (window.NF_I18N?.t('dom.noFindings') || 'No findings.')) + '</p></div>';
   }
-  return findings.map(f => {
+  // Phase 8.4 contradiction receipts: the card markup stays static (esc-only),
+  // but the resolved subject travels with the DOM node so receipts.js can
+  // decorate the card with a "Show in editor & state" button without parsing
+  // the evidence <pre>. _receiptData is never serialized into markup.
+  const receiptData = findings.map(f => {
+    const refs = f.source_refs || {};
+    const req = (f.evidence && f.evidence.requirement) || {};
+    const sceneUid = String(refs.scene_uid || f.target_uid || "");
+    const characterUid = String(refs.character_uid || req.character_uid || "");
+    const locationUid = String(refs.location_uid || req.location_uid || "");
+    const factId = String(refs.fact_id || req.fact_id || "");
+    const eventId = String(refs.event_id || req.event_id || "");
+    const entityId = characterUid || locationUid || factId || eventId;
+    return { sceneUid, entityId, needle: entityId, locationUid, factId, eventId };
+  });
+  const cards = findings.map((f, i) => {
     const tone = findingTone(f);
     const label = tone === "critical" ? (window.NF_I18N?.t("dom.criticalFinding") || "Critical finding")
       : tone === "warning" ? (window.NF_I18N?.t("dom.warning") || "Warning")
@@ -164,7 +179,11 @@ export function findingCards(findings, emptyText) {
       '<details><summary>' + (window.NF_I18N?.t('dom.evidenceAndRefs') || 'Evidence and references') + '</summary><pre>' +
       esc(JSON.stringify({source_refs: f.source_refs || {}, evidence: f.evidence || {}}, null, 2)) +
       '</pre></details></article>';
-  }).join("");
+  });
+  // Receipt subjects ride the parsed DOM nodes (set below in details.js via
+  // findingCards._lastReceiptData) — never markup, so no esc() hole opens.
+  findingCards._lastReceiptData = receiptData;
+  return cards.join("");
 }
 
 export function canonRecordMarkup(record) {

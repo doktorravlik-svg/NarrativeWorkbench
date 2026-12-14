@@ -746,8 +746,80 @@ export function createEditor(deps) {
     });
     document.addEventListener("nf-editor-content-replaced", () => {
       if (paragraphFocusOn) refreshParagraphFocus();
+      // A receipt paint belongs to the previous buffer; the new content has
+      // fresh ranges, so drop the stale overlay instead of painting ghosts.
+      clearReceiptHighlight();
     });
     paragraphFocusStatus();
+  }
+
+  // Phase 8.4 contradiction receipts: paint the paragraph that mentions the
+  // finding's subject (character/location/fact id or its Lore label) through
+  // the CSS Custom Highlight API over the live .an-editable text nodes. Same
+  // contract as Paragraph Focus / highlights.js — a Range overlay only: the
+  // AutumnNote DOM is never mutated, nothing serializes into the saved
+  // buffer, and the undo stack is untouched. Fail-closed: an empty needle,
+  // a missing editable root, unsupported CSS.highlights, or no matching
+  // paragraph all return false instead of guessing a location.
+  const RECEIPT_HIGHLIGHT_KEY = "nf-receipt-highlight";
+  const RECEIPT_MAX_CANDIDATES = 8;
+
+  function receiptHighlightSupported() {
+    return typeof CSS !== "undefined" && typeof CSS.highlights !== "undefined" && typeof Highlight === "function";
+  }
+
+  function clearReceiptHighlight() {
+    if (receiptHighlightSupported()) CSS.highlights.delete(RECEIPT_HIGHLIGHT_KEY);
+  }
+
+  function revealParagraphContaining(needle) {
+    clearReceiptHighlight();
+    const wanted = String(needle || "").trim().toLowerCase();
+    if (!wanted || wanted.length < 2 || !receiptHighlightSupported()) return false;
+    const root = document.querySelector("#editor + .an-container .an-editable");
+    if (!root) return false;
+    const isBlockNode = (node) => node.nodeType === Node.ELEMENT_NODE
+      && ["div", "p", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6"]
+        .includes(node.tagName.toLowerCase());
+    const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(
+      "(?<![\\p{L}\\p{M}\\p{N}_])(" + escapeRe(wanted) + ")(?![\\p{L}\\p{M}\\p{N}_])", "iu");
+    const matches = [];
+    const collectCandidates = (element) => {
+      if (!element) return;
+      const text = element.textContent || "";
+      if (isBlockNode(element)) {
+        const m = pattern.exec(text);
+        if (m) matches.push({ element, index: m.index });
+        return;
+      }
+      for (const child of element.childNodes) collectCandidates(child);
+    };
+    if (isBlockNode(root)) collectCandidates(root);
+    else for (const child of root.childNodes) collectCandidates(child);
+    // Leading bare text node (AutumnNote first-paragraph shape): match it too.
+    const bareFirst = root.childNodes[0];
+    if (bareFirst && bareFirst.nodeType === Node.TEXT_NODE) {
+      const m = pattern.exec(bareFirst.nodeValue || "");
+      if (m) matches.push({ element: bareFirst, index: m.index });
+    }
+    matches.sort((a, b) => a.index - b.index);
+    const seen = new Set();
+    const ranges = [];
+    for (const hit of matches) {
+      if (seen.has(hit.element)) continue;
+      seen.add(hit.element);
+      const range = document.createRange();
+      if (hit.element.nodeType === Node.TEXT_NODE) range.selectNode(hit.element);
+      else range.selectNodeContents(hit.element);
+      ranges.push(range);
+      if (ranges.length >= RECEIPT_MAX_CANDIDATES) break;
+    }
+    if (!ranges.length) return false;
+    try {
+      CSS.highlights.set(RECEIPT_HIGHLIGHT_KEY, new Highlight(...ranges));
+      return true;
+    } catch { return false; }
   }
 
   // Current editor selection text (public DOM API only, no vendor internals).
@@ -1101,5 +1173,5 @@ export function createEditor(deps) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getEditorContent, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }

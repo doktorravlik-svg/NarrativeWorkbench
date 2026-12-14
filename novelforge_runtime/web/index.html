@@ -253,11 +253,13 @@
 <p class="muted" data-i18n="inspector.checks.editorialReview.note">Aggregates deterministic integrity and author-declared continuity checks. It does not judge prose, call the model, rewrite Candidates, or change Canon.</p>
 <button type="button" class="secondary" id="runEditorialReview" data-i18n="inspector.checks.editorialReview.run">Review selected Chapter / Scene</button>
 <div id="editorialOutput" class="stack"></div>
+<div id="receiptSliceEditorial" class="receipt-slice-slot" hidden></div>
 </section>
 <section class="panel stack">
 <div class="topline"><h2 data-i18n="inspector.checks.audit.title">Continuity / integrity check</h2><span class="muted" data-i18n="inspector.checks.audit.subtitle">Deterministic checks only</span></div>
 <button type="button" class="secondary" id="runAudit" data-i18n="inspector.checks.audit.run">Check selected Chapter / Scene</button>
 <div id="auditOutput" class="stack"></div>
+<div id="receiptSliceAudit" class="receipt-slice-slot" hidden></div>
 </section></section><section id="panelGenerate" class="inspector-panel" role="tabpanel" aria-labelledby="tabGenerate" data-inspector-panel="generate" hidden><section class="panel stack">
 <div class="topline"><h2 id="workTitle" data-i18n="editor.generate.title">Generation</h2><span id="targetInfo" class="pill" data-i18n="editor.generate.targetInfo">No document selected</span></div>
 <div><label for="prompt" data-i18n="editor.generate.instruction">Generation instruction</label><textarea id="prompt" placeholder="Describe what should happen next, the scene's purpose, tone, constraints…" data-i18n="editor.generate.instructionPlaceholder" data-i18n-attr="placeholder"></textarea></div>
@@ -275,6 +277,7 @@
 </section></section></aside></main><footer class="workspace-status"><span id="workspaceStatus"></span><span class="status-divider" aria-hidden="true"></span><span id="appStatus" class="status good" role="status" aria-live="polite"></span><span id="appAlert" class="status bad" role="alert"></span><span data-i18n="app.workspaceControls.status">Candidate-first authoring</span></footer>
 <div id="mentionMenu" class="mention-menu" role="listbox" aria-label="Continuity references" data-i18n="accessibility.continuityReferences" data-i18n-attr="aria-label" hidden></div>
 <div id="entityPopover" class="entity-popover" role="dialog" aria-label="Entity quick-look" data-i18n="accessibility.entityQuickLook" data-i18n-attr="aria-label" hidden></div>
+<section id="entityPinCard" class="entity-pin-card" aria-label="Pinned reference" data-i18n="entity.pin.title" data-i18n-attr="aria-label" hidden></section>
 <div id="commandPalette" class="command-palette" hidden role="dialog" aria-modal="true" aria-label="Command palette" data-i18n="accessibility.commandPalette" data-i18n-attr="aria-label"><div class="command-palette-inner"><label for="commandSearch" class="sr-only" data-i18n="commands.placeholder">Search scenes and commands…</label><input id="commandSearch" type="search" role="combobox" aria-expanded="false" aria-controls="commandResults" aria-autocomplete="list" placeholder="Search scenes and commands…" data-i18n="commands.placeholder" data-i18n-attr="placeholder" autocomplete="off"><div id="commandResults" role="listbox"></div><p class="muted" data-i18n="commands.footerHint">Esc to close · ↑ ↓ to navigate · Enter to run</p></div></div>
 <dialog id="promptDialog" class="prompt-dialog">
 <form id="promptDialogForm" method="dialog">

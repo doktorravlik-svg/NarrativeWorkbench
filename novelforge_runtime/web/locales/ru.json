@@ -957,7 +957,15 @@
   "entity": {
     "popover": {
       "references": "{count, plural, one {# декларативная ссылка} few {# декларативные ссылки} many {# декларативных ссылок}}",
-      "openInLore": "Открыть в лоре"
+      "openInLore": "Открыть в лоре",
+      "pinReference": "Закрепить как справку"
+    },
+    "pin": {
+      "title": "Закреплённая справка",
+      "close": "Закрыть закреплённую справку",
+      "references": "Декларативных ссылок: {count}",
+      "collapse": "Свернуть закреплённую справку",
+      "expand": "Развернуть закреплённую справку"
     }
   },
   "common": {
@@ -1044,7 +1052,16 @@
     "certainty": "Уверенность",
     "status": "Статус",
     "rawJsonDev": "Raw JSON (для разработчиков)",
-    "finding": "Замечание"
+    "finding": "Замечание",
+    "receiptShow": "Показать в редакторе и состоянии",
+    "receiptTitle": "Квитанция противоречия",
+    "receiptPainted": "Подсвечен абзац с упоминанием {subject}.",
+    "receiptNotFound": "В текущем тексте редактора нет абзаца с упоминанием «{subject}».",
+    "receiptStateLoading": "Загрузка состояния сущности…",
+    "receiptStateFields": "Полей состояния на последнем событии: {count}.",
+    "receiptStateEmpty": "Состояние в леджере для этой сущности ещё не записано.",
+    "receiptStateFailed": "Срез состояния недоступен: {message}",
+    "receiptStateField": "{type} · {field} = {value} (seq {seq})"
   },
   "agents": {
     "preview": "Предпросмотр",

@@ -957,7 +957,15 @@
   "entity": {
     "popover": {
       "references": "{count, plural, other {#건의 선언 참조}}",
-      "openInLore": "로어에서 열기"
+      "openInLore": "로어에서 열기",
+      "pinReference": "Pin reference"
+    },
+    "pin": {
+      "title": "Pinned reference",
+      "close": "Close pinned reference",
+      "references": "{count} declaration reference(s)",
+      "collapse": "Collapse pinned reference",
+      "expand": "Expand pinned reference"
     }
   },
   "common": {
@@ -1044,7 +1052,16 @@
     "certainty": "확실성",
     "status": "상태",
     "rawJsonDev": "원시 JSON (개발자용)",
-    "finding": "발견 사항"
+    "finding": "발견 사항",
+    "receiptShow": "Show in editor & state",
+    "receiptTitle": "Contradiction receipt",
+    "receiptPainted": "Highlighted paragraph mentioning {subject}.",
+    "receiptNotFound": "No paragraph mentioning “{subject}” in the current editor text.",
+    "receiptStateLoading": "Loading entity state…",
+    "receiptStateFields": "{count} state field(s) at latest event.",
+    "receiptStateEmpty": "No ledger state recorded for this entity yet.",
+    "receiptStateFailed": "State slice unavailable: {message}",
+    "receiptStateField": "{type} · {field} = {value} (seq {seq})"
   },
   "agents": {
     "preview": "미리보기",
