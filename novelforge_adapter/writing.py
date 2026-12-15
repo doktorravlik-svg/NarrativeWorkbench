@@ -356,7 +356,8 @@ class WritingMixin:
         the project row itself is shared across the story's branches.
         """
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
-                   "canon_extract_ask_on_accept", "pinned_facts", "world_info"}
+                   "canon_extract_ask_on_accept", "pinned_facts", "world_info",
+                   "preset_uid", "preset_by_role"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -370,6 +371,17 @@ class WritingMixin:
                     for item in value:
                         if not isinstance(item, str) or not item.strip():
                             raise StorageError(key + " entries must be non-empty strings")
+            elif key == "preset_uid":
+                if value is not None and (not isinstance(value, str) or len(value) > 80):
+                    raise StorageError(key + " must be text of at most 80 characters or null")
+            elif key == "preset_by_role":
+                if value is not None and (
+                        not isinstance(value, dict)
+                        or len(value) > 32
+                        or any(not isinstance(k, str) or not k.strip()
+                               or not isinstance(v, str) or len(v) > 80
+                               for k, v in value.items())):
+                    raise StorageError(key + " must map role ids to preset uids or null")
             elif key == "world_info":
                 if value is not None and not isinstance(value, dict):
                     raise StorageError(key + " must be an object or null")

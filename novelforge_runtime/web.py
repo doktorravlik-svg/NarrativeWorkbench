@@ -20,7 +20,8 @@ from .preset_png import (export_preset_png, import_preset_png,
 from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
                       validate_rewrite_request)
 from .backup import create_backup as _create_db_backup
-from .presets import PresetError, PresetReadOnlyError, PresetStore
+from .presets import (PresetError, PresetReadOnlyError, PresetStore,
+                      resolve_bound_preset_uid)
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .runtime import resolve_output_lang
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
@@ -33,7 +34,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/scenesplitmerge.js": ("modules/scenesplitmerge.js", "text/javascript; charset=utf-8"), "/modules/branchcompare.js": ("modules/branchcompare.js", "text/javascript; charset=utf-8"), "/modules/corkboard.js": ("modules/corkboard.js", "text/javascript; charset=utf-8"), "/modules/plotgrid.js": ("modules/plotgrid.js", "text/javascript; charset=utf-8"), "/modules/receipts.js": ("modules/receipts.js", "text/javascript; charset=utf-8"), "/modules/findreplace.js": ("modules/findreplace.js", "text/javascript; charset=utf-8"), "/modules/branchgraph.js": ("modules/branchgraph.js", "text/javascript; charset=utf-8"), "/modules/help.js": ("modules/help.js", "text/javascript; charset=utf-8"), "/modules/sceneblueprint.js": ("modules/sceneblueprint.js", "text/javascript; charset=utf-8"), "/modules/scenehud.js": ("modules/scenehud.js", "text/javascript; charset=utf-8"), "/modules/regexpost.js": ("modules/regexpost.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/sortable.min.js": ("vendor/sortable.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/presets.js": ("modules/presets.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/scenesplitmerge.js": ("modules/scenesplitmerge.js", "text/javascript; charset=utf-8"), "/modules/branchcompare.js": ("modules/branchcompare.js", "text/javascript; charset=utf-8"), "/modules/corkboard.js": ("modules/corkboard.js", "text/javascript; charset=utf-8"), "/modules/plotgrid.js": ("modules/plotgrid.js", "text/javascript; charset=utf-8"), "/modules/receipts.js": ("modules/receipts.js", "text/javascript; charset=utf-8"), "/modules/findreplace.js": ("modules/findreplace.js", "text/javascript; charset=utf-8"), "/modules/branchgraph.js": ("modules/branchgraph.js", "text/javascript; charset=utf-8"), "/modules/help.js": ("modules/help.js", "text/javascript; charset=utf-8"), "/modules/sceneblueprint.js": ("modules/sceneblueprint.js", "text/javascript; charset=utf-8"), "/modules/scenehud.js": ("modules/scenehud.js", "text/javascript; charset=utf-8"), "/modules/regexpost.js": ("modules/regexpost.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/sortable.min.js": ("vendor/sortable.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -74,6 +75,19 @@ def _json_default(value):
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
     return str(value)
+
+
+def _preset_store_for(handler):
+    """Shared PresetStore (repo-root baseline + catalog + data/presets)."""
+    store = getattr(handler.server, "_preset_store", None)
+    if store is None:
+        package_dir = Path(__file__).resolve().parent
+        store = PresetStore(
+            package_dir.parent / "NovelForge_v2.2.4.json",
+            package_dir / "presets_catalog.json",
+            package_dir.parent / "data" / "presets")
+        handler.server._preset_store = store
+    return store
 
 
 class AgentRoleCapacityError(RuntimeError):
@@ -185,6 +199,78 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             message = "internal server error" if status == 500 else str(exc)
             self._send(status, {"ok": False, "error": {"type": name, "message": message}})
 
+        def _handle_preset_mix(self, data, store):
+            """§6.2 Genre Mixer: compose (and optionally persist) a mix."""
+            name = data.get("name") or "Genre Mix"
+            primary = data.get("primary_style")
+            flavors = data.get("secondary_flavors") or []
+            weirdness = data.get("weirdness") or "medium"
+            model_profile = data.get("model_profile") or "local_12b_32b"
+            lang_module = data.get("output_lang_module") or "lang_en"
+            save = data.get("save", True)
+            for field, value in (("primary_style", primary),
+                                 ("weirdness", weirdness),
+                                 ("model_profile", model_profile),
+                                 ("output_lang_module", lang_module)):
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(field + " is required")
+            if not isinstance(name, str):
+                raise ValueError("name must be text")
+            if not isinstance(flavors, list) or any(
+                    not isinstance(x, str) for x in flavors):
+                raise ValueError("secondary_flavors must be an array of strings")
+            if not isinstance(save, bool):
+                raise ValueError("save must be a boolean")
+            mixed = store.compose_genre_mix(
+                name=name, primary_style=primary,
+                secondary_flavors=flavors, weirdness=weirdness,
+                model_profile=model_profile,
+                output_lang_module=lang_module)
+            if save:
+                fmt = data.get("storage_format") or "delta"
+                if fmt not in ("delta", "full"):
+                    raise ValueError("storage_format must be delta or full")
+                saved = store.save_user_preset(
+                    name=mixed["name"], preset_data=mixed, storage_format=fmt)
+                self._send(201, {"ok": True, "result": saved, "preset": mixed})
+            else:
+                self._send(200, {"ok": True, "preset": mixed})
+
+        def _resolve_preset_for(self, data, role_id=None):
+            """§6.2 binding: explicit preset_uid wins, then project metadata.
+
+            Returns (preset_uid, core_source, preset_profile) — all None when
+            unbound, so callers keep the pre-preset runtime behaviour
+            byte-for-byte. Unknown uids raise PresetNotFoundError (-> 404 path
+            via the explicit handling in callers that need it).
+            """
+            from .presets import PresetNotFoundError as _PresetNF
+            store = _preset_store_for(self)
+            branch_uid = data.get("branch_uid")
+            explicit = data.get("preset_uid")
+            if explicit is not None and not isinstance(explicit, str):
+                raise ValueError("preset_uid must be text")
+            metadata = None
+            if isinstance(branch_uid, str) and branch_uid.strip():
+                try:
+                    hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+                    project = hierarchy.get("project") or {}
+                    metadata = project.get("metadata") if isinstance(project, dict) else None
+                except Exception:
+                    metadata = None
+            uid = None
+            if isinstance(explicit, str) and explicit.strip():
+                uid = explicit.strip()
+            else:
+                uid = resolve_bound_preset_uid(metadata, role_id)
+            if not uid:
+                return None, None, None
+            try:
+                resolved = store.get_resolved_preset(uid)
+            except _PresetNF:
+                return uid, None, None
+            return uid, resolved, PresetStore.preset_sampling_override(resolved)
+
         @staticmethod
         def _query_int(query, name, default, minimum, maximum):
             """Parse a bounded integer query parameter with a stable 400 message."""
@@ -228,6 +314,59 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             # Locale list endpoint
             if parsed.path == "/api/locales":
                 self._send(200, {"ok": True, "locales": _discover_locales()})
+                return
+
+            # §6.2 prompt-preset catalog: list + resolved view + binding.
+            if parsed.path == "/api/presets":
+                branch_uid = (parse_qs(parsed.query).get("branch_uid") or [""])[0]
+                query = parse_qs(parsed.query)
+                try:
+                    store = _preset_store_for(self)
+                    catalog = store.load_catalog()
+                    bound_uid = None
+                    if branch_uid:
+                        try:
+                            hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+                            project = hierarchy.get("project") or {}
+                            metadata = project.get("metadata") if isinstance(project, dict) else None
+                        except Exception:
+                            metadata = None
+                        bound_uid = resolve_bound_preset_uid(metadata)
+                    self._send(200, {"ok": True, "presets": store.list_presets(),
+                                     "genre_mixer": catalog.get("genre_mixer") or {},
+                                     "bound_preset_uid": bound_uid})
+                except Exception as exc:
+                    self._error(exc)
+                return
+
+            if parsed.path == "/api/presets/get":
+                uid = (parse_qs(parsed.query).get("uid") or [""])[0]
+                if not uid.strip():
+                    self._send(400, {"ok": False, "error": "uid is required"})
+                    return
+                try:
+                    store = _preset_store_for(self)
+                    self._send(200, {"ok": True, "preset": store.get_resolved_preset(uid)})
+                except Exception as exc:
+                    self._error(exc)
+                return
+
+            if parsed.path == "/api/presets/export":
+                uid = (parse_qs(parsed.query).get("uid") or [""])[0]
+                if not uid.strip():
+                    self._send(400, {"ok": False, "error": "uid is required"})
+                    return
+                try:
+                    store = _preset_store_for(self)
+                    exported = store.export_sillytavern(uid)
+                    payload = json.dumps(exported, ensure_ascii=False, indent=2).encode("utf-8")
+                    ascii_name = "novelforge-%s-st.json" % uid.strip()
+                    disposition = ("attachment; filename=\"" + ascii_name +
+                                   "\"; filename*=UTF-8''" + quote(ascii_name))
+                    self._send(200, payload, "application/json; charset=utf-8",
+                               headers={"Content-Disposition": disposition})
+                except Exception as exc:
+                    self._error(exc)
                 return
 
             # Export preset catalog (Phase 6 Compile/Export).
@@ -952,7 +1091,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("fields must be a non-empty object")
                     _allowed = ("output_lang", "author_voice_sample",
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
-                                "pinned_facts", "world_info")
+                                "pinned_facts", "world_info", "preset_uid",
+                                "preset_by_role")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -970,6 +1110,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                            for x in value)):
                                 raise ValueError(
                                     "pinned_facts must be a list of non-empty strings")
+                        elif key == "preset_uid":
+                            if value is not None and (not isinstance(value, str) or len(value) > 80):
+                                raise ValueError("preset_uid must be text of at most 80 characters")
+                        elif key == "preset_by_role":
+                            if value is not None and (
+                                    not isinstance(value, dict)
+                                    or len(value) > 32
+                                    or any(not isinstance(k, str) or not k.strip()
+                                           or not isinstance(v, str) or len(v) > 80
+                                           for k, v in value.items())):
+                                raise ValueError(
+                                    "preset_by_role must map role ids to preset uids")
                         elif key == "world_info":
                             if value is not None:
                                 fields[key] = normalize_world_info(value)
@@ -1243,13 +1395,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     action = data.get("action")
                     if action not in ("export", "preview", "import"):
                         raise ValueError("action must be export, preview or import")
-                    store = getattr(self.server, "_preset_store", None)
-                    if store is None:
-                        store = PresetStore(
-                            Path(__file__).resolve().parent.parent / "NovelForge_v2.2.4.json",
-                            Path(__file__).resolve().parent / "presets_catalog.json",
-                            Path(__file__).resolve().parent.parent / "data" / "presets")
-                        self.server._preset_store = store
+                    store = _preset_store_for(self)
 
                     def _decode_png():
                         encoded = data.get("png_base64")
@@ -1289,6 +1435,82 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                                    name_override=name_override,
                                                    storage_format=fmt)
                         self._send(200, {"ok": True, "result": result})
+                elif self.path in ("/api/presets/save", "/api/presets/delete",
+                                   "/api/presets/mix", "/api/presets/preview",
+                                   "/api/presets/import"):
+                    # §6.2 prompt presets CRUD. Validation happens BEFORE any
+                    # filesystem write; builtin uids are read-only (403 via
+                    # PresetReadOnlyError); unknown uids surface as explicit 404.
+                    store = _preset_store_for(self)
+                    if self.path == "/api/presets/save":
+                        name = data.get("name")
+                        preset_data = data.get("preset")
+                        uid = data.get("uid")
+                        fmt = data.get("storage_format") or "delta"
+                        if not isinstance(name, str) or not name.strip():
+                            raise ValueError("name is required")
+                        if not isinstance(preset_data, dict):
+                            raise ValueError("preset must be an object")
+                        if uid is not None and not isinstance(uid, str):
+                            raise ValueError("uid must be text")
+                        if fmt not in ("delta", "full"):
+                            raise ValueError("storage_format must be delta or full")
+                        result = store.save_user_preset(
+                            name=name, preset_data=preset_data,
+                            uid=(uid.strip() or None) if isinstance(uid, str) else None,
+                            storage_format=fmt)
+                        self._send(201, {"ok": True, "result": result})
+                    elif self.path == "/api/presets/delete":
+                        uid = data.get("uid")
+                        if not isinstance(uid, str) or not uid.strip():
+                            raise ValueError("uid is required")
+                        from .presets import PresetNotFoundError as _PresetNF
+                        try:
+                            store.delete_user_preset(uid.strip())
+                        except _PresetNF as exc:
+                            self._send(404, {"ok": False, "error": {"type": "PresetNotFoundError",
+                                                                     "message": str(exc)}})
+                            return
+                        self._send(200, {"ok": True, "deleted": uid.strip()})
+                    elif self.path == "/api/presets/preview":
+                        preset_data = data.get("preset")
+                        uid = data.get("uid")
+                        if isinstance(preset_data, dict):
+                            preview = store.render_system_preview(preset_data)
+                        elif isinstance(uid, str) and uid.strip():
+                            from .presets import PresetNotFoundError as _PresetNF
+                            try:
+                                resolved = store.get_resolved_preset(uid.strip())
+                            except _PresetNF as exc:
+                                self._send(404, {"ok": False, "error": {"type": "PresetNotFoundError",
+                                                                         "message": str(exc)}})
+                                return
+                            preview = store.render_system_preview(resolved)
+                        else:
+                            raise ValueError("preset object or uid is required")
+                        self._send(200, {"ok": True, "preview": preview})
+                    elif self.path == "/api/presets/import":
+                        raw = data.get("preset")
+                        if raw is None:
+                            raise ValueError("preset is required")
+                        if isinstance(raw, str):
+                            raw_bytes = raw.encode("utf-8")
+                        elif isinstance(raw, dict):
+                            raw_bytes = json.dumps(raw, ensure_ascii=False).encode("utf-8")
+                        else:
+                            raise ValueError("preset must be an object or JSON text")
+                        name_override = data.get("name")
+                        if name_override is not None and not isinstance(name_override, str):
+                            raise ValueError("name must be text")
+                        fmt = data.get("storage_format") or "delta"
+                        if fmt not in ("delta", "full"):
+                            raise ValueError("storage_format must be delta or full")
+                        result = store.import_sillytavern(
+                            raw_bytes, name_override=name_override,
+                            storage_format=fmt)
+                        self._send(201, {"ok": True, "result": result})
+                    else:
+                        self._handle_preset_mix(data, store)
                 elif self.path == "/api/import":
                     # Phase 6 Import: preview (read-only structure) or confirm
                     # (atomic write). Validation happens BEFORE any adapter
@@ -1514,6 +1736,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     }
                     if profile_override is not None and set(profile_override) - allowed_profile_keys:
                         raise ValueError("profile_override contains unsupported keys")
+                    # §6.2 preset binding for the writer role (explicit ->
+                    # preset_by_role[role] -> preset_uid); report roles ignore it.
+                    _preset_uid, _preset_core, _preset_profile = self._resolve_preset_for(data, role_id=role_id)
                     runner = AgentRoleRunner(runtime)
                     job = {
                         "request_uid": request_uid, "role_id": role_id, "branch_uid": branch_uid,
@@ -1577,7 +1802,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 include_notes=bool(data.get("include_notes", True)),
                                 include_beats=bool(data.get("include_beats", False)),
                                 scene_window=scene_window,
-                                output_lang=(data.get("output_lang") or "").strip() or None)
+                                output_lang=(data.get("output_lang") or "").strip() or None,
+                                preset_uid=_preset_uid, preset_core=_preset_core,
+                                preset_profile=_preset_profile)
                             # Finalize under the same lock used by the cancel endpoint.
                             # This makes completion vs. cancellation a single atomic decision:
                             # either cancellation wins and no report is cached, or completion
@@ -1713,6 +1940,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         if not isinstance(regex_post_rules, list):
                             raise ValueError("regex_post_rules must be a list")
                         apply_regex_postprocessing("", regex_post_rules)
+                    # §6.2: preset binding (explicit uid -> role -> project
+                    # metadata) resolved BEFORE generation; unknown explicit
+                    # uids fail soft to the runtime default core (uid still
+                    # recorded in provenance for honesty).
+                    _preset_uid, _preset_core, _preset_profile = self._resolve_preset_for(data)
                     result = runtime.generate(branch_uid, prompt, mode=mode, task=task,
                         target_type=target_type, target_uid=target_uid,
                         title=data.get("title", "Untitled NovelForge Draft"),
@@ -1722,7 +1954,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         include_notes=bool(data.get("include_notes", True)),
                         include_beats=bool(data.get("include_beats", False)),
                         request_uid=request_uid, profile_override=profile_override,
-                        regex_post_rules=regex_post_rules)
+                        regex_post_rules=regex_post_rules,
+                        core_source=_preset_core, preset_uid=_preset_uid,
+                        preset_profile=_preset_profile)
                     self._send(200, {"ok": True, "generation": result})
                 elif self.path == "/api/drafts/manual":
                     branch_uid = data.get("branch_uid")

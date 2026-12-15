@@ -13,6 +13,7 @@ import { createContinuityFeature } from "./modules/continuity.js";
 import { createExportFeature } from "./modules/export.js";
 import { createImportFeature } from "./modules/import.js";
 import { createWorldInfoFeature } from "./modules/worldinfo.js";
+import { createPresetsFeature } from "./modules/presets.js";
 import { createDetailsFeature } from "./modules/details.js";
 import { createStatusBoardFeature } from "./modules/statusboard.js";
 import { createHighlightFeature } from "./modules/highlights.js";
@@ -200,6 +201,7 @@ const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState
 const exportFeature=createExportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent});
 const importFeature=createImportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm,loadDocuments:()=>loadDocuments()});
 const worldInfoFeature=createWorldInfoFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm});
+const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,withButtonBusy,askConfirm,captureNavigationContext,isNavigationContextCurrent,loadHierarchy:()=>loadHierarchy()});
 const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
@@ -275,6 +277,7 @@ details.bind();
 exportFeature.bind();
 importFeature.bind();
 worldInfoFeature.bind();
+presetsFeature.bind();
 document.addEventListener("keydown", e => handleWorkspaceShortcut(e, {
   openCommandPalette: () => palette.openCommandPalette(),
   closeCommandPalette: () => palette.closeCommandPalette(),
@@ -512,7 +515,9 @@ function projectOutputLangDefault(){
 function effectiveGenerateValues(targetType){
   const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
   const outputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
-  return {pov,outputLang};
+  const presetUid=$("generatePreset")?.value?.trim()||null;
+  const presetRole=$("presetRoleGenerate")?.value?.trim()||null;
+  return {pov,outputLang,presetUid,presetRole};
 }
 function updateGenerateEffectiveHint(targetType,pov,outputLang){
   const el=$("generateEffective"); if(!el) return;
@@ -539,7 +544,8 @@ $("generate").onclick=async()=>{
   updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
   const regexPostRules=regexPostFeature.getRulesForGenerate();
   if(regexPostRules===null){$("generate").disabled=false;$("cancelGenerate").disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
-  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
+  const effectiveValues=effectiveGenerateValues(context.targetType);
+  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
   if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
   const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
   status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));

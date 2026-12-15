@@ -62,6 +62,47 @@ def output_language_directive(output_lang):
             "JSON keys and [TRACKER_UPDATE] fields strictly in English." % output_lang)
 
 
+def resolve_bound_preset(adapter, branch_uid, explicit=None, role_id=None):
+    """§6.2 three-level preset binding, resolved against project metadata.
+
+    Priority: explicit uid -> preset_by_role[role] -> preset_uid -> None.
+    Fail-soft by contract: unknown adapter/broken metadata reads as unbound,
+    exactly like resolve_output_lang. Returns (uid, metadata) where metadata
+    is the parsed project metadata dict ({} when unavailable).
+    """
+    getter = getattr(adapter, "get_writing_hierarchy", None)
+    metadata: dict = {}
+    if getter is not None:
+        try:
+            hierarchy = getter(branch_uid) or {}
+        except Exception:
+            hierarchy = {}
+        project = hierarchy.get("project") or {}
+        if isinstance(project, dict):
+            raw = project.get("metadata")
+            if isinstance(raw, str):
+                try:
+                    raw = json.loads(raw or "{}")
+                except ValueError:
+                    raw = {}
+            if isinstance(raw, dict):
+                metadata = raw
+    bound = None
+    if role_id:
+        by_role = metadata.get("preset_by_role")
+        if isinstance(by_role, dict):
+            candidate = by_role.get(role_id)
+            if isinstance(candidate, str) and candidate.strip():
+                bound = candidate.strip()
+    if bound is None:
+        candidate = metadata.get("preset_uid")
+        if isinstance(candidate, str) and candidate.strip():
+            bound = candidate.strip()
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip(), metadata
+    return bound, metadata
+
+
 def _validate_system_prompt_lang(value):
     if value is None or value == "":
         return "en"
@@ -198,7 +239,7 @@ class NovelForgeRuntime:
                  pov_char=None, participants=None, context_budget=None, stream=False,
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
-                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None):
+                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None, core_source=None, preset_uid=None, preset_profile=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
@@ -265,7 +306,9 @@ class NovelForgeRuntime:
         diagnostic("runtime_context_built", context_tokens=context.get("est_tokens", 0),
                    context_blocks=len(context.get("blocks", [])),
                    context_dropped=len(context.get("dropped", [])), stream=stream)
-        system_parts = [build_core_prompt(self.core_source, mode=mode)]
+        # §6.2: a per-call preset core (core_source) replaces the runtime
+        # default; None keeps the pre-preset behaviour byte-for-byte.
+        system_parts = [build_core_prompt(core_source if core_source is not None else self.core_source, mode=mode)]
         context_text = self._context_text(context)
         if context_text:
             system_parts.append(context_text)
@@ -303,6 +346,13 @@ class NovelForgeRuntime:
             raise GenerationCancelled("generation cancelled before provider request")
         chat_options["request_uid"] = request_uid
         effective_profile = dict(self.profile)
+        # §6.2 preset sampling sits UNDER the explicit per-call override: an
+        # author-chosen sampling profile always wins over the preset's own.
+        if isinstance(preset_profile, dict) and preset_profile:
+            _preset_allowed = set(effective_profile) | {"presence_penalty", "frequency_penalty", "stop", "seed"}
+            unknown_preset_fields = set(preset_profile) - _preset_allowed
+            if not unknown_preset_fields:
+                effective_profile.update(preset_profile)
         if profile_override is not None:
             if not isinstance(profile_override, dict):
                 raise ValueError("profile_override must be an object")
@@ -348,7 +398,8 @@ class NovelForgeRuntime:
                         "api_base":getattr(self.client,"base_url",None),
                         "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
                         "pov_char":pov_char, "output_lang":output_lang,
-                        "system_prompt_lang":self.system_prompt_lang},
+                        "system_prompt_lang":self.system_prompt_lang,
+                        "preset_uid":preset_uid},
                     regex_post_rules=regex_post_rules)
         except Exception as exc:
             diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
@@ -428,6 +479,7 @@ class NovelForgeRuntime:
                             "selected_draft_uid": selected_draft_uid, "agent_role": agent_role,
                             "pov_char": pov_char, "output_lang": output_lang,
                             "system_prompt_lang": self.system_prompt_lang,
+                            "preset_uid": preset_uid,
                             "auto_repair_attempt": attempt},
                         regex_post_rules=regex_post_rules)
                 except Exception as exc:
@@ -450,6 +502,7 @@ class NovelForgeRuntime:
             "target_type":target_type,"target_uid":target_uid,"mode":mode,"model":self.model,
             "pov_char":pov_char,"output_lang":output_lang,
             "system_prompt_lang":self.system_prompt_lang,
+            "preset_uid":preset_uid,
             "expected_state_version":expected_version,
             "context":{"blocks":len(context.get("blocks",[])),
                 "estimated_tokens":context.get("est_tokens",0),

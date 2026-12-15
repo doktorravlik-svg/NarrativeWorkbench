@@ -11,6 +11,53 @@ from typing import Any
 MAX_IMPORT_BYTES = 2 * 1024 * 1024  # 2 MB
 UID_RE = re.compile(r"^[a-zA-Z0-9_-]{3,80}$")
 
+# §6.2 sampling mapping: preset settings_reference -> runtime profile keys.
+# Only keys the runtime profile actually carries are mapped; max_context is a
+# provider/context limit, not a sampling field, so it never leaks downstream.
+PRESET_SAMPLING_MAP = {
+    "temperature": "temperature",
+    "top_p": "top_p",
+    "top_k": "top_k",
+    "min_p": "min_p",
+    "repetition_penalty": "rep_pen",
+    "max_tokens": "max_tokens",
+    "dry_multiplier": "dry_multiplier",
+    "dry_base": "dry_base",
+    "dry_allowed_length": "dry_allowed_length",
+}
+
+# Project-metadata keys for the §6.2 three-level preset binding. They live in
+# the existing writing_projects.metadata JSON (no schema migration): preset_uid
+# is the project/branch default, preset_by_role maps agent role ids
+# (writer/editor/planner) to preset uids.
+PRESET_METADATA_KEYS = ("preset_uid", "preset_by_role")
+
+
+def resolve_bound_preset_uid(metadata: Any, role_id: str | None = None) -> str | None:
+    """Resolve the §6.2 three-level binding from project metadata.
+
+    Priority: role-specific binding (preset_by_role[role]) -> project
+    default (preset_uid). Metadata may be a dict or the stored JSON
+    string; anything malformed reads as unbound (None), never an error.
+    """
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata or "{}")
+        except ValueError:
+            return None
+    if not isinstance(metadata, dict):
+        return None
+    if role_id:
+        by_role = metadata.get("preset_by_role")
+        if isinstance(by_role, dict):
+            candidate = by_role.get(role_id)
+            if isinstance(candidate, str) and candidate.strip():
+                return candidate.strip()
+    candidate = metadata.get("preset_uid")
+    if isinstance(candidate, str) and candidate.strip():
+        return candidate.strip()
+    return None
+
 ST_MARKERS = [
     {"identifier": "worldInfoBefore", "name": "World Info (before)", "role": "system", "content": "", "marker": True},
     {"identifier": "charDescription", "name": "Char Description", "role": "system", "content": "", "marker": True},
@@ -104,11 +151,63 @@ class PresetStore:
 
         base["prompt_order"] = order
         meta = base.setdefault("novelforge_meta", {})
-        pick_one = meta.setdefault("pick_one", {})
-        pick_one["output_language"] = lang_ids
-        groups = meta.setdefault("groups", {})
-        groups.setdefault("output_language", lang_ids)
+        meta["pick_one"] = self._normalize_pick_one(meta)
+        meta["pick_one"]["output_language"] = lang_ids
+        groups = meta.get("groups") if isinstance(meta.get("groups"), dict) else {}
+        for ident in lang_ids:
+            groups[ident] = "output_language"
+        meta["groups"] = groups
         return base
+
+    @staticmethod
+    def _normalize_pick_one(meta: dict[str, Any]) -> dict[str, list[str]]:
+        """Return pick_one as {group: [members]} in BOTH stored shapes.
+
+        The read-only baseline stores pick_one as a flat LIST of group names
+        (with the membership map in novelforge_meta.groups as
+        module -> group), while user presets and the test fixtures store it
+        as a dict of group -> members. apply_toggles only works with the
+        dict shape, so normalize here instead of crashing on the baseline.
+        """
+        raw = meta.get("pick_one")
+        if isinstance(raw, dict):
+            return {str(k): [m for m in v if isinstance(m, str)]
+                    for k, v in raw.items() if isinstance(v, list)}
+        if isinstance(raw, list):
+            groups = meta.get("groups") if isinstance(meta.get("groups"), dict) else {}
+            result: dict[str, list[str]] = {}
+            for group in raw:
+                if not isinstance(group, str):
+                    continue
+                members = [module for module, grp in groups.items() if grp == group]
+                if members:
+                    result[group] = members
+            return result
+        return {}
+
+    @staticmethod
+    def normalize_pick_one_groups(meta: dict[str, Any] | None) -> dict[str, list[str]]:
+        """Public view of the normalized pick_one groups (UI + import glue)."""
+        return PresetStore._normalize_pick_one(meta or {})
+
+    @staticmethod
+    def resolve_bound_preset_uid(metadata: Any, role_id: str | None = None) -> str | None:
+        """Alias of the module-level resolve_bound_preset_uid()."""
+        return resolve_bound_preset_uid(metadata, role_id)
+
+    @staticmethod
+    def preset_sampling_override(preset: dict[str, Any] | None) -> dict[str, Any]:
+        """Map a resolved preset's settings_reference to runtime profile keys."""
+        if not isinstance(preset, dict):
+            return {}
+        settings = preset.get("settings_reference") or {}
+        if not isinstance(settings, dict):
+            return {}
+        override: dict[str, Any] = {}
+        for src, dst in PRESET_SAMPLING_MAP.items():
+            if src in settings and settings[src] is not None:
+                override[dst] = settings[src]
+        return override
 
     @staticmethod
     def _extract_flat_order(prompt_order: Any) -> list[dict[str, Any]]:
@@ -265,6 +364,11 @@ class PresetStore:
         for ident, val in enabled_overrides.items():
             if ident in state_map:
                 state_map[ident] = bool(val)
+            else:
+                # A catalog/template override naming a module the baseline does
+                # not ship (e.g. memory_context_awareness) must surface, never
+                # silently vanish: callers persist warnings next to the preset.
+                warnings.append(f"Unknown module in overrides (ignored): {ident}")
         # Enforce pick_one groups
         for _group_name, members in pick_one_groups.items():
             explicit_true = [m for m in members if enabled_overrides.get(m) is True and m in state_map]

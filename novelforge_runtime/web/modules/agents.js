@@ -13,11 +13,11 @@ export function createAgentFeature(deps) {
   function roleGenerateValues(targetType) {
     if (typeof effectiveGenerateValues === "function") {
       const values = effectiveGenerateValues(targetType) || {};
-      return { pov_char: values.pov || null, output_lang: values.outputLang || null };
+      return { pov_char: values.pov || null, output_lang: values.outputLang || null, preset_uid: values.presetUid || null };
     }
     const pov = (targetType === "scene" || targetType === "chapter")
       ? ($("generatePov")?.value.trim() || $("metaPov")?.value.trim() || null) : null;
-    return { pov_char: pov, output_lang: $("generateOutputLang")?.value.trim() || null };
+    return { pov_char: pov, output_lang: $("generateOutputLang")?.value.trim() || null, preset_uid: $("generatePreset")?.value?.trim() || null };
   }
 
   // Region-aware date caption; raw ISO stays in title for exact reference.
@@ -222,7 +222,7 @@ export function createAgentFeature(deps) {
     const uid = "pipeline-" + Date.now() + "-" + Math.random().toString(16).slice(2);
     state.activePipelineRequestUid = uid;
     const genValues = roleGenerateValues(runType);
-    await api("/api/agent-roles/run", { role_id: role, branch_uid: runBranch, prompt, target_type: runType, target_uid: runTarget || null, source_draft_uid: source || null, mode: $("mode").value, pov_char: genValues.pov_char, output_lang: genValues.output_lang, request_uid: uid, profile_override: getRuntimeProfileOverride(), include_notes: true, include_beats: false, stream: true });
+    await api("/api/agent-roles/run", { role_id: role, branch_uid: runBranch, prompt, target_type: runType, target_uid: runTarget || null, source_draft_uid: source || null, mode: $("mode").value, pov_char: genValues.pov_char, output_lang: genValues.output_lang, preset_uid: genValues.preset_uid || null, request_uid: uid, profile_override: getRuntimeProfileOverride(), include_notes: true, include_beats: false, stream: true });
     let cancelSent = false;
     while (true) {
       const d = await api("/api/agent-roles/status?request_uid=" + encodeURIComponent(uid)), job = d.job;
@@ -334,7 +334,7 @@ export function createAgentFeature(deps) {
       status("agentRoleStatus", (window.NF_I18N?.t("agents.preparingRole", {role: roleLabel})));
       $("agentRoleOutput").innerHTML = '<div class="empty">' + esc(window.NF_I18N?.t("agents.rolePreparing")) + '</div>';
       const genValues = roleGenerateValues(runTargetType);
-      await api("/api/agent-roles/run", { role_id: role, branch_uid: runBranch, prompt, target_type: runTargetType, target_uid: runTargetUid, source_draft_uid: source || null, mode: $("mode").value, pov_char: genValues.pov_char, output_lang: genValues.output_lang, request_uid: requestUid, profile_override: getRuntimeProfileOverride(), include_notes: true, include_beats: false, stream: true });
+      await api("/api/agent-roles/run", { role_id: role, branch_uid: runBranch, prompt, target_type: runTargetType, target_uid: runTargetUid, source_draft_uid: source || null, mode: $("mode").value, pov_char: genValues.pov_char, output_lang: genValues.output_lang, preset_uid: genValues.preset_uid || null, request_uid: requestUid, profile_override: getRuntimeProfileOverride(), include_notes: true, include_beats: false, stream: true });
       if (state.activeRoleRequestUid !== requestUid || !isNavigationContextCurrent(state, runContext)) { await api("/api/agent-roles/cancel", { request_uid: requestUid }); return; }
       let job = null;
       while (true) {

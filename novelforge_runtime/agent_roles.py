@@ -160,7 +160,7 @@ class AgentRoleRunner:
             context_budget=None, profile_override=None, request_uid=None,
             stream=False, on_update=None, cancel_event=None, title="Untitled NovelForge Draft",
             task="scene_generation", include_notes=True, include_beats=False, scene_window=1,
-            output_lang=None):
+            output_lang=None, preset_uid=None, preset_core=None, preset_profile=None):
         if role_id not in ROLE_DEFINITIONS:
             raise AgentRoleError("unknown role_id: %s" % role_id)
         spec = ROLE_DEFINITIONS[role_id]
@@ -189,7 +189,8 @@ class AgentRoleRunner:
                 include_notes=include_notes, include_beats=include_beats,
                 scene_window=scene_window, cancel_event=cancel_event,
                 agent_role=role_id, profile_override=profile_override,
-                output_lang=output_lang)
+                output_lang=output_lang, core_source=preset_core,
+                preset_uid=preset_uid or None, preset_profile=preset_profile or None)
             return {
                 "kind": "candidate", "role_id": role_id, "label": spec["label"],
                 "request_uid": request_uid, "branch_uid": branch_uid,

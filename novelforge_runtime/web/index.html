@@ -62,6 +62,48 @@
 <div class="toolbar"><button type="button" class="secondary" id="importPreview" data-i18n="navigator.import.preview">Preview import</button><button type="button" id="importConfirm" data-i18n="navigator.import.confirm" disabled>Import</button><span id="importStatus" class="status" role="status" aria-live="polite"></span></div>
 <div id="importPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.import.emptyPreview">No import preview yet.</div></div>
 </section>
+<section class="panel stack" id="presetsPanel">
+<div class="topline"><h2 data-i18n="navigator.presets.title">Prompt presets</h2><span class="pill" data-i18n="navigator.presets.subtitle">data/presets · local only</span></div>
+<p class="muted" data-i18n="navigator.presets.hint">Pick a built-in template or your own preset, tune modules and sampling, then save a delta or a full standalone file. Generation uses the preset bound below (project metadata, no schema change).</p>
+<div class="split">
+<div><label for="presetSelect" data-i18n="navigator.presets.select">Preset</label><select id="presetSelect"></select></div>
+<div><label for="presetCategory" data-i18n="navigator.presets.category">Category</label><select id="presetCategory"><option value="all" data-i18n="navigator.presets.catAll">All categories</option></select></div>
+</div>
+<div><label for="presetSearch" data-i18n="navigator.presets.searchLabel">Search modules</label><input id="presetSearch" type="search" autocomplete="off" spellcheck="false" placeholder="core_, tracker_, …" data-i18n="navigator.presets.searchPlaceholder" data-i18n-attr="placeholder"></div>
+<div class="toolbar">
+<button type="button" class="secondary" id="presetDiffBtn" data-i18n="navigator.presets.diff">Diff vs baseline</button>
+<button type="button" class="secondary" id="presetPreviewBtn" data-i18n="navigator.presets.preview">Dry-run preview</button>
+<button type="button" id="presetSave" data-i18n="navigator.presets.save">Save as user preset</button>
+<button type="button" class="secondary danger" id="presetDelete" data-i18n="navigator.presets.delete">Delete user preset</button>
+<span id="presetStatus" class="status" role="status" aria-live="polite"></span>
+</div>
+<div><label for="presetName" data-i18n="navigator.presets.nameLabel">Name for save</label><input id="presetName" type="text" autocomplete="off" spellcheck="false" placeholder="My preset" data-i18n="navigator.presets.namePlaceholder" data-i18n-attr="placeholder"></div>
+<div><label class="check-row" for="presetFull"><input type="checkbox" id="presetFull"> <span data-i18n="navigator.presets.fullFile">Save as full standalone file</span></label></div>
+<div><label for="presetSampling" data-i18n="navigator.presets.sampling">Sampling quick profile</label><select id="presetSampling"><option value="" data-i18n="navigator.presets.samplingCustom">Preset defaults</option><option value="stable" data-i18n="navigator.presets.samplingStable">Stable 0.75</option><option value="balanced" data-i18n="navigator.presets.samplingBalanced">Balanced 0.95</option><option value="creative" data-i18n="navigator.presets.samplingCreative">Creative 1.05</option></select></div>
+<div id="presetBudget" class="muted" role="status" aria-live="polite"></div>
+<div id="presetModules" class="preset-modules"></div>
+<details name="preset-tools"><summary><span data-i18n="navigator.presets.mixer.title">Genre Mixer</span><span class="pill" data-i18n="navigator.presets.mixer.subtitle">Style + flavor + weirdness</span></summary>
+<p class="muted" data-i18n="navigator.presets.mixer.hint">Combine a primary style with secondary flavors and a weirdness dial; the mix is saved through the same delta/full switch above.</p>
+<div class="split">
+<div><label for="mixPrimary" data-i18n="navigator.presets.mixer.primary">Primary style</label><select id="mixPrimary"></select></div>
+<div><label for="mixWeirdness" data-i18n="navigator.presets.mixer.weirdness">Weirdness dial</label><select id="mixWeirdness"><option value="low" data-i18n="presets.mixer.weirdness.low">Low</option><option value="medium" data-i18n="presets.mixer.weirdness.medium" selected>Medium</option><option value="high" data-i18n="presets.mixer.weirdness.high">High</option></select></div>
+</div>
+<div><label for="mixModel" data-i18n="navigator.presets.mixer.model">Model class</label><select id="mixModel"><option value="local_12b_32b" data-i18n="presets.mixer.model.local">Local 12B–32B</option><option value="cloud_reasoning" data-i18n="presets.mixer.model.cloud">Cloud reasoning</option></select></div>
+<div id="mixFlavors" class="stack"></div>
+<div class="toolbar"><button type="button" class="secondary" id="mixApply" data-i18n="navigator.presets.mixer.apply">Compose mix</button><span id="mixStatus" class="status" role="status" aria-live="polite"></span></div>
+</details>
+<details name="preset-tools"><summary><span data-i18n="navigator.presets.exchange.title">SillyTavern exchange</span><span class="pill" data-i18n="navigator.presets.exchange.subtitle">ST 1.19.1 JSON / PNG card</span></summary>
+<p class="muted" data-i18n="navigator.presets.exchange.hint">Export the selected preset as SillyTavern Prompt Manager JSON (round-trip safe), or import an ST preset file as a new user preset. PNG cards stay available through the Phase 6 endpoint.</p>
+<div><label for="presetFile" data-i18n="navigator.presets.exchange.file">SillyTavern preset file (.json)</label><input type="file" id="presetFile" accept=".json,application/json"></div>
+<div class="toolbar"><button type="button" class="secondary" id="presetStExport" data-i18n="navigator.presets.exchange.export">Export as SillyTavern JSON</button><button type="button" id="presetStImport" data-i18n="navigator.presets.exchange.import">Import ST preset</button><span id="presetExchangeStatus" class="status" role="status" aria-live="polite"></span></div>
+</details>
+<details name="preset-tools"><summary><span data-i18n="navigator.presets.binding.title">Binding</span><span class="pill" data-i18n="navigator.presets.binding.subtitle">Project metadata</span></summary>
+<p class="muted" data-i18n="navigator.presets.binding.hint">Bind the selected preset as this project default, or per agent role. Stored in existing project metadata (no schema change); explicit Generate selection always wins.</p>
+<div><label for="presetRole" data-i18n="navigator.presets.binding.role">Agent role</label><select id="presetRole"><option value="" data-i18n="navigator.presets.binding.projectDefault">Project default</option><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
+<div class="toolbar"><button type="button" class="secondary" id="presetBind" data-i18n="navigator.presets.binding.bind">Bind selected preset</button><button type="button" class="secondary" id="presetUnbind" data-i18n="navigator.presets.binding.unbind">Clear binding</button><span id="presetBindingStatus" class="status" role="status" aria-live="polite"></span></div>
+</details>
+<div id="presetPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.presets.emptyPreview">No preset preview yet.</div></div>
+</section>
 </div>
 <div id="navPanelLore" role="tabpanel" aria-labelledby="navTabLore" data-nav-panel="lore" hidden>
 <section class="panel stack">
@@ -325,6 +367,10 @@
 <div class="split">
 <div><label for="generatePov" data-i18n="editor.generate.pov">POV character</label><input id="generatePov" type="text" placeholder="Omniscient / none" data-i18n="editor.generate.povPlaceholder" data-i18n-attr="placeholder"></div>
 <div><label for="generateOutputLang" data-i18n="editor.generate.outputLang">Prose language</label><select id="generateOutputLang"><option value="" data-i18n="editor.generate.outputLangDefault">Project default</option><option value="English">English</option><option value="Russian">Russian</option><option value="Ukrainian">Ukrainian</option><option value="German">German</option><option value="French">French</option><option value="Spanish">Spanish</option><option value="Japanese">Japanese</option><option value="Korean">Korean</option><option value="Chinese">Chinese</option></select></div>
+</div>
+<div class="split">
+<div><label for="generatePreset" data-i18n="editor.generate.preset">Prompt preset</label><select id="generatePreset"><option value="" data-i18n="editor.generate.presetDefault">Project default</option></select></div>
+<div><label for="presetRoleGenerate" data-i18n="editor.generate.presetRole">Preset binding role</label><select id="presetRoleGenerate"><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
 </div>
 <div id="generateEffective" class="muted" aria-live="polite"></div>
 <div class="split"><div><label for="runtimeProfile" data-i18n="editor.generate.runtimeProfile">Runtime profile</label><select id="runtimeProfile"><option value="">Loading profiles…</option></select></div><details class="advanced-details"><summary data-i18n="app.advancedParameters">Model parameters (advanced)</summary><div id="runtimeProfileStatus" class="muted" aria-live="polite">Loading available sampling profiles…</div></details></div>

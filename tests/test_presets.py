@@ -206,5 +206,85 @@ class PresetSystemTests(unittest.TestCase):
         self.assertTrue(active_order["lang_ja"])
         self.assertFalse(active_order["lang_en"])
 
+    def test_real_baseline_resolves_all_catalog_templates(self) -> None:
+        """Regression: the shipped baseline stores pick_one as a LIST of
+        group names (membership in groups module->group). Normalization must
+        turn it into dict groups, inject output_language, and resolve every
+        catalog template without crashing or losing modules silently."""
+        repo_root = Path(__file__).resolve().parents[1]
+        real_base = repo_root / "NovelForge_v2.2.4.json"
+        real_catalog = repo_root / "novelforge_runtime" / "presets_catalog.json"
+        tmp_store = PresetStore(real_base, real_catalog, self.user_dir)
+        base = tmp_store.load_base()
+        meta = base.get("novelforge_meta") or {}
+        groups = PresetStore.normalize_pick_one_groups(meta)
+        self.assertIn("output_language", groups)
+        self.assertEqual(len(groups["output_language"]), 9)
+        for required in ("execution_mode", "autonomy_level", "pov_tense", "style_module", "tonal_range"):
+            self.assertIn(required, groups)
+        self.assertTrue(all(isinstance(v, list) and v for v in groups.values()))
+
+        listed = tmp_store.list_presets()
+        self.assertGreaterEqual(len(listed), 27)  # baseline + 26 catalog
+        base_ids = {p.get("identifier") for p in base.get("prompts", [])}
+        self.assertIn("core_output_contract", base_ids)
+        self.assertIn("post_history", base_ids)
+        for lang in ("lang_en", "lang_ru", "lang_uk", "lang_ja"):
+            self.assertIn(lang, base_ids)
+
+        for entry in listed:
+            if not entry["builtin"] or entry["uid"] == "builtin_default":
+                continue
+            resolved = tmp_store.get_resolved_preset(entry["uid"])
+            preview = tmp_store.render_system_preview(resolved)
+            self.assertIn("[TRACKER_UPDATE]", preview["compiled_prompt"], entry["uid"])
+            self.assertGreater(preview["estimated_tokens"], 0, entry["uid"])
+            order_ids = [x["identifier"] for x in resolved["prompt_order"]]
+            # Every template keeps exactly one active output_language module.
+            active_langs = [lang for lang in groups["output_language"]
+                            if any(x["identifier"] == lang and x["enabled"] for x in resolved["prompt_order"])]
+            self.assertEqual(len(active_langs), 1, entry["uid"])
+
+        # The shipped catalog references one module the baseline does not
+        # ship; apply_toggles must surface it as a warning, never drop it.
+        warnings = tmp_store.apply_toggles(
+            copy.deepcopy(base), tmp_store._extract_flat_order(base.get("prompt_order", [])),
+            {"memory_context_awareness": True},
+        )
+        self.assertTrue(any("memory_context_awareness" in w for w in warnings))
+
+    def test_output_language_switch_keeps_english_contract(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        tmp_store = PresetStore(
+            repo_root / "NovelForge_v2.2.4.json",
+            repo_root / "novelforge_runtime" / "presets_catalog.json",
+            self.user_dir,
+        )
+        for lang in ("lang_en", "lang_ru", "lang_uk", "lang_ja", "lang_ko", "lang_zh"):
+            working = tmp_store.get_resolved_preset("builtin_default")
+            tmp_store.apply_toggles(working, working["prompt_order"], {lang: True})
+            preview = tmp_store.render_system_preview(working)
+            self.assertIn(lang, preview["active_modules"])
+            self.assertIn("[TRACKER_UPDATE]", preview["compiled_prompt"])
+            self.assertIn("[EVENT]", preview["compiled_prompt"])
+
+    def test_binding_and_sampling_resolution(self) -> None:
+        from novelforge_runtime.presets import resolve_bound_preset_uid
+
+        meta = {"preset_uid": "builtin_novel_literary",
+                "preset_by_role": {"writer": "builtin_genre_mystery"}}
+        self.assertEqual(resolve_bound_preset_uid(meta), "builtin_novel_literary")
+        self.assertEqual(resolve_bound_preset_uid(meta, "writer"), "builtin_genre_mystery")
+        self.assertEqual(resolve_bound_preset_uid(meta, "planner"), "builtin_novel_literary")
+        self.assertIsNone(resolve_bound_preset_uid({}))
+        self.assertIsNone(resolve_bound_preset_uid("not json"))
+        self.assertEqual(
+            resolve_bound_preset_uid(json.dumps(meta), "writer"), "builtin_genre_mystery")
+
+        resolved = self.store.get_resolved_preset("builtin_default")
+        override = PresetStore.preset_sampling_override(resolved)
+        self.assertIn("temperature", override)
+        self.assertNotIn("max_context", override)
+
 if __name__ == "__main__":
     unittest.main()

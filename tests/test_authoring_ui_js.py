@@ -785,6 +785,21 @@ assert 'createWorldInfoFeature' in scripts[0] and 'worldInfoFeature.bind()' in s
 assert '"/modules/worldinfo.js": ("modules/worldinfo.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "World Info module must be registered in the static whitelist"
 assert 'function refresh()' in worldinfo_js, "World Info feature must expose a refresh() alias"
 assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id="authorNoteRole"' in html and 'id="saveAuthorNote"' in html and 'id="clearAuthorNote"' in html, "Details form must expose Author's Note text/depth/role fields with save/clear controls"
+
+# --- §6.2: Prompt presets panel + module wiring -----
+presets_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "presets.js").read_text(encoding="utf-8")
+assert 'export function createPresetsFeature' in presets_js and '"/api/presets/save"' in presets_js and '"/api/presets/mix"' in presets_js and '"/api/presets/export' in presets_js, "Presets module must call the §6.2 preset routes"
+assert 'id="presetsPanel"' in html and 'id="presetSelect"' in html and 'id="presetCategory"' in html and 'id="presetSearch"' in html and 'id="presetModules"' in html and 'id="presetBudget"' in html, "Navigator must expose the Prompt presets panel with select/category/search/modules/budget"
+assert 'id="presetSave"' in html and 'id="presetDelete"' in html and 'id="presetFull"' in html and 'id="presetSampling"' in html and 'id="presetPreviewBtn"' in html and 'id="presetDiffBtn"' in html, "Presets panel must expose save/delete/delta-full/sampling/preview/diff controls"
+assert 'id="mixPrimary"' in html and 'id="mixWeirdness"' in html and 'id="mixModel"' in html and 'id="mixFlavors"' in html and 'id="mixApply"' in html, "Genre Mixer must expose primary/weirdness/model/flavors/apply controls"
+assert 'id="presetFile"' in html and 'id="presetStExport"' in html and 'id="presetStImport"' in html and 'id="presetRole"' in html and 'id="presetBind"' in html and 'id="presetUnbind"' in html, "SillyTavern exchange and binding controls must be present"
+assert 'id="generatePreset"' in html and 'id="presetRoleGenerate"' in html, "Generate form must expose the preset select and binding-role select"
+assert 'createPresetsFeature' in scripts[0] and 'presetsFeature.bind()' in scripts[0], "App entry must wire the presets feature"
+assert '"/modules/presets.js": ("modules/presets.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Presets module must be registered in the static whitelist"
+assert 'function refresh()' in presets_js and 'getSelectedUid' in presets_js, "Presets feature must expose refresh() and getSelectedUid()"
+assert "preset_uid" in scripts[0] and "generatePreset" in scripts[0], "Generate payload must forward preset_uid from the Generate select"
+assert "preset_uid" in scripts[7] and "roleGenerateValues" in scripts[7], "Agent Roles must forward preset_uid through roleGenerateValues"
+assert ".innerHTML" not in presets_js and "innerHTML =" not in presets_js, "Presets UI must render through textContent/DOM builders only, never raw HTML sinks"
 assert 'saveWriting("author_note"' in scripts[17] and 'meta.author_note' in scripts[17], "Details module must load and save the Author's Note through the existing writing/save action"
 assert 'on' + 'click="' not in html and 'on' + 'change="' not in html and 'on' + 'input="' not in html, "No inline event handlers may appear in markup (CSP script-src 'self')"
 assert "innerHTML" not in worldinfo_js, "World Info preview must render through textContent/DOM builders only, never innerHTML"

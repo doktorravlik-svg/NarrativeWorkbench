@@ -514,6 +514,91 @@
       "selectBranchFirst": "Select a branch first",
       "previewFirst": "Run a preview before confirming",
       "done": "Stored lorebook with {count} entries"
+    },
+    "presets": {
+      "title": "Prompt presets",
+      "subtitle": "data/presets · local only",
+      "hint": "Pick a built-in template or your own preset, tune modules and sampling, then save a delta or a full standalone file. Generation uses the preset bound below (project metadata, no schema change).",
+      "select": "Preset",
+      "category": "Category",
+      "catAll": "All categories",
+      "searchLabel": "Search modules",
+      "searchPlaceholder": "core_, tracker_, …",
+      "diff": "Diff vs baseline",
+      "preview": "Dry-run preview",
+      "save": "Save as user preset",
+      "delete": "Delete user preset",
+      "fullFile": "Save as full standalone file",
+      "sampling": "Sampling quick profile",
+      "samplingCustom": "Preset defaults",
+      "samplingStable": "Stable 0.75",
+      "samplingBalanced": "Balanced 0.95",
+      "samplingCreative": "Creative 1.05",
+      "budget": "System prompt ≈ {tokens} tokens ({level})",
+      "previewSummary": "≈ {tokens} tokens · {level} · {count} active modules",
+      "emptyPreview": "No preset preview yet.",
+      "loadFirst": "Load a preset first",
+      "nameLabel": "Name for save",
+      "namePlaceholder": "My preset",
+      "nameRequired": "Enter a name for the preset",
+      "saved": "Saved {name}",
+      "saveWarnings": "Saved with warnings: {warnings}",
+      "deleted": "Deleted {name}",
+      "deleteTitle": "Delete user preset?",
+      "deleteMessage": "Delete {name}? This removes only your local user preset file.",
+      "deleteBuiltin": "Built-in presets cannot be deleted",
+      "requiresActivated": "Enabled dependencies: {deps}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "noPresetLoaded": "Load a preset to edit its modules.",
+      "noModulesMatch": "No modules match the filter.",
+      "diffDone": "Diff vs baseline rendered",
+      "diffUnavailable": "Diff module unavailable.",
+      "groups": {
+        "outputLanguage": "Output language",
+        "pickOne": "Mode picks",
+        "core": "Core",
+        "engine": "Engines",
+        "memory": "Memory",
+        "tracker": "Trackers",
+        "other": "Other modules"
+      },
+      "mixer": {
+        "title": "Genre Mixer",
+        "subtitle": "Style + flavor + weirdness",
+        "hint": "Combine a primary style with secondary flavors and a weirdness dial; the mix is saved through the same delta/full switch above.",
+        "primary": "Primary style",
+        "weirdness": "Weirdness dial",
+        "model": "Model class",
+        "apply": "Compose mix",
+        "defaultName": "Genre Mix",
+        "primaryRequired": "Choose a primary style first"
+      },
+      "exchange": {
+        "title": "SillyTavern exchange",
+        "subtitle": "ST 1.19.1 JSON / PNG card",
+        "hint": "Export the selected preset as SillyTavern Prompt Manager JSON (round-trip safe), or import an ST preset file as a new user preset. PNG cards stay available through the Phase 6 endpoint.",
+        "file": "SillyTavern preset file (.json)",
+        "export": "Export as SillyTavern JSON",
+        "import": "Import ST preset",
+        "exportDone": "SillyTavern preset exported",
+        "selectFileFirst": "Select an ST preset .json file first",
+        "fileTooLarge": "File exceeds the 2 MiB preset limit",
+        "fileEmpty": "The selected file is empty",
+        "fileNotJson": "The selected file is not valid JSON"
+      },
+      "binding": {
+        "title": "Binding",
+        "subtitle": "Project metadata",
+        "hint": "Bind the selected preset as this project default, or per agent role. Stored in existing project metadata (no schema change); explicit Generate selection always wins.",
+        "role": "Agent role",
+        "projectDefault": "Project default",
+        "bind": "Bind selected preset",
+        "unbind": "Clear binding",
+        "done": "Preset binding updated",
+        "selectBranchFirst": "Select a branch first",
+        "versionUnavailable": "Branch state version unavailable"
+      }
     }
   },
   "inspector": {
@@ -859,7 +944,10 @@
         "novelHint": "小説モード: トラッカー更新とシーン context を含む完全な物語契約。",
         "coWriterHint": "共同執筆モード: より軽い共同下書き。構成は作者が管理します。",
         "universalHint": "ユニバーサル モード: 小説の完全な契約なしの自由形式の下書きに適しています。"
-      }
+      },
+      "preset": "Prompt preset",
+      "presetDefault": "Project default",
+      "presetRole": "Preset binding role"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",
@@ -1624,5 +1712,75 @@
     "edgeLabel": "{from}は{to}の秘密を知っています",
     "nodeHint": "既知の秘密{knows}件 · {knownBy}人が知っている",
     "statusLine": "キャラクター{nodes}人 · 知識エッジ{edges}件"
+  },
+  "presets": {
+    "mixer": {
+      "weirdness": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "flavor": {
+        "noir": "Noir investigation",
+        "magic": "Bounded magic rules",
+        "scifi": "Hard science fiction",
+        "intrigue": "Political intrigue",
+        "tactical": "Tactical grit",
+        "intimate": "Intimate psychology"
+      },
+      "model": {
+        "local": "Local 12B–32B",
+        "cloud": "Cloud reasoning"
+      }
+    },
+    "modules": {
+      "core_output_contract": "Output contract: structured tags such as [TRACKER_UPDATE] and [EVENT] stay in English.",
+      "tracker_update_contract": "Tracker contract: the field grammar the parser expects on every generated scene.",
+      "post_history": "Closing instruction sent last; follows the active output_language module and keeps tags in English.",
+      "lang_en": "Prose in English; dialogue in standard quotes; service tags stay English.",
+      "lang_ru": "Prose in Russian with em-dash dialogue; service tags stay English.",
+      "lang_uk": "Prose in Ukrainian with em-dash dialogue; service tags stay English.",
+      "lang_de": "Prose in German with German quotes; service tags stay English.",
+      "lang_fr": "Prose in French with guillemets; service tags stay English.",
+      "lang_es": "Prose in Spanish with raya dialogue; service tags stay English.",
+      "lang_ja": "Prose in Japanese with kagi-kakko dialogue; service tags stay English.",
+      "lang_ko": "Prose in Korean; service tags stay English.",
+      "lang_zh": "Prose in Simplified Chinese; service tags stay English.",
+      "mode_novel_pure": "Pure novel mode: full narrative contract with tracker updates.",
+      "mode_universal_hybrid": "Universal hybrid: freeform-friendly drafting with the full contract.",
+      "mode_roleplay_strict": "Strict roleplay: short turns, user agency boundaries enforced.",
+      "mode_cowriter": "Co-writer: collaborative drafting, author keeps structure control.",
+      "mode_director": "Director: editing and outlining bias, minimal new prose.",
+      "tracker_scene": "Scene state tracker: location, time and cast snapshot for this scene.",
+      "tracker_secrets": "Secret tracker: who knows what, with certainty levels."
+    },
+    "catalog": {
+      "novel_literary": "Novel Writing — Literary",
+      "editing_polish": "Editing & Line Polish",
+      "scene_insert_bridge": "Scene Insert & Bridge",
+      "brainstorming_outlining": "Brainstorming & Outlining",
+      "dialogue_subtext": "Dialogue & Subtext Refinement",
+      "action_combat": "Action & Tactical Combat",
+      "lean_core": "Lean Core (~2.2k Tokens)",
+      "micro_writer": "Micro Writer (~1.8k Tokens)",
+      "genre_fantasy": "Dark & High Fantasy (Rules & Lore)",
+      "genre_hard_scifi": "Hard Science Fiction",
+      "genre_cyberpunk": "Cyberpunk & Tech-Noir",
+      "genre_mystery": "Classic Mystery & Investigation",
+      "genre_psych_drama": "Psychological & Intimate Drama",
+      "genre_thriller": "Thriller & Espionage Suspense",
+      "genre_magic_realism": "Magical Realism & Urban Myth",
+      "genre_postapoc": "Post-Apocalypse & Survival",
+      "genre_historical": "Historical & Alternate History",
+      "hybrid_urban_fantasy_noir": "Hybrid: Urban Fantasy + Noir Detective",
+      "hybrid_space_opera_intrigue": "Hybrid: Space Opera + Political Intrigue",
+      "hybrid_arcane_detective": "Hybrid: High Fantasy + Arcane Investigation",
+      "hybrid_postapoc_drama": "Hybrid: Post-Apocalypse + Psychological Drama",
+      "hybrid_grimdark_tactical": "Hybrid: Dark Fantasy + Tactical Grimdark",
+      "hybrid_scifi_cosmic_horror": "Hybrid: Hard Sci-Fi + Cosmic Mystery",
+      "mode_universal_hybrid": "Universal Hybrid (Default)",
+      "mode_deep_roleplay": "Deep Roleplay & Simulation",
+      "mode_cowriter": "Co-Writer Partner"
+    }
   }
 }
