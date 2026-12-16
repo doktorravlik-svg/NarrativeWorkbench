@@ -204,8 +204,8 @@ const importFeature=createImportFeature({$,api,state:uiState,status,notify,withB
 const worldInfoFeature=createWorldInfoFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm});
 const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,withButtonBusy,askConfirm,captureNavigationContext,isNavigationContextCurrent,loadHierarchy:()=>loadHierarchy()});
 // §6.4 Stage B: provider/model settings moved out of the Generate panel
-// into the settings dialog. Prompt presets stay in modules/presets.js
-// (#presetsPanel in Navigator). settings.js owns the provider/model catalog UI.
+// into the settings dialog. Prompt presets live in their own settings
+// window (#presetsDialog) via modules/presets.js.
 const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify});
 const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 details.bindBoardNavigation(selectHierarchyTarget);
@@ -644,6 +644,14 @@ $("settingsBtn")?.addEventListener("click", () => {
 });
 $("settingsClose")?.addEventListener("click", () => {
   const d = $("settingsDialog");
+  if (d) d.close?.();
+});
+$("presetsBtn")?.addEventListener("click", () => {
+  const d = $("presetsDialog");
+  if (d) d.showModal?.();
+});
+$("presetsClose")?.addEventListener("click", () => {
+  const d = $("presetsDialog");
   if (d) d.close?.();
 });
 workspace.loadUIPrefs();
