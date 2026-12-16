@@ -1221,6 +1221,25 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save"
+    },
+    "directConnection": {
+      "title": "直接接続",
+      "none": "直接接続なし",
+      "effective": "直接 · モデル {model}",
+      "baseUrl": "ベースURL",
+      "baseUrlPlaceholder": "http://127.0.0.1:8000/v1",
+      "model": "モデル",
+      "modelPlaceholder": "qwen2.5-coder-7b-instruct",
+      "apiKeyEnv": "APIキー（環境変数）",
+      "apiKeyEnvPlaceholder": "MY_LLM_API_KEY",
+      "apiKeyEnvHint": "環境変数の名前のみが保存されます。キーの値はディスクに書き込まれず、ブラウザに送信されません。",
+      "connect": "接続",
+      "clear": "クリア",
+      "connecting": "接続中…",
+      "connected": "接続済み",
+      "connectFailed": "接続に失敗しました",
+      "baseUrlAndModelRequired": "ベースURLとモデルが必要です",
+      "hint": "data/providers.json に書き込むことなく、任意の OpenAI 互換エンドポイントに接続します。生成中は変更できません。"
     }
   },
   "_meta": {

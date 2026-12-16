@@ -446,3 +446,38 @@ def create_provider(config, diagnostics=None):
         api_key=config["api_key"],extra_headers=config["headers"],
         native_parameters=config["native_parameters"],chat_path=config["chat_path"],
         models_path=config["models_path"],**common)
+
+
+def create_direct_provider(base_url, model, api_key_env=None, diagnostics=None,
+    provider_name="direct"):
+    """Create an OpenAI-compatible client for a direct connection without
+    writing to data/providers.json.
+
+    Used for ad-hoc connections to arbitrary OpenAI-compatible endpoints
+    (e.g. a self-hosted llama.cpp/vLLM server) that the author wants to
+    try without persisting a provider entry. Secrets come only from the
+    named environment variable (never stored in JSON or sent to the
+    browser).
+
+    Returns ``(client, model)`` where ``client`` is an
+    ``OpenAICompatibleClient`` and ``model`` is the validated model id.
+    Raises ``ProviderConfigError`` on invalid input.
+    """
+    if not isinstance(base_url, str) or not base_url.startswith(("http://", "https://")):
+        raise ProviderConfigError("base_url must be a valid HTTP(S) URL")
+    if not isinstance(model, str) or not model.strip():
+        raise ProviderConfigError("model is required")
+    base_url = base_url.rstrip("/")
+    model = model.strip()
+    api_key = ""
+    if api_key_env:
+        if not isinstance(api_key_env, str) or not api_key_env.strip():
+            raise ProviderConfigError("api_key_env must name an environment variable")
+        api_key_env = api_key_env.strip()
+        import os as _os
+        api_key = _os.environ.get(api_key_env, "")
+    common={"timeout":600,"connect_timeout":10,"read_timeout":180,"diagnostics":diagnostics}
+    client = OpenAICompatibleClient(base_url, provider_name=provider_name,
+        api_key=api_key, native_parameters=False, chat_path="/chat/completions",
+        models_path="/models", **common)
+    return client, model

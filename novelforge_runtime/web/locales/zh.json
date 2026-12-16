@@ -1221,6 +1221,25 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save"
+    },
+    "directConnection": {
+      "title": "直接连接",
+      "none": "无直接连接",
+      "effective": "直接 · 模型 {model}",
+      "baseUrl": "基础 URL",
+      "baseUrlPlaceholder": "http://127.0.0.1:8000/v1",
+      "model": "模型",
+      "modelPlaceholder": "qwen2.5-coder-7b-instruct",
+      "apiKeyEnv": "API 密钥（环境变量）",
+      "apiKeyEnvPlaceholder": "我的_LLM_API_密钥",
+      "apiKeyEnvHint": "仅存储环境变量名。密钥值永远不会写入磁盘或发送到浏览器。",
+      "connect": "连接",
+      "clear": "清除",
+      "connecting": "连接中…",
+      "connected": "已连接",
+      "connectFailed": "连接失败",
+      "baseUrlAndModelRequired": "需要基础 URL 和模型",
+      "hint": "连接到任何 OpenAI 兼容端点，无需写入 data/providers.json。生成活动期间无法更改。"
     }
   },
   "_meta": {

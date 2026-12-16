@@ -23,12 +23,11 @@ from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
 from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetReadOnlyError, PresetStore,
                       resolve_bound_preset_uid)
-from .providers import (ProviderConfigError, fetch_provider_models,
-                        load_provider_catalog, load_provider_config,
-                        save_active_provider, save_provider_model,
-                        save_provider_entry, delete_provider_entry)
-from .token_usage import load_usage_summary, usage_path as _token_usage_path
-from .runtime import resolve_output_lang
+from .providers import (ProviderConfigError, create_direct_provider,
+    fetch_provider_models, load_provider_catalog, load_provider_config,
+    save_active_provider, save_provider_model,
+    save_provider_entry, delete_provider_entry)
+from .runtime import GenerationInProgress, resolve_output_lang
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
 from novelforge_adapter.candidates import apply_regex_postprocessing
@@ -1970,6 +1969,42 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                          "active_model": active_entry.get("model", ""),
                                          "source_name": source_name,
                                          "file_present": file_present})
+                    except (ValueError, ProviderConfigError) as exc:
+                        self._send(400, {"ok": False, "error": {
+                            "type": type(exc).__name__,
+                            "message": str(exc)}})
+                    except Exception as exc:
+                        self._error(exc)
+                elif self.path == "/api/providers/direct":
+                    # §6.4 Stage B+: direct connection to an arbitrary
+                    # OpenAI-compatible endpoint without a provider entry.
+                    # Body: { "base_url": "...", "model": "...",
+                    #          "api_key_env": "ENV_VAR_NAME" (optional) }
+                    try:
+                        body = self._read_json()
+                        base_url = (body.get("base_url") or "").strip()
+                        model = (body.get("model") or "").strip()
+                        api_key_env = body.get("api_key_env")
+                        if api_key_env is not None:
+                            api_key_env = str(api_key_env).strip() or None
+                        if not base_url:
+                            raise ValueError("base_url is required")
+                        if not model:
+                            raise ValueError("model is required")
+                        provider_name, effective_model, model_source = \
+                            runtime.hot_swap_direct(base_url, model, api_key_env)
+                        entries, active_id, source_name, file_present = \
+                            load_provider_catalog()
+                        self._send(200, {"ok": True, "providers": entries,
+                                         "active_provider": provider_name,
+                                         "active_model": effective_model,
+                                         "model_source": model_source,
+                                         "source_name": source_name,
+                                         "file_present": file_present})
+                    except GenerationInProgress as exc:
+                        self._send(409, {"ok": False, "error": {
+                            "type": "GenerationInProgress",
+                            "message": str(exc)}})
                     except (ValueError, ProviderConfigError) as exc:
                         self._send(400, {"ok": False, "error": {
                             "type": type(exc).__name__,

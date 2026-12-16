@@ -6,7 +6,8 @@ import time
 from contextlib import nullcontext
 
 from .core_prompt import build_core_prompt
-from .providers import ProviderConfigError, create_provider, load_provider_config
+from .providers import (ProviderConfigError, create_provider, create_direct_provider,
+    GenerationInProgress, load_provider_config)
 
 
 DEFAULT_PROFILE = {
@@ -268,6 +269,51 @@ class NovelForgeRuntime:
                 self.model = old_model
                 raise
             return provider_id, effective_model, model_source
+
+    def hot_swap_direct(self, base_url, model, api_key_env=None):
+        """Direct-connection hot-swap: connect to an arbitrary OpenAI-compatible
+        endpoint without a provider entry in data/providers.json.
+
+        Creates an ``OpenAICompatibleClient`` on the fly from base_url +
+        model (api_key resolved from the named env var, never stored) and
+        swaps ``self.client`` / ``self.model`` in memory. Serialized by
+        ``_provider_lock`` and refused with ``GenerationInProgress`` while
+        a generation is active.
+
+        Returns ``(provider, model, model_source)`` with provider == "direct"
+        and model_source == "direct". Raises ``ProviderConfigError`` on
+        invalid input, ``GenerationInProgress`` mid-generation.
+        """
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise ProviderConfigError("base_url is required")
+        base_url = base_url.strip()
+        if not isinstance(model, str) or not model.strip():
+            raise ProviderConfigError("model is required")
+        model = model.strip()
+        model_source = "direct"
+        with self._provider_lock:
+            if self._generation_active:
+                raise GenerationInProgress(
+                    "cannot hot-swap provider/model during active generation")
+            try:
+                new_client, effective_model = create_direct_provider(
+                    base_url, model, api_key_env)
+            except ProviderConfigError:
+                raise
+            except Exception as exc:
+                raise ProviderConfigError(
+                    "cannot create direct provider for %s: %s" % (base_url, exc))
+            old_client = self.client
+            old_model = self.model
+            try:
+                self.client = new_client
+                self.model = effective_model
+                self._model_source = model_source
+            except Exception:
+                self.client = old_client
+                self.model = old_model
+                raise
+            return "direct", effective_model, model_source
 
     def _record_token_usage(self, client, profile_name, model, request_uid):
         """Append one token-usage row (Phase 6 slice 9); never raises.

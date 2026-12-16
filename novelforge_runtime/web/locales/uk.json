@@ -1221,6 +1221,25 @@
       "saving": "Збереження…",
       "saved": "Збережено",
       "saveFailed": "Не вдалося зберегти"
+    },
+    "directConnection": {
+      "title": "Пряме підключення",
+      "none": "Немає прямої з’єднання",
+      "effective": "Пряме · Модель {model}",
+      "baseUrl": "Базовий URL",
+      "baseUrlPlaceholder": "http://127.0.0.1:8000/v1",
+      "model": "Модель",
+      "modelPlaceholder": "qwen2.5-coder-7b-instruct",
+      "apiKeyEnv": "Ключ API (змінна оточення)",
+      "apiKeyEnvPlaceholder": "МОЙ_LLM_API_КЛЮЧ",
+      "apiKeyEnvHint": "Зберігається лише ім’я змінної оточення. Значення ключа не записується на диск і не передається в браузер.",
+      "connect": "Підключити",
+      "clear": "Очистити",
+      "connecting": "Підключення…",
+      "connected": "Підключено",
+      "connectFailed": "Не вдалося підключитися",
+      "baseUrlAndModelRequired": "Потрібні базовий URL і модель",
+      "hint": "Підключається до будь-якого OpenAI-сумісного endpoints без запису в data/providers.json. Недоступно під час генерації."
     }
   },
   "_meta": {

@@ -17,6 +17,7 @@ export function createSettingsFeature(deps) {
 
   let catalog = [];
   let activeEntry = null;
+  let directEntry = null;
   let fetchSeq = 0;
   let saveSeq = 0;
 
@@ -65,6 +66,20 @@ export function createSettingsFeature(deps) {
       "no configured model");
     host.textContent = t("settings.providerModel.effective",
       "Provider {provider} · Model {model}", { provider, model });
+  }
+
+  function setDirectEffective(entry) {
+    const host = $("settingsDirectEffective");
+    if (!host) return;
+    if (!entry) {
+      host.textContent = t("settings.directConnection.none",
+        "No direct connection");
+      return;
+    }
+    const model = entry.model || t("settings.providerModel.noModel",
+      "no model");
+    host.textContent = t("settings.directConnection.effective",
+      "Direct · Model {model}", { model });
   }
 
   function fillProviderSelect() {
@@ -213,7 +228,9 @@ export function createSettingsFeature(deps) {
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
         || catalog[0] || null;
+      directEntry = null;
       setEffective(activeEntry);
+      setDirectEffective(null);
       fillProviderSelect();
       fillModelSelect();
       renderCatalog();
@@ -324,6 +341,52 @@ export function createSettingsFeature(deps) {
     }
   }
 
+  async function connectDirect() {
+    const baseUrl = $("settingsDirectBaseUrl")?.value?.trim();
+    const model = $("settingsDirectModel")?.value?.trim();
+    const apiKeyEnv = $("settingsDirectApiKeyEnv")?.value?.trim() || undefined;
+    if (!baseUrl || !model) {
+      notify(t("settings.directConnection.baseUrlAndModelRequired",
+        "Base URL and model are required"), true);
+      return;
+    }
+    const seq = ++saveSeq;
+    status("settingsDirectStatus",
+      t("settings.directConnection.connecting", "Connecting…"));
+    try {
+      const result = await api("/api/providers/direct", {
+        method: "POST",
+        body: JSON.stringify({ base_url: baseUrl, model, api_key_env: apiKeyEnv })
+      });
+      if (seq !== saveSeq) return;
+      directEntry = {
+        id: result.active_provider || "direct",
+        model: result.active_model || model,
+        active: true,
+      };
+      setDirectEffective(directEntry);
+      $("settingsDirectBaseUrl").value = "";
+      $("settingsDirectModel").value = "";
+      $("settingsDirectApiKeyEnv").value = "";
+      status("settingsDirectStatus",
+        t("settings.directConnection.connected", "Connected"));
+    } catch (e) {
+      if (seq !== saveSeq) return;
+      status("settingsDirectStatus",
+        (t("settings.directConnection.connectFailed", "Could not connect"))
+        + " · " + e.message, true);
+    }
+  }
+
+  function clearDirect() {
+    directEntry = null;
+    setDirectEffective(null);
+    status("settingsDirectStatus", "");
+    $("settingsDirectBaseUrl")?.value && ($("settingsDirectBaseUrl").value = "");
+    $("settingsDirectModel")?.value && ($("settingsDirectModel").value = "");
+    $("settingsDirectApiKeyEnv")?.value && ($("settingsDirectApiKeyEnv").value = "");
+  }
+
   function bind() {
     const refreshBtn = $("settingsProviderRefresh");
     if (refreshBtn) {
@@ -354,6 +417,14 @@ export function createSettingsFeature(deps) {
       providerSel.addEventListener("change", () => {
         fillModelSelect();
       });
+    }
+    const connectBtn = $("settingsDirectConnect");
+    if (connectBtn) {
+      connectBtn.addEventListener("click", () => { void connectDirect(); });
+    }
+    const clearBtn = $("settingsDirectClear");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", clearDirect);
     }
     void loadCatalog();
   }

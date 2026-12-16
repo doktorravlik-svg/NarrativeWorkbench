@@ -1221,6 +1221,25 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save"
+    },
+    "directConnection": {
+      "title": "직접 연결",
+      "none": "직접 연결 없음",
+      "effective": "직접 · 모델 {model}",
+      "baseUrl": "기본 URL",
+      "baseUrlPlaceholder": "http://127.0.0.1:8000/v1",
+      "model": "모델",
+      "modelPlaceholder": "qwen2.5-coder-7b-instruct",
+      "apiKeyEnv": "API 키 (환경 변수)",
+      "apiKeyEnvPlaceholder": "내_LLM_API_키",
+      "apiKeyEnvHint": "환경 변수의 이름만 저장됩니다. 키 값은 디스크에 저장되지 않으며 브라우저로 전송되지 않습니다.",
+      "connect": "연결",
+      "clear": "지우기",
+      "connecting": "연결 중…",
+      "connected": "연결됨",
+      "connectFailed": "연결 실패",
+      "baseUrlAndModelRequired": "기본 URL과 모델이 필요합니다",
+      "hint": "data/providers.json에 기록하지 않고 모든 OpenAI 호환 엔드포인트에 연결합니다. 생성 중에는 변경할 수 없습니다."
     }
   },
   "_meta": {

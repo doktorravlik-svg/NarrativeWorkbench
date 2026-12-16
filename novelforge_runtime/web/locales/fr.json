@@ -1221,6 +1221,25 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save"
+    },
+    "directConnection": {
+      "title": "Connexion directe",
+      "none": "Aucune connexion directe",
+      "effective": "Direct · Modèle {model}",
+      "baseUrl": "URL de base",
+      "baseUrlPlaceholder": "http://127.0.0.1:8000/v1",
+      "model": "Modèle",
+      "modelPlaceholder": "qwen2.5-coder-7b-instruct",
+      "apiKeyEnv": "Clé API (variable d'environnement)",
+      "apiKeyEnvPlaceholder": "MA_CLE_API_LLM",
+      "apiKeyEnvHint": "Seul le nom de la variable d'environnement est stocké. La valeur de la clé n'est jamais écrite sur le disque ni envoyée au navigateur.",
+      "connect": "Connecter",
+      "clear": "Effacer",
+      "connecting": "Connexion…",
+      "connected": "Connecté",
+      "connectFailed": "Échec de la connexion",
+      "baseUrlAndModelRequired": "URL de base et modèle requis",
+      "hint": "Se connecte à n'importe quel endpoint OpenAI-compatible sans écrire dans data/providers.json. Ne peut pas être modifié pendant une génération active."
     }
   },
   "_meta": {

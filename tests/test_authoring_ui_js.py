@@ -74,8 +74,9 @@ assert 'function getSelectionAnchor()' in scripts[6] and 'occurrenceIndex' in sc
 sm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenesplitmerge.js").read_text(encoding="utf-8")
 pm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "settings.js").read_text(encoding="utf-8")
 assert 'id="settingsProviderEffective"' in html and 'id="settingsProviderCatalog"' in html and 'id="settingsProviderFetched"' in html and 'id="settingsProviderRefresh"' in html and 'id="settingsDialog"' in html and 'settings.providerModel.title' in html, "Settings dialog must expose the provider/model catalog (§6.4 Stage B)"
+assert 'id="settingsDirectBaseUrl"' in html and 'id="settingsDirectModel"' in html and 'id="settingsDirectApiKeyEnv"' in html and 'id="settingsDirectConnect"' in html and 'id="settingsDirectClear"' in html and 'settings.directConnection.title' in html, "Settings dialog must expose direct connection UI (§6.4 Stage B+)"
 assert 'import { createSettingsFeature } from "./modules/settings.js";' in scripts[0] and 'createSettingsFeature({' in scripts[0] and 'settingsFeature.bind();' in scripts[0], "App entry must wire the settings feature"
-assert 'export function createSettingsFeature' in pm_js and '/api/providers' in pm_js and '/api/providers/models?provider_id=' in pm_js and 'encodeURIComponent' in pm_js, "Settings module must load the provider catalog and fetch models only on explicit action"
+assert 'export function createSettingsFeature' in pm_js and '/api/providers' in pm_js and '/api/providers/models?provider_id=' in pm_js and '/api/providers/direct' in pm_js and 'encodeURIComponent' in pm_js, "Settings module must load the provider catalog, fetch models, and support direct connection"
 assert 'innerHTML' not in pm_js and 'onerror=' not in pm_js and 'onclick=' not in pm_js and 'textContent' in pm_js, "Settings module must render catalog rows via textContent/DOM builders only (no markup sinks or inline handlers)"
 assert '.provider-model-row' in css and '.provider-model-list' in css and '#settingsProviderEffective' in css, "Provider/model catalog rows and list need theme-bound styles"
 
