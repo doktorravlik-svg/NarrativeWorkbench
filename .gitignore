@@ -7,6 +7,8 @@ data/novelforge.db-wal
 data/novelforge.db-shm
 # User presets (§6.2): local delta/full JSON, never committed
 data/presets/
+# User provider config: created by saving provider/model in settings dialog
+data/providers.json
 # Portable embeddable Python build (built by build_portable_runtime.bat)
 runtime_py/
 data/runtime_profiles.json
