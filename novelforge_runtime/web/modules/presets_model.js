@@ -1,11 +1,11 @@
-// §6.4 Stage A — read-only provider/model catalog in the Generate panel.
+// §6.4 Stage A+B — provider/model catalog + hot-swap in the Generate panel.
 //
 // Three layers stay separate: prompt presets (#generatePreset, §6.2),
 // runtime sampling profiles (#runtimeProfile, /api/profiles) and the
-// provider/model endpoint (data/providers.json). Stage A only DISPLAYS
-// the effective provider/model and lists the configured catalog; it never
-// swaps the endpoint (that is Stage B, later). Catalog rows and fetched
-// model ids are untrusted text and render through textContent/DOM only.
+// provider/model endpoint (data/providers.json). Stage B adds hot-swap
+// controls to change the active provider and model, persisted to
+// data/providers.json. Catalog rows and fetched model ids are untrusted
+// text and render through textContent/DOM only.
 const MODEL_ID_MAX = 256;
 
 export function createPresetsModelFeature(deps) {
@@ -19,6 +19,7 @@ export function createPresetsModelFeature(deps) {
   let catalog = [];
   let activeEntry = null;
   let fetchSeq = 0;
+  let saveSeq = 0;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -65,6 +66,54 @@ export function createPresetsModelFeature(deps) {
       "no configured model");
     host.textContent = t("editor.generate.providerModel.effective",
       "Provider {provider} · Model {model}", { provider, model });
+  }
+
+  function fillProviderSelect() {
+    const sel = $("providerModelActive");
+    if (!sel) return;
+    const current = sel.value || (activeEntry?.id || "");
+    sel.replaceChildren();
+    for (const entry of catalog) {
+      const opt = document.createElement("option");
+      opt.value = entry.id || "";
+      opt.textContent = entry.id || "";
+      sel.appendChild(opt);
+    }
+    if (current && [...sel.options].some(o => o.value === current)) {
+      sel.value = current;
+    } else if (activeEntry?.id) {
+      sel.value = activeEntry.id;
+    }
+  }
+
+  function fillModelSelect() {
+    const sel = $("providerModelModel");
+    if (!sel) return;
+    const providerSel = $("providerModelActive");
+    const providerId = providerSel?.value || activeEntry?.id || "";
+    const entry = catalog.find(e => e.id === providerId);
+    const models = entry?.models || [];
+    const configured = entry?.model || "";
+    sel.replaceChildren();
+    if (models.length) {
+      for (const model of models) {
+        const opt = document.createElement("option");
+        opt.value = model;
+        opt.textContent = model;
+        sel.appendChild(opt);
+      }
+    }
+    if (configured && ![...sel.options].some(o => o.value === configured)) {
+      const opt = document.createElement("option");
+      opt.value = configured;
+      opt.textContent = configured + " " + t("editor.generate.providerModel.configured", "(configured)");
+      sel.appendChild(opt);
+    }
+    if (configured) {
+      sel.value = configured;
+    } else if (models.length) {
+      sel.value = models[0];
+    }
   }
 
   function renderCatalog() {
@@ -163,6 +212,8 @@ export function createPresetsModelFeature(deps) {
         + encodeURIComponent(id));
       if (seq !== fetchSeq) return;
       renderFetchedModels(id, result.models);
+      // Update model select with fetched models
+      fillModelSelect();
       status("providerModelStatus",
         t("editor.generate.providerModel.fetched", "Models fetched"));
     } catch (e) {
@@ -181,6 +232,68 @@ export function createPresetsModelFeature(deps) {
     }
   }
 
+  async function saveActiveProvider() {
+    const sel = $("providerModelActive");
+    const providerId = sel?.value?.trim();
+    if (!providerId) return;
+    const seq = ++saveSeq;
+    status("providerModelStatus",
+      t("editor.generate.providerModel.saving", "Saving…"));
+    try {
+      const result = await api("/api/providers", {
+        method: "POST",
+        body: JSON.stringify({ active_provider: providerId })
+      });
+      if (seq !== saveSeq) return;
+      catalog = Array.isArray(result.providers) ? result.providers : [];
+      activeEntry = catalog.find(x => x && x.id === result.active_provider)
+        || catalog[0] || null;
+      setEffective(activeEntry);
+      fillProviderSelect();
+      fillModelSelect();
+      renderCatalog();
+      status("providerModelStatus",
+        t("editor.generate.providerModel.saved", "Saved"));
+    } catch (e) {
+      if (seq !== saveSeq) return;
+      status("providerModelStatus",
+        (t("editor.generate.providerModel.saveFailed",
+          "Could not save active provider")) + " · " + e.message, true);
+    }
+  }
+
+  async function saveModel() {
+    const providerSel = $("providerModelActive");
+    const modelSel = $("providerModelModel");
+    const providerId = providerSel?.value?.trim();
+    const model = modelSel?.value?.trim();
+    if (!providerId || !model) return;
+    const seq = ++saveSeq;
+    status("providerModelStatus",
+      t("editor.generate.providerModel.saving", "Saving…"));
+    try {
+      const result = await api("/api/providers/models", {
+        method: "POST",
+        body: JSON.stringify({ provider_id: providerId, model })
+      });
+      if (seq !== saveSeq) return;
+      catalog = Array.isArray(result.providers) ? result.providers : [];
+      activeEntry = catalog.find(x => x && x.id === result.active_provider)
+        || catalog[0] || null;
+      setEffective(activeEntry);
+      fillProviderSelect();
+      fillModelSelect();
+      renderCatalog();
+      status("providerModelStatus",
+        t("editor.generate.providerModel.saved", "Saved"));
+    } catch (e) {
+      if (seq !== saveSeq) return;
+      status("providerModelStatus",
+        (t("editor.generate.providerModel.saveFailed",
+          "Could not save model")) + " · " + e.message, true);
+    }
+  }
+
   async function refresh() {
     try {
       const result = await api("/api/providers");
@@ -188,12 +301,16 @@ export function createPresetsModelFeature(deps) {
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
         || catalog[0] || null;
       setEffective(activeEntry);
+      fillProviderSelect();
+      fillModelSelect();
       renderCatalog();
       status("providerModelStatus", "");
     } catch (e) {
       catalog = [];
       activeEntry = null;
       setEffective(null);
+      fillProviderSelect();
+      fillModelSelect();
       renderCatalog();
       status("providerModelStatus",
         (t("editor.generate.providerModel.unavailable",
@@ -202,13 +319,35 @@ export function createPresetsModelFeature(deps) {
   }
 
   function bind() {
-    const btn = $("providerModelRefresh");
-    if (btn) {
+    const refreshBtn = $("providerModelRefresh");
+    if (refreshBtn) {
       if (typeof withButtonBusy === "function") {
-        btn.addEventListener("click", () => withButtonBusy("providerModelRefresh", refresh));
+        refreshBtn.addEventListener("click", () => withButtonBusy("providerModelRefresh", refresh));
       } else {
-        btn.addEventListener("click", () => { void refresh(); });
+        refreshBtn.addEventListener("click", () => { void refresh(); });
       }
+    }
+    const saveActiveBtn = $("providerModelSaveActive");
+    if (saveActiveBtn) {
+      if (typeof withButtonBusy === "function") {
+        saveActiveBtn.addEventListener("click", () => withButtonBusy("providerModelSaveActive", saveActiveProvider));
+      } else {
+        saveActiveBtn.addEventListener("click", () => { void saveActiveProvider(); });
+      }
+    }
+    const saveModelBtn = $("providerModelSaveModel");
+    if (saveModelBtn) {
+      if (typeof withButtonBusy === "function") {
+        saveModelBtn.addEventListener("click", () => withButtonBusy("providerModelSaveModel", saveModel));
+      } else {
+        saveModelBtn.addEventListener("click", () => { void saveModel(); });
+      }
+    }
+    const providerSel = $("providerModelActive");
+    if (providerSel) {
+      providerSel.addEventListener("change", () => {
+        fillModelSelect();
+      });
     }
     void refresh();
   }

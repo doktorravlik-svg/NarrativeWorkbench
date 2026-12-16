@@ -24,7 +24,9 @@ from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetReadOnlyError, PresetStore,
                       resolve_bound_preset_uid)
 from .providers import (ProviderConfigError, fetch_provider_models,
-                        load_provider_catalog, load_provider_config)
+                        load_provider_catalog, load_provider_config,
+                        save_active_provider, save_provider_model,
+                        save_provider_entry, delete_provider_entry)
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .runtime import resolve_output_lang
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
@@ -429,11 +431,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if provider_name == "koboldcpp": payload["koboldcpp"] = provider_status
                     self._send(200, payload)
                 elif parsed.path == "/api/providers":
-                    # §6.4 Stage A: read-only provider/model catalog. The
-                    # projection never carries secrets (no api_key, no
-                    # Authorization header, no credentials) — display-safe
-                    # fields only, resolved server-side from
-                    # data/providers.json → templates → builtin koboldcpp.
+                    # §6.4 Stage A+B: provider/model catalog + hot-swap.
+                    # GET = read-only catalog; POST handled in do_POST.
                     try:
                         entries, active_id, source_name, file_present = \
                             load_provider_catalog()
@@ -448,10 +447,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     except Exception as exc:
                         self._error(exc)
                 elif parsed.path == "/api/providers/models":
-                    # §6.4 Stage A: fetch the configured model's list for one
-                    # provider (explicit "Fetch models" only). Unknown ids
-                    # fail closed (400 ProviderConfigError); an unreachable
-                    # endpoint is a 502, never a silent empty list.
+                    # §6.4 Stage A: fetch configured model list for one provider.
+                    # POST handled in do_POST.
                     provider_id = (query.get("provider_id") or [""])[0]
                     if not provider_id.strip():
                         raise ValueError("provider_id is required")
@@ -1908,6 +1905,77 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     worker.start()
                     self._send(202, {"ok": True, "request_uid": request_uid,
                                      "job": {"state": "queued", "phase": "queued"}})
+                elif self.path == "/api/providers":
+                    # §6.4 Stage B: hot-swap active provider.
+                    # Body: { "active_provider": "provider_id" }
+                    try:
+                        body = self._read_json()
+                        active_provider = (body.get("active_provider") or "").strip()
+                        if not active_provider:
+                            raise ValueError("active_provider is required")
+                        # Validate the provider exists in catalog
+                        entries, _active, _src, _present = load_provider_catalog()
+                        known_ids = [entry.get("id") for entry in entries]
+                        if active_provider not in known_ids:
+                            self._send(404, {"ok": False, "error": {
+                                "type": "ProviderNotFound",
+                                "message": "unknown provider id"}})
+                            return
+                        save_active_provider(active_provider)
+                        # Return updated catalog
+                        entries, active_id, source_name, file_present = \
+                            load_provider_catalog()
+                        active_entry = next(
+                            (entry for entry in entries
+                             if entry.get("id") == active_id), {})
+                        self._send(200, {"ok": True, "providers": entries,
+                                         "active_provider": active_id,
+                                         "active_model": active_entry.get("model", ""),
+                                         "source_name": source_name,
+                                         "file_present": file_present})
+                    except (ValueError, ProviderConfigError) as exc:
+                        self._send(400, {"ok": False, "error": {
+                            "type": type(exc).__name__,
+                            "message": str(exc)}})
+                    except Exception as exc:
+                        self._error(exc)
+                elif self.path == "/api/providers/models":
+                    # §6.4 Stage B: save model for a provider.
+                    # Body: { "provider_id": "...", "model": "..." }
+                    try:
+                        body = self._read_json()
+                        provider_id = (body.get("provider_id") or "").strip()
+                        model = (body.get("model") or "").strip()
+                        if not provider_id:
+                            raise ValueError("provider_id is required")
+                        if not model:
+                            raise ValueError("model is required")
+                        # Validate the provider exists in catalog
+                        entries, _active, _src, _present = load_provider_catalog()
+                        known_ids = [entry.get("id") for entry in entries]
+                        if provider_id not in known_ids:
+                            self._send(404, {"ok": False, "error": {
+                                "type": "ProviderNotFound",
+                                "message": "unknown provider id"}})
+                            return
+                        save_provider_model(provider_id, model)
+                        # Return updated catalog
+                        entries, active_id, source_name, file_present = \
+                            load_provider_catalog()
+                        active_entry = next(
+                            (entry for entry in entries
+                             if entry.get("id") == active_id), {})
+                        self._send(200, {"ok": True, "providers": entries,
+                                         "active_provider": active_id,
+                                         "active_model": active_entry.get("model", ""),
+                                         "source_name": source_name,
+                                         "file_present": file_present})
+                    except (ValueError, ProviderConfigError) as exc:
+                        self._send(400, {"ok": False, "error": {
+                            "type": type(exc).__name__,
+                            "message": str(exc)}})
+                    except Exception as exc:
+                        self._error(exc)
                 elif self.path == "/api/provider/test":
                     started = time.monotonic()
                     request_uid = "provider-probe-" + uuid.uuid4().hex

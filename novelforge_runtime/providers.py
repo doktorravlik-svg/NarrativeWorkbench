@@ -181,6 +181,120 @@ def _provider_file_candidates(path, environ):
     return out
 
 
+def _resolve_providers_path(path, environ):
+    """Resolve the path to write the providers config.
+    
+    Priority: explicit path > NOVELFORGE_PROVIDERS_PATH > data/providers.json
+    """
+    explicit = path or environ.get("NOVELFORGE_PROVIDERS_PATH")
+    if explicit:
+        return Path(explicit).expanduser()
+    return Path("data/providers.json")
+
+
+def _load_raw_provider_data(path, environ):
+    """Load raw provider data from file (for saving)."""
+    candidates = _provider_file_candidates(path, environ)
+    for candidate in candidates:
+        if candidate.is_file():
+            try:
+                return json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise ProviderConfigError("cannot read provider configuration: %s" % exc) from exc
+    return {"version": 1, "providers": {}}
+
+
+def save_provider_config(data, path=None, environ=None):
+    """Save the full provider configuration to data/providers.json.
+    
+    Validates structure before writing. Never writes secrets (api_key, Authorization).
+    """
+    environ = os.environ if environ is None else environ
+    write_path = _resolve_providers_path(path, environ)
+    write_path.parent.mkdir(parents=True, exist_ok=True)
+    if not isinstance(data, dict):
+        raise ProviderConfigError("provider config must be a JSON object")
+    if data.get("version") != 1:
+        raise ProviderConfigError("provider config version must be 1")
+    if not isinstance(data.get("providers"), dict):
+        raise ProviderConfigError("providers must be an object")
+    for provider_id, cfg in data["providers"].items():
+        if not isinstance(provider_id, str) or not provider_id:
+            raise ProviderConfigError("provider id must be a non-empty string")
+        if not isinstance(cfg, dict):
+            raise ProviderConfigError("provider config must be an object")
+        if cfg.get("type") not in ("koboldcpp", "openai_compatible"):
+            raise ProviderConfigError("unsupported provider type: %s" % cfg.get("type"))
+    write_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def save_active_provider(active_id, path=None, environ=None):
+    """Update only the active provider id in the config file."""
+    environ = os.environ if environ is None else environ
+    data = _load_raw_provider_data(path, environ)
+    data["active"] = active_id
+    save_provider_config(data, path, environ)
+
+
+def save_provider_model(provider_id, model, path=None, environ=None):
+    """Update the model for a specific provider in the config file."""
+    if not isinstance(provider_id, str) or not provider_id.strip():
+        raise ProviderConfigError("provider_id is required")
+    if not isinstance(model, str) or not model.strip():
+        raise ProviderConfigError("model is required")
+    provider_id = provider_id.strip()
+    model = model.strip()
+    environ = os.environ if environ is None else environ
+    data = _load_raw_provider_data(path, environ)
+    if provider_id not in data.get("providers", {}):
+        raise ProviderConfigError("unknown provider id: %s" % provider_id)
+    data["providers"][provider_id]["model"] = model
+    save_provider_config(data, path, environ)
+
+
+def save_provider_entry(provider_id, entry, path=None, environ=None):
+    """Update or add a provider entry in the config file.
+    
+    entry must contain: type, base_url, model
+    Optional: api_key_env, headers, native_parameters, system_prompt_lang, limit, reasoning, chat_path, models_path
+    """
+    if not isinstance(provider_id, str) or not provider_id.strip():
+        raise ProviderConfigError("provider_id is required")
+    provider_id = provider_id.strip()
+    if not isinstance(entry, dict):
+        raise ProviderConfigError("provider entry must be an object")
+    required = ("type", "base_url", "model")
+    for field in required:
+        if field not in entry:
+            raise ProviderConfigError("provider entry missing required field: %s" % field)
+    if entry["type"] not in ("koboldcpp", "openai_compatible"):
+        raise ProviderConfigError("unsupported provider type: %s" % entry["type"])
+    if not isinstance(entry["base_url"], str) or not entry["base_url"].startswith(("http://", "https://")):
+        raise ProviderConfigError("base_url must be a valid HTTP(S) URL")
+    if not isinstance(entry["model"], str) or not entry["model"].strip():
+        raise ProviderConfigError("model must be a non-empty string")
+    environ = os.environ if environ is None else environ
+    data = _load_raw_provider_data(path, environ)
+    data["providers"][provider_id] = entry
+    save_provider_config(data, path, environ)
+
+
+def delete_provider_entry(provider_id, path=None, environ=None):
+    """Remove a provider entry from the config file (cannot delete active)."""
+    if not isinstance(provider_id, str) or not provider_id.strip():
+        raise ProviderConfigError("provider_id is required")
+    provider_id = provider_id.strip()
+    environ = os.environ if environ is None else environ
+    data = _load_raw_provider_data(path, environ)
+    active_id = _active_provider_id(data, environ)
+    if provider_id == active_id:
+        raise ProviderConfigError("cannot delete active provider")
+    if provider_id not in data.get("providers", {}):
+        raise ProviderConfigError("unknown provider id: %s" % provider_id)
+    del data["providers"][provider_id]
+    save_provider_config(data, path, environ)
+
+
 def load_provider_catalog(path=None, environ=None):
     """Read the provider file WITHOUT resolving any secret.
 

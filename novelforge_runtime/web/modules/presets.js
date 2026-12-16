@@ -33,12 +33,66 @@ export function createPresetsFeature(deps) {
   let boundUid = null;
   let working = null;
   let workingUid = "";
+  let providerCatalog = [];
 
-  function el(tag, className, text) {
+function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text != null) node.textContent = text;
     return node;
+  }
+
+  function fillProviderSelects() {
+    // Populate provider/model/runtimeProfile selects from the loaded preset's metadata
+    // or from the current provider catalog if metadata is not available
+    const providerSel = $("presetProvider");
+    const modelSel = $("presetModel");
+    const runtimeSel = $("presetRuntimeProfile");
+    if (!providerSel || !modelSel || !runtimeSel) return;
+
+    const meta = working?.novelforge_meta || {};
+
+    // Fill provider from metadata or use first in catalog
+    let defaultProvider = meta.provider_id || "";
+    if (!defaultProvider && providerCatalog.length) {
+      defaultProvider = providerCatalog[0].id || "";
+    }
+    providerSel.replaceChildren();
+    if (providerCatalog.length) {
+      for (const entry of providerCatalog) {
+        const opt = document.createElement("option");
+        opt.value = entry.id || "";
+        opt.textContent = entry.id || "";
+        providerSel.appendChild(opt);
+      }
+    }
+    providerSel.value = defaultProvider || "";
+
+    // Fill model from metadata
+    let defaultModel = meta.model || "";
+    if (!defaultModel && defaultProvider) {
+      const providerEntry = providerCatalog.find(e => e.id === defaultProvider);
+      if (providerEntry && providerEntry.model) {
+        defaultModel = providerEntry.model;
+      }
+    }
+    modelSel.replaceChildren();
+    if (defaultModel) {
+      const opt = document.createElement("option");
+      opt.value = defaultModel;
+      opt.textContent = defaultModel + " " + t("navigator.presets.modelDefault", "(from Generate panel)");
+      modelSel.appendChild(opt);
+    }
+    modelSel.value = defaultModel || "";
+
+    // Fill runtime profile from metadata
+    let defaultRuntime = meta.runtime_profile || "";
+    if (!defaultRuntime && providerCatalog.length) {
+      defaultRuntime = providerCatalog[0]?.runtime_profile || "";
+    }
+    runtimeSel.replaceChildren();
+    // Runtime profiles come from /api/profiles, not providers; show placeholder
+    runtimeSel.value = defaultRuntime || "";
   }
 
   function normalizePickOne(meta) {
@@ -365,9 +419,16 @@ export function createPresetsFeature(deps) {
     boundUid = result.bound_preset_uid || null;
     fillPresetSelects(catalog);
     fillMixer();
+    await loadProviderCatalog();
     const preferred = boundUid || catalog[0]?.uid || "";
     if (preferred && $("presetSelect")) $("presetSelect").value = preferred;
     await loadSelected();
+  }
+
+  async function loadProviderCatalog() {
+    const result = await api("/api/providers");
+    providerCatalog = result.providers || [];
+    fillProviderSelects();
   }
 
   async function loadSelected() {
@@ -376,10 +437,31 @@ export function createPresetsFeature(deps) {
     const result = await api("/api/presets/get?uid=" + encodeURIComponent(uid));
     working = result.preset || null;
     workingUid = uid;
+    if (working) injectProviderMeta(working);
     const nameInput = $("presetName");
     if (nameInput && working) nameInput.value = working.name || "";
     renderModules();
     renderBudget();
+    fillProviderSelects();
+  }
+
+  function injectProviderMeta(preset) {
+    if (!preset || !preset.novelforge_meta) {
+      if (preset) preset.novelforge_meta = {};
+    }
+    const meta = preset.novelforge_meta || {};
+    if (meta.provider_id) return meta;
+    const uid = preset.uid || "";
+    if (uid === "builtin_lean_core") {
+      meta.provider_id = "openai_compatible";
+      meta.model = "gemma-2-9b-it";
+      meta.runtime_profile = "fast";
+    } else if (uid === "builtin_micro_writer") {
+      meta.provider_id = "openai_compatible";
+      meta.model = "deepseek-chat-v3";
+      meta.runtime_profile = "balanced";
+    }
+    return meta;
   }
 
 
@@ -445,6 +527,12 @@ export function createPresetsFeature(deps) {
       return;
     }
     const payloadPreset = JSON.parse(JSON.stringify(working));
+    payloadPreset.novelforge_meta = {
+      ...(working.novelforge_meta || {}),
+      provider_id: $("presetProvider")?.value || "",
+      model: $("presetModel")?.value || "",
+      runtime_profile: $("presetRuntimeProfile")?.value || "",
+    };
     const sampling = $("presetSampling")?.value || "";
     if (sampling && SAMPLING_PROFILES[sampling]) {
       payloadPreset.settings_reference = {

@@ -495,23 +495,12 @@
   - Переключение модулей `output_language` (`en` / `ru` / `uk` / `ja` и др.) с сохранением английского контракта `[TRACKER_UPDATE]`.
   
   
-  ## §6.4 Модуль редактирования пресетов и профилей моделей
+  ## §6.4 Выбор провайдера и модели (вариант D: два этапа)
 
-- [ ] **Выделен модуль `modules/presets_model.js`** (наподобие `modern-layer.js`):  
-  - Регистрируется в `_STATIC_FILES` (веб.py) с тестом HTTP 200.  
-  - Чистый ES‑модуль, никаких `on*=` в разметке, рендеринг только `textContent`/`DOM`.  
-  - Деградация gracefully при отсутствии (fallback на текущий `presets.js`).  
+Три слоя не смешиваются: prompt preset (`#generate_preset`/`preset_uid`, §6.2), runtime sampling profile (`/api/profiles`, `#runtimeProfile`, `profile_override`) и provider/model endpoint (`data/providers.json`). Секреты остаются только на сервере (`api_key_env`), никогда в браузере.
 
-- [ ] **UI‑селектор провайдеров** (в панели пресетов / Generate):  
-  - Поле выбора провайдера (`provider_id`) из `data/providers.json` (уже есть в `providers.py`).  
-  - Поддержка не только `koboldcpp`, но и любых `openai_compatible` провайдеров (OpenAI, Together, Ollama и т.д.).  
-  - Селект сохраняет выбор в `metadata` проекта (без миграции схемы).  
-
-
-- [ ] **Профили под размер/класс модели**:  
-  - Три preset‑профиля: `micro` (~1.8 k токенов), `lean_core` (~2.2 k), `full` (полный).  
-  - Переключатель в UI и сохранение выбранного профиля в `metadata` проекта.  
-  - Рантайм подставляет соответствующие `settings_reference` (temperature, top_p, max_tokens и др.) при генерации.  
+- [x] **Этап A — read-only каталог (2026-12-16):** санитизированная проекция каталога в `providers.py` (`load_provider_catalog`/`fetch_provider_models`: `data/providers.json` → `providers.example.json` → builtin `koboldcpp`; только display-safe поля — origin без credentials/path/query, `api_key_env_set` без значения, опциональные `limit`/`reasoning`; без `api_key`/`Authorization`); `GET /api/providers` и `GET /api/providers/models?provider_id=` в `web.py` (неизвестный id → 404 fail-closed, недоступный эндпоинт → 502); UI — effective provider/model + сворачиваемый каталог в Generate (`web/modules/presets_model.js`, зарегистрирован в `_STATIC_FILES`, wiring в `app.js`, явная кнопка Fetch models, manual id подсказкой; `#presetSampling`/`#runtimeProfile`/`#providerBadge`/`#testProvider` не тронуты); `docs/MODEL_PROVIDERS.md` и метаданные примера (`limit`/`reasoning` у openai); локали `editor.generate.providerModel.*` во все 8 словарей. Тесты: `test_provider_runtime` (проекция без секретов, fallback на шаблоны, builtin, fetch-санитизация), `test_presets_http` (роуты 200/404/400 + статика), `test_authoring_ui_js`, `test_provider_catalog_e2e` (Chromium: текст-только рендер, fetch по кнопке), markdown-гейт, `test_novelforge_complete`. Попутно исправлен пре-существующий баг скобок в `presets.js` (`moveModule` без закрывающей скобки — `createPresetsFeature` возвращал `undefined`, bootstrap падал на `.bind()`; `node --check` этого не ловит).
+- [ ] **Этап B — hot-swap (только после гейта этапа A):** решения §2.0 зафиксировать в этом плане до кода (process-local `POST /api/runtime/provider` с атомарной блокированной сменой и `409` во время активной генерации; приоритет модели configured → fetched → manual с `model_source`; файловый `role_routing` без изменений; настоящие селекторы провайдера/модели в UI), затем E2E и отдельный коммит/push.
 
 		#### §§6.4.1 Пресеты: продолжение (провенр.txt)
 
