@@ -1188,6 +1188,41 @@
     "unknown": "unknown",
     "ok": "OK"
   },
+  "settings": {
+    "button": "Settings",
+    "title": "Settings",
+    "close": "Close settings",
+    "providerModel": {
+      "title": "Model provider",
+      "effective": "Provider {provider} · Model {model}",
+      "refresh": "Refresh catalog",
+      "hint": "Catalog from data/providers.json. Changes are saved to that file (requires write access).",
+      "empty": "No providers configured.",
+      "fetchModels": "Fetch models",
+      "fetching": "Fetching models…",
+      "fetched": "Models fetched",
+      "fetchFailed": "Could not fetch models for {provider}",
+      "fetchedHeading": "Models from {provider} ({count})",
+      "noFetched": "Endpoint returned no models.",
+      "configured": "configured",
+      "manualHint": "Manual model id (edit data/providers.json): {model}",
+      "truncated": "List truncated.",
+      "native": "native params",
+      "reasoning": "reasoning",
+      "contextTokens": "context {tokens}",
+      "outputTokens": "output {tokens}",
+      "noModel": "no configured model",
+      "unavailable": "Provider catalog unavailable",
+      "activeProvider": "Active provider",
+      "activeModel": "Active model",
+      "saveActive": "Save active",
+      "saveModel": "Save model",
+      "active": "active",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveFailed": "Could not save"
+    }
+  },
   "_meta": {
     "label": "English",
     "complete": true

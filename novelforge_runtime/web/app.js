@@ -14,7 +14,7 @@ import { createExportFeature } from "./modules/export.js";
 import { createImportFeature } from "./modules/import.js";
 import { createWorldInfoFeature } from "./modules/worldinfo.js";
 import { createPresetsFeature } from "./modules/presets.js";
-import { createPresetsModelFeature } from "./modules/presets_model.js";
+import { createSettingsFeature } from "./modules/settings.js";
 import { createDetailsFeature } from "./modules/details.js";
 import { createStatusBoardFeature } from "./modules/statusboard.js";
 import { createHighlightFeature } from "./modules/highlights.js";
@@ -203,9 +203,10 @@ const exportFeature=createExportFeature({$,api,state:uiState,status,notify,withB
 const importFeature=createImportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm,loadDocuments:()=>loadDocuments()});
 const worldInfoFeature=createWorldInfoFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent,askConfirm});
 const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,withButtonBusy,askConfirm,captureNavigationContext,isNavigationContextCurrent,loadHierarchy:()=>loadHierarchy()});
-// §6.4 Stage A: read-only provider/model catalog (separate layer from
-// prompt presets and runtime sampling profiles; no hot-swap).
-const presetsModelFeature=createPresetsModelFeature({$,api,status,withButtonBusy});
+// §6.4 Stage B: provider/model settings moved out of the Generate panel
+// into the settings dialog. Prompt presets stay in modules/presets.js
+// (#presetsPanel in Navigator). settings.js owns the provider/model catalog UI.
+const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify});
 const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
@@ -282,7 +283,7 @@ exportFeature.bind();
 importFeature.bind();
 worldInfoFeature.bind();
 presetsFeature.bind();
-presetsModelFeature.bind();
+settingsFeature.bind();
 document.addEventListener("keydown", e => handleWorkspaceShortcut(e, {
   openCommandPalette: () => palette.openCommandPalette(),
   closeCommandPalette: () => palette.closeCommandPalette(),
@@ -637,6 +638,14 @@ $("themeSelect").onchange = () => {
   workspace.saveUIPrefs();
 };
 $("langSelect").onchange = async () => { await setLang($("langSelect").value); };
+$("settingsBtn")?.addEventListener("click", () => {
+  const d = $("settingsDialog");
+  if (d) d.showModal?.();
+});
+$("settingsClose")?.addEventListener("click", () => {
+  const d = $("settingsDialog");
+  if (d) d.close?.();
+});
 workspace.loadUIPrefs();
 syncPaneToggleButtons();
 (function positionEditorStylePopover() {

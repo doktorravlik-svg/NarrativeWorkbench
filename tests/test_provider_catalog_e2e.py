@@ -205,10 +205,10 @@ def _install_routes(page):
 
 def _catalog_state(page):
     return page.evaluate("""() => {
-      const eff = document.getElementById('providerModelEffective');
-      const cat = document.getElementById('providerModelCatalog');
-      const fetched = document.getElementById('providerModelFetched');
-      const imgs = document.querySelectorAll('#providerModelCatalog img, #providerModelFetched img');
+      const eff = document.getElementById('settingsProviderEffective');
+      const cat = document.getElementById('settingsProviderCatalog');
+      const fetched = document.getElementById('settingsProviderFetched');
+      const imgs = document.querySelectorAll('#settingsProviderCatalog img, #settingsProviderFetched img');
       return {
         effective: eff ? eff.textContent : '',
         catalogText: cat ? cat.textContent : '',
@@ -264,17 +264,14 @@ class ProviderCatalogE2E(unittest.TestCase):
                 "targetUid": SCENE,
             }))
         page.goto(self.base + "/", wait_until="networkidle")
-        page.wait_for_selector("#providerModelCatalog", state="attached",
+        page.wait_for_selector("#settingsProviderCatalog", state="attached",
                                timeout=15000)
         page.evaluate("""() => {
-          document.querySelector('[data-inspector-tab="generate"]')?.click();
-          const panel = document.getElementById('panelGenerate');
-          if (panel) panel.hidden = false;
-          const section = document.getElementById('providerModelPanel');
-          if (section) section.open = true;
+          const d = document.getElementById('settingsDialog');
+          if (d) d.showModal?.();
         }""")
         page.wait_for_function(
-            "() => document.querySelectorAll('#providerModelCatalog button[data-provider-id]').length >= 2",
+            "() => document.querySelectorAll('#settingsProviderCatalog button[data-provider-id]').length >= 2",
             timeout=15000)
         return page
 
@@ -300,7 +297,7 @@ class ProviderCatalogE2E(unittest.TestCase):
         try:
             page.click("button[data-provider-id='koboldcpp']")
             page.wait_for_function(
-                "() => document.getElementById('providerModelFetched')?.textContent.includes('other-')",
+                "() => document.getElementById('settingsProviderFetched')?.textContent.includes('other-')",
                 timeout=15000)
             state = _catalog_state(page)
             self.assertIn("local-7b", state["fetchedText"])
@@ -318,17 +315,17 @@ class ProviderCatalogE2E(unittest.TestCase):
         try:
             state = _catalog_state(page)
             self.assertIn("koboldcpp", state["effective"])
-            sel = page.locator("#providerModelActive")
+            sel = page.locator("#settingsProviderActive")
             if sel.count() == 0:
-                self.skipTest("providerModelActive select not found")
+                self.skipTest("settingsProviderActive select not found")
             sel.select_option(value=EVIL_ID)
-            save_btn = page.locator("#providerModelSaveActive")
+            save_btn = page.locator("#settingsProviderSaveActive")
             if save_btn.count() == 0:
-                self.skipTest("providerModelSaveActive button not found")
+                self.skipTest("settingsProviderSaveActive button not found")
             save_btn.click()
             # Wait for the effective line to update with the new active provider
             page.wait_for_function(
-                "() => document.getElementById('providerModelEffective')?.textContent.includes('evil-')",
+                "() => document.getElementById('settingsProviderEffective')?.textContent.includes('evil-')",
                 timeout=15000)
             state = _catalog_state(page)
             self.assertIn(EVIL_ID.split("<")[0], state["effective"])
@@ -338,17 +335,17 @@ class ProviderCatalogE2E(unittest.TestCase):
     def test_hot_swap_model_via_ui(self):
         page = self._open()
         try:
-            model_sel = page.locator("#providerModelModel")
+            model_sel = page.locator("#settingsProviderModel")
             if model_sel.count() == 0:
-                self.skipTest("providerModelModel select not found")
+                self.skipTest("settingsProviderModel select not found")
             # Verify the model select has options by checking count
             opt_count = model_sel.locator("option").count()
             self.assertGreater(opt_count, 0, "Model select should have options")
             # Select gemma-2-9b-it model
             model_sel.select_option(value="gemma-2-9b-it")
-            save_model_btn = page.locator("#providerModelSaveModel")
+            save_model_btn = page.locator("#settingsProviderSaveModel")
             if save_model_btn.count() == 0:
-                self.skipTest("providerModelSaveModel button not found")
+                self.skipTest("settingsProviderSaveModel button not found")
             save_model_btn.click()
             # Check that the UI didn't crash - wait a moment for any async updates
             page.wait_for_timeout(1000)

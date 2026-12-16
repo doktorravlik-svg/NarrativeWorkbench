@@ -1,10 +1,12 @@
 """Provider-neutral generation orchestration over the modular Adapter."""
 import json
+import threading
 import uuid
 import time
 from contextlib import nullcontext
 
 from .core_prompt import build_core_prompt
+from .providers import ProviderConfigError, create_provider, load_provider_config
 
 
 DEFAULT_PROFILE = {
@@ -165,6 +167,15 @@ class NovelForgeRuntime:
         # validation-rejected structured response, at temperature 0.1-0.2,
         # preserving the caller's cancel_event/request_uid. Default 1.
         self.auto_repair_retries = _validate_auto_repair_retries(auto_repair_retries)
+        # §6.4 Stage B: process-local hot-swap lock. Serializes provider/model
+        # changes so they cannot race with an in-flight generation.
+        self._provider_lock = threading.Lock()
+        # True while runtime.generate() is inside the provider chat call.
+        # Checked by hot_swap_provider() to refuse swaps mid-generation (409).
+        self._generation_active = False
+        # Where the active model came from: "configured" (from providers.json),
+        # "fetched" (from /models endpoint) or "manual" (user-typed id).
+        self._model_source = None
 
     @staticmethod
     def _context_text(pack):
@@ -202,6 +213,61 @@ class NovelForgeRuntime:
         """Cancel an active KoboldCPP request by its caller-supplied request UID."""
         cancel = getattr(self.client, "cancel", None)
         return bool(cancel and cancel(request_uid))
+
+    def hot_swap_provider(self, provider_id, model=None, model_source="manual"):
+        """§6.4 Stage B: process-local hot-swap of the active provider/model.
+
+        Changes ``self.client`` and ``self.model`` in memory — no config file
+        is touched and no restart is required. Serialized by ``_provider_lock``
+        and refused with ``GenerationInProgress`` while a generation is active.
+
+        Returns ``(provider, model, model_source)`` on success.
+        Raises ``ProviderConfigError`` for unknown providers or missing model.
+        Raises ``GenerationInProgress`` if a generation is currently active.
+        """
+        if not isinstance(provider_id, str) or not provider_id.strip():
+            raise ProviderConfigError("provider_id is required")
+        provider_id = provider_id.strip()
+        model_source = str(model_source or "manual")
+        if model_source not in ("configured", "fetched", "manual"):
+            model_source = "manual"
+        with self._provider_lock:
+            if self._generation_active:
+                raise GenerationInProgress(
+                    "cannot hot-swap provider/model during active generation")
+            # Resolve the full provider config (secrets from env) for the target.
+            try:
+                cfg = load_provider_config(selected=provider_id)
+            except ProviderConfigError:
+                raise
+            except Exception as exc:
+                raise ProviderConfigError(
+                    "cannot load provider config for %s: %s" % (provider_id, exc))
+            # Determine the effective model: explicit model arg wins, otherwise
+            # fall back to the configured model from the provider file.
+            effective_model = None
+            if model is not None and isinstance(model, str) and model.strip():
+                effective_model = model.strip()
+            elif cfg.get("model"):
+                effective_model = str(cfg["model"]).strip()
+                if model_source == "manual":
+                    model_source = "configured"
+            if not effective_model:
+                raise ProviderConfigError(
+                    "provider %s has no model and none was supplied" % provider_id)
+            # Create the new client and swap atomically.
+            new_client = create_provider(cfg)
+            old_client = self.client
+            old_model = self.model
+            try:
+                self.client = new_client
+                self.model = effective_model
+                self._model_source = model_source
+            except Exception:
+                self.client = old_client
+                self.model = old_model
+                raise
+            return provider_id, effective_model, model_source
 
     def _record_token_usage(self, client, profile_name, model, request_uid):
         """Append one token-usage row (Phase 6 slice 9); never raises.
@@ -361,17 +427,21 @@ class NovelForgeRuntime:
             if unknown_profile_fields:
                 raise ValueError("unsupported profile override fields: " + ", ".join(sorted(unknown_profile_fields)))
             effective_profile.update(profile_override)
+        self._generation_active = True
         try:
-            raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
-            self._record_token_usage(self.client, getattr(self, "profile_name", ""),
-                                     self.model, request_uid)
-        except Exception as exc:
-            if type(exc).__name__ == "GenerationCancelled":
-                diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
-                           error_type=type(exc).__name__)
-            else:
-                diagnostic("runtime_generation_failed", stage="provider", error_type=type(exc).__name__)
-            raise
+            try:
+                raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
+                self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                         self.model, request_uid)
+            except Exception as exc:
+                if type(exc).__name__ == "GenerationCancelled":
+                    diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
+                               error_type=type(exc).__name__)
+                else:
+                    diagnostic("runtime_generation_failed", stage="provider", error_type=type(exc).__name__)
+                raise
+        finally:
+            self._generation_active = False
         if cancel_event is not None and cancel_event.is_set():
             diagnostic("runtime_generation_cancelled", stage="before_candidate_persist", cancelled=True)
             from .koboldcpp_client import GenerationCancelled
@@ -441,21 +511,25 @@ class NovelForgeRuntime:
                 ]
                 diagnostic("runtime_auto_repair_started", attempt=attempt,
                            error_count=len(previous_errors))
+                self._generation_active = True
                 try:
-                    repaired_raw = self.client.chat(
-                        repair_messages, model=self.model, profile=repair_profile,
-                        stream=False, on_update=None, request_uid=request_uid,
-                        **({"cancel_event": cancel_event} if cancel_event is not None else {}))
-                    self._record_token_usage(self.client, getattr(self, "profile_name", ""),
-                                             self.model, request_uid)
-                except Exception as exc:
-                    if type(exc).__name__ == "GenerationCancelled":
-                        diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
-                                   cancelled=True, error_type=type(exc).__name__)
-                    else:
-                        diagnostic("runtime_generation_failed", stage="auto_repair_provider",
-                                   error_type=type(exc).__name__)
-                    raise
+                    try:
+                        repaired_raw = self.client.chat(
+                            repair_messages, model=self.model, profile=repair_profile,
+                            stream=False, on_update=None, request_uid=request_uid,
+                            **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+                        self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                                 self.model, request_uid)
+                    except Exception as exc:
+                        if type(exc).__name__ == "GenerationCancelled":
+                            diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
+                                       cancelled=True, error_type=type(exc).__name__)
+                        else:
+                            diagnostic("runtime_generation_failed", stage="auto_repair_provider",
+                                       error_type=type(exc).__name__)
+                        raise
+                finally:
+                    self._generation_active = False
                 if cancel_event is not None and cancel_event.is_set():
                     diagnostic("runtime_generation_cancelled", stage="auto_repair_before_persist",
                                cancelled=True)

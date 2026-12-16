@@ -1188,6 +1188,41 @@
     "unknown": "неизвестно",
     "ok": "ОК"
   },
+  "settings": {
+    "button": "Настройки",
+    "title": "Настройки",
+    "close": "Закрыть настройки",
+    "providerModel": {
+      "title": "Провайдер модели",
+      "effective": "Провайдер {provider} · Модель {model}",
+      "refresh": "Обновить каталог",
+      "hint": "Каталог из data/providers.json. Изменения сохраняются в этот файл (требуется запись).",
+      "empty": "Провайдеры не настроены.",
+      "fetchModels": "Загрузить модели",
+      "fetching": "Загрузка моделей…",
+      "fetched": "Модели загружены",
+      "fetchFailed": "Не удалось загрузить модели для {provider}",
+      "fetchedHeading": "Модели от {provider} ({count})",
+      "noFetched": "Конечная точка не вернула моделей.",
+      "configured": "настроено",
+      "manualHint": "ID модели вручную (редактируйте data/providers.json): {model}",
+      "truncated": "Список сокращён.",
+      "native": "нативные параметры",
+      "reasoning": "рассуждения",
+      "contextTokens": "контекст {tokens}",
+      "outputTokens": "вывод {tokens}",
+      "noModel": "модель не настроена",
+      "unavailable": "Каталог провайдеров недоступен",
+      "activeProvider": "Активный провайдер",
+      "activeModel": "Активная модель",
+      "saveActive": "Сохранить активный",
+      "saveModel": "Сохранить модель",
+      "active": "активен",
+      "saving": "Сохранение…",
+      "saved": "Сохранено",
+      "saveFailed": "Не удалось сохранить"
+    }
+  },
   "_meta": {
     "label": "Русский",
     "complete": true

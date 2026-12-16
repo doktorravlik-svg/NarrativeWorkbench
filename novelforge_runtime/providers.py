@@ -14,6 +14,11 @@ class ProviderConfigError(ValueError):
     pass
 
 
+class GenerationInProgress(Exception):
+    """Raised when a state-changing operation conflicts with an active generation."""
+    pass
+
+
 _SYSTEM_PROMPT_LANGS = ("en", "zh")
 _CATALOG_TEXT_MAX = 256
 _MODEL_ID_MAX = 256

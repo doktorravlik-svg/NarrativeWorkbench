@@ -1188,6 +1188,41 @@
     "unknown": "невідомо",
     "ok": "ОК"
   },
+  "settings": {
+    "button": "Налаштування",
+    "title": "Налаштування",
+    "close": "Закрити налаштування",
+    "providerModel": {
+      "title": "Провайдер моделі",
+      "effective": "Провайдер {provider} · Модель {model}",
+      "refresh": "Оновити каталог",
+      "hint": "Каталог з data/providers.json. Зміни зберігаються у цей файл (потрібна запис).",
+      "empty": "Провайдери не налаштовані.",
+      "fetchModels": "Завантажити моделі",
+      "fetching": "Завантаження моделей…",
+      "fetched": "Моделі завантажені",
+      "fetchFailed": "Не вдалося завантажити моделі для {provider}",
+      "fetchedHeading": "Моделі від {provider} ({count})",
+      "noFetched": "Кінцева точка не повернула моделей.",
+      "configured": "налаштовано",
+      "manualHint": "ID моделі вручну (редагуйте data/providers.json): {model}",
+      "truncated": "Список скорочено.",
+      "native": "нативні параметри",
+      "reasoning": "роздуми",
+      "contextTokens": "контекст {tokens}",
+      "outputTokens": "вивід {tokens}",
+      "noModel": "модель не налаштована",
+      "unavailable": "Каталог провайдерів недоступний",
+      "activeProvider": "Активний провайдер",
+      "activeModel": "Активна модель",
+      "saveActive": "Зберегти активний",
+      "saveModel": "Зберегти модель",
+      "active": "активний",
+      "saving": "Збереження…",
+      "saved": "Збережено",
+      "saveFailed": "Не вдалося зберегти"
+    }
+  },
   "_meta": {
     "label": "Українська",
     "complete": true

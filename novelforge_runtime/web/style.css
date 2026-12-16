@@ -465,7 +465,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .provider-model-row .preset-module-label{cursor:default}
 .provider-model-list{margin:0;padding-inline-start:1.25rem;font-size:.8125rem;line-height:1.5;color:var(--text)}
 .provider-model-list li{overflow-wrap:anywhere}
-#providerModelEffective{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#settingsProviderEffective{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media (prefers-reduced-motion: reduce){
   .provider-model-row{transition:none}
 }
