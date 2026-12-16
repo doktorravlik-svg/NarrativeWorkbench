@@ -72,6 +72,13 @@ assert 'export function createRewriteFeature' in rewrite_js and '"/api/rewrite"'
 assert 'function getSelectionAnchor()' in scripts[6] and 'occurrenceIndex' in scripts[6] and 'getEditorContent()' in scripts[6], "Editor must expose a selection anchor (fragment + occurrence index + buffer base) for the rewrite splice"
 # --- Phase 7 slice 5 (п. 333 tail): Split / Merge Scene ---
 sm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenesplitmerge.js").read_text(encoding="utf-8")
+pm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "presets_model.js").read_text(encoding="utf-8")
+assert 'id="providerModelPanel"' in html and 'id="providerModelEffective"' in html and 'id="providerModelCatalog"' in html and 'id="providerModelFetched"' in html and 'id="providerModelRefresh"' in html and 'editor.generate.providerModel.title' in html, "Generate panel must expose the read-only provider/model catalog (§6.4 Stage A)"
+assert 'import { createPresetsModelFeature } from "./modules/presets_model.js";' in scripts[0] and 'createPresetsModelFeature({' in scripts[0] and 'presetsModelFeature.bind();' in scripts[0], "App entry must wire the presets_model feature"
+assert 'export function createPresetsModelFeature' in pm_js and '/api/providers' in pm_js and '/api/providers/models?provider_id=' in pm_js and 'encodeURIComponent' in pm_js, "Stage A module must load the read-only catalog and fetch models only on explicit action"
+assert 'innerHTML' not in pm_js and 'onerror=' not in pm_js and 'onclick=' not in pm_js and 'textContent' in pm_js, "Stage A module must render catalog rows via textContent/DOM builders only (no markup sinks or inline handlers)"
+assert '.provider-model-row' in css and '.provider-model-list' in css and '#providerModelEffective' in css, "Provider/model catalog rows and list need theme-bound styles"
+
 assert 'id="sceneSplitMergePanel"' in html and 'id="splitSceneBtn"' in html and 'id="mergeSceneBtn"' in html and 'id="sceneSplitMergeStatus"' in html and 'sceneSplitMerge.title' in html, "Checks panel must expose the Split/Merge Scene panel with both actions and a live status line (Phase 7 slice 5)"
 assert 'import { createSceneSplitMergeFeature } from "./modules/scenesplitmerge.js";' in scripts[0] and 'createSceneSplitMergeFeature({' in scripts[0], "App entry must wire the Split/Merge Scene feature"
 assert 'export function createSceneSplitMergeFeature' in sm_js and '"split_scene"' in sm_js and '"merge_scene"' in sm_js and 'expected_version' in sm_js and 'getCaretAnchor' in sm_js and 'state.editorDirty' in sm_js, "Split/Merge must POST writing/save actions with expected_version, resolve the caret against the accepted text, and refuse a dirty buffer"

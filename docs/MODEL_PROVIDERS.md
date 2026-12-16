@@ -63,6 +63,17 @@ This first provider-neutral milestone covers OpenAI-compatible Chat Completions 
 
 API keys are read at process start. Restart NovelForge after changing provider selection or environment variables. Health checks may be unavailable on providers that disable the standard `/models` endpoint; generation compatibility is determined by the configured Chat Completions endpoint.
 
+### Read-only provider catalog (§6.4 Stage A)
+
+The Authoring Desk Generate panel shows a collapsed **Model provider** section backed by two read-only endpoints:
+
+- `GET /api/providers` — the sanitized catalog from `data/providers.json` (falling back to `data/providers.example.json`, then the builtin `koboldcpp`). Fields per provider: `id`, `type`, display origin (scheme + host + port only — no path/query/credentials), `model`, `configured`, `active`, `api_key_env_set` (whether a key env var is *named*, never its value), `native_parameters`, and optional sanitized `limit` (`context_tokens`/`max_output_tokens`) and boolean `reasoning`. No secrets ever leave the process: there is no resolved `api_key`, no `Authorization` header, and no token field in the payload.
+- `GET /api/providers/models?provider_id=...` — fetches that provider's model list from its configured `models_path` (explicit **Fetch models** action only; never auto-fetched). Model ids are display text only. Unknown provider ids fail closed (404); an unreachable endpoint returns 502 instead of a silent empty list.
+
+Three layers stay separate and never borrow each other's controls: prompt presets (`preset_uid`, §6.2), runtime sampling profiles (`/api/profiles`, `#runtimeProfile`), and the provider/model endpoint (`data/providers.json`). A provider entry may carry optional display metadata — `"limit": {"context_tokens": 128000, "max_output_tokens": 16384}` and `"reasoning": false` — which the catalog surfaces verbatim when valid; it does not change routing or generation.
+
+Hot-swap of the active provider/model from the browser is **Stage B** (§6.4 decisions must be fixed in `Plan.md` first). Until then, changing the endpoint means editing `data/providers.json` (or `NOVELFORGE_PROVIDER`) and restarting NovelForge; the `role_routing` file mapping is unchanged and still feeds Agent Roles only.
+
 
 ## Streaming and cancellation verification
 

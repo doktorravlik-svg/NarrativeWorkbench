@@ -211,6 +211,7 @@ export function createPresetsFeature(deps) {
     working.prompt_order = order;
     renderModules();
     renderBudget();
+  }
 
   function renderModules() {
     const host = $("presetModules");
@@ -672,6 +673,5 @@ export function createPresetsFeature(deps) {
   }
 
   return { bind, refresh, loadCatalog, loadSelected, getSelectedUid, applyToggleRules };
-}
 }
 

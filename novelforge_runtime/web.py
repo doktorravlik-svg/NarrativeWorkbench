@@ -1,5 +1,6 @@
 """Loopback-only HTTP API and static authoring UI for NovelForge."""
 import json
+import os
 import re
 import threading
 import time
@@ -22,6 +23,8 @@ from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
 from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetReadOnlyError, PresetStore,
                       resolve_bound_preset_uid)
+from .providers import (ProviderConfigError, fetch_provider_models,
+                        load_provider_catalog, load_provider_config)
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .runtime import resolve_output_lang
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
@@ -34,7 +37,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/presets.js": ("modules/presets.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/scenesplitmerge.js": ("modules/scenesplitmerge.js", "text/javascript; charset=utf-8"), "/modules/branchcompare.js": ("modules/branchcompare.js", "text/javascript; charset=utf-8"), "/modules/corkboard.js": ("modules/corkboard.js", "text/javascript; charset=utf-8"), "/modules/plotgrid.js": ("modules/plotgrid.js", "text/javascript; charset=utf-8"), "/modules/receipts.js": ("modules/receipts.js", "text/javascript; charset=utf-8"), "/modules/findreplace.js": ("modules/findreplace.js", "text/javascript; charset=utf-8"), "/modules/branchgraph.js": ("modules/branchgraph.js", "text/javascript; charset=utf-8"), "/modules/help.js": ("modules/help.js", "text/javascript; charset=utf-8"), "/modules/sceneblueprint.js": ("modules/sceneblueprint.js", "text/javascript; charset=utf-8"), "/modules/scenehud.js": ("modules/scenehud.js", "text/javascript; charset=utf-8"), "/modules/regexpost.js": ("modules/regexpost.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/sortable.min.js": ("vendor/sortable.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/presets.js": ("modules/presets.js", "text/javascript; charset=utf-8"), "/modules/presets_model.js": ("modules/presets_model.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/scenesplitmerge.js": ("modules/scenesplitmerge.js", "text/javascript; charset=utf-8"), "/modules/branchcompare.js": ("modules/branchcompare.js", "text/javascript; charset=utf-8"), "/modules/corkboard.js": ("modules/corkboard.js", "text/javascript; charset=utf-8"), "/modules/plotgrid.js": ("modules/plotgrid.js", "text/javascript; charset=utf-8"), "/modules/receipts.js": ("modules/receipts.js", "text/javascript; charset=utf-8"), "/modules/findreplace.js": ("modules/findreplace.js", "text/javascript; charset=utf-8"), "/modules/branchgraph.js": ("modules/branchgraph.js", "text/javascript; charset=utf-8"), "/modules/help.js": ("modules/help.js", "text/javascript; charset=utf-8"), "/modules/sceneblueprint.js": ("modules/sceneblueprint.js", "text/javascript; charset=utf-8"), "/modules/scenehud.js": ("modules/scenehud.js", "text/javascript; charset=utf-8"), "/modules/regexpost.js": ("modules/regexpost.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/sortable.min.js": ("vendor/sortable.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -425,6 +428,56 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         payload["provider"]["role_routing"] = "configured"
                     if provider_name == "koboldcpp": payload["koboldcpp"] = provider_status
                     self._send(200, payload)
+                elif parsed.path == "/api/providers":
+                    # §6.4 Stage A: read-only provider/model catalog. The
+                    # projection never carries secrets (no api_key, no
+                    # Authorization header, no credentials) — display-safe
+                    # fields only, resolved server-side from
+                    # data/providers.json → templates → builtin koboldcpp.
+                    try:
+                        entries, active_id, source_name, file_present = \
+                            load_provider_catalog()
+                        active_entry = next(
+                            (entry for entry in entries
+                             if entry.get("id") == active_id), {})
+                        self._send(200, {"ok": True, "providers": entries,
+                                         "active_provider": active_id,
+                                         "active_model": active_entry.get("model", ""),
+                                         "source_name": source_name,
+                                         "file_present": file_present})
+                    except Exception as exc:
+                        self._error(exc)
+                elif parsed.path == "/api/providers/models":
+                    # §6.4 Stage A: fetch the configured model's list for one
+                    # provider (explicit "Fetch models" only). Unknown ids
+                    # fail closed (400 ProviderConfigError); an unreachable
+                    # endpoint is a 502, never a silent empty list.
+                    provider_id = (query.get("provider_id") or [""])[0]
+                    if not provider_id.strip():
+                        raise ValueError("provider_id is required")
+                    known_ids = []
+                    try:
+                        entries, _active, _src, _present = load_provider_catalog()
+                        known_ids = [entry.get("id") for entry in entries]
+                    except Exception:
+                        known_ids = []
+                    if provider_id.strip() not in known_ids:
+                        self._send(404, {"ok": False, "error": {
+                            "type": "ProviderNotFound",
+                            "message": "unknown provider id"}})
+                    else:
+                        try:
+                            diagnostics = getattr(runtime.client, "diagnostics", None)
+                            fetched = fetch_provider_models(
+                                provider_id.strip(),
+                                diagnostics=diagnostics)
+                            self._send(200, {"ok": True, "models": fetched})
+                        except ProviderConfigError as exc:
+                            self._error(exc)
+                        except Exception as exc:
+                            self._send(502, {"ok": False, "error": {
+                                "type": type(exc).__name__,
+                                "message": str(exc)}})
                 elif parsed.path == "/api/profiles":
                     profiles = getattr(runtime, "profiles", {})
                     self._send(200, {"ok": True, "active": getattr(runtime, "profile_name", "custom"),

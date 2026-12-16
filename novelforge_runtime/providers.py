@@ -6,7 +6,8 @@ The portable transport supports OpenAI-compatible Chat Completions endpoints.
 import json
 import os
 from pathlib import Path
-from .koboldcpp_client import KoboldCPPClient, OpenAICompatibleClient
+from urllib.parse import urlsplit
+from .koboldcpp_client import KoboldCPPClient, OpenAICompatibleClient, ProviderError
 
 
 class ProviderConfigError(ValueError):
@@ -14,6 +15,9 @@ class ProviderConfigError(ValueError):
 
 
 _SYSTEM_PROMPT_LANGS = ("en", "zh")
+_CATALOG_TEXT_MAX = 256
+_MODEL_ID_MAX = 256
+_MODEL_LIST_MAX = 500
 
 
 def _validate_system_prompt_lang(value, provider_id):
@@ -95,6 +99,201 @@ def load_provider_config(path=None, selected=None, environ=None):
         "native_parameters":bool(cfg.get("native_parameters",False)),"headers":headers,
         "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
         "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models")}
+
+
+def _catalog_text(value, limit=_CATALOG_TEXT_MAX):
+    return str(value)[:limit] if isinstance(value, str) else ""
+
+
+def _catalog_base_url(value):
+    """Origin-only view of a provider base_url for the web catalog.
+
+    Keeps scheme+host(+port) for display; drops credentials, path, query
+    and fragment, so nothing secret-bearing can ride along.
+    """
+    if not isinstance(value, str) or not value.startswith(("http://", "https://")):
+        return ""
+    parts = urlsplit(value)
+    if not parts.hostname:
+        return ""
+    host = parts.hostname
+    if ":" in host and not host.startswith("["):
+        host = "[%s]" % host  # IPv6 literal
+    netloc = host + (":%d" % parts.port if parts.port else "")
+    return _catalog_text("%s://%s" % (parts.scheme, netloc))
+
+
+def _catalog_limit(value):
+    """Sanitize optional limit metadata; only positive ints survive."""
+    if not isinstance(value, dict):
+        return None
+    out = {}
+    for key in ("context_tokens", "max_output_tokens"):
+        item = value.get(key)
+        if isinstance(item, int) and not isinstance(item, bool) and item > 0:
+            out[key] = item
+    return out or None
+
+
+def _catalog_entry(provider_id, cfg, configured, active_id):
+    limit = _catalog_limit(cfg.get("limit") if isinstance(cfg, dict) else None)
+    reasoning = cfg.get("reasoning") if isinstance(cfg, dict) else None
+    entry = {
+        "id": provider_id,
+        "type": _catalog_text(cfg.get("type", "openai_compatible")) if isinstance(cfg, dict) else "",
+        "base_url": _catalog_base_url(cfg.get("base_url")) if isinstance(cfg, dict) else "",
+        "model": _catalog_text(cfg.get("model")) if isinstance(cfg, dict) else "",
+        "configured": bool(configured),
+        "active": provider_id == active_id,
+        "api_key_env_set": bool(cfg.get("api_key_env")) if isinstance(cfg, dict) else False,
+        "native_parameters": bool(cfg.get("native_parameters", False)) if isinstance(cfg, dict) else False,
+    }
+    if limit:
+        entry["limit"] = limit
+    if isinstance(reasoning, bool):
+        entry["reasoning"] = reasoning
+    return entry
+
+
+def _active_provider_id(data, environ):
+    """Mirror load_provider_config's fallback chain (selected/env/active)."""
+    if isinstance(data, dict):
+        active = data.get("active")
+        if isinstance(active, str) and active:
+            return active
+        if active:
+            raise ProviderConfigError("provider config active must be a provider id")
+    selected = environ.get("NOVELFORGE_PROVIDER")
+    if isinstance(selected, str) and selected:
+        return selected
+    return "koboldcpp"
+
+
+def _provider_file_candidates(path, environ):
+    package_dir = Path(__file__).resolve().parent
+    out = []
+    explicit = path or environ.get("NOVELFORGE_PROVIDERS_PATH")
+    if explicit:
+        out.append(Path(explicit).expanduser())
+    out.append(Path("data/providers.json"))
+    out.append(Path("data/providers.example.json"))
+    out.append(package_dir.parent / "data" / "providers.example.json")
+    return out
+
+
+def load_provider_catalog(path=None, environ=None):
+    """Read the provider file WITHOUT resolving any secret.
+
+    Returns ``(entries, active_id, source_name, file_present)`` where the
+    entries are display-safe projections only — never ``api_key`` values,
+    ``Authorization`` headers, tokens or credentials from any field. Reads
+    ``data/providers.json`` first, then the shipped templates
+    (``data/providers.example.json``, then a copy beside this module);
+    when no file exists at all, the builtin koboldcpp entry mirrors the
+    ``load_provider_config`` environment defaults. Unknown/non-string
+    provider ids and malformed entries are skipped, not raised; an
+    unreadable file is a ProviderConfigError (fail-closed).
+    """
+    environ = os.environ if environ is None else environ
+    explicit = path or environ.get("NOVELFORGE_PROVIDERS_PATH")
+    chosen = None
+    if explicit:
+        # An explicit path is authoritative: a missing file there means
+        # the builtin entry, never a silent fall-through to templates.
+        candidate = Path(explicit).expanduser()
+        if candidate.is_file():
+            chosen = candidate
+    else:
+        for candidate in _provider_file_candidates(path, environ):
+            if candidate.is_file():
+                chosen = candidate
+                break
+    data = {}
+    file_present = chosen is not None
+    if file_present:
+        try:
+            data = json.loads(chosen.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ProviderConfigError("cannot read provider configuration: %s" % exc) from exc
+        if not isinstance(data, dict):
+            raise ProviderConfigError("provider config must be a JSON object")
+    raw_providers = data.get("providers") if isinstance(data, dict) else None
+    if not isinstance(raw_providers, dict):
+        raw_providers = {}
+    active_id = _active_provider_id(data, environ)
+    entries = {}
+    for provider_id, cfg in raw_providers.items():
+        if not isinstance(provider_id, str) or not provider_id:
+            continue
+        entries[provider_id] = _catalog_entry(
+            provider_id, cfg if isinstance(cfg, dict) else {}, True, active_id)
+    if active_id not in entries:
+        # The active provider may come only from the environment (the
+        # builtin koboldcpp fallback); show it so the catalog always names
+        # the endpoint generation is actually using.
+        if active_id == "koboldcpp":
+            builtin = {"type": "koboldcpp",
+                       "base_url": environ.get("KOBOLDCPP_API", "http://127.0.0.1:5001/v1"),
+                       "model": environ.get(
+                           "KOBOLDCPP_MODEL",
+                           "koboldcpp/Gemma4-26B-A4B-Uncensored-HauhauCS-Balanced-IQ4_XS"),
+                       "native_parameters": True}
+        else:
+            builtin = {"type": "openai_compatible", "base_url": "", "model": ""}
+        entries[active_id] = _catalog_entry(active_id, builtin, False, active_id)
+    source_name = chosen.name if chosen is not None else "builtin"
+    return [entries[key] for key in sorted(entries)], active_id, source_name, file_present
+
+
+def fetch_provider_models(provider_id, path=None, environ=None, diagnostics=None):
+    """Fetch the OpenAI-style model list for one configured provider.
+
+    Resolves the full config server-side (secrets never leave this
+    process), asks the provider's ``models_path``, and returns display
+    ids only — capped and deduplicated. Unknown ids fail closed with
+    ProviderConfigError; unreachable endpoints raise ProviderError.
+    """
+    if not isinstance(provider_id, str) or not provider_id.strip():
+        raise ProviderConfigError("provider_id is required")
+    provider_id = provider_id.strip()
+    environ = os.environ if environ is None else environ
+    explicit = path or environ.get("NOVELFORGE_PROVIDERS_PATH")
+    cfg_path = None
+    if explicit:
+        candidate = Path(explicit).expanduser()
+        cfg_path = candidate if candidate.is_file() else None
+    else:
+        for candidate in _provider_file_candidates(path, environ):
+            if candidate.is_file():
+                cfg_path = candidate
+                break
+    cfg = load_provider_config(cfg_path, selected=provider_id, environ=environ)
+    client = create_provider(cfg, diagnostics=diagnostics)
+    health = client.health()
+    if not isinstance(health, dict) or not health.get("ok"):
+        error = health.get("error") if isinstance(health, dict) else None
+        raise ProviderError("provider %s models endpoint is unavailable%s" % (
+            provider_id, (": " + str(error)) if error else ""))
+    models = []
+    seen = set()
+    for item in health.get("models") or []:
+        model_id = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(model_id, str):
+            continue
+        model_id = model_id.strip()[:_MODEL_ID_MAX]
+        if not model_id or model_id in seen:
+            continue
+        seen.add(model_id)
+        models.append(model_id)
+        if len(models) >= _MODEL_LIST_MAX:
+            break
+    return {
+        "provider_id": provider_id,
+        "configured_model": cfg["model"],
+        "models_path": cfg.get("models_path", "/models"),
+        "models": models,
+        "truncated": len(models) >= _MODEL_LIST_MAX,
+    }
 
 
 def load_role_provider_config(path=None, role_id=None, selected=None, environ=None):

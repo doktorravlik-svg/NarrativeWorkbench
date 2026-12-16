@@ -188,6 +188,27 @@ class PresetsHttpTests(unittest.TestCase):
         self.assertEqual(kwargs.get("profile_override"), {"temperature": 1.1})
         self.assertIn("temperature", kwargs.get("preset_profile") or {})
 
+    def test_providers_catalog_and_models_routes(self):
+        status, body = self._get("/api/providers")
+        self.assertEqual(status, 200, body)
+        self.assertTrue(body["providers"])
+        self.assertIn("active_provider", body)
+        blob = json.dumps(body)
+        self.assertNotIn("OPENROUTER_API_KEY", blob)
+        self.assertNotIn('"api_key":', blob)
+        with self.assertRaises(HTTPError) as caught:
+            self._get("/api/providers/models?provider_id=nope")
+        self.assertEqual(caught.exception.code, 404)
+        with self.assertRaises(HTTPError) as caught:
+            self._get("/api/providers/models")
+        self.assertEqual(caught.exception.code, 400)
+        with urlopen(self.base + "/modules/presets_model.js", timeout=10) as resp:
+            self.assertEqual(resp.status, 200)
+            js = resp.read().decode("utf-8")
+        self.assertIn("createPresetsModelFeature", js)
+        self.assertIn("/api/providers/models", js)
+        self.assertNotIn(".innerHTML", js)
+
     def test_static_module_delivery(self):
         with urlopen(self.base + "/modules/presets.js", timeout=10) as resp:
             self.assertEqual(resp.status, 200)

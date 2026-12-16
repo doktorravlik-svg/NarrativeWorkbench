@@ -462,6 +462,13 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .preset-module-name{min-width:0;overflow-wrap:anywhere}
 .preset-module-hint{flex-basis:100%;font-size:.75rem;line-height:1.35}
 .preset-module-row .icon-btn{flex:none;width:28px;height:28px;min-width:28px;padding:0}
+.provider-model-row .preset-module-label{cursor:default}
+.provider-model-list{margin:0;padding-inline-start:1.25rem;font-size:.8125rem;line-height:1.5;color:var(--text)}
+.provider-model-list li{overflow-wrap:anywhere}
+#providerModelEffective{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media (prefers-reduced-motion: reduce){
+  .provider-model-row{transition:none}
+}
 #presetBudget[data-level="green"]{color:var(--good-text,var(--text))}
 #presetBudget[data-level="yellow"]{color:var(--warn,var(--text))}
 #presetBudget[data-level="red"]{color:var(--danger,var(--text));font-weight:700}
