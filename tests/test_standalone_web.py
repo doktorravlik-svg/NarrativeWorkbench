@@ -500,6 +500,7 @@ class AuthoringWebTests(unittest.TestCase):
             ("/vendor/i18n/ko.umd.js", "text/javascript", "Locale_ko"),
             ("/vendor/i18n/vi.umd.js", "text/javascript", "Locale_vi"),
             ("/vendor/i18n/zh.umd.js", "text/javascript", "Locale_zh"),
+            ("/vendor/icons.svg", "image/svg+xml", "<symbol"),
             ("/modules/help.js", "text/javascript", "export function createHelpFeature"),
             ("/modules/sceneblueprint.js", "text/javascript", "export function createSceneBlueprintFeature"),
             ("/modules/scenehud.js", "text/javascript", "export function createSceneHudFeature"),

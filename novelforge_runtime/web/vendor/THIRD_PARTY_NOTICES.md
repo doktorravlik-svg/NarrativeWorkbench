@@ -49,3 +49,12 @@ Exact asset SHA-256 hashes and byte sizes are recorded in `vendor-manifest.json`
 - The tarball's npm SRI sha512 was verified against the official npm registry metadata
   before extraction. The file is lazy-loaded only when the Corkboard writing view is
   first opened (`modules/corkboard.js`); it is never requested at cold start.
+
+## Lucide 1.92.0 (SVG sprite)
+
+- Upstream: https://github.com/lucide-icons/lucide
+- Asset: `vendor/icons.svg` — custom SVG sprite assembled from 41 individual Lucide SVG assets (menu, chevron-left/right/up/down, x, circle-check, circle-x, info, settings, refresh-ccw, save, pencil, plus, minus, copy, download, upload, trash, search, funnel, layout-grid, list, book-open, file-text, users, user, circle-user, eye, eye-off, link, play, circle-stop, zap, sparkles, shield, lock, anchor, star, clock, maximize).
+- Source URLs: https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/<name>.svg
+- License: ISC; see `LICENSE-Lucide-ISC.txt`.
+- Asset SHA-256: 35b282171f4a15a0c0f7d8c26092b11732387cbbc6dc18450ba0eafab3a53ea9 (11897 bytes).
+- Single standalone file, zero transitive dependencies, no eval/new Function, no JS-injected CSS. Loaded eagerly (under 50 KB raw budget).
