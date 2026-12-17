@@ -6,30 +6,40 @@
 /* ---------- 1. Theme Tokens & Variables ---------- */
 :root{
   color-scheme:dark;
-  --bg:#111318;
-  --panel:#1b1e26;
-  --panel2:#222631;
-  --line:#343a49;
-  --field-line:#556b8f;
-  --text:#edf0f6;
-  --muted:#a5adbd;
-  --accent:#9bb8ff;
-  --accent-fg:#101827;
-  --accent-2:#8fd6c0;
-  --info:#7fa8ff;
-  --warn:#d6a34a;
-  --danger:#ff9c9c;
-  --good:#9cddb4;
-  --item-active-bg:#293247;
-  --pre-bg:#141720;
-  --btn-bg:#2b354a;
-  --btn-border:#435578;
-  --btn-fg:#ffffff;
+  --bg:oklch(5.9% 0.036 277deg); /* #111318 */
+  --panel:oklch(11.3% 0.060 279deg); /* #1b1e26 */
+  --panel2:oklch(15.2% 0.079 280deg); /* #222631 */
+  --line:oklch(24.4% 0.101 278deg); /* #343a49 */
+  --field-line:oklch(44.8% 0.224 274deg); /* #556b8f */
+  --text:oklch(94.7% 0.032 272deg); /* #edf0f6 */
+  --muted:oklch(70.6% 0.091 273deg); /* #a5adbd */
+  --accent:oklch(75.1% 0.389 281deg); /* #9bb8ff */
+  --accent-fg:oklch(8.2% 0.115 278deg); /* #101827 */
+  --accent-2:oklch(80.6% 0.272 172deg); /* #8fd6c0 */
+  --info:oklch(69.3% 0.484 281deg); /* #7fa8ff */
+  --warn:oklch(70.2% 0.531 80deg); /* #d6a34a */
+  --danger:oklch(74.5% 0.401 23deg); /* #ff9c9c */
+  --good:oklch(83.0% 0.320 155deg); /* #9cddb4 */
+  --item-active-bg:oklch(20.9% 0.145 280deg); /* #293247 */
+  --pre-bg:oklch(7.8% 0.069 281deg); /* #141720 */
+  --btn-bg:oklch(22.1% 0.144 278deg); /* #2b354a */
+  --btn-border:oklch(36.1% 0.223 278deg); /* #435578 */
+  --btn-fg:oklch(100% 0 0); /* #ffffff */
   --shadow-2:0 12px 40px rgb(0 0 0 / .45);
+  /* Open Props tokens (subset, no framework) */
+  --ease-2:cubic-bezier(0.3, 0, 0, 1);
+  --ease-4:cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-5:cubic-bezier(0.25, 1, 0.25, 1);
+  --ease-6:cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-2:cubic-bezier(0, 0, 0, 1);
+  --ease-out-2:cubic-bezier(0.3, 0, 0, 1);
+  --shadow-1:0 0 0 1px rgb(0 0 0 / 0.05), 0 2px 4px 1px rgb(0 0 0 / 0.1);
+  --shadow-3:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-4:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --font-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,ui-serif,serif;
   --font-mono:ui-monospace,Consolas,monospace;
-  --scroll-track:#141720;
-  --scroll-thumb:#3d4a63;
+  --scroll-track:oklch(7.8% 0.069 281deg); /* #141720 */
+  --scroll-thumb:oklch(31.3% 0.164 276deg); /* #3d4a63 */
   --mention-underline:var(--accent);
   --inspector-head-h:51px;
   --ed-font:ui-serif,Georgia,serif;
@@ -43,54 +53,54 @@
 
 :root[data-theme="paper"]{
   color-scheme:light;
-  --bg:#f3f5f8;
-  --panel:#fdfcf9;
-  --panel2:#f0f2f6;
-  --line:#d9dee8;
-  --field-line:#9fb0c9;
-  --text:#202634;
-  --muted:#4c5a73;
-  --accent:#355fa8;
-  --accent-fg:#fff;
-  --accent-2:#2f7d63;
-  --info:#355fa8;
-  --warn:#8f6414;
-  --danger:#b43b45;
-  --good:#26734c;
-  --item-active-bg:#e4ecfa;
-  --pre-bg:#f6f8fb;
-  --btn-bg:#355fa8;
-  --btn-border:#2c5191;
-  --btn-fg:#ffffff;
+  --bg:oklch(96.5% 0.017 266deg); /* #f3f5f8 */
+  --panel:oklch(99.0% 0.016 97deg); /* #fdfcf9 */
+  --panel2:oklch(95.4% 0.022 271deg); /* #f0f2f6 */
+  --line:oklch(88.4% 0.055 272deg); /* #d9dee8 */
+  --field-line:oklch(71.3% 0.147 268deg); /* #9fb0c9 */
+  --text:oklch(15.2% 0.101 279deg); /* #202634 */
+  --muted:oklch(38.0% 0.160 274deg); /* #4c5a73 */
+  --accent:oklch(40.8% 0.448 283deg); /* #355fa8 */
+  --accent-fg:oklch(100% 0 0); /* #fff */
+  --accent-2:oklch(47.2% 0.314 167deg); /* #2f7d63 */
+  --info:oklch(40.8% 0.448 283deg); /* #355fa8 */
+  --warn:oklch(45.6% 0.490 78deg); /* #8f6414 */
+  --danger:oklch(43.2% 0.540 24deg); /* #b43b45 */
+  --good:oklch(43.1% 0.365 156deg); /* #26734c */
+  --item-active-bg:oklch(93.2% 0.077 270deg); /* #e4ecfa */
+  --pre-bg:oklch(97.5% 0.017 266deg); /* #f6f8fb */
+  --btn-bg:oklch(40.8% 0.448 283deg); /* #355fa8 */
+  --btn-border:oklch(34.9% 0.403 283deg); /* #2c5191 */
+  --btn-fg:oklch(100% 0 0); /* #ffffff */
   --shadow-2:0 14px 44px rgb(31 41 60 / .18);
-  --scroll-track:#e6e9f0;
-  --scroll-thumb:#9fb0c9;
+  --scroll-track:oklch(92.3% 0.037 274deg); /* #e6e9f0 */
+  --scroll-thumb:oklch(71.3% 0.147 268deg); /* #9fb0c9 */
 }
 
 :root[data-theme="sepia"]{
   color-scheme:light;
-  --bg:#eee5d5;
-  --panel:#f8f1e5;
-  --panel2:#eee4d4;
-  --line:#d7c8b2;
-  --field-line:#9a7f5c;
-  --text:#352c22;
-  --muted:#57492f;
-  --accent:#8b5b31;
-  --accent-fg:#fff;
-  --accent-2:#4e6e58;
-  --info:#4a6b8a;
-  --warn:#8a6a1c;
-  --danger:#a53e36;
-  --good:#456b45;
-  --item-active-bg:#e3d3bc;
-  --pre-bg:#efe5d4;
-  --btn-bg:#7a4e28;
-  --btn-border:#633e1f;
-  --btn-fg:#ffffff;
+  --bg:oklch(91.2% 0.089 88deg); /* #eee5d5 */
+  --panel:oklch(95.4% 0.066 87deg); /* #f8f1e5 */
+  --panel2:oklch(91.0% 0.090 85deg); /* #eee4d4 */
+  --line:oklch(81.3% 0.130 83deg); /* #d7c8b2 */
+  --field-line:oklch(54.9% 0.235 77deg); /* #9a7f5c */
+  --text:oklch(18.7% 0.083 74deg); /* #352c22 */
+  --muted:oklch(31.8% 0.178 84deg); /* #57492f */
+  --accent:oklch(43.1% 0.353 64deg); /* #8b5b31 */
+  --accent-fg:oklch(100% 0 0); /* #fff */
+  --accent-2:oklch(43.5% 0.187 153deg); /* #4e6e58 */
+  --info:oklch(44.0% 0.210 262deg); /* #4a6b8a */
+  --warn:oklch(46.7% 0.459 84deg); /* #8a6a1c */
+  --danger:oklch(40.8% 0.500 33deg); /* #a53e36 */
+  --good:oklch(41.5% 0.279 142deg); /* #456b45 */
+  --item-active-bg:oklch(85.3% 0.135 82deg); /* #e3d3bc */
+  --pre-bg:oklch(91.3% 0.095 87deg); /* #efe5d4 */
+  --btn-bg:oklch(37.4% 0.331 64deg); /* #7a4e28 */
+  --btn-border:oklch(29.9% 0.284 63deg); /* #633e1f */
+  --btn-fg:oklch(100% 0 0); /* #ffffff */
   --shadow-2:0 14px 44px rgb(70 50 25 / .20);
-  --scroll-track:#e3d8c2;
-  --scroll-thumb:#9a7f5c;
+  --scroll-track:oklch(86.7% 0.122 89deg); /* #e3d8c2 */
+  --scroll-thumb:oklch(54.9% 0.235 77deg); /* #9a7f5c */
 }
 
 /* ---------- 2. Base Reset & Typography ---------- */
@@ -1417,3 +1427,15 @@ header.header-compact #providerTestStatus.bad{
 .writing-toolbar #breadcrumb .crumb-branch{color:var(--warn);font-weight:700}
 .writing-toolbar #breadcrumb .crumb-target{color:var(--text);font-weight:600}
 .writing-toolbar #breadcrumb .crumb-sep{color:var(--warn);font-weight:700}
+
+/* ---------- 4. Reduced motion & increased contrast ---------- */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001s!important;animation-iteration-count:1!important;transition-duration:0.001s!important;scroll-behavior:auto!important}
+}
+@media (prefers-contrast: more){
+  :root{--muted:var(--text)}
+  :root[data-theme="paper"]{--muted:#202634}
+  :root[data-theme="sepia"]{--muted:#352c22}
+  .status-divider{opacity:1!important}
+  body.typing .status-divider{opacity:1!important}
+}
