@@ -1208,6 +1208,7 @@
       "configured": "configured",
       "manualHint": "Manual model id: {model}",
       "truncated": "List truncated.",
+      "catalogSummary": "プロバイダー カタログ",
       "uncheckedBadge": "未確認",
       "loadedSingle": "読み込み済み: {model}",
       "onlineBadge": "● オンライン · {count}",

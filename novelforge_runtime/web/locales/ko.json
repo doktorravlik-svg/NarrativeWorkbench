@@ -1208,6 +1208,7 @@
       "configured": "configured",
       "manualHint": "Manual model id: {model}",
       "truncated": "List truncated.",
+      "catalogSummary": "제공업체 카탈로그",
       "uncheckedBadge": "미확인",
       "loadedSingle": "로드됨: {model}",
       "onlineBadge": "● 온라인 · {count}",

@@ -1208,6 +1208,7 @@
       "configured": "configured",
       "manualHint": "Manual model id: {model}",
       "truncated": "List truncated.",
+      "catalogSummary": "Catalogue des fournisseurs",
       "uncheckedBadge": "non vérifié",
       "loadedSingle": "Chargé: {model}",
       "onlineBadge": "● en ligne · {count}",

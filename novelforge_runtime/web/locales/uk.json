@@ -1208,6 +1208,7 @@
       "configured": "налаштовано",
       "manualHint": "ID моделі вручну: {model}",
       "truncated": "Список скорочено.",
+      "catalogSummary": "Каталог провайдерів",
       "uncheckedBadge": "не перевірено",
       "loadedSingle": "Завантажено: {model}",
       "onlineBadge": "● онлайн · {count}",

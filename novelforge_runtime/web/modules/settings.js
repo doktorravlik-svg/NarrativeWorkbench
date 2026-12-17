@@ -40,8 +40,10 @@ export function createSettingsFeature(deps) {
 
   function metaLine(entry) {
     const parts = [];
-    if (entry.type) parts.push(String(entry.type));
-    if (entry.base_url) parts.push(String(entry.base_url));
+    if (entry.type && entry.type !== entry.id) parts.push(String(entry.type));
+    if (entry.base_url) {
+      parts.push(String(entry.base_url).replace(/^https?:\/\//, ""));
+    }
     if (entry.native_parameters) {
       parts.push(t("settings.providerModel.native", "native params"));
     }
@@ -115,9 +117,10 @@ export function createSettingsFeature(deps) {
     const list = $("settingsProviderModelList");
     const sel = $("settingsProviderModelSelect");
     const providerSel = $("settingsProviderActive");
-    const providerId = providerSel?.value || activeEntry?.id || "";
+    const providerId = (providerSel?.value || activeEntry?.id || "").trim();
     const entry = catalog.find(e => e.id === providerId);
-    const models = entry?.models || [];
+    const cachedModels = providerProbeCache.get(providerId)?.models || [];
+    const models = cachedModels.length ? cachedModels : (entry?.models || []);
     const configured = entry?.model || "";
     if (input && list) {
       list.replaceChildren();
@@ -173,6 +176,8 @@ export function createSettingsFeature(deps) {
   }
 
   function renderCatalog() {
+    const countEl = $("settingsProviderCount");
+    if (countEl) countEl.textContent = String(catalog.length);
     const host = $("settingsProviderCatalog");
     if (!host) return;
     host.replaceChildren();
@@ -191,15 +196,7 @@ export function createSettingsFeature(deps) {
         label.appendChild(el("span", "muted", meta));
       }
       const limits = limitLine(entry);
-      if (limits) {
-        label.appendChild(document.createElement("br"));
-        label.appendChild(el("span", "muted", limits));
-      }
-      if (entry.reasoning === true) {
-        label.appendChild(document.createTextNode(" "));
-        label.appendChild(el("span", "muted",
-          t("settings.providerModel.reasoning", "reasoning")));
-      }
+      if (limits) row.title = limits;
       if (entry.active) {
         label.appendChild(document.createTextNode(" "));
         label.appendChild(el("span", "pill active",
@@ -211,6 +208,16 @@ export function createSettingsFeature(deps) {
       label.appendChild(document.createTextNode(" "));
       label.appendChild(badge);
       row.appendChild(label);
+
+      row.addEventListener("click", (e) => {
+        if (e.target === fetchBtn || e.target.closest("button")) return;
+        const sel = $("settingsProviderActive");
+        if (sel && sel.value !== entry.id) {
+          sel.value = entry.id;
+          fillModelSelect();
+        }
+      });
+
       const fetchBtn = el("button", "secondary icon-btn", "↻");
       fetchBtn.type = "button";
       fetchBtn.title = t("settings.providerModel.fetchModels", "Fetch models");
@@ -218,7 +225,10 @@ export function createSettingsFeature(deps) {
         t("settings.providerModel.fetchModels", "Fetch models")
           + " " + (entry.id || ""));
       fetchBtn.dataset.providerId = String(entry.id || "");
-      fetchBtn.addEventListener("click", () => fetchModels(entry.id));
+      fetchBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        fetchModels(entry.id);
+      });
       row.appendChild(fetchBtn);
       host.appendChild(row);
     }
@@ -278,6 +288,7 @@ export function createSettingsFeature(deps) {
       directEntry = result.active_provider === "direct"
         ? { id: "direct", model: result.active_model || "", active: true }
         : null;
+      providerProbeCache.clear();
       setEffective(activeEntry);
       setDirectEffective(directEntry);
       fillProviderSelect();
@@ -312,6 +323,10 @@ export function createSettingsFeature(deps) {
       const result = await api("/api/providers/models?provider_id="
         + encodeURIComponent(id));
       if (seq !== fetchSeq) return;
+      const freshModels = extractModelsList(result);
+      const entry = catalog.find(e => e.id === id);
+      if (entry) entry.models = freshModels;
+      providerProbeCache.clear();
       renderFetchedModels(id, result);
       fillModelSelect();
       status("settingsProviderStatus",
@@ -356,9 +371,12 @@ export function createSettingsFeature(deps) {
           t("settings.providerModel.loadedSingle", "Загружена: {model}", { model: models[0] }));
       } else if (!silent) {
         fillModelSelect();
-        status("settingsProviderStatus",
-          t("settings.providerModel.fetched", "Models fetched"));
+        status("settings.providerModel.fetched", "Models fetched");
+      } else if (models.length > 1) {
+        // silent probe finished with multiple models — refresh the model list
+        fillModelSelect();
       }
+
       return models;
     } catch (e) {
       if (!silent) {

@@ -1208,6 +1208,7 @@
       "configured": "configured",
       "manualHint": "Manual model id: {model}",
       "truncated": "List truncated.",
+      "catalogSummary": "提供商目录",
       "uncheckedBadge": "未检查",
       "loadedSingle": "已加载: {model}",
       "onlineBadge": "● 在线 · {count}",

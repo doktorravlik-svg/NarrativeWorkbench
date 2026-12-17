@@ -1208,6 +1208,7 @@
       "configured": "настроено",
       "manualHint": "ID модели вручную: {model}",
       "truncated": "Список сокращён.",
+      "catalogSummary": "Каталог провайдеров",
       "uncheckedBadge": "не проверен",
       "loadedSingle": "Загружена: {model}",
       "onlineBadge": "● онлайн · {count}",
