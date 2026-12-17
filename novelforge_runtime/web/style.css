@@ -195,7 +195,7 @@ textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-vi
   padding:0;
   margin:-1px;
   overflow:hidden;
-  clip:rect(0,0,0,0);
+  clip-path:inset(50%);
   white-space:nowrap;
   border:0;
 }
@@ -230,8 +230,6 @@ textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-vi
 main.workspace-grid{
   max-width:none;
   width:100%;
-  height:calc(100vh - 126px);
-  height:calc(100dvh - 126px);
   min-height:540px;
   margin:0;
   padding:.75rem;
@@ -1306,7 +1304,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 
 @media(max-height:650px){
-  main.workspace-grid{min-height:0;height:calc(100vh - 126px);height:calc(100dvh - 126px)}
+  main.workspace-grid{min-height:0}
 }
 
 @media(pointer:coarse){
@@ -1378,53 +1376,6 @@ header.header-compact #providerTestStatus.bad{
   border-color:var(--danger);
   color:var(--danger);
 }
-
-/* 2. Подсветка счётчика слов в .writing-toolbar */
-.writing-toolbar #editorWordCount{
-  background:var(--panel2);
-  background:color-mix(in srgb,var(--accent-2) 15%,var(--panel2));
-  border:1px solid var(--line);
-  border-color:color-mix(in srgb,var(--accent-2) 42%,var(--line));
-  color:var(--text);
-}
-.writing-toolbar #editorWordCount::before{
-  background:var(--accent-2);
-}
-.writing-toolbar #editorWordCount .wc-num{
-  display:inline-block;
-  padding:0 6px;
-  border-radius:999px;
-  font-weight:700;
-  font-family:var(--font-mono,ui-monospace,Consolas,monospace);
-  color:var(--accent-fg);
-  background:var(--accent-2);
-}
-.writing-toolbar #editorWordCount.bad{
-  background:var(--panel2);
-  background:color-mix(in srgb,var(--warn) 18%,var(--panel2));
-  border-color:var(--warn);
-  color:var(--warn);
-}
-.writing-toolbar #editorWordCount.bad::before,
-.writing-toolbar #editorWordCount.bad .wc-num{
-  color:var(--accent-fg);
-  background:var(--warn);
-}
-
-
-/* 3. Цветовое разделение Project / Branch / Target в хлебных крошках */
-.writing-toolbar #breadcrumb{
-  padding:3px 8px;
-  border-radius:6px;
-  background:var(--panel2);
-  border:1px solid var(--line);
-  border-left:3px solid var(--warn);
-  color:var(--muted);
-}
-.writing-toolbar #breadcrumb .crumb-project{color:var(--info);font-weight:600}
-.writing-toolbar #breadcrumb .crumb-branch{color:var(--warn);font-weight:700}
-.writing-toolbar #breadcrumb .crumb-target{color:var(--text);font-weight:600}
-.writing-toolbar #breadcrumb .crumb-sep{color:var(--warn);font-weight:700}
 
 /* ---------- 4. Reduced motion & increased contrast ---------- */
 @media (prefers-contrast: more){

@@ -314,7 +314,7 @@ document.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 2
       || (boundary === "first" ? "First scene in chapter" : "Last scene in chapter"));
     return true;
   },
-},);});
+});});
 async function setLang(lang) {
   if (!(await i18n.setLang(lang))) {
     $("langSelect").value = i18n.getLang();
@@ -550,7 +550,7 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
    if(!uiState.branch||!uiState.targetUid)throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select a branch and a Freeform document, Chapter or Scene first");
    const prompt=$("prompt").value.trim();if(!prompt)throw new Error(window.NF_I18N?.t("forms.enterGenerationInstruction") || "Enter a generation instruction");
    context=captureNavigationContext(uiState);
-   generateBtn.disabled=true;$("cancelGenerate").disabled=false;
+   generateBtn.disabled=true;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=false;
    requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
    status("genStatus", window.NF_I18N?.t("app.generating") || "Generating...");
    const selectedDraft=$("revision").value;
@@ -558,7 +558,7 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
    const effectiveOutputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
    updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
    const regexPostRules=regexPostFeature.getRulesForGenerate();
-   if(regexPostRules===null){generateBtn.disabled=false;$("cancelGenerate").disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
+    if(regexPostRules===null){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
    const effectiveValues=effectiveGenerateValues(context.targetType);
    const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
    if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
@@ -568,7 +568,7 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
   }catch(e){
    if(requestUid&&uiState.activeRequestUid===requestUid&&isNavigationContextCurrent(uiState,context)){status("genStatus",e.message,true);notify(e.message,true);}
   }finally{
-   if(!requestUid||uiState.activeRequestUid===requestUid){generateBtn.disabled=false;$("cancelGenerate").disabled=true;}
+    if(!requestUid||uiState.activeRequestUid===requestUid){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;}
    if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;
   }
 };

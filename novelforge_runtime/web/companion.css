@@ -192,5 +192,5 @@ dialog.nf-companion-confirm .nf-companion-confirm-ok{border-color:var(--danger);
   .nf-companion-chip:focus-visible,.nf-companion-iconbtn:focus-visible,.nf-companion-tabs button:focus-visible,
   .nf-companion-actions button:focus-visible,.nf-companion-controls input:focus-visible,
   .nf-companion-controls select:focus-visible,
-  dialog#nfCompanionConfirm button:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+  dialog.nf-companion-confirm button:focus-visible{outline:2px solid Highlight;outline-offset:2px}
 }

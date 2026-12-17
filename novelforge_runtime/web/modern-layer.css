@@ -10,16 +10,20 @@ h1,h2,h3,.nav-heading h2{text-wrap:balance}
 .muted,.empty,.agent-report-markdown p,.timeline-item p,.scene-card p{text-wrap:pretty}
 .pane{scrollbar-gutter:stable}
 .panel{transition:border-color .16s ease}
-.panel:has(:focus-visible),.draft:has(:focus-visible),.item:has(:focus-visible){
-  border-color:var(--field-line,var(--line));
-  border-color:color-mix(in srgb,var(--accent) 60%,var(--field-line,var(--line)));
+@supports selector(:has(*)){
+  .panel:has(:focus-visible),.draft:has(:focus-visible),.item:has(:focus-visible){
+    border-color:var(--field-line,var(--line));
+    border-color:color-mix(in srgb,var(--accent) 60%,var(--field-line,var(--line)));
+  }
 }
-input:user-invalid,textarea:user-invalid{
+input:user-invalid,textarea:user-invalid,
+input[aria-invalid="true"],textarea[aria-invalid="true"]{
   border-color:var(--danger);
   box-shadow:0 0 0 3px var(--panel2);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 18%,transparent);
 }
-input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-color:var(--danger)}
+input:user-invalid:focus-visible,textarea:user-invalid:focus-visible,
+input[aria-invalid="true"]:focus-visible,textarea[aria-invalid="true"]:focus-visible{outline-color:var(--danger)}
 .agent-report-markdown{content-visibility:auto;contain-intrinsic-size:auto 300px}
 
 /* ---------- 2. View Transitions: морфинг панелей при смене вкладок ---------- */
@@ -59,6 +63,7 @@ input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-col
     opacity:0;
     translate:0 -6px;
   }
+  .editor-style-popover:popover-open{opacity:0;translate:0 -6px}
 
   dialog.prompt-dialog{
     transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;
@@ -68,16 +73,14 @@ input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-col
     transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;
   }
   dialog.prompt-dialog:not([open])::backdrop{opacity:0}
-}
-
-@starting-style{
-  .command-palette{opacity:0}
-  .command-palette[hidden]{opacity:0}
-  .mention-menu,.entity-popover{opacity:0;translate:0 6px}
-  .mention-menu[hidden],.entity-popover[hidden]{opacity:0;translate:0 6px}
-  .editor-style-popover:popover-open{opacity:0;translate:0 -6px}
-  dialog.prompt-dialog[open]{opacity:0}
-  dialog.prompt-dialog[open]::backdrop{opacity:0}
+  @starting-style{
+    .command-palette{opacity:0}
+    .command-palette[hidden]{opacity:0}
+    .mention-menu,.entity-popover{opacity:0;translate:0 6px}
+    .mention-menu[hidden],.entity-popover[hidden]{opacity:0;translate:0 6px}
+    dialog.prompt-dialog[open]{opacity:0}
+    dialog.prompt-dialog[open]::backdrop{opacity:0}
+  }
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -105,7 +108,7 @@ input:user-invalid:focus-visible,textarea:user-invalid:focus-visible{outline-col
 .nf-toast-act{flex:none;min-height:28px;padding:2px 10px}
 .nf-toast-msg{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 button.nf-toast-x{
-  flex:none;width:22px;min-width:22px;height:22px;min-height:22px;padding:0;
+  flex:none;width:28px;min-width:28px;height:28px;min-height:28px;padding:0;
   border-radius:6px;background:transparent;background-image:none;
   border-color:transparent;color:var(--muted);font-size:14px;line-height:1;
 }
@@ -143,7 +146,7 @@ button.nf-toast-x:hover{color:var(--danger);border-color:var(--danger);box-shado
   #nfShortcutsBtn,#nfShortcutsDialog{display:none!important}
   main.workspace-grid{display:block;height:auto;min-height:0;padding:0;margin:0;max-width:none}
   .writing-pane{display:block;overflow:visible;padding:0}
-  #writingViewDiff,#writingViewTimeline{display:none!important}
+  #writingViewDiff,#writingViewTimeline,#writingViewCorkboard,#writingViewPlotGrid,#writingViewBranchGraph{display:none!important}
   #writingViewEditor{display:block!important}
   #writingViewEditor>.panel{display:block;border:0;box-shadow:none;background:#fff;background-image:none;padding:0}
   #editor{display:none!important}
