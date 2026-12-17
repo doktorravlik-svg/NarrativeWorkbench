@@ -227,6 +227,28 @@ button.danger:disabled{
   opacity:.72;
 }
 
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.prompt-history-chip,.prompt-quick-chip{
+  background:var(--panel2);
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:14px;
+  padding:4px 10px;
+  font-size:12px;
+  line-height:1.35;
+  cursor:pointer;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:260px;
+}
+.prompt-history-chip:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb, var(--panel2), var(--accent) 8%)}
+.prompt-quick-chip:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb, var(--panel2), var(--accent) 8%)}
+.prompt-history-chip:focus-visible,.prompt-quick-chip:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
 button:focus-visible,input:focus-visible,select:focus-visible,
 textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{
   outline:2px solid var(--accent);

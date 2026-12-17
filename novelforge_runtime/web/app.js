@@ -589,6 +589,7 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
   try{
    if(!uiState.branch||!uiState.targetUid)throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select a branch and a Freeform document, Chapter or Scene first");
    const prompt=$("prompt").value.trim();if(!prompt)throw new Error(window.NF_I18N?.t("forms.enterGenerationInstruction") || "Enter a generation instruction");
+   promptHistoryRecord(prompt);
    context=captureNavigationContext(uiState);
    generateBtn.disabled=true;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=false;
    requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
@@ -675,6 +676,101 @@ async function runPlannerVectors(){
   }catch(e){ if(st) st.textContent=e.message; if(panel) panel.hidden=false; notify(e.message,true); }finally{ if(btn) btn.disabled=false; }
 }
 $("plannerVectorsRun")?.addEventListener("click",runPlannerVectors);
+
+// Instruction history + quick directive chips (Phase 4 backlog #3): last up to
+// 15 non-empty generation instructions stored in localStorage (dedupe adjacent
+// repeats, recorded on launch, cleared per UI action, never persisted to
+// server), plus localized quick directive chips inserted at caret.
+const PROMPT_HISTORY_KEY = "nf_prompt_history";
+const PROMPT_HISTORY_MAX = 15;
+let promptHistory = [];
+let promptHistoryIndex = -1;
+
+function promptHistoryLoad(){
+  try{
+    const raw = localStorage.getItem(PROMPT_HISTORY_KEY);
+    if(raw){ const parsed = JSON.parse(raw); promptHistory = Array.isArray(parsed) ? parsed : []; }
+  }catch{ promptHistory = []; }
+  promptHistoryIndex = promptHistory.length - 1;
+  promptHistoryRender();
+}
+function promptHistorySave(){
+  try{ localStorage.setItem(PROMPT_HISTORY_KEY, JSON.stringify(promptHistory.slice(0, PROMPT_HISTORY_MAX))); }catch{}
+}
+function promptHistoryRecord(text){
+  if(!text || !text.trim()) return;
+  text = text.trim();
+  if(promptHistory.length && promptHistory[promptHistory.length - 1] === text) return;
+  promptHistory.push(text);
+  if(promptHistory.length > PROMPT_HISTORY_MAX) promptHistory = promptHistory.slice(-PROMPT_HISTORY_MAX);
+  promptHistoryIndex = promptHistory.length - 1;
+  promptHistorySave();
+  promptHistoryRender();
+}
+function promptHistoryRender(){
+  const container = $("promptHistory"); if(!container) return;
+  container.replaceChildren();
+  const row = $("promptHistoryRow"); if(row) row.hidden = !promptHistory.length;
+  for(let i = promptHistory.length - 1; i >= 0; i--){
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "secondary prompt-history-chip";
+    chip.textContent = promptHistory[i]; chip.title = promptHistory[i];
+    chip.addEventListener("click", () => promptChipInsert(promptHistory[i]));
+    container.appendChild(chip);
+  }
+}
+function promptHistoryClear(){
+  promptHistory = []; promptHistoryIndex = -1;
+  promptHistorySave(); promptHistoryRender();
+}
+function promptChipInsert(text){
+  const prompt = $("prompt"); if(!prompt) return;
+  const val = prompt.value; const pos = prompt.selectionStart ?? 0;
+  const before = val.slice(0, pos); const after = val.slice(pos);
+  const sep1 = before.length && !/\s$/.test(before) ? " " : "";
+  const sep2 = after.length && !/^\s/.test(after) ? " " : "";
+  prompt.value = before + sep1 + text + sep2 + after;
+  prompt.dispatchEvent(new Event("input", { bubbles: true }));
+  prompt.focus();
+}
+function promptHistoryNavigate(delta){
+  if(!promptHistory.length) return;
+  promptHistoryIndex = Math.min(Math.max(promptHistoryIndex + delta, 0), promptHistory.length - 1);
+  const prompt = $("prompt"); if(!prompt) return;
+  prompt.value = promptHistory[promptHistoryIndex];
+  prompt.dispatchEvent(new Event("input", { bubbles: true }));
+  prompt.focus();
+}
+
+const PROMPT_QUICK = [
+  { key: "editor.generate.quick.continue", text: "Continue the scene" },
+  { key: "editor.generate.quick.conflict", text: "Strengthen the conflict" },
+  { key: "editor.generate.quick.sensory", text: "Add sensory details" },
+  { key: "editor.generate.quick.compress", text: "Compress the paragraph" }
+];
+function promptQuickRender(){
+  const container = $("promptQuickChips"); if(!container) return;
+  container.replaceChildren();
+  for(const item of PROMPT_QUICK){
+    const label = window.NF_I18N?.t(item.key, item.text) || item.text;
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "secondary prompt-quick-chip";
+    chip.textContent = label; chip.title = label;
+    chip.addEventListener("click", () => promptChipInsert(label));
+    container.appendChild(chip);
+  }
+}
+
+// Arrow Up/Down inside #prompt cycles history (does not grab editor shortcuts).
+$("prompt")?.addEventListener("keydown", (e) => {
+  if(e.key === "ArrowUp" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+    e.preventDefault(); promptHistoryNavigate(-1);
+  } else if(e.key === "ArrowDown" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+    e.preventDefault(); promptHistoryNavigate(1);
+  }
+});
+
+$("promptHistoryClear")?.addEventListener("click", promptHistoryClear);
 
 // Context Inspector / Prompt X-Ray (Phase 4 backlog #2): per-launch ephemeral
 // mutes of context source blocks, refresh, and a Dry-Run of the assembled
@@ -879,6 +975,8 @@ syncPaneToggleButtons();
   try {
     await loadBranches();
     refreshAuthorVoiceSample();
+    promptHistoryLoad();
+    promptQuickRender();
     const saved = uiState.restoredSession || {};
     if (saved.branchUid) {
       try {

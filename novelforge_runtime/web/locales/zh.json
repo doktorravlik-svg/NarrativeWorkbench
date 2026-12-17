@@ -1015,6 +1015,17 @@
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save"
+      },
+      "history": {
+        "label": "Instruction history",
+        "clear": "Clear history"
+      },
+      "quick": {
+        "label": "Quick directives",
+        "continue": "Continue the scene",
+        "conflict": "Strengthen the conflict",
+        "sensory": "Add sensory details",
+        "compress": "Compress the paragraph"
       }
     },
     "couldNotLoadCandidates": "无法加载候选",

@@ -319,6 +319,17 @@
 </section></section><section id="panelGenerate" class="inspector-panel" role="tabpanel" aria-labelledby="tabGenerate" data-inspector-panel="generate" hidden><section class="panel stack">
 <div class="topline"><h2 id="workTitle" data-i18n="editor.generate.title">Generation</h2><span id="targetInfo" class="pill" data-i18n="editor.generate.targetInfo">No document selected</span></div>
 <div><label for="prompt" data-i18n="editor.generate.instruction">Generation instruction</label><textarea id="prompt" placeholder="Describe what should happen next, the scene's purpose, tone, constraints…" data-i18n="editor.generate.instructionPlaceholder" data-i18n-attr="placeholder"></textarea></div>
+<div class="split" id="promptHistoryRow" hidden>
+  <div class="stack">
+    <label for="promptHistory" data-i18n="editor.generate.history.label">Instruction history</label>
+    <div id="promptHistory" class="chip-row"></div>
+    <div class="toolbar"><button type="button" id="promptHistoryClear" class="secondary" data-i18n="editor.generate.history.clear">Clear history</button></div>
+  </div>
+  <div class="stack">
+    <label data-i18n="editor.generate.quick.label">Quick directives</label>
+    <div id="promptQuickChips" class="chip-row"></div>
+  </div>
+</div>
 <div class="split">
 <div><label for="mode" data-i18n="editor.generate.mode">Writing mode</label><select id="mode"><option value="novel" data-i18n="editor.generate.modes.novel" data-i18n-title="editor.generate.modes.novelHint" title="Novel mode: full narrative contract with tracker updates and scene context.">Novel</option><option value="co_writer" data-i18n="editor.generate.modes.coWriter" data-i18n-title="editor.generate.modes.coWriterHint" title="Co-writer mode: lighter collaborative drafting; the author keeps control of structure.">Co-writer</option><option value="universal" data-i18n="editor.generate.modes.universal" data-i18n-title="editor.generate.modes.universalHint" title="Universal mode: freeform-friendly drafting without the full novel contract.">Universal</option></select></div>
 <div><label for="revision" data-i18n="editor.generate.revisionSource">Revision source Candidate</label><select id="revision"><option value="" data-i18n="editor.generate.newGeneration">New generation (no revision source)</option></select></div>
