@@ -152,7 +152,7 @@ export function createAgentFeature(deps) {
       const option = r => '<option value="' + esc(r.report_uid) + '">' + esc(r.role_id) + ' · ' + esc(reportDateText(r.created_at)) + ' · ' + esc(r.report_uid) + (r.stale ? " · " + esc(window.NF_I18N?.t("agents.stale")) : "") + '</option>';
       for (const id of ["agentReportCompareA", "agentReportCompareB"]) {
         const select = $(id), previous = select.value;
-        select.innerHTML = '<option value="">' + (window.NF_I18N?.t("agents.selectReport") || "Select report…") + '</option>' + items.map(option).join("");
+        select.innerHTML = '<option value="">' + esc(window.NF_I18N?.t("agents.selectReport") || "Select report…") + '</option>' + items.map(option).join("");
         if (items.some(r => r.report_uid === previous)) select.value = previous;
       }
       $("agentReportsHistory").innerHTML = items.length

@@ -130,6 +130,23 @@ export function createSettingsFeature(deps) {
       }
       input.value = configured || (models[0] || "");
       input.setAttribute("list", "settingsProviderModelList");
+    } else if (input && input.tagName === "SELECT") {
+      input.replaceChildren();
+      if (models.length) {
+        for (const model of models) {
+          const opt = document.createElement("option");
+          opt.value = model;
+          opt.textContent = model;
+          input.appendChild(opt);
+        }
+      }
+      if (configured && ![...input.options].some(o => o.value === configured)) {
+        const opt = document.createElement("option");
+        opt.value = configured;
+        opt.textContent = configured + " " + t("settings.providerModel.configured", "(configured)");
+        input.appendChild(opt);
+      }
+      input.value = configured || (models[0] || "");
     }
     if (sel) {
       sel.replaceChildren();
@@ -357,7 +374,10 @@ export function createSettingsFeature(deps) {
     const seq = ++fetchSeq;
     const hosts = catalog.filter(e => {
       const url = String(e.base_url || "");
-      return url.includes("127.0.0.1") || url.includes("localhost");
+      const isLocal = url.includes("127.0.0.1") || url.includes("localhost")
+        || url.match(/^https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3})/)
+        || url === "";
+      return isLocal && !e.api_key_env;
     });
     if (!hosts.length) return;
     await Promise.allSettled(hosts.map(async (entry) => {

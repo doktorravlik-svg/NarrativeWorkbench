@@ -1436,6 +1436,7 @@
     "checklistLineEditor": "Line Editor critique checklist",
     "checklistRun": "Run read-only checklist",
     "checklistHint": "Checklists run existing report roles only; results are reports, never Candidates, and never rewrite prose.",
+    "selectScene": "Sélectionnez d'abord une scène pour ouvrir la liste de contrôle.",
     "types": {
       "goalSetup": "Goal setup",
       "risingTension": "Rising tension",

@@ -1436,6 +1436,7 @@
     "checklistLineEditor": "Чек-лист критики Line Editor",
     "checklistRun": "Запустити read-only чек-лист",
     "checklistHint": "Чек-листи запускають лише наявні report-ролі; результат — звіт, ніколи не Candidate і не переписує прозу.",
+    "selectScene": "Оберіть Сцену, щоб відкрити чек-лист.",
     "types": {
       "goalSetup": "Постановка мети",
       "risingTension": "Наростання напруги",
