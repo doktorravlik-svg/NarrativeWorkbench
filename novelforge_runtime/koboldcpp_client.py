@@ -187,6 +187,7 @@ class OpenAICompatibleClient:
         # telemetry (see token_usage.py). Reset per call so a provider that
         # reports nothing never inherits stale counters.
         self.last_usage = None
+        self.last_finish_reason = None
         started_at = time.monotonic()
         def diagnostic(event, **fields):
             if self.diagnostics is not None:
@@ -247,9 +248,13 @@ class OpenAICompatibleClient:
                 result = self._content(data)
                 if isinstance(data, dict):
                     self.last_usage = data.get("usage")
+                    choices = data.get("choices") or []
+                    if choices:
+                        self.last_finish_reason = choices[0].get("finish_reason")
                 diagnostic("generation_completed")
                 return result
             accumulated = []
+            finish = None
             # Poll-based read loop. On Windows, closing a socket from another
             # thread does not reliably interrupt a thread blocked in
             # BufferedReader.readline(), so use a short socket timeout and
@@ -342,6 +347,7 @@ class OpenAICompatibleClient:
                 raise ProviderError("%s stream stalled (read timeout: %s seconds)" %
                                      (self.provider_name, self.read_timeout)) from exc
             self._check_cancel(event)
+            self.last_finish_reason = finish
             result = "".join(accumulated)
             diagnostic("generation_completed")
             return result

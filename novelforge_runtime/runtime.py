@@ -404,7 +404,8 @@ class NovelForgeRuntime:
                  pov_char=None, participants=None, context_budget=None, stream=False,
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
-                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None, core_source=None, preset_uid=None, preset_profile=None):
+                 include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None, core_source=None, preset_uid=None, preset_profile=None,
+                 continue_from_draft_uid=None, continue_prefix=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
@@ -431,6 +432,15 @@ class NovelForgeRuntime:
         if auto_repair_retries is None:
             auto_repair_retries = getattr(self, "auto_repair_retries", 1)
         auto_repair_retries = _validate_auto_repair_retries(auto_repair_retries)
+
+        # Phase 4 backlog #6: Continue-on-truncation. If continuing from a
+        # truncated draft, prepend the tail of the previous generation to the
+        # prompt so the provider continues mid-stream. The original draft is
+        # never edited — this call creates a new child Candidate.
+        if continue_prefix:
+            prompt = continue_prefix.rstrip() + "\n" + prompt.lstrip()
+        if continue_from_draft_uid is not None:
+            parent_draft_uid = continue_from_draft_uid
 
         request_uid = request_uid or ("nfreq-" + uuid.uuid4().hex)
         started_at = time.monotonic()
@@ -576,6 +586,9 @@ class NovelForgeRuntime:
 
         provider_name = getattr(self.client, "provider_name", "custom")
         capture_fidelity = capture_fidelity or (provider_name + ("_sse" if stream else "_chat_completions"))
+        # Phase 4 backlog #6: detect truncation (finish_reason == "length")
+        # so the UI can offer Continue. Stored on the client by koboldcpp_client.chat().
+        truncated = bool(getattr(self.client, "last_finish_reason", None) == "length")
         try:
             if mode == "RP":
                 result = self.adapter.orchestrate_strict(branch_uid, request_uid, swipe_uid,
@@ -707,4 +720,5 @@ class NovelForgeRuntime:
                 "dropped":len(context.get("dropped",[])),
                 "selected_draft_uid":selected_draft_uid},
             "raw_response":raw_response,"result":result,"provider":provider_name,
-            "auto_repair_attempts":repair_attempts}
+            "auto_repair_attempts":repair_attempts,
+            "truncated":truncated}

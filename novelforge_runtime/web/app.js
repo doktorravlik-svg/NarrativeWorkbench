@@ -209,7 +209,7 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 // into the settings dialog. Prompt presets live in their own settings
 // window (#presetsDialog) via modules/presets.js.
 const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
-const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
+let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 const _selectHierarchyTarget=selectHierarchyTarget;
 const _selectDocument=selectDocument;
 selectHierarchyTarget=(t,u)=>{ _selectHierarchyTarget(t,u); plannerVectorsClear(); };
@@ -605,8 +605,11 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
    if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
    const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
    status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
-   await loadDrafts();await details.loadTimeline();
-  }catch(e){
+    await loadDrafts();await details.loadTimeline();
+    const gen=d.generation||{};const res=gen.result||{};
+    lastGenDraftUid=res.draft_uid||null;lastGenText=gen.raw_response||"";lastGenTruncated=!!gen.truncated;
+    showContinueButton(lastGenTruncated && !!lastGenDraftUid);
+   }catch(e){
    if(requestUid&&uiState.activeRequestUid===requestUid&&isNavigationContextCurrent(uiState,context)){status("genStatus",e.message,true);notify(e.message,true);}
   }finally{
     if(!requestUid||uiState.activeRequestUid===requestUid){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;}
@@ -618,7 +621,50 @@ const cancelGenerateBtn = $("cancelGenerate"); if (cancelGenerateBtn) cancelGene
   try {
     const r = await api("/api/generate/cancel", { request_uid: uiState.activeRequestUid });
     status("genStatus", r.cancelled ? (window.NF_I18N?.t("forms.cancellationRequested") || "Cancellation requested...") : (window.NF_I18N?.t("forms.requestNoLongerActive") || "Request is no longer active"));
-  } catch (e) { status("genStatus", e.message, true); }
+  } catch (e) { status("genStatus", e.message, true);    }
+};
+
+// Continue-on-truncation state (Phase 4 backlog #6): tracks the last
+// generation so Continue can resend the tail as a prefix.
+let lastGenDraftUid = null;
+let lastGenText = "";
+let lastGenTruncated = false;
+
+// Tail of the previous generation sent as prefix on Continue. Takes the last
+// N sentences so the provider continues mid-flow without repeating everything.
+function generationTail(text, maxSentences = 3){
+  if(!text) return "";
+  const sentences = text.split(/(?<=[.!?…])\s+/).filter(s=>s.trim());
+  const tail = sentences.slice(-maxSentences).join(" ").trim();
+  return tail;
+}
+
+function showContinueButton(show){
+  const btn=$("continueGenerate"); if(!btn) return;
+  btn.hidden=!show;
+  if(show){ btn.textContent=window.NF_I18N?.t("editor.generate.continue")||"Continue (truncated)"; }
+}
+
+const continueGenerateBtn = $("continueGenerate"); if (continueGenerateBtn) continueGenerateBtn.onclick = async () => {
+  if (!lastGenDraftUid || !lastGenTruncated) return;
+  const prompt = $("prompt"); if (!prompt) return;
+  const prefix = generationTail(lastGenText);
+  if (!prefix) { status("genStatus", window.NF_I18N?.t("forms.cannotContinue") || "Nothing to continue from", true); return; }
+  try{
+    generateBtn.disabled=true;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=false;
+    status("genStatus", window.NF_I18N?.t("app.continuing") || "Continuing...");
+    const requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
+    const d=await api("/api/generate",{branch_uid:uiState.branch,target_type:uiState.targetType,target_uid:uiState.targetUid,prompt:prompt.value.trim(),mode:$("mode").value,pov_char:null,output_lang:null,preset_uid:null,selected_draft_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),continue_from_draft_uid:lastGenDraftUid,continue_prefix:prefix});
+    if(!isNavigationContextCurrent(uiState,{branch:uiState.branch,targetType:uiState.targetType,targetUid:uiState.targetUid})||uiState.activeRequestUid!==requestUid)return;
+    const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
+    status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
+    await loadDrafts();await details.loadTimeline();
+    lastGenDraftUid=null;lastGenText="";lastGenTruncated=false;showContinueButton(false);
+  }catch(e){
+    if(uiState.activeRequestUid===requestUid){status("genStatus",e.message,true);notify(e.message,true);}
+  }finally{
+    if(uiState.activeRequestUid===requestUid){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;uiState.activeRequestUid=null;}
+  }
 };
 
 // Planner vectors (Phase 4 backlog #6): run the Planner agent role, parse its

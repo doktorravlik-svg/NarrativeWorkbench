@@ -2211,6 +2211,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     request_uid = data.get("request_uid")
                     if request_uid is not None and (not isinstance(request_uid, str) or not request_uid.strip() or len(request_uid) > 128):
                         raise ValueError("request_uid must be 1-128 characters")
+                    continue_from_draft_uid = data.get("continue_from_draft_uid") or None
+                    continue_prefix = data.get("continue_prefix") or None
+                    if continue_prefix is not None and not isinstance(continue_prefix, str):
+                        raise ValueError("continue_prefix must be text")
                     profile_override = data.get("profile_override")
                     if profile_override is not None and not isinstance(profile_override, dict):
                         raise ValueError("profile_override must be an object")
@@ -2246,7 +2250,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         request_uid=request_uid, profile_override=profile_override,
                         regex_post_rules=regex_post_rules,
                         core_source=_preset_core, preset_uid=_preset_uid,
-                        preset_profile=_preset_profile)
+                        preset_profile=_preset_profile,
+                        continue_from_draft_uid=continue_from_draft_uid,
+                        continue_prefix=continue_prefix)
                     self._send(200, {"ok": True, "generation": result})
                 elif self.path == "/api/drafts/manual":
                     branch_uid = data.get("branch_uid")
