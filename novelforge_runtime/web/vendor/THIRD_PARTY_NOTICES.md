@@ -58,3 +58,26 @@ Exact asset SHA-256 hashes and byte sizes are recorded in `vendor-manifest.json`
 - License: ISC; see `LICENSE-Lucide-ISC.txt`.
 - Asset SHA-256: 35b282171f4a15a0c0f7d8c26092b11732387cbbc6dc18450ba0eafab3a53ea9 (11897 bytes).
 - Single standalone file, zero transitive dependencies, no eval/new Function, no JS-injected CSS. Loaded eagerly (under 50 KB raw budget).
+
+## Web Fonts (CSS font-face declarations in style.css)
+
+### Literata (SIL Open Font License 1.1)
+- Upstream: https://github.com/google/fonts/tree/main/ofl/literata
+- Font family used for: editor text (`--ed-font`), display headings (`--font-display`), serif stack (`--font-serif`)
+- CSS: `@font-face` with `local()` references in `style.css` section "1b. Web Font Faces"
+- Downloadable WOFF2 files: not yet served; will be added to `vendor/fonts/` and registered in `vendor-manifest.json` + `_STATIC_FILES` after the accessibility audit
+- License: SIL Open Font License 1.1; see https://scripts.sil.org/OFL
+
+### Inter (SIL Open Font License 1.1)
+- Upstream: https://github.com/rsms/inter
+- Font family used for: UI sans-serif (`--font-sans`)
+- CSS: `@font-face` with `local()` references in `style.css` section "1b. Web Font Faces"
+- Downloadable WOFF2 files: not yet served; will be added to `vendor/fonts/` and registered in `vendor-manifest.json` + `_STATIC_FILES` after the accessibility audit
+- License: SIL Open Font License 1.1; see https://scripts.sil.org/OFL
+
+### Atkinson Hyperlegible Next (SIL Open Font License 1.1)
+- Upstream: https://brailleinstitute.org/atkinson-hyperlegible-font/
+- Font family used for: accessibility-optimized reading (after accessibility audit)
+- CSS: `@font-face` with `local()` references in `style.css` section "1b. Web Font Faces"
+- Downloadable WOFF2 files: not yet served; pending accessibility audit before deployment
+- License: SIL Open Font License 1.1; see https://scripts.sil.org/OFL
