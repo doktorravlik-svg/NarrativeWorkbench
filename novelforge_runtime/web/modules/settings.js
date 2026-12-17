@@ -101,33 +101,24 @@ export function createSettingsFeature(deps) {
   }
 
   function fillModelSelect() {
-    const sel = $("settingsProviderModel");
-    if (!sel) return;
+    const input = $("settingsProviderModel");
+    const list = $("settingsProviderModelList");
+    if (!input || !list) return;
     const providerSel = $("settingsProviderActive");
     const providerId = providerSel?.value || activeEntry?.id || "";
     const entry = catalog.find(e => e.id === providerId);
     const models = entry?.models || [];
     const configured = entry?.model || "";
-    sel.replaceChildren();
+    list.replaceChildren();
     if (models.length) {
       for (const model of models) {
         const opt = document.createElement("option");
         opt.value = model;
-        opt.textContent = model;
-        sel.appendChild(opt);
+        list.appendChild(opt);
       }
     }
-    if (configured && ![...sel.options].some(o => o.value === configured)) {
-      const opt = document.createElement("option");
-      opt.value = configured;
-      opt.textContent = configured + " " + t("settings.providerModel.configured", "(configured)");
-      sel.appendChild(opt);
-    }
-    if (configured) {
-      sel.value = configured;
-    } else if (models.length) {
-      sel.value = models[0];
-    }
+    input.value = configured || (models[0] || "");
+    input.setAttribute("list", "settingsProviderModelList");
   }
 
   function renderCatalog() {
@@ -216,7 +207,7 @@ export function createSettingsFeature(deps) {
     host.appendChild(list);
     host.appendChild(el("div", "muted",
       t("settings.providerModel.manualHint",
-        "Manual model id (edit data/providers.json): {model}",
+        "Manual model id: {model}",
         { model: configured })));
   }
 
@@ -236,6 +227,19 @@ export function createSettingsFeature(deps) {
       fillProviderSelect();
       fillModelSelect();
       renderCatalog();
+      if (activeEntry) {
+        const seq2 = ++fetchSeq;
+        api("/api/providers/models?provider_id=" + encodeURIComponent(activeEntry.id)).then(result => {
+          if (seq2 !== fetchSeq) return;
+          const models = Array.isArray(result.models) ? result.models : [];
+          if (models.length === 1) {
+            const modelInput = $("settingsProviderModel");
+            if (modelInput) modelInput.value = models[0];
+            status("settingsProviderStatus",
+              t("settings.providerModel.fetched", "Models fetched"));
+          }
+        }).catch(() => {});
+      }
       status("settingsProviderStatus", "");
     } catch (e) {
       if (seq !== fetchSeq) return;
