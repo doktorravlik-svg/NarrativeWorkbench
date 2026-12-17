@@ -35,6 +35,7 @@ export function createPresetsFeature(deps) {
   let workingUid = "";
   let providerCatalog = [];
   let searchDebounce = null;
+  let fetchSeq = 0;
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -69,7 +70,7 @@ function el(tag, className, text) {
     }
     providerSel.value = defaultProvider || "";
 
-    // Fill model from metadata
+    // Fill model from metadata or all models of the selected provider
     let defaultModel = meta.model || "";
     if (!defaultModel && defaultProvider) {
       const providerEntry = providerCatalog.find(e => e.id === defaultProvider);
@@ -78,11 +79,24 @@ function el(tag, className, text) {
       }
     }
     modelSel.replaceChildren();
-    if (defaultModel) {
+    const providerEntry = providerCatalog.find(e => e.id === providerSel.value || e.id === defaultProvider);
+    const models = providerEntry?.models || [];
+    let hasDefault = false;
+    if (models.length) {
+      for (const model of models) {
+        const opt = document.createElement("option");
+        opt.value = model;
+        opt.textContent = model;
+        if (model === defaultModel) opt.selected = true;
+        modelSel.appendChild(opt);
+        if (model === defaultModel) hasDefault = true;
+      }
+    } else if (defaultModel) {
       const opt = document.createElement("option");
       opt.value = defaultModel;
       opt.textContent = defaultModel + " " + t("settings.providerModel.configured", "(configured)");
       modelSel.appendChild(opt);
+      hasDefault = true;
     }
     modelSel.value = defaultModel || "";
 
@@ -423,29 +437,36 @@ function el(tag, className, text) {
   }
 
   async function loadCatalog() {
+    const seq = ++fetchSeq;
     const branch = state.branch || "";
     const result = await api("/api/presets" + (branch ? "?branch_uid=" + encodeURIComponent(branch) : ""));
+    if (seq !== fetchSeq) return;
     catalog = result.presets || [];
     mixer = result.genre_mixer || null;
     boundUid = result.bound_preset_uid || null;
     fillPresetSelects(catalog);
     fillMixer();
     await loadProviderCatalog();
+    if (seq !== fetchSeq) return;
     const preferred = boundUid || catalog[0]?.uid || "";
     if (preferred && $("presetSelect")) $("presetSelect").value = preferred;
     await loadSelected();
   }
 
   async function loadProviderCatalog() {
+    const seq = ++fetchSeq;
     const result = await api("/api/providers");
+    if (seq !== fetchSeq) return;
     providerCatalog = result.providers || [];
     fillProviderSelects();
   }
 
   async function loadSelected() {
+    const seq = ++fetchSeq;
     const uid = selectedUid();
     if (!uid) return;
     const result = await api("/api/presets/get?uid=" + encodeURIComponent(uid));
+    if (seq !== fetchSeq) return;
     working = result.preset || null;
     workingUid = uid;
     if (working) injectProviderMeta(working);
@@ -759,6 +780,12 @@ function el(tag, className, text) {
       search.addEventListener("input", () => {
         if (searchDebounce) clearTimeout(searchDebounce);
         searchDebounce = setTimeout(() => renderModules(), 100);
+      });
+    }
+    const providerSel = $("presetProvider");
+    if (providerSel) {
+      providerSel.addEventListener("change", () => {
+        fillProviderSelects();
       });
     }
     refresh();

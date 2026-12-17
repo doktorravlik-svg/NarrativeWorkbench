@@ -464,6 +464,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .export-checks{gap:.375rem}
 .export-checks .check-row{display:flex;align-items:flex-start;gap:.5rem;min-height:28px;color:var(--text);font-size:.8125rem;line-height:1.35;margin-bottom:0}
 .export-checks .check-row input{flex:none;width:16px;height:16px;margin-top:2px;accent-color:var(--accent)}
+.check-row{display:flex;align-items:flex-start;gap:.5rem;min-height:28px;color:var(--text);font-size:.8125rem;line-height:1.35;margin-bottom:0}
+.check-row input[type="checkbox"]{flex:none;width:16px;height:16px;margin-top:2px;accent-color:var(--accent)}
 .export-preview{max-height:320px;overflow:auto}
 .import-preview{max-height:240px;overflow:auto}
 .import-part{padding:6px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -1192,6 +1194,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   border:1px solid var(--field-line,var(--line));border-radius:.75rem;
   background:var(--panel);color:var(--text);padding:0;
 }
+.presets-dialog{width:min(44rem,calc(100vw - 2rem))}
+.presets-dialog .topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .prompt-dialog::backdrop{background:rgb(0 0 0/.45)}
 .prompt-dialog form{padding:1rem;display:grid;gap:.625rem}
 .prompt-dialog h2{margin:0;font-size:1rem}
