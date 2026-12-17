@@ -228,9 +228,11 @@ export function createSettingsFeature(deps) {
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
         || catalog[0] || null;
-      directEntry = null;
+      directEntry = result.active_provider === "direct"
+        ? { id: "direct", model: result.active_model || "", active: true }
+        : null;
       setEffective(activeEntry);
-      setDirectEffective(null);
+      setDirectEffective(directEntry);
       fillProviderSelect();
       fillModelSelect();
       renderCatalog();
@@ -287,10 +289,7 @@ export function createSettingsFeature(deps) {
     status("settingsProviderStatus",
       t("settings.providerModel.saving", "Saving…"));
     try {
-      const result = await api("/api/providers", {
-        method: "POST",
-        body: JSON.stringify({ active_provider: providerId })
-      });
+      const result = await api("/api/providers", { active_provider: providerId });
       if (seq !== saveSeq) return;
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
@@ -319,10 +318,7 @@ export function createSettingsFeature(deps) {
     status("settingsProviderStatus",
       t("settings.providerModel.saving", "Saving…"));
     try {
-      const result = await api("/api/providers/models", {
-        method: "POST",
-        body: JSON.stringify({ provider_id: providerId, model })
-      });
+      const result = await api("/api/providers/models", { provider_id: providerId, model });
       if (seq !== saveSeq) return;
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
@@ -354,10 +350,7 @@ export function createSettingsFeature(deps) {
     status("settingsDirectStatus",
       t("settings.directConnection.connecting", "Connecting…"));
     try {
-      const result = await api("/api/providers/direct", {
-        method: "POST",
-        body: JSON.stringify({ base_url: baseUrl, model, api_key_env: apiKeyEnv })
-      });
+      const result = await api("/api/providers/direct", { base_url: baseUrl, model, api_key_env: apiKeyEnv });
       if (seq !== saveSeq) return;
       directEntry = {
         id: result.active_provider || "direct",
@@ -382,9 +375,10 @@ export function createSettingsFeature(deps) {
     directEntry = null;
     setDirectEffective(null);
     status("settingsDirectStatus", "");
-    $("settingsDirectBaseUrl")?.value && ($("settingsDirectBaseUrl").value = "");
-    $("settingsDirectModel")?.value && ($("settingsDirectModel").value = "");
-    $("settingsDirectApiKeyEnv")?.value && ($("settingsDirectApiKeyEnv").value = "");
+    for (const id of ["settingsDirectBaseUrl", "settingsDirectModel", "settingsDirectApiKeyEnv"]) {
+      const input = $(id);
+      if (input) input.value = "";
+    }
   }
 
   function bind() {

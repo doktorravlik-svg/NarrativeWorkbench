@@ -34,6 +34,7 @@ export function createPresetsFeature(deps) {
   let working = null;
   let workingUid = "";
   let providerCatalog = [];
+  let searchDebounce = null;
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -91,7 +92,17 @@ function el(tag, className, text) {
       defaultRuntime = providerCatalog[0]?.runtime_profile || "";
     }
     runtimeSel.replaceChildren();
-    // Runtime profiles come from /api/profiles, not providers; show placeholder
+    if (defaultRuntime) {
+      const opt = document.createElement("option");
+      opt.value = defaultRuntime;
+      opt.textContent = defaultRuntime;
+      runtimeSel.appendChild(opt);
+    } else {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = t("navigator.presets.runtimeNone", "No runtime profile");
+      runtimeSel.appendChild(opt);
+    }
     runtimeSel.value = defaultRuntime || "";
   }
 
@@ -449,19 +460,7 @@ function el(tag, className, text) {
     if (!preset || !preset.novelforge_meta) {
       if (preset) preset.novelforge_meta = {};
     }
-    const meta = preset.novelforge_meta || {};
-    if (meta.provider_id) return meta;
-    const uid = preset.uid || "";
-    if (uid === "builtin_lean_core") {
-      meta.provider_id = "openai_compatible";
-      meta.model = "gemma-2-9b-it";
-      meta.runtime_profile = "fast";
-    } else if (uid === "builtin_micro_writer") {
-      meta.provider_id = "openai_compatible";
-      meta.model = "deepseek-chat-v3";
-      meta.runtime_profile = "balanced";
-    }
-    return meta;
+    return preset.novelforge_meta || {};
   }
 
 
@@ -756,7 +755,12 @@ function el(tag, className, text) {
       }
     });
     const search = $("presetSearch");
-    if (search) search.addEventListener("input", () => renderModules());
+    if (search) {
+      search.addEventListener("input", () => {
+        if (searchDebounce) clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => renderModules(), 100);
+      });
+    }
     refresh();
   }
 

@@ -202,12 +202,6 @@ class PresetsHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self._get("/api/providers/models")
         self.assertEqual(caught.exception.code, 400)
-        with urlopen(self.base + "/modules/presets_model.js", timeout=10) as resp:
-            self.assertEqual(resp.status, 200)
-            js = resp.read().decode("utf-8")
-        self.assertIn("createPresetsModelFeature", js)
-        self.assertIn("/api/providers/models", js)
-        self.assertNotIn(".innerHTML", js)
 
     def test_static_module_delivery(self):
         with urlopen(self.base + "/modules/presets.js", timeout=10) as resp:

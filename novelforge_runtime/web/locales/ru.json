@@ -540,6 +540,7 @@
       "modelDefault": "(из панели Generate)",
       "runtimeProfile": "Профиль рантайма",
       "runtimeProfileDefault": "(из панели Generate)",
+      "runtimeNone": "Нет профиля рантайма",
       "budget": "Системный промпт ≈ {tokens} токенов ({level})",
       "previewSummary": "≈ {tokens} токенов · {level} · активных модулей: {count}",
       "emptyPreview": "Предпросмотр пресета ещё не запускался.",

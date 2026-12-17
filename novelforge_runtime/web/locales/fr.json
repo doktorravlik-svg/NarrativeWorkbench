@@ -540,6 +540,7 @@
       "modelDefault": "(from Generate panel)",
       "runtimeProfile": "Runtime profile",
       "runtimeProfileDefault": "(from Generate panel)",
+      "runtimeNone": "No runtime profile",
       "budget": "System prompt ≈ {tokens} tokens ({level})",
       "previewSummary": "≈ {tokens} tokens · {level} · {count} active modules",
       "emptyPreview": "No preset preview yet.",

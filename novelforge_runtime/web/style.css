@@ -358,13 +358,17 @@ main.workspace-grid.inspector-collapsed .writing-toolbar{margin-right:36px}
 header #testProvider{background:var(--btn-bg);border-color:var(--btn-border);color:var(--btn-fg)}
 header #testProvider:hover{border-color:var(--accent)}
 
-header.header-compact #nfShortcutsBtn{
+header.header-compact #nfShortcutsBtn,
+header.header-compact #settingsBtn,
+header.header-compact #presetsBtn{
   width:32px;min-width:32px;height:32px;min-height:32px;padding:0;
   display:inline-grid;place-items:center;
   background:var(--panel2);border:1px solid var(--field-line,var(--line));
   border-radius:8px;color:var(--text);font-size:14px;line-height:1;
 }
-header.header-compact #nfShortcutsBtn:hover{border-color:var(--accent);color:var(--accent)}
+header.header-compact #nfShortcutsBtn:hover,
+header.header-compact #settingsBtn:hover,
+header.header-compact #presetsBtn:hover{border-color:var(--accent);color:var(--accent)}
 
 .provider-badge{
   display:inline-flex;align-items:center;gap:7px;font-size:12px;
