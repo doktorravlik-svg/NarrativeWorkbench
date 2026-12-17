@@ -858,6 +858,25 @@
         "findings": "{count, plural, one {# зауваження} few {# зауваження} many {# зауваження} other {# зауваження}}",
         "summary": "Обсяг: {scope} · Семантичну неперервність не перевірено",
         "noFindings": "Структурних зауважень немає."
+      },
+      "context": {
+        "title": "Інспектор промпта / рентген контексту",
+        "button": "Рентген контексту",
+        "hint": "Ефемерні міти на запуск живуть лише в пам'яті; скидаються при зміні гілки/цілі і не пишуть у Канон або метадані проєкту.",
+        "refresh": "Оновити контекст",
+        "dryRun": "Предперегляд Dry-Run",
+        "clearMute": "Очистити міти",
+        "dryRunTitle": "Dry-Run — зібраний системний промпт",
+        "muted": "{count} у міті",
+        "noBlocks": "Немає блоків контексту",
+        "layer": "Шар",
+        "source": "Джерело",
+        "tokens": "Токенів",
+        "mute": "Заглушити на цьому запуску",
+        "unmute": "Скасувати міт",
+        "copyPrompt": "Копіювати промпт",
+        "empty": "Блоки контексту не повернуто",
+        "error": "Інспектор контексту недоступний"
       }
     }
   },
@@ -959,6 +978,14 @@
       "authorVoiceSamplePlaceholder": "1–2 paragraphs of your prose style…",
       "authorVoiceSampleSave": "Save to project",
       "authorVoiceTooLong": "Voice sample is too long",
+      "plannerVectors": {
+        "run": "Вектори планувальника",
+        "title": "Напрямки планувальника",
+        "insert": "Вставити в інструкцію",
+        "empty": "Напрямки не повернуто",
+        "error": "Вектори планувальника недоступні",
+        "running": "Формування напрямків сцени…"
+      },
       "providerModel": {
         "title": "Провайдер моделі",
         "effective": "Провайдер {provider} · Модель {model}",
@@ -1291,6 +1318,7 @@
   },
   "agents": {
     "preview": "Прев'ю",
+    "copied": "Скопійовано",
     "plainText": "Повний текст",
     "none": "Немає",
     "reportCopied": "Звіт скопійовано",

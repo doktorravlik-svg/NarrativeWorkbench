@@ -27,7 +27,8 @@ from .providers import (ProviderConfigError, create_direct_provider,
     fetch_provider_models, load_provider_catalog, load_provider_config,
     save_active_provider, save_provider_model,
     save_provider_entry, delete_provider_entry)
-from .runtime import GenerationInProgress, resolve_output_lang
+from .runtime import GenerationInProgress, resolve_output_lang, output_language_directive, resolve_author_voice_sample
+from .core_prompt import build_core_prompt
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -791,6 +792,89 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         "output_lang": output_lang_preview,
                         "estimated_tokens": context.get("est_tokens", 0),
                         "blocks": safe_blocks, "sources": context.get("source_map", context.get("sources", [])),
+                        "dropped": context.get("dropped", []), "layers": context.get("layers", {})}})
+                elif parsed.path == "/api/context/preview":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    object_type = (query.get("target_type") or [""])[0]
+                    target_uid = (query.get("target_uid") or [""])[0]
+                    if object_type and object_type not in ("freeform", "scene", "chapter"):
+                        raise ValueError("target_type must be freeform, scene or chapter")
+                    mode = (query.get("mode") or ["Universal"])[0]
+                    mode = {"novel": "Novel", "co_writer": "Co-writer",
+                            "universal": "Universal"}.get(mode, mode)
+                    budget = self._query_int(query, "budget", 6000, 1, 100000)
+                    include_notes = (query.get("include_notes") or ["1"])[0] == "1"
+                    include_beats = (query.get("include_beats") or ["0"])[0] == "1"
+                    pov_char = (query.get("pov_char") or [""])[0].strip() or None
+                    if object_type == "freeform":
+                        pov_char = None
+                    output_lang_explicit = (query.get("output_lang") or [""])[0].strip() or None
+                    output_lang = resolve_output_lang(adapter, branch_uid, output_lang_explicit)
+                    muted_raw = (query.get("muted") or [""])[0]
+                    muted = set(x.strip() for x in muted_raw.split(",") if x.strip()) if muted_raw else set()
+                    context = runtime._build_context(branch_uid, mode, "context_preview",
+                        object_type, target_uid, pov_char, [], budget, None, include_notes,
+                        include_beats, 1)
+                    if context.get("fail_closed"):
+                        raise ValueError(context.get("reason", "context preview failed"))
+                    kept = [b for b in context.get("blocks", [])
+                            if not (b.get("_source_id") or b.get("record_uid") or b.get("field_path")) in muted]
+                    # Assemble system-message parts exactly as runtime.generate() does.
+                    core_source = getattr(runtime, "core_source", None)
+                    system_parts = [build_core_prompt(core_source, mode=mode)]
+                    author_voice_sample = None
+                    try:
+                        author_voice_sample = resolve_author_voice_sample(adapter, branch_uid)
+                    except ValueError:
+                        author_voice_sample = None
+                    if author_voice_sample:
+                        system_parts.append("[Author Voice Sample]\n" + author_voice_sample)
+                    def ctx_text(blocks):
+                        if not blocks:
+                            return ""
+                        compact = [{"layer": b.get("_layer"), "type": b.get("rec_type"),
+                                    "field": b.get("field_path"), "value": b.get("now_value")}
+                                   for b in blocks]
+                        return "NovelForge context records (use as continuity facts; do not quote this wrapper):\n" + json.dumps(
+                            compact, ensure_ascii=False, separators=(",", ":"))
+                    context_text = ctx_text(kept)
+                    if context_text:
+                        system_parts.append(context_text)
+                    if output_lang:
+                        system_parts.append(output_language_directive(output_lang))
+                    # Author's note (standing instruction) if present.
+                    author_note = None
+                    resolve_note = getattr(adapter, "resolve_author_note", None)
+                    if resolve_note is not None and object_type in ("scene", "chapter") and target_uid:
+                        try:
+                            author_note = resolve_note(branch_uid, object_type, target_uid)
+                        except Exception:
+                            author_note = None
+                    if author_note and author_note.get("text"):
+                        system_parts.append("[Author's Note]\n" + author_note["text"])
+                    full = "\n\n".join(system_parts)
+                    safe_blocks = [{k: v for k, v in b.items() if not k.startswith("_")}
+                                   for b in kept]
+                    parts = [{"name": "Core System Prompt", "content": system_parts[0] if system_parts else ""}]
+                    if author_voice_sample:
+                        parts.append({"name": "Author Voice Sample", "content": "[Author Voice Sample]\n" + author_voice_sample})
+                    if context_text:
+                        parts.append({"name": "Context Records", "content": context_text})
+                    if output_lang:
+                        parts.append({"name": "Output Language Directive", "content": output_language_directive(output_lang)})
+                    if author_note and author_note.get("text"):
+                        parts.append({"name": "Author's Note", "content": "[Author's Note]\n" + author_note["text"]})
+                    self._send(200, {"ok": True, "preview": {
+                        "mode": mode, "budget": budget, "pov_char": pov_char,
+                        "output_lang": output_lang,
+                        "estimated_tokens": context.get("est_tokens", 0),
+                        "muted_count": len(muted),
+                        "parts": parts,
+                        "full": full,
+                        "blocks": safe_blocks,
+                        "sources": context.get("source_map", context.get("sources", [])),
                         "dropped": context.get("dropped", []), "layers": context.get("layers", {})}})
                 elif parsed.path == "/api/search":
                     branch_uid = (query.get("branch_uid") or [""])[0]

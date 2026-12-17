@@ -858,6 +858,25 @@
         "findings": "{count, plural, one {# Befund} other {# Befunde}}",
         "summary": "Bereich: {scope} · Semantische Kontinuität geprüft: nein",
         "noFindings": "Keine strukturellen Befunde."
+      },
+      "context": {
+        "title": "Prompt Inspector / Context X-Ray",
+        "button": "Context X-Ray",
+        "hint": "Ephemeral per-launch mutes live only in memory; they reset on branch/target change and never write to Canon or project metadata.",
+        "refresh": "Refresh context",
+        "dryRun": "Dry-Run preview",
+        "clearMute": "Clear mutes",
+        "dryRunTitle": "Dry-Run — assembled system prompt",
+        "muted": "{count} muted",
+        "noBlocks": "No context blocks",
+        "layer": "Layer",
+        "source": "Source",
+        "tokens": "Tokens",
+        "mute": "Mute this launch",
+        "unmute": "Unmute",
+        "copyPrompt": "Copy prompt",
+        "empty": "No context blocks returned",
+        "error": "Context inspector unavailable"
       }
     }
   },
@@ -959,6 +978,14 @@
       "authorVoiceSamplePlaceholder": "1–2 paragraphs of your prose style…",
       "authorVoiceSampleSave": "Save to project",
       "authorVoiceTooLong": "Voice sample is too long",
+      "plannerVectors": {
+        "run": "Planner vectors",
+        "title": "Planner directions",
+        "insert": "Insert into instruction",
+        "empty": "No directions returned",
+        "error": "Planner vectors unavailable",
+        "running": "Building scene directions…"
+      },
       "providerModel": {
         "title": "Model provider",
         "effective": "Provider {provider} · Model {model}",
@@ -1291,6 +1318,7 @@
   },
   "agents": {
     "preview": "Vorschau",
+    "copied": "Kopiert",
     "plainText": "Reintext",
     "none": "Keine",
     "reportCopied": "Bericht kopiert",

@@ -210,6 +210,10 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 // window (#presetsDialog) via modules/presets.js.
 const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
 const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
+const _selectHierarchyTarget=selectHierarchyTarget;
+const _selectDocument=selectDocument;
+selectHierarchyTarget=(t,u)=>{ _selectHierarchyTarget(t,u); plannerVectorsClear(); };
+selectDocument=(u)=>{ _selectDocument(u); plannerVectorsClear(); };
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
 const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues});
@@ -468,6 +472,7 @@ async function selectBranch(uid, opts = {}) {
   if (uiState.writingView === "corkboard") corkboardFeature.loadCorkboard();
   if (uiState.writingView === "plotgrid") plotGridFeature.loadPlotGrid();
   if (uiState.writingView === "branchgraph") branchGraphFeature.loadBranchGraph();
+  plannerVectorsClear();
 }
 
 const platform = window.navigator.platform || "";
@@ -614,6 +619,157 @@ const cancelGenerateBtn = $("cancelGenerate"); if (cancelGenerateBtn) cancelGene
     status("genStatus", r.cancelled ? (window.NF_I18N?.t("forms.cancellationRequested") || "Cancellation requested...") : (window.NF_I18N?.t("forms.requestNoLongerActive") || "Request is no longer active"));
   } catch (e) { status("genStatus", e.message, true); }
 };
+
+// Planner vectors (Phase 4 backlog #6): run the Planner agent role, parse its
+// report into up to 4 one-line direction chips, clicking a chip inserts it into
+// the generation instruction. Ephemeral — not persisted, resets on target/branch change.
+function plannerVectorsClear(){
+  const list=$("plannerVectorsList"); if(!list) return;
+  list.replaceChildren();
+  const panel=$("plannerVectors"); if(panel) panel.hidden=true;
+  const st=$("plannerVectorsStatus"); if(st) st.textContent="";
+}
+function plannerVectorsRender(lines){
+  const list=$("plannerVectorsList"); if(!list) return;
+  list.replaceChildren();
+  const panel=$("plannerVectors"); if(panel) panel.hidden=false;
+  const count=Math.min(lines.length,4);
+  if(!count){ const st=$("plannerVectorsStatus"); if(st) st.textContent=window.NF_I18N?.t("editor.generate.plannerVectors.empty")||"No directions returned"; return; }
+  for(let i=0;i<count;i++){
+    const text=String(lines[i]||"").trim(); if(!text) continue;
+    const chip=document.createElement("button");
+    chip.type="button"; chip.className="secondary planner-vector-chip";
+    chip.textContent=text;
+    chip.title=window.NF_I18N?.t("editor.generate.plannerVectors.insert")||"Insert into instruction";
+    chip.addEventListener("click",()=>{
+      const prompt=$("prompt"); if(!prompt) return;
+      const val=prompt.value; const pos=prompt.selectionStart??0;
+      prompt.value=val.slice(0,pos)+(pos?(" "):"")+text+(pos<val.length?(" "):"")+val.slice(pos);
+      prompt.dispatchEvent(new Event("input",{bubbles:true}));
+      prompt.focus();
+    });
+    list.append(chip);
+  }
+}
+async function runPlannerVectors(){
+  if(!uiState.branch){ notify(window.NF_I18N?.t("forms.selectBranch")||"Select a branch first",true); return; }
+  const btn=$("plannerVectorsRun"); const st=$("plannerVectorsStatus"); const panel=$("plannerVectors");
+  if(btn) btn.disabled=true; if(st) st.textContent=window.NF_I18N?.t("editor.generate.plannerVectors.running")||"Building scene directions…";
+  plannerVectorsClear();
+  const requestUid="planner-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+  try{
+    const ctx=captureNavigationContext(uiState);
+    const genValues=effectiveGenerateValues(ctx.targetType);
+    await api("/api/agent-roles/run",{role_id:"planner",branch_uid:ctx.branch,prompt:"Propose 3–4 one-line directions for developing the current scene. Return only short direction lines, no prose, no structural tags.",target_type:ctx.targetType,target_uid:ctx.targetUid||null,source_draft_uid:null,mode:$("mode")?.value||"Universal",pov_char:genValues.pov_char||null,output_lang:genValues.output_lang||null,preset_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),include_notes:true,include_beats:false,stream:false});
+    if(!isNavigationContextCurrent(uiState,ctx))return;
+    let completed=false;
+    for(let tick=0;tick<60 && !completed;tick++){
+      await new Promise(resolve=>setTimeout(resolve,500));
+      const d=await api("/api/agent-roles/status?request_uid="+encodeURIComponent(requestUid));
+      if(!isNavigationContextCurrent(uiState,ctx))return;
+      const job=d.job;
+      if(job.state==="completed"){ completed=true; const result=job.agent_role||{}; const report=result.report||result.result?.report||""; const lines=String(report).split(/\r?\n/).map(s=>s.trim()).filter(Boolean); plannerVectorsRender(lines); if(st) st.textContent=lines.length?(""+lines.length+" "+(window.NF_I18N?.t("editor.generate.plannerVectors.insert")||"directions")):window.NF_I18N?.t("editor.generate.plannerVectors.empty")||"No directions returned"; }
+      else if(job.state==="failed"||job.state==="cancelled"){ throw new Error(job.error?.message||(job.state==="cancelled"?(window.NF_I18N?.t("agents.roleExecutionCancelled")||"Role execution cancelled"):(window.NF_I18N?.t("agents.roleExecutionFailed")||"Role execution failed"))); }
+    }
+    if(!completed) throw new Error(window.NF_I18N?.t("editor.generate.plannerVectors.error")||"Planner vectors unavailable");
+  }catch(e){ if(st) st.textContent=e.message; if(panel) panel.hidden=false; notify(e.message,true); }finally{ if(btn) btn.disabled=false; }
+}
+$("plannerVectorsRun")?.addEventListener("click",runPlannerVectors);
+
+// Context Inspector / Prompt X-Ray (Phase 4 backlog #2): per-launch ephemeral
+// mutes of context source blocks, refresh, and a Dry-Run of the assembled
+// system prompt. Nothing is persisted; mutes live in memory only.
+const contextInspectorMuted = new Set();
+
+function contextInspectorMutedBadge(){
+  const el=$("contextInspectorMutedCount"); if(!el) return;
+  const n=contextInspectorMuted.size;
+  el.textContent=n?(window.NF_I18N?.t("inspector.checks.context.muted")||"{count} muted").replace("{count}",n):"";
+}
+
+async function contextInspectorFetch(){
+  if(!uiState.branch){ notify(window.NF_I18N?.t("forms.selectBranch")||"Select a branch first",true); return null; }
+  const ctx=captureNavigationContext(uiState);
+  const qs=new URLSearchParams();
+  qs.set("branch_uid",ctx.branch);
+  qs.set("target_type",ctx.targetType);
+  if(ctx.targetUid)qs.set("target_uid",ctx.targetUid);
+  qs.set("mode",$("mode")?.value||"Universal");
+  const muted=[...contextInspectorMuted].join(",");
+  if(muted)qs.set("muted",muted);
+  return api("/api/context/preview?"+qs.toString());
+}
+
+function contextInspectorKey(b){
+  return String(b._source_id||b.record_uid||b.field_path||"");
+}
+
+function contextInspectorRender(d){
+  const container=$("contextInspectorBlocks"); if(!container) return;
+  container.replaceChildren();
+  const blocks=d.blocks||[];
+  if(!blocks.length){ const empty=document.createElement("div"); empty.className="muted"; empty.textContent=window.NF_I18N?.t("inspector.checks.context.empty")||"No context blocks returned"; container.append(empty); contextInspectorMutedBadge(); return; }
+  for(const b of blocks){
+    const row=document.createElement("div"); row.className="context-block-row";
+    const key=contextInspectorKey(b); const muted=contextInspectorMuted.has(key);
+    const layer=document.createElement("span"); layer.className="context-layer muted"; layer.textContent=String(b._layer||"");
+    const source=document.createElement("span"); source.className="context-source muted"; source.textContent=esc(String(b.record_uid||b.field_path||""));
+    const value=document.createElement("div"); value.className="context-value"; value.textContent=esc(String(b.now_value||""));
+    const btn=document.createElement("button"); btn.type="button"; btn.className="secondary";
+    btn.textContent=muted?(window.NF_I18N?.t("inspector.checks.context.unmute")||"Unmute"):(window.NF_I18N?.t("inspector.checks.context.mute")||"Mute this launch");
+    btn.addEventListener("click",()=>{
+      if(muted)contextInspectorMuted.delete(key); else contextInspectorMuted.add(key);
+      contextInspectorMutedBadge(); void contextInspectorOpen();
+    });
+    row.append(layer,source,value,btn);
+    container.append(row);
+  }
+  contextInspectorMutedBadge();
+}
+
+async function contextInspectorOpen(){
+  const dlg=$("contextInspector"); if(!dlg) return;
+  const blocksBox=$("contextInspectorBlocks"); if(blocksBox) blocksBox.replaceChildren();
+  const details=$("contextInspectorDryRunDetails"); if(details) details.hidden=true;
+  dlg.showModal?.();
+  try{
+    const res=await contextInspectorFetch();
+    if(!res||!res.ok) return;
+    contextInspectorRender(res.preview||res);
+  }catch(e){ notify(e.message||window.NF_I18N?.t("inspector.checks.context.error")||"Context inspector unavailable",true); }
+}
+
+function contextInspectorDryRunToggle(show){
+  const details=$("contextInspectorDryRunDetails"); if(!details) return;
+  if(show===undefined)show=!details.hidden;
+  details.hidden=!show;
+}
+
+async function contextInspectorDryRun(){
+  const dlg=$("contextInspector"); if(!dlg||!dlg.open) return;
+  try{
+    const res=await contextInspectorFetch();
+    if(!res||!res.ok) return;
+    const out=$("contextInspectorDryRunOutput"); if(out) out.textContent=(res.preview||res).full||"";
+    contextInspectorDryRunToggle(true);
+  }catch(e){ notify(e.message,true); }
+}
+
+async function contextInspectorClearMute(){
+  contextInspectorMuted.clear(); contextInspectorMutedBadge(); await contextInspectorOpen();
+}
+
+async function contextInspectorCopyPrompt(){
+  const out=$("contextInspectorDryRunOutput"); if(!out||!out.textContent) return;
+  try{ await navigator.clipboard.writeText(out.textContent); notify(window.NF_I18N?.t("agents.copied")||"Copied"); }catch(e){ notify(e.message,true); }
+}
+
+$("contextInspectorBtn")?.addEventListener("click",contextInspectorOpen);
+$("contextInspectorClose")?.addEventListener("click",()=>{ const d=$("contextInspector"); if(d) d.close?.(); });
+$("contextInspectorRefresh")?.addEventListener("click",contextInspectorOpen);
+$("contextInspectorDryRun")?.addEventListener("click",contextInspectorDryRun);
+$("contextInspectorClearMute")?.addEventListener("click",contextInspectorClearMute);
+$("contextInspectorCopyPrompt")?.addEventListener("click",contextInspectorCopyPrompt);
 const refreshTimelineBtn = $("refreshTimeline"); if (refreshTimelineBtn) refreshTimelineBtn.onclick=()=>details.loadTimeline();
 
 workspace.applyWritingView();
