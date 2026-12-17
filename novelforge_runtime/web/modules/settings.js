@@ -8,7 +8,7 @@
 const MODEL_ID_MAX = 256;
 
 export function createSettingsFeature(deps) {
-  const { $, api, status, withButtonBusy, notify } = deps;
+  const { $, api, status, withButtonBusy, notify, onProviderChanged } = deps;
 
   const t = (key, fb, vars) => {
     const v = window.NF_I18N?.t(key, vars);
@@ -121,11 +121,16 @@ export function createSettingsFeature(deps) {
     const entry = catalog.find(e => e.id === providerId);
     const cachedModels = providerProbeCache.get(providerId)?.models || [];
     const models = cachedModels.length ? cachedModels : (entry?.models || []);
+    const isChatModel = (m) => {
+      const id = String(m || "").toLowerCase();
+      return !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder)/i.test(id);
+    };
     const configured = entry?.model || "";
     if (input && list) {
       list.replaceChildren();
       if (models.length) {
         for (const model of models) {
+          if (!isChatModel(model)) continue;
           const opt = document.createElement("option");
           opt.value = model;
           list.appendChild(opt);
@@ -137,6 +142,7 @@ export function createSettingsFeature(deps) {
       input.replaceChildren();
       if (models.length) {
         for (const model of models) {
+          if (!isChatModel(model)) continue;
           const opt = document.createElement("option");
           opt.value = model;
           opt.textContent = model;
@@ -155,6 +161,7 @@ export function createSettingsFeature(deps) {
       sel.replaceChildren();
       if (models.length) {
         for (const model of models) {
+          if (!isChatModel(model)) continue;
           const opt = document.createElement("option");
           opt.value = model;
           opt.textContent = model;
@@ -238,7 +245,12 @@ export function createSettingsFeature(deps) {
     const host = $("settingsProviderFetched");
     if (!host) return;
     host.replaceChildren();
-    const fetched = payload && typeof payload === "object" ? payload : {};
+    const raw = payload && typeof payload === "object" ? payload : {};
+    // The /api/providers/models response may nest the metadata under `models`
+    // (object) instead of flattening it; unwrap so configured_model/truncated
+    // are read from the same object the model list comes from.
+    const fetched = raw.models && typeof raw.models === "object" && !Array.isArray(raw.models)
+      ? raw.models : raw;
     const models = extractModelsList(fetched);
     host.appendChild(el("div", "muted",
       t("settings.providerModel.fetchedHeading",
@@ -327,7 +339,10 @@ export function createSettingsFeature(deps) {
       const freshModels = extractModelsList(result);
       const entry = catalog.find(e => e.id === id);
       if (entry) entry.models = freshModels;
-      providerProbeCache.clear();
+      // Cache the fetched models for THIS provider only — clearing the whole
+      // cache would drop every other provider's probed results and reset their
+      // badges, and the new models must be cached for badge/sync re-use.
+      providerProbeCache.set(id, { models: freshModels, ts: Date.now() });
       renderFetchedModels(id, result);
       fillModelSelect();
       status("settingsProviderStatus",
@@ -395,7 +410,12 @@ export function createSettingsFeature(deps) {
       const isLocal = url.includes("127.0.0.1") || url.includes("localhost")
         || url.match(/^https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3})/)
         || url === "";
-      return isLocal && !e.api_key_env;
+      // The catalog exposes `api_key_env_set` (boolean), not `api_key_env`
+      // (the env-var name). Probe local servers and any endpoint that does
+      // NOT require credentials; skip cloud providers that need an API key
+      // (a /models ping without one would just 401).
+      const needsKey = e.api_key_env_set === true;
+      return isLocal || !needsKey;
     });
     if (!hosts.length) return;
     await Promise.allSettled(hosts.map(async (entry) => {
@@ -441,7 +461,7 @@ export function createSettingsFeature(deps) {
     }
   }
 
-  async function saveActiveProvider() {
+  async function applySettings() {
     const sel = $("settingsProviderActive");
     const providerId = sel?.value?.trim();
     if (!providerId) return;
@@ -460,41 +480,22 @@ export function createSettingsFeature(deps) {
       fillProviderSelect();
       fillModelSelect();
       renderCatalog();
+      // Re-apply cached probe badges to the provider options now that the
+      // catalog DOM was rebuilt (otherwise they reset to "not checked").
+      syncProviderOptionLabels();
       status("settingsProviderStatus",
         t("settings.providerModel.saved", "Saved"));
+      const appliedModel = activeEntry?.model || model || "";
+      onProviderChanged?.({ provider: providerId, model: appliedModel });
+      const dialog = $("settingsDialog");
+      if (dialog && dialog.open) dialog.close?.();
+      notify(t("settings.providerModel.effective",
+        "Provider {provider} · Model {model}",
+        { provider: providerId, model: appliedModel }));
     } catch (e) {
       if (seq !== saveSeq) return;
       status("settingsProviderStatus",
         (t("settings.providerModel.saveFailed", "Could not save active provider"))
-        + " · " + e.message, true);
-    }
-  }
-
-  async function saveModel() {
-    const providerSel = $("settingsProviderActive");
-    const modelSel = $("settingsProviderModel");
-    const providerId = providerSel?.value?.trim();
-    const model = modelSel?.value?.trim();
-    if (!providerId || !model) return;
-    const seq = ++saveSeq;
-    status("settingsProviderStatus",
-      t("settings.providerModel.saving", "Saving…"));
-    try {
-      const result = await api("/api/providers/models", { provider_id: providerId, model });
-      if (seq !== saveSeq) return;
-      catalog = Array.isArray(result.providers) ? result.providers : [];
-      activeEntry = catalog.find(x => x && x.id === result.active_provider)
-        || catalog[0] || null;
-      setEffective(activeEntry);
-      fillProviderSelect();
-      fillModelSelect();
-      renderCatalog();
-      status("settingsProviderStatus",
-        t("settings.providerModel.saved", "Saved"));
-    } catch (e) {
-      if (seq !== saveSeq) return;
-      status("settingsProviderStatus",
-        (t("settings.providerModel.saveFailed", "Could not save model"))
         + " · " + e.message, true);
     }
   }
@@ -520,9 +521,8 @@ export function createSettingsFeature(deps) {
         active: true,
       };
       setDirectEffective(directEntry);
-      $("settingsDirectBaseUrl").value = "";
-      $("settingsDirectModel").value = "";
-      $("settingsDirectApiKeyEnv").value = "";
+      // Keep the entered base URL/model (and env-var name) so the user can
+      // switch only the model on the same endpoint instead of retyping it.
       status("settingsDirectStatus",
         t("settings.directConnection.connected", "Connected"));
     } catch (e) {
@@ -543,6 +543,27 @@ export function createSettingsFeature(deps) {
     }
   }
 
+  function refreshModelDatalist() {
+    const input = $("settingsProviderModel");
+    const list = $("settingsProviderModelList");
+    const providerSel = $("settingsProviderActive");
+    const providerId = (providerSel?.value || activeEntry?.id || "").trim();
+    const entry = catalog.find(e => e.id === providerId);
+    const cached = providerProbeCache.get(providerId)?.models || [];
+    const models = cached.length ? cached : (entry?.models || []);
+    const isChatModel = (m) =>
+      !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder)/i.test(String(m || "").toLowerCase());
+    if (!list) return;
+    list.replaceChildren();
+    for (const model of models) {
+      if (!isChatModel(model)) continue;
+      const opt = document.createElement("option");
+      opt.value = model;
+      list.appendChild(opt);
+    }
+    if (input) input.value = "";
+  }
+
   function bind() {
     const refreshBtn = $("settingsProviderRefresh");
     if (refreshBtn) {
@@ -552,20 +573,12 @@ export function createSettingsFeature(deps) {
         refreshBtn.addEventListener("click", () => { void loadCatalog(); });
       }
     }
-    const saveActiveBtn = $("settingsProviderSaveActive");
-    if (saveActiveBtn) {
+    const applyBtn = $("settingsProviderApply");
+    if (applyBtn) {
       if (typeof withButtonBusy === "function") {
-        saveActiveBtn.addEventListener("click", () => withButtonBusy("settingsProviderSaveActive", saveActiveProvider));
+        applyBtn.addEventListener("click", () => withButtonBusy("settingsProviderApply", applySettings));
       } else {
-        saveActiveBtn.addEventListener("click", () => { void saveActiveProvider(); });
-      }
-    }
-    const saveModelBtn = $("settingsProviderSaveModel");
-    if (saveModelBtn) {
-      if (typeof withButtonBusy === "function") {
-        saveModelBtn.addEventListener("click", () => withButtonBusy("settingsProviderSaveModel", saveModel));
-      } else {
-        saveModelBtn.addEventListener("click", () => { void saveModel(); });
+        applyBtn.addEventListener("click", () => { void applySettings(); });
       }
     }
     const providerSel = $("settingsProviderActive");
@@ -583,6 +596,19 @@ export function createSettingsFeature(deps) {
     const clearBtn = $("settingsDirectClear");
     if (clearBtn) {
       clearBtn.addEventListener("click", clearDirect);
+    }
+    const modelClearBtn = $("settingsProviderModelClear");
+    if (modelClearBtn) {
+      const clearLabel = t("settings.directConnection.clear", "Clear");
+      modelClearBtn.setAttribute("aria-label", clearLabel);
+      modelClearBtn.title = clearLabel;
+      // Clearing the text also clears the datalist filter: the browser shows
+      // the full model list for the active provider once the value is empty
+      // and the input is focused again.
+      modelClearBtn.addEventListener("click", () => {
+        refreshModelDatalist();
+        $("settingsProviderModel")?.focus?.();
+      });
     }
     void loadCatalog();
   }

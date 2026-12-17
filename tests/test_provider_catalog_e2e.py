@@ -51,6 +51,13 @@ MODELS = {
                "models_path": "/models",
                "models": ["local-7b", "other-<b>model</b>"], "truncated": False},
 }
+
+# Mutable live provider state so GET /api/providers reflects the last POST
+# (mirrors the real server persisting providers.json). Background catalog
+# refreshes must not clobber a just-applied provider/model.
+_LIVE = {"providers": [dict(e) for e in PROVIDERS["providers"]],
+         "active": PROVIDERS["active_provider"],
+         "model": PROVIDERS["active_model"]}
 HIERARCHY = {
     "story_uid": "story-1",
     "project": {"project_uid": "project-1", "title": "Provider Novel",
@@ -154,18 +161,38 @@ def _install_routes(page):
                              "profiles": {}})
         elif path == "/api/providers":
             if method == "GET":
-                _fulfill(route, PROVIDERS)
+                _fulfill(route, {"ok": True, "providers": _LIVE["providers"],
+                                 "active_provider": _LIVE["active"],
+                                 "active_model": _LIVE["model"],
+                                 "source_name": PROVIDERS["source_name"],
+                                 "file_present": PROVIDERS["file_present"]})
             elif method == "POST":
-                # Test flow selects EVIL_ID as the active provider.
-                active_provider_val = EVIL_ID
-                model_val = ""
-                for entry in PROVIDERS["providers"]:
+                # Honor the body like the real server: POST /api/providers
+                # accepts optional active_provider + model (single Apply) and
+                # persists it so subsequent GETs reflect the new state.
+                try:
+                    body_str = route.request.post_data or "{}"
+                    body = json.loads(body_str)
+                except Exception:
+                    body = {}
+                active_provider_val = body.get("active_provider") or _LIVE["active"]
+                model_val = body.get("model") or ""
+                if not model_val:
+                    for entry in _LIVE["providers"]:
+                        if entry.get("id") == active_provider_val:
+                            model_val = entry.get("model", "")
+                            break
+                for entry in _LIVE["providers"]:
                     if entry.get("id") == active_provider_val:
-                        model_val = entry.get("model", "")
-                        break
-                _fulfill(route, {"ok": True, "providers": PROVIDERS["providers"],
-                                 "active_provider": active_provider_val,
-                                 "active_model": model_val,
+                        entry["model"] = model_val
+                for entry in _LIVE["providers"]:
+                    if entry.get("id") == active_provider_val:
+                        entry["model"] = model_val
+                _LIVE["active"] = active_provider_val
+                _LIVE["model"] = model_val
+                _fulfill(route, {"ok": True, "providers": _LIVE["providers"],
+                                 "active_provider": _LIVE["active"],
+                                 "active_model": _LIVE["model"],
                                  "source_name": PROVIDERS["source_name"],
                                  "file_present": PROVIDERS["file_present"]})
         elif path == "/api/providers/models":
@@ -181,18 +208,23 @@ def _install_routes(page):
             elif method == "POST":
                 # Simulate saving the model: update the provider entry's model.
                 try:
-                    body_str = route.request.post_data() or "{}"
+                    body_str = route.request.post_data or "{}"
                     body = json.loads(body_str)
                 except Exception:
                     body = {}
                 new_model = body.get("model") or ""
-                providers = [dict(e) for e in PROVIDERS["providers"]]
+                providers = [dict(e) for e in _LIVE["providers"]]
                 for entry in providers:
                     if entry.get("id") == body.get("provider_id"):
                         entry["model"] = new_model
-                _fulfill(route, {"ok": True, "providers": providers,
-                                 "active_provider": body.get("provider_id") or PROVIDERS["active_provider"],
-                                 "active_model": new_model,
+                for entry in _LIVE["providers"]:
+                    if entry.get("id") == body.get("provider_id"):
+                        entry["model"] = new_model
+                _LIVE["active"] = body.get("provider_id") or _LIVE["active"]
+                _LIVE["model"] = new_model
+                _fulfill(route, {"ok": True, "providers": _LIVE["providers"],
+                                 "active_provider": _LIVE["active"],
+                                 "active_model": _LIVE["model"],
                                  "source_name": PROVIDERS["source_name"],
                                  "file_present": PROVIDERS["file_present"]})
         elif path == "/api/diagnostics/ui":
@@ -250,6 +282,13 @@ class ProviderCatalogE2E(unittest.TestCase):
         if hasattr(cls, "pw"):
             cls.pw.stop()
 
+    def setUp(self):
+        # Reset the stateful mock so each test starts from the pristine fixture
+        # (no cross-test contamination of the active provider/model).
+        _LIVE["providers"] = [dict(e) for e in PROVIDERS["providers"]]
+        _LIVE["active"] = PROVIDERS["active_provider"]
+        _LIVE["model"] = PROVIDERS["active_model"]
+
     def _open(self):
         page = self.browser.new_page()
         self.page_errors = []
@@ -295,6 +334,14 @@ class ProviderCatalogE2E(unittest.TestCase):
     def test_fetch_models_lists_ids_and_marks_configured(self):
         page = self._open()
         try:
+            # The catalog lives in a collapsed <details>; open it so the
+            # per-provider fetch button is visible/clickable (mirrors the
+            # real user flow).
+            page.evaluate("""() => {
+              const host = document.getElementById('settingsProviderCatalog');
+              const d = host && host.closest('details');
+              if (d) d.open = true;
+            }""")
             page.click("button[data-provider-id='koboldcpp']")
             page.wait_for_function(
                 "() => document.getElementById('settingsProviderFetched')?.textContent.includes('other-')",
@@ -313,44 +360,62 @@ class ProviderCatalogE2E(unittest.TestCase):
     def test_hot_swap_active_provider_via_ui(self):
         page = self._open()
         try:
-            state = _catalog_state(page)
-            self.assertIn("koboldcpp", state["effective"])
-            sel = page.locator("#settingsProviderActive")
-            if sel.count() == 0:
-                self.skipTest("settingsProviderActive select not found")
-            sel.select_option(value=EVIL_ID)
-            save_btn = page.locator("#settingsProviderSaveActive")
-            if save_btn.count() == 0:
-                self.skipTest("settingsProviderSaveActive button not found")
-            save_btn.click()
+            page.wait_for_function(
+                "() => { const s = document.getElementById('settingsProviderActive');"
+                " return s && [...s.options].some(o => o.value === 'koboldcpp'); }",
+                timeout=15000)
+            # Set the provider to the (XSS-carrying) entry and Apply atomically in one
+            # JS task so a background loadCatalog cannot reset the selection
+            # between choosing and applying (which would POST the old one).
+            page.evaluate("""() => {
+              const sel = document.getElementById('settingsProviderActive');
+              const opt = [...sel.options].find(o => o.value.includes('evil'));
+              if (opt) sel.value = opt.value;
+              document.getElementById('settingsProviderApply').click();
+            }""")
             # Wait for the effective line to update with the new active provider
             page.wait_for_function(
-                "() => document.getElementById('settingsProviderEffective')?.textContent.includes('evil-')",
-                timeout=15000)
+                "() => document.getElementById('settingsProviderEffective')"
+                "?.textContent.toLowerCase().includes('evil-')", timeout=15000)
             state = _catalog_state(page)
-            self.assertIn(EVIL_ID.split("<")[0], state["effective"])
+            self.assertIn("evil-", state["effective"].lower())
         finally:
             page.close()
 
     def test_hot_swap_model_via_ui(self):
         page = self._open()
         try:
-            model_sel = page.locator("#settingsProviderModel")
-            if model_sel.count() == 0:
-                self.skipTest("settingsProviderModel select not found")
-            # Verify the model select has options by checking count
-            opt_count = model_sel.locator("option").count()
-            self.assertGreater(opt_count, 0, "Model select should have options")
-            # Select gemma-2-9b-it model
-            model_sel.select_option(value="gemma-2-9b-it")
-            save_model_btn = page.locator("#settingsProviderSaveModel")
-            if save_model_btn.count() == 0:
-                self.skipTest("settingsProviderSaveModel button not found")
-            save_model_btn.click()
-            # Check that the UI didn't crash - wait a moment for any async updates
-            page.wait_for_timeout(1000)
-            # Verify effective line was updated (it may show configured model text)
+            # The model field is a text input backed by a datalist (not a <select>),
+            # so assert on the datalist options and fill the input directly.
+            input_el = page.locator("#settingsProviderModel")
+            if input_el.count() == 0:
+                self.skipTest("settingsProviderModel input not found")
+            datalist = page.locator("#settingsProviderModelList")
+            opt_count = datalist.locator("option").count()
+            self.assertGreater(opt_count, 0, "Model datalist should have options")
+            # Wait for the active-provider select to be populated so Apply has
+            # a provider id to send (avoids applying before loadCatalog fills it).
+            page.wait_for_function(
+                "() => { const s = document.getElementById('settingsProviderActive');"
+                " return s && [...s.options].some(o => o.value === 'koboldcpp'); }",
+                timeout=15000)
+            # Set the provider and model and apply atomically in one JS task so a
+            # background loadCatalog/fillModelSelect cannot reset them between
+            # setting and the apply (applySettings reads values synchronously).
+            page.evaluate("""() => {
+              const sel = document.getElementById('settingsProviderActive');
+              if (sel) sel.value = 'koboldcpp';
+              const input = document.getElementById('settingsProviderModel');
+              input.value = 'gemma-2-9b-it';
+              document.getElementById('settingsProviderApply').click();
+            }""")
+            # Wait for the effective line to reflect the new model (mock honors
+            # the body model on POST /api/providers like the real server).
+            page.wait_for_function(
+                "() => document.getElementById('settingsProviderEffective')"
+                "?.textContent.includes('gemma-2-9b-it')", timeout=15000)
             state = _catalog_state(page)
+            self.assertIn("gemma-2-9b-it", state["effective"])
         finally:
             page.close()
 

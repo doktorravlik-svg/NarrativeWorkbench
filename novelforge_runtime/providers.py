@@ -103,7 +103,8 @@ def load_provider_config(path=None, selected=None, environ=None):
         "timeout":_to_float(cfg.get("timeout",environ.get("NOVELFORGE_REQUEST_TIMEOUT","600")),"timeout"),
         "native_parameters":bool(cfg.get("native_parameters",False)),"headers":headers,
         "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
-        "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models")}
+        "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models"),
+        "reasoning":bool(cfg.get("reasoning",False))}
 
 
 def _catalog_text(value, limit=_CATALOG_TEXT_MAX):

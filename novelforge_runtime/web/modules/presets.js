@@ -34,6 +34,8 @@ export function createPresetsFeature(deps) {
   let working = null;
   let workingUid = "";
   let providerCatalog = [];
+  let catalogActiveProvider = "";
+  let catalogActiveModel = "";
   let searchDebounce = null;
   let fetchSeq = 0;
 
@@ -54,8 +56,10 @@ function el(tag, className, text) {
 
     const meta = working?.novelforge_meta || {};
 
-    // Fill provider from metadata or use first in catalog
-    let defaultProvider = meta.provider_id || "";
+    // Fill provider from the preset binding, else from the catalog ACTIVE
+    // provider (refreshed from GET /api/providers on every dialog open) —
+    // never from a stale local copy.
+    let defaultProvider = meta.provider_id || catalogActiveProvider || "";
     if (!defaultProvider && providerCatalog.length) {
       defaultProvider = providerCatalog[0].id || "";
     }
@@ -70,9 +74,12 @@ function el(tag, className, text) {
     }
     providerSel.value = defaultProvider || "";
 
-    // Fill model from metadata or all models of the selected provider
+    // Fill model from the preset binding, else the ACTIVE provider's model
+    // from the same GET /api/providers response.
     let defaultModel = meta.model || "";
-    if (!defaultModel && defaultProvider) {
+    if (!defaultModel && defaultProvider === catalogActiveProvider && catalogActiveModel) {
+      defaultModel = catalogActiveModel;
+    } else if (!defaultModel && defaultProvider) {
       const providerEntry = providerCatalog.find(e => e.id === defaultProvider);
       if (providerEntry && providerEntry.model) {
         defaultModel = providerEntry.model;
@@ -455,6 +462,8 @@ function el(tag, className, text) {
     const result = await api("/api/providers");
     if (seq !== fetchSeq) return;
     providerCatalog = result.providers || [];
+    catalogActiveProvider = result.active_provider || "";
+    catalogActiveModel = result.active_model || "";
     fillProviderSelects();
   }
 

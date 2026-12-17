@@ -147,7 +147,8 @@ def _format_repair_issues(errors):
 
 class NovelForgeRuntime:
     def __init__(self, adapter, client, core_source, model, profile=None, context_budget=6000,
-                 system_prompt_lang="en", role_provider_factory=None, auto_repair_retries=1):
+                 system_prompt_lang="en", role_provider_factory=None, auto_repair_retries=1,
+                 is_reasoning=False):
         self.adapter = adapter
         self.client = client
         self.core_source = core_source
@@ -168,6 +169,12 @@ class NovelForgeRuntime:
         # validation-rejected structured response, at temperature 0.1-0.2,
         # preserving the caller's cancel_event/request_uid. Default 1.
         self.auto_repair_retries = _validate_auto_repair_retries(auto_repair_retries)
+        # True when the active provider/model is a reasoning model (e.g. a
+        # deepseek-r1 / o1 style endpoint). Such endpoints reject sampling
+        # knobs (temperature, top_p, presence_penalty, llama.cpp/KoboldCpp
+        # repetition/DRY fields) with HTTP 400, so effective_profile drops
+        # them and relies on reasoning_effort + max_tokens instead.
+        self.is_reasoning = bool(is_reasoning)
         # §6.4 Stage B: process-local hot-swap lock. Serializes provider/model
         # changes so they cannot race with an in-flight generation.
         self._provider_lock = threading.Lock()
@@ -263,6 +270,7 @@ class NovelForgeRuntime:
             try:
                 self.client = new_client
                 self.model = effective_model
+                self.is_reasoning = bool(cfg.get("reasoning", False))
                 self._model_source = model_source
             except Exception:
                 self.client = old_client
@@ -308,6 +316,7 @@ class NovelForgeRuntime:
             try:
                 self.client = new_client
                 self.model = effective_model
+                self.is_reasoning = False
                 self._model_source = model_source
             except Exception:
                 self.client = old_client
@@ -433,10 +442,11 @@ class NovelForgeRuntime:
             {"role": "user", "content": prompt},
         ]
         # Author's Note (Phase 6 slice 5): SillyTavern-style standing author
-        # instruction stored on the writing object. It is injected as the LAST
-        # message so it has the closest-to-generation weight regardless of the
-        # stored depth (depth is kept as metadata for format compatibility;
-        # NovelForge messages have no per-message depth axis to insert into).
+        # instruction stored on the writing object. A system-role note is
+        # merged into the FIRST system message so the conversation keeps a
+        # single leading system block; templates that forbid a system message
+        # after the user turn (Gemma 3/4, Mistral, etc.) would otherwise
+        # fail to render. Non-system roles (if ever set) are appended as-is.
         author_note = None
         resolve_note = getattr(self.adapter, "resolve_author_note", None)
         if resolve_note is not None and mode != "RP" and target_type in ("scene", "chapter") and target_uid:
@@ -445,8 +455,11 @@ class NovelForgeRuntime:
             except Exception:
                 author_note = None
         if author_note and author_note.get("text"):
-            messages.append({"role": author_note.get("role") or "system",
-                             "content": author_note["text"]})
+            note_role = author_note.get("role") or "system"
+            if note_role == "system":
+                messages[0]["content"] = messages[0]["content"] + "\n\n[Author's Note]\n" + author_note["text"]
+            else:
+                messages.append({"role": note_role, "content": author_note["text"]})
 
         swipe_uid = request_uid + ":swipe:1"
         chat_options = {"stream": stream, "on_update": on_update}
@@ -473,6 +486,16 @@ class NovelForgeRuntime:
             if unknown_profile_fields:
                 raise ValueError("unsupported profile override fields: " + ", ".join(sorted(unknown_profile_fields)))
             effective_profile.update(profile_override)
+        if self.is_reasoning:
+            # Reasoning endpoints reject sampling knobs with HTTP 400; drop
+            # them (but keep max_tokens/reasoning_effort) so the request is
+            # accepted. The profile_override above still wins for fields we
+            # keep, and any stripped value cannot resurrect them.
+            for _key in ("temperature", "top_p", "min_p", "top_k", "rep_pen",
+                         "rep_pen_range", "presence_penalty", "frequency_penalty",
+                         "dry_multiplier", "dry_base", "dry_allowed_length",
+                         "dry_penalty_last_n"):
+                effective_profile.pop(_key, None)
         self._generation_active = True
         try:
             try:

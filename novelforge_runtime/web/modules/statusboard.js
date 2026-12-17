@@ -48,6 +48,26 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     $("workspaceStatus").textContent = window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite";
   }
 
+  // After a provider/model change: re-validate with /api/health and surface
+  // "● <provider> · <model>" in the header badge so the header never shows a
+  // stale target after Apply / direct connect.
+  async function refreshProviderStatus(info) {
+    try {
+      const h = await api("/api/health");
+      renderConnectionStatus(h);
+      const p = h.provider || {};
+      const providerId = p.id || info?.provider || "unknown";
+      const model = info?.model || p.model || "";
+      renderProviderBadge(true, providerId,
+        "● " + providerId + (model ? " · " + model : ""));
+      return true;
+    } catch (e) {
+      renderProviderBadge(false, "unknown",
+        window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
+      return false;
+    }
+  }
+
   // Both indicators read the same /api/health payload — fetch it once.
   async function health() {
     try {
@@ -205,5 +225,5 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     };
   }
 
-  return { bind, health, refreshWorkspaceStatus, loadRuntimeProfiles, testProvider, getRuntimeProfileOverride, renderRuntimeProfileStatus, refresh: refreshWorkspaceStatus };
+  return { bind, health, refreshWorkspaceStatus, loadRuntimeProfiles, testProvider, getRuntimeProfileOverride, renderRuntimeProfileStatus, refreshProviderStatus, refresh: refreshWorkspaceStatus };
 }

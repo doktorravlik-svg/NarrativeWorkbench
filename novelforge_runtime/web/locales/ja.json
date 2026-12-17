@@ -980,6 +980,7 @@
         "activeModel": "Active model",
         "saveActive": "Save active",
         "saveModel": "Save model",
+        "apply": "適用",
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save"
@@ -1223,6 +1224,7 @@
       "activeModel": "Active model",
       "saveActive": "Save active",
       "saveModel": "Save model",
+      "apply": "適用",
       "active": "active",
       "saving": "Saving…",
       "saved": "Saved",

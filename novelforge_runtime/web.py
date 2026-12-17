@@ -1886,10 +1886,16 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                         # handler must still be able to finish the save
                                         # or reset the claim for a retry.
                                         while len(agent_report_cache) > MAX_AGENT_REPORT_CACHE:
-                                            oldest = next(iter(agent_report_cache))
-                                            if len(agent_report_cache[oldest]) > 2 and agent_report_cache[oldest][2]:
+                                            # Evict the first non-claimed entry
+                                            # (in-flight claims are skipped, not
+                                            # used as a reason to stop the whole
+                                            # loop) so the cache always drains.
+                                            victim = next((k for k in list(agent_report_cache)
+                                                           if not (len(agent_report_cache[k]) > 2
+                                                                   and agent_report_cache[k][2])), None)
+                                            if victim is None:
                                                 break
-                                            agent_report_cache.pop(oldest)
+                                            agent_report_cache.pop(victim, None)
                                 current["state"] = "completed"
                                 current["phase"] = "completed"
                                 current["result"] = result
@@ -1942,6 +1948,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 "message": str(exc)}})
                             return
                         save_active_provider(active_provider)
+                        # Persist the model to disk too: hot_swap_provider is
+                        # in-memory only, so without this the old model name
+                        # would resurrect on restart or the next catalog
+                        # refresh (data/providers.json keeps the stale model).
+                        if model:
+                            save_provider_model(active_provider, model)
                         # Return updated catalog
                         entries, active_id, source_name, file_present = \
                             load_provider_catalog()
@@ -2051,7 +2063,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     diagnostics = getattr(runtime.client, "diagnostics", None)
                     try:
                         profile = dict(getattr(runtime, "profile", {}) or {})
-                        profile["max_tokens"] = 1
+                        profile["max_tokens"] = 64 if getattr(runtime, "is_reasoning", False) else 1
                         response = runtime.client.chat(
                             [{"role": "user", "content": "Reply with exactly OK."}],
                             model=runtime.model, profile=profile, stream=False,

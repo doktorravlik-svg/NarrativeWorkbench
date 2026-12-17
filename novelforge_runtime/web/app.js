@@ -206,7 +206,7 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 // §6.4 Stage B: provider/model settings moved out of the Generate panel
 // into the settings dialog. Prompt presets live in their own settings
 // window (#presetsDialog) via modules/presets.js.
-const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify});
+const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
 const {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);

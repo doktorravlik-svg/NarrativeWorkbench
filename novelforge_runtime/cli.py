@@ -237,7 +237,8 @@ def main(argv=None):
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
                                         profile=get_profile(cfg["profiles"], args.profile_name),
                                         system_prompt_lang=pcfg.get("system_prompt_lang", "en"),
-                                        role_provider_factory=role_provider_factory)
+                                        role_provider_factory=role_provider_factory,
+                                        is_reasoning=bool(pcfg.get("reasoning", False)))
             runner = AgentRoleRunner(runtime)
             result = runner.run(
                 args.role_id, args.branch, args.prompt,
@@ -273,7 +274,8 @@ def main(argv=None):
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
                                         profile=get_profile(cfg["profiles"], args.profile_name),
                                         system_prompt_lang=pcfg.get("system_prompt_lang", "en"),
-                                        role_provider_factory=role_provider_factory)
+                                        role_provider_factory=role_provider_factory,
+                                        is_reasoning=bool(pcfg.get("reasoning", False)))
             runtime.profile_name = args.profile_name
             runtime.profiles = load_profiles(cfg["profiles"])
             server = create_server(adapter, runtime, host=args.host, port=args.port)
@@ -309,7 +311,8 @@ def main(argv=None):
             pcfg, client = make_client()
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
                                         profile=get_profile(cfg["profiles"], args.profile_name),
-                                        system_prompt_lang=pcfg.get("system_prompt_lang", "en"))
+                                        system_prompt_lang=pcfg.get("system_prompt_lang", "en"),
+                                        is_reasoning=bool(pcfg.get("reasoning", False)))
             runtime.profile_name = args.profile_name
             result = runtime.generate(args.branch, args.prompt, mode=args.mode, task=args.task,
                 target_type=args.target_type, target_uid=args.target, title=args.title,
