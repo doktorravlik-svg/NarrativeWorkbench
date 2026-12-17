@@ -47,88 +47,23 @@ function el(tag, className, text) {
   }
 
   function fillProviderSelects() {
-    // Populate provider/model/runtimeProfile selects from the loaded preset's metadata
-    // or from the current provider catalog if metadata is not available
-    const providerSel = $("presetProvider");
-    const modelSel = $("presetModel");
+    // Populate the runtime profile select from the loaded preset's metadata
+    // or from the current provider catalog if metadata is not available.
     const runtimeSel = $("presetRuntimeProfile");
-    if (!providerSel || !modelSel || !runtimeSel) return;
+    if (!runtimeSel) return;
 
     const meta = working?.novelforge_meta || {};
 
-    // Fill provider from the preset binding, else from the catalog ACTIVE
-    // provider (refreshed from GET /api/providers on every dialog open) —
-    // never from a stale local copy.
-    let defaultProvider = meta.provider_id || catalogActiveProvider || "";
-    if (!defaultProvider && providerCatalog.length) {
-      defaultProvider = providerCatalog[0].id || "";
-    }
-    providerSel.replaceChildren();
-    if (providerCatalog.length) {
-      for (const entry of providerCatalog) {
-        const opt = document.createElement("option");
-        opt.value = entry.id || "";
-        opt.textContent = entry.id || "";
-        providerSel.appendChild(opt);
-      }
-    }
-    providerSel.value = defaultProvider || "";
-
-    // Fill model from the preset binding, else the ACTIVE provider's model
-    // from the same GET /api/providers response.
-    let defaultModel = meta.model || "";
-    if (!defaultModel && defaultProvider === catalogActiveProvider && catalogActiveModel) {
-      defaultModel = catalogActiveModel;
-    } else if (!defaultModel && defaultProvider) {
-      const providerEntry = providerCatalog.find(e => e.id === defaultProvider);
-      if (providerEntry && providerEntry.model) {
-        defaultModel = providerEntry.model;
-      }
-    }
-    modelSel.replaceChildren();
-    const providerEntry = providerCatalog.find(e => e.id === providerSel.value || e.id === defaultProvider);
-    const models = (providerEntry?.models || []).filter(isChatModel);
-    if (models.length) {
-      for (const model of models) {
-        const opt = document.createElement("option");
-        opt.value = model;
-        opt.textContent = model;
-        if (model === defaultModel) opt.selected = true;
-        modelSel.appendChild(opt);
-      }
-    } else if (defaultModel) {
-      const opt = document.createElement("option");
-      opt.value = defaultModel;
-      opt.textContent = defaultModel + " " + t("settings.providerModel.configured", "(configured)");
-      modelSel.appendChild(opt);
-    }
-    modelSel.value = defaultModel || "";
-
-    // Chat-only model filter (excludes embed/rerank/whisper/tts/embedding/reranker/cross-encoder),
-    // mirrored from modules/settings.js so presets never offer non-generative model ids.
-    function isChatModel(m) {
-      const id = String(m || "").toLowerCase();
-      return !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder)/i.test(id);
-    }
-
-    // Fill runtime profile from metadata
-    let defaultRuntime = meta.runtime_profile || "";
-    if (!defaultRuntime && providerCatalog.length) {
-      defaultRuntime = providerCatalog[0]?.runtime_profile || "";
+    let defaultRuntimeProfile = meta.runtime_profile || "";
+    if (!defaultRuntimeProfile) {
+      defaultRuntimeProfile = "";
     }
     runtimeSel.replaceChildren();
-    if (defaultRuntime) {
-      const opt = document.createElement("option");
-      opt.value = defaultRuntime;
-      opt.textContent = defaultRuntime;
-      runtimeSel.appendChild(opt);
-    } else {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = t("navigator.presets.runtimeNone", "No runtime profile");
-      runtimeSel.appendChild(opt);
-    }
-    runtimeSel.value = defaultRuntime || "";
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = t("navigator.presets.runtimeProfileDefault", "(configured)");
+    runtimeSel.appendChild(opt);
+    runtimeSel.value = defaultRuntimeProfile || "";
   }
 
   function normalizePickOne(meta) {
@@ -562,8 +497,6 @@ function el(tag, className, text) {
     const payloadPreset = JSON.parse(JSON.stringify(working));
     payloadPreset.novelforge_meta = {
       ...(working.novelforge_meta || {}),
-      provider_id: $("presetProvider")?.value || "",
-      model: $("presetModel")?.value || "",
       runtime_profile: $("presetRuntimeProfile")?.value || "",
     };
     const sampling = $("presetSampling")?.value || "";
@@ -793,12 +726,6 @@ function el(tag, className, text) {
       search.addEventListener("input", () => {
         if (searchDebounce) clearTimeout(searchDebounce);
         searchDebounce = setTimeout(() => renderModules(), 100);
-      });
-    }
-    const providerSel = $("presetProvider");
-    if (providerSel) {
-      providerSel.addEventListener("change", () => {
-        fillProviderSelects();
       });
     }
     refresh();

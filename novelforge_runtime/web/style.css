@@ -922,29 +922,29 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .inspector-heading>span{min-width:0;overflow-wrap:anywhere}
 
 .inspector-tabs{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+  display:flex;gap:4px;
   border-bottom:1px solid var(--line);padding-bottom:4px;
   position:sticky;top:calc(var(--inspector-head-h) - 6px);z-index:11;background:var(--panel);
 }
 .inspector-tabs button{
-  width:100%;min-width:0;min-height:28px;padding:.5rem .375rem;
-  font-size:.6875rem;line-height:1.25;background:var(--panel2);
-  border:1px solid var(--line);white-space:normal;overflow:visible;
-  text-overflow:clip;overflow-wrap:break-word;hyphens:auto;word-break:normal;
+  flex:1 1 auto;min-width:0;min-height:28px;padding:4px 8px;
+  font-size:12px;line-height:1.25;background:var(--panel2);
+  border:1px solid var(--line);white-space:nowrap;
+  text-overflow:ellipsis;overflow:hidden;
   display:flex;align-items:center;justify-content:center;text-align:center;
 }
 .inspector-tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
 
 /* Left Navigator tabs (Manuscript | Lore) */
 .nav-tabs{
-  display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:6px;
+  display:flex;gap:4px;
   border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:10px;
 }
 .nav-tabs button{
-  width:100%;min-width:0;min-height:28px;padding:.5rem .375rem;
-  font-size:.75rem;line-height:1.25;background:var(--panel2);
-  border:1px solid var(--line);white-space:normal;overflow:visible;
-  text-overflow:clip;overflow-wrap:break-word;hyphens:auto;word-break:normal;
+  flex:1 1 auto;min-width:0;min-height:28px;padding:4px 8px;
+  font-size:12px;line-height:1.25;background:var(--panel2);
+  border:1px solid var(--line);white-space:nowrap;
+  text-overflow:ellipsis;overflow:hidden;
   display:flex;align-items:center;justify-content:center;text-align:center;
 }
 .nav-tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
@@ -1277,6 +1277,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .presets-dialog .topline,#settingsDialog .topline{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
+.presets-dialog-inner{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column}
+.presets-dialog-inner .presets-body{flex:1 1 auto}
 #settingsDialog .topline h3{flex:none;margin:0}
 #settingsProviderEffective,#settingsDirectEffective{
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;max-width:65%;
@@ -1307,7 +1309,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 
 /* ---------- 9. Container Queries & Responsive Breakpoints ---------- */
 @container (max-width:460px){
-  .inspector-tabs button{font-size:.625rem;padding:.375rem .25rem;white-space:normal}
+  .inspector-tabs button{font-size:11px;padding:3px 6px;white-space:nowrap}
   #panelScene .scene-save-row .field-grow button{flex:1 1 30%}
   #panelGenerate .topline #workTitle{flex:1 1 100%}
 }
@@ -1318,8 +1320,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   #pipelineProgress .empty{margin-top:.5rem}
 }
 @container (max-width:280px){
-  .inspector-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .inspector-tabs button{padding:.375rem .25rem}
+  .inspector-tabs{flex-wrap:wrap}
+  .inspector-tabs button{padding:3px 6px}
 }
 
 @media(max-width:1180px){

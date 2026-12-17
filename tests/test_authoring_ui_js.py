@@ -294,7 +294,7 @@ assert "--bg:oklch(5.9% 0.036 277deg)" in css, "Obsidian background must stay of
 assert "@media(prefers-contrast:more)" in css and "body.typing .workspace-status .status-divider,\n  body.typing .workspace-status:hover .status-divider,\n  body.typing .workspace-status:focus-within .status-divider{opacity:1}" in css, "prefers-contrast: more must outrank the typing fade (specificity fix)"
 assert "#inspectorPane{container-type:inline-size;scroll-padding-top:" in css and "@container (max-width:460px)" in css and "@container (max-width:340px)" in css, "Inspector tabs must compact by pane width via container queries (Phase 2); the 2-up breakpoint sits at 460px so five tabs stay in one row at the default 310-346px Inspector width"
 assert "button:disabled{opacity:.62;cursor:not-allowed}" in css, "Disabled buttons must stay legible at opacity .62"
-assert "overflow-wrap:break-word" in css and "hyphens:auto" in css and "word-break:normal" in css, "Inspector tab labels must hyphenate instead of splitting words arbitrarily"
+assert "white-space:nowrap" in css and "text-overflow:ellipsis" in css and "overflow:hidden" in css, "Inspector tab labels must truncate with ellipsis instead of wrapping to two lines"
 assert ".icon-btn{width:28px" in css and ".nav-pane .topline h2{font-size:.875rem" in css, "Navigator refresh controls must be compact 28px icons and section titles must fit one line"
 assert 'class="secondary icon-btn quiet" id="refresh"' in html and 'data-i18n-title="navigator.branches.refresh"' in html, "Navigator refresh buttons must keep accessible localized names while rendering compact icons"
 assert 'id="toggleNavigator" type="button" aria-expanded="true"' in html and 'id="toggleInspector" aria-expanded="true"' in html and 'id="btnEditorStyle" class="secondary icon-btn"' in html, "Pane toggles and Sheet style must be compact icon buttons with accessible names"
@@ -695,7 +695,7 @@ assert 'id="themeSelect" aria-label="Interface theme" data-i18n="accessibility.t
 assert 'class="eyebrow"' not in html, "The NOVELFORGE WORKSPACE eyebrow must stay removed (duplicates the header title)"
 assert ".workspace-controls .search-trigger{" in css and "width:28px;min-width:28px" in css and ".workspace-controls .search-trigger kbd{display:none}" in css, "Search must be a true centered 28px icon button; its kbd hint must never overflow into Zen"
 assert ".writing-tabs-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);flex:none}" in css and ".writing-view-tabs{" in css and ("border-bottom:0;flex:1 1 auto" in css or "border-bottom:none;flex:1 1 auto;min-width:0" in css), "Writing view tabs must keep their separator line on the .writing-tabs-bar owner (round 6 supersedes the round-2 removal); the tabs themselves stay borderless"
-assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css and "grid-template-columns:repeat(2,minmax(0,1fr))" not in css and css.count("grid-template-columns:repeat(3,minmax(0,1fr))") == 1, "Inspector tabs must cap at two rows (3+2) via the single container-query rule (the @media 760px duplicate is removed), never a 2+2+1 three-row grid"
+assert ".inspector-tabs{flex-wrap:wrap}" in css and "grid-template-columns:repeat(2,minmax(0,1fr))" not in css, "Inspector tabs must wrap at <=280px container width, one row above it"
 
 # --- 2026-12-11 chrome round 3 (live probes probe_round3_before.py +
 # probe_round3_gen.py at 1440/1181px, Inspector 300/480px, stretched
@@ -720,14 +720,14 @@ assert "#panelGenerate .toolbar button{flex:0 1 auto;width:auto;max-width:100%;w
 # 280-430px in RU/EN. The<=240px single-column rule (5 rows) is removed;
 # compact tab padding lands after the rem block so it actually wins.
 assert "padding-top:12px;padding-bottom:6px;border-bottom:1px solid var(--line)" in css and "border-bottom:1px solid var(--line);padding-bottom:4px" in css, "Inspector heading/tab bar must keep compact bottom padding (chatty chrome above the card)"
-assert "@container (max-width:280px){\n  .inspector-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}" in css, "Tabs fall back to 3+2 only at <=280px container width, one row above it"
+assert "@container (max-width:280px){\n  .inspector-tabs{flex-wrap:wrap}" in css, "Tabs wrap at <=280px container width, one row above it"
 assert "@container (max-width:240px)" not in css and "grid-template-columns:minmax(0,1fr)}\n}" not in css, "The single-column five-row tab stack must stay removed"
 # Chrome round 5 (three screenshots): the heading stuck alone while the
 # tab bar scrolled underneath it (probe: tab gap -280px after scroll),
 # long single-word tab labels spilled out of their buttons, and the
 # narrow pane could grow a horizontal scrollbar from wide cards.
 assert "position:sticky;top:-12px;z-index:11" in css and "position:sticky;top:calc(var(--inspector-head-h) - 6px);z-index:11" in css, "Inspector heading and tab bar must stick as one unit while the pane scrolls"
-assert ".inspector-tabs button{" in css and "min-width:0" in css and "overflow-wrap:break-word;hyphens:auto;word-break:normal" in css, "Tab labels must wrap by word inside the button (round 6) instead of spilling out"
+assert ".inspector-tabs button{" in css and "min-width:0" in css and "white-space:nowrap" in css and "text-overflow:ellipsis" in css and "overflow:hidden" in css, "Tab labels must truncate with ellipsis inside the button instead of spilling out"
 assert ".inspector-pane{display:flex;flex-direction:column;gap:.625rem;overflow-x:clip}" in css and ".inspector-pane>.inspector-panel,.inspector-pane>.inspector-panel .panel{min-width:0}" in css, "Inspector pane must clip horizontal overflow and block children must shrink below content"
 # Chrome round 6 (user audit of three screenshots): normalization pass.
 # Heading groups title+caption (no space-between stranding), Aa leaves
@@ -737,7 +737,7 @@ assert ".inspector-pane{display:flex;flex-direction:column;gap:.625rem;overflow-
 assert 'class="inspector-title"' in html and ".inspector-heading .inspector-title{display:flex" in css and ".inspector-heading #toggleInspector{order:-1" in css, "Inspector heading must group title+caption and push the toggle right"
 assert "--inspector-head-h:51px" in css and "top:calc(var(--inspector-head-h) - 6px)" in css, "Sticky tabbar offset must derive from the --inspector-head-h token, not a magic 51px"
 assert ".header-controls #providerTestStatus{" in css and "text-overflow:ellipsis" in css, "Provider test status must truncate with ellipsis instead of stretching the header"
-assert ".inspector-tabs button{" in css and "font-size:.6875rem" in css and "overflow-wrap:break-word;hyphens:auto;word-break:normal" in css and "@container (max-width:280px)" in css, "Tab labels must wrap by word (no mid-word breaks) with a 3+2 grid at <=280px container width"
+assert ".inspector-tabs button{" in css and "font-size:12px" in css and "white-space:nowrap" in css and "text-overflow:ellipsis" in css and "@container (max-width:280px)" in css, "Tab labels must truncate with ellipsis (no mid-word breaks) at compact sizes"
 assert 'id="btnEditorStyle"' in html and 'style="margin-left:auto"' not in html.split('id="btnEditorStyle"', 1)[1].split(">", 1)[0], "Sheet style Aa must not carry an inline margin (CSS owns its alignment)"
 
 # --- 2026-12-12 wc-num/crumb cleanup + color-mix fallbacks + forced-colors:
