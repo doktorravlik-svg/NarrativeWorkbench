@@ -596,6 +596,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if not branch_uid:
                         raise ValueError("branch_uid is required")
                     self._send(200, {"ok": True, "hierarchy": adapter.get_writing_hierarchy(branch_uid)})
+                elif parsed.path == "/api/state/version":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    self._send(200, {"ok": True, "state_version": adapter.get_state_version(branch_uid)})
                 elif parsed.path == "/api/documents":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:

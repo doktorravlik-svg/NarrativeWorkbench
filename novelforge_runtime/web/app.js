@@ -28,6 +28,8 @@ import { createFindReplaceFeature } from "./modules/findreplace.js";
 import { createBranchGraphFeature } from "./modules/branchgraph.js";
 import { createHelpFeature } from "./modules/help.js";
 import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
+
+const AUTHOR_VOICE_SAMPLE_MAX = 4000;
 import { createSceneHudFeature } from "./modules/scenehud.js";
 import { createRegexPostFeature } from "./modules/regexpost.js";
 import { createI18n } from "./modules/i18n.js";
@@ -527,6 +529,37 @@ function projectOutputLangDefault(){
   try{ parsed=typeof metadata==="string"?JSON.parse(metadata||"{}"):(metadata||{}); }catch{ parsed={}; }
   return String(parsed.output_lang||"").trim()||null;
 }
+function projectAuthorVoiceSample(){
+  const metadata=uiState.hierarchyCache?.project?.metadata;
+  let parsed={};
+  try{ parsed=typeof metadata==="string"?JSON.parse(metadata||"{}"):(metadata||{}); }catch{ parsed={}; }
+  return String(parsed.author_voice_sample||"").trim();
+}
+function authorVoiceSampleCounter(){
+  const el=$("authorVoiceSample"); if(!el) return;
+  const limit=$("authorVoiceSampleLimit");
+  if(limit) limit.textContent=(el.value.length||0)+" / "+AUTHOR_VOICE_SAMPLE_MAX+" symbols";
+}
+function refreshAuthorVoiceSample(){
+  const el=$("authorVoiceSample"); if(!el) return;
+  el.value=projectAuthorVoiceSample();
+  authorVoiceSampleCounter();
+}
+async function saveAuthorVoiceSample(){
+  if(!uiState.branch){ notify(window.NF_I18N?.t("forms.selectBranch")||"Select a branch first",true); return; }
+  const value=$("authorVoiceSample").value.trim();
+  if(value.length>AUTHOR_VOICE_SAMPLE_MAX){ notify(window.NF_I18N?.t("editor.generate.authorVoiceTooLong")||"Voice sample is too long",true); return; }
+  const fields={}; if(value) fields.author_voice_sample=value;
+  if(!Object.keys(fields).length){ notify(window.NF_I18N?.t("forms.nothingToSave")||"Nothing to save",true); return; }
+  let version;try{
+    const d=await api("/api/state/version?branch_uid="+encodeURIComponent(uiState.branch));
+    version=d.state_version;
+  }catch(e){ notify(e.message,true); return; }
+  try{
+    await api("/api/project/metadata",{branch_uid:uiState.branch,expected_version:version,fields:fields,reason:"author voice sample updated"});
+    const st=$("authorVoiceSampleStatus");if(st){st.textContent=window.NF_I18N?.t("forms.saved")||"Saved";setTimeout(()=>{st.textContent="";},1500);}
+  }catch(e){ notify(e.message,true); }
+}
 function effectiveGenerateValues(targetType){
   const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
   const outputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
@@ -544,6 +577,8 @@ function updateGenerateEffectiveHint(targetType,pov,outputLang){
 }
 $("generatePov")?.addEventListener("input",()=>updateGenerateEffectiveHint(uiState.targetType));
 $("generateOutputLang")?.addEventListener("change",()=>updateGenerateEffectiveHint(uiState.targetType));
+$("authorVoiceSample")?.addEventListener("input",authorVoiceSampleCounter);
+$("saveAuthorVoiceSample")?.addEventListener("click",saveAuthorVoiceSample);
 const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=>{
   let requestUid=null,context=null;
   try{
@@ -687,6 +722,7 @@ syncPaneToggleButtons();
   await statusboard.loadRuntimeProfiles();
   try {
     await loadBranches();
+    refreshAuthorVoiceSample();
     const saved = uiState.restoredSession || {};
     if (saved.branchUid) {
       try {

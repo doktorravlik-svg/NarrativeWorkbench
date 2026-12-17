@@ -65,6 +65,50 @@ def output_language_directive(output_lang):
             "JSON keys and [TRACKER_UPDATE] fields strictly in English." % output_lang)
 
 
+AUTHOR_VOICE_SAMPLE_LIMIT = 4000
+
+
+def _validate_author_voice_sample(value):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("author_voice_sample must be text")
+    value = value.strip()
+    if not value:
+        return None
+    if len(value) > AUTHOR_VOICE_SAMPLE_LIMIT:
+        raise ValueError("author_voice_sample exceeds %d characters" % AUTHOR_VOICE_SAMPLE_LIMIT)
+    return value
+
+
+def resolve_author_voice_sample(adapter, branch_uid):
+    """Read the static author voice sample from project metadata.
+
+    Fail-soft on missing/unreadable metadata (returns None); raises ValueError
+    when the stored sample exceeds the length limit so it is never silently
+    truncated.
+    """
+    getter = getattr(adapter, "get_writing_hierarchy", None)
+    if getter is None:
+        return None
+    try:
+        hierarchy = getter(branch_uid) or {}
+    except Exception:
+        return None
+    project = hierarchy.get("project") or {}
+    if not isinstance(project, dict):
+        return None
+    metadata = project.get("metadata") or {}
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata or "{}")
+        except ValueError:
+            return None
+    if not isinstance(metadata, dict):
+        return None
+    return _validate_author_voice_sample(metadata.get("author_voice_sample"))
+
+
 def resolve_bound_preset(adapter, branch_uid, explicit=None, role_id=None):
     """§6.2 three-level preset binding, resolved against project metadata.
 
@@ -430,6 +474,17 @@ class NovelForgeRuntime:
         # §6.2: a per-call preset core (core_source) replaces the runtime
         # default; None keeps the pre-preset behaviour byte-for-byte.
         system_parts = [build_core_prompt(core_source if core_source is not None else self.core_source, mode=mode)]
+        # Author Voice Sample (Phase 4 backlog): static style anchor stored in
+        # project metadata, placed right after the Core prompt (before dynamic
+        # context blocks) so it does not invalidate the KV cache across scenes.
+        author_voice_sample = None
+        try:
+            author_voice_sample = resolve_author_voice_sample(self.adapter, branch_uid)
+        except ValueError as exc:
+            diagnostic("runtime_author_voice_sample_too_long",
+                       limit=AUTHOR_VOICE_SAMPLE_LIMIT, error=str(exc))
+        if author_voice_sample:
+            system_parts.insert(1, "[Author Voice Sample]\n" + author_voice_sample)
         context_text = self._context_text(context)
         if context_text:
             system_parts.append(context_text)
