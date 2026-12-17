@@ -676,8 +676,8 @@ syncPaneToggleButtons();
     const r = styleBtn.getBoundingClientRect();
     const w = stylePop.offsetWidth || 270;
     const top = Math.min(r.bottom + 6, window.innerHeight - (stylePop.offsetHeight || 320) - 8);
-    stylePop.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + "px";
-    stylePop.style.top = Math.max(8, top) + "px";
+    stylePop.style.setProperty('--pop-x', Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + "px");
+    stylePop.style.setProperty('--pop-y', Math.max(8, top) + "px");
   });
 })();
 (async () => {

@@ -57,8 +57,8 @@ export function createEntityFeature(deps) {
     pop.append(pinBtn);
     pop.hidden = false;
     const w = pop.offsetWidth || 260, h = pop.offsetHeight || 120;
-    pop.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
-    pop.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
+    pop.style.setProperty('--pop-x', Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px");
+    pop.style.setProperty('--pop-y', Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px");
   }
 
   function wordFromPoint(x, y) {

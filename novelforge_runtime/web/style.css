@@ -1184,7 +1184,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .mention-menu button[aria-selected="true"],.mention-menu button:hover{background:var(--panel2);border-color:var(--accent)}
 
 .entity-popover{
-  position:fixed;z-index:1500;width:min(260px,calc(100vw - 16px));
+  position:fixed;z-index:1500;left:var(--pop-x,8px);top:var(--pop-y,8px);width:min(260px,calc(100vw - 16px));
   padding:10px 12px;background:var(--panel);color:var(--text);
   border:1px solid var(--line);border-radius:10px;
   box-shadow:0 10px 30px var(--line);box-shadow:0 10px 30px color-mix(in srgb,var(--text) 30%,transparent);font-size:13px;
@@ -1301,7 +1301,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 
 .editor-style-popover{
-  margin:0;inset:auto;width:270px;max-width:calc(100vw - 16px);
+  margin:0;inset:auto;left:var(--pop-x,8px);top:var(--pop-y,8px);width:270px;max-width:calc(100vw - 16px);
   padding:14px;background:var(--panel);color:var(--text);
   border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0 / 45%);
 }
