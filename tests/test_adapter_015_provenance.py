@@ -262,12 +262,58 @@ def test_context_builder_restores_l1_to_l5_with_pov_filters():
         cleanup(adapter, path)
 
 
+def test_soft_entity_name_resolution_in_stage():
+    """Human-readable character/location names in TRACKER_UPDATE ids are softly
+    resolved to technical uids; ambiguous or unknown names are left untouched
+    (no silent substitution)."""
+    adapter, path = new_adapter()
+    try:
+        # Character ledger entry with technical id chr_artem.
+        adapter.db.exec(
+            "INSERT INTO ledger(branch_uid,lifecycle_state,record_uid,idempotency_key,rec_type,field_path,scope,"
+            "ref_event_uid,was_value,now_value,cause,when_day,when_clock,certainty,assertion_status,"
+            "known_by,links,source,reveal_condition,record_version,source_message_uid,source_swipe_uid,"
+            "source_revision,source_state_version,content_hash) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("b1","active","r1","b1|character:chr_artem|known_by|E1|","character","known_by","mutable",
+             None,"","artem","intro",None,None,"confirmed","active","[]","[]","","",0,None,None,1,1,"h"))
+        # Location init card with canonical entity_id.
+        adapter.db.exec(
+            "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,content_hash,payload,lifecycle_state) "
+            "VALUES(?,?,?,?,?,?,?)",
+            ("card-1","b1","location","Главные ворота","h","{}","active"))
+        adapter.db.commit()
+
+        # 1. Character name resolves to technical uid.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "artem")
+        assert rid == "chr_artem" and ok
+
+        # 2. Already a technical uid stays as-is.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "chr_artem")
+        assert rid == "chr_artem" and ok
+
+        # 3. Unknown character name → ambiguous, left untouched, not resolved.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "Неизвестный")
+        assert rid == "Неизвестный" and not ok
+
+        # 4. Location name resolves to canonical entity_id (case-insensitive).
+        rid, ok = adapter._resolve_entity_id("b1", "location", "главные ворота")
+        assert rid == "Главные ворота" and ok
+
+        # 5. Empty id → untouched, not resolved.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "")
+        assert rid == "" and not ok
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_all_layers_have_source_identity()
     test_revision_two_does_not_overwrite_revision_one_ledger()
     test_revision_identity_collision_is_rejected_atomically()
     test_swipe_edit_delete_lifecycle_across_all_layers()
     test_context_builder_restores_l1_to_l5_with_pov_filters()
+    test_soft_entity_name_resolution_in_stage()
     print("All P0-B/C/D tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()

@@ -76,6 +76,65 @@ class LedgerMixin:
         rows = self.db.query("SELECT event_uid FROM events WHERE branch_uid=? AND seq=?", (branch_uid, int(ref[1:])))
         return rows[0]["event_uid"] if rows else None
 
+    # ---------- soft entity name → technical uid resolution ----------
+    def _entity_ids_by_type(self, branch_uid, rec_type):
+        """Existing technical ids for one rec_type, parsed from ledger idempotency_keys."""
+        rows = self.db.query(
+            "SELECT idempotency_key FROM ledger WHERE branch_uid=? AND rec_type=? AND lifecycle_state='active'",
+            (branch_uid, rec_type))
+        ids = set()
+        for row in rows:
+            parts = row["idempotency_key"].split("|")
+            if len(parts) >= 2 and ":" in parts[1]:
+                ids.add(parts[1].split(":", 1)[1])
+        return ids
+
+    def _resolve_entity_id(self, branch_uid, rec_type, raw_id):
+        """Softly resolve a human-readable entity name to its technical uid.
+
+        Character ids are resolved through ``story_aliases()`` (ledger
+        idempotency keys, rec_type='character'). Location ids are resolved
+        through the init_cards location registry (card_type='location').
+
+        Returns (resolved_id, resolved). ``resolved`` is True only when exactly
+        one unambiguous match was found and the id was substituted; otherwise
+        ``raw_id`` is returned untouched (no silent substitution on ambiguous
+        or empty matches — the block stays quarantine-compatible).
+        """
+        raw_id = str(raw_id or "").strip()
+        if not raw_id:
+            return (raw_id, False)
+        rec_type = (rec_type or "").strip()
+        # Already a technical uid? Exact match against stored ids for this type.
+        existing = self._entity_ids_by_type(branch_uid, rec_type)
+        if raw_id in existing:
+            return (raw_id, True)
+        matches = []
+        if rec_type == "character":
+            story_aliases = getattr(self, "story_aliases", None)
+            if story_aliases is not None:
+                try:
+                    matches = list(story_aliases(branch_uid, raw_id) or [])
+                except Exception:
+                    matches = []
+        elif rec_type == "location":
+            rows = self.db.query(
+                "SELECT entity_id FROM init_cards WHERE branch_uid=? AND card_type='location' "
+                "AND lifecycle_state='active'", (branch_uid,))
+            q = raw_id.casefold()
+            for lr in rows:
+                eid = (lr["entity_id"] or "").strip()
+                if not eid:
+                    continue
+                ef = eid.casefold()
+                if ef == q or q in ef or ef in q:
+                    if eid not in matches:
+                        matches.append(eid)
+        if len(matches) == 1:
+            return (matches[0], True)
+        # Zero or multiple matches → ambiguous, leave raw_id untouched.
+        return (raw_id, False)
+
     # ---------- staging (валидация + дедупликация, вне транзакции) ----------
     def _stage(self, branch_uid, records, message_uid, swipe_uid, user_correction=False,
                source_revision=1, source_state_version=None):
@@ -91,7 +150,10 @@ class LedgerMixin:
                 self.db.exec("INSERT INTO quarantine (reason,payload,created_at) VALUES ('unresolved_ref',?,?)",
                              (json.dumps(rec, ensure_ascii=False), now_ts()))
                 continue
-            key_parts = [branch_uid, rec["type"] + ":" + rec["id"], rec["field"], rec["ref"], swipe_uid or ""]
+            # Soft name→uid resolution for character/location ids. Ambiguous or
+            # empty matches leave raw_id untouched (no silent substitution).
+            rec_id, _resolved = self._resolve_entity_id(branch_uid, rec.get("type", ""), rec.get("id", ""))
+            key_parts = [branch_uid, rec["type"] + ":" + rec_id, rec["field"], rec["ref"], swipe_uid or ""]
             if source_revision != 1:
                 key_parts.append("r%d" % source_revision)
             key = "|".join(key_parts)
@@ -104,7 +166,7 @@ class LedgerMixin:
             # под тем же swipe того же сообщения (regenerate с идентичным выводом) -> noop.
             # Дедуп ограничен тем же swipe_uid: одинаковый факт под ДРУГИМ swipe должен
             # создать свою запись, иначе при переключении свайпа факт исчезнет из канона.
-            base = "|".join([branch_uid, rec["type"] + ":" + rec["id"], rec["field"], rec["ref"]])
+            base = "|".join([branch_uid, rec["type"] + ":" + rec_id, rec["field"], rec["ref"]])
             dup = self.db.query(
                 "SELECT record_uid FROM ledger WHERE branch_uid=? AND idempotency_key LIKE ? "
                 "AND content_hash=? AND source_message_uid IS ?",
