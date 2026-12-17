@@ -35,12 +35,12 @@ export function createAgentFeature(deps) {
   }
 
   function agentReportActionsMarkup() {
-    return '<div class="toolbar"><button class="secondary" id="copyAgentReport">' + (window.NF_I18N?.t("agents.copyReport") || "Copy report") + '</button><button class="secondary" id="exportAgentReport">' + (window.NF_I18N?.t("agents.exportMarkdown") || "Export Markdown") + '</button></div>';
+    return '<div class="toolbar"><button type="button" class="secondary" id="copyAgentReport">' + esc(window.NF_I18N?.t("agents.copyReport") || "Copy report") + '</button><button type="button" class="secondary" id="exportAgentReport">' + esc(window.NF_I18N?.t("agents.exportMarkdown") || "Export Markdown") + '</button></div>';
   }
 
   function agentReportBodyMarkup(value) {
     const source = String(value ?? "");
-    return '<div class="agent-report-preview"><div class="toolbar"><button class="secondary" type="button" data-agent-report-preview>' + (window.NF_I18N?.t("agents.preview") || "Preview") + '</button></div><div class="agent-report-body" data-mode="plain"><pre class="draft">' + esc(source) + '</pre></div></div>';
+    return '<div class="agent-report-preview"><div class="toolbar"><button class="secondary" type="button" data-agent-report-preview>' + esc(window.NF_I18N?.t("agents.preview") || "Preview") + '</button></div><div class="agent-report-body" data-mode="plain"><pre class="draft">' + esc(source) + '</pre></div></div>';
   }
 
   function bindAgentReportPreview(value) {
@@ -142,7 +142,7 @@ export function createAgentFeature(deps) {
   }
 
   async function loadAgentReports() {
-    if (!state.branch) { $("agentReportsHistory").innerHTML = '<div class="empty">' + (window.NF_I18N?.t("agents.selectBranch") || "Select a branch.") + '</div>'; return; }
+    if (!state.branch) { $("agentReportsHistory").innerHTML = '<div class="empty">' + (esc(window.NF_I18N?.t("agents.selectBranch")) || "Select a branch.") + '</div>'; return; }
     const branchSnapshot = state.branch;
     const navigationEpoch = state.navigationEpoch;
     try {
@@ -156,7 +156,7 @@ export function createAgentFeature(deps) {
         if (items.some(r => r.report_uid === previous)) select.value = previous;
       }
       $("agentReportsHistory").innerHTML = items.length
-        ? items.map(r => '<div class="item"><div class="topline"><b>' + esc(r.role_id) + '</b><span class="pill">' + (r.stale ? '<span class="status bad">' + esc(window.NF_I18N?.t("agents.stale")) + '</span>' : window.NF_I18N?.t("agents.current") || "Current") + '</span></div><p class="muted">' + esc(r.provider) + ' · ' + esc(r.model) + ' · ' + reportDateMarkup(r.created_at) + ' · ' + esc(r.report_uid) + '</p><p class="muted">' + esc(window.NF_I18N?.t("agents.sourceCandidate")) + ': ' + esc(r.source_draft_uid || window.NF_I18N?.t("agents.noCandidate") || "No Candidate") + ' · ' + esc(window.NF_I18N?.t("agents.branchVersion", {version: r.branch_state_version})) + (r.stale_reasons?.length ? ' · ' + esc(r.stale_reasons.join(", ")) : "") + '</p><button class="secondary" data-open-agent-report="' + esc(r.report_uid) + '">' + (window.NF_I18N?.t("agents.openReport") || "Open report") + '</button></div>').join("")
+        ? items.map(r => '<div class="item"><div class="topline"><b>' + esc(r.role_id) + '</b><span class="pill">' + (r.stale ? '<span class="status bad">' + esc(window.NF_I18N?.t("agents.stale")) + '</span>' : esc(window.NF_I18N?.t("agents.current")) || "Current") + '</span></div><p class="muted">' + esc(r.provider) + ' · ' + esc(r.model) + ' · ' + reportDateMarkup(r.created_at) + ' · ' + esc(r.report_uid) + '</p><p class="muted">' + esc(window.NF_I18N?.t("agents.sourceCandidate")) + ': ' + esc(r.source_draft_uid || window.NF_I18N?.t("agents.noCandidate") || "No Candidate") + ' · ' + esc(window.NF_I18N?.t("agents.branchVersion", {version: r.branch_state_version})) + (r.stale_reasons?.length ? ' · ' + esc(r.stale_reasons.join(", ")) : "") + '</p><button type="button" class="secondary" data-open-agent-report="' + esc(r.report_uid) + '">' + (esc(window.NF_I18N?.t("agents.openReport")) || "Open report") + '</button></div>').join("")
         : '<div class="empty">' + (window.NF_I18N?.t("agents.noSavedReports") || "No saved Agent Reports in this branch.") + '</div>';
       $$("[data-open-agent-report]", $("agentReportsHistory")).forEach(b => b.onclick = () => openAgentReport(b.dataset.openAgentReport));
       const dim = items.length < 2;
@@ -197,7 +197,7 @@ export function createAgentFeature(deps) {
         api("/api/agent-reports/" + encodeURIComponent(b) + "?branch_uid=" + encodeURIComponent(branchSnapshot)),
       ]);
       if (state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch) return;
-      const render = r => '<div class="item"><b>' + esc(r.role_id) + '</b><p class="muted">' + esc(r.provider) + ' · ' + esc(r.model) + ' · ' + reportDateMarkup(r.created_at) + '</p><p class="muted">' + esc(window.NF_I18N?.t("agents.sourceCandidate")) + ': ' + esc(r.source_draft_uid || window.NF_I18N?.t("agents.none") || "None") + ' · ' + esc(window.NF_I18N?.t("agents.branchVersion", {version: r.branch_state_version})) + ' · ' + (r.stale ? esc(window.NF_I18N?.t("agents.staleWithReasons", {reasons: (r.stale_reasons || []).join(", ")})) : window.NF_I18N?.t("agents.current") || "Current") + '</p><pre>' + esc(r.report_text) + '</pre></div>';
+      const render = r => '<div class="item"><b>' + esc(r.role_id) + '</b><p class="muted">' + esc(r.provider) + ' · ' + esc(r.model) + ' · ' + reportDateMarkup(r.created_at) + '</p><p class="muted">' + esc(window.NF_I18N?.t("agents.sourceCandidate")) + ': ' + esc(r.source_draft_uid || window.NF_I18N?.t("agents.none") || "None") + ' · ' + esc(window.NF_I18N?.t("agents.branchVersion", {version: r.branch_state_version})) + ' · ' + (r.stale ? esc(window.NF_I18N?.t("agents.staleWithReasons", {reasons: (r.stale_reasons || []).join(", ")})) : esc(window.NF_I18N?.t("agents.current")) || "Current") + '</p><pre>' + esc(r.report_text) + '</pre></div>';
       $("agentReportComparison").innerHTML = '<div class="split">' + render(left.report) + render(right.report) + '</div><p class="muted">' + (window.NF_I18N?.t("agents.readOnlyComparison") || "Read-only comparison · no model call · no project state changes") + '</p>';
     } catch (e) {
       if (state.branch === branchSnapshot) $("agentReportComparison").textContent = e.message;
@@ -435,3 +435,6 @@ export function createAgentFeature(deps) {
 
   return { loadAgentReports, bind };
 }
+
+
+

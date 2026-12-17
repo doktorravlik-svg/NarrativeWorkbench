@@ -111,7 +111,7 @@ export function createSceneBlueprintFeature(deps) {
     const context = captureNavigationContext(state);
     try {
       if (!context.branch || context.targetType !== "scene" || !context.targetUid) {
-        throw new Error(t("sceneHud.unsupported") || "Scene HUD is available for Scene targets only.");
+        throw new Error(t("sceneBlueprint.selectScene") || "Select a scene first to open the checklist.");
       }
       const accepted = await acceptedDraft(context);
       if (!accepted) throw new Error(t("inspector.scene.details.summary.noAccepted") || "No accepted draft for this target; accept a Candidate first");

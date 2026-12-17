@@ -177,10 +177,11 @@ export function createEntityFeature(deps) {
     document.addEventListener("pointerout", onDocumentPointerLeave, { passive: true });
     document.addEventListener("scroll", () => { if (hoverShownFor) hideHoverPreview(); else cancelHover(); }, { passive: true, capture: true });
     document.addEventListener("keydown", event => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") { cancelHover(); hoverShownFor = null; hide(); }
       if (event.key === "." && (event.ctrlKey || event.metaKey)) {
         const editor = $("editor");
-        if (!editor || !editor.contains(document.activeElement)) return;
+        if (!editor || !editorHostContains(document.activeElement)) return;
         const found = wordAtCaret();
         if (!found) return;
         const entity = resolve(found.word);

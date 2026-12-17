@@ -147,7 +147,7 @@ export function createPaletteFeature({ $, $$, api, state, esc, setWritingView, s
     else { hint = t("commands.canon", "Canon") + " · " + kind; }
     return {
       label: hit.title || hit.source_uid || kind,
-      hint: hint + (hit.snippet ? " · " + hit.snippet : ""),
+      hint: hint + (hit.snippet ? " · " + hit.snippet.replace(/[«»]/g, '') : ""),
       run: run,
       source_kind: hit.source_kind, title: hit.title, snippet: hit.snippet,
       parent_uid: hit.parent_uid, source_uid: hit.source_uid, hit,
