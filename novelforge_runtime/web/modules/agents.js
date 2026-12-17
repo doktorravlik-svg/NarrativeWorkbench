@@ -157,7 +157,7 @@ export function createAgentFeature(deps) {
       }
       $("agentReportsHistory").innerHTML = items.length
         ? items.map(r => '<div class="item"><div class="topline"><b>' + esc(r.role_id) + '</b><span class="pill">' + (r.stale ? '<span class="status bad">' + esc(window.NF_I18N?.t("agents.stale")) + '</span>' : esc(window.NF_I18N?.t("agents.current")) || "Current") + '</span></div><p class="muted">' + esc(r.provider) + ' · ' + esc(r.model) + ' · ' + reportDateMarkup(r.created_at) + ' · ' + esc(r.report_uid) + '</p><p class="muted">' + esc(window.NF_I18N?.t("agents.sourceCandidate")) + ': ' + esc(r.source_draft_uid || window.NF_I18N?.t("agents.noCandidate") || "No Candidate") + ' · ' + esc(window.NF_I18N?.t("agents.branchVersion", {version: r.branch_state_version})) + (r.stale_reasons?.length ? ' · ' + esc(r.stale_reasons.join(", ")) : "") + '</p><button type="button" class="secondary" data-open-agent-report="' + esc(r.report_uid) + '">' + (esc(window.NF_I18N?.t("agents.openReport")) || "Open report") + '</button></div>').join("")
-        : '<div class="empty">' + (window.NF_I18N?.t("agents.noSavedReports") || "No saved Agent Reports in this branch.") + '</div>';
+        : '<div class="empty">' + esc(window.NF_I18N?.t("agents.noSavedReports") || "No saved Agent Reports in this branch.") + '</div>';
       $$("[data-open-agent-report]", $("agentReportsHistory")).forEach(b => b.onclick = () => openAgentReport(b.dataset.openAgentReport));
       const dim = items.length < 2;
       $("reportCompareSection")?.classList.toggle("is-dimmed", dim);

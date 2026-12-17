@@ -22,12 +22,13 @@ from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
                       validate_rewrite_request)
 from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetReadOnlyError, PresetStore,
-                      resolve_bound_preset_uid)
+                      UID_RE, resolve_bound_preset_uid)
 from .providers import (ProviderConfigError, create_direct_provider,
     fetch_provider_models, load_provider_catalog, load_provider_config,
     save_active_provider, save_provider_model,
     save_provider_entry, delete_provider_entry)
 from .runtime import GenerationInProgress, resolve_output_lang
+from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
 from novelforge_adapter.candidates import apply_regex_postprocessing
@@ -360,6 +361,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 if not uid.strip():
                     self._send(400, {"ok": False, "error": "uid is required"})
                     return
+                if not UID_RE.match(uid.strip()):
+                    self._send(400, {"ok": False, "error": "invalid uid"})
+                    return
                 try:
                     store = _preset_store_for(self)
                     exported = store.export_sillytavern(uid)
@@ -438,9 +442,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         active_entry = next(
                             (entry for entry in entries
                              if entry.get("id") == active_id), {})
+                        active_provider = active_id
+                        active_model = active_entry.get("model", "")
+                        if getattr(runtime.client, "provider_name", "") == "direct":
+                            active_provider = "direct"
+                            active_model = runtime.model
                         self._send(200, {"ok": True, "providers": entries,
-                                         "active_provider": active_id,
-                                         "active_model": active_entry.get("model", ""),
+                                         "active_provider": active_provider,
+                                         "active_model": active_model,
                                          "source_name": source_name,
                                          "file_present": file_present})
                     except Exception as exc:
@@ -1462,6 +1471,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         uid = data.get("uid")
                         if not isinstance(uid, str) or not uid.strip():
                             raise ValueError("uid is required")
+                        if not UID_RE.match(uid.strip()):
+                            raise ValueError("invalid uid")
                         png_bytes = export_preset_png(store, uid)
                         filename = "novelforge-%s.png" % uid.strip()
                         ascii_name = filename.encode("ascii", "replace").decode("ascii")
@@ -1910,6 +1921,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     try:
                         body = self._read_json()
                         active_provider = (body.get("active_provider") or "").strip()
+                        model = (body.get("model") or "").strip()
                         if not active_provider:
                             raise ValueError("active_provider is required")
                         # Validate the provider exists in catalog
@@ -1919,6 +1931,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             self._send(404, {"ok": False, "error": {
                                 "type": "ProviderNotFound",
                                 "message": "unknown provider id"}})
+                            return
+                        try:
+                            runtime.hot_swap_provider(active_provider,
+                                                      model=model or None,
+                                                      model_source="manual" if model else "configured")
+                        except GenerationInProgress as exc:
+                            self._send(409, {"ok": False, "error": {
+                                "type": "GenerationInProgress",
+                                "message": str(exc)}})
                             return
                         save_active_provider(active_provider)
                         # Return updated catalog
@@ -1964,6 +1985,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         active_entry = next(
                             (entry for entry in entries
                              if entry.get("id") == active_id), {})
+                        # Hot-swap to the new model immediately if this is the
+                        # active provider, so generation switches without restart.
+                        if provider_id == active_id:
+                            try:
+                                runtime.hot_swap_provider(
+                                    provider_id, model=model,
+                                    model_source="manual")
+                            except GenerationInProgress as exc:
+                                self._send(409, {"ok": False, "error": {
+                                    "type": "GenerationInProgress",
+                                    "message": str(exc)}})
+                                return
                         self._send(200, {"ok": True, "providers": entries,
                                          "active_provider": active_id,
                                          "active_model": active_entry.get("model", ""),

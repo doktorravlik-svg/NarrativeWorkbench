@@ -128,6 +128,30 @@ def _catalog_base_url(value):
     return _catalog_text("%s://%s" % (parts.scheme, netloc))
 
 
+def _is_local_url(value):
+    """True if base_url points to localhost/127.0.0.1 or a private LAN address."""
+    if not isinstance(value, str) or not value.startswith(("http://", "https://")):
+        return False
+    parts = urlsplit(value)
+    host = parts.hostname or ""
+    if host in ("127.0.0.1", "localhost", "::1"):
+        return True
+    # Private IPv4 ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+    if host.startswith("10."):
+        return True
+    if host.startswith("192.168."):
+        return True
+    if host.startswith("172."):
+        try:
+            octets = host.split(".")
+            second = int(octets[1]) if len(octets) > 1 else -1
+            if 16 <= second <= 31:
+                return True
+        except (ValueError, IndexError):
+            pass
+    return False
+
+
 def _catalog_limit(value):
     """Sanitize optional limit metadata; only positive ints survive."""
     if not isinstance(value, dict):

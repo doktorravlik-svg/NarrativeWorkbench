@@ -297,7 +297,8 @@ export function createSettingsFeature(deps) {
       if (activeEntry) {
         void probeProviderModels(activeEntry.id, { silent: true });
       }
-      probeAllCatalogProviders();
+      await probeAllCatalogProviders();
+      syncProviderOptionLabels();
       status("settingsProviderStatus", "");
     } catch (e) {
       if (seq !== fetchSeq) return;
@@ -389,7 +390,6 @@ export function createSettingsFeature(deps) {
   }
 
   async function probeAllCatalogProviders() {
-    const seq = ++fetchSeq;
     const hosts = catalog.filter(e => {
       const url = String(e.base_url || "");
       const isLocal = url.includes("127.0.0.1") || url.includes("localhost")
@@ -399,11 +399,9 @@ export function createSettingsFeature(deps) {
     });
     if (!hosts.length) return;
     await Promise.allSettled(hosts.map(async (entry) => {
-      if (seq !== fetchSeq) return;
       const id = entry.id || "";
       try {
         const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id));
-        if (seq !== fetchSeq) return;
         const models = extractModelsList(result);
         providerProbeCache.set(id, { models, ts: Date.now() });
         const badge = document.querySelector(`[data-probe-id="${id.replace(/[^a-zA-Z0-9_-]/g, "_")}"]`);
@@ -412,7 +410,6 @@ export function createSettingsFeature(deps) {
           badge.className = "pill check-good";
         }
       } catch {
-        if (seq !== fetchSeq) return;
         const badge = document.querySelector(`[data-probe-id="${id.replace(/[^a-zA-Z0-9_-]/g, "_")}"]`);
         if (badge) {
           badge.textContent = t("settings.providerModel.offlineBadge", "○ офлайн");
@@ -422,15 +419,39 @@ export function createSettingsFeature(deps) {
     }));
   }
 
+  function syncProviderOptionLabels() {
+    const sel = $("settingsProviderActive");
+    if (!sel) return;
+    for (const opt of sel.options) {
+      const id = opt.value;
+      const entry = catalog.find(e => e.id === id);
+      if (!entry) continue;
+      const cached = providerProbeCache.get(id);
+      let label = id;
+      if (cached) {
+        const count = Array.isArray(cached.models) ? cached.models.length : 0;
+        const badge = cached.models.length > 0
+          ? t("settings.providerModel.onlineBadge", "● онлайн · {count}", { count })
+          : t("settings.providerModel.offlineBadge", "○ офлайн");
+        label = id + " (" + badge + ")";
+      } else if (entry.active) {
+        label = id + " (" + t("settings.providerModel.uncheckedBadge", "не проверен") + ")";
+      }
+      opt.textContent = label;
+    }
+  }
+
   async function saveActiveProvider() {
     const sel = $("settingsProviderActive");
     const providerId = sel?.value?.trim();
     if (!providerId) return;
+    const modelInput = $("settingsProviderModel");
+    const model = modelInput?.value?.trim() || undefined;
     const seq = ++saveSeq;
     status("settingsProviderStatus",
       t("settings.providerModel.saving", "Saving…"));
     try {
-      const result = await api("/api/providers", { active_provider: providerId });
+      const result = await api("/api/providers", { active_provider: providerId, model });
       if (seq !== saveSeq) return;
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
