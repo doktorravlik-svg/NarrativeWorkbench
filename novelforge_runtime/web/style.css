@@ -228,7 +228,12 @@ textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-vi
 .model-input-row{position:relative;display:flex;align-items:center;gap:.25rem}
 .model-input-row input{flex:1 1 auto;min-width:0}
 #settingsProviderModelClear{flex:0 0 auto}
-.toolbar button{font-size:13px}
+.provider-select-row{display:flex;align-items:center;gap:.375rem}
+.provider-select-row select{flex:1 1 auto;min-width:0}
+.provider-select-row .icon-btn,.model-input-row .icon-btn{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;font-size:15px}
+.settings-meta{font-size:.7875rem;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
+.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.25rem}
+.settings-footer .status{white-space:pre-wrap;flex:0 0 auto}
 
 main.workspace-grid{
   max-width:none;

@@ -65,6 +65,18 @@ export function createSettingsFeature(deps) {
     return parts.join(" · ");
   }
 
+  function updateMeta() {
+    const metaEl = $("settingsProviderMeta");
+    if (!metaEl) return;
+    const sel = $("settingsProviderActive");
+    const providerId = (sel?.value || "").trim() || (activeEntry?.id || "");
+    const entry = catalog.find(e => e.id === providerId) || activeEntry || null;
+    if (!entry) { metaEl.textContent = ""; return; }
+    const m = metaLine(entry);
+    const l = limitLine(entry);
+    metaEl.textContent = [m, l].filter(Boolean).join(" · ");
+  }
+
   function setEffective(entry) {
     const host = $("settingsProviderEffective");
     if (!host) return;
@@ -76,8 +88,9 @@ export function createSettingsFeature(deps) {
     const provider = entry.id || "";
     const model = entry.model || t("settings.providerModel.noModel",
       "no configured model");
-    host.textContent = t("settings.providerModel.effective",
-      "Provider {provider} · Model {model}", { provider, model });
+    const cached = providerProbeCache.get(provider);
+    const online = cached && Array.isArray(cached.models) && cached.models.length > 0;
+    host.textContent = (online ? "● " : "○ ") + provider + " · " + model;
   }
 
   function setDirectEffective(entry) {
@@ -241,53 +254,6 @@ export function createSettingsFeature(deps) {
     }
   }
 
-  function renderFetchedModels(providerId, payload) {
-    const host = $("settingsProviderFetched");
-    if (!host) return;
-    host.replaceChildren();
-    const raw = payload && typeof payload === "object" ? payload : {};
-    // The /api/providers/models response may nest the metadata under `models`
-    // (object) instead of flattening it; unwrap so configured_model/truncated
-    // are read from the same object the model list comes from.
-    const fetched = raw.models && typeof raw.models === "object" && !Array.isArray(raw.models)
-      ? raw.models : raw;
-    const models = extractModelsList(fetched);
-    host.appendChild(el("div", "muted",
-      t("settings.providerModel.fetchedHeading",
-        "Models from {provider} ({count})", {
-          provider: String(providerId || ""),
-          count: models.length,
-        })));
-    if (fetched.truncated) {
-      host.appendChild(el("div", "muted",
-        t("settings.providerModel.truncated", "List truncated.")));
-    }
-    if (!models.length) {
-      host.appendChild(el("div", "empty",
-        t("settings.providerModel.noFetched",
-          "Endpoint returned no models.")));
-      return;
-    }
-    const configured = String(fetched.configured_model || "").slice(0, MODEL_ID_MAX);
-    const list = document.createElement("ul");
-    list.className = "provider-model-list";
-    for (const raw of models) {
-      const modelId = String(raw || "").slice(0, MODEL_ID_MAX);
-      if (!modelId) continue;
-      const item = el("li", null, modelId);
-      if (configured && modelId === configured) {
-        item.appendChild(document.createTextNode(" "));
-        item.appendChild(el("span", "pill",
-          t("settings.providerModel.configured", "configured")));
-      }
-      list.appendChild(item);
-    }
-    host.appendChild(list);
-    host.appendChild(el("div", "muted",
-      t("settings.providerModel.manualHint",
-        "Manual model id: {model}",
-        { model: configured })));
-  }
 
   async function loadCatalog() {
     const seq = ++fetchSeq;
@@ -305,6 +271,7 @@ export function createSettingsFeature(deps) {
       setDirectEffective(directEntry);
       fillProviderSelect();
       fillModelSelect();
+      updateMeta();
       renderCatalog();
       if (activeEntry) {
         void probeProviderModels(activeEntry.id, { silent: true });
@@ -343,19 +310,12 @@ export function createSettingsFeature(deps) {
       // cache would drop every other provider's probed results and reset their
       // badges, and the new models must be cached for badge/sync re-use.
       providerProbeCache.set(id, { models: freshModels, ts: Date.now() });
-      renderFetchedModels(id, result);
       fillModelSelect();
+      if (activeEntry && activeEntry.id === id) setEffective(activeEntry);
       status("settingsProviderStatus",
         t("settings.providerModel.fetched", "Models fetched"));
     } catch (e) {
       if (seq !== fetchSeq) return;
-      const host = $("settingsProviderFetched");
-      if (host) {
-        host.replaceChildren();
-        host.appendChild(el("div", "muted",
-          t("settings.providerModel.fetchFailed",
-            "Could not fetch models for {provider}", { provider: id })));
-      }
       status("settingsProviderStatus",
         (t("settings.providerModel.fetchFailed",
           "Could not fetch models for {provider}", { provider: id }))
@@ -459,6 +419,7 @@ export function createSettingsFeature(deps) {
       }
       opt.textContent = label;
     }
+    setEffective(activeEntry);
   }
 
   async function applySettings() {
@@ -483,6 +444,7 @@ export function createSettingsFeature(deps) {
       // Re-apply cached probe badges to the provider options now that the
       // catalog DOM was rebuilt (otherwise they reset to "not checked").
       syncProviderOptionLabels();
+      updateMeta();
       status("settingsProviderStatus",
         t("settings.providerModel.saved", "Saved"));
       const appliedModel = activeEntry?.model || model || "";
@@ -585,6 +547,7 @@ export function createSettingsFeature(deps) {
     if (providerSel) {
       providerSel.addEventListener("change", () => {
         fillModelSelect();
+        updateMeta();
         const providerId = providerSel?.value?.trim();
         if (providerId) void probeProviderModels(providerId, { silent: true });
       });
@@ -608,6 +571,14 @@ export function createSettingsFeature(deps) {
       modelClearBtn.addEventListener("click", () => {
         refreshModelDatalist();
         $("settingsProviderModel")?.focus?.();
+      });
+    }
+    const refreshModelsBtn = $("settingsProviderRefreshModels");
+    if (refreshModelsBtn) {
+      refreshModelsBtn.addEventListener("click", () => {
+        const sel = $("settingsProviderActive");
+        const providerId = sel?.value?.trim() || (activeEntry?.id || "");
+        if (providerId) void withButtonBusy("settingsProviderRefreshModels", () => fetchModels(providerId));
       });
     }
     void loadCatalog();

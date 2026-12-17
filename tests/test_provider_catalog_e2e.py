@@ -238,16 +238,12 @@ def _install_routes(page):
 def _catalog_state(page):
     return page.evaluate("""() => {
       const eff = document.getElementById('settingsProviderEffective');
-      const cat = document.getElementById('settingsProviderCatalog');
-      const fetched = document.getElementById('settingsProviderFetched');
-      const imgs = document.querySelectorAll('#settingsProviderCatalog img, #settingsProviderFetched img');
+      const meta = document.getElementById('settingsProviderMeta');
+      const datalist = document.getElementById('settingsProviderModelList');
       return {
         effective: eff ? eff.textContent : '',
-        catalogText: cat ? cat.textContent : '',
-        catalogHTML: cat ? cat.innerHTML : '',
-        fetchedText: fetched ? fetched.textContent : '',
-        imgCount: imgs.length,
-        fetchBtnCount: cat ? cat.querySelectorAll('button[data-provider-id]').length : -1,
+        meta: meta ? meta.textContent : '',
+        modelOptionCount: datalist ? datalist.querySelectorAll('option').length : -1,
         profileSelect: !!document.getElementById('runtimeProfile'),
         presetSelect: !!document.getElementById('generatePreset'),
         samplingSelect: !!document.getElementById('presetSampling'),
@@ -303,14 +299,13 @@ class ProviderCatalogE2E(unittest.TestCase):
                 "targetUid": SCENE,
             }))
         page.goto(self.base + "/", wait_until="networkidle")
-        page.wait_for_selector("#settingsProviderCatalog", state="attached",
-                               timeout=15000)
         page.evaluate("""() => {
           const d = document.getElementById('settingsDialog');
           if (d) d.showModal?.();
         }""")
         page.wait_for_function(
-            "() => document.querySelectorAll('#settingsProviderCatalog button[data-provider-id]').length >= 2",
+            "() => { const s = document.getElementById('settingsProviderActive');"
+            " return s && s.options.length >= 2; }",
             timeout=15000)
         return page
 
@@ -318,12 +313,14 @@ class ProviderCatalogE2E(unittest.TestCase):
         page = self._open()
         try:
             state = _catalog_state(page)
-            self.assertEqual(state["imgCount"], 0)
-            self.assertNotIn("<img", state["catalogHTML"])
-            self.assertIn(EVIL_ID, state["catalogText"])
+            # No catalogue accordion / per-row fetch buttons anymore: the
+            # provider <select> lists every provider with inline status, and
+            # the metadata line shows the selected provider's endpoint/limits.
+            self.assertNotIn("<img", state["effective"])
             self.assertIn("koboldcpp", state["effective"])
             self.assertIn("local-7b", state["effective"])
-            self.assertEqual(state["fetchBtnCount"], 2)
+            self.assertIn("127.0.0.1:5001", state["meta"])
+            self.assertGreater(state["modelOptionCount"], 0)
             self.assertTrue(state["profileSelect"])
             self.assertTrue(state["presetSelect"])
             self.assertTrue(state["samplingSelect"])
@@ -334,25 +331,25 @@ class ProviderCatalogE2E(unittest.TestCase):
     def test_fetch_models_lists_ids_and_marks_configured(self):
         page = self._open()
         try:
-            # The catalog lives in a collapsed <details>; open it so the
-            # per-provider fetch button is visible/clickable (mirrors the
-            # real user flow).
-            page.evaluate("""() => {
-              const host = document.getElementById('settingsProviderCatalog');
-              const d = host && host.closest('details');
-              if (d) d.open = true;
-            }""")
-            page.click("button[data-provider-id='koboldcpp']")
+            # Reload models for the selected provider (koboldcpp) via the
+            # compact ↻ next to the model field. The datalist is the single
+            # source of /models IDs; nothing is rendered as HTML.
+            page.click("#settingsProviderRefreshModels")
             page.wait_for_function(
-                "() => document.getElementById('settingsProviderFetched')?.textContent.includes('other-')",
+                "() => { const d = document.getElementById('settingsProviderModelList');"
+                " return d && [...d.options].some(o => o.value === 'other-<b>model</b>'); }",
                 timeout=15000)
             state = _catalog_state(page)
-            self.assertIn("local-7b", state["fetchedText"])
-            self.assertIn("other-<b>model</b>", state["fetchedText"])
-            self.assertEqual(state["imgCount"], 0)
-            # The configured marker is localized (ru in this env); the
-            # capital configured_model id appears twice (list + manual hint).
-            self.assertEqual(state["fetchedText"].count("local-7b"), 2)
+            options = page.evaluate("""() => {
+              const d = document.getElementById('settingsProviderModelList');
+              return d ? [...d.options].map(o => o.value) : [];
+            }""")
+            self.assertGreater(state["modelOptionCount"], 0)
+            self.assertIn("local-7b", options)
+            self.assertIn("other-<b>model</b>", options)
+            # The configured model is pre-filled into the input.
+            self.assertEqual(page.locator("#settingsProviderModel").input_value(), "local-7b")
+            self.assertIn("127.0.0.1:5001", state["meta"])
             self.assertEqual(self.page_errors, [])
         finally:
             page.close()
