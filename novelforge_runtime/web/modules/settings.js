@@ -20,6 +20,16 @@ export function createSettingsFeature(deps) {
   let directEntry = null;
   let fetchSeq = 0;
   let saveSeq = 0;
+  let providerProbeCache = new Map();
+
+  function extractModelsList(result) {
+    const payload = result?.models;
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === "object" && Array.isArray(payload.models)) {
+      return payload.models;
+    }
+    return [];
+  }
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -103,22 +113,46 @@ export function createSettingsFeature(deps) {
   function fillModelSelect() {
     const input = $("settingsProviderModel");
     const list = $("settingsProviderModelList");
-    if (!input || !list) return;
+    const sel = $("settingsProviderModelSelect");
     const providerSel = $("settingsProviderActive");
     const providerId = providerSel?.value || activeEntry?.id || "";
     const entry = catalog.find(e => e.id === providerId);
     const models = entry?.models || [];
     const configured = entry?.model || "";
-    list.replaceChildren();
-    if (models.length) {
-      for (const model of models) {
+    if (input && list) {
+      list.replaceChildren();
+      if (models.length) {
+        for (const model of models) {
+          const opt = document.createElement("option");
+          opt.value = model;
+          list.appendChild(opt);
+        }
+      }
+      input.value = configured || (models[0] || "");
+      input.setAttribute("list", "settingsProviderModelList");
+    }
+    if (sel) {
+      sel.replaceChildren();
+      if (models.length) {
+        for (const model of models) {
+          const opt = document.createElement("option");
+          opt.value = model;
+          opt.textContent = model;
+          sel.appendChild(opt);
+        }
+      }
+      if (configured && ![...sel.options].some(o => o.value === configured)) {
         const opt = document.createElement("option");
-        opt.value = model;
-        list.appendChild(opt);
+        opt.value = configured;
+        opt.textContent = configured + " " + t("settings.providerModel.configured", "(configured)");
+        sel.appendChild(opt);
+      }
+      if (configured) {
+        sel.value = configured;
+      } else if (models.length) {
+        sel.value = models[0];
       }
     }
-    input.value = configured || (models[0] || "");
-    input.setAttribute("list", "settingsProviderModelList");
   }
 
   function renderCatalog() {
@@ -154,6 +188,11 @@ export function createSettingsFeature(deps) {
         label.appendChild(el("span", "pill active",
           t("settings.providerModel.active", "active")));
       }
+      const badgeId = String(entry.id || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const badge = el("span", "pill", t("settings.providerModel.uncheckedBadge", "не проверен"));
+      badge.setAttribute("data-probe-id", badgeId);
+      label.appendChild(document.createTextNode(" "));
+      label.appendChild(badge);
       row.appendChild(label);
       const fetchBtn = el("button", "secondary icon-btn", "↻");
       fetchBtn.type = "button";
@@ -173,7 +212,7 @@ export function createSettingsFeature(deps) {
     if (!host) return;
     host.replaceChildren();
     const fetched = payload && typeof payload === "object" ? payload : {};
-    const models = Array.isArray(fetched.models) ? fetched.models : [];
+    const models = extractModelsList(fetched);
     host.appendChild(el("div", "muted",
       t("settings.providerModel.fetchedHeading",
         "Models from {provider} ({count})", {
@@ -228,18 +267,9 @@ export function createSettingsFeature(deps) {
       fillModelSelect();
       renderCatalog();
       if (activeEntry) {
-        const seq2 = ++fetchSeq;
-        api("/api/providers/models?provider_id=" + encodeURIComponent(activeEntry.id)).then(result => {
-          if (seq2 !== fetchSeq) return;
-          const models = Array.isArray(result.models) ? result.models : [];
-          if (models.length === 1) {
-            const modelInput = $("settingsProviderModel");
-            if (modelInput) modelInput.value = models[0];
-            status("settingsProviderStatus",
-              t("settings.providerModel.fetched", "Models fetched"));
-          }
-        }).catch(() => {});
+        void probeProviderModels(activeEntry.id, { silent: true });
       }
+      probeAllCatalogProviders();
       status("settingsProviderStatus", "");
     } catch (e) {
       if (seq !== fetchSeq) return;
@@ -265,7 +295,7 @@ export function createSettingsFeature(deps) {
       const result = await api("/api/providers/models?provider_id="
         + encodeURIComponent(id));
       if (seq !== fetchSeq) return;
-      renderFetchedModels(id, result.models);
+      renderFetchedModels(id, result);
       fillModelSelect();
       status("settingsProviderStatus",
         t("settings.providerModel.fetched", "Models fetched"));
@@ -283,6 +313,75 @@ export function createSettingsFeature(deps) {
           "Could not fetch models for {provider}", { provider: id }))
         + " · " + e.message, true);
     }
+  }
+
+  async function probeProviderModels(providerId, { silent = false } = {}) {
+    const id = String(providerId || "").trim();
+    if (!id) return [];
+    const cached = providerProbeCache.get(id);
+    if (cached) return cached.models;
+    const seq = ++fetchSeq;
+    if (!silent) {
+      status("settingsProviderStatus",
+        t("settings.providerModel.fetching", "Fetching models…"));
+    }
+    try {
+      const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id));
+      if (seq !== fetchSeq) return [];
+      const models = extractModelsList(result);
+      providerProbeCache.set(id, { models, ts: Date.now() });
+      if (models.length === 1 && silent) {
+        const modelInput = $("settingsProviderModel");
+        const modelSelect = $("settingsProviderModelSelect");
+        if (modelInput) modelInput.value = models[0];
+        if (modelSelect) modelSelect.value = models[0];
+        status("settingsProviderStatus",
+          t("settings.providerModel.loadedSingle", "Загружена: {model}", { model: models[0] }));
+      } else if (!silent) {
+        fillModelSelect();
+        status("settingsProviderStatus",
+          t("settings.providerModel.fetched", "Models fetched"));
+      }
+      return models;
+    } catch (e) {
+      if (!silent) {
+        status("settingsProviderStatus",
+          (t("settings.providerModel.fetchFailed", "Could not fetch models for {provider}", { provider: id }))
+          + " · " + e.message, true);
+      }
+      return [];
+    }
+  }
+
+  async function probeAllCatalogProviders() {
+    const seq = ++fetchSeq;
+    const hosts = catalog.filter(e => {
+      const url = String(e.base_url || "");
+      return url.includes("127.0.0.1") || url.includes("localhost");
+    });
+    if (!hosts.length) return;
+    await Promise.allSettled(hosts.map(async (entry) => {
+      if (seq !== fetchSeq) return;
+      const id = entry.id || "";
+      try {
+        const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id));
+        if (seq !== fetchSeq) return;
+        const models = extractModelsList(result);
+        providerProbeCache.set(id, { models, ts: Date.now() });
+        const badge = document.querySelector(`[data-probe-id="${id.replace(/[^a-zA-Z0-9_-]/g, "_")}"]`);
+        if (badge) {
+          badge.textContent = t("settings.providerModel.onlineBadge", "● онлайн · {count}", { count: models.length });
+          badge.className = "pill check-good";
+        }
+      } catch {
+        if (seq !== fetchSeq) return;
+        const badge = document.querySelector(`[data-probe-id="${id.replace(/[^a-zA-Z0-9_-]/g, "_")}"]`);
+        if (badge) {
+          badge.textContent = t("settings.providerModel.offlineBadge", "○ офлайн");
+          badge.className = "pill check-neutral";
+        }
+      }
+    }));
   }
 
   async function saveActiveProvider() {
@@ -414,6 +513,8 @@ export function createSettingsFeature(deps) {
     if (providerSel) {
       providerSel.addEventListener("change", () => {
         fillModelSelect();
+        const providerId = providerSel?.value?.trim();
+        if (providerId) void probeProviderModels(providerId, { silent: true });
       });
     }
     const connectBtn = $("settingsDirectConnect");

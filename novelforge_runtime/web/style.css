@@ -479,11 +479,10 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .preset-module-name{min-width:0;overflow-wrap:anywhere}
 .preset-module-hint{flex-basis:100%;font-size:.75rem;line-height:1.35}
 .preset-module-row .icon-btn{flex:none;width:28px;height:28px;min-width:28px;padding:0}
-.provider-model-row{padding:.625rem .25rem;border-bottom:1px solid var(--field-line,var(--line));cursor:default}
+.provider-model-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:.625rem .25rem;border-bottom:1px solid var(--field-line,var(--line));cursor:default}
 .provider-model-row:last-child{border-bottom:none}
 .provider-model-list{margin:0;padding-inline-start:1.25rem;font-size:.8125rem;line-height:1.5;color:var(--text)}
 .provider-model-list li{overflow-wrap:anywhere}
-#settingsProviderEffective{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media (prefers-reduced-motion: reduce){
   .provider-model-row{transition:none}
 }
@@ -1192,11 +1191,20 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 
 .prompt-dialog{
   width:min(26rem,calc(100vw - 2rem));
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow-y:auto;
   border:1px solid var(--field-line,var(--line));border-radius:.75rem;
   background:var(--panel);color:var(--text);padding:0;
 }
-.presets-dialog{width:min(44rem,calc(100vw - 2rem))}
-.presets-dialog .topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.presets-dialog,#settingsDialog{width:min(44rem,calc(100vw - 2rem))}
+.presets-dialog .topline,#settingsDialog .topline{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+#settingsDialog .topline h3{flex:none;margin:0}
+#settingsProviderEffective,#settingsDirectEffective{
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;max-width:65%;
+}
 .prompt-dialog::backdrop{background:rgb(0 0 0/.45)}
 .prompt-dialog form{padding:1.25rem 1.5rem;display:grid;gap:.875rem}
 .prompt-dialog h2{margin:0;font-size:1rem}

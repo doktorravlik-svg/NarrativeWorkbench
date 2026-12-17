@@ -81,7 +81,6 @@ function el(tag, className, text) {
     modelSel.replaceChildren();
     const providerEntry = providerCatalog.find(e => e.id === providerSel.value || e.id === defaultProvider);
     const models = providerEntry?.models || [];
-    let hasDefault = false;
     if (models.length) {
       for (const model of models) {
         const opt = document.createElement("option");
@@ -89,14 +88,12 @@ function el(tag, className, text) {
         opt.textContent = model;
         if (model === defaultModel) opt.selected = true;
         modelSel.appendChild(opt);
-        if (model === defaultModel) hasDefault = true;
       }
     } else if (defaultModel) {
       const opt = document.createElement("option");
       opt.value = defaultModel;
       opt.textContent = defaultModel + " " + t("settings.providerModel.configured", "(configured)");
       modelSel.appendChild(opt);
-      hasDefault = true;
     }
     modelSel.value = defaultModel || "";
 
