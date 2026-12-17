@@ -375,7 +375,10 @@ export function createSettingsFeature(deps) {
       // NOT require credentials; skip cloud providers that need an API key
       // (a /models ping without one would just 401).
       const needsKey = e.api_key_env_set === true;
-      return isLocal || !needsKey;
+      // Skip the active provider: it was already probed silently in
+      // loadCatalog() (probeProviderModels(activeEntry.id, {silent:true})),
+      // so probing it again here would duplicate the /models request.
+      return (isLocal || !needsKey) && e.id !== (activeEntry?.id || "");
     });
     if (!hosts.length) return;
     await Promise.allSettled(hosts.map(async (entry) => {

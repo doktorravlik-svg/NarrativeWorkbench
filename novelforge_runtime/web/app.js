@@ -194,7 +194,7 @@ const continuity=createContinuityFeature({$,$$,api,state:uiState,esc,status,i18n
 continuityDefinitions = continuity.buildContinuityDefinitions();
 const details=createDetailsFeature({$,$$,api,state:uiState,esc,status,i18n,withLock,withButtonBusy,continuity,loadBranches:()=>loadBranches(),captureNavigationContext,isNavigationContextCurrent,findingCards,askText,askConfirm,mentionItems:()=>mentions?.getItems?.()||[],onFindingsRendered:()=>receipts?.decorateFindingsOutput?.(),onDetailsLoaded:()=>{sceneHudFeature?.renderHud?.();sceneBlueprintFeature?.render?.();}});
 const {bind:detailsBind,loadDetails,saveWriting,clearTargetDetails}=details;
-const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,saveUIPrefs:()=>workspace.saveUIPrefs()});
+const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,notify,saveUIPrefs:()=>workspace.saveUIPrefs()});
 const {getRuntimeProfileOverride}=statusboard;
 const palette=createPaletteFeature({$,$$,api,state:uiState,esc,setWritingView,setInspectorTab:workspace.setInspectorTab,selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u),selectDocument:(u)=>selectDocument(u),loadDetails,loadDrafts,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),editor,openDraft:editor.openDraft,getMentionItems:()=>mentions?.getItems?.()||[]});
 const canon=createCanonFeature({$,$$,api,state:uiState,esc,status,notify,i18n,editor,loadBranches:()=>loadBranches(),canonRecordMarkup,askText,askConfirm,withButtonBusy,loadDrafts:()=>loadDrafts()});

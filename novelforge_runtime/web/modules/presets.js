@@ -87,7 +87,7 @@ function el(tag, className, text) {
     }
     modelSel.replaceChildren();
     const providerEntry = providerCatalog.find(e => e.id === providerSel.value || e.id === defaultProvider);
-    const models = providerEntry?.models || [];
+    const models = (providerEntry?.models || []).filter(isChatModel);
     if (models.length) {
       for (const model of models) {
         const opt = document.createElement("option");
@@ -103,6 +103,13 @@ function el(tag, className, text) {
       modelSel.appendChild(opt);
     }
     modelSel.value = defaultModel || "";
+
+    // Chat-only model filter (excludes embed/rerank/whisper/tts/embedding/reranker/cross-encoder),
+    // mirrored from modules/settings.js so presets never offer non-generative model ids.
+    function isChatModel(m) {
+      const id = String(m || "").toLowerCase();
+      return !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder)/i.test(id);
+    }
 
     // Fill runtime profile from metadata
     let defaultRuntime = meta.runtime_profile || "";

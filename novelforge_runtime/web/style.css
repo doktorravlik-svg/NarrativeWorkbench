@@ -368,7 +368,8 @@ header #testProvider:hover{border-color:var(--accent)}
 
 header.header-compact #nfShortcutsBtn,
 header.header-compact #settingsBtn,
-header.header-compact #presetsBtn{
+header.header-compact #presetsBtn,
+header.header-compact #testProvider{
   width:32px;min-width:32px;height:32px;min-height:32px;padding:0;
   display:inline-grid;place-items:center;
   background:var(--panel2);border:1px solid var(--field-line,var(--line));
@@ -376,7 +377,8 @@ header.header-compact #presetsBtn{
 }
 header.header-compact #nfShortcutsBtn:hover,
 header.header-compact #settingsBtn:hover,
-header.header-compact #presetsBtn:hover{border-color:var(--accent);color:var(--accent)}
+header.header-compact #presetsBtn:hover,
+header.header-compact #testProvider:hover{border-color:var(--accent);color:var(--accent)}
 
 .provider-badge{
   display:inline-flex;align-items:center;gap:7px;font-size:12px;
@@ -594,12 +596,42 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 #writingViewEditor>.panel>.topline{flex:none}
 #writingViewEditor>.panel>.topline.editor-topline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #writingViewEditor>.panel>.topline.editor-topline .row{margin-left:0}
-#writingViewEditor .revision-row{flex:none;margin-top:auto}
-#writingViewEditor .revision-row label[for="editReason"]{margin-top:8px}
-.revision-row{flex-wrap:wrap;align-items:center}
-.revision-row>.grow{flex:1 1 6rem;min-width:min(100%,6rem)}
-.revision-row .parent-as-helper{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:12px}
-.revision-row #saveRevision{flex:0 1 auto;max-width:100%;margin-left:auto;white-space:nowrap}
+#writingViewEditor .revision-row{
+  flex:none;
+  margin-top:8px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:8px 10px;
+}
+#writingViewEditor .revision-row label[for="editReason"]{
+  margin-top:0;
+}
+.revision-row>.grow{
+  flex:1 1 13rem;
+  min-width:min(100%,11rem);
+}
+.revision-row .parent-as-helper{
+  flex:0 1 auto;
+  min-width:0;
+  max-width:100%;
+  white-space:nowrap;
+  font-size:12px;
+  line-height:30px;
+}
+.revision-row .swipe-picker{
+  flex:0 0 auto;
+}
+.revision-row #editorSplitToggle{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.revision-row #saveRevision{
+  flex:1 0 auto;
+  max-width:100%;
+  margin-left:auto;
+  white-space:nowrap;
+}
 
 #editor{min-height:48vh;font:16px/1.75 ui-serif,Georgia,serif;padding:16px}
 #editor.autumnnote-editor{

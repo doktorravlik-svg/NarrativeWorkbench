@@ -113,7 +113,8 @@ class I18nTests(unittest.TestCase):
     def test_no_wrong_key_regressions(self):
         self.assertNotIn('<option data-i18n="editor.generate.mode"', self.html)
         self.assertNotIn('data-i18n="app.workspaceControls.themeSelect.obsidian">English', self.html)
-        self.assertIn('id="testProvider" data-i18n="app.status.testModel"', self.html)
+        self.assertIn('id="testProvider"', self.html)
+        self.assertIn('data-i18n="app.status.testModel"', self.html)
         self.assertIn('data-i18n="app.status.providerTestStatus.idle"', self.html)
 
     def test_canon_dialog_and_theme_accessibility_keys(self):

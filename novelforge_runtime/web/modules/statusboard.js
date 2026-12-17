@@ -1,5 +1,5 @@
 // modules/statusboard.js — connection health, provider probe, runtime profiles, workspace status bar.
-export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPrefs }) {
+export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPrefs, notify }) {
 
   function getRuntimeProfileOverride() {
     return state.runtimeProfiles?.[state.runtimeProfile] || null;
@@ -167,14 +167,31 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       // A newer test or a manual profile change wins over this stale response.
       if (seq !== providerTestSeq || state.runtimeProfile !== requestedProfile) return;
       const probe = result.provider_test || {};
+      const summary = probe.ok
+        ? probe.provider + " · " + probe.elapsed_ms + " ms"
+        : (probe.error_type || "offline");
+      const fullTitle = probe.ok
+        ? probe.provider + " · " + probe.elapsed_ms + " ms"
+        : ((probe.error_type || "Provider test failed") + " · " + (probe.provider || "unknown"));
       status(
         "providerTestStatus",
         probe.ok
-          ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + " · " + probe.provider + " · " + probe.elapsed_ms + " ms"
-          : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + " · " + (probe.error_type || "empty response"),
+          ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + " · " + fullTitle
+          : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + " · " + fullTitle,
         !probe.ok,
       );
-      renderProviderBadge(!!probe.ok, probe.provider || "unknown", probe.ok ? (window.NF_I18N?.t("app.status.providerOnline") || "Provider online") : (window.NF_I18N?.t("app.status.providerOffline") || "Provider offline"));
+      renderProviderBadge(
+        !!probe.ok,
+        probe.provider || "unknown",
+        probe.ok ? "● " + summary : "○ " + summary,
+      );
+      const badge = $("providerBadge");
+      if (badge) badge.title = fullTitle;
+      if (typeof notify === "function") {
+        notify(probe.ok
+          ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + ": " + summary
+          : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + ": " + summary);
+      }
     } catch (error) {
       if (seq !== providerTestSeq || state.runtimeProfile !== requestedProfile) return;
       status("providerTestStatus", (window.NF_I18N?.t("status.providerTestFailed") || "Provider test failed") + " · " + error.message, true);

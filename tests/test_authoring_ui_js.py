@@ -307,7 +307,7 @@ assert 'class="header-compact"' in html and 'id="providerBadge"' in html and 'cl
 assert 'id="connection" class="sr-only"' in html and 'id="providerTestStatus"' in html and 'id="diagnosticsOutput"' in html and 'class="header-diagnostics"' in html, "Compact header must keep the hidden connection status, the provider test status and collapsed diagnostics"
 assert "function renderProviderBadge(" in scripts[18] and 'window.NF_I18N?.t("app.status.providerBadgeTitle", { label })' in scripts[18] and "provider-unchecked" in scripts[18] and "provider-online" in scripts[18] and "provider-offline" in scripts[18], "Status board must render the provider badge (online/offline/unchecked) with a localized title"
 assert scripts[18].count("renderProviderBadge(") >= 4, "Provider badge must sync from health(), health-error and the provider probe, not only from a successful probe"
-assert 'id="testProvider" data-i18n="app.status.testModel"' in html and ">Test model</button>" in html, "Header test button must use the short Test model label"
+assert 'id="testProvider"' in html and 'class="secondary icon-btn" id="testProvider"' in html and 'data-i18n="app.status.testModel"' in html and '<span aria-hidden="true">⚡</span>' in html and 'id="providerTestStatus" class="sr-only"' in html, "Header test button must be a compact ⚡ icon with the provider test status kept sr-only"
 # Block 1: pane toggles + edge restore buttons (syncPaneToggleButtons owns glyph/label/hidden).
 assert 'id="toggleInspector"' in html and 'id="toggleInspector" aria-expanded="true"' in html, "Inspector pane needs a collapse toggle mirroring the Navigator one"
 assert 'id="restoreNavigator"' in html and 'id="restoreInspector"' in html and "hidden" in html.split('id="restoreInspector"', 1)[1].split("</button>", 1)[0], "Collapsed panes must offer hidden restore buttons at the writing-pane edges"
@@ -345,7 +345,7 @@ assert '"is-dimmed"' in scripts[7] and '$("reportCompareSection")?.classList.tog
 assert 'class="check-status ' in scripts[17] and "check-warn" in scripts[17] and "check-good" in scripts[17] and "check-neutral" in scripts[17], "Chapter-board scene checks must render as status chips, not bare warning/good/neutral classes"
 assert 'class="toolbar scene-save-row"' in html and ".scene-save-row{display:grid;grid-template-columns:minmax(0,1fr)" in css, "Scene details save row must use one full-width column so status feedback sits below actions"
 assert ".scene-save-row .field-grow{" in css and "display:flex;flex-wrap:wrap" in css and ".scene-save-row #detailsStatus,.scene-save-row .status{" in css, "Scene save actions must wrap and keep long target feedback in its own row"
-assert ".revision-row{flex-wrap:wrap" in css and ".revision-row .parent-as-helper" in css and "overflow-wrap:anywhere" in css, "Revision parent label must wrap in narrow central panes"
+assert ".revision-row .parent-as-helper{" in css and "white-space:nowrap" in css and "line-height:30px" in css and "#writingViewEditor .revision-row{" in css and "flex-wrap:wrap" in css, "Revision parent helper is nowrap with line-height 30px; revision row wraps"
 assert "#editor + .an-container .an-toolbar{" in css and "max-height:none" in css and "flex-wrap:wrap" in css, "AutumnNote toolbar must override the more-specific legacy 44px nowrap rule"
 assert ".writing-pane{max-height:none;overflow-x:clip}" in css and ".workspace-controls .ctrl-select select{padding-left:26px;width:7rem" in css, "Writing pane must clip horizontal overflow and the language select must fit its shrinkable flex slot (ctrl-select 7rem rule)"
 # 2026-12-10 toolbar/Navigator/subtitle regression fixes: vendor SVG icons are
@@ -375,7 +375,7 @@ assert ".doc-card{min-width:0}" in css and "#documents{min-width:0}" in css and 
 assert "#editor + .an-container .an-toolbar .an-select{" in css and "background-color:var(--panel2)" in css, "AutumnNote toolbar selects must follow the bar surface in every app theme"
 # (G) revision row used align-items:end, pinning the Parent helper to the
 # input baseline; center alignment pairs it with the field and the button.
-assert ".revision-row{flex-wrap:wrap;align-items:center}" in css and "align-items:end" not in css, "Revision parent helper must center against the input instead of sticking to its baseline"
+assert '#writingViewEditor .revision-row{\n  flex:none;\n  margin-top:8px;\n  display:flex;\n  flex-wrap:wrap;\n  align-items:flex-end;\n  gap:8px 10px;\n}' in css, "Revision row is a compact flex-end wrapping grid"
 # (D) icon buttons were measured a true 28x28 in the probe (the 'oval' was
 # the clipped refresh button from bug B); keep the strict contract asserted.
 assert ".icon-btn{\n  width:32px;min-width:32px;height:32px;min-height:32px;padding:0;" in css and "flex:0 0 auto" in css, "Icon buttons must stay strict non-shrinking targets (32px box, multiline token block)"
@@ -401,7 +401,7 @@ assert "#toggleNavigator,#toggleInspector{" in css and "width:2rem" in css and "
 # 2026-12-09 layout follow-up 2: editor must not paint over the revision
 # label, navigator collapse gets its own sticky heading, body owns the
 # viewport height, and AutumnNote toolbar icons scale with em.
-assert "#writingViewEditor .an-container{" in css and "overflow:hidden" in css and "#editor + .an-container .an-editable{\n  flex:1 1 auto;min-height:45vh;overflow-y:auto;" in css and '.revision-row label[for="editReason"]{margin-top:8px}' in css, "Editor container must clip to its flex slot and scroll only inside .an-editable so it never overlaps the Revision reason label"
+assert "#writingViewEditor .an-container{" in css and "overflow:hidden" in css and "#editor + .an-container .an-editable{\n  flex:1 1 auto;min-height:45vh;overflow-y:auto;" in css and '#writingViewEditor .revision-row label[for="editReason"]{\n  margin-top:0;\n}' in css, "Editor container must clip to its flex slot and scroll only inside .an-editable so it never overlaps the Revision reason label"
 assert 'class="nav-heading"' in html and html.index('class="nav-heading"') < html.index(">Story branches<"), "Navigator collapse button must live in its own .nav-heading above the Story branches card"
 assert ".nav-heading{\n  display:flex" in css and "position:sticky;top:-12px;z-index:15" in css and ".nav-pane>.panel:first-child{position:sticky" not in css, "Only .nav-heading sticks in the navigator; the Story branches card scrolls normally"
 assert "body{\n  margin:0;" in css and "height:100dvh;" in css and "body>main.workspace-grid{flex:1 1 auto;min-height:0;height:auto}" in css, "Body must own the 100dvh column so the workspace-status footer is never clipped"
@@ -471,7 +471,7 @@ assert "editor-topline" in html and "#writingViewEditor>.panel>.topline.editor-t
 # (4) at center widths 519-598px the revision-row grow field (flex-basis 15rem)
 # pushed Save onto its own line with an orphaned gap; grow now starts small so
 # field+parent+Save share one line, and Save stays nowrap hugging the edge.
-assert ".revision-row>.grow{flex:1 1 6rem;min-width:min(100%,6rem)}" in css and ".revision-row #saveRevision{flex:0 1 auto;max-width:100%;margin-left:auto;white-space:nowrap}" in css, "Save as new Candidate must stay on the Revision reason row; the grow field must not claim a 15rem basis that orphans the button"
+assert ".revision-row>.grow{\n  flex:1 1 13rem;\n  min-width:min(100%,11rem);\n}" in css and ".revision-row #saveRevision{\n  flex:1 0 auto;\n  max-width:100%;\n  margin-left:auto;\n  white-space:nowrap;\n}" in css, "Save as new Candidate must stay on the Revision reason row; the grow field starts small so field+parent+Save share one line"
 # (5) compressed Inspector: the heading had no gap/wrap ('Inspector' +
 # 'Selected target' touch), and Generate buttons could stretch/wrap onto two
 # lines at saved widths; both rows now wrap with intrinsic button sizing.
