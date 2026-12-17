@@ -384,7 +384,7 @@ export function createSettingsFeature(deps) {
     await Promise.allSettled(hosts.map(async (entry) => {
       const id = entry.id || "";
       try {
-        const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id));
+        const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id), undefined, { silent: true });
         const models = extractModelsList(result);
         providerProbeCache.set(id, { models, ts: Date.now() });
         const badge = document.querySelector(`[data-probe-id="${id.replace(/[^a-zA-Z0-9_-]/g, "_")}"]`);

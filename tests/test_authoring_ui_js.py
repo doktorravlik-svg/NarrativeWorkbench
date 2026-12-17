@@ -393,7 +393,7 @@ assert "quiet" in html and ".icon-btn.quiet{opacity:.65}" in css, "Secondary ref
 assert "app.databaseStatus" in scripts[18] and '"databaseStatus"' in (ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"), "Footer workspace status must report storage only, not duplicated inference state"
 # 2026-12-09 layout proportion follow-up: popover diagnostics, full-height
 # editor chain, proportional clamp() panes, sticky/large pane toggles.
-assert ".header-diagnostics[open]>pre{" in css and "position:absolute" in css and "width:min(520px" in css and "max-height:46vh" in css, "Open Runtime diagnostics must render as an anchored popover inside max-height, not grow the header"
+assert ".diagnostics-popover{" in css and "position:absolute" in css and "width:min(520px" in css and "max-height:60vh" in css and ".diagnostics-popover .diagnostics-output{" in css, "Open Runtime diagnostics must render as an anchored popover inside max-height, not grow the header"
 assert ".writing-pane{\n  position:relative" in css and "#writingViewEditor>.panel{display:flex" in css and "#editor.autumnnote-editor{\n  flex:1 1 auto" in css and "#editor + .an-container .an-editable{\n  flex:1 1 auto" in css and "min-height:45vh" in css, "Editor chain must stretch: writing pane -> candidate panel -> #editor host -> sibling .an-container -> .an-editable"
 assert "clamp(250px,19vw,340px)" in css and "clamp(310px,24vw,440px)" in css, "Side panes must declare clamp() fallbacks so the grid breathes proportionally at zoom-out and wide viewports"
 assert ".nav-heading{" in css and "position:sticky" in css and css.count("position:sticky") >= 2, "Navigator collapse header and Inspector heading must stick while their panes scroll"

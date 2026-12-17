@@ -407,20 +407,34 @@ header.header-compact #testProvider:hover{border-color:var(--accent);color:var(-
 
 .header-diagnostics summary{white-space:nowrap}
 
-.header-diagnostics{position:relative;border:1px solid var(--field-line,var(--line));border-radius:8px;background:var(--panel2);padding:0 10px}
-.header-diagnostics>summary{cursor:pointer;padding:7px 2px;font-size:12px;font-weight:600;color:var(--muted);list-style:none}
-.header-diagnostics>summary::-webkit-details-marker{display:none}
-.header-diagnostics[open]{padding-bottom:10px}
-.header-diagnostics[open]>summary{border-bottom:0;margin-bottom:0}
-.header-diagnostics[open]>pre{
-  position:absolute;top:calc(100% + 8px);right:0;z-index:120;
-  width:min(520px,calc(100vw - 32px));max-height:46vh;overflow:auto;
-  margin:0;padding:10px 12px;border:1px solid var(--field-line,var(--line));
-  border-radius:8px;background:var(--panel2);color:var(--text);
-  box-shadow:0 12px 32px rgb(0 0 0 / .35);font-size:11px;
-  white-space:pre-wrap;overflow-wrap:anywhere;
+.header-diagnostics{
+  position:relative;
+  border:1px solid var(--field-line,var(--line));
+  border-radius:8px;
+  background:var(--panel2);
+  padding:0;
 }
-.diagnostics-output{max-width:520px;max-height:220px;overflow:auto;white-space:pre-wrap}
+.header-diagnostics>summary{
+  width:32px;min-width:32px;height:32px;min-height:32px;padding:0;
+  display:inline-grid;place-items:center;
+  cursor:pointer;list-style:none;font-size:14px;line-height:1;color:var(--text);
+}
+.header-diagnostics>summary::-webkit-details-marker{display:none}
+.header-diagnostics>summary:hover,
+.header-diagnostics[open]>summary{color:var(--accent)}
+
+.diagnostics-popover{
+  position:absolute;top:calc(100% + 8px);right:0;z-index:120;
+  width:min(520px,calc(100vw - 32px));max-height:60vh;overflow:auto;
+  padding:12px;border:1px solid var(--field-line,var(--line));
+  border-radius:8px;background:var(--panel2);color:var(--text);
+  box-shadow:0 12px 32px rgb(0 0 0 / .35);
+}
+.diagnostics-popover p{margin:0;font-size:12px;line-height:1.45}
+.diagnostics-popover .diagnostics-output{
+  margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;
+  background:var(--pre-bg);font-size:11px;max-height:34vh;overflow:auto;
+}
 /* Project menu (Phase 6 slice 12): compact header menu over existing panels. */
 .header-project-menu{position:relative}
 .header-project-menu>summary{cursor:pointer;list-style:none;padding:7px 10px;font-size:12px;font-weight:600}
@@ -596,7 +610,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .writing-view-tabs{border-bottom:1px solid var(--line)}
 .writing-tabs-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);flex:none}
 .writing-tabs-bar .writing-view-tabs{border-bottom:none;flex:1 1 auto;min-width:0}
-.writing-view-tabs{display:flex;align-items:center;gap:6px;padding:6px 0;flex:none;min-width:0}
+.writing-view-tabs{display:flex;align-items:center;gap:6px;padding:6px 0;flex:none;min-width:0;overflow-x:auto}
 .writing-view-tabs button{flex:0 0 auto;height:30px;min-height:30px;padding:4px 12px}
 .writing-view-tabs button[aria-selected="true"]{background:var(--item-active-bg);color:var(--accent);border-color:var(--accent)}
 .writing-view-tabs button:not([aria-selected="true"]){background:var(--panel2);color:var(--text);border-color:var(--line)}

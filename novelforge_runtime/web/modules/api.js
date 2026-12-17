@@ -46,7 +46,8 @@ function localizedApiError(type, fallbackMessage) {
   return generic && generic !== "api.requestFailed" ? generic : fallbackMessage;
 }
 
-export async function api(path, body) {
+export async function api(path, body, opts = {}) {
+  const silent = !!opts.silent;
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), API_TIMEOUT_MS) : null;
   let response;
@@ -62,11 +63,13 @@ export async function api(path, body) {
   } catch (error) {
     if (timer) clearTimeout(timer);
     const timedOut = error?.name === "AbortError";
-    sendUiDiagnostic({
-      event_type: "api_network_error",
-      error_type: timedOut ? "TimeoutError" : (error?.name || "NetworkError"),
-      source: sourceName(path.split("?")[0])
-    });
+    if (!silent) {
+      sendUiDiagnostic({
+        event_type: "api_network_error",
+        error_type: timedOut ? "TimeoutError" : (error?.name || "NetworkError"),
+        source: sourceName(path.split("?")[0])
+      });
+    }
     const errType = timedOut ? "TimeoutError" : (error?.name || "NetworkError");
     const err = new Error(localizedApiError(errType, timedOut ? "The server took too long to respond. Check the connection and try again." : "Network error: check your connection and try again."));
     err.code = errType;
@@ -83,12 +86,14 @@ export async function api(path, body) {
     throw new Error(localizedApiError("InvalidResponse", "The server returned an invalid response."));
   }
   if (!response.ok || data.ok === false) {
-    sendUiDiagnostic({
-      event_type: "api_error",
-      error_type: "HttpError",
-      http_status: response.status,
-      source: sourceName(path.split("?")[0])
-    });
+    if (!silent) {
+      sendUiDiagnostic({
+        event_type: "api_error",
+        error_type: "HttpError",
+        http_status: response.status,
+        source: sourceName(path.split("?")[0])
+      });
+    }
     const serverType = typeof data.error === "object" && data.error ? (data.error.type || "HttpError") : "HttpError";
     const serverMessage = typeof data.error === "object" && data.error ? data.error.message : data.error;
     // Server text is English diagnostics, not UI copy: log it, localize by type.
