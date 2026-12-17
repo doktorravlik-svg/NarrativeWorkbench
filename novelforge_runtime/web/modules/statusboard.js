@@ -1,5 +1,5 @@
 // modules/statusboard.js — connection health, provider probe, runtime profiles, workspace status bar.
-export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPrefs, notify }) {
+export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPrefs }) {
 
   function getRuntimeProfileOverride() {
     return state.runtimeProfiles?.[state.runtimeProfile] || null;
@@ -59,7 +59,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const providerId = p.id || info?.provider || "unknown";
       const model = info?.model || p.model || "";
       renderProviderBadge(true, providerId,
-        "● " + providerId + (model ? " · " + model : ""));
+        providerId + (model ? " · " + model : ""));
       return true;
     } catch (e) {
       renderProviderBadge(false, "unknown",
@@ -183,15 +183,10 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       renderProviderBadge(
         !!probe.ok,
         probe.provider || "unknown",
-        probe.ok ? "● " + summary : "○ " + summary,
+        probe.ok ? summary : "○ " + summary,
       );
       const badge = $("providerBadge");
       if (badge) badge.title = fullTitle;
-      if (typeof notify === "function") {
-        notify(probe.ok
-          ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + ": " + summary
-          : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + ": " + summary);
-      }
     } catch (error) {
       if (seq !== providerTestSeq || state.runtimeProfile !== requestedProfile) return;
       status("providerTestStatus", (window.NF_I18N?.t("status.providerTestFailed") || "Provider test failed") + " · " + error.message, true);

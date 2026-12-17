@@ -94,7 +94,7 @@
   --info:oklch(44.0% 0.210 262deg); /* #4a6b8a */
   --warn:oklch(46.7% 0.459 84deg); /* #8a6a1c */
   --danger:oklch(40.8% 0.500 33deg); /* #a53e36 */
-  --good:oklch(41.5% 0.279 142deg); /* #456b45 */
+  --good:oklch(35.0% 0.340 142deg); /* #2e5a30 */
   --good-text:oklch(10% 0.1 142deg);
   --item-active-bg:oklch(85.3% 0.135 82deg); /* #e3d3bc */
   --pre-bg:oklch(91.3% 0.095 87deg); /* #efe5d4 */
@@ -356,9 +356,9 @@ main.workspace-grid.nav-collapsed .writing-toolbar{margin-left:36px}
 main.workspace-grid.inspector-collapsed .writing-toolbar{margin-right:36px}
 
 /* ---------- 4. Header, Diagnostics & Footer ---------- */
-.header-controls{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;min-width:0}
-.header-controls button{font-size:12px;padding:7px 10px;width:auto;white-space:nowrap}
-.header-controls select{font-size:12px;padding:7px 9px;width:auto}
+.header-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.header-controls button,.header-controls summary,.header-controls details{font-size:12px;padding:7px 10px;width:auto;white-space:nowrap}
+.header-controls select{font-size:12px;padding:7px 9px;width:auto;white-space:nowrap}
 .header-controls #providerTestStatus{
   min-width:0;flex:0 1 auto;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap;max-width:min(38ch,40vw);
@@ -382,9 +382,13 @@ header.header-compact #testProvider:hover{border-color:var(--accent);color:var(-
 
 .provider-badge{
   display:inline-flex;align-items:center;gap:7px;font-size:12px;
-  padding:6px 10px;min-height:30px;white-space:nowrap;
+  padding:6px 10px;min-height:30px;
+  min-width:0;max-width:min(26ch,40vw);overflow:hidden;
   background:var(--panel2);border:1px solid var(--field-line,var(--line));
   border-radius:20px;color:var(--muted);cursor:pointer;
+}
+.provider-badge #providerBadgeLabel{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .provider-badge .provider-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;box-shadow:0 0 6px currentColor}
 .provider-badge.provider-online{color:var(--good);border-color:var(--good)}
@@ -392,6 +396,16 @@ header.header-compact #testProvider:hover{border-color:var(--accent);color:var(-
 .provider-badge.provider-offline{color:var(--danger);border-color:var(--danger)}
 .provider-badge.provider-offline .provider-dot{background:var(--danger)}
 .provider-badge.provider-unchecked .provider-dot{background:var(--muted);opacity:.6}
+
+#projectMenuButton{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;
+  padding:6px 10px;min-height:30px;white-space:nowrap;
+  background:var(--panel2);border:1px solid var(--field-line,var(--line));
+  border-radius:6px;color:var(--text);cursor:pointer;
+}
+#projectMenuButton:hover{border-color:var(--accent);color:var(--accent)}
+
+.header-diagnostics summary{white-space:nowrap}
 
 .header-diagnostics{position:relative;border:1px solid var(--field-line,var(--line));border-radius:8px;background:var(--panel2);padding:0 10px}
 .header-diagnostics>summary{cursor:pointer;padding:7px 2px;font-size:12px;font-weight:600;color:var(--muted);list-style:none}
@@ -601,36 +615,44 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   margin-top:8px;
   display:flex;
   flex-wrap:wrap;
-  align-items:flex-end;
-  gap:8px 10px;
+  align-items:center;
+  gap:6px 8px;
 }
 #writingViewEditor .revision-row label[for="editReason"]{
-  margin-top:0;
+  margin:0;
+  white-space:nowrap;
 }
 .revision-row>.grow{
-  flex:1 1 13rem;
-  min-width:min(100%,11rem);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1 1 16rem;
+  min-width:min(100%,14rem);
+}
+.revision-row>.grow input{
+  padding:5px 9px;
+  font-size:13px;
+  min-height:30px;
 }
 .revision-row .parent-as-helper{
-  flex:0 1 auto;
-  min-width:0;
-  max-width:100%;
+  flex:0 0 auto;
   white-space:nowrap;
   font-size:12px;
-  line-height:30px;
 }
 .revision-row .swipe-picker{
   flex:0 0 auto;
 }
-.revision-row #editorSplitToggle{
+.revision-row #editorSplitToggle,
+.revision-row #saveRevision{
   flex:0 0 auto;
+  width:auto;
+  padding:5px 12px;
+  font-size:13px;
+  min-height:30px;
   white-space:nowrap;
 }
 .revision-row #saveRevision{
-  flex:1 0 auto;
-  max-width:100%;
   margin-left:auto;
-  white-space:nowrap;
 }
 
 #editor{min-height:48vh;font:16px/1.75 ui-serif,Georgia,serif;padding:16px}

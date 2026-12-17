@@ -345,7 +345,7 @@ assert '"is-dimmed"' in scripts[7] and '$("reportCompareSection")?.classList.tog
 assert 'class="check-status ' in scripts[17] and "check-warn" in scripts[17] and "check-good" in scripts[17] and "check-neutral" in scripts[17], "Chapter-board scene checks must render as status chips, not bare warning/good/neutral classes"
 assert 'class="toolbar scene-save-row"' in html and ".scene-save-row{display:grid;grid-template-columns:minmax(0,1fr)" in css, "Scene details save row must use one full-width column so status feedback sits below actions"
 assert ".scene-save-row .field-grow{" in css and "display:flex;flex-wrap:wrap" in css and ".scene-save-row #detailsStatus,.scene-save-row .status{" in css, "Scene save actions must wrap and keep long target feedback in its own row"
-assert ".revision-row .parent-as-helper{" in css and "white-space:nowrap" in css and "line-height:30px" in css and "#writingViewEditor .revision-row{" in css and "flex-wrap:wrap" in css, "Revision parent helper is nowrap with line-height 30px; revision row wraps"
+assert ".revision-row .parent-as-helper{" in css and "white-space:nowrap" in css and "font-size:12px" in css and "#writingViewEditor .revision-row{" in css and "flex-wrap:wrap" in css, "Revision parent helper is nowrap; revision row wraps"
 assert "#editor + .an-container .an-toolbar{" in css and "max-height:none" in css and "flex-wrap:wrap" in css, "AutumnNote toolbar must override the more-specific legacy 44px nowrap rule"
 assert ".writing-pane{max-height:none;overflow-x:clip}" in css and ".workspace-controls .ctrl-select select{padding-left:26px;width:7rem" in css, "Writing pane must clip horizontal overflow and the language select must fit its shrinkable flex slot (ctrl-select 7rem rule)"
 # 2026-12-10 toolbar/Navigator/subtitle regression fixes: vendor SVG icons are
@@ -375,7 +375,7 @@ assert ".doc-card{min-width:0}" in css and "#documents{min-width:0}" in css and 
 assert "#editor + .an-container .an-toolbar .an-select{" in css and "background-color:var(--panel2)" in css, "AutumnNote toolbar selects must follow the bar surface in every app theme"
 # (G) revision row used align-items:end, pinning the Parent helper to the
 # input baseline; center alignment pairs it with the field and the button.
-assert '#writingViewEditor .revision-row{\n  flex:none;\n  margin-top:8px;\n  display:flex;\n  flex-wrap:wrap;\n  align-items:flex-end;\n  gap:8px 10px;\n}' in css, "Revision row is a compact flex-end wrapping grid"
+assert '#writingViewEditor .revision-row{\n  flex:none;\n  margin-top:8px;\n  display:flex;\n  flex-wrap:wrap;\n  align-items:center;\n  gap:6px 8px;\n}' in css, "Revision row is a compact center-aligned wrapping grid"
 # (D) icon buttons were measured a true 28x28 in the probe (the 'oval' was
 # the clipped refresh button from bug B); keep the strict contract asserted.
 assert ".icon-btn{\n  width:32px;min-width:32px;height:32px;min-height:32px;padding:0;" in css and "flex:0 0 auto" in css, "Icon buttons must stay strict non-shrinking targets (32px box, multiline token block)"
@@ -401,7 +401,7 @@ assert "#toggleNavigator,#toggleInspector{" in css and "width:2rem" in css and "
 # 2026-12-09 layout follow-up 2: editor must not paint over the revision
 # label, navigator collapse gets its own sticky heading, body owns the
 # viewport height, and AutumnNote toolbar icons scale with em.
-assert "#writingViewEditor .an-container{" in css and "overflow:hidden" in css and "#editor + .an-container .an-editable{\n  flex:1 1 auto;min-height:45vh;overflow-y:auto;" in css and '#writingViewEditor .revision-row label[for="editReason"]{\n  margin-top:0;\n}' in css, "Editor container must clip to its flex slot and scroll only inside .an-editable so it never overlaps the Revision reason label"
+assert "#writingViewEditor .an-container{" in css and "overflow:hidden" in css and "#editor + .an-container .an-editable{\n  flex:1 1 auto;min-height:45vh;overflow-y:auto;" in css and '#writingViewEditor .revision-row label[for="editReason"]{\n  margin:0;\n  white-space:nowrap;\n}' in css, "Editor container must clip to its flex slot and scroll only inside .an-editable so it never overlaps the Revision reason label"
 assert 'class="nav-heading"' in html and html.index('class="nav-heading"') < html.index(">Story branches<"), "Navigator collapse button must live in its own .nav-heading above the Story branches card"
 assert ".nav-heading{\n  display:flex" in css and "position:sticky;top:-12px;z-index:15" in css and ".nav-pane>.panel:first-child{position:sticky" not in css, "Only .nav-heading sticks in the navigator; the Story branches card scrolls normally"
 assert "body{\n  margin:0;" in css and "height:100dvh;" in css and "body>main.workspace-grid{flex:1 1 auto;min-height:0;height:auto}" in css, "Body must own the 100dvh column so the workspace-status footer is never clipped"
@@ -471,7 +471,7 @@ assert "editor-topline" in html and "#writingViewEditor>.panel>.topline.editor-t
 # (4) at center widths 519-598px the revision-row grow field (flex-basis 15rem)
 # pushed Save onto its own line with an orphaned gap; grow now starts small so
 # field+parent+Save share one line, and Save stays nowrap hugging the edge.
-assert ".revision-row>.grow{\n  flex:1 1 13rem;\n  min-width:min(100%,11rem);\n}" in css and ".revision-row #saveRevision{\n  flex:1 0 auto;\n  max-width:100%;\n  margin-left:auto;\n  white-space:nowrap;\n}" in css, "Save as new Candidate must stay on the Revision reason row; the grow field starts small so field+parent+Save share one line"
+assert ".revision-row>.grow{\n  display:flex;\n  align-items:center;\n  gap:8px;\n  flex:1 1 16rem;\n  min-width:min(100%,14rem);\n}" in css and ".revision-row #saveRevision{\n  flex:0 0 auto;\n  width:auto;\n  padding:5px 12px;\n  font-size:13px;\n  min-height:30px;\n  white-space:nowrap;\n}\n.revision-row #saveRevision{\n  margin-left:auto;\n}" in css, "Save as new Candidate must stay on the Revision reason row; the grow field starts small so field+parent+Save share one line"
 # (5) compressed Inspector: the heading had no gap/wrap ('Inspector' +
 # 'Selected target' touch), and Generate buttons could stretch/wrap onto two
 # lines at saved widths; both rows now wrap with intrinsic button sizing.
