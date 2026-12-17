@@ -114,7 +114,7 @@ function initEditor() {
     if (lang === "vi" && window.AutumnNoteLocale_vi) AutumnNote.registerLocale("vi", window.AutumnNoteLocale_vi);
     if (lang === "zh" && window.AutumnNoteLocale_zh) AutumnNote.registerLocale("zh", window.AutumnNoteLocale_zh);
     editorInstance = AutumnNote.create("#editor", {
-      placeholder: window.NF_I18N?.t("app.editorPlaceholder") || "Select a Candidate to inspect or edit its text…",
+      placeholder: window.NF_I18N?.t("app.editorPlaceholder") || "Select a Candidate to inspect or edit its text...",
       height: 300,
       // NovelForge renders its own localized word/char counter (#editorWordCount,
       // region-aware via regions.json); AutumnNote's built-in statusbar would
@@ -284,7 +284,7 @@ importFeature.bind();
 worldInfoFeature.bind();
 presetsFeature.bind();
 settingsFeature.bind();
-document.addEventListener("keydown", e => handleWorkspaceShortcut(e, {
+document.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; handleWorkspaceShortcut(e, {
   openCommandPalette: () => palette.openCommandPalette(),
   closeCommandPalette: () => palette.closeCommandPalette(),
   isCommandPaletteOpen: () => $("commandPalette") && !$("commandPalette").hidden,
@@ -314,13 +314,14 @@ document.addEventListener("keydown", e => handleWorkspaceShortcut(e, {
       || (boundary === "first" ? "First scene in chapter" : "Last scene in chapter"));
     return true;
   },
-}));
+},);});
 async function setLang(lang) {
   if (!(await i18n.setLang(lang))) {
     $("langSelect").value = i18n.getLang();
     return;
   }
   i18n.refresh();
+  document.documentElement.lang = i18n.getLang();
   continuityDefinitions = continuity.buildContinuityDefinitions();
   if (uiState.details) {
     // Re-render from the live form so unsaved rows survive a language switch.
@@ -344,12 +345,20 @@ async function setLang(lang) {
       const formIds = ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline"];
       const savedForm = Object.fromEntries(formIds.map(id => [id, $(id)?.value ?? ""]));
       const touchedIds = new Set();
+      const pendingListeners = [];
       for (const id of formIds) {
         const el = $(id);
-        if (el) el.addEventListener("input", () => touchedIds.add(id), { once: true });
+        if (el) {
+          const handler = () => touchedIds.add(id);
+          el.addEventListener("input", handler);
+          pendingListeners.push({ el, handler });
+        }
       }
       const langContext = captureNavigationContext(uiState);
       loadDetails().finally(() => {
+        for (const { el, handler } of pendingListeners) {
+          el.removeEventListener("input", handler);
+        }
         if (!isNavigationContextCurrent(uiState, langContext)) return;
         for (const [id, v] of Object.entries(savedForm)) {
           if ($(id) && !touchedIds.has(id)) $(id).value = v;
@@ -439,7 +448,7 @@ async function selectBranch(uid, opts = {}) {
   updateEditorWordCount();
   $("drafts").innerHTML = '<div class="empty">' + esc(window.NF_I18N?.t("inspector.candidates.empty") || "Select a document to view its Candidates.") + "</div>";
   $("draftCount").textContent = window.NF_I18N ? window.NF_I18N.t("inspector.candidates.count", { count: 0 }) : "0 versions";
-  $("agentSourceDraft").innerHTML = '<option value="">' + esc(window.NF_I18N?.t("inspector.agents.roles.run.selectSource") || "Select source Candidate…") + "</option>";
+  $("agentSourceDraft").innerHTML = '<option value="">' + esc(window.NF_I18N?.t("inspector.agents.roles.run.selectSource") || "Select source Candidate...") + "</option>";
   $("revision").innerHTML = '<option value="">' + esc(window.NF_I18N?.t("editor.generate.newGeneration") || "New generation (no revision source)") + "</option>";
   $("compareA").innerHTML = "";
   $("compareB").innerHTML = "";
@@ -475,14 +484,14 @@ function setWritingView(name) {
   if (name === "branchgraph") branchGraphFeature.loadBranchGraph();
   if (name === "diff") try { $("compare").click(); } catch (e) { }
 }
-$("viewEditor").onclick = () => setWritingView("editor");
-$("viewDiff").onclick = () => setWritingView("diff");
-$("viewTimeline").onclick = () => setWritingView("timeline");
-$("viewCorkboard").onclick = () => setWritingView("corkboard");
-$("viewPlotGrid").onclick = () => setWritingView("plotgrid");
-$("viewBranchGraph").onclick = () => setWritingView("branchgraph");
+const viewEditor = $("viewEditor"); if (viewEditor) viewEditor.onclick = () => setWritingView("editor");
+const viewDiff = $("viewDiff"); if (viewDiff) viewDiff.onclick = () => setWritingView("diff");
+const viewTimeline = $("viewTimeline"); if (viewTimeline) viewTimeline.onclick = () => setWritingView("timeline");
+const viewCorkboard = $("viewCorkboard"); if (viewCorkboard) viewCorkboard.onclick = () => setWritingView("corkboard");
+const viewPlotGrid = $("viewPlotGrid"); if (viewPlotGrid) viewPlotGrid.onclick = () => setWritingView("plotgrid");
+const viewBranchGraph = $("viewBranchGraph"); if (viewBranchGraph) viewBranchGraph.onclick = () => setWritingView("branchgraph");
 
-$("refresh").onclick = async () => {
+const refreshBtn = $("refresh"); if (refreshBtn) refreshBtn.onclick = async () => {
   try {
     await loadBranches();
     if (uiState.branch) {
@@ -493,9 +502,9 @@ $("refresh").onclick = async () => {
     await statusboard.health();
   } catch (e) { notify(e.message, true); }
 };
-$("refreshDocs").onclick = () => loadDocuments().catch(e => notify(e.message, true));
-$("refreshHierarchy").onclick = () => loadHierarchy().catch(e => notify(e.message, true));
-$("createBranch").onclick = () => withLock("createBranch", async () => {
+const refreshDocs = $("refreshDocs"); if (refreshDocs) refreshDocs.onclick = () => loadDocuments().catch(e => notify(e.message, true));
+const refreshHierarchy = $("refreshHierarchy"); if (refreshHierarchy) refreshHierarchy.onclick = () => loadHierarchy().catch(e => notify(e.message, true));
+const createBranchBtn = $("createBranch"); if (createBranchBtn) createBranchBtn.onclick = () => withLock("createBranch", async () => {
   try {
     const body = { branch_uid: $("newBranch").value.trim(), story_uid: $("newStory").value.trim(), chat_uid: $("newChat").value.trim() || "standalone" };
     await api("/api/branches", body);
@@ -503,7 +512,7 @@ $("createBranch").onclick = () => withLock("createBranch", async () => {
     notify(window.NF_I18N?.t("forms.branchCreated") || "Branch created");
   } catch (e) { notify(e.message, true); }
 });
-$("createDocument").onclick = () => withLock("createDocument", async () => {
+const createDocumentBtn = $("createDocument"); if (createDocumentBtn) createDocumentBtn.onclick = () => withLock("createDocument", async () => {
   try {
     if (!uiState.branch) throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select or create a branch first");
     const d = await api("/api/documents", { branch_uid: uiState.branch, title: $("newDocument").value.trim() || window.NF_I18N?.t("app.untitledManuscript") || "Untitled manuscript" });
@@ -535,48 +544,48 @@ function updateGenerateEffectiveHint(targetType,pov,outputLang){
 }
 $("generatePov")?.addEventListener("input",()=>updateGenerateEffectiveHint(uiState.targetType));
 $("generateOutputLang")?.addEventListener("change",()=>updateGenerateEffectiveHint(uiState.targetType));
-$("generate").onclick=async()=>{
- let requestUid=null,context=null;
- try{
-  if(!uiState.branch||!uiState.targetUid)throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select a branch and a Freeform document, Chapter or Scene first");
-  const prompt=$("prompt").value.trim();if(!prompt)throw new Error(window.NF_I18N?.t("forms.enterGenerationInstruction") || "Enter a generation instruction");
-  context=captureNavigationContext(uiState);
-  $("generate").disabled=true;$("cancelGenerate").disabled=false;
-  requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
-  status("genStatus", window.NF_I18N?.t("app.generating") || "Generating…");
-  const selectedDraft=$("revision").value;
-  const effectivePov=(context.targetType==="scene"||context.targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
-  const effectiveOutputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
-  updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
-  const regexPostRules=regexPostFeature.getRulesForGenerate();
-  if(regexPostRules===null){$("generate").disabled=false;$("cancelGenerate").disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
-  const effectiveValues=effectiveGenerateValues(context.targetType);
-  const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
-  if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
-  const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
-  status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
-  await loadDrafts();await details.loadTimeline();
- }catch(e){
-  if(requestUid&&uiState.activeRequestUid===requestUid&&isNavigationContextCurrent(uiState,context)){status("genStatus",e.message,true);notify(e.message,true);}
- }finally{
-  if(!requestUid||uiState.activeRequestUid===requestUid){$("generate").disabled=false;$("cancelGenerate").disabled=true;}
-  if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;
- }
+const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=>{
+  let requestUid=null,context=null;
+  try{
+   if(!uiState.branch||!uiState.targetUid)throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select a branch and a Freeform document, Chapter or Scene first");
+   const prompt=$("prompt").value.trim();if(!prompt)throw new Error(window.NF_I18N?.t("forms.enterGenerationInstruction") || "Enter a generation instruction");
+   context=captureNavigationContext(uiState);
+   generateBtn.disabled=true;$("cancelGenerate").disabled=false;
+   requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
+   status("genStatus", window.NF_I18N?.t("app.generating") || "Generating...");
+   const selectedDraft=$("revision").value;
+   const effectivePov=(context.targetType==="scene"||context.targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
+   const effectiveOutputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
+   updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
+   const regexPostRules=regexPostFeature.getRulesForGenerate();
+   if(regexPostRules===null){generateBtn.disabled=false;$("cancelGenerate").disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
+   const effectiveValues=effectiveGenerateValues(context.targetType);
+   const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
+   if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
+   const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
+   status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
+   await loadDrafts();await details.loadTimeline();
+  }catch(e){
+   if(requestUid&&uiState.activeRequestUid===requestUid&&isNavigationContextCurrent(uiState,context)){status("genStatus",e.message,true);notify(e.message,true);}
+  }finally{
+   if(!requestUid||uiState.activeRequestUid===requestUid){generateBtn.disabled=false;$("cancelGenerate").disabled=true;}
+   if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;
+  }
 };
-$("cancelGenerate").onclick = async () => {
+const cancelGenerateBtn = $("cancelGenerate"); if (cancelGenerateBtn) cancelGenerateBtn.onclick = async () => {
   if (!uiState.activeRequestUid) return;
   try {
     const r = await api("/api/generate/cancel", { request_uid: uiState.activeRequestUid });
-    status("genStatus", r.cancelled ? (window.NF_I18N?.t("forms.cancellationRequested") || "Cancellation requested…") : (window.NF_I18N?.t("forms.requestNoLongerActive") || "Request is no longer active"));
+    status("genStatus", r.cancelled ? (window.NF_I18N?.t("forms.cancellationRequested") || "Cancellation requested...") : (window.NF_I18N?.t("forms.requestNoLongerActive") || "Request is no longer active"));
   } catch (e) { status("genStatus", e.message, true); }
 };
-$("refreshTimeline").onclick=()=>details.loadTimeline();
+const refreshTimelineBtn = $("refreshTimeline"); if (refreshTimelineBtn) refreshTimelineBtn.onclick=()=>details.loadTimeline();
 
 workspace.applyWritingView();
-if(uiState.writingView==="timeline")try{details.loadChapterBoard()}catch(e){}
-if(uiState.writingView==="corkboard")try{corkboardFeature.loadCorkboard()}catch(e){}
-if(uiState.writingView==="plotgrid")try{plotGridFeature.loadPlotGrid()}catch(e){}
-if(uiState.writingView==="branchgraph")try{branchGraphFeature.loadBranchGraph()}catch(e){}
+if(uiState.writingView==="timeline")details.loadChapterBoard().catch(e=>{});
+if(uiState.writingView==="corkboard")corkboardFeature.loadCorkboard().catch(e=>{});
+if(uiState.writingView==="plotgrid")plotGridFeature.loadPlotGrid().catch(e=>{});
+if(uiState.writingView==="branchgraph")branchGraphFeature.loadBranchGraph().catch(e=>{});
 function syncPaneToggleButtons() {
   const w = $("workspace");
   const zen = w.classList.contains("zen-mode");
@@ -607,37 +616,37 @@ function syncPaneToggleButtons() {
   syncOne("toggleNavigator", "restoreNavigator", navCollapsed, 1);
   syncOne("toggleInspector", "restoreInspector", insCollapsed, -1);
 }
-$("toggleNavigator").onclick = () => {
+const toggleNavigatorBtn = $("toggleNavigator"); if (toggleNavigatorBtn) toggleNavigatorBtn.onclick = () => {
   $("workspace").classList.toggle("nav-collapsed");
   syncPaneToggleButtons();
   workspace.saveUIPrefs();
 };
-$("toggleInspector").onclick = () => {
+const toggleInspectorBtn = $("toggleInspector"); if (toggleInspectorBtn) toggleInspectorBtn.onclick = () => {
   $("workspace").classList.toggle("inspector-collapsed");
   syncPaneToggleButtons();
   workspace.saveUIPrefs();
 };
-$("restoreNavigator").onclick = () => {
+const restoreNavigatorBtn = $("restoreNavigator"); if (restoreNavigatorBtn) restoreNavigatorBtn.onclick = () => {
   $("workspace").classList.remove("nav-collapsed");
   syncPaneToggleButtons();
   workspace.saveUIPrefs();
 };
-$("restoreInspector").onclick = () => {
+const restoreInspectorBtn = $("restoreInspector"); if (restoreInspectorBtn) restoreInspectorBtn.onclick = () => {
   $("workspace").classList.remove("inspector-collapsed");
   syncPaneToggleButtons();
   workspace.saveUIPrefs();
 };
-$("zenToggle").onclick = () => {
+const zenToggleBtn = $("zenToggle"); if (zenToggleBtn) zenToggleBtn.onclick = () => {
   $("workspace").classList.toggle("zen-mode");
   syncPaneToggleButtons(); // zen hides both panes: inert must follow
   workspace.saveUIPrefs();
 };
-$("themeSelect").onchange = () => {
-  document.documentElement.dataset.theme = $("themeSelect").value;
+const themeSelectEl = $("themeSelect"); if (themeSelectEl) themeSelectEl.onchange = () => {
+  document.documentElement.dataset.theme = themeSelectEl.value;
   editorStyleApply?.();
   workspace.saveUIPrefs();
 };
-$("langSelect").onchange = async () => { await setLang($("langSelect").value); };
+const langSelectEl = $("langSelect"); if (langSelectEl) langSelectEl.onchange = async () => { await setLang(langSelectEl.value); };
 $("settingsBtn")?.addEventListener("click", () => {
   const d = $("settingsDialog");
   if (d) d.showModal?.();
