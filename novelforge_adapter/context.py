@@ -34,6 +34,7 @@ class ContextMixin:
             block["_layer"] = layer
             block["_layer_priority"] = priority
             block["_source_id"] = source_id
+            block["_kv_order"] = _kv_order_for(block)
             blocks.append(block)
 
         # L1 — current working scene. It is the highest-priority context item.
@@ -149,6 +150,7 @@ class ContextMixin:
             rec["_layer"] = layer
             rec["_layer_priority"] = priority
             rec["_source_id"] = rec["record_uid"]
+            rec["_kv_order"] = _kv_order_for(rec)
             blocks.append(rec)
 
         # L5 — summaries are lower precedence than events/canon. They do not
@@ -295,6 +297,9 @@ class ContextMixin:
                                 "budget_dropped"))
 
         layer_counts = {}
+        # KV-cache deterministic serialization: static canon/lore first,
+        # dynamic/current-scene last, so the provider KV-cache prefix is stable.
+        kept.sort(key=lambda x: x.get("_kv_order", 999))
         for rec in kept:
             layer = rec.get("_layer", "unknown")
             layer_counts[layer] = layer_counts.get(layer, 0) + 1
@@ -401,6 +406,7 @@ class ContextMixin:
                      "now_value": value, "_layer": layer, "_layer_priority": priority,
                      "_source_id": source_id, "_selection_reason": reason,
                      "_required": bool(required)}
+            block["_kv_order"] = _kv_order_for(block)
             blocks.append(block)
 
         add_writing_block("writing_target", object_type, json.dumps({
@@ -592,6 +598,7 @@ class ContextMixin:
                         "L6":"world_info_keyword_or_constant"}
         for base_item in base.get("blocks", []):
             base_item["_selection_reason"] = base_reasons.get(base_item.get("_layer"), "existing_narrative_context")
+            base_item["_kv_order"] = _kv_order_for(base_item)
         candidates = list(base.get("blocks", [])) + blocks
         for item in candidates:
             item["_required"] = item.get("_required", False) or item.get("_layer") == "L1" or item.get("rec_type") in NEVER_DROP or bool(item.get("_pinned"))
@@ -608,13 +615,12 @@ class ContextMixin:
                     "dropped": dropped, "est_tokens": required_cost, "layers": {},
                     "sources": [], "source_map": [], "mode": mode, "writing_context": True,
                     "required_tokens": required_cost, "budget": budget}
-        kept, used, layers, sources = [], 0, {}, []
+        kept_items, used, layers, sources = [], 0, {}, []
         for item in candidates:
             cost = item["_cost"]
             source_id = item["_source_id"]
             if item["_required"] or used + cost <= budget:
-                kept_item = {k:v for k,v in item.items() if not k.startswith("_")}
-                kept.append(kept_item)
+                kept_items.append(item)
                 used += cost
                 layer = item.get("_layer","unknown")
                 layers[layer] = layers.get(layer,0)+1
@@ -622,6 +628,12 @@ class ContextMixin:
                                 "reason": item["_selection_reason"], "token_cost": cost})
             else:
                 dropped.append((source_id, "budget_dropped_writing_context"))
+        # KV-cache deterministic serialization: static canon/lore first,
+        # dynamic/current-scene last, so the provider KV-cache prefix is stable
+        # across generations of the same target. Budget semantics (retention)
+        # are unchanged; only output order is re-sequenced.
+        kept_items.sort(key=lambda x: x.get("_kv_order", 999))
+        kept = [{k:v for k,v in item.items() if not k.startswith("_")} for item in kept_items]
         return {"blocks": kept, "fail_closed": False, "dropped": dropped,
                 "est_tokens": used, "layers": layers, "sources": sources,
                 "source_map": sources, "mode": mode, "writing_context": True,
@@ -632,3 +644,25 @@ class ContextMixin:
                             "include_notes": bool(include_notes), "include_beats": bool(include_beats),
                             "scene_window": scene_window}, "budget": budget}
 
+
+# KV-cache deterministic block order: static canon/lore first, dynamic/user
+# instruction last, so the provider KV-cache prefix stays valid across
+# generations of the same target. Lower = serialized earlier.
+_KV_ORDER = {
+    "L4": 10, "L3": 20, "L5": 30, "W4": 40, "W1": 50, "W3": 60,
+    "W2": 70, "W0": 80, "L2": 90, "W5": 100, "L6": 110, "L1": 120,
+}
+
+
+def _kv_order_for(item):
+    layer = item.get("_layer", "")
+    rec_type = item.get("rec_type", "")
+    base = _KV_ORDER.get(layer, 900)
+    if layer == "L5" and rec_type == "summary":
+        # Previous chapter summaries before previous-scene summaries.
+        return 25 if item.get("field_path") == "chapter" else 30
+    if rec_type in ("scene_summary", "chapter_summary"):
+        return 35
+    if rec_type == "writing_scene_index":
+        return 38
+    return base

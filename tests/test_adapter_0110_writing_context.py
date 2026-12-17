@@ -160,6 +160,32 @@ def test_budget_fail_closed_for_required_revision_and_branch_scope():
         assert invalid["fail_closed"]
     finally: close(a,p)
 
+def test_kv_cache_deterministic_block_order():
+    """Context blocks serialize static/lore first, dynamic/user last so the
+    provider KV-cache prefix stays stable across generations of the same target."""
+    a,p=setup()
+    try:
+        c=a.db.conn
+        c.execute("INSERT INTO writing_object_state(branch_uid,object_type,object_uid,outline_text,updated_at) VALUES(?,?,?,?,?)",
+                  ("parent","chapter","ch1","Chapter goal: reveal the hidden alliance.",2))
+        c.execute("INSERT INTO writing_object_state(branch_uid,object_type,object_uid,status,outline_text,updated_at) VALUES(?,?,?,?,?,?)",
+                  ("parent","scene","sc1","drafting","Scene goal: confront the courier.",2))
+        c.execute("INSERT INTO writing_scene_notes VALUES(?,?,?,?,?,?,?,?,?)",
+                  ("n1","parent","sc1","continuity","The courier has a broken left hand.",0,"active",2,2))
+        c.execute("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                  ("b1","parent","sc1",0,"turn","The courier refuses the offer.",0,"planned","active",2,2))
+        c.commit()
+        pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000,include_beats=True,include_notes=True)
+        assert not pack["fail_closed"]
+        order=[(x["rec_type"], x.get("field_path")) for x in pack["blocks"]]
+        kv={"writing_scene_index":38,"writing_outline":50,"writing_beat":60,"writing_note":70,"writing_target":80,"writing_retrieval":100}
+        keys=[kv.get(rt,900) for rt,_ in order]
+        assert keys==sorted(keys), f"blocks not in KV order: {order}"
+        # Static-ish lore/outline before the mutable target and user instruction.
+        assert order.index(("writing_outline","scene_outline")) < order.index(("writing_target","scene"))
+        assert order.index(("writing_note","continuity")) < order.index(("writing_target","scene"))
+    finally: close(a,p)
+
 if __name__=="__main__":
     assert SCHEMA_VERSION=="0.1.17" and ADAPTER_RELEASE=="0.1.17.0-rc1"
     test_novel_context_selects_relevant_manuscript_data()
@@ -169,6 +195,7 @@ if __name__=="__main__":
     test_rp_uses_requested_budget_without_manuscript_lookup()
     test_scene_window_validation_fails_closed()
     test_budget_fail_closed_for_required_revision_and_branch_scope()
+    test_kv_cache_deterministic_block_order()
     print("All P1.7-D Writing Context tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
