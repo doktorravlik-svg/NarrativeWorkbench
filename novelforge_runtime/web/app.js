@@ -657,7 +657,9 @@ $("settingsClose")?.addEventListener("click", () => {
 });
 $("presetsBtn")?.addEventListener("click", () => {
   const d = $("presetsDialog");
-  if (d) d.showModal?.();
+  if (!d || d.open) return;
+  void presetsFeature.refresh();
+  d.showModal?.();
 });
 $("presetsClose")?.addEventListener("click", () => {
   const d = $("presetsDialog");

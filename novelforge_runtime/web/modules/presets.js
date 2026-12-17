@@ -81,7 +81,7 @@ function el(tag, className, text) {
     if (defaultModel) {
       const opt = document.createElement("option");
       opt.value = defaultModel;
-      opt.textContent = defaultModel + " " + t("navigator.presets.modelDefault", "(from Generate panel)");
+      opt.textContent = defaultModel + " " + t("settings.providerModel.configured", "(configured)");
       modelSel.appendChild(opt);
     }
     modelSel.value = defaultModel || "";
