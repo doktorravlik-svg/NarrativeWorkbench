@@ -238,6 +238,15 @@ function el(tag, className, text) {
     label.appendChild(document.createTextNode(" "));
     label.appendChild(el("span", "preset-module-name", prompt.name || identifier));
     row.appendChild(label);
+    // Module-level builtin vs user marker (backend stamps `builtin` per
+    // module). User-added modules get a badge; shipped modules stay clean.
+    if (prompt.builtin === false) {
+      const badge = el("span", "pill preset-module-badge",
+        t("navigator.presets.moduleUserBadge", "user"));
+      badge.title = t("navigator.presets.moduleUserBadgeTitle",
+        "Module added by the user (not part of the built-in preset stack)");
+      row.appendChild(badge);
+    }
     if (hint) row.appendChild(el("div", "muted preset-module-hint", hint));
     const moveUp = el("button", "secondary icon-btn", "↑");
     moveUp.type = "button";

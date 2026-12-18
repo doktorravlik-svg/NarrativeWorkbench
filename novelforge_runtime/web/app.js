@@ -992,10 +992,16 @@ $("settingsClose")?.addEventListener("click", () => {
 $("presetsBtn")?.addEventListener("click", async () => {
   const d = $("presetsDialog");
   if (!d || d.open) return;
+  const host = $("presetModules");
+  if (host) host.querySelectorAll("details.preset-group[open]").forEach(el => el.open = false);
   d.showModal?.();
   await presetsFeature.refresh();
 });
 $("presetsClose")?.addEventListener("click", () => {
+  const d = $("presetsDialog");
+  if (d) d.close?.();
+});
+$("presetsCloseHeader")?.addEventListener("click", () => {
   const d = $("presetsDialog");
   if (d) d.close?.();
 });

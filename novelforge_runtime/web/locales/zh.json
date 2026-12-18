@@ -556,6 +556,8 @@
       "deleteMessage": "Delete {name}? This removes only your local user preset file.",
       "deleteBuiltin": "Built-in presets cannot be deleted",
       "requiresActivated": "Enabled dependencies: {deps}",
+      "moduleUserBadge": "user",
+      "moduleUserBadgeTitle": "Module added by the user (not part of the built-in preset stack)",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "noPresetLoaded": "Load a preset to edit its modules.",

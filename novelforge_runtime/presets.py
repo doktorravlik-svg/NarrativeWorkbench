@@ -285,6 +285,47 @@ class PresetStore:
             return True
         return any(p.get("uid") == uid for p in self.load_catalog().get("presets", []))
 
+    def _builtin_module_ids(self) -> set[str]:
+        """Set of module identifiers that ship with the built-in preset stack.
+
+        A module is builtin when it appears in the runtime baseline
+        (including the catalog-injected output_language modules) OR in the
+        catalog's builtin presets' custom_prompts/output_language_modules.
+        Any module a user preset adds that is NOT in this set is a user
+        module — the backend-level builtin vs user tracking the module UI
+        needs. Computed from read-only sources, never mutated.
+        """
+        ids: set[str] = set()
+        base = self.load_base()
+        for p in base.get("prompts", []):
+            if isinstance(p, dict) and isinstance(p.get("identifier"), str):
+                ids.add(p["identifier"])
+        catalog = self.load_catalog()
+        for entry in catalog.get("presets", []) or []:
+            for cp in entry.get("custom_prompts", []) or []:
+                if isinstance(cp, dict) and isinstance(cp.get("identifier"), str):
+                    ids.add(cp["identifier"])
+        for mod in catalog.get("output_language_modules", []) or []:
+            if isinstance(mod, dict) and isinstance(mod.get("identifier"), str):
+                ids.add(mod["identifier"])
+        return ids
+
+    @staticmethod
+    def _mark_builtin_modules(preset: dict[str, Any], builtin_ids: set[str]) -> dict[str, Any]:
+        """Stamp each prompt with a builtin flag so the UI can mark user modules.
+
+        `builtin: true` for shipped modules, `builtin: false` for modules a
+        user preset introduced (custom_prompts / full-format additions).
+        Old data without the field still resolves (undefined == builtin on
+        the UI) so this is backward-compatible.
+        """
+        prompts = preset.get("prompts")
+        if isinstance(prompts, list):
+            for p in prompts:
+                if isinstance(p, dict) and isinstance(p.get("identifier"), str):
+                    p["builtin"] = p["identifier"] in builtin_ids
+        return preset
+
     def list_presets(self) -> list[dict[str, Any]]:
         catalog = self.load_catalog()
         items: list[dict[str, Any]] = [
@@ -347,10 +388,12 @@ class PresetStore:
 
     def get_resolved_preset(self, uid: str) -> dict[str, Any]:
         self._validate_uid(uid)
+        builtin_ids = self._builtin_module_ids()
         if uid in ("builtin_default", "NovelForge_v2.2.4"):
             preset = self.load_base()
             preset.setdefault("novelforge_meta", {})["uid"] = "builtin_default"
             preset["novelforge_meta"]["builtin"] = True
+            self._mark_builtin_modules(preset, builtin_ids)
             return preset
 
         catalog_entry = next((p for p in self.load_catalog().get("presets", []) if p.get("uid") == uid), None)
@@ -362,6 +405,7 @@ class PresetStore:
             meta["builtin"] = True
             meta["category"] = catalog_entry.get("category", "workflow")
             meta["i18n_key"] = catalog_entry.get("i18n_key", "")
+            self._mark_builtin_modules(resolved, builtin_ids)
             return resolved
 
         user_path = self.user_presets_dir / f"{uid}.json"
@@ -377,11 +421,13 @@ class PresetStore:
             r_meta.update(nf_meta)
             r_meta["uid"] = uid
             r_meta["builtin"] = False
+            self._mark_builtin_modules(resolved, builtin_ids)
             return resolved
 
         stored.setdefault("novelforge_meta", {})["uid"] = uid
         stored["novelforge_meta"]["builtin"] = False
         stored["prompt_order"] = self._extract_flat_order(stored.get("prompt_order", []))
+        self._mark_builtin_modules(stored, builtin_ids)
         return stored
 
     def _apply_delta(self, base: dict[str, Any], delta: dict[str, Any]) -> dict[str, Any]:
@@ -589,7 +635,19 @@ class PresetStore:
         meta["created_at"] = created_at
         meta["updated_at"] = now
         dest.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return {"uid": target_uid, "name": clean_name, "format": storage_format, "warnings": warnings}
+        builtin_ids = self._builtin_module_ids()
+        new_ids = sorted(
+            p["identifier"] for p in working.get("prompts", [])
+            if isinstance(p, dict) and isinstance(p.get("identifier"), str)
+            and p["identifier"] not in builtin_ids
+        )
+        return {
+            "uid": target_uid,
+            "name": clean_name,
+            "format": storage_format,
+            "warnings": warnings,
+            "new_module_ids": new_ids,
+        }
     def _build_delta_payload(
         self,
         base: dict[str, Any],

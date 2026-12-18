@@ -1447,8 +1447,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .presets-dialog .topline,#settingsDialog .topline{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-.presets-dialog-inner{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column}
-.presets-dialog-inner .presets-body{flex:1 1 auto;min-height:0}
+.presets-dialog-inner{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+.presets-dialog-inner .presets-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 
 /* Presets dialog: sticky header + 4 tabs */
 .presets-header.sticky{
@@ -1518,6 +1518,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .preset-module-label{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;cursor:pointer}
 .preset-module-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preset-module-hint{font-size:.75rem;color:var(--muted);flex:1 1 100%;padding-left:24px}
+.preset-module-badge{font-size:.625rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;flex:none}
 .preset-module-content{width:100%;min-height:80px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;resize:vertical;margin-top:4px}
 
 @media (max-width: 640px){
