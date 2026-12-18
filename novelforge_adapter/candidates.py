@@ -1,10 +1,78 @@
 """CandidateMixin: extracted Adapter subsystem; behavior-preserving modularization."""
+import hashlib
 from .common import *
 import re as _re
 
 _REGEX_POST_MAX_CHARS = 500_000
 _REGEX_POST_MAX_RULES = 50
 _REGEX_POST_MAX_STEPS = 100_000
+
+
+_THINK_OPEN = "<think>"
+_THINK_CLOSE = "</think>"
+
+
+def split_reasoning_block(raw_text):
+    """Split a provider response into prose and an optional reasoning block.
+
+    Returns ``(prose, reasoning, status)`` where status is one of:
+
+    ``"split"`` — a well-formed ``<think>...</think>`` pair (one or several)
+      was extracted; the prose no longer contains it and the joined reasoning
+      is returned (or ``None`` when every block was empty).
+    ``"none"`` — no opening tag; the text is returned untouched.
+    ``"unbalanced"`` — an opening tag without a closing tag; the whole text
+      is returned untouched so nothing is cut silently and the caller can
+      record the diagnostic.
+
+    Only well-formed pairs are removed, never a lone opening tag.
+    """
+    if not isinstance(raw_text, str):
+        return raw_text, None, "none"
+    pieces = []
+    reasoning_parts = []
+    cursor = 0
+    found = False
+    while True:
+        start = raw_text.find(_THINK_OPEN, cursor)
+        if start < 0:
+            break
+        end = raw_text.find(_THINK_CLOSE, start + len(_THINK_OPEN))
+        if end < 0:
+            # Unbalanced: leave the whole response untouched, never cut it.
+            return raw_text, None, "unbalanced"
+        pieces.append(raw_text[cursor:start])
+        reasoning_parts.append(raw_text[start + len(_THINK_OPEN):end])
+        cursor = end + len(_THINK_CLOSE)
+        found = True
+    pieces.append(raw_text[cursor:])
+    if not found:
+        return raw_text, None, "none"
+    prose = "".join(pieces)
+    # Drop the newline that merely separates the block from the prose when the
+    # response starts/ends with the tag, so content does not gain blank lines.
+    if raw_text.startswith(_THINK_OPEN):
+        prose = prose.lstrip("\n")
+    if raw_text.endswith(_THINK_CLOSE):
+        prose = prose.rstrip("\n")
+    reasoning = "\n".join(part.strip() for part in reasoning_parts if part.strip()) or None
+    return prose, reasoning, "split"
+
+
+def _attach_reasoning(metadata, raw_text, reasoning, reasoning_status):
+    """Record the extracted reasoning block on a Candidate metadata payload.
+
+    ``raw_response`` keeps the untouched provider response (provenance), while
+    ``raw_response_sha256`` fingerprints it and ``raw_sha256`` stays the hash
+    of the validated/cleaned payload used for idempotency.
+    """
+    generation = metadata.setdefault("generation", {})
+    generation["reasoning"] = reasoning
+    generation["reasoning_status"] = reasoning_status
+    generation["raw_response_sha256"] = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+    metadata["reasoning"] = reasoning
+    metadata["reasoning_status"] = reasoning_status
+    return metadata
 
 
 def apply_regex_postprocessing(text, rules):
@@ -98,11 +166,19 @@ class CandidateMixin:
         # untouched provider response stays in metadata.generation.
         # raw_response below; applied rule indexes are recorded as
         # provenance and surfaced in the return payload.
+        # Phase 8: split a well-formed <think>...</think> block off the provider
+        # response before validation/persistence. The clean prose is what gets
+        # validated and stored as Candidate content; the reasoning stays in
+        # metadata.reasoning (never in content, so word counts, TTS and export
+        # are unaffected) while metadata.generation.raw_response keeps the
+        # untouched provider response for provenance. An unbalanced opening
+        # tag is left in the prose and flagged, never cut silently.
+        reasoning_source, reasoning, reasoning_status = split_reasoning_block(raw_text)
         regex_applied_indexes = []
-        processed_text = raw_text
+        processed_text = reasoning_source
         if regex_post_rules:
             processed_text, regex_applied_indexes = apply_regex_postprocessing(
-                raw_text, regex_post_rules)
+                reasoning_source, regex_post_rules)
         validation_result = self.orchestrate_strict(
             branch_uid, source_message_uid, source_swipe_uid, expected_version, processed_text,
             mode=mode, task=task, persist_state=False,
@@ -140,7 +216,7 @@ class CandidateMixin:
                     return {"status":"existing","candidate":previous,"validation":validation,
                             "proposed_state":validation["blocks"]}
                 raise StorageError("generation source identity already has a different Freeform Candidate payload")
-            metadata = {
+            metadata = _attach_reasoning({
                 "generation": {"raw_response":raw_text,"raw_sha256":validation.get("raw_sha256"),
                     "prose_ranges":validation.get("prose_ranges",[]),
                     "validator_version":validation.get("validator_version"),
@@ -149,7 +225,8 @@ class CandidateMixin:
                     "capture_fidelity":capture_fidelity,
                     "regex_postprocessing": {"applied_rule_indexes": regex_applied_indexes} if regex_applied_indexes else {}},
                 "runtime": generation_metadata or {},
-                "proposed_state":validation["blocks"]}
+                "proposed_state":validation["blocks"]},
+                raw_text, reasoning, reasoning_status)
             candidate = self.create_freeform_draft(
                 branch_uid, object_uid, prose, expected_version, source_type="generation",
                 parent_draft_uid=parent_draft_uid, reason=reason, actor=actor,
@@ -178,7 +255,7 @@ class CandidateMixin:
                     }
                 raise StorageError("generation source identity already has a different Candidate payload")
 
-        metadata = {
+        metadata = _attach_reasoning({
             "generation": {
                 "raw_response": raw_text,
                 "raw_sha256": validation.get("raw_sha256"),
@@ -197,7 +274,7 @@ class CandidateMixin:
             },
             "runtime": generation_metadata or {},
             "proposed_state": validation["blocks"],
-        }
+        }, raw_text, reasoning, reasoning_status)
         candidate = self.create_draft(
             branch_uid, object_type, object_uid, prose, expected_version,
             source_type="generation", parent_draft_uid=parent_draft_uid,

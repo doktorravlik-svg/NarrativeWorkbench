@@ -936,7 +936,8 @@
         "accept": "수락"
       },
       "candidateLabel": "후보 v{version}",
-      "parentCandidate": "상위: v{version}"
+      "parentCandidate": "상위: v{version}",
+      "reasoning": "모델 추론"
     },
     "diff": {
       "empty": "아직 후보가 없습니다. 위에 지침을 작성해 생성하거나 수동 수정을 만드세요.",

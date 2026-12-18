@@ -936,7 +936,8 @@
         "accept": "Annehmen"
       },
       "candidateLabel": "Kandidat v{version}",
-      "parentCandidate": "Eltern: v{version}"
+      "parentCandidate": "Eltern: v{version}",
+      "reasoning": "Modell-Begründung"
     },
     "diff": {
       "empty": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

@@ -936,7 +936,8 @@
         "accept": "Принять"
       },
       "candidateLabel": "Кандидат v{version}",
-      "parentCandidate": "родитель: v{version}"
+      "parentCandidate": "родитель: v{version}",
+      "reasoning": "Рассуждения модели"
     },
     "diff": {
       "empty": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

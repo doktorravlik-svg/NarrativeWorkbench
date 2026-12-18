@@ -1,4 +1,6 @@
 """Adapter-facing, branch-aware and side-effect-free raw contract validation tests."""
+import hashlib
+import json
 import os
 import sqlite3
 import sys
@@ -344,6 +346,100 @@ status: active
         self.assertEqual(self.adapter.db.query("SELECT COUNT(*) AS n FROM writing_scene_drafts")[0]["n"], 1)
         self.assertEqual(self.adapter.db.query("SELECT COUNT(*) AS n FROM writing_audit")[0]["n"], 1)
         self.assertEqual(self.adapter.db.query("SELECT COUNT(*) AS n FROM writing_object_state")[0]["n"], 0)
+
+    def test_reasoning_block_is_stripped_from_content_and_kept_in_metadata(self):
+        self.seed_scene_target()
+        raw = ("<think>\nКай решает, что зайти в башню.\n"
+               "Проверяю дверь и слушаю ответ.\n</think>\n"
+               "Кай входит в башню и закрывает дверь.")
+        result = self.adapter.create_candidate_from_raw(
+            "branch-a", "scene", "sc1", raw, expected_version=0,
+            mode="Novel", task="scene_generation",
+            source_message_uid="m-reason", source_swipe_uid="sw1", source_revision=1,
+        )
+        self.assertEqual(result["status"], "candidate_created")
+        candidate = result["candidate"]
+        self.assertNotIn("<think>", candidate["content"])
+        self.assertNotIn("Проверяю дверь", candidate["content"])
+        self.assertIn("Кай входит в башню", candidate["content"])
+        metadata = json.loads(candidate["metadata"])
+        self.assertEqual(metadata["reasoning"], "Кай решает, что зайти в башню.\nПроверяю дверь и слушаю ответ.")
+        self.assertEqual(metadata["reasoning_status"], "split")
+        # Provenance: the untouched provider response stays in metadata.generation.
+        self.assertEqual(metadata["generation"]["raw_response"], raw)
+        self.assertEqual(metadata["generation"]["raw_response_sha256"],
+                         hashlib.sha256(raw.encode("utf-8")).hexdigest())
+        # Idempotency hash is over the cleaned prose, not the reasoning block.
+        self.assertEqual(metadata["generation"]["raw_sha256"],
+                         hashlib.sha256(candidate["content"].encode("utf-8")).hexdigest())
+        self.assertEqual(metadata["reasoning_status"], "split")
+
+    def test_reasoning_block_does_not_break_idempotency(self):
+        self.seed_scene_target()
+        raw = ("<think>internal plan</think>\nКай входит в башню.")
+        first = self.adapter.create_candidate_from_raw(
+            "branch-a", "scene", "sc1", raw, expected_version=0,
+            mode="Novel", source_message_uid="m-reason-idem", source_swipe_uid="sw1", source_revision=1,
+        )
+        second = self.adapter.create_candidate_from_raw(
+            "branch-a", "scene", "sc1", raw, expected_version=0,
+            mode="Novel", source_message_uid="m-reason-idem", source_swipe_uid="sw1", source_revision=1,
+        )
+        self.assertEqual(first["status"], "candidate_created")
+        self.assertEqual(second["status"], "existing")
+        self.assertEqual(first["candidate"]["draft_uid"], second["candidate"]["draft_uid"])
+        self.assertEqual(self.adapter.db.query("SELECT COUNT(*) AS n FROM writing_scene_drafts")[0]["n"], 1)
+
+    def test_unbalanced_think_tag_is_not_cut_silently(self):
+        self.seed_scene_target()
+        raw = "<think>Кай думает о двери\nКай входит в башню."
+        result = self.adapter.create_candidate_from_raw(
+            "branch-a", "scene", "sc1", raw, expected_version=0,
+            mode="Novel", source_message_uid="m-unbalanced", source_swipe_uid="sw1", source_revision=1,
+        )
+        self.assertEqual(result["status"], "candidate_created")
+        candidate = result["candidate"]
+        # Unbalanced tags stay in the prose — nothing is dropped silently.
+        self.assertIn("<think>", candidate["content"])
+        self.assertIn("Кай входит в башню", candidate["content"])
+        metadata = json.loads(candidate["metadata"])
+        self.assertIsNone(metadata["reasoning"])
+        self.assertEqual(metadata["reasoning_status"], "unbalanced")
+        self.assertEqual(metadata["generation"]["reasoning"], None)
+
+    def test_plain_text_has_no_reasoning_and_keeps_provenance(self):
+        self.seed_scene_target()
+        raw = "Кай входит в башню и закрывает дверь."
+        result = self.adapter.create_candidate_from_raw(
+            "branch-a", "scene", "sc1", raw, expected_version=0,
+            mode="Novel", source_message_uid="m-plain", source_swipe_uid="sw1", source_revision=1,
+        )
+        self.assertEqual(result["status"], "candidate_created")
+        candidate = result["candidate"]
+        self.assertEqual(candidate["content"], raw)
+        metadata = json.loads(candidate["metadata"])
+        self.assertIsNone(metadata["reasoning"])
+        self.assertEqual(metadata["reasoning_status"], "none")
+        self.assertEqual(metadata["generation"]["raw_response"], raw)
+        self.assertEqual(metadata["generation"]["raw_response_sha256"],
+                         hashlib.sha256(raw.encode("utf-8")).hexdigest())
+
+    def test_reasoning_block_in_freeform_candidate(self):
+        document = self.adapter.create_freeform_document(
+            "branch-a", title="Reasoning freeform", document_uid="freeform-reason")
+        expected = self.adapter.get_state_version("branch-a")
+        raw = "<think>short plan</think>\nВетер ударил в ставни."
+        result = self.adapter.create_candidate_from_raw(
+            "branch-a", "freeform", "freeform-reason", raw, expected_version=expected,
+            mode="Novel", task="freeform_generation",
+            source_message_uid="m-freeform-reason", source_swipe_uid="sw1", source_revision=1,
+        )
+        self.assertEqual(result["status"], "candidate_created")
+        candidate = result["candidate"]
+        self.assertEqual(candidate["content"], "Ветер ударил в ставни.")
+        metadata = json.loads(candidate["metadata"])
+        self.assertEqual(metadata["reasoning"], "short plan")
+        self.assertEqual(metadata["generation"]["raw_response"], raw)
 
     def test_raw_generation_candidate_is_idempotent_for_same_source(self):
         self.seed_scene_target()

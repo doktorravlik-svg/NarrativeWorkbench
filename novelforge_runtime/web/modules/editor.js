@@ -240,6 +240,38 @@ export function createEditor(deps) {
     return found ? found.version_no : "?";
   }
 
+  function reasoningForDraft(x) {
+    try {
+      const meta = typeof x.metadata === "string" ? JSON.parse(x.metadata || "{}") : (x.metadata || {});
+      return typeof meta.reasoning === "string" && meta.reasoning.trim() ? meta.reasoning : "";
+    } catch {
+      return "";
+    }
+  }
+
+  // Phase 4 backlog: reasoning parser. A well-formed <think> block is stored
+  // out-of-band in metadata.reasoning; render it as a collapsed <details>
+  // spoiler with textContent only (never innerHTML) so model output cannot
+  // inject markup. Unbalanced tags stay in the prose and are not shown here.
+  function attachReasoningSpoilers() {
+    $$("#drafts .draft").forEach((card) => {
+      const draft = drafts.find(x => x.draft_uid === card.dataset.draft);
+      const reasoning = draft ? reasoningForDraft(draft) : "";
+      if (!reasoning) return;
+      const details = document.createElement("details");
+      details.className = "reasoning-spoiler";
+      const summary = document.createElement("summary");
+      summary.textContent = window.NF_I18N?.t("editor.draftCard.reasoning") || "Model reasoning";
+      const body = document.createElement("div");
+      body.className = "reasoning-body";
+      body.textContent = reasoning;
+      details.append(summary, body);
+      const preview = card.querySelector(".preview-clamped");
+      if (preview && preview.nextSibling) card.insertBefore(details, preview.nextSibling);
+      else card.appendChild(details);
+    });
+  }
+
   async function loadDrafts() {
     if (!state.branch || !state.targetUid) return;
     const context = captureNavigationContext(state);
@@ -292,6 +324,7 @@ export function createEditor(deps) {
         ? (window.NF_I18N?.t('editor.noCandidatesYetFreeform') || 'Draft is empty — start writing or generate the first version.')
         : (window.NF_I18N?.t('editor.noCandidatesYet') || 'No Candidates yet. Write an instruction above and generate, or create a manual revision.')) + '</div>';
     $$("[data-action]", $("drafts")).forEach(b => b.onclick = () => draftAction(b.dataset.action, b.dataset.id, b));
+    attachReasoningSpoilers();
     deps.onDraftsLoaded?.();
     syncCandidateActions();
     updateBufferStatus();

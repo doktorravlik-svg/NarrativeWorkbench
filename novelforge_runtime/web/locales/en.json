@@ -938,7 +938,8 @@
         "accept": "Accept"
       },
       "candidateLabel": "Candidate v{version}",
-      "parentCandidate": "parent: v{version}"
+      "parentCandidate": "parent: v{version}",
+      "reasoning": "Model reasoning"
     },
     "diff": {
       "empty": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

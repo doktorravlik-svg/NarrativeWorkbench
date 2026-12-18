@@ -1,5 +1,6 @@
 """Syntax-check the standalone authoring UI JavaScript asset with Node."""
 from pathlib import Path
+import json
 import re
 import shutil
 import subprocess
@@ -950,3 +951,10 @@ assert 'reader' in blueprint_js and 'line_editor' in blueprint_js and 'Paragraph
 markdown_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "markdown.js").read_text(encoding="utf-8")
 assert '"ruby", "rt", "rp"' in markdown_js and 'validatedRubySequences' in markdown_js and 'restoreRubyMarkup' in markdown_js, "Markdown preview must carry strict ruby annotations through the fail-closed pipeline"
 assert '"/modules/sceneblueprint.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") and '"/modules/scenehud.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") and '"/modules/regexpost.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "New Phase 7 modules must be registered in the static whitelist"
+# --- Phase 4 backlog: reasoning parser (<think> split into metadata.reasoning) ---
+assert "function reasoningForDraft" in editor_js and "function attachReasoningSpoilers" in editor_js and "attachReasoningSpoilers()" in editor_js, "Candidate cards must attach a collapsed reasoning spoiler after loadDrafts"
+assert 'meta.reasoning' in editor_js and "details.className = \"reasoning-spoiler\"" in editor_js and "body.textContent = reasoning" in editor_js, "Reasoning must render through textContent/DOM builders only, never innerHTML"
+assert ".reasoning-spoiler{" in css and ".reasoning-spoiler .reasoning-body{" in css, "Reasoning spoiler needs theme-token styles in style.css"
+for _loc in ("en", "de", "fr", "ja", "ko", "ru", "uk", "zh"):
+    _loca = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / (_loc + ".json")).read_text(encoding="utf-8"))
+    assert "reasoning" in _loca["editor"]["draftCard"], f"Missing editor.draftCard.reasoning in {_loc}.json"

@@ -936,7 +936,8 @@
         "accept": "接受"
       },
       "candidateLabel": "候选 v{version}",
-      "parentCandidate": "父项：v{version}"
+      "parentCandidate": "父项：v{version}",
+      "reasoning": "模型推理"
     },
     "diff": {
       "empty": "尚无候选。请在上方编写指令并生成，或创建手动修订。",

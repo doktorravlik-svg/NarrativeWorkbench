@@ -936,7 +936,8 @@
         "accept": "Accepter"
       },
       "candidateLabel": "Candidat v{version}",
-      "parentCandidate": "parent : v{version}"
+      "parentCandidate": "parent : v{version}",
+      "reasoning": "Raisonnement du modèle"
     },
     "diff": {
       "empty": "Aucun candidat pour le moment. Rédigez une instruction ci-dessus et générez, ou créez une révision manuelle.",

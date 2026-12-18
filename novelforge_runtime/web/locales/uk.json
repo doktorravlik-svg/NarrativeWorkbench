@@ -936,7 +936,8 @@
         "accept": "Прийняти"
       },
       "candidateLabel": "Кандидат v{version}",
-      "parentCandidate": "батьківський: v{version}"
+      "parentCandidate": "батьківський: v{version}",
+      "reasoning": "Логіка моделі"
     },
     "diff": {
       "empty": "Ще немає кандидатів. Напишіть інструкцію вище і згенеруйте, або створіть ручну правку.",

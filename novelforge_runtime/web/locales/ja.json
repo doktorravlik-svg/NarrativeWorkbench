@@ -936,7 +936,8 @@
         "accept": "受理"
       },
       "candidateLabel": "候補 v{version}",
-      "parentCandidate": "親: v{version}"
+      "parentCandidate": "親: v{version}",
+      "reasoning": "モデルの推論"
     },
     "diff": {
       "empty": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",
