@@ -559,6 +559,10 @@ export function createSettingsFeature(deps) {
   }
 
   // ---- Profile management ----
+  // Built-in profiles are read-only on the backend; UI edits are persisted
+  // under a custom name (see saveProfile).
+  const BUILTIN_PROFILE_NAMES = ["stable", "balanced", "creative", "precise"];
+
   async function loadProfilesData() {
     try {
       const result = await api("/api/profiles");
@@ -860,8 +864,12 @@ export function createSettingsFeature(deps) {
   }
 
   async function saveProfile() {
-    const name = $("settingsProfileSelect")?.value?.trim();
+    let name = $("settingsProfileSelect")?.value?.trim();
     if (!name) return;
+    // Built-ins are read-only backend profiles: persist edits under a custom
+    // name so "Save profile" always succeeds and the custom profile becomes
+    // the active one in the select.
+    if (BUILTIN_PROFILE_NAMES.includes(name)) name = "direct_custom";
     const profile = {};
     for (const input of document.querySelectorAll("#panelModelParams [data-param]")) {
       const key = input.dataset.param;
@@ -896,7 +904,7 @@ export function createSettingsFeature(deps) {
 
   async function deleteProfile() {
     const name = $("settingsProfileSelect")?.value?.trim();
-    if (!name || ["stable", "balanced", "creative", "precise"].includes(name)) {
+    if (!name || BUILTIN_PROFILE_NAMES.includes(name)) {
       notify(t("settings.modelParams.cantDeleteBuiltin", "Built-in profiles cannot be deleted"), true);
       return;
     }

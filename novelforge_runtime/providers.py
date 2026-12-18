@@ -505,6 +505,7 @@ def create_direct_provider(base_url, model, api_key_env=None, diagnostics=None,
         api_key = _os.environ.get(api_key_env, "")
     common={"timeout":600,"connect_timeout":10,"read_timeout":180,"diagnostics":diagnostics}
     client = OpenAICompatibleClient(base_url, provider_name=provider_name,
-        api_key=api_key, native_parameters=False, chat_path="/chat/completions",
+        api_key=api_key, native_parameters=False, direct_mode=True,
+        chat_path="/chat/completions",
         models_path="/models", **common)
     return client, model

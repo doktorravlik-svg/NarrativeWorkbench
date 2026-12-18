@@ -33,7 +33,7 @@ class OpenAICompatibleClient:
     def __init__(self, base_url, timeout=600, connect_timeout=10, read_timeout=180,
                  diagnostics=None, provider_name="openai_compatible", api_key=None,
                  extra_headers=None, native_parameters=False, chat_path="/chat/completions",
-                 models_path="/models"):
+                 models_path="/models", direct_mode=False):
         if not isinstance(base_url, str) or not base_url.startswith(("http://", "https://")):
             raise ValueError("provider base_url must be an HTTP(S) URL")
         self.base_url = base_url.rstrip("/")
@@ -41,6 +41,7 @@ class OpenAICompatibleClient:
         self.api_key = api_key
         self.extra_headers = dict(extra_headers or {})
         self.native_parameters = bool(native_parameters)
+        self.direct_mode = bool(direct_mode)
         self.chat_path = "/" + str(chat_path).lstrip("/")
         self.models_path = "/" + str(models_path).lstrip("/")
         self.timeout = float(timeout)
@@ -203,7 +204,7 @@ class OpenAICompatibleClient:
             "temperature", "top_p", "max_tokens", "presence_penalty",
             "frequency_penalty", "stop", "seed",
         }
-        if self.native_parameters:
+        if self.native_parameters or self.direct_mode:
             allowed.update({"top_k", "min_p", "repetition_penalty", "rep_pen", "rep_pen_range",
                 "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "reasoning_effort",
                 "xtc_threshold", "xtc_probability", "dynatemp_range", "dynatemp_exponent", "ignore_eos",

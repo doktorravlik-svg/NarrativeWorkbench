@@ -36,6 +36,22 @@ from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
 from novelforge_adapter.candidates import apply_regex_postprocessing
 from novelforge_adapter.common import NotFoundError
 
+
+def _sync_runtime_profile_after_save(runtime, name, saved):
+    """Keep the runtime's active profile in sync after a profile save.
+
+    In Direct mode the just-saved profile becomes the active runtime profile:
+    the UI may have saved under a new/custom name (or redirected a built-in to
+    ``direct_custom``) while the runtime still pointed at the previous builtin,
+    so generation would otherwise keep using the stale profile. Outside Direct
+    mode only the currently active profile is refreshed.
+    """
+    if (name == getattr(runtime, "profile_name", None)
+            or getattr(getattr(runtime, "client", None), "provider_name", "") == "direct"):
+        runtime.profile_name = name
+        runtime.profile = dict(saved)
+
+
 _MAX_BODY = 2 * 1024 * 1024
 _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
@@ -2372,10 +2388,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             saved = save_profile(profiles_path, name, profile)
                             # Refresh runtime's profile cache
                             runtime.profiles = load_profiles(profiles_path)
-                            # If we just saved the active profile, sync it into runtime so
-                            # generation uses the updated parameters immediately.
-                            if name == getattr(runtime, "profile_name", None):
-                                runtime.profile = dict(saved)
+                            # Keep the runtime's active profile in sync after a save so
+                            # generation uses the updated parameters immediately (in
+                            # Direct mode the just-saved profile always becomes active).
+                            _sync_runtime_profile_after_save(runtime, name, saved)
                             self._send(200, {"ok": True, "profile": saved})
                     except ProfileError as exc:
                         self._send(400, {"ok": False, "error": {
