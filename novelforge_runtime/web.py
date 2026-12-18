@@ -1658,9 +1658,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         fmt = data.get("storage_format") or "delta"
                         if fmt not in ("delta", "full"):
                             raise ValueError("storage_format must be delta or full")
+                        clean_import = data.get("clean_import")
+                        if clean_import is not None and not isinstance(clean_import, bool):
+                            raise ValueError("clean_import must be a boolean")
                         result = store.import_sillytavern(
                             raw_bytes, name_override=name_override,
-                            storage_format=fmt)
+                            storage_format=fmt, clean_import=clean_import)
                         self._send(201, {"ok": True, "result": result})
                     else:
                         self._handle_preset_mix(data, store)

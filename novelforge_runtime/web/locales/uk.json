@@ -606,6 +606,7 @@
         "file": "Файл пресета SillyTavern (.json)",
         "export": "Експорт як JSON SillyTavern",
         "import": "Імпорт пресета ST",
+        "cleanImport": "Чистий імпорт (вимкнути стильові модулі NovelForge; залишити лише контракти парсера)",
         "exportDone": "Пресет SillyTavern експортовано",
         "selectFileFirst": "Спочатку виберіть файл пресета ST (.json)",
         "fileTooLarge": "Файл перевищує ліміт пресета 2 МіБ",

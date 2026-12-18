@@ -598,6 +598,7 @@
     <details name="preset-tools" class="preset-exchange-section"><summary><span data-i18n="navigator.presets.exchange.title">SillyTavern exchange</span><span class="pill" data-i18n="navigator.presets.exchange.subtitle">ST 1.19.1 JSON / PNG card</span></summary>
       <p class="muted" data-i18n="navigator.presets.exchange.hint">Export the selected preset as SillyTavern Prompt Manager JSON (round-trip safe), or import an ST preset file as a new user preset. PNG cards stay available through the Phase 6 endpoint.</p>
       <div><label for="presetFile" data-i18n="navigator.presets.exchange.file">SillyTavern preset file (.json)</label><input type="file" id="presetFile" accept=".json,application/json"></div>
+      <div><label class="check-row" for="presetCleanImport"><input type="checkbox" id="presetCleanImport" checked> <span data-i18n="navigator.presets.exchange.cleanImport">Clean import (disable NovelForge base styles; keep only parser contracts)</span></label></div>
       <div class="toolbar"><button type="button" class="secondary" id="presetStExport" data-i18n="navigator.presets.exchange.export">Export as SillyTavern JSON</button><button type="button" id="presetStImport" data-i18n="navigator.presets.exchange.import">Import ST preset</button><span id="presetExchangeStatus" class="status" role="status" aria-live="polite"></span></div>
     </details>
   </section>

@@ -621,6 +621,7 @@
         "file": "SillyTavern preset file (.json)",
         "export": "Export as SillyTavern JSON",
         "import": "Import ST preset",
+        "cleanImport": "Clean import (disable NovelForge base styles; keep only parser contracts)",
         "exportDone": "SillyTavern preset exported",
         "selectFileFirst": "Select an ST preset .json file first",
         "fileTooLarge": "File exceeds the 2 MiB preset limit",

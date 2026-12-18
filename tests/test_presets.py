@@ -85,6 +85,52 @@ def _sample_base_preset() -> dict:
     }
 
 
+def _foreign_st_preset() -> dict:
+    """A genuine SillyTavern preset (no novelforge_meta) with ST-only modules,
+    an overridden base module carrying ST author comments/macros, and markers."""
+    return {
+        "name": "Foreign ST Scene",
+        "prompts": [
+            {"identifier": "style_restrained_literary", "name": "Literary", "role": "system",
+             "content": "ST literary prose\n{{// strip this comment}}", "enabled": True, "marker": False,
+             "system_prompt": True, "forbid_overrides": False,
+             "injection_position": 0, "injection_depth": 4, "injection_trigger": []},
+            {"identifier": "my_st_scene_voice", "name": "Scene Voice", "role": "system",
+             "content": "{{char}} custom scene voice", "enabled": True, "marker": False,
+             "system_prompt": True, "forbid_overrides": False,
+             "injection_position": 0, "injection_depth": 4, "injection_trigger": []},
+            {"identifier": "chatHistory", "name": "Chat History", "role": "system",
+             "content": "[[History]]", "enabled": True, "marker": True,
+             "system_prompt": True, "forbid_overrides": False,
+             "injection_position": 0, "injection_depth": 4, "injection_trigger": []},
+            {"identifier": "worldInfoBefore", "name": "World Info", "role": "system",
+             "content": "[[World]]", "enabled": True, "marker": True,
+             "system_prompt": True, "forbid_overrides": False,
+             "injection_position": 0, "injection_depth": 4, "injection_trigger": []},
+            {"identifier": "post_history", "name": "Post History", "role": "system",
+             "content": "Follow output_language; keep tags in English.", "enabled": True, "marker": False,
+             "system_prompt": True, "forbid_overrides": False,
+             "injection_position": 1, "injection_depth": 0, "injection_trigger": []},
+        ],
+        "prompt_order": [
+            {"character_id": 100000, "order": [
+                {"identifier": "chatHistory", "enabled": True},
+                {"identifier": "style_restrained_literary", "enabled": True},
+                {"identifier": "my_st_scene_voice", "enabled": True},
+                {"identifier": "worldInfoBefore", "enabled": True},
+                {"identifier": "post_history", "enabled": True},
+            ]},
+            {"character_id": 100001, "order": [
+                {"identifier": "chatHistory", "enabled": True},
+                {"identifier": "style_restrained_literary", "enabled": True},
+                {"identifier": "my_st_scene_voice", "enabled": True},
+                {"identifier": "worldInfoBefore", "enabled": True},
+                {"identifier": "post_history", "enabled": True},
+            ]},
+        ],
+    }
+
+
 class PresetSystemTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -205,6 +251,49 @@ class PresetSystemTests(unittest.TestCase):
         active_order = {x["identifier"]: x["enabled"] for x in reloaded["prompt_order"]}
         self.assertTrue(active_order["lang_ja"])
         self.assertFalse(active_order["lang_en"])
+
+    def test_clean_import_is_lossless_and_exports_st_only(self) -> None:
+        foreign = _foreign_st_preset()
+        saved = self.store.import_sillytavern(json.dumps(foreign).encode("utf-8"), name_override="Clean ST")
+        self.assertTrue(saved["clean_import"])
+        self.assertIn("style_restrained_literary", saved["st_original_ids"])
+        self.assertIn("my_st_scene_voice", saved["st_original_ids"])
+        self.assertIn("post_history", saved["st_original_ids"])
+        self.assertNotIn("chatHistory", saved["st_original_ids"])  # markers restored separately
+
+        exported = self.store.export_sillytavern(saved["uid"])
+        by_id = {p["identifier"]: p for p in exported["prompts"]}
+        # Lossless: the original ST text (comments/macros) is preserved on export.
+        self.assertEqual(by_id["style_restrained_literary"]["content"], "ST literary prose\n{{// strip this comment}}")
+        self.assertEqual(by_id["my_st_scene_voice"]["content"], "{{char}} custom scene voice")
+        # Markers restored with stored content and flagged as markers.
+        self.assertTrue(by_id["chatHistory"]["marker"])
+        self.assertEqual(by_id["chatHistory"]["content"], "[[History]]")
+        self.assertTrue(by_id["worldInfoBefore"]["marker"])
+        self.assertEqual(by_id["worldInfoBefore"]["content"], "[[World]]")
+        # post_history contract placement preserved.
+        self.assertEqual(by_id["post_history"]["injection_position"], 1)
+        self.assertEqual(by_id["post_history"]["injection_depth"], 0)
+        # NF-only content modules are omitted from a clean ST export; only the
+        # empty nf_divider_core divider container remains (disabled, as in classic export).
+        self.assertNotIn("core_output_contract", by_id)
+        self.assertNotIn("tracker_update_contract", by_id)
+        self.assertIn("nf_divider_core", by_id)
+        self.assertFalse(by_id["nf_divider_core"]["enabled"])
+        self.assertEqual(by_id["nf_divider_core"]["content"], "")
+        # Order: chatHistory before post_history.
+        order_ids = [x["identifier"] for x in exported["prompt_order"][0]["order"]]
+        self.assertLess(order_ids.index("chatHistory"), order_ids.index("post_history"))
+
+        # Re-importing the clean export and re-exporting keeps the ST payload intact.
+        reimported = self.store.import_sillytavern(
+            json.dumps(exported).encode("utf-8"), name_override="Clean ST Reimport")
+        reexport = self.store.export_sillytavern(reimported["uid"])
+        rby = {p["identifier"]: p for p in reexport["prompts"]}
+        self.assertEqual(rby["style_restrained_literary"]["content"], "ST literary prose\n{{// strip this comment}}")
+        self.assertEqual(rby["my_st_scene_voice"]["content"], "{{char}} custom scene voice")
+        self.assertIn("chatHistory", [p["identifier"] for p in reexport["prompts"]])
+        self.assertIn("worldInfoBefore", [p["identifier"] for p in reexport["prompts"]])
 
     def test_real_baseline_resolves_all_catalog_templates(self) -> None:
         """Regression: the shipped baseline stores pick_one as a LIST of

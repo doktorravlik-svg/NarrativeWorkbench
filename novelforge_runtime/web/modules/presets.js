@@ -271,11 +271,15 @@ function el(tag, className, text) {
     const attachTextarea = () => {
       const ta = document.createElement("textarea");
       ta.className = "preset-module-content";
-      ta.value = typeof prompt.content === "string" ? prompt.content : "";
+      const originalClean = typeof prompt.content === "string" ? prompt.content : "";
+      ta.value = originalClean;
       ta.spellcheck = true;
       ta.placeholder = t("navigator.presets.contentPlaceholder", "Prompt text…");
       ta.addEventListener("input", () => {
         if (!prompt) return;
+        // Author edited the text: drop the raw ST original so export emits the
+        // edited version instead of the pre-import SillyTavern text.
+        if (prompt._st_raw_content && ta.value !== originalClean) delete prompt._st_raw_content;
         prompt.content = ta.value;
         renderBudget();
       });
@@ -563,6 +567,7 @@ function el(tag, className, text) {
     const prompt = byId.get(identifier);
     ta.value = prompt?.content || "";
     ta.dataset.module = identifier || "";
+    ta.dataset.originalClean = prompt?.content || "";
   }
 
   function injectProviderMeta(preset) {
@@ -776,6 +781,7 @@ function el(tag, className, text) {
       preset,
       name: ($("presetName")?.value || "").trim() || undefined,
       storage_format: $("presetFull")?.checked ? "full" : "delta",
+      clean_import: $("presetCleanImport")?.checked,
     });
     status("presetExchangeStatus", t("navigator.presets.saved", "Saved {name}", { name: result.result?.name || "" }));
     await loadCatalog();
@@ -951,6 +957,11 @@ function el(tag, className, text) {
         const byId = promptsById(working);
         const prompt = byId.get(identifier);
         if (prompt) {
+          // Author edited the text: drop the raw ST original so export emits the
+          // edited version instead of the pre-import SillyTavern text.
+          if (prompt._st_raw_content && promptTA.value !== (promptTA.dataset.originalClean ?? promptTA.value)) {
+            delete prompt._st_raw_content;
+          }
           prompt.content = promptTA.value;
           renderBudget();
           fillModuleSelect(); // update the "(disabled)" label if needed
