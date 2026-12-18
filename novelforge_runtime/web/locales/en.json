@@ -1415,7 +1415,17 @@
       "frequency_penalty": "Frequency Penalty",
       "seed": "Seed (-1 = random)",
       "stop": "Stop sequences",
-      "stopPlaceholder": "e.g. User:, Human:"
+      "stopPlaceholder": "e.g. User:, Human:",
+      "moeApplied": "MoE preset applied",
+      "applyMoe": "Apply MoE preset",
+      "reasoningMinimal": "Minimal",
+      "reasoningXHigh": "Extremely high",
+      "reasoningTrigger": "Reasoning trigger",
+      "thinkingBudget": "Thinking budget",
+      "top_nsigma": "Top-nσ (0 = off)",
+      "adaptive_target": "Adaptive-P Target (0 = off)",
+      "dynatemp_range": "Dynamic Temp Range",
+      "cache_prompt": "Prompt Caching (KV Cache)"
     },
     "system": {
       "tokenUsage": "Token Usage & Cache",

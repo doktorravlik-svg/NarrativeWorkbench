@@ -37,6 +37,16 @@ DEFAULT_PROFILE = {
     "dry_penalty_last_n": 4096, "reasoning_effort": "low",
 }
 
+# Keys accepted in a per-call profile_override / preset sampling override.
+PROFILE_OVERRIDE_KEYS = frozenset({
+    "temperature", "top_p", "top_k", "min_p", "top_nsigma", "adaptive_target",
+    "max_tokens", "rep_pen", "rep_pen_range", "dry_multiplier", "dry_base",
+    "dry_allowed_length", "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
+    "dynatemp_range", "dynatemp_exponent", "reasoning_effort", "reasoning_control",
+    "reasoning_trigger", "thinking_budget", "cache_prompt",
+    "presence_penalty", "frequency_penalty", "stop", "seed",
+})
+
 
 def _validate_output_lang(value):
     if value is None:
@@ -565,14 +575,14 @@ class NovelForgeRuntime:
         # §6.2 preset sampling sits UNDER the explicit per-call override: an
         # author-chosen sampling profile always wins over the preset's own.
         if isinstance(preset_profile, dict) and preset_profile:
-            _preset_allowed = set(effective_profile) | {"presence_penalty", "frequency_penalty", "stop", "seed"}
+            _preset_allowed = set(effective_profile) | PROFILE_OVERRIDE_KEYS
             unknown_preset_fields = set(preset_profile) - _preset_allowed
             if not unknown_preset_fields:
                 effective_profile.update(preset_profile)
         if profile_override is not None:
             if not isinstance(profile_override, dict):
                 raise ValueError("profile_override must be an object")
-            allowed_profile_fields = set(effective_profile) | {"presence_penalty", "frequency_penalty", "stop", "seed", "reasoning_control"}
+            allowed_profile_fields = set(effective_profile) | PROFILE_OVERRIDE_KEYS
             unknown_profile_fields = set(profile_override) - allowed_profile_fields
             if unknown_profile_fields:
                 raise ValueError("unsupported profile override fields: " + ", ".join(sorted(unknown_profile_fields)))
@@ -586,15 +596,52 @@ class NovelForgeRuntime:
                 # drop the UI-only key so it is not sent to the provider
                 del profile_override["reasoning_control"]
             effective_profile.update(profile_override)
-        if self.is_reasoning:
-            # Reasoning endpoints reject sampling knobs with HTTP 400; drop
-            # them (but keep max_tokens/reasoning_effort) so the request is
-            # accepted. The profile_override above still wins for fields we
-            # keep, and any stripped value cannot resurrect them.
-            for _key in ("temperature", "top_p", "min_p", "top_k", "rep_pen",
-                         "rep_pen_range", "presence_penalty", "frequency_penalty",
+        # 2026 inference standards: translate the selected reasoning dialect/trigger
+        # (api_effort / template_kwargs / slash_think / tag_think / budget) for the
+        # specific engine/model, and strip sampling ONLY for strict API reasoning
+        # (o1/o3/R1) on the api_effort dialect with reasoning enabled. Local
+        # dialects may carry sampling alongside their own think mechanism.
+        if "reasoning_control" in effective_profile:
+            rc = effective_profile.pop("reasoning_control")
+            if rc == "off":
+                effective_profile["reasoning_effort"] = "none"
+            elif rc in ("minimal", "low", "medium", "high", "xhigh"):
+                effective_profile["reasoning_effort"] = rc
+        effort = effective_profile.get("reasoning_effort")
+        trigger = effective_profile.pop("reasoning_trigger", "api_effort")
+        budget = effective_profile.pop("thinking_budget", None)
+        if effort is not None:
+            if trigger == "template_kwargs":
+                # LM Studio / vLLM / llama.cpp Jinja templates (Qwen 3, Gemma 4)
+                effective_profile.pop("reasoning_effort", None)
+                effective_profile["chat_template_kwargs"] = {"enable_thinking": effort != "none"}
+            elif trigger == "slash_think":
+                # Prompt triggers Qwen 3 / ChatML (/think vs /no_think)
+                effective_profile.pop("reasoning_effort", None)
+                tag = " /no_think" if effort == "none" else " /think"
+                if messages and messages[-1]["role"] == "user":
+                    messages[-1]["content"] = messages[-1]["content"].rstrip() + tag
+            elif trigger == "tag_think":
+                # XML prefill for DeepSeek / Gemma 4 / KoboldCPP when disabling
+                effective_profile.pop("reasoning_effort", None)
+                if effort == "none":
+                    messages.append({"role": "assistant", "content": "<think>\n</think>\n"})
+            elif trigger == "budget":
+                # Token budget (Anthropic Claude / Google Gemini / llama.cpp)
+                effective_profile.pop("reasoning_effort", None)
+                default_budgets = {"none": 0, "minimal": 512, "low": 1024, "medium": 4096, "high": 16384, "xhigh": 32768}
+                effective_profile["thinking_budget"] = int(budget) if isinstance(budget, (int, float)) else default_budgets.get(effort, 2048)
+        is_strict_api_reasoning = self.is_reasoning and trigger == "api_effort" and effort != "none"
+        if is_strict_api_reasoning:
+            # Strict reasoning endpoints reject sampling knobs with HTTP 400;
+            # drop them (but keep max_tokens/thinking_budget/chat_template_kwargs)
+            # so the request is accepted.
+            for _key in ("temperature", "top_p", "min_p", "top_k", "top_nsigma",
+                         "adaptive_target", "rep_pen", "rep_pen_range",
+                         "presence_penalty", "frequency_penalty",
                          "dry_multiplier", "dry_base", "dry_allowed_length",
-                         "dry_penalty_last_n"):
+                         "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
+                         "dynatemp_range", "dynatemp_exponent"):
                 effective_profile.pop(_key, None)
         self._generation_active = True
         try:

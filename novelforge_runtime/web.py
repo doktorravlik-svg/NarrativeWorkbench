@@ -1896,10 +1896,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if profile_override is not None and not isinstance(profile_override, dict):
                         raise ValueError("profile_override must be an object")
                     allowed_profile_keys = {
-                        "temperature", "top_p", "top_k", "min_p", "max_tokens", "rep_pen",
-                        "rep_pen_range", "dry_multiplier", "dry_base", "dry_allowed_length",
-                        "dry_penalty_last_n", "reasoning_effort", "reasoning_control",
-                        "presence_penalty", "frequency_penalty", "stop", "seed",
+                        "temperature", "top_p", "top_k", "min_p", "top_nsigma",
+                        "adaptive_target", "max_tokens", "rep_pen", "rep_pen_range",
+                        "dry_multiplier", "dry_base", "dry_allowed_length",
+                        "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
+                        "dynatemp_range", "dynatemp_exponent", "reasoning_effort",
+                        "reasoning_control", "reasoning_trigger", "thinking_budget",
+                        "cache_prompt", "presence_penalty", "frequency_penalty", "stop", "seed",
                     }
                     if profile_override is not None and set(profile_override) - allowed_profile_keys:
                         raise ValueError("profile_override contains unsupported keys")
@@ -2240,10 +2243,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if profile_override is not None and not isinstance(profile_override, dict):
                         raise ValueError("profile_override must be an object")
                     allowed_profile_keys = {
-                        "temperature", "top_p", "top_k", "min_p", "max_tokens", "rep_pen",
-                        "rep_pen_range", "dry_multiplier", "dry_base", "dry_allowed_length",
-                        "dry_penalty_last_n", "reasoning_effort", "reasoning_control",
-                        "presence_penalty", "frequency_penalty", "stop", "seed",
+                        "temperature", "top_p", "top_k", "min_p", "top_nsigma",
+                        "adaptive_target", "max_tokens", "rep_pen", "rep_pen_range",
+                        "dry_multiplier", "dry_base", "dry_allowed_length",
+                        "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
+                        "dynatemp_range", "dynatemp_exponent", "reasoning_effort",
+                        "reasoning_control", "reasoning_trigger", "thinking_budget",
+                        "cache_prompt", "presence_penalty", "frequency_penalty", "stop", "seed",
                     }
                     if profile_override is not None and set(profile_override) - allowed_profile_keys:
                         raise ValueError("profile_override contains unsupported keys")

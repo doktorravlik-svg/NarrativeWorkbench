@@ -595,34 +595,51 @@ export function createSettingsFeature(deps) {
     }
   }
 
-  // MoE model patterns
+// 2026 inference standards: architecture/dialect detection, one-click MoE
+  // preset, and reasoning trigger/budget controls (Direct-connection only for
+  // manual tuning; provider/preset-managed otherwise).
   const MOE_PATTERNS = [
-    /moe/i,
-    /a4b/i, /a3b/i, /a22b/i,
-    /8x7b/i, /8x22b/i,
-    /deepseek-v[23]/i,
-    /qwen3.*a3b/i,
-    /mixtral/i,
+    /moe/i, /a4b/i, /a3b/i, /a22b/i, /8x7b/i, /8x22b/i,
+    /deepseek-v[23]/i, /qwen3.*a3b/i, /mixtral/i,
+  ];
+  const STRICT_REASONING_PATTERNS = [/\bo1\b/i, /\bo3\b/i, /deepseek-r1/i, /\bqwq\b/i];
+  const HYBRID_THINKING_PATTERNS = [
+    /qwen3/i, /gemma-?4/i, /thinking/i, /reasoner/i, /reasoning/i,
+    /claude-3-7/i, /claude-4/i, /gemini-2\.5/i, /gemini-3/i,
   ];
 
-  function isMoEModel(modelName) {
-    if (!modelName) return false;
-    return MOE_PATTERNS.some(p => p.test(modelName));
+  function detectModelCapabilities(modelName) {
+    const name = String(modelName || "");
+    const isStrictReasoning = STRICT_REASONING_PATTERNS.some((p) => p.test(name));
+    const isHybridThinking = HYBRID_THINKING_PATTERNS.some((p) => p.test(name));
+    const isMoE = MOE_PATTERNS.some((p) => p.test(name));
+    let defaultTrigger = "api_effort";
+    if (/qwen3/i.test(name)) defaultTrigger = "slash_think";
+    else if (/gemma-?4/i.test(name)) defaultTrigger = "template_kwargs";
+    else if (/claude|gemini/i.test(name)) defaultTrigger = "budget";
+    return { isStrictReasoning, isHybridThinking, isMoE, defaultTrigger };
   }
 
-  // Reasoning model patterns (shared with runtime.py)
-  const REASONING_PATTERNS = [
-    /\br1\b/i,
-    /\bqwq\b/i,
-    /\bo1\b/i,
-    /\bo3\b/i,
-    /reasoner/i,
-    /reasoning/i,
-  ];
-
+  function isMoEModel(modelName) { return detectModelCapabilities(modelName).isMoE; }
   function isReasoningModel(modelName) {
-    if (!modelName) return false;
-    return REASONING_PATTERNS.some(p => p.test(modelName));
+    const c = detectModelCapabilities(modelName);
+    return c.isStrictReasoning || c.isHybridThinking;
+  }
+
+  function applyMoEPresetToSliders() {
+    const moeDefaults = {
+      temperature: 0.85, top_p: 0.92, min_p: 0.04, top_k: 64, rep_pen: 1.02,
+      dry_multiplier: 0.8, dry_base: 1.75, dry_allowed_length: 2,
+      xtc_threshold: 0.1, xtc_probability: 0.5,
+    };
+    for (const [key, val] of Object.entries(moeDefaults)) {
+      const input = $("settingsProfile_" + key);
+      if (input && input.type === "range") {
+        input.value = String(val);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+    notify(t("settings.modelParams.moeApplied", "Applied MoE preset (soft rep_pen, DRY & XTC)"));
   }
 
   function renderProfileParams() {
@@ -633,126 +650,186 @@ export function createSettingsFeature(deps) {
     if (basicHost) basicHost.replaceChildren();
     if (advHost) advHost.replaceChildren();
 
-    // Direct-only parameter logic
     const isDirectMode = activeEntry?.id === "direct";
     const directModel = activeEntry?.model || "";
-    const isReasoning = isDirectMode && (activeEntry?.is_reasoning === true || isReasoningModel(directModel));
-    const isMoE = isDirectMode && isMoEModel(directModel);
+    const caps = detectModelCapabilities(directModel);
+    const isReasoning = isDirectMode && (activeEntry?.is_reasoning === true || caps.isStrictReasoning || caps.isHybridThinking);
+    const isMoE = isDirectMode && caps.isMoE;
 
-    // Show/hide direct-only notice
+    // 1. Direct-only notice + locking outside Direct mode.
     let noticeEl = panelHost?.querySelector(".direct-only-notice");
     if (!isDirectMode) {
       if (!noticeEl) {
         noticeEl = el("div", "direct-only-notice muted");
-        noticeEl.textContent = t("settings.modelParams.directOnly", "Model parameters are managed by the selected provider and preset. Manual tuning is available only in Direct connection mode.");
+        noticeEl.textContent = t("settings.modelParams.directOnly",
+          "Model parameters are managed by the selected provider and preset. Manual tuning is available only in Direct connection mode.");
         const section = panelHost?.querySelector(".settings-section");
         if (section) section.prepend(noticeEl);
       }
-      // Disable all inputs
-      for (const input of panelHost?.querySelectorAll("input[type=range], select") || []) {
-        input.disabled = true;
+      for (const input of panelHost?.querySelectorAll("input, select, button.moe-preset-btn") || []) {
+        if (input.id !== "settingsProfileSelect") input.disabled = true;
       }
       if (basicHost) basicHost.style.opacity = "0.5";
       if (advHost) advHost.style.opacity = "0.5";
     } else {
       if (noticeEl) noticeEl.remove();
-      for (const input of panelHost?.querySelectorAll("input[type=range], select") || []) {
+      for (const input of panelHost?.querySelectorAll("input, select, button.moe-preset-btn") || []) {
         input.disabled = false;
       }
       if (basicHost) basicHost.style.opacity = "1";
       if (advHost) advHost.style.opacity = "1";
     }
 
-    // Show MoE badge if applicable
-    let moeBadge = panelHost?.querySelector(".moe-badge");
-    if (isMoE) {
-      if (!moeBadge) {
-        moeBadge = el("span", "pill moe-badge", t("settings.modelParams.moeBadge", "MoE Architecture"));
-        moeBadge.title = t("settings.modelParams.moeHint", "Mixture-of-Experts model detected. Recommended: soft rep_pen (1.0–1.05), min_p 0.04–0.05, DRY 0.8");
+    // 2. MoE badge + one-click preset (Direct only).
+    let moeWrap = panelHost?.querySelector(".moe-controls-wrap");
+    if (isDirectMode) {
+      if (!moeWrap) {
+        moeWrap = el("div", "row moe-controls-wrap");
         const profileSelect = $("settingsProfileSelect");
-        if (profileSelect?.parentElement) {
-          profileSelect.parentElement.appendChild(moeBadge);
-        }
+        (profileSelect?.parentElement || panelHost)?.appendChild(moeWrap);
       }
-    } else if (moeBadge) {
-      moeBadge.remove();
+      moeWrap.replaceChildren();
+      if (isMoE) {
+        const badge = el("span", "pill check-good", t("settings.modelParams.moeBadge", "MoE Architecture"));
+        badge.title = t("settings.modelParams.moeHint", "Mixture-of-Experts detected: keep rep_pen <= 1.05 and use DRY/XTC.");
+        moeWrap.appendChild(badge);
+      }
+      const moeBtn = el("button", "secondary moe-preset-btn", t("settings.modelParams.applyMoe", "Apply MoE Preset"));
+      moeBtn.type = "button";
+      moeBtn.addEventListener("click", applyMoEPresetToSliders);
+      moeWrap.appendChild(moeBtn);
+    } else if (moeWrap) {
+      moeWrap.remove();
     }
 
-    // Show reasoning badge if applicable
-    let reasoningBadge = panelHost?.querySelector(".reasoning-badge");
-    if (isReasoning) {
-      if (!reasoningBadge) {
-        reasoningBadge = el("span", "pill reasoning-badge check-neutral", t("settings.modelParams.reasoningBadge", "Reasoning Model"));
-        const profileSelect = $("settingsProfileSelect");
-        if (profileSelect?.parentElement) {
-          profileSelect.parentElement.appendChild(reasoningBadge);
-        }
+    // 3. Reasoning control + trigger + budget (any Direct model).
+    let reasoningBox = panelHost?.querySelector(".reasoning-control-box");
+    if (isDirectMode) {
+      if (!reasoningBox) {
+        reasoningBox = el("div", "stack reasoning-control-box");
+        const basicSection = basicHost?.closest(".settings-section");
+        if (basicSection) basicSection.before(reasoningBox);
+        else if (panelHost) panelHost.appendChild(reasoningBox);
       }
-    } else if (reasoningBadge) {
-      reasoningBadge.remove();
+      reasoningBox.replaceChildren();
+
+      const rowEffort = el("div", "slider-row");
+      const lblEffort = el("label", "slider-label", t("settings.modelParams.reasoningControl", "Thinking / Reasoning"));
+      const selEffort = document.createElement("select");
+      selEffort.id = "settingsReasoningControl";
+      selEffort.dataset.param = "reasoning_control";
+      const effortOpts = [
+        ["off", t("settings.modelParams.reasoningOff", "Off (disabled)")],
+        ["minimal", t("settings.modelParams.reasoningMinimal", "Minimal (fast check)")],
+        ["low", t("settings.modelParams.reasoningLow", "Limited: Low")],
+        ["medium", t("settings.modelParams.reasoningMedium", "Limited: Medium")],
+        ["high", t("settings.modelParams.reasoningHigh", "On: High")],
+        ["xhigh", t("settings.modelParams.reasoningXHigh", "On: X-High (deep)")],
+      ];
+      for (const [val, text] of effortOpts) {
+        const o = document.createElement("option");
+        o.value = val; o.textContent = text;
+        selEffort.appendChild(o);
+      }
+      const initialEffort = profile.reasoning_effort === "none" ? "off"
+        : (profile.reasoning_effort || (isReasoning ? "medium" : "off"));
+      selEffort.value = initialEffort;
+      lblEffort.appendChild(selEffort);
+      rowEffort.appendChild(lblEffort);
+
+      const rowTrigger = el("div", "slider-row");
+      const lblTrigger = el("label", "slider-label", t("settings.modelParams.reasoningTrigger", "Thinking Trigger"));
+      const selTrigger = document.createElement("select");
+      selTrigger.id = "settingsReasoningTrigger";
+      selTrigger.dataset.param = "reasoning_trigger";
+      const triggerOpts = [
+        ["api_effort", "API reasoning_effort (OpenAI / OpenRouter)"],
+        ["template_kwargs", "Template Kwargs enable_thinking (LM Studio / vLLM)"],
+        ["slash_think", "Prompt Tag /think & /no_think (Qwen 3)"],
+        ["tag_think", "XML Prefill <think> (Gemma 4 / DeepSeek / Kobold)"],
+        ["budget", "Token Budget thinking_budget (Claude / Gemini)"],
+      ];
+      for (const [val, text] of triggerOpts) {
+        const o = document.createElement("option");
+        o.value = val; o.textContent = text;
+        selTrigger.appendChild(o);
+      }
+      selTrigger.value = profile.reasoning_trigger || caps.defaultTrigger;
+      lblTrigger.appendChild(selTrigger);
+      rowTrigger.appendChild(lblTrigger);
+
+      const rowBudget = el("div", "slider-row");
+      const lblBudget = el("label", "slider-label", t("settings.modelParams.thinkingBudget", "Thinking Budget (tokens)"));
+      const inpBudget = document.createElement("input");
+      inpBudget.type = "range";
+      inpBudget.id = "settingsProfile_thinking_budget";
+      inpBudget.dataset.param = "thinking_budget";
+      inpBudget.min = "0"; inpBudget.max = "65536"; inpBudget.step = "256";
+      inpBudget.value = String(profile.thinking_budget ?? 2048);
+      const valBudget = el("span", "slider-value", inpBudget.value);
+      inpBudget.addEventListener("input", () => { valBudget.textContent = inpBudget.value; });
+      lblBudget.append(inpBudget, valBudget);
+      rowBudget.appendChild(lblBudget);
+
+      reasoningBox.append(rowEffort, rowTrigger, rowBudget);
+
+      const syncThinkingUi = () => {
+        const off = selEffort.value === "off";
+        selTrigger.disabled = off;
+        inpBudget.disabled = off;
+        const lockSampling = caps.isStrictReasoning && selTrigger.value === "api_effort" && !off;
+        const advSection = document.querySelector("#panelModelParams details.advanced-details");
+        if (advSection) {
+          advSection.style.opacity = lockSampling ? "0.5" : "1";
+          advSection.style.pointerEvents = lockSampling ? "none" : "auto";
+        }
+      };
+      selEffort.addEventListener("change", syncThinkingUi);
+      selTrigger.addEventListener("change", syncThinkingUi);
+      syncThinkingUi();
+    } else if (reasoningBox) {
+      reasoningBox.remove();
     }
 
-    // Reasoning/thinking control selector (only in direct mode with reasoning model)
-    let reasoningControl = panelHost?.querySelector(".reasoning-control");
-    if (isDirectMode && isReasoningModel(directModel)) {
-      if (!reasoningControl) {
-        reasoningControl = el("div", "reasoning-control slider-row");
-        const label = el("label", "slider-label");
-        label.textContent = t("settings.modelParams.reasoningControl", "Thinking / Reasoning");
-        const select = document.createElement("select");
-        select.id = "settingsReasoningControl";
-        select.dataset.param = "reasoning_control";
-        const options = [
-          { value: "off", label: t("settings.modelParams.reasoningOff", "Off (no thinking)") },
-          { value: "low", label: t("settings.modelParams.reasoningLow", "Limited (budget: low)") },
-          { value: "medium", label: t("settings.modelParams.reasoningMedium", "Limited (budget: medium)") },
-          { value: "high", label: t("settings.modelParams.reasoningHigh", "On (full reasoning)") },
-        ];
-        for (const opt of options) {
-          const o = document.createElement("option");
-          o.value = opt.value;
-          o.textContent = opt.label;
-          select.appendChild(o);
-        }
-        // Map backend reasoning_effort ("none") -> UI-side reasoning_control ("off")
-        const rcFromProfile = profile.reasoning_effort === "none" ? "off" : (profile.reasoning_effort || "medium");
-        select.value = rcFromProfile;
-        label.appendChild(select);
-        reasoningControl.appendChild(label);
-        const section = panelHost?.querySelector(".settings-section");
-        if (section) section.appendChild(reasoningControl);
-      }
-    } else if (reasoningControl) {
-      reasoningControl.remove();
-    }
-
+    // 4. 2026 basic + advanced params.
     const basicParams = [
       { key: "temperature", label: "Temperature", min: 0, max: 2, step: 0.05 },
       { key: "top_p", label: "Top P", min: 0, max: 1, step: 0.01 },
       { key: "min_p", label: "Min P", min: 0, max: 1, step: 0.01 },
-      { key: "top_k", label: "Top K", min: 1, max: 200, step: 1 },
+      { key: "top_k", label: "Top K", min: 0, max: 500, step: 1 },
       { key: "max_tokens", label: "Max Tokens", min: 128, max: 32768, step: 128 },
     ];
     const advParams = [
-      { key: "rep_pen", label: "Repetition Penalty", min: 0, max: 2, step: 0.05 },
+      { key: "top_nsigma", label: "Top-nσ (0 = off)", min: 0, max: 5, step: 0.1 },
+      { key: "adaptive_target", label: "Adaptive-P Target (0 = off)", min: 0, max: 1, step: 0.05 },
+      { key: "dynatemp_range", label: "Dynamic Temp Range", min: 0, max: 2, step: 0.05 },
+      { key: "rep_pen", label: "Repetition Penalty", min: 0.8, max: 2, step: 0.02 },
       { key: "presence_penalty", label: "Presence Penalty", min: -2, max: 2, step: 0.05 },
       { key: "frequency_penalty", label: "Frequency Penalty", min: -2, max: 2, step: 0.05 },
-      { key: "dry_multiplier", label: "DRY Multiplier", min: 0, max: 2, step: 0.05 },
-      { key: "dry_base", label: "DRY Base", min: 0.1, max: 3, step: 0.05 },
-      { key: "dry_allowed_length", label: "DRY Allowed Length", min: 1, max: 10, step: 1 },
-      { key: "dry_penalty_last_n", label: "DRY Penalty Last N", min: 0, max: 16384, step: 128 },
+      { key: "dry_multiplier", label: "DRY Multiplier", min: 0, max: 5, step: 0.05 },
+      { key: "dry_base", label: "DRY Base", min: 1, max: 4, step: 0.05 },
+      { key: "dry_allowed_length", label: "DRY Allowed Length", min: 1, max: 20, step: 1 },
+      { key: "dry_penalty_last_n", label: "DRY Penalty Last N", min: 0, max: 32768, step: 128 },
       { key: "xtc_threshold", label: "XTC Threshold", min: 0, max: 1, step: 0.01 },
       { key: "xtc_probability", label: "XTC Probability", min: 0, max: 1, step: 0.01 },
       { key: "seed", label: "Seed (-1 = random)", min: -1, max: 2147483647, step: 1 },
-      { key: "stop", label: "Stop sequences (comma-separated)", min: 0, max: 0, step: 0, isText: true },
+      { key: "cache_prompt", label: "Prompt Caching (KV Cache)", isCheckbox: true },
+      { key: "stop", label: "Stop sequences (comma-separated)", isText: true },
     ];
-
-    const makeSliderRow = (p, isAdvanced) => {
+    const PARAM_I18N = "settings.modelParams.";
+    const makeRow = (p) => {
       const row = el("div", "slider-row");
-      const label = el("label", "slider-label");
-      const i18nKey = "settings.modelParams." + p.key;
-      label.textContent = t(i18nKey, p.label);
-      if (p.isText) {
+      const label = el("label", p.isCheckbox ? "check-row" : "slider-label");
+      const labelText = t(PARAM_I18N + p.key, p.label);
+      if (p.isCheckbox) {
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.id = "settingsProfile_" + p.key;
+        cb.dataset.param = p.key;
+        cb.checked = profile[p.key] !== false;
+        label.append(cb, document.createTextNode(" " + labelText));
+      } else if (p.isText) {
+        label.textContent = labelText;
         const input = document.createElement("input");
         input.type = "text";
         input.value = Array.isArray(profile[p.key]) ? profile[p.key].join(", ") : (profile[p.key] || "");
@@ -761,73 +838,40 @@ export function createSettingsFeature(deps) {
         input.placeholder = t("settings.modelParams.stopPlaceholder", "e.g. User:, Human:");
         label.appendChild(input);
       } else {
+        label.textContent = labelText;
         const input = document.createElement("input");
         input.type = "range";
         input.min = String(p.min);
         input.max = String(p.max);
         input.step = String(p.step);
-        input.value = String(profile[p.key] ?? "");
+        const defaultValue = (p.key === "top_nsigma" || p.key === "adaptive_target" || p.key === "dynatemp_range") ? 0 : "";
+        input.value = String(profile[p.key] ?? defaultValue);
         input.id = "settingsProfile_" + p.key;
         input.dataset.param = p.key;
-        const valueSpan = el("span", "slider-value");
-        valueSpan.textContent = input.value;
-        input.addEventListener("input", () => {
-          valueSpan.textContent = input.value;
-        });
-        label.appendChild(input);
-        label.appendChild(valueSpan);
+        const valueSpan = el("span", "slider-value", input.value);
+        input.addEventListener("input", () => { valueSpan.textContent = input.value; });
+        label.append(input, valueSpan);
       }
       row.appendChild(label);
       return row;
     };
-
-    for (const p of basicParams) {
-      if (basicHost) basicHost.appendChild(makeSliderRow(p, false));
-    }
-    for (const p of advParams) {
-      if (advHost) advHost.appendChild(makeSliderRow(p, true));
-    }
-
-    // Toggle advanced params based on reasoning model
-    const toggleAdvanced = () => {
-      const advSection = document.querySelector("#panelModelParams details.advanced-details");
-      if (advSection) {
-        // Disable advanced params for reasoning models in direct mode
-        const disabled = isDirectMode && isReasoning;
-        advSection.style.opacity = disabled ? "0.5" : "1";
-        advSection.style.pointerEvents = disabled ? "none" : "auto";
-        const summary = advSection.querySelector("summary");
-        if (summary) {
-          const existingBadge = summary.querySelector(".pill");
-          if (disabled) {
-            const badge = existingBadge || document.createElement("span");
-            badge.className = "pill check-neutral";
-            badge.textContent = t("settings.modelParams.reasoningLocked", "Reasoning model — locked");
-            if (!existingBadge) summary.appendChild(badge);
-          } else if (existingBadge) {
-            existingBadge.remove();
-          }
-        }
-      }
-    };
-    toggleAdvanced();
+    for (const p of basicParams) basicHost?.appendChild(makeRow(p));
+    for (const p of advParams) advHost?.appendChild(makeRow(p));
   }
 
   async function saveProfile() {
     const name = $("settingsProfileSelect")?.value?.trim();
     if (!name) return;
-    const basicHost = $("settingsBasicParams");
-    const advHost = $("settingsAdvancedParams");
     const profile = {};
-    for (const input of document.querySelectorAll("#settingsBasicParams input[data-param], #settingsAdvancedParams input[data-param], #settingsBasicParams select[data-param], #settingsAdvancedParams select[data-param], #settingsReasoningControl[data-param]")) {
+    for (const input of document.querySelectorAll("#panelModelParams [data-param]")) {
       const key = input.dataset.param;
-      if (input.type === "text") {
-        // Stop sequences: comma-separated list
+      if (input.type === "checkbox") {
+        profile[key] = input.checked;
+      } else if (input.type === "text") {
         const val = input.value.trim();
-        if (val) profile[key] = val.split(",").map(s => s.trim()).filter(Boolean);
+        if (val) profile[key] = val.split(",").map((s) => s.trim()).filter(Boolean);
       } else if (input.tagName === "SELECT") {
-        let val = input.value;
-        // Map UI-side reasoning_control -> backend reasoning_effort ("off" -> "none")
+        const val = input.value;
         if (key === "reasoning_control") {
           profile["reasoning_effort"] = val === "off" ? "none" : val;
         } else {

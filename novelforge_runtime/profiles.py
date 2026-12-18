@@ -16,16 +16,20 @@ BUILTIN_PROFILES = {
 _ALLOWED = set(DEFAULT_PROFILE) | {
     "presence_penalty", "frequency_penalty", "stop", "seed", "ignore_eos",
     "xtc_threshold", "xtc_probability", "dynatemp_range", "dynatemp_exponent",
+    "top_nsigma", "adaptive_target", "thinking_budget", "cache_prompt",
+    "reasoning_trigger",
 }
 _RANGES = {
-    "temperature": (0.0, 2.0), "top_p": (0.0, 1.0), "top_k": (0, 1000),
-    "min_p": (0.0, 1.0), "max_tokens": (1, 131072), "rep_pen": (0.0, 2.0),
-    "rep_pen_range": (0, 131072), "dry_multiplier": (0.0, 10.0),
-    "dry_base": (0.0, 10.0), "dry_allowed_length": (0, 128),
-    "dry_penalty_last_n": (0, 131072), "presence_penalty": (-2.0, 2.0),
+    "temperature": (0.0, 2.0), "top_p": (0.0, 1.0), "top_k": (0, 500),
+    "min_p": (0.0, 1.0), "max_tokens": (64, 131072), "rep_pen": (0.8, 2.0),
+    "rep_pen_range": (0, 32768), "dry_multiplier": (0.0, 5.0),
+    "dry_base": (1.0, 4.0), "dry_allowed_length": (1, 20),
+    "dry_penalty_last_n": (0, 32768), "presence_penalty": (-2.0, 2.0),
     "frequency_penalty": (-2.0, 2.0),
     "xtc_threshold": (0.0, 1.0), "xtc_probability": (0.0, 1.0),
-    "dynatemp_range": (0.0, 2.0), "dynatemp_exponent": (0.0, 5.0),
+    "dynatemp_range": (0.0, 2.0), "dynatemp_exponent": (0.1, 5.0),
+    "top_nsigma": (0.0, 5.0), "adaptive_target": (0.0, 1.0),
+    "thinking_budget": (0, 65536),
 }
 
 
@@ -47,18 +51,24 @@ def _validate(name, profile):
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
                 raise ProfileError("%s must be between %s and %s" % (key, low, high))
         elif key == "reasoning_effort":
-            if value not in ("none", "minimal", "low", "medium", "high"):
-                raise ProfileError("reasoning_effort must be none, minimal, low, medium or high")
+            if value not in ("none", "minimal", "low", "medium", "high", "xhigh"):
+                raise ProfileError("reasoning_effort must be none, minimal, low, medium, high or xhigh")
+        elif key == "reasoning_trigger":
+            if value not in ("api_effort", "template_kwargs", "slash_think", "tag_think", "budget"):
+                raise ProfileError("reasoning_trigger must be api_effort, template_kwargs, slash_think, tag_think or budget")
+        elif key == "cache_prompt":
+            if not isinstance(value, bool):
+                raise ProfileError("cache_prompt must be a boolean")
         elif key == "seed":
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise ProfileError("seed must be an integer")
+            if isinstance(value, bool) or not isinstance(value, int) or not (-1 <= value <= 2147483647):
+                raise ProfileError("seed must be an integer between -1 and 2147483647")
         elif key == "ignore_eos":
             if not isinstance(value, bool):
                 raise ProfileError("ignore_eos must be a boolean")
         elif key == "stop":
             if not (isinstance(value, str) or
-                    isinstance(value, list) and all(isinstance(x, str) for x in value)):
-                raise ProfileError("stop must be a string or an array of strings")
+                    (isinstance(value, list) and len(value) <= 16 and all(isinstance(x, str) for x in value))):
+                raise ProfileError("stop must be a string or an array of up to 16 strings")
     return dict(profile)
 
 

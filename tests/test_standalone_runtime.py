@@ -108,6 +108,65 @@ class StandaloneRuntimeTests(unittest.TestCase):
             runtime.generate("branch-1", "Write.", profile_override={"unknown_sampler": 1})
         self.assertEqual(len(client.calls), 1)
 
+    def _run_reasoning(self, override):
+        client = _FakeClient("ok")
+        runtime = NovelForgeRuntime(_FakeAdapter(), client, self.core, "test-model")
+        runtime.is_reasoning = True
+        runtime.generate("branch-1", "Write.", profile_override=override)
+        messages, _model, profile, _stream, _uid = client.calls[-1]
+        return messages, profile
+
+    def test_reasoning_trigger_translation_and_sampling_lock(self):
+        # Local dialect: sampling is KEPT, reasoning_effort replaced by the dialect mechanism.
+        messages, profile = self._run_reasoning({
+            "reasoning_trigger": "slash_think", "reasoning_effort": "high",
+            "temperature": 0.9, "top_p": 0.9, "top_nsigma": 1.5,
+        })
+        self.assertTrue(messages[-1]["content"].endswith(" /think"))
+        self.assertNotIn("reasoning_effort", profile)
+        self.assertEqual(profile["top_nsigma"], 1.5)
+        self.assertEqual(profile["temperature"], 0.9)
+
+        messages, profile = self._run_reasoning({
+            "reasoning_trigger": "template_kwargs", "reasoning_effort": "high",
+            "temperature": 0.9, "top_nsigma": 2.0,
+        })
+        self.assertEqual(profile["chat_template_kwargs"], {"enable_thinking": True})
+        self.assertNotIn("reasoning_effort", profile)
+        self.assertEqual(profile["top_nsigma"], 2.0)
+
+        messages, profile = self._run_reasoning({
+            "reasoning_trigger": "budget", "reasoning_effort": "medium",
+            "temperature": 0.9,
+        })
+        self.assertEqual(profile["thinking_budget"], 4096)
+        self.assertNotIn("reasoning_effort", profile)
+        self.assertEqual(profile["temperature"], 0.9)
+
+        messages, profile = self._run_reasoning({
+            "reasoning_trigger": "tag_think", "reasoning_effort": "none",
+        })
+        self.assertIn({"role": "assistant", "content": "<think>\n</think>\n"}, messages)
+
+        # Strict API (api_effort, reasoning on): sampling stripped.
+        messages, profile = self._run_reasoning({
+            "reasoning_trigger": "api_effort", "reasoning_effort": "high",
+            "temperature": 0.9, "top_p": 0.9, "top_nsigma": 1.0, "max_tokens": 512,
+        })
+        for key in ("temperature", "top_p", "top_nsigma"):
+            self.assertNotIn(key, profile)
+        self.assertEqual(profile["reasoning_effort"], "high")
+        self.assertEqual(profile["max_tokens"], 512)
+
+        # Reasoning disabled (none): sampling NOT stripped.
+        messages, profile = self._run_reasoning({
+            "reasoning_trigger": "api_effort", "reasoning_effort": "none",
+            "temperature": 0.9, "top_nsigma": 1.0,
+        })
+        self.assertEqual(profile["temperature"], 0.9)
+        self.assertEqual(profile["top_nsigma"], 1.0)
+        self.assertEqual(profile["reasoning_effort"], "none")
+
     def test_openai_compatible_provider_sends_bearer_auth_and_standard_fields(self):
         class Response(_Response):
             pass
