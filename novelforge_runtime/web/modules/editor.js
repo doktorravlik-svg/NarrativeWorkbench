@@ -1072,7 +1072,7 @@ export function createEditor(deps) {
       const base = (code || "").split("-")[0].toLowerCase();
       return offered.includes(base) ? base : "en";
     });
-    const defaults = { bg: "theme", font: "ui-serif, Georgia, serif", size: 16, line: "1.75", width: "100%", paraIndent: "0em", paraSpacing: "0em", lang: toolbarLangFor(window.NF_I18N?.getLang?.() || "en") };
+    const defaults = { bg: "theme", font: "Literata, ui-serif, Georgia, serif", size: 16, line: "1.75", width: "100%", paraIndent: "0em", paraSpacing: "0em", lang: toolbarLangFor(window.NF_I18N?.getLang?.() || "en") };
     let cfg = { ...defaults };
     try { cfg = { ...defaults, ...JSON.parse(localStorage.getItem("nf_editor_style") || "{}") } } catch { }
     cfg.lang = toolbarLangFor(cfg.lang);
@@ -1087,7 +1087,7 @@ export function createEditor(deps) {
     // manually clears the preset selection back to "custom".
     const SHEET_PRESETS = {
       manuscript: { bg: "paper", font: "\"Courier Prime\", \"Courier New\", ui-monospace, monospace", size: 16, line: "2.0", width: "680px", paraIndent: "0em", paraSpacing: "0em" },
-      bookPage: { bg: "paper", font: "ui-serif, Georgia, serif", size: 17, line: "1.75", width: "680px", paraIndent: "1.5em", paraSpacing: "0em" },
+      bookPage: { bg: "paper", font: "Literata, ui-serif, Georgia, serif", size: 17, line: "1.75", width: "680px", paraIndent: "1.5em", paraSpacing: "0em" },
       webNovel: { bg: "theme", font: "system-ui, -apple-system, sans-serif", size: 19, line: "1.75", width: "860px", paraIndent: "0em", paraSpacing: "1em" },
     };
     const apply = () => {
