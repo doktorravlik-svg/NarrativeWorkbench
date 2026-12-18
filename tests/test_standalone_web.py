@@ -526,6 +526,50 @@ class AuthoringWebTests(unittest.TestCase):
             self.assertEqual(len(payload), package["asset_size_bytes"])
             self.assertEqual(hashlib.sha256(payload).hexdigest(), package["asset_sha256"])
 
+    def test_serves_font_subsets(self):
+        for name in ("Literata-400", "Literata-700", "Inter-400", "Inter-700"):
+            path = f"/vendor/fonts/woff2/{name}.woff2"
+            with urlopen(self.base + path, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertIn("font/woff2", response.headers.get("Content-Type", ""))
+                payload = response.read()
+            self.assertEqual(payload[:4], b"wOF2", f"{name} is not a WOFF2 archive")
+            self.assertGreater(len(payload), 10000)
+
+    def test_font_faces_use_self_hosted_subsets(self):
+        css = (Path(__file__).resolve().parents[1] / "novelforge_runtime" / "web" / "style.css").read_text(encoding="utf-8")
+        manifest = json.loads((Path(__file__).resolve().parents[1] / "novelforge_runtime" / "web" / "vendor" / "vendor-manifest.json").read_text(encoding="utf-8"))
+        font_packages = {p["asset_file"]: p for p in manifest["packages"] if p["asset_file"].startswith("fonts/woff2/")}
+        self.assertEqual(len(font_packages), 4)
+        per_family: dict[str, int] = {}
+        for rel, entry in font_packages.items():
+            per_family[rel.split("/")[-1].rsplit("-", 1)[0]] = per_family.get(rel.split("/")[-1].rsplit("-", 1)[0], 0) + entry["asset_size_bytes"]
+            self.assertIn("budget_bytes", entry)
+            self.assertLessEqual(entry["asset_size_bytes"], entry["budget_bytes"])
+        for family, total in per_family.items():
+            self.assertLessEqual(total, 100000, f"{family} exceeds its 100 KB budget")
+        for family in ("Literata", "Inter"):
+            for weight in (400, 700):
+                rel = f"fonts/woff2/{family}-{weight}.woff2"
+                self.assertIn(rel, font_packages)
+                entry = font_packages[rel]
+                self.assertEqual(entry["license"], "SIL OFL 1.1")
+                self.assertEqual(entry["loading"], "eager")
+                self.assertEqual(entry["runtime_imports"], [])
+                self.assertEqual(entry["bundled_dependencies"], [])
+                self.assertEqual(entry["style_mode"], None)
+                self.assertIn(f"url('/vendor/fonts/woff2/{family}-{weight}.woff2')", css)
+                self.assertIn(f"font-weight: {weight};", css)
+        # Cyrillic must be covered by unicode-range, not by a local() preference.
+        self.assertNotIn("local('Literata')", css)
+        self.assertNotIn("local('Inter')", css)
+        self.assertLessEqual(css.count("U+0400-052F"), 8)
+        for family in ("Literata", "Inter"):
+            self.assertIn(f"font-family: '{family}';", css)
+        # Atkinson remains local()-only pending the accessibility audit.
+        atkinson = css[css.index("Atkinson Hyperlegible Next"):css.index("Atkinson Hyperlegible Next") + 400]
+        self.assertIn("local(", atkinson)
+
     def test_branch_document_and_draft_workflow(self):
         status, _ = self.request("/api/branches", {"branch_uid": "b1", "story_uid": "s1", "chat_uid": "standalone"})
         self.assertEqual(status, 201)

@@ -55,39 +55,45 @@
 }
 
 /* ---------- 1b. Web Font Faces ---------- */
-/* Font faces use local() references first (system-installed fonts), then
-   fall back to the generic family. Downloadable WOFF2 files are registered
-   in vendor-manifest.json and will be served from /vendor/fonts/ once the
-   accessibility audit for Atkinson Hyperlegible Next is complete.
-   Licenses: Literata (SIL OFL 1.1), Inter (SIL OFL 1.1),
-   Atkinson Hyperlegible Next (SIL OFL 1.1). */
+/* Self-hosted subset WOFF2 files (Latin + Cyrillic) served from
+   /vendor/fonts/woff2/. Each family ships 400/700 static instances built
+   with fontTools from the upstream variable fonts; no local() is preferred,
+   so Cyrillic never falls back to a system font face.
+   unicode-range covers the Latin, Latin Extended, Cyrillic, punctuation,
+   currency, letterlike, arrow, math and geometric ranges present in the
+   subsets. Atkinson Hyperlegible Next stays local()-only pending the
+   accessibility audit. Licenses: SIL OFL 1.1 (Literata, Inter). */
 @font-face {
   font-family: 'Literata';
-  src: local('Literata'), local('Literata-Regular');
+  src: url('/vendor/fonts/woff2/Literata-400.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-024F, U+0400-052F, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2200-22FF, U+25A0-25FF;
 }
 @font-face {
   font-family: 'Literata';
-  src: local('Literata Bold'), local('Literata-Bold');
+  src: url('/vendor/fonts/woff2/Literata-700.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-024F, U+0400-052F, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2200-22FF, U+25A0-25FF;
 }
 @font-face {
   font-family: 'Inter';
-  src: local('Inter'), local('Inter-Regular');
+  src: url('/vendor/fonts/woff2/Inter-400.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-024F, U+0400-052F, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2200-22FF, U+25A0-25FF;
 }
 @font-face {
   font-family: 'Inter';
-  src: local('Inter Bold'), local('Inter-Bold');
+  src: url('/vendor/fonts/woff2/Inter-700.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-024F, U+0400-052F, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2200-22FF, U+25A0-25FF;
 }
 @font-face {
   font-family: 'Atkinson Hyperlegible Next';

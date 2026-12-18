@@ -59,25 +59,51 @@ Exact asset SHA-256 hashes and byte sizes are recorded in `vendor-manifest.json`
 - Asset SHA-256: 35b282171f4a15a0c0f7d8c26092b11732387cbbc6dc18450ba0eafab3a53ea9 (11897 bytes).
 - Single standalone file, zero transitive dependencies, no eval/new Function, no JS-injected CSS. Loaded eagerly (under 50 KB raw budget).
 
-## Web Fonts (CSS font-face declarations in style.css)
+## Web Fonts (self-hosted subset WOFF2 in vendor/fonts/woff2/, referenced by style.css)
 
 ### Literata (SIL Open Font License 1.1)
 - Upstream: https://github.com/google/fonts/tree/main/ofl/literata
-- Font family used for: editor text (`--ed-font`), display headings (`--font-display`), serif stack (`--font-serif`)
-- CSS: `@font-face` with `local()` references in `style.css` section "1b. Web Font Faces"
-- Downloadable WOFF2 files: not yet served; will be added to `vendor/fonts/` and registered in `vendor-manifest.json` + `_STATIC_FILES` after the accessibility audit
-- License: SIL Open Font License 1.1; see https://scripts.sil.org/OFL
+- Upstream variable font: `Literata[opsz,wght].ttf` (version reported by the upstream
+  repository at download time 2026-12-18; download SHA-256 `b41138c9373112f3…`, 955132 bytes).
+- Font family used for: editor text (`--ed-font`), display headings (`--font-display`), serif stack (`--font-serif`).
+- Local files: `vendor/fonts/woff2/Literata-400.woff2` (39044 bytes,
+  SHA-256 `13325644345f77e0…`) and `vendor/fonts/woff2/Literata-700.woff2` (41792 bytes,
+  SHA-256 `fcb2adeeac21f40d…`).
+- Build: fontTools subset of the upstream variable font, instantiated at `wght=400`/`700`
+  with `opsz=16`, subsetted to Latin + Latin Extended + Cyrillic + punctuation/currency/
+  letterlike/arrow/math/geometric ranges, then WOFF2-compressed (brotli).
+- Serving: `style.css` `@font-face` with `unicode-range` covering the subset; no `local()`
+  preference, so Cyrillic never falls back to a system font face.
+- License: SIL Open Font License 1.1; see `OFL-Literata.txt`.
 
 ### Inter (SIL Open Font License 1.1)
-- Upstream: https://github.com/rsms/inter
-- Font family used for: UI sans-serif (`--font-sans`)
-- CSS: `@font-face` with `local()` references in `style.css` section "1b. Web Font Faces"
-- Downloadable WOFF2 files: not yet served; will be added to `vendor/fonts/` and registered in `vendor-manifest.json` + `_STATIC_FILES` after the accessibility audit
-- License: SIL Open Font License 1.1; see https://scripts.sil.org/OFL
+- Upstream: https://github.com/google/fonts/tree/main/ofl/inter
+- Upstream variable font: `Inter[opsz,wght].ttf` (download SHA-256 `29160a80ff49ddca…`, 876576 bytes).
+- Font family used for: UI sans-serif (`--font-sans`).
+- Local files: `vendor/fonts/woff2/Inter-400.woff2` (48616 bytes,
+  SHA-256 `64b2f28c64724d03…`) and `vendor/fonts/woff2/Inter-700.woff2` (49928 bytes,
+  SHA-256 `a53e8195ff342a99…`).
+- Build: fontTools subset of the upstream variable font, instantiated at `wght=400`/`700`
+  with `opsz=16`, same Latin + Cyrillic subset and WOFF2 compression as Literata.
+- Serving: `style.css` `@font-face` with `unicode-range`; no `local()` preference.
+- License: SIL Open Font License 1.1; see `OFL-Inter.txt`.
 
 ### Atkinson Hyperlegible Next (SIL Open Font License 1.1)
 - Upstream: https://brailleinstitute.org/atkinson-hyperlegible-font/
-- Font family used for: accessibility-optimized reading (after accessibility audit)
-- CSS: `@font-face` with `local()` references in `style.css` section "1b. Web Font Faces"
-- Downloadable WOFF2 files: not yet served; pending accessibility audit before deployment
+- Font family used for: accessibility-optimized reading (still pending accessibility audit)
+- CSS: `@font-face` with `local()` references only in `style.css` section "1b. Web Font Faces"
+- Downloadable WOFF2 files: deliberately not added; the pilot is limited to two families
+  (Literata + Inter) per the plan, and Atkinson ships only after the accessibility audit.
 - License: SIL Open Font License 1.1; see https://scripts.sil.org/OFL
+
+### Budget & provenance
+- Total new font payload: 179380 bytes across 4 WOFF2 files (per-family budget recorded in
+  `vendor-manifest.json` entries: Literata 80836 bytes, Inter 98544 bytes).
+- All four files are registered in `vendor/vendor-manifest.json` (`loading: eager`,
+  `runtime_imports: []`, `bundled_dependencies: []`, `style_mode: null`) and whitelisted in
+  `novelforge_runtime/web.py` `_STATIC_FILES`; `tests/test_standalone_web.py` asserts HTTP 200,
+  `font/woff2` content type, `wOF2` magic, manifest size/SHA-256, and that the CSS references
+  each file with a Cyrillic-inclusive `unicode-range`.
+- Upstream verification (2026-12-18): standalone variable TTFs fetched from the google/fonts
+  GitHub repositories; OFL 1.1 license texts fetched from the same repos and vendored as
+  `OFL-Literata.txt` / `OFL-Inter.txt`.

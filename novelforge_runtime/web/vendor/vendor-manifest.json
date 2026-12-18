@@ -246,6 +246,94 @@
       "style_mode": null,
       "bundled_dependencies": [],
       "notes": "Custom SVG sprite assembled from Lucide v1.92.0 individual SVG assets (https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/<name>.svg). 41 icons: menu, chevron-left/right/up/down, x, circle-check, circle-x, info, settings, refresh-ccw, save, pencil, plus, minus, copy, download, upload, trash, search, funnel, layout-grid, list, book-open, file-text, users, user, circle-user, eye, eye-off, link, play, circle-stop, zap, sparkles, shield, lock, anchor, star, clock, maximize. License: ISC. Single standalone file, zero transitive dependencies, no eval/new Function, no JS-injected CSS."
+    },
+    {
+      "asset_file": "fonts/woff2/Literata-400.woff2",
+      "asset_path_in_package": "fonts/woff2/Literata-400.woff2",
+      "asset_sha256": "13325644345f77e02680c9ca9e01c024602e2d2cb1c43d201995a7029dfb4615",
+      "asset_size_bytes": 39044,
+      "license": "SIL OFL 1.1",
+      "license_files": [
+        "OFL-Literata.txt"
+      ],
+      "name": "literata",
+      "npm_integrity": "",
+      "tarball_sha256": "",
+      "version": "n/a (variable upstream, no published semver)",
+      "loading": "eager",
+      "load_trigger": null,
+      "runtime_imports": [],
+      "style_mode": null,
+      "bundled_dependencies": [],
+      "notes": "Self-hosted subset (Literata 400, Latin + Cyrillic, U+0020-024F/U+0400-052F/punctuation/currency/letterlike/arrows/math/geometric) built with fontTools from the upstream variable font (Literata variable TTF, instantiated at wght=400, opsz=16). Served by style.css @font-face with unicode-range; never prefers local(). Downloaded 2026-12-18 from github.com/google/fonts (ofl/literata).",
+      "budget_bytes": 100000,
+      "budget_note": "Per-family budget (400+700 static WOFF2 subsets, Latin+Cyrillic): Literata 80836 bytes, Inter 98544 bytes; both under the 100000-byte family budget."
+    },
+    {
+      "asset_file": "fonts/woff2/Literata-700.woff2",
+      "asset_path_in_package": "fonts/woff2/Literata-700.woff2",
+      "asset_sha256": "fcb2adeeac21f40d3ccd68c55dd9addddf85b7d8984cd3d6de2cdbe6e9fd908f",
+      "asset_size_bytes": 41792,
+      "license": "SIL OFL 1.1",
+      "license_files": [
+        "OFL-Literata.txt"
+      ],
+      "name": "literata",
+      "npm_integrity": "",
+      "tarball_sha256": "",
+      "version": "n/a (variable upstream, no published semver)",
+      "loading": "eager",
+      "load_trigger": null,
+      "runtime_imports": [],
+      "style_mode": null,
+      "bundled_dependencies": [],
+      "notes": "Self-hosted subset (Literata 700, Latin + Cyrillic, U+0020-024F/U+0400-052F/punctuation/currency/letterlike/arrows/math/geometric) built with fontTools from the upstream variable font (Literata variable TTF, instantiated at wght=700, opsz=16). Served by style.css @font-face with unicode-range; never prefers local(). Downloaded 2026-12-18 from github.com/google/fonts (ofl/literata).",
+      "budget_bytes": 100000,
+      "budget_note": "Per-family budget (400+700 static WOFF2 subsets, Latin+Cyrillic): Literata 80836 bytes, Inter 98544 bytes; both under the 100000-byte family budget."
+    },
+    {
+      "asset_file": "fonts/woff2/Inter-400.woff2",
+      "asset_path_in_package": "fonts/woff2/Inter-400.woff2",
+      "asset_sha256": "64b2f28c64724d03d43ebb53fe1f9569f59910ca71c5d3f46f4aed07702c0ed2",
+      "asset_size_bytes": 48616,
+      "license": "SIL OFL 1.1",
+      "license_files": [
+        "OFL-Inter.txt"
+      ],
+      "name": "inter",
+      "npm_integrity": "",
+      "tarball_sha256": "",
+      "version": "n/a (variable upstream, no published semver)",
+      "loading": "eager",
+      "load_trigger": null,
+      "runtime_imports": [],
+      "style_mode": null,
+      "bundled_dependencies": [],
+      "notes": "Self-hosted subset (Inter 400, Latin + Cyrillic, U+0020-024F/U+0400-052F/punctuation/currency/letterlike/arrows/math/geometric) built with fontTools from the upstream variable font (Inter variable TTF, instantiated at wght=400, opsz=16). Served by style.css @font-face with unicode-range; never prefers local(). Downloaded 2026-12-18 from github.com/google/fonts (ofl/inter).",
+      "budget_bytes": 100000,
+      "budget_note": "Per-family budget (400+700 static WOFF2 subsets, Latin+Cyrillic): Literata 80836 bytes, Inter 98544 bytes; both under the 100000-byte family budget."
+    },
+    {
+      "asset_file": "fonts/woff2/Inter-700.woff2",
+      "asset_path_in_package": "fonts/woff2/Inter-700.woff2",
+      "asset_sha256": "a53e8195ff342a997f561e1f346beb340ee98d29c012624826f0be51acaf573a",
+      "asset_size_bytes": 49928,
+      "license": "SIL OFL 1.1",
+      "license_files": [
+        "OFL-Inter.txt"
+      ],
+      "name": "inter",
+      "npm_integrity": "",
+      "tarball_sha256": "",
+      "version": "n/a (variable upstream, no published semver)",
+      "loading": "eager",
+      "load_trigger": null,
+      "runtime_imports": [],
+      "style_mode": null,
+      "bundled_dependencies": [],
+      "notes": "Self-hosted subset (Inter 700, Latin + Cyrillic, U+0020-024F/U+0400-052F/punctuation/currency/letterlike/arrows/math/geometric) built with fontTools from the upstream variable font (Inter variable TTF, instantiated at wght=700, opsz=16). Served by style.css @font-face with unicode-range; never prefers local(). Downloaded 2026-12-18 from github.com/google/fonts (ofl/inter).",
+      "budget_bytes": 100000,
+      "budget_note": "Per-family budget (400+700 static WOFF2 subsets, Latin+Cyrillic): Literata 80836 bytes, Inter 98544 bytes; both under the 100000-byte family budget."
     }
   ]
 }
