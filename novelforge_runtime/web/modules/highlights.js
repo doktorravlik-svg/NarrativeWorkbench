@@ -84,6 +84,8 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     return placed ? range : null;
   }
 
+  const WORD_CHAR = /[\p{L}\p{M}\p{N}_]/u;
+
   function wordSpansIn(text, terms) {
     // terms: lowercase strings; returns [start,end] pairs over word-bounded,
     // case-insensitive matches. Uses a Unicode letter/number boundary so
@@ -91,13 +93,14 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     const spans = [];
     if (!terms.size) return spans;
     const ordered = [...terms].sort((a, b) => b.length - a.length);
-    const pattern = new RegExp(
-      "(?<![\\p{L}\\p{M}\\p{N}_])(" + ordered.map(escapeRe).join("|") + ")(?![\\p{L}\\p{M}\\p{N}_])",
-      "giu"
-    );
+    const pattern = new RegExp("(" + ordered.map(escapeRe).join("|") + ")", "giu");
     let m;
     while ((m = pattern.exec(text)) && spans.length < MAX_RANGES) {
-      spans.push([m.index, m.index + m[1].length]);
+      const prev = m.index > 0 ? text[m.index - 1] : "";
+      const next = text[m.index + m[1].length] || "";
+      if ((!prev || !WORD_CHAR.test(prev)) && (!next || !WORD_CHAR.test(next))) {
+        spans.push([m.index, m.index + m[1].length]);
+      }
     }
     return spans;
   }

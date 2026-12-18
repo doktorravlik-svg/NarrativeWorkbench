@@ -196,6 +196,62 @@ class PresetStore:
         return resolve_bound_preset_uid(metadata, role_id)
 
     @staticmethod
+    def resolve_active_preset(
+        metadata: Any,
+        *,
+        manual_uid: str | None = None,
+        role_id: str | None = None,
+        scene_tags: list[str] | None = None,
+        auto_match_tags: bool = False,
+    ) -> tuple[str | None, str]:
+        """Unified resolver for Manual, Semi-Automatic, and Automatic modes.
+
+        Returns (preset_uid, reason) where reason explains the selection for UI.
+        Priority: 1) manual_uid (explicit user choice), 2) scene_tags + preset_rules
+        (semi-auto), 3) role_id + preset_by_role (auto by role), 4) preset_uid (project
+        default), 5) builtin_default (system fallback).
+        """
+        # Level 1: Manual override (explicit user selection in UI)
+        if isinstance(manual_uid, str) and manual_uid.strip():
+            uid = manual_uid.strip()
+            if uid != "auto":
+                return uid, "manual_override"
+
+        # Parse metadata
+        if isinstance(metadata, str):
+            try:
+                metadata = json.loads(metadata or "{}")
+            except ValueError:
+                metadata = {}
+        if not isinstance(metadata, dict):
+            metadata = {}
+
+        # Level 2: Semi-automatic by scene tags (preset_rules in metadata)
+        if auto_match_tags and scene_tags:
+            rules = metadata.get("preset_rules")
+            if isinstance(rules, dict):
+                for tag in scene_tags:
+                    matched_uid = rules.get(tag)
+                    if isinstance(matched_uid, str) and matched_uid.strip():
+                        return matched_uid.strip(), f"semi_auto_tag:{tag}"
+
+        # Level 3: Automatic by agent role
+        if role_id:
+            by_role = metadata.get("preset_by_role")
+            if isinstance(by_role, dict):
+                candidate = by_role.get(role_id)
+                if isinstance(candidate, str) and candidate.strip():
+                    return candidate.strip(), f"auto_role:{role_id}"
+
+        # Level 4: Automatic by project default
+        candidate = metadata.get("preset_uid")
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip(), "auto_project_default"
+
+        # Level 5: System fallback
+        return "builtin_default", "system_fallback"
+
+    @staticmethod
     def preset_sampling_override(preset: dict[str, Any] | None) -> dict[str, Any]:
         """Map a resolved preset's settings_reference to runtime profile keys."""
         if not isinstance(preset, dict):
@@ -272,8 +328,21 @@ class PresetStore:
                             "updated_at": nf_meta.get("updated_at", ""),
                         }
                     )
-                except Exception:
-                    continue
+                except Exception as exc:
+                    items.append(
+                        {
+                            "uid": path.stem,
+                            "name": path.stem + " (corrupted)",
+                            "builtin": False,
+                            "format": "unknown",
+                            "category": "corrupted",
+                            "featured": False,
+                            "tags": ["corrupted"],
+                            "updated_at": "",
+                            "corrupted": True,
+                            "error": str(exc),
+                        }
+                    )
         return items
 
     def get_resolved_preset(self, uid: str) -> dict[str, Any]:
@@ -413,6 +482,7 @@ class PresetStore:
         weirdness: str = "medium",
         model_profile: str = "local_12b_32b",
         output_lang_module: str = "lang_en",
+        base_mode: str = "mode_novel_pure",
         ) -> dict[str, Any]:
         catalog = self.load_catalog()
         mixer = catalog.get("genre_mixer") or {}
@@ -424,7 +494,7 @@ class PresetStore:
             raise PresetError(f"Unknown model_profile: {model_profile}")
         resolved = self.load_base()
         overrides: dict[str, bool] = {
-            "mode_novel_pure": True,
+            base_mode: True,
             primary_style: True,
             output_lang_module: True,
         }

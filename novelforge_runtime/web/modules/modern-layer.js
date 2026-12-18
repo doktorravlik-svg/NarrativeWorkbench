@@ -118,6 +118,8 @@
     else { const pal = document.getElementById('commandPalette'); if (pal && !pal.hidden) pal.hidden = true; }
     const pop = document.getElementById('entityPopover');
     if (pop && !pop.hidden) pop.hidden = true;
+    const pin = document.getElementById('entityPinCard');
+    if (pin && !pin.hidden) pin.hidden = true;
     const dlg2 = document.getElementById('promptDialog');
     if (dlg2 && dlg2.open) dlg2.close();
     window.NF_COMPANION?.close?.();

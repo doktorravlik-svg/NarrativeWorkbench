@@ -401,60 +401,209 @@
 </dialog>
 <dialog id="settingsDialog" class="prompt-dialog settings-dialog" closedby="any" aria-labelledby="settingsDialogTitle">
 <div class="settings-dialog-inner">
-<div class="topline"><h2 id="settingsDialogTitle" data-i18n="settings.title">Settings</h2><span id="settingsProviderEffective" class="muted" aria-live="polite"></span><button type="button" class="secondary icon-btn" id="settingsClose" aria-label="Close settings" data-i18n="settings.close" data-i18n-attr="aria-label" title="Close settings"><span aria-hidden="true">×</span></button></div>
+<div class="topline"><h2 id="settingsDialogTitle" data-i18n="settings.title">Settings</h2><button type="button" class="secondary icon-btn" id="settingsClose" aria-label="Close settings" data-i18n="settings.close" data-i18n-attr="aria-label" title="Close settings"><span aria-hidden="true">×</span></button></div>
+
+<!-- Tab list (WAI-ARIA) -->
+<div class="settings-tabs" role="tablist" aria-label="Settings sections">
+  <button id="tabConnection" type="button" role="tab" aria-selected="true" aria-controls="panelConnection" data-tab="connection" data-i18n="settings.tabs.connection">Подключение</button>
+  <button id="tabModelParams" type="button" role="tab" aria-selected="false" aria-controls="panelModelParams" tabindex="-1" data-tab="modelParams" data-i18n="settings.tabs.modelParams">Параметры модели</button>
+  <button id="tabSystemStats" type="button" role="tab" aria-selected="false" aria-controls="panelSystemStats" tabindex="-1" data-tab="systemStats" data-i18n="settings.tabs.systemStats">Система и статистика</button>
+</div>
+
+<!-- Tab panels -->
 <div class="settings-body stack">
-<section class="settings-section">
-<div class="topline"><h3 data-i18n="settings.providerModel.title">Model provider</h3></div>
-<div class="stack"><div class="split"><div><label for="settingsProviderActive" data-i18n="settings.providerModel.activeProvider">Active provider</label><div class="provider-select-row"><select id="settingsProviderActive"></select><button type="button" class="secondary icon-btn" id="settingsProviderRefresh" data-i18n="settings.providerModel.refresh" data-i18n-attr="aria-label" title="Refresh catalog">↻</button></div></div><div><label for="settingsProviderModel" data-i18n="settings.providerModel.activeModel">Active model</label><div class="model-input-row"><input id="settingsProviderModel" type="text" list="settingsProviderModelList" autocomplete="off" spellcheck="false"><button type="button" class="secondary icon-btn" id="settingsProviderRefreshModels" data-i18n="settings.providerModel.fetchModels" data-i18n-attr="aria-label" title="Reload models">↻</button><button type="button" class="secondary icon-btn" id="settingsProviderModelClear" aria-label="Clear model" title="Clear model">✕</button></div><datalist id="settingsProviderModelList"></datalist></div></div><div id="settingsProviderMeta" class="muted settings-meta" aria-live="polite"></div><div class="settings-footer"><span id="settingsProviderStatus" class="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="settingsProviderApply" data-i18n="settings.providerModel.apply">Применить</button></div></div></section>
-<details class="advanced-details settings-advanced"><summary><span data-i18n="settings.directConnection.title">Direct connection</span><span id="settingsDirectEffective" class="muted"></span></summary><div class="stack"><div class="toolbar"><span id="settingsDirectStatus" class="status" role="status" aria-live="polite"></span></div><div><label for="settingsDirectBaseUrl" data-i18n="settings.directConnection.baseUrl">Base URL</label><input id="settingsDirectBaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:8000/v1" data-i18n-attr="placeholder" data-i18n="settings.directConnection.baseUrlPlaceholder"></div><div><label for="settingsDirectModel" data-i18n="settings.directConnection.model">Model</label><input id="settingsDirectModel" type="text" autocomplete="off" spellcheck="false" placeholder="qwen2.5-coder-7b-instruct" data-i18n-attr="placeholder" data-i18n="settings.directConnection.modelPlaceholder"></div><div><label for="settingsDirectApiKeyEnv" data-i18n="settings.directConnection.apiKeyEnv">API key (env var)</label><input id="settingsDirectApiKeyEnv" type="text" autocomplete="off" spellcheck="false" placeholder="MY_LLM_API_KEY" data-i18n-attr="placeholder" data-i18n="settings.directConnection.apiKeyEnvPlaceholder"><p class="muted" data-i18n="settings.directConnection.apiKeyEnvHint">Only the environment variable name is stored. The key value is never written to disk or sent to the browser.</p></div><div class="toolbar"><button type="button" class="primary" id="settingsDirectConnect" data-i18n="settings.directConnection.connect">Connect</button><button type="button" class="secondary" id="settingsDirectClear" data-i18n="settings.directConnection.clear">Clear</button></div><p class="muted" data-i18n="settings.directConnection.hint">Connects to any OpenAI-compatible endpoint without writing to data/providers.json. Cannot be changed while a generation is active.</p></div></details>
+
+  <!-- Tab 1: Подключение (Kilo Code style) -->
+  <section id="panelConnection" role="tabpanel" aria-labelledby="tabConnection" data-tab-panel="connection">
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.connection.activeProvider">Активная модель</h3></div>
+      <div class="split">
+        <div>
+          <label for="settingsProviderActive" data-i18n="settings.providerModel.activeProvider">Провайдер</label>
+          <div class="provider-select-row">
+            <select id="settingsProviderActive"></select>
+            <button type="button" class="secondary icon-btn" id="settingsProviderRefresh" data-i18n="settings.providerModel.refresh" data-i18n-attr="aria-label" title="Refresh catalog">↻</button>
+          </div>
+        </div>
+        <div>
+          <label for="settingsProviderModel" data-i18n="settings.providerModel.activeModel">Модель</label>
+          <div class="model-input-row">
+            <input id="settingsProviderModel" type="text" list="settingsProviderModelList" autocomplete="off" spellcheck="false">
+            <button type="button" class="secondary icon-btn" id="settingsProviderRefreshModels" data-i18n="settings.providerModel.fetchModels" data-i18n-attr="aria-label" title="Reload models">↻</button>
+            <button type="button" class="secondary icon-btn" id="settingsProviderModelClear" aria-label="Clear model" title="Clear model">✕</button>
+          </div>
+          <datalist id="settingsProviderModelList"></datalist>
+        </div>
+      </div>
+      <div id="settingsProviderMeta" class="muted settings-meta" aria-live="polite"></div>
+      <div class="settings-footer"><span id="settingsProviderStatus" class="status" role="status" aria-live="polite"></span><button type="button" class="primary" id="settingsProviderApply" data-i18n="settings.providerModel.apply">Применить</button></div>
+    </div>
+
+    <!-- Role routing (spoiler) -->
+    <details class="advanced-details settings-advanced">
+      <summary><span data-i18n="settings.connection.roleRouting">Маршрутизация ролей</span></summary>
+      <div class="stack" id="settingsRoleRouting">
+        <p class="muted" data-i18n="settings.connection.roleRoutingHint">Назначение отдельных провайдеров для Writer, Planner, Line Editor.</p>
+      </div>
+    </details>
+
+    <!-- Direct connection (spoiler) -->
+    <details class="advanced-details settings-advanced">
+      <summary><span data-i18n="settings.directConnection.title">Прямое подключение</span><span id="settingsDirectEffective" class="muted"></span></summary>
+      <div class="stack">
+        <div class="toolbar"><span id="settingsDirectStatus" class="status" role="status" aria-live="polite"></span></div>
+        <div><label for="settingsDirectBaseUrl" data-i18n="settings.directConnection.baseUrl">Base URL</label><input id="settingsDirectBaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:8000/v1" data-i18n-attr="placeholder" data-i18n="settings.directConnection.baseUrlPlaceholder"></div>
+        <div><label for="settingsDirectModel" data-i18n="settings.directConnection.model">Model</label><input id="settingsDirectModel" type="text" autocomplete="off" spellcheck="false" placeholder="qwen2.5-coder-7b-instruct" data-i18n-attr="placeholder" data-i18n="settings.directConnection.modelPlaceholder"></div>
+        <div><label for="settingsDirectApiKeyEnv" data-i18n="settings.directConnection.apiKeyEnv">API key (env var)</label><input id="settingsDirectApiKeyEnv" type="text" autocomplete="off" spellcheck="false" placeholder="MY_LLM_API_KEY" data-i18n-attr="placeholder" data-i18n="settings.directConnection.apiKeyEnvPlaceholder"></div>
+        <div><label class="check-row" for="settingsDirectReasoning"><input type="checkbox" id="settingsDirectReasoning"> <span data-i18n="settings.directConnection.reasoning">Reasoning-модель</span></label></div>
+        <div class="toolbar"><button type="button" class="primary" id="settingsDirectConnect" data-i18n="settings.directConnection.connect">Подключить</button><button type="button" class="secondary" id="settingsDirectClear" data-i18n="settings.directConnection.clear">Сбросить</button></div>
+        <p class="muted" data-i18n="settings.directConnection.hint">Подключение к любому OpenAI-совместимому эндпоинту без записи в data/providers.json. Нельзя менять во время генерации.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- Tab 2: Параметры модели (LM Studio style) -->
+  <section id="panelModelParams" role="tabpanel" aria-labelledby="tabModelParams" data-tab-panel="modelParams" hidden>
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.modelParams.samplingProfile">Профиль сэмплинга</h3></div>
+      <div class="split">
+        <div>
+          <label for="settingsProfileSelect" data-i18n="settings.modelParams.profileSelect">Профиль</label>
+          <select id="settingsProfileSelect"></select>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="secondary" id="settingsProfileSave" data-i18n="settings.modelParams.saveProfile">Сохранить профиль</button>
+          <button type="button" class="secondary danger" id="settingsProfileDelete" data-i18n="settings.modelParams.deleteProfile">Удалить</button>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.modelParams.basic">Базовые параметры</h3></div>
+      <div class="grid-2" id="settingsBasicParams"></div>
+    </div>
+    <details class="advanced-details settings-advanced">
+      <summary><span data-i18n="settings.modelParams.advanced">Продвинутые (DRY, XTC, Rep Pen)</span></summary>
+      <div class="stack" id="settingsAdvancedParams"></div>
+    </details>
+  </section>
+
+  <!-- Tab 3: Система и статистика -->
+  <section id="panelSystemStats" role="tabpanel" aria-labelledby="tabSystemStats" data-tab-panel="systemStats" hidden>
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.system.tokenUsage">Расход токенов и кэш</h3></div>
+      <div class="toolbar">
+        <button type="button" class="secondary" id="settingsTokenUsageRefresh" data-i18n="settings.system.refresh">Обновить</button>
+      </div>
+      <div id="settingsTokenUsageTable" class="stack"></div>
+    </div>
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.system.backup">Резервное копирование</h3></div>
+      <div class="toolbar">
+        <button type="button" class="primary" id="settingsBackupDownload" data-i18n="settings.system.downloadBackup">Скачать бэкап базы (.db)</button>
+      </div>
+      <p class="muted" data-i18n="settings.system.backupHint">Скачивает верифицированный бэкап текущего проекта через /api/backup/download.</p>
+    </div>
+  </section>
+
 </div>
 </div>
 </dialog>
 <dialog id="presetsDialog" class="prompt-dialog presets-dialog" aria-labelledby="presetsTitle">
 <div class="presets-dialog-inner">
 <div class="topline"><h2 id="presetsTitle" data-i18n="navigator.presets.title">Prompt presets</h2><span class="pill" data-i18n="navigator.presets.subtitle">data/presets · local only</span><button type="button" class="secondary icon-btn" id="presetsClose" aria-label="Close presets" data-i18n="settings.close" data-i18n-attr="aria-label" title="Close presets"><span aria-hidden="true">×</span></button></div>
+
+<!-- Sticky header: always visible preset selector + budget + close -->
+<div class="presets-header sticky" role="toolbar" aria-label="Preset selection">
+  <div class="split">
+    <div class="preset-select-wrap"><label for="presetSelect" data-i18n="navigator.presets.select">Preset</label><select id="presetSelect"></select></div>
+    <div class="preset-category-wrap"><label for="presetCategory" data-i18n="navigator.presets.category">Category</label><select id="presetCategory"><option value="all" data-i18n="navigator.presets.catAll">All categories</option></select></div>
+  </div>
+  <div class="preset-header-actions">
+    <div id="presetBudget" class="muted preset-budget" role="status" aria-live="polite"></div>
+    <button type="button" class="secondary icon-btn" id="presetsCloseHeader" aria-label="Close presets" data-i18n="settings.close" data-i18n-attr="aria-label" title="Close presets"><span aria-hidden="true">×</span></button>
+  </div>
+</div>
+
+<!-- Tab list (WAI-ARIA) -->
+<div class="presets-tabs" role="tablist" aria-label="Preset editor sections">
+  <button id="tabModules" type="button" role="tab" aria-selected="true" aria-controls="panelModules" data-tab="modules" data-i18n="navigator.presets.tabs.modules">Модули</button>
+  <button id="tabEditor" type="button" role="tab" aria-selected="false" aria-controls="panelEditor" tabindex="-1" data-tab="editor" data-i18n="navigator.presets.tabs.editor">Редактор</button>
+  <button id="tabMixer" type="button" role="tab" aria-selected="false" aria-controls="panelMixer" tabindex="-1" data-tab="mixer" data-i18n="navigator.presets.tabs.mixer">Микшер</button>
+  <button id="tabBindings" type="button" role="tab" aria-selected="false" aria-controls="panelBindings" tabindex="-1" data-tab="bindings" data-i18n="navigator.presets.tabs.bindings">Привязка</button>
+</div>
+
+<!-- Tab panels -->
 <div class="presets-body stack">
-<p class="muted" data-i18n="navigator.presets.hint">Pick a built-in template or your own preset, tune modules and sampling, then save a delta or a full standalone file. Generation uses the preset bound below (project metadata, no schema change).</p>
-<div class="split">
-<div><label for="presetSelect" data-i18n="navigator.presets.select">Preset</label><select id="presetSelect"></select></div>
-<div><label for="presetCategory" data-i18n="navigator.presets.category">Category</label><select id="presetCategory"><option value="all" data-i18n="navigator.presets.catAll">All categories</option></select></div>
-</div>
-<div><label for="presetSearch" data-i18n="navigator.presets.searchLabel">Search modules</label><input id="presetSearch" type="search" autocomplete="off" spellcheck="false" placeholder="core_, tracker_, …" data-i18n="navigator.presets.searchPlaceholder" data-i18n-attr="placeholder"></div>
-<div class="toolbar">
-<button type="button" class="secondary" id="presetDiffBtn" data-i18n="navigator.presets.diff">Diff vs baseline</button>
-<button type="button" class="secondary" id="presetPreviewBtn" data-i18n="navigator.presets.preview">Dry-run preview</button>
-<button type="button" id="presetSave" data-i18n="navigator.presets.save">Save as user preset</button>
-<button type="button" class="secondary danger" id="presetDelete" data-i18n="navigator.presets.delete">Delete user preset</button>
-<button type="button" class="secondary" id="presetNew" data-i18n="navigator.presets.new">New / duplicate</button>
-<span id="presetStatus" class="status" role="status" aria-live="polite"></span>
-</div>
-<div><label for="presetName" data-i18n="navigator.presets.nameLabel">Name for save</label><input id="presetName" type="text" autocomplete="off" spellcheck="false" placeholder="My preset" data-i18n="navigator.presets.namePlaceholder" data-i18n-attr="placeholder"></div>
-<div><label class="check-row" for="presetFull"><input type="checkbox" id="presetFull"> <span data-i18n="navigator.presets.fullFile">Save as full standalone file</span></label></div>
-<div><label for="presetSampling" data-i18n="navigator.presets.sampling">Sampling quick profile</label><select id="presetSampling"><option value="" data-i18n="navigator.presets.samplingCustom">Preset defaults</option><option value="stable" data-i18n="navigator.presets.samplingStable">Stable 0.75</option><option value="balanced" data-i18n="navigator.presets.samplingBalanced">Balanced 0.95</option><option value="creative" data-i18n="navigator.presets.samplingCreative">Creative 1.05</option></select></div>
-<div><label for="presetRuntimeProfile" data-i18n="navigator.presets.runtimeProfile">Runtime profile</label><select id="presetRuntimeProfile"><option value="" data-i18n="navigator.presets.runtimeProfileDefault">(configured)</option></select></div>
-<div id="presetBudget" class="muted" role="status" aria-live="polite"></div>
-<div id="presetModules" class="preset-modules"></div>
-<details name="preset-tools"><summary><span data-i18n="navigator.presets.mixer.title">Genre Mixer</span><span class="pill" data-i18n="navigator.presets.mixer.subtitle">Style + flavor + weirdness</span></summary>
-<p class="muted" data-i18n="navigator.presets.mixer.hint">Combine a primary style with secondary flavors and a weirdness dial; the mix is saved through the same delta/full switch above.</p>
-<div class="split">
-<div><label for="mixPrimary" data-i18n="navigator.presets.mixer.primary">Primary style</label><select id="mixPrimary"></select></div>
-<div><label for="mixWeirdness" data-i18n="navigator.presets.mixer.weirdness">Weirdness dial</label><select id="mixWeirdness"><option value="low" data-i18n="presets.mixer.weirdness.low">Low</option><option value="medium" data-i18n="presets.mixer.weirdness.medium" selected>Medium</option><option value="high" data-i18n="presets.mixer.weirdness.high">High</option></select></div>
-</div>
-<div><label for="mixModel" data-i18n="navigator.presets.mixer.model">Model class</label><select id="mixModel"><option value="local_12b_32b" data-i18n="presets.mixer.model.local">Local 12B–32B</option><option value="cloud_reasoning" data-i18n="presets.mixer.model.cloud">Cloud reasoning</option></select></div>
-<div id="mixFlavors" class="stack"></div>
-<div class="toolbar"><button type="button" class="secondary" id="mixApply" data-i18n="navigator.presets.mixer.apply">Compose mix</button><span id="mixStatus" class="status" role="status" aria-live="polite"></span></div>
-</details>
-<details name="preset-tools"><summary><span data-i18n="navigator.presets.exchange.title">SillyTavern exchange</span><span class="pill" data-i18n="navigator.presets.exchange.subtitle">ST 1.19.1 JSON / PNG card</span></summary>
-<p class="muted" data-i18n="navigator.presets.exchange.hint">Export the selected preset as SillyTavern Prompt Manager JSON (round-trip safe), or import an ST preset file as a new user preset. PNG cards stay available through the Phase 6 endpoint.</p>
-<div><label for="presetFile" data-i18n="navigator.presets.exchange.file">SillyTavern preset file (.json)</label><input type="file" id="presetFile" accept=".json,application/json"></div>
-<div class="toolbar"><button type="button" class="secondary" id="presetStExport" data-i18n="navigator.presets.exchange.export">Export as SillyTavern JSON</button><button type="button" id="presetStImport" data-i18n="navigator.presets.exchange.import">Import ST preset</button><span id="presetExchangeStatus" class="status" role="status" aria-live="polite"></span></div>
-</details>
-<details name="preset-tools"><summary><span data-i18n="navigator.presets.binding.title">Binding</span><span class="pill" data-i18n="navigator.presets.binding.subtitle">Project metadata</span></summary>
-<p class="muted" data-i18n="navigator.presets.binding.hint">Bind the selected preset as this project default, or per agent role. Stored in existing project metadata (no schema change); explicit Generate selection always wins.</p>
-<div><label for="presetRole" data-i18n="navigator.presets.binding.role">Agent role</label><select id="presetRole"><option value="" data-i18n="navigator.presets.binding.projectDefault">Project default</option><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
-<div class="toolbar"><button type="button" class="secondary" id="presetBind" data-i18n="navigator.presets.binding.bind">Bind selected preset</button><button type="button" class="secondary" id="presetUnbind" data-i18n="navigator.presets.binding.unbind">Clear binding</button><span id="presetBindingStatus" class="status" role="status" aria-live="polite"></span></div>
-</details>
-<div id="presetPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.presets.emptyPreview">No preset preview yet.</div></div>
+
+  <!-- Tab 1: Модули -->
+  <section id="panelModules" role="tabpanel" aria-labelledby="tabModules" data-tab-panel="modules">
+    <p class="muted" data-i18n="navigator.presets.hint">Pick a built-in template or your own preset, tune modules and sampling, then save a delta or a full standalone file. Generation uses the preset bound below (project metadata, no schema change).</p>
+    <div><label for="presetSearch" data-i18n="navigator.presets.searchLabel">Search modules</label><input id="presetSearch" type="search" autocomplete="off" spellcheck="false" placeholder="core_, tracker_, …" data-i18n="navigator.presets.searchPlaceholder" data-i18n-attr="placeholder"></div>
+    <div class="toolbar">
+      <button type="button" class="secondary" id="presetRefreshModules" data-i18n="navigator.presets.refreshModules">Refresh modules</button>
+      <button type="button" class="secondary" id="presetDiffBtn" data-i18n="navigator.presets.diff">Diff vs baseline</button>
+      <button type="button" class="secondary" id="presetPreviewBtn" data-i18n="navigator.presets.preview">Dry-run preview</button>
+      <button type="button" id="presetSave" data-i18n="navigator.presets.save">Save as user preset</button>
+      <button type="button" class="secondary danger" id="presetDelete" data-i18n="navigator.presets.delete">Delete user preset</button>
+      <button type="button" class="secondary" id="presetNew" data-i18n="navigator.presets.new">New / duplicate</button>
+      <span id="presetStatus" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="presetModules" class="preset-modules"></div>
+  </section>
+
+  <!-- Tab 2: Редактор -->
+  <section id="panelEditor" role="tabpanel" aria-labelledby="tabEditor" data-tab-panel="editor" hidden>
+    <div class="preset-identity stack">
+      <div><label for="presetName" data-i18n="navigator.presets.nameLabel">Name for save</label><input id="presetName" type="text" autocomplete="off" spellcheck="false" placeholder="My preset" data-i18n="navigator.presets.namePlaceholder" data-i18n-attr="placeholder"></div>
+      <div class="split">
+        <div><label for="presetSampling" data-i18n="navigator.presets.sampling">Sampling quick profile</label><select id="presetSampling"><option value="" data-i18n="navigator.presets.samplingCustom">Preset defaults</option><option value="stable" data-i18n="navigator.presets.samplingStable">Stable 0.75</option><option value="balanced" data-i18n="navigator.presets.samplingBalanced">Balanced 0.95</option><option value="creative" data-i18n="navigator.presets.samplingCreative">Creative 1.05</option></select></div>
+        <div><label for="presetRuntimeProfile" data-i18n="navigator.presets.runtimeProfile">Runtime profile</label><select id="presetRuntimeProfile"><option value="" data-i18n="navigator.presets.runtimeProfileDefault">(configured)</option></select></div>
+      </div>
+      <div><label class="check-row" for="presetFull"><input type="checkbox" id="presetFull"> <span data-i18n="navigator.presets.fullFile">Save as full standalone file</span></label></div>
+    </div>
+    <div class="preset-editor-toolbar toolbar">
+      <label for="presetModuleSelect" data-i18n="navigator.presets.editor.moduleSelect">Module</label>
+      <select id="presetModuleSelect"></select>
+      <button type="button" class="secondary" id="presetPreviewBtn" data-i18n="navigator.presets.preview">Preview</button>
+      <button type="button" class="secondary" id="presetDiffBtn" data-i18n="navigator.presets.diff">Diff vs baseline</button>
+    </div>
+    <div class="preset-editor-content">
+      <label for="presetPromptContent" class="sr-only" data-i18n="navigator.presets.editor.promptContent">Prompt content</label>
+      <textarea id="presetPromptContent" class="preset-prompt-textarea" spellcheck="true" placeholder="Prompt text…" data-i18n="navigator.presets.editor.contentPlaceholder" data-i18n-attr="placeholder"></textarea>
+    </div>
+  </section>
+
+  <!-- Tab 3: Микшер -->
+  <section id="panelMixer" role="tabpanel" aria-labelledby="tabMixer" data-tab-panel="mixer" hidden>
+    <p class="muted" data-i18n="navigator.presets.mixer.hint">Combine a primary style with secondary flavors and a weirdness dial; the mix is saved through the same delta/full switch above.</p>
+    <div class="split">
+      <div><label for="mixPrimary" data-i18n="navigator.presets.mixer.primary">Primary style</label><select id="mixPrimary"></select></div>
+      <div><label for="mixWeirdness" data-i18n="navigator.presets.mixer.weirdness.label">Weirdness dial</label><select id="mixWeirdness"><option value="low" data-i18n="presets.mixer.weirdness.low">Low</option><option value="medium" data-i18n="presets.mixer.weirdness.medium" selected>Medium</option><option value="high" data-i18n="presets.mixer.weirdness.high">High</option></select></div>
+    </div>
+    <div class="split">
+      <div><label for="mixModel" data-i18n="navigator.presets.mixer.model.label">Model class</label><select id="mixModel"><option value="local_12b_32b" data-i18n="presets.mixer.model.local">Local 12B–32B</option><option value="cloud_reasoning" data-i18n="presets.mixer.model.cloud">Cloud reasoning</option></select></div>
+      <div><label for="mixBaseMode" data-i18n="navigator.presets.mixer.baseMode.label">Base mode</label><select id="mixBaseMode"><option value="mode_novel_pure" data-i18n="navigator.presets.mixer.baseMode.novel">Novel (pure)</option><option value="mode_cowriter" data-i18n="navigator.presets.mixer.baseMode.cowriter">Co-writer</option><option value="mode_deep_roleplay" data-i18n="navigator.presets.mixer.baseMode.deepRoleplay">Deep Roleplay</option></select></div>
+    </div>
+    <div id="mixFlavors" class="stack"></div>
+    <div class="toolbar"><button type="button" class="secondary" id="mixApply" data-i18n="navigator.presets.mixer.apply">Compose mix</button><span id="mixStatus" class="status" role="status" aria-live="polite"></span></div>
+  </section>
+
+  <!-- Tab 4: Привязка -->
+  <section id="panelBindings" role="tabpanel" aria-labelledby="tabBindings" data-tab-panel="bindings" hidden>
+    <div class="preset-binding-section stack">
+      <p class="muted" data-i18n="navigator.presets.binding.hint">Bind the selected preset as this project default, or per agent role. Stored in existing project metadata (no schema change); explicit Generate selection always wins.</p>
+      <div><label for="presetRole" data-i18n="navigator.presets.binding.role">Agent role</label><select id="presetRole"><option value="" data-i18n="navigator.presets.binding.projectDefault">Project default</option><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
+      <div class="toolbar"><button type="button" class="secondary" id="presetBind" data-i18n="navigator.presets.binding.bind">Bind selected preset</button><button type="button" class="secondary" id="presetUnbind" data-i18n="navigator.presets.binding.unbind">Clear binding</button><span id="presetBindingStatus" class="status" role="status" aria-live="polite"></span></div>
+    </div>
+    <details name="preset-tools" class="preset-exchange-section"><summary><span data-i18n="navigator.presets.exchange.title">SillyTavern exchange</span><span class="pill" data-i18n="navigator.presets.exchange.subtitle">ST 1.19.1 JSON / PNG card</span></summary>
+      <p class="muted" data-i18n="navigator.presets.exchange.hint">Export the selected preset as SillyTavern Prompt Manager JSON (round-trip safe), or import an ST preset file as a new user preset. PNG cards stay available through the Phase 6 endpoint.</p>
+      <div><label for="presetFile" data-i18n="navigator.presets.exchange.file">SillyTavern preset file (.json)</label><input type="file" id="presetFile" accept=".json,application/json"></div>
+      <div class="toolbar"><button type="button" class="secondary" id="presetStExport" data-i18n="navigator.presets.exchange.export">Export as SillyTavern JSON</button><button type="button" id="presetStImport" data-i18n="navigator.presets.exchange.import">Import ST preset</button><span id="presetExchangeStatus" class="status" role="status" aria-live="polite"></span></div>
+    </details>
+  </section>
+
+  <!-- Preview output (shared, shown when preview/diff is run) -->
+  <div id="presetPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.presets.emptyPreview">No preset preview yet.</div></div>
 </div>
 </div>
 </dialog>

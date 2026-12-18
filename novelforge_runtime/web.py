@@ -21,12 +21,13 @@ from .preset_png import (export_preset_png, import_preset_png,
 from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
                       validate_rewrite_request)
 from .backup import create_backup as _create_db_backup
-from .presets import (PresetError, PresetReadOnlyError, PresetStore,
+from .presets import (PresetError, PresetNotFoundError, PresetReadOnlyError, PresetStore,
                       UID_RE, resolve_bound_preset_uid)
 from .providers import (ProviderConfigError, create_direct_provider,
     fetch_provider_models, load_provider_catalog, load_provider_config,
     save_active_provider, save_provider_model,
     save_provider_entry, delete_provider_entry)
+from .profiles import (ProfileError, load_profiles, save_profile, delete_profile)
 from .runtime import GenerationInProgress, resolve_output_lang, output_language_directive, resolve_author_voice_sample
 from .core_prompt import build_core_prompt
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
@@ -213,6 +214,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             weirdness = data.get("weirdness") or "medium"
             model_profile = data.get("model_profile") or "local_12b_32b"
             lang_module = data.get("output_lang_module") or "lang_en"
+            base_mode = data.get("base_mode") or "mode_novel_pure"
             save = data.get("save", True)
             for field, value in (("primary_style", primary),
                                  ("weirdness", weirdness),
@@ -231,7 +233,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 name=name, primary_style=primary,
                 secondary_flavors=flavors, weirdness=weirdness,
                 model_profile=model_profile,
-                output_lang_module=lang_module)
+                output_lang_module=lang_module,
+                base_mode=base_mode)
             if save:
                 fmt = data.get("storage_format") or "delta"
                 if fmt not in ("delta", "full"):
@@ -242,15 +245,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             else:
                 self._send(200, {"ok": True, "preset": mixed})
 
-        def _resolve_preset_for(self, data, role_id=None):
-            """§6.2 binding: explicit preset_uid wins, then project metadata.
+        def _resolve_preset_for(self, data, role_id=None, scene_tags=None, auto_match_tags=False):
+            """§6.2 binding: unified resolver with 4-level priority waterfall.
 
-            Returns (preset_uid, core_source, preset_profile) — all None when
-            unbound, so callers keep the pre-preset runtime behaviour
+            Returns (preset_uid, reason, core_source, preset_profile) — all None
+            when unbound, so callers keep the pre-preset runtime behaviour
             byte-for-byte. Unknown uids raise PresetNotFoundError (-> 404 path
             via the explicit handling in callers that need it).
             """
-            from .presets import PresetNotFoundError as _PresetNF
             store = _preset_store_for(self)
             branch_uid = data.get("branch_uid")
             explicit = data.get("preset_uid")
@@ -264,18 +266,20 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     metadata = project.get("metadata") if isinstance(project, dict) else None
                 except Exception:
                     metadata = None
-            uid = None
-            if isinstance(explicit, str) and explicit.strip():
-                uid = explicit.strip()
-            else:
-                uid = resolve_bound_preset_uid(metadata, role_id)
+            uid, reason = store.resolve_active_preset(
+                metadata,
+                manual_uid=explicit,
+                role_id=role_id,
+                scene_tags=scene_tags,
+                auto_match_tags=auto_match_tags,
+            )
             if not uid:
-                return None, None, None
+                return None, None, None, None
             try:
                 resolved = store.get_resolved_preset(uid)
-            except _PresetNF:
-                return uid, None, None
-            return uid, resolved, PresetStore.preset_sampling_override(resolved)
+            except PresetNotFoundError:
+                return uid, reason, None, None
+            return uid, reason, resolved, PresetStore.preset_sampling_override(resolved)
 
         @staticmethod
         def _query_int(query, name, default, minimum, maximum):
@@ -330,6 +334,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     store = _preset_store_for(self)
                     catalog = store.load_catalog()
                     bound_uid = None
+                    bound_reason = None
                     if branch_uid:
                         try:
                             hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
@@ -337,10 +342,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             metadata = project.get("metadata") if isinstance(project, dict) else None
                         except Exception:
                             metadata = None
-                        bound_uid = resolve_bound_preset_uid(metadata)
+                        bound_uid, bound_reason = store.resolve_active_preset(metadata)
                     self._send(200, {"ok": True, "presets": store.list_presets(),
                                      "genre_mixer": catalog.get("genre_mixer") or {},
-                                     "bound_preset_uid": bound_uid})
+                                     "bound_preset_uid": bound_uid,
+                                     "bound_preset_reason": bound_reason})
                 except Exception as exc:
                     self._error(exc)
                 return
@@ -1613,10 +1619,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         uid = data.get("uid")
                         if not isinstance(uid, str) or not uid.strip():
                             raise ValueError("uid is required")
-                        from .presets import PresetNotFoundError as _PresetNF
                         try:
                             store.delete_user_preset(uid.strip())
-                        except _PresetNF as exc:
+                        except PresetNotFoundError as exc:
                             self._send(404, {"ok": False, "error": {"type": "PresetNotFoundError",
                                                                      "message": str(exc)}})
                             return
@@ -1627,10 +1632,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         if isinstance(preset_data, dict):
                             preview = store.render_system_preview(preset_data)
                         elif isinstance(uid, str) and uid.strip():
-                            from .presets import PresetNotFoundError as _PresetNF
                             try:
                                 resolved = store.get_resolved_preset(uid.strip())
-                            except _PresetNF as exc:
+                            except PresetNotFoundError as exc:
                                 self._send(404, {"ok": False, "error": {"type": "PresetNotFoundError",
                                                                          "message": str(exc)}})
                                 return
@@ -1826,6 +1830,16 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     target_type = data.get("target_type", "freeform")
                     if target_type not in ("freeform", "scene", "chapter"):
                         raise ValueError("target_type must be freeform, scene or chapter")
+                    scene_tags = data.get("scene_tags")
+                    if scene_tags is not None and (
+                        not isinstance(scene_tags, list) or any(
+                            not isinstance(item, str) or not item.strip() for item in scene_tags
+                        )
+                    ):
+                        raise ValueError("scene_tags must be an array of non-empty strings")
+                    auto_match_tags = data.get("auto_match_tags")
+                    if auto_match_tags is not None and not isinstance(auto_match_tags, bool):
+                        raise ValueError("auto_match_tags must be a boolean")
                     request_uid = data.get("request_uid") or ("nfrole-" + uuid.uuid4().hex)
                     if not isinstance(request_uid, str) or not request_uid.strip() or len(request_uid) > 128:
                         raise ValueError("request_uid must be 1-128 characters")
@@ -1881,13 +1895,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     allowed_profile_keys = {
                         "temperature", "top_p", "top_k", "min_p", "max_tokens", "rep_pen",
                         "rep_pen_range", "dry_multiplier", "dry_base", "dry_allowed_length",
-                        "dry_penalty_last_n", "reasoning_effort", "presence_penalty", "frequency_penalty", "stop", "seed",
+                        "dry_penalty_last_n", "reasoning_effort", "reasoning_control",
+                        "presence_penalty", "frequency_penalty", "stop", "seed",
                     }
                     if profile_override is not None and set(profile_override) - allowed_profile_keys:
                         raise ValueError("profile_override contains unsupported keys")
                     # §6.2 preset binding for the writer role (explicit ->
                     # preset_by_role[role] -> preset_uid); report roles ignore it.
-                    _preset_uid, _preset_core, _preset_profile = self._resolve_preset_for(data, role_id=role_id)
+                    _preset_uid, _preset_reason, _preset_core, _preset_profile = self._resolve_preset_for(data, role_id=role_id, scene_tags=scene_tags, auto_match_tags=auto_match_tags)
                     runner = AgentRoleRunner(runtime)
                     job = {
                         "request_uid": request_uid, "role_id": role_id, "branch_uid": branch_uid,
@@ -2014,7 +2029,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     # §6.4 Stage B: hot-swap active provider.
                     # Body: { "active_provider": "provider_id" }
                     try:
-                        body = self._read_json()
+                        body = data
                         active_provider = (body.get("active_provider") or "").strip()
                         model = (body.get("model") or "").strip()
                         if not active_provider:
@@ -2027,6 +2042,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 "type": "ProviderNotFound",
                                 "message": "unknown provider id"}})
                             return
+                        # Persist the model to disk FIRST, then hot-swap in memory.
+                        # This avoids inconsistency if hot_swap_provider succeeds
+                        # but save_provider_model fails.
+                        if model:
+                            save_provider_model(active_provider, model)
                         try:
                             runtime.hot_swap_provider(active_provider,
                                                       model=model or None,
@@ -2037,12 +2057,6 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 "message": str(exc)}})
                             return
                         save_active_provider(active_provider)
-                        # Persist the model to disk too: hot_swap_provider is
-                        # in-memory only, so without this the old model name
-                        # would resurrect on restart or the next catalog
-                        # refresh (data/providers.json keeps the stale model).
-                        if model:
-                            save_provider_model(active_provider, model)
                         # Return updated catalog
                         entries, active_id, source_name, file_present = \
                             load_provider_catalog()
@@ -2064,7 +2078,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     # §6.4 Stage B: save model for a provider.
                     # Body: { "provider_id": "...", "model": "..." }
                     try:
-                        body = self._read_json()
+                        body = data
                         provider_id = (body.get("provider_id") or "").strip()
                         model = (body.get("model") or "").strip()
                         if not provider_id:
@@ -2113,20 +2127,24 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     # §6.4 Stage B+: direct connection to an arbitrary
                     # OpenAI-compatible endpoint without a provider entry.
                     # Body: { "base_url": "...", "model": "...",
-                    #          "api_key_env": "ENV_VAR_NAME" (optional) }
+                    #          "api_key_env": "ENV_VAR_NAME" (optional),
+                    #          "reasoning": true/false (optional, auto-detected if omitted) }
                     try:
-                        body = self._read_json()
+                        body = data
                         base_url = (body.get("base_url") or "").strip()
                         model = (body.get("model") or "").strip()
                         api_key_env = body.get("api_key_env")
                         if api_key_env is not None:
                             api_key_env = str(api_key_env).strip() or None
+                        reasoning = body.get("reasoning")
+                        if reasoning is not None and not isinstance(reasoning, bool):
+                            raise ValueError("reasoning must be a boolean")
                         if not base_url:
                             raise ValueError("base_url is required")
                         if not model:
                             raise ValueError("model is required")
                         provider_name, effective_model, model_source = \
-                            runtime.hot_swap_direct(base_url, model, api_key_env)
+                            runtime.hot_swap_direct(base_url, model, api_key_env, reasoning)
                         entries, active_id, source_name, file_present = \
                             load_provider_catalog()
                         self._send(200, {"ok": True, "providers": entries,
@@ -2221,7 +2239,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     allowed_profile_keys = {
                         "temperature", "top_p", "top_k", "min_p", "max_tokens", "rep_pen",
                         "rep_pen_range", "dry_multiplier", "dry_base", "dry_allowed_length",
-                        "dry_penalty_last_n", "reasoning_effort", "presence_penalty", "frequency_penalty", "stop", "seed",
+                        "dry_penalty_last_n", "reasoning_effort", "reasoning_control",
+                        "presence_penalty", "frequency_penalty", "stop", "seed",
                     }
                     if profile_override is not None and set(profile_override) - allowed_profile_keys:
                         raise ValueError("profile_override contains unsupported keys")
@@ -2234,11 +2253,22 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         if not isinstance(regex_post_rules, list):
                             raise ValueError("regex_post_rules must be a list")
                         apply_regex_postprocessing("", regex_post_rules)
+                    scene_tags = data.get("scene_tags")
+                    if scene_tags is not None and (
+                        not isinstance(scene_tags, list) or any(
+                            not isinstance(item, str) or not item.strip() for item in scene_tags
+                        )
+                    ):
+                        raise ValueError("scene_tags must be an array of non-empty strings")
+                    auto_match_tags = data.get("auto_match_tags")
+                    if auto_match_tags is not None and not isinstance(auto_match_tags, bool):
+                        raise ValueError("auto_match_tags must be a boolean")
                     # §6.2: preset binding (explicit uid -> role -> project
                     # metadata) resolved BEFORE generation; unknown explicit
                     # uids fail soft to the runtime default core (uid still
                     # recorded in provenance for honesty).
-                    _preset_uid, _preset_core, _preset_profile = self._resolve_preset_for(data)
+                    _preset_uid, _preset_reason, _preset_core, _preset_profile = self._resolve_preset_for(
+                        data, scene_tags=scene_tags, auto_match_tags=auto_match_tags)
                     result = runtime.generate(branch_uid, prompt, mode=mode, task=task,
                         target_type=target_type, target_uid=target_uid,
                         title=data.get("title", "Untitled NovelForge Draft"),
@@ -2253,7 +2283,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         preset_profile=_preset_profile,
                         continue_from_draft_uid=continue_from_draft_uid,
                         continue_prefix=continue_prefix)
-                    self._send(200, {"ok": True, "generation": result})
+                    self._send(200, {"ok": True, "generation": result, "preset_reason": _preset_reason})
                 elif self.path == "/api/drafts/manual":
                     branch_uid = data.get("branch_uid")
                     target_uid = data.get("target_uid") or data.get("document_uid")
@@ -2312,6 +2342,40 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             actor="standalone_ui", force=bool(canon_extract))
                     self._send(200, {"ok": True, "draft": result,
                                      "canon_extract": canon_extract_status})
+                elif self.path == "/api/profiles":
+                    # Phase 6: Save or delete a custom runtime profile.
+                    # Body for save: { "name": "...", "profile": { ... } }
+                    # Body for delete: { "name": "...", "action": "delete" }
+                    try:
+                        body = data
+                        action = body.get("action", "save")
+                        name = (body.get("name") or "").strip()
+                        if not name:
+                            raise ValueError("profile name is required")
+                        profiles_path = str(Path("data/runtime_profiles.json").expanduser().resolve())
+                        if action == "delete":
+                            delete_profile(profiles_path, name)
+                            self._send(200, {"ok": True, "deleted": name})
+                        else:
+                            profile = body.get("profile")
+                            if not isinstance(profile, dict):
+                                raise ValueError("profile must be an object")
+                            saved = save_profile(profiles_path, name, profile)
+                            # Refresh runtime's profile cache
+                            runtime.profiles = load_profiles(profiles_path)
+                            # If we just saved the active profile, sync it into runtime so
+                            # generation uses the updated parameters immediately.
+                            if name == getattr(runtime, "profile_name", None):
+                                runtime.profile = dict(saved)
+                            self._send(200, {"ok": True, "profile": saved})
+                    except ProfileError as exc:
+                        self._send(400, {"ok": False, "error": {
+                            "type": "ProfileError", "message": str(exc)}})
+                    except (ValueError, KeyError) as exc:
+                        self._send(400, {"ok": False, "error": {
+                            "type": type(exc).__name__, "message": str(exc)}})
+                    except Exception as exc:
+                        self._error(exc)
                 else:
                     self._send(404, {"ok": False, "error": "not found"})
             except OverflowError as exc:

@@ -84,6 +84,12 @@ export function createHelpFeature(deps) {
     for (const id of SECTION_IDS) {
       const details = el("details", "advanced-details help-section");
       details.name = "helpSections";
+      details.addEventListener("toggle", () => {
+        if (!details.open) return;
+        body.querySelectorAll("details.help-section[open]").forEach(el => {
+          if (el !== details) el.open = false;
+        });
+      });
       const copy = sectionCopy(id);
       const summary = el("summary", null, copy.title);
       details.append(summary);

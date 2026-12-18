@@ -1,5 +1,6 @@
 // Agent Roles, report history and Pipeline orchestration.
 import { renderMarkdownFragment } from "./markdown.js";
+import { copyTextSafe } from "./dom.js";
 
 export function createAgentFeature(deps) {
   const {
@@ -13,11 +14,11 @@ export function createAgentFeature(deps) {
   function roleGenerateValues(targetType) {
     if (typeof effectiveGenerateValues === "function") {
       const values = effectiveGenerateValues(targetType) || {};
-      return { pov_char: values.pov || null, output_lang: values.outputLang || null, preset_uid: values.presetUid || null };
+      return { pov_char: values.pov || null, output_lang: values.outputLang || null, preset_uid: values.presetUid || null, preset_role: values.presetRole || null };
     }
     const pov = (targetType === "scene" || targetType === "chapter")
       ? ($("generatePov")?.value.trim() || $("metaPov")?.value.trim() || null) : null;
-    return { pov_char: pov, output_lang: $("generateOutputLang")?.value.trim() || null, preset_uid: $("generatePreset")?.value?.trim() || null };
+    return { pov_char: pov, output_lang: $("generateOutputLang")?.value.trim() || null, preset_uid: $("generatePreset")?.value?.trim() || null, preset_role: $("presetRoleGenerate")?.value?.trim() || null };
   }
 
   // Region-aware date caption; raw ISO stays in title for exact reference.
@@ -100,19 +101,7 @@ export function createAgentFeature(deps) {
 
   async function copyAgentReport(report) {
     const value = agentReportMarkdown(report);
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value);
-      return;
-    }
-    const area = document.createElement("textarea");
-    area.value = value;
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    if (!ok) throw new Error(window.NF_I18N?.t("agents.clipboardUnavailable") || "Clipboard access is unavailable; use Export Markdown");
+    await copyTextSafe(value);
   }
 
   function downloadAgentReport(report) {

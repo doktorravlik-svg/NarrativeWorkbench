@@ -5,7 +5,7 @@
 const PREF_KEY = "nf_generation_regex_rules";
 const MAX_RULES = 50;
 const MAX_PATTERN_CHARS = 2000;
-const ALLOWED_FLAGS = new Set(["g", "i", "m", "s", "u", "x"]);
+const ALLOWED_FLAGS = new Set(["g", "i", "m", "s", "u"]);
 
 export function validateRegexRule(rule) {
   const pattern = String(rule?.pattern ?? "");

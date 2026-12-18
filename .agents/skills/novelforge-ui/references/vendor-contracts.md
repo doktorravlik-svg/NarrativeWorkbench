@@ -8,17 +8,19 @@ Single source of truth for third-party libraries in `novelforge_runtime/web/vend
 * **Immutable Vendor Files:** Never edit or patch files inside `vendor/*` directly. Treat them as immutable third-party assets verified against `vendor-manifest.json`; all theme, layout, and API adaptations belong in `novelforge_runtime/web/modules/*.js` or `style.css`.
 * **Standalone Bundles Only:** Only audited single-file/dist bundles with zero transitive dependencies, zero bare/relative external imports, zero dynamic chunk loaders, and zero manually excised imports are permitted. Accepted licenses: `MIT`, `BSD`, `Apache-2.0`, `ISC`, or `MPL-2.0`.
 * **Lazy Loading Threshold (> 50 KB):** Optional vendor bundles or feature modules exceeding 50 KB raw must be lazy-loaded via dynamic `import()` on explicit user action, recorded in `vendor-manifest.json` with `loading: "lazy"` and `load_trigger`, and covered by a cold-start test.
-* **Derived Assets:** Copied design tokens, individual SVGs, or partial CSS extracts are tracked separately in `vendor-manifest.json` as `derived-asset` / `token-extract` with upstream provenance and license, introducing zero runtime dependencies.
+* **Derived & Sprite Assets:** Copied design tokens, SVG icon sprites, or partial CSS extracts are tracked separately in `vendor-manifest.json` (and `THIRD_PARTY_NOTICES.md` / `LICENSE-*.txt`) with upstream provenance and license, introducing zero runtime dependencies.
 
 ### Approved Third-Party Inventory
 *(Verify exact raw byte sizes, SHA-256 hashes, and audit dates against `novelforge_runtime/web/vendor-manifest.json` when updating vendor files.)*
 
-| Library | Version | License | Local Files | Role & Integration Boundary |
+| Library | Version | License | Local Files | Loading & Integration Boundary |
 |---|---|---|---|---|
-| **AutumnNote Plus** | `4.3.1` | Internal (local bundle) | `vendor/autumnnote.umd.js`, `vendor/autumnnote.css` | Rich/prose editor core; wrapped exclusively by `modules/editor.js` |
-| **marked** | `18.4.0` | `MIT` | `vendor/marked-18.4.0.umd.js` | Markdown parser; invoked exclusively inside `modules/markdown.js` |
-| **DOMPurify** | `3.5.1` | `MPL-2.0` OR `Apache-2.0` | `vendor/purify-3.5.1.min.js` | HTML sanitizer (`RETURN_DOM_FRAGMENT`); invoked exclusively inside `modules/markdown.js` |
-| **Editor Toolbar i18n** | `4.3.1` | Internal (local bundles) | `vendor/i18n/*.umd.js` | 10 toolbar locale bundles (`de`, `es`, `fr`, `id`, `ja`, `ko`, `ru`, `uk`, `vi`, `zh`) + built-in `en` |
+| **AutumnNote Plus** | `4.3.1` | `MIT` | `vendor/autumnnote.umd.js`, `vendor/autumnnote.css` | Eager; rich/prose editor core wrapped exclusively by `modules/editor.js` |
+| **marked** | `18.4.0` | `MIT` | `vendor/marked-18.4.0.umd.js` | Eager; Markdown parser invoked exclusively inside `modules/markdown.js` |
+| **DOMPurify** | `3.5.1` | `MPL-2.0` OR `Apache-2.0` | `vendor/purify-3.5.1.min.js` | Eager; HTML sanitizer (`RETURN_DOM_FRAGMENT`) invoked exclusively inside `modules/markdown.js` |
+| **SortableJS** | `1.15.7` | `MIT` | `vendor/sortable.min.js` | **Lazy** (`loading: "lazy"`); drag-and-drop reordering loaded on demand via `modules/navigator.js` / `modules/corkboard.js` |
+| **Lucide Icons** | `1.92.0` | `ISC` | `vendor/icons.svg` | Static SVG sprite (`<symbol>` / `<use>`, 41 icons); zero runtime JS dependencies |
+| **Editor Toolbar i18n** | `4.3.1` | `MIT` | `vendor/i18n/*.umd.js` | On-demand locale bundles (`de`, `es`, `fr`, `id`, `ja`, `ko`, `ru`, `uk`, `vi`, `zh`) + built-in `en` |
 
 ## 2. Vendor Integration Contracts & Quirks
 
@@ -32,6 +34,10 @@ Single source of truth for third-party libraries in `novelforge_runtime/web/vend
 * **Fail-Closed Pipeline:** Use `marked` + `DOMPurify` exclusively inside `modules/markdown.js` to return a sanitized `DocumentFragment` (`RETURN_DOM_FRAGMENT`).
 * **Zero Direct Raw Sinks:** Never call `marked` or `DOMPurify` directly in `app.js` or other modules, and never assign Markdown output via raw `.innerHTML`. Any allowlist updates in `modules/markdown.js` must remain compatible with the two-layer security tests (`tests/test_markdown_html_safe.py` and `tests/test_markdown_preview_e2e.py`).
 
+### SortableJS v1.15.7 (`vendor/sortable.min.js`)
+* **Lazy-Load Gate:** Must remain `loading: "lazy"` in `vendor-manifest.json` with an explicit `load_trigger` and cold-start test coverage so it is never requested during initial page load.
+* **Keyboard Parity (WCAG 2.2 SC 2.5.7):** Every drag-and-drop list/board backed by `SortableJS` (`modules/navigator.js`, `modules/corkboard.js`) must also provide non-pointer move controls (`Alt+Up/Down`, move dialog, or context actions).
+
 ## 3. Internal ES2022 Module Contracts (`novelforge_runtime/web/modules/*.js`)
 
 Every existing and future module in `novelforge_runtime/web/modules/` must obey the following contract:
@@ -44,12 +50,12 @@ Every existing and future module in `novelforge_runtime/web/modules/` must obey 
    * **Status Bar & i18n Hygiene:** Every key read via `NF_I18N.t(...)` (including status-bar goal counters such as `companion.goalToday`) must be defined in all 8 `locales/*.json` dictionaries. Never render raw key names or placeholder dot strings (`………`) inside active `role="status"` / `aria-live` containers.
    * **Modal Dialog Tier & Legacy Dismissal:** Native `<dialog>` elements created by additive layers (e.g., `dialog.nf-companion-confirm`, shortcuts modal) must sit in the `2000` z-index tier, carry an accessible name (`aria-labelledby` or `aria-label`), set `closedby="any"` alongside explicit `Escape`/backdrop handlers for Chrome 109 / Firefox 115 ESR, and restore focus to `document.activeElement` on close.
 
-### Current ES2022 Modules Inventory (`novelforge_runtime/web/modules/*.js`)
-* **Core State, Shell & Navigation:** `state.js`, `workspace.js`, `navigator.js`, `dom.js`, `statusboard.js`, `details.js`, `shortcuts.js`, `palette.js`, `i18n.js`
-* **Editor, Prose & Markdown:** `editor.js` (sole AutumnNote wrapper), `mentions.js`, `highlights.js` (CSS Custom Highlight overlays over existing `.an-editable` text nodes; no DOM mutation, no buffer serialization, silent no-op with status line when `CSS.highlights`/`Highlight` are unavailable), `markdown.js` (sole `marked` + `DOMPurify` adapter)
-* **Authoring, Canon & Diagnostics:** `api.js`, `agents.js`, `canon.js`, `entities.js`, `continuity.js`, `diagnostics-bootstrap.js`
-* **Future / Pluggable Modules:** Any additional modules added under `novelforge_runtime/web/modules/` (e.g., specialized diff, board, or view modules) must follow the same whitelist, lazy-loading (`> 50 KB`), export-inspection, CSP, and IME rules above.
-
-### Existing Additive Classic Scripts (Do Not Add New Classic Globals)
-* `modern-layer.js` + `modern-layer.css` (`NF_TOAST` toast stack kinds `good|info|bad` with optional `{label, onClick}` action, `NF_MODERN_LAYER.openShortcuts`, shortcuts `<dialog closedby="any">`) and `companion.js` + `companion.css` (Pulse productivity dock + Text Lens + compact TTS listen panel merged into `nf-companion-*`; `window.NF_COMPANION = {toggleTab, open, close, isOpen}`; status-bar chip, `nf-pulse-v1` / `nf-lens-v1` `localStorage` state, `.an-editable` input observation, native reset-confirm `<dialog>`).
-* Both are loaded after `app.js`, registered in `_STATIC_FILES`, degrade gracefully when absent, use only `NF_I18N.t('companion.*' / 'shortcuts.*')` keys (83 companion keys × 8 locales), build DOM/SVG via `createElement` / `textContent` (zero `innerHTML` sinks), and never mutate `app.js` internals. Legacy prototype files `ui-pulse.*`, `ui-lens.*`, and `ui-proof.*` were removed on 2026-12-11 and must not be loaded.
+### Current ES2022 Modules Inventory (`novelforge_runtime/web/modules/*.js` — 40 Modules)
+* **Core State, Shell & Navigation:** `state.js`, `workspace.js`, `navigator.js`, `dom.js`, `statusboard.js`, `details.js`, `shortcuts.js`, `palette.js`, `i18n.js`, `settings.js`, `help.js`, `diagnostics-bootstrap.js`
+* **Editor, Prose, Overlays & Markdown:** `editor.js` (sole AutumnNote wrapper), `mentions.js`, `highlights.js` (CSS Custom Highlight overlays over existing `.an-editable` text nodes; no DOM mutation, no buffer serialization, silent no-op with status line when `CSS.highlights`/`Highlight` are unavailable), `markdown.js` (sole `marked` + `DOMPurify` adapter), `regexpost.js`, `findreplace.js`, `rewrite.js`
+* **Workspace Views & Branching:** `corkboard.js`, `plotgrid.js`, `sceneblueprint.js`, `scenehud.js`, `scenesplitmerge.js`, `branchcompare.js`, `branchgraph.js`
+* **Authoring, Canon, Presets & I/O:** `api.js`, `agents.js`, `canon.js`, `entities.js`, `continuity.js`, `lore.js`, `receipts.js`, `worldinfo.js`, `presets.js`, `presets_model.js`, `import.js`, `export.js`
+* **Additive UI Layer Modules:**
+  * `modules/modern-layer.js` + `modern-layer.css` (`NF_TOAST` toast stack kinds `good|info|bad` with optional `{label, onClick}` action, `NF_MODERN_LAYER.openShortcuts`, shortcuts `<dialog closedby="any">`).
+  * `modules/companion.js` + `companion.css` (Pulse productivity dock + Text Lens + compact TTS listen panel merged into `nf-companion-*`; `window.NF_COMPANION = {toggleTab, open, close, isOpen}`; status-bar chip, `nf-pulse-v1` / `nf-lens-v1` `localStorage` state, `.an-editable` input observation, native reset-confirm `<dialog>`).
+  * Both are registered in `_STATIC_FILES`, degrade gracefully when absent, use only `NF_I18N.t('companion.*' / 'shortcuts.*')` keys across all 8 locales, build DOM/SVG via `createElement` / `textContent` (zero `innerHTML` sinks), and never mutate `app.js` internals. Legacy prototype files `ui-pulse.*`, `ui-lens.*`, and `ui-proof.*` were removed and must not be loaded.

@@ -388,20 +388,10 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       fail(t("navigator.lore.audit.noAction", "Select a branch and writing target first."));
       return;
     }
-    if (typeof askConfirm !== "function") {
-      fail(t("navigator.lore.audit.noAction", "Select a branch and writing target first."));
-      return;
-    }
-    const confirmed = await askConfirm({
-      title: t("navigator.lore.audit.aliasTitle", "Propose alias / merge?"),
-      message: t("navigator.lore.audit.aliasPair", "Merge {source} into {target}? This creates a pending Canon Proposal only; Canon changes on approve -> apply.", { source: String(pair.source.id), target: String(pair.target.id) }),
-      confirmText: t("navigator.lore.audit.aliasConfirm", "Create proposal"),
-    });
-    if (!confirmed) return;
-    await proposeAuditAlias(pair.source.id, pair.target.id);
+    await proposeAuditAlias(pair.source.id, pair.target.id, pair);
   }
 
-  async function proposeAuditAlias(sourceId, targetId) {
+  async function proposeAuditAlias(sourceId, targetId, pair) {
     const fail = (msg) => { status?.("loreAuditStatus", msg, true); notify?.(msg, true); };
     if (!api || !state?.branch || !state?.targetUid
       || typeof askText !== "function" || typeof askConfirm !== "function") {
@@ -418,7 +408,9 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     const recordType = target.kind === "locations" ? "location" : "character";
     const confirmed = await askConfirm({
       title: t("navigator.lore.audit.aliasTitle", "Propose alias / merge?"),
-      message: t("navigator.lore.audit.aliasMessage", "This creates a pending Canon Proposal only; Canon changes on approve -> apply."),
+      message: pair
+        ? t("navigator.lore.audit.aliasPair", "Merge {source} into {target}? This creates a pending Canon Proposal only; Canon changes on approve -> apply.", { source: String(pair.source.id), target: String(pair.target.id) })
+        : t("navigator.lore.audit.aliasMessage", "This creates a pending Canon Proposal only; Canon changes on approve -> apply."),
       confirmText: t("navigator.lore.audit.aliasConfirm", "Create proposal"),
     });
     if (!confirmed) return;

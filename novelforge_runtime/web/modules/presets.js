@@ -31,13 +31,16 @@ export function createPresetsFeature(deps) {
   let catalog = [];
   let mixer = null;
   let boundUid = null;
+  let boundReason = null;
   let working = null;
   let workingUid = "";
   let providerCatalog = [];
-  let catalogActiveProvider = "";
-  let catalogActiveModel = "";
   let searchDebounce = null;
-  let fetchSeq = 0;
+  let catalogSeq = 0;
+  let providerSeq = 0;
+  let selectedSeq = 0;
+  const expandedPrompts = new Set();
+  let activeTab = "modules"; // modules, editor, mixer, bindings
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -46,9 +49,9 @@ function el(tag, className, text) {
     return node;
   }
 
-  function fillProviderSelects() {
+  async function fillProviderSelects() {
     // Populate the runtime profile select from the loaded preset's metadata
-    // or from the current provider catalog if metadata is not available.
+    // or from the runtime profiles API.
     const runtimeSel = $("presetRuntimeProfile");
     if (!runtimeSel) return;
 
@@ -63,6 +66,26 @@ function el(tag, className, text) {
     opt.value = "";
     opt.textContent = t("navigator.presets.runtimeProfileDefault", "(configured)");
     runtimeSel.appendChild(opt);
+    // Populate from runtime profiles API
+    try {
+      const result = await api("/api/profiles");
+      const profiles = result.profiles || {};
+      const names = Object.keys(profiles).sort();
+      for (const name of names) {
+        const pOpt = document.createElement("option");
+        pOpt.value = name;
+        pOpt.textContent = name;
+        runtimeSel.appendChild(pOpt);
+      }
+    } catch (_) {
+      // Fallback to provider catalog if profiles API fails
+      for (const provider of providerCatalog || []) {
+        const pOpt = document.createElement("option");
+        pOpt.value = provider.id;
+        pOpt.textContent = provider.id;
+        runtimeSel.appendChild(pOpt);
+      }
+    }
     runtimeSel.value = defaultRuntimeProfile || "";
   }
 
@@ -183,7 +206,13 @@ function el(tag, className, text) {
 
   function moduleRow(item, pickOne, metaGroups, byId) {
     const identifier = item.identifier;
-    const prompt = byId.get(identifier) || {};
+    let prompt = byId.get(identifier);
+    if (!prompt && working) {
+      prompt = { identifier, name: identifier, content: "", enabled: !!item.enabled };
+      if (!Array.isArray(working.prompts)) working.prompts = [];
+      working.prompts.push(prompt);
+      byId.set(identifier, prompt);
+    }
     const hint = moduleHint(identifier);
     const row = el("div", "preset-module-row");
     row.dataset.module = identifier;
@@ -229,22 +258,38 @@ function el(tag, className, text) {
     editBtn.type = "button";
     editBtn.title = t("navigator.presets.editContent", "Edit prompt text");
     editBtn.setAttribute("aria-label", t("navigator.presets.editContent", "Edit prompt text") + " " + (prompt.name || identifier));
-    let contentTA = null;
-    editBtn.addEventListener("click", () => {
-      if (contentTA) { contentTA.remove(); contentTA = null; editBtn.textContent = "✎"; return; }
-      contentTA = document.createElement("textarea");
-      contentTA.className = "preset-module-content";
-      contentTA.value = typeof prompt.content === "string" ? prompt.content : "";
-      contentTA.spellcheck = true;
-      contentTA.placeholder = t("navigator.presets.contentPlaceholder", "Prompt text…");
-      contentTA.addEventListener("input", () => {
+
+    const attachTextarea = () => {
+      const ta = document.createElement("textarea");
+      ta.className = "preset-module-content";
+      ta.value = typeof prompt.content === "string" ? prompt.content : "";
+      ta.spellcheck = true;
+      ta.placeholder = t("navigator.presets.contentPlaceholder", "Prompt text…");
+      ta.addEventListener("input", () => {
         if (!prompt) return;
-        prompt.content = contentTA.value;
+        prompt.content = ta.value;
         renderBudget();
       });
-      row.appendChild(contentTA);
+      return ta;
+    };
+
+    if (expandedPrompts.has(identifier)) {
+      row.appendChild(attachTextarea());
       editBtn.textContent = "✓";
-      contentTA.focus();
+    }
+
+    editBtn.addEventListener("click", () => {
+      if (expandedPrompts.has(identifier)) {
+        expandedPrompts.delete(identifier);
+        row.querySelector(".preset-module-content")?.remove();
+        editBtn.textContent = "✎";
+      } else {
+        expandedPrompts.add(identifier);
+        const ta = attachTextarea();
+        row.appendChild(ta);
+        editBtn.textContent = "✓";
+        ta.focus();
+      }
     });
     row.appendChild(editBtn);
     return row;
@@ -266,6 +311,8 @@ function el(tag, className, text) {
   function renderModules() {
     const host = $("presetModules");
     if (!host) return;
+    // Preserve which <details> group is open
+    const openBucket = host.querySelector("details.preset-group[open]")?.dataset?.bucket || "";
     host.replaceChildren();
     if (!working) {
       host.appendChild(el("div", "empty", t("navigator.presets.noPresetLoaded", "Load a preset to edit its modules.")));
@@ -305,6 +352,14 @@ function el(tag, className, text) {
       if (!items || !items.length) continue;
       const details = document.createElement("details");
       details.name = "preset-modules";
+      details.dataset.bucket = bucket;
+      if (bucket === openBucket) details.open = true;
+      details.addEventListener("toggle", () => {
+        if (!details.open) return;
+        host.querySelectorAll("details.preset-group[open]").forEach(el => {
+          if (el !== details) el.open = false;
+        });
+      });
       details.className = "preset-group";
       const summary = document.createElement("summary");
       summary.textContent = bucketLabels[bucket] || bucket;
@@ -317,6 +372,7 @@ function el(tag, className, text) {
     if (!host.children.length) {
       host.appendChild(el("div", "empty", t("navigator.presets.noModulesMatch", "No modules match the filter.")));
     }
+    fillModuleSelect();
   }
 
   function selectedUid() {
@@ -348,10 +404,16 @@ function el(tag, className, text) {
       if (presetSel) {
         const opt = document.createElement("option");
         opt.value = entry.uid;
-        opt.textContent = presetLabel(entry);
+        let label = presetLabel(entry);
+        if (entry.corrupted) {
+          label = "⚠ " + label;
+          opt.dataset.corrupted = "true";
+          opt.style.color = "var(--danger)";
+        }
+        opt.textContent = label;
         presetSel.appendChild(opt);
       }
-      if (genSel) {
+      if (genSel && !entry.corrupted) {
         const opt = document.createElement("option");
         opt.value = entry.uid;
         opt.textContent = presetLabel(entry);
@@ -383,6 +445,7 @@ function el(tag, className, text) {
   function fillMixer() {
     const primarySel = $("mixPrimary");
     const flavorsHost = $("mixFlavors");
+    const baseModeSel = $("mixBaseMode");
     if (!primarySel || !flavorsHost || !mixer) return;
     primarySel.replaceChildren();
     for (const style of mixer.primary_styles || []) {
@@ -405,41 +468,52 @@ function el(tag, className, text) {
       row.appendChild(el("span", null, labelText));
       flavorsHost.appendChild(row);
     }
+    // Populate base mode select (static options, i18n keys handled in HTML)
+    if (baseModeSel) {
+      // Options are defined in HTML with data-i18n, just ensure it exists
+    }
   }
 
   async function loadCatalog() {
-    const seq = ++fetchSeq;
+    const seq = ++catalogSeq;
     const branch = state.branch || "";
-    const result = await api("/api/presets" + (branch ? "?branch_uid=" + encodeURIComponent(branch) : ""));
-    if (seq !== fetchSeq) return;
-    catalog = result.presets || [];
-    mixer = result.genre_mixer || null;
-    boundUid = result.bound_preset_uid || null;
-    fillPresetSelects(catalog);
-    fillMixer();
-    await loadProviderCatalog();
-    if (seq !== fetchSeq) return;
-    const preferred = boundUid || catalog[0]?.uid || "";
-    if (preferred && $("presetSelect")) $("presetSelect").value = preferred;
-    await loadSelected();
+    try {
+      const result = await api("/api/presets" + (branch ? "?branch_uid=" + encodeURIComponent(branch) : ""));
+      if (seq !== catalogSeq) return;
+      catalog = result.presets || [];
+      mixer = result.genre_mixer || null;
+      boundUid = result.bound_preset_uid || null;
+      boundReason = result.bound_preset_reason || null;
+      fillPresetSelects(catalog);
+      fillMixer();
+      await loadProviderCatalog();
+      if (seq !== catalogSeq) return;
+      const preferred = boundUid || catalog[0]?.uid || "";
+      if (preferred && $("presetSelect")) $("presetSelect").value = preferred;
+      await loadSelected();
+    } catch (e) {
+      status("presetStatus", e.message, true);
+      const host = $("presetModules");
+      if (host && !working) {
+        host.replaceChildren(el("div", "empty", e.message || t("navigator.presets.noPresetLoaded", "Could not load presets.")));
+      }
+    }
   }
 
   async function loadProviderCatalog() {
-    const seq = ++fetchSeq;
+    const seq = ++providerSeq;
     const result = await api("/api/providers");
-    if (seq !== fetchSeq) return;
+    if (seq !== providerSeq) return;
     providerCatalog = result.providers || [];
-    catalogActiveProvider = result.active_provider || "";
-    catalogActiveModel = result.active_model || "";
-    fillProviderSelects();
+    await fillProviderSelects();
   }
 
   async function loadSelected() {
-    const seq = ++fetchSeq;
+    const seq = ++selectedSeq;
     const uid = selectedUid();
     if (!uid) return;
     const result = await api("/api/presets/get?uid=" + encodeURIComponent(uid));
-    if (seq !== fetchSeq) return;
+    if (seq !== selectedSeq) return;
     working = result.preset || null;
     workingUid = uid;
     if (working) injectProviderMeta(working);
@@ -447,7 +521,39 @@ function el(tag, className, text) {
     if (nameInput && working) nameInput.value = working.name || "";
     renderModules();
     renderBudget();
-    fillProviderSelects();
+    await fillProviderSelects();
+    fillModuleSelect();
+    updatePromptContentTextarea();
+  }
+
+  function fillModuleSelect() {
+    const sel = $("presetModuleSelect");
+    if (!sel || !working) return;
+    const current = sel.value || "";
+    sel.replaceChildren();
+    const order = orderOf(working);
+    const byId = promptsById(working);
+    for (const item of order) {
+      const prompt = byId.get(item.identifier);
+      const opt = document.createElement("option");
+      opt.value = item.identifier;
+      opt.textContent = (prompt?.name || item.identifier) + (item.enabled ? "" : " (disabled)");
+      sel.appendChild(opt);
+    }
+    if (current && [...sel.options].some(o => o.value === current)) {
+      sel.value = current;
+    }
+  }
+
+  function updatePromptContentTextarea() {
+    const ta = $("presetPromptContent");
+    const sel = $("presetModuleSelect");
+    if (!ta || !sel || !working) return;
+    const identifier = sel.value;
+    const byId = promptsById(working);
+    const prompt = byId.get(identifier);
+    ta.value = prompt?.content || "";
+    ta.dataset.module = identifier || "";
   }
 
   function injectProviderMeta(preset) {
@@ -482,6 +588,17 @@ function el(tag, className, text) {
     }
     const result = await api("/api/presets/preview", { preset: working });
     renderPreview(result.preview);
+  }
+
+  async function refreshModules() {
+    // Reload the preset catalog to pick up new/updated preset files
+    await loadCatalog();
+    // If a preset is currently selected, reload it to get updated modules
+    const uid = selectedUid();
+    if (uid) {
+      await loadSelected();
+    }
+    notify(t("navigator.presets.refreshed", "Modules refreshed from preset files"));
   }
 
   async function runDiff() {
@@ -554,7 +671,7 @@ function el(tag, className, text) {
   // (workingUid = "") so Save writes a NEW user preset from the current
   // (possibly edited) content. Mirrors Novelcrafter "Duplicate"/SillyTavern
   // "New preset" without mutating the built-in catalog.
-  function duplicatePreset() {
+  async function duplicatePreset() {
     if (!working) {
       notify(t("navigator.presets.loadFirst", "Load a preset first"), true);
       return;
@@ -569,7 +686,7 @@ function el(tag, className, text) {
     if (nameInput) nameInput.value = working.name;
     renderModules();
     renderBudget();
-    fillProviderSelects();
+    await fillProviderSelects();
     status("presetStatus", t("navigator.presets.duplicated",
       "Duplicated — edit the prompt text, then Save as a new preset"));
   }
@@ -602,16 +719,25 @@ function el(tag, className, text) {
     const flavors = [...document.querySelectorAll(".mix-flavor:checked")].map(x => x.value);
     const name = ($("presetName")?.value || "").trim()
       || t("navigator.presets.mixer.defaultName", "Genre Mix");
-    const result = await api("/api/presets/mix", {
+    const uiLang = (window.NF_I18N?.getLang?.() || "en");
+    const langModuleId = uiLang === "en" ? "lang_en" : ("lang_" + uiLang);
+    // Only pass output_lang_module if that language module exists in the preset
+    const langModuleExists = working && Array.isArray(working.prompts)
+      && working.prompts.some(p => p.identifier === langModuleId);
+    const mixPayload = {
       name,
       primary_style: primary,
       secondary_flavors: flavors,
       weirdness: $("mixWeirdness")?.value || "medium",
       model_profile: $("mixModel")?.value || "local_12b_32b",
-      output_lang_module: "lang_en",
+      base_mode: $("mixBaseMode")?.value || "mode_novel_pure",
       storage_format: $("presetFull")?.checked ? "full" : "delta",
       save: true,
-    });
+    };
+    if (langModuleExists) {
+      mixPayload.output_lang_module = langModuleId;
+    }
+    const result = await api("/api/presets/mix", mixPayload);
     const warnings = result.result?.warnings || [];
     if (warnings.length) notify(warnings.join("; "), true);
     status("mixStatus", t("navigator.presets.saved", "Saved {name}", { name: result.result?.name || name }));
@@ -727,7 +853,15 @@ function el(tag, className, text) {
   }
 
   async function refresh() {
-    try { await loadCatalog(); } catch (e) { status("presetStatus", e.message, true); }
+    try {
+      await loadCatalog();
+    } catch (e) {
+      status("presetStatus", e.message, true);
+      const host = $("presetModules");
+      if (host && !working) {
+        host.replaceChildren(el("div", "empty", e.message || t("navigator.presets.noPresetLoaded", "Could not load presets.")));
+      }
+    }
   }
 
   function getSelectedUid() {
@@ -751,11 +885,80 @@ function el(tag, className, text) {
     wire("presetSave", guard("presetStatus", runSave));
     wire("presetNew", guard("presetStatus", duplicatePreset));
     wire("presetDelete", guard("presetStatus", runDelete));
+    wire("presetRefreshModules", guard("presetStatus", refreshModules));
     wire("mixApply", guard("mixStatus", runMix));
     wire("presetStImport", guard("presetExchangeStatus", runStImport));
     wire("presetStExport", guard("presetExchangeStatus", runStExport));
     wire("presetBind", guard("presetBindingStatus", () => bindPreset(false)));
     wire("presetUnbind", guard("presetBindingStatus", () => bindPreset(true)));
+
+    // Tab switching
+    const tabButtons = document.querySelectorAll(".presets-tabs button[role=\"tab\"]");
+    const tabPanels = document.querySelectorAll(".presets-body section[role=\"tabpanel\"]");
+    function switchTab(tabName) {
+      activeTab = tabName;
+      tabButtons.forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        btn.tabIndex = isActive ? 0 : -1;
+      });
+      tabPanels.forEach(panel => {
+        const isActive = panel.dataset.tabPanel === tabName;
+        panel.hidden = !isActive;
+      });
+    }
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      btn.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
+        const key = e.key;
+        const tabs = [...tabButtons];
+        const idx = tabs.indexOf(btn);
+        if (key === "Home" || key === "End") {
+          e.preventDefault();
+          switchTab(tabs[key === "Home" ? 0 : tabs.length - 1].dataset.tab);
+          tabs[key === "Home" ? 0 : tabs.length - 1].focus();
+        } else if (key === "ArrowRight" || key === "ArrowLeft") {
+          e.preventDefault();
+          const next = (idx + (key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          switchTab(tabs[next].dataset.tab);
+          tabs[next].focus();
+        }
+      });
+    });
+
+    // Module select in Editor tab
+    const moduleSel = $("presetModuleSelect");
+    if (moduleSel) {
+      moduleSel.addEventListener("change", () => updatePromptContentTextarea());
+    }
+
+    // Prompt content textarea - write back to working preset
+    const promptTA = $("presetPromptContent");
+    if (promptTA) {
+      promptTA.addEventListener("input", () => {
+        if (!working) return;
+        const identifier = promptTA.dataset.module;
+        const byId = promptsById(working);
+        const prompt = byId.get(identifier);
+        if (prompt) {
+          prompt.content = promptTA.value;
+          renderBudget();
+          fillModuleSelect(); // update the "(disabled)" label if needed
+        }
+      });
+    }
+
+    // Close buttons (both header X and original)
+    const closeBtns = ["presetsClose", "presetsCloseHeader"];
+    closeBtns.forEach(id => {
+      const btn = $(id);
+      if (btn) btn.addEventListener("click", () => {
+        const dialog = $("presetsDialog");
+        if (dialog) dialog.close();
+      });
+    });
+
     const sel = $("presetSelect");
     if (sel) sel.addEventListener("change", () => {
       loadSelected().catch(e => { status("presetStatus", e.message, true); notify(e.message, true); });
@@ -769,6 +972,21 @@ function el(tag, className, text) {
       if (first && $("presetSelect")) {
         $("presetSelect").value = first.uid;
         loadSelected().catch(e => { status("presetStatus", e.message, true); notify(e.message, true); });
+      }
+      // Filter presetSelect options to match selected category
+      const presetSel = $("presetSelect");
+      if (presetSel) {
+        for (const opt of presetSel.options) {
+          const entry = catalog.find(x => x.uid === opt.value);
+          const matches = wanted === "all" || (entry && (entry.category || "custom") === wanted);
+          opt.hidden = !matches;
+        }
+        // If current selection is hidden, pick first visible
+        if (presetSel.value && presetSel.options[presetSel.selectedIndex]?.hidden) {
+          for (const opt of presetSel.options) {
+            if (!opt.hidden) { presetSel.value = opt.value; break; }
+          }
+        }
       }
     });
     const search = $("presetSearch");

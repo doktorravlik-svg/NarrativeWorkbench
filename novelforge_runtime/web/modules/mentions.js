@@ -101,7 +101,14 @@ export function createMentionFeature({ $, api, state, esc, status, entities, cap
     menu.style.transform = "none";
     menu.style.width = menuWidth + "px";
     menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8)) + "px";
-    menu.style.top = (rect.bottom + 6) + "px";
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    if (spaceBelow < 180 && rect.top > 200) {
+      menu.style.top = "auto";
+      menu.style.bottom = (window.innerHeight - rect.top + 6) + "px";
+    } else {
+      menu.style.bottom = "auto";
+      menu.style.top = (rect.bottom + 6) + "px";
+    }
   }
 
   function updateMentionMenu(el) {

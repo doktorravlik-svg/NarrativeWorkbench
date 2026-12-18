@@ -1,4 +1,5 @@
 // Editor/Candidate feature module. Candidate state is private to this domain.
+import { findWordMatches } from "./dom.js";
 export function createEditor(deps) {
   const { api, $, $$, esc, status, notify, state, captureNavigationContext, isNavigationContextCurrent, diff, getEditorContent, setEditorContent, withLock, toolbarLangFor, onCandidateAccepted } = deps;
   let drafts = [];
@@ -133,6 +134,7 @@ export function createEditor(deps) {
     updateEditorWordCount();
     syncCandidateActions();
     updateBufferStatus();
+    scheduleBufferSave();
     return true;
   }
 
@@ -831,15 +833,14 @@ export function createEditor(deps) {
       && ["div", "p", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6"]
         .includes(node.tagName.toLowerCase());
     const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(
-      "(?<![\\p{L}\\p{M}\\p{N}_])(" + escapeRe(wanted) + ")(?![\\p{L}\\p{M}\\p{N}_])", "iu");
+    const pattern = new RegExp(escapeRe(wanted), "giu");
     const matches = [];
     const collectCandidates = (element) => {
       if (!element) return;
       const text = element.textContent || "";
       if (isBlockNode(element)) {
-        const m = pattern.exec(text);
-        if (m) matches.push({ element, index: m.index });
+        const wordMatches = findWordMatches(text, pattern);
+        if (wordMatches.length) matches.push({ element, index: wordMatches[0].index });
         return;
       }
       for (const child of element.childNodes) collectCandidates(child);
@@ -849,7 +850,8 @@ export function createEditor(deps) {
     // Leading bare text node (AutumnNote first-paragraph shape): match it too.
     const bareFirst = root.childNodes[0];
     if (bareFirst && bareFirst.nodeType === Node.TEXT_NODE) {
-      const m = pattern.exec(bareFirst.nodeValue || "");
+      const wordMatches = findWordMatches(bareFirst.nodeValue || "", pattern);
+      if (wordMatches.length) matches.push({ element: bareFirst, index: wordMatches[0].index });
       if (m) matches.push({ element: bareFirst, index: m.index });
     }
     matches.sort((a, b) => a.index - b.index);

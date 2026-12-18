@@ -191,8 +191,6 @@ def build_markdown(model):
                 parts.append(content)
     return "\n\n".join(parts) + "\n"
 
-    base = base[:80].strip("-_. ") or "manuscript"
-
 
 def _strip_markdown_segment(segment):
     segment = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", segment)

@@ -142,7 +142,7 @@ export function createRewriteFeature({ $, api, state, status, notify, esc, edito
 
   function bind() {
     const btn = $("rewriteSelectionBtn");
-    if (btn) btn.addEventListener("click", () => { runRewrite(); });
+    if (btn) btn.addEventListener("click", () => { withLock ? withLock("rewriteSelectionBtn", runRewrite) : runRewrite(); });
     document.addEventListener("selectionchange", () => syncButton());
     syncButton();
   }

@@ -56,6 +56,15 @@ export function createFindReplaceFeature(deps) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  const WORD_CHAR = /[\p{L}\p{M}\p{N}_]/u;
+
+  function isWordBoundaryOk(text, index, matchLen, wholeWord) {
+    if (!wholeWord) return true;
+    const prev = index > 0 ? text[index - 1] : "";
+    const next = text[index + matchLen] || "";
+    return (!prev || !WORD_CHAR.test(prev)) && (!next || !WORD_CHAR.test(next));
+  }
+
   // Compile the find pattern. Returns {regex, error} — never throws out.
   // Length-capped; regex mode uses the RegExp constructor only (no eval).
   function compileFind(find, { regexMode, wholeWord }) {
@@ -65,36 +74,41 @@ export function createFindReplaceFeature(deps) {
     }
     try {
       const source = regexMode ? find : escapeLiteral(find);
-      const wrapped = wholeWord
-        ? "(?<![\\p{L}\\p{M}\\p{N}_])(" + source + ")(?![\\p{L}\\p{M}\\p{N}_])"
-        : source;
+      const wrapped = wholeWord ? "(" + source + ")" : source;
       return { regex: new RegExp(wrapped, wholeWord ? "giu" : (regexMode ? "g" : "gi")), error: null };
     } catch (e) {
       return { regex: null, error: t("findReplace.invalidRegex", "Invalid pattern: {error}", { error: e.message }) };
     }
   }
 
-  function countMatches(text, regex) {
+  function countMatches(text, regex, wholeWord) {
     if (!text || !regex) return 0;
     regex.lastIndex = 0;
     let count = 0;
     let guard = 0;
     let m;
     while ((m = regex.exec(text)) !== null && guard++ < 100000) {
-      count += 1;
+      if (isWordBoundaryOk(text, m.index, m[0].length, wholeWord)) {
+        count += 1;
+      }
       if (m[0] === "") regex.lastIndex += 1;
     }
     regex.lastIndex = 0;
     return count;
   }
 
-  function applyReplacement(text, regex, replacement) {
+  function applyReplacement(text, regex, replacement, wholeWord) {
     if (!text || !regex) return { text: text || "", count: 0 };
     regex.lastIndex = 0;
     let count = 0;
-    const result = text.replace(regex, () => {
+    const result = text.replace(regex, (...args) => {
+      const match = args[0];
+      const offset = args[args.length - 2];
+      const str = args[args.length - 1];
+      if (!isWordBoundaryOk(str, offset, match.length, wholeWord)) {
+        return match;
+      }
       count += 1;
-      // The replacement is literal text: author intent, never a $-pattern.
       return replacement;
     });
     regex.lastIndex = 0;
@@ -136,7 +150,7 @@ export function createFindReplaceFeature(deps) {
     if (compiled.error) { setStatus(compiled.error, true); return; }
     const buffer = editor.getEditorContent ? editor.getEditorContent() : "";
     if (!buffer) { setStatus(t("findReplace.bufferEmpty", "The editor buffer is empty."), true); return; }
-    const { text, count } = applyReplacement(buffer, compiled.regex, replacement);
+    const { text, count } = applyReplacement(buffer, compiled.regex, replacement, opts.wholeWord);
     if (!count) { setStatus(t("findReplace.noMatches", "No matches in the editor buffer."), true); return; }
     editor.replaceBufferKeepingBaseline(text);
     setStatus(t("findReplace.localDone", "Replaced {count} occurrence(s) in the editor buffer. Save as a new Candidate to keep them.", { count }));
@@ -205,7 +219,7 @@ export function createFindReplaceFeature(deps) {
         const accepted = drafts.find(x => x.status === "accepted") || null;
         row.acceptedUid = accepted?.draft_uid || row.acceptedUid;
         row.acceptedContent = accepted?.content || "";
-        row.occurrences = countMatches(row.acceptedContent, compiled.regex);
+        row.occurrences = countMatches(row.acceptedContent, compiled.regex, opts.wholeWord);
         row.hasUnaccepted = drafts.some(x => x.status === "candidate" || x.status === "review");
       } catch {
         row.acceptedContent = "";
@@ -331,7 +345,7 @@ export function createFindReplaceFeature(deps) {
         const accepted = drafts.find(x => x.status === "accepted") || null;
         parentUid = accepted?.draft_uid || parentUid;
         const base = accepted?.content || row.acceptedContent || "";
-        replaced = applyReplacement(base, compiled.regex, previewReplace);
+        replaced = applyReplacement(base, compiled.regex, previewReplace, opts.wholeWord);
       } catch {
         failed += 1;
         continue;

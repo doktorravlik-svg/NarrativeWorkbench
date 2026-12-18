@@ -303,6 +303,8 @@ def save_provider_entry(provider_id, entry, path=None, environ=None):
         raise ProviderConfigError("base_url must be a valid HTTP(S) URL")
     if not isinstance(entry["model"], str) or not entry["model"].strip():
         raise ProviderConfigError("model must be a non-empty string")
+    if "reasoning" in entry and not isinstance(entry["reasoning"], bool):
+        raise ProviderConfigError("reasoning must be a boolean")
     environ = os.environ if environ is None else environ
     data = _load_raw_provider_data(path, environ)
     data["providers"][provider_id] = entry

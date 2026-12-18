@@ -45,7 +45,8 @@
   #toggleNavigator,
   #toggleInspector,
   .nav-tabs button,
-  .inspector-tabs button {
+  .inspector-tabs button,
+  [data-continuity-remove] {
     position: relative;
   }
   .icon-btn::after,
@@ -55,7 +56,8 @@
   #toggleNavigator::after,
   #toggleInspector::after,
   .nav-tabs button::after,
-  .inspector-tabs button::after {
+  .inspector-tabs button::after,
+  [data-continuity-remove]::after {
     content: "";
     position: absolute;
     inset: -6px;
@@ -66,7 +68,8 @@
   .workspace-controls,
   .writing-toolbar,
   .nav-tabs,
-  .inspector-tabs {
+  .inspector-tabs,
+  .preset-module-row {
     gap: 8px;
   }
 }

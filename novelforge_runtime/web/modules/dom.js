@@ -210,3 +210,54 @@ export function canonRecordMarkup(record) {
     '</dl><details><summary>' + (window.NF_I18N?.t('dom.rawJsonDev') || 'Raw JSON (for developers)') + '</summary><pre>' +
     esc(rawJson) + '</pre></details>';
 }
+
+/**
+ * Shared word-boundary matching without lookbehind (Safari < 16.4 compatible).
+ * Returns array of {index, length} for each whole-word match of pattern in text.
+ * @param {string} text
+ * @param {RegExp} pattern - regex with 'g' flag, matching the word itself (no boundary assertions)
+ * @returns {Array<{index: number, length: number}>}
+ */
+export function findWordMatches(text, pattern) {
+  const WORD_CHAR = /[\p{L}\p{M}\p{N}_]/u;
+  const matches = [];
+  let m;
+  pattern.lastIndex = 0;
+  while ((m = pattern.exec(text)) !== null) {
+    const idx = m.index;
+    const len = m[0].length;
+    const prev = idx > 0 ? text[idx - 1] : "";
+    const next = text[idx + len] || "";
+    if ((!prev || !WORD_CHAR.test(prev)) && (!next || !WORD_CHAR.test(next))) {
+      matches.push({ index: idx, length: len });
+    }
+  }
+  return matches;
+}
+
+/**
+ * Safe clipboard copy with navigator.clipboard + execCommand fallback for iOS.
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+export async function copyTextSafe(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  area.readOnly = true;
+  document.body.appendChild(area);
+  area.setSelectionRange(0, text.length);
+  document.execCommand("copy");
+  area.remove();
+}
+
+if (typeof window !== "undefined") {
+  window.NF_DOM = window.NF_DOM || {};
+  window.NF_DOM.copyTextSafe = copyTextSafe;
+  window.NF_DOM.findWordMatches = findWordMatches;
+}

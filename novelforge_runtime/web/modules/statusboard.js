@@ -192,7 +192,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       status("providerTestStatus", (window.NF_I18N?.t("status.providerTestFailed") || "Provider test failed") + " · " + error.message, true);
       renderProviderBadge(false, "unknown", window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
     } finally {
-      if (button && seq === providerTestSeq) button.disabled = false;
+      if (button) button.disabled = false;
     }
   }
 

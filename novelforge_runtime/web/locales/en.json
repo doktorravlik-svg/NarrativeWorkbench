@@ -562,6 +562,8 @@
       "noModulesMatch": "No modules match the filter.",
       "diffDone": "Diff vs baseline rendered",
       "diffUnavailable": "Diff module unavailable.",
+      "refreshModules": "Refresh modules",
+      "refreshed": "Modules refreshed from preset files",
       "groups": {
         "outputLanguage": "Output language",
         "pickOne": "Mode picks",
@@ -576,12 +578,40 @@
         "subtitle": "Style + flavor + weirdness",
         "hint": "Combine a primary style with secondary flavors and a weirdness dial; the mix is saved through the same delta/full switch above.",
         "primary": "Primary style",
-        "weirdness": "Weirdness dial",
-        "model": "Model class",
+        "weirdness": {
+          "label": "Weirdness dial",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        },
+        "model": {
+          "label": "Model class",
+          "local": "Local 12B–32B",
+          "cloud": "Cloud reasoning"
+        },
         "apply": "Compose mix",
         "defaultName": "Genre Mix",
-        "primaryRequired": "Choose a primary style first"
+        "primaryRequired": "Choose a primary style first",
+        "baseMode": {
+          "label": "Base mode",
+          "novel": "Novel (pure)",
+          "cowriter": "Co-writer",
+          "deepRoleplay": "Deep Roleplay"
+        }
       },
+      "tabs": {
+        "modules": "Модули",
+        "editor": "Редактор",
+        "mixer": "Микшер",
+        "bindings": "Привязка"
+      },
+      "editor": {
+        "promptContent": "Prompt content",
+        "contentPlaceholder": "Prompt text…",
+        "moduleSelect": "Module"
+      },
+      "refreshModules": "Refresh modules",
+      "refreshed": "Modules refreshed from preset files",
       "exchange": {
         "title": "SillyTavern exchange",
         "subtitle": "ST 1.19.1 JSON / PNG card",
@@ -610,7 +640,18 @@
       "new": "New / duplicate",
       "duplicated": "Duplicated — edit the prompt text, then Save as a new preset",
       "editContent": "Edit prompt text",
-      "contentPlaceholder": "Prompt text…"
+      "contentPlaceholder": "Prompt text…",
+      "tabs": {
+        "modules": "Modules",
+        "editor": "Editor",
+        "mixer": "Mixer",
+        "bindings": "Bindings"
+      },
+      "editor": {
+        "moduleSelect": "Module",
+        "promptContent": "Prompt content",
+        "contentPlaceholder": "Prompt text…"
+      }
     }
   },
   "inspector": {
@@ -1265,6 +1306,16 @@
     "button": "Settings",
     "title": "Settings",
     "close": "Close settings",
+    "tabs": {
+      "connection": "Connection",
+      "modelParams": "Model Parameters",
+      "systemStats": "System & Stats"
+    },
+    "connection": {
+      "activeProvider": "Active Model",
+      "roleRouting": "Role Routing",
+      "roleRoutingHint": "Assign separate providers for Writer, Planner, Line Editor."
+    },
     "providerModel": {
       "title": "Model provider",
       "effective": "Provider {provider} · Model {model}",
@@ -1318,7 +1369,65 @@
       "connected": "Connected",
       "connectFailed": "Could not connect",
       "baseUrlAndModelRequired": "Base URL and model are required",
+      "reasoning": "Reasoning model",
       "hint": "Connects to any OpenAI-compatible endpoint without writing to data/providers.json. Cannot be changed while a generation is active."
+    },
+    "modelParams": {
+      "samplingProfile": "Sampling Profile",
+      "profileSelect": "Profile",
+      "profileStable": "Stable",
+      "profileBalanced": "Balanced",
+      "profileCreative": "Creative",
+      "profilePrecise": "Precise",
+      "saveProfile": "Save Profile",
+      "deleteProfile": "Delete",
+      "saved": "Profile saved",
+      "deleted": "Profile deleted",
+      "cantDeleteBuiltin": "Built-in profiles cannot be deleted",
+      "basic": "Basic",
+      "advanced": "Advanced",
+      "temperature": "Temperature",
+      "top_p": "Top P",
+      "min_p": "Min P",
+      "max_tokens": "Max Tokens",
+      "rep_pen": "Repetition Penalty",
+      "dry_multiplier": "DRY Multiplier",
+      "dry_base": "DRY Base",
+      "dry_allowed_length": "DRY Allowed Length",
+      "dry_penalty_last_n": "DRY Penalty Last N",
+      "xtc_threshold": "XTC Threshold",
+      "xtc_probability": "XTC Probability",
+      "reasoningLocked": "Reasoning model — locked",
+      "directOnly": "Model parameters are managed by the selected provider and preset. Manual tuning is available only in Direct connection mode.",
+      "moeBadge": "MoE Architecture",
+      "moeHint": "Mixture-of-Experts model detected. Recommended: soft rep_pen (1.0–1.05), min_p 0.04–0.05, DRY 0.8",
+      "reasoningBadge": "Reasoning Model",
+      "reasoningControl": "Thinking / Reasoning",
+      "reasoningOff": "Off (no thinking)",
+      "reasoningLow": "Limited (budget: low)",
+      "reasoningMedium": "Limited (budget: medium)",
+      "reasoningHigh": "On (full reasoning)",
+      "top_k": "Top K",
+      "presence_penalty": "Presence Penalty",
+      "frequency_penalty": "Frequency Penalty",
+      "seed": "Seed (-1 = random)",
+      "stop": "Stop sequences",
+      "stopPlaceholder": "e.g. User:, Human:"
+    },
+    "system": {
+      "tokenUsage": "Token Usage & Cache",
+      "backup": "Backup",
+      "downloadBackup": "Download Backup (.db)",
+      "backupHint": "Downloads a verified backup of the current project via /api/backup/download.",
+      "refresh": "Refresh",
+      "loading": "Loading…",
+      "loadFailed": "Failed to load: ",
+      "noUsage": "No token usage data yet.",
+      "provider": "Provider",
+      "calls": "Calls",
+      "inputTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "cacheHitRate": "Cache hit %"
     }
   },
   "_meta": {

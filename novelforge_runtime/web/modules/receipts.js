@@ -325,7 +325,8 @@ export function createReceiptFeature(deps) {
     const sel = window.getSelection?.();
     const caretInEditor = sel && sel.rangeCount && editorRoot
       && editorRoot.contains(sel.getRangeAt(0).startContainer);
-    if (inEditor || caretInEditor) setPinCollapsed(true);
+    const activeInput = active && active.matches?.("input, textarea, select");
+    if (inEditor || caretInEditor || activeInput) setPinCollapsed(true);
   }
 
   function isPinned() { return !!pinState; }

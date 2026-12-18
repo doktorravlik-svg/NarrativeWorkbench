@@ -1,5 +1,6 @@
 """Provider-neutral generation orchestration over the modular Adapter."""
 import json
+import re
 import threading
 import uuid
 import time
@@ -8,6 +9,25 @@ from contextlib import nullcontext
 from .core_prompt import build_core_prompt
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
     GenerationInProgress, load_provider_config)
+
+
+# Patterns that indicate a reasoning model (DeepSeek-R1, Qwen-QwQ, o1, o3, etc.)
+REASONING_MODEL_PATTERNS = [
+    r"\br1\b",           # DeepSeek-R1, R1 variants
+    r"\bqwq\b",          # Qwen-QwQ
+    r"\bo1\b",           # OpenAI o1
+    r"\bo3\b",           # OpenAI o3
+    r"reasoner",         # Generic "reasoner" in name
+    r"reasoning",        # Generic "reasoning" in name
+]
+
+
+def is_reasoning_model(model_name):
+    """Heuristic check if a model name suggests it's a reasoning model."""
+    if not isinstance(model_name, str):
+        return False
+    name_lower = model_name.lower()
+    return any(re.search(pattern, name_lower) for pattern in REASONING_MODEL_PATTERNS)
 
 
 DEFAULT_PROFILE = {
@@ -322,7 +342,7 @@ class NovelForgeRuntime:
                 raise
             return provider_id, effective_model, model_source
 
-    def hot_swap_direct(self, base_url, model, api_key_env=None):
+    def hot_swap_direct(self, base_url, model, api_key_env=None, reasoning=None):
         """Direct-connection hot-swap: connect to an arbitrary OpenAI-compatible
         endpoint without a provider entry in data/providers.json.
 
@@ -331,6 +351,9 @@ class NovelForgeRuntime:
         swaps ``self.client`` / ``self.model`` in memory. Serialized by
         ``_provider_lock`` and refused with ``GenerationInProgress`` while
         a generation is active.
+
+        If ``reasoning`` is not provided, it is auto-detected from the model
+        name (patterns: r1, qwq, o1, o3, reasoner, reasoning).
 
         Returns ``(provider, model, model_source)`` with provider == "direct"
         and model_source == "direct". Raises ``ProviderConfigError`` on
@@ -360,7 +383,10 @@ class NovelForgeRuntime:
             try:
                 self.client = new_client
                 self.model = effective_model
-                self.is_reasoning = False
+                # Auto-detect reasoning if not explicitly provided
+                if reasoning is None:
+                    reasoning = is_reasoning_model(model)
+                self.is_reasoning = bool(reasoning)
                 self._model_source = model_source
             except Exception:
                 self.client = old_client
@@ -546,10 +572,19 @@ class NovelForgeRuntime:
         if profile_override is not None:
             if not isinstance(profile_override, dict):
                 raise ValueError("profile_override must be an object")
-            allowed_profile_fields = set(effective_profile) | {"presence_penalty", "frequency_penalty", "stop", "seed"}
+            allowed_profile_fields = set(effective_profile) | {"presence_penalty", "frequency_penalty", "stop", "seed", "reasoning_control"}
             unknown_profile_fields = set(profile_override) - allowed_profile_fields
             if unknown_profile_fields:
                 raise ValueError("unsupported profile override fields: " + ", ".join(sorted(unknown_profile_fields)))
+            # Map UI-side reasoning_control -> backend reasoning_effort ("off" -> "none")
+            if "reasoning_control" in profile_override:
+                rc = profile_override["reasoning_control"]
+                if rc == "off":
+                    profile_override["reasoning_effort"] = "none"
+                elif rc in ("low", "medium", "high"):
+                    profile_override["reasoning_effort"] = rc
+                # drop the UI-only key so it is not sent to the provider
+                del profile_override["reasoning_control"]
             effective_profile.update(profile_override)
         if self.is_reasoning:
             # Reasoning endpoints reject sampling knobs with HTTP 400; drop

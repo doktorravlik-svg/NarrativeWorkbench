@@ -8,6 +8,7 @@ import { createMentionFeature } from "./modules/mentions.js";
 import { createLoreFeature } from "./modules/lore.js";
 import { createCanonFeature } from "./modules/canon.js";
 import { createWorkspaceFeature } from "./modules/workspace.js";
+import { copyTextSafe } from "./modules/dom.js";
 import { createPaletteFeature } from "./modules/palette.js";
 import { createContinuityFeature } from "./modules/continuity.js";
 import { createExportFeature } from "./modules/export.js";
@@ -442,6 +443,7 @@ async function selectBranch(uid, opts = {}) {
     await cancelActiveRoleForNavigation();
     if (uiState.navigationEpoch !== navigationEpoch) return;
   }
+  sceneHudFeature?.setSplitOpen?.(false);
   uiState.branch = uid;
   uiState.documentUid = null;
   uiState.targetType = "freeform";
@@ -600,8 +602,8 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
    updateGenerateEffectiveHint(context.targetType,effectivePov,effectiveOutputLang);
    const regexPostRules=regexPostFeature.getRulesForGenerate();
     if(regexPostRules===null){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
-   const effectiveValues=effectiveGenerateValues(context.targetType);
-   const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
+    const effectiveValues=effectiveGenerateValues(context.targetType);
+    const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,preset_role:effectiveValues.presetRole||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
    if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
    const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
    status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
@@ -634,9 +636,8 @@ let lastGenTruncated = false;
 // N sentences so the provider continues mid-flow without repeating everything.
 function generationTail(text, maxSentences = 3){
   if(!text) return "";
-  const sentences = text.split(/(?<=[.!?…])\s+/).filter(s=>s.trim());
-  const tail = sentences.slice(-maxSentences).join(" ").trim();
-  return tail;
+  const sentences = (text.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [text]).map(s => s.trim()).filter(Boolean);
+  return sentences.slice(-maxSentences).join(" ").trim();
 }
 
 function showContinueButton(show){
@@ -651,10 +652,10 @@ const continueGenerateBtn = $("continueGenerate"); if (continueGenerateBtn) cont
   const prefix = generationTail(lastGenText);
   if (!prefix) { status("genStatus", window.NF_I18N?.t("forms.cannotContinue") || "Nothing to continue from", true); return; }
   try{
-    generateBtn.disabled=true;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=false;
+    continueGenerateBtn.disabled=true;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=false;
     status("genStatus", window.NF_I18N?.t("app.continuing") || "Continuing...");
     const requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
-    const d=await api("/api/generate",{branch_uid:uiState.branch,target_type:uiState.targetType,target_uid:uiState.targetUid,prompt:prompt.value.trim(),mode:$("mode").value,pov_char:null,output_lang:null,preset_uid:null,selected_draft_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),continue_from_draft_uid:lastGenDraftUid,continue_prefix:prefix});
+    const d=await api("/api/generate",{branch_uid:uiState.branch,target_type:uiState.targetType,target_uid:uiState.targetUid,prompt:prompt.value.trim(),mode:$("mode").value,pov_char:$("generatePov")?.value.trim()||null,output_lang:$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null,preset_uid:effectiveGenerateValues(uiState.targetType).presetUid||null,preset_role:effectiveGenerateValues(uiState.targetType).presetRole||null,selected_draft_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),continue_from_draft_uid:lastGenDraftUid,continue_prefix:prefix});
     if(!isNavigationContextCurrent(uiState,{branch:uiState.branch,targetType:uiState.targetType,targetUid:uiState.targetUid})||uiState.activeRequestUid!==requestUid)return;
     const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
     status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
@@ -663,7 +664,7 @@ const continueGenerateBtn = $("continueGenerate"); if (continueGenerateBtn) cont
   }catch(e){
     if(uiState.activeRequestUid===requestUid){status("genStatus",e.message,true);notify(e.message,true);}
   }finally{
-    if(uiState.activeRequestUid===requestUid){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;uiState.activeRequestUid=null;}
+    if(!requestUid||uiState.activeRequestUid===requestUid){continueGenerateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;uiState.activeRequestUid=null;}
   }
 };
 
@@ -707,7 +708,7 @@ async function runPlannerVectors(){
   try{
     const ctx=captureNavigationContext(uiState);
     const genValues=effectiveGenerateValues(ctx.targetType);
-    await api("/api/agent-roles/run",{role_id:"planner",branch_uid:ctx.branch,prompt:"Propose 3–4 one-line directions for developing the current scene. Return only short direction lines, no prose, no structural tags.",target_type:ctx.targetType,target_uid:ctx.targetUid||null,source_draft_uid:null,mode:$("mode")?.value||"Universal",pov_char:genValues.pov_char||null,output_lang:genValues.output_lang||null,preset_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),include_notes:true,include_beats:false,stream:false});
+    await api("/api/agent-roles/run",{role_id:"planner",branch_uid:ctx.branch,prompt:"Propose 3–4 one-line directions for developing the current scene. Return only short direction lines, no prose, no structural tags.",target_type:ctx.targetType,target_uid:ctx.targetUid||null,source_draft_uid:null,mode:$("mode")?.value||"Universal",pov_char:genValues.pov||null,output_lang:genValues.outputLang||null,preset_uid:null,preset_role:genValues.presetRole||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),include_notes:true,include_beats:false,stream:false});
     if(!isNavigationContextCurrent(uiState,ctx))return;
     let completed=false;
     for(let tick=0;tick<60 && !completed;tick++){
@@ -903,7 +904,7 @@ async function contextInspectorClearMute(){
 
 async function contextInspectorCopyPrompt(){
   const out=$("contextInspectorDryRunOutput"); if(!out||!out.textContent) return;
-  try{ await navigator.clipboard.writeText(out.textContent); notify(window.NF_I18N?.t("agents.copied")||"Copied"); }catch(e){ notify(e.message,true); }
+  try{ await copyTextSafe(out.textContent); notify(window.NF_I18N?.t("agents.copied")||"Copied"); }catch(e){ notify(e.message,true); }
 }
 
 $("contextInspectorBtn")?.addEventListener("click",contextInspectorOpen);
@@ -988,11 +989,11 @@ $("settingsClose")?.addEventListener("click", () => {
   const d = $("settingsDialog");
   if (d) d.close?.();
 });
-$("presetsBtn")?.addEventListener("click", () => {
+$("presetsBtn")?.addEventListener("click", async () => {
   const d = $("presetsDialog");
   if (!d || d.open) return;
-  void presetsFeature.refresh();
   d.showModal?.();
+  await presetsFeature.refresh();
 });
 $("presetsClose")?.addEventListener("click", () => {
   const d = $("presetsDialog");

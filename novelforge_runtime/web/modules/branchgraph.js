@@ -100,6 +100,8 @@ export function createBranchGraphFeature(deps) {
     wrap.setAttribute("aria-label",
       t("app.writingViews.branchgraph.graphLabel", "Branch graph"));
     const svg = svgEl("svg", {
+      width,
+      height,
       viewBox: "0 0 " + width + " " + height,
       "class": "branchgraph-svg",
       role: "img",

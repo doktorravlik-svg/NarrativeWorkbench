@@ -5,7 +5,6 @@
 // Layers stay separate: provider/model (data/providers.json), prompt
 // presets (data/presets), runtime sampling profiles (/api/profiles).
 // All text renders through textContent/DOM only.
-const MODEL_ID_MAX = 256;
 
 export function createSettingsFeature(deps) {
   const { $, api, status, withButtonBusy, notify, onProviderChanged } = deps;
@@ -18,9 +17,15 @@ export function createSettingsFeature(deps) {
   let catalog = [];
   let activeEntry = null;
   let directEntry = null;
-  let fetchSeq = 0;
+  let catalogSeq = 0;
+  let modelsSeq = 0;
   let saveSeq = 0;
   let providerProbeCache = new Map();
+
+  // Profile data
+  let profiles = {};
+  let activeProfileName = "stable";
+  let profilesPath = "data/runtime_profiles.json";
 
   function extractModelsList(result) {
     const payload = result?.models;
@@ -256,16 +261,19 @@ export function createSettingsFeature(deps) {
 
 
   async function loadCatalog() {
-    const seq = ++fetchSeq;
+    const seq = ++catalogSeq;
     try {
       const result = await api("/api/providers");
-      if (seq !== fetchSeq) return;
+      if (seq !== catalogSeq) return;
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
         || catalog[0] || null;
       directEntry = result.active_provider === "direct"
         ? { id: "direct", model: result.active_model || "", active: true }
         : null;
+      // If active provider is "direct", activeEntry must be directEntry
+      // (it won't be in catalog since "direct" isn't stored in providers.json).
+      if (directEntry) activeEntry = directEntry;
       providerProbeCache.clear();
       setEffective(activeEntry);
       setDirectEffective(directEntry);
@@ -278,9 +286,10 @@ export function createSettingsFeature(deps) {
       }
       await probeAllCatalogProviders();
       syncProviderOptionLabels();
+      renderProfileParams();
       status("settingsProviderStatus", "");
     } catch (e) {
-      if (seq !== fetchSeq) return;
+      if (seq !== catalogSeq) return;
       catalog = [];
       activeEntry = null;
       setEffective(null);
@@ -296,26 +305,23 @@ export function createSettingsFeature(deps) {
   async function fetchModels(providerId) {
     const id = String(providerId || "").trim();
     if (!id) return;
-    const seq = ++fetchSeq;
+    const seq = ++modelsSeq;
     status("settingsProviderStatus",
       t("settings.providerModel.fetching", "Fetching models…"));
     try {
       const result = await api("/api/providers/models?provider_id="
         + encodeURIComponent(id));
-      if (seq !== fetchSeq) return;
+      if (seq !== modelsSeq) return;
       const freshModels = extractModelsList(result);
       const entry = catalog.find(e => e.id === id);
       if (entry) entry.models = freshModels;
-      // Cache the fetched models for THIS provider only — clearing the whole
-      // cache would drop every other provider's probed results and reset their
-      // badges, and the new models must be cached for badge/sync re-use.
       providerProbeCache.set(id, { models: freshModels, ts: Date.now() });
       fillModelSelect();
       if (activeEntry && activeEntry.id === id) setEffective(activeEntry);
       status("settingsProviderStatus",
         t("settings.providerModel.fetched", "Models fetched"));
     } catch (e) {
-      if (seq !== fetchSeq) return;
+      if (seq !== modelsSeq) return;
       status("settingsProviderStatus",
         (t("settings.providerModel.fetchFailed",
           "Could not fetch models for {provider}", { provider: id }))
@@ -328,14 +334,14 @@ export function createSettingsFeature(deps) {
     if (!id) return [];
     const cached = providerProbeCache.get(id);
     if (cached) return cached.models;
-    const seq = ++fetchSeq;
+    const seq = ++modelsSeq;
     if (!silent) {
       status("settingsProviderStatus",
         t("settings.providerModel.fetching", "Fetching models…"));
     }
     try {
       const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id));
-      if (seq !== fetchSeq) return [];
+      if (seq !== modelsSeq) return [];
       const models = extractModelsList(result);
       providerProbeCache.set(id, { models, ts: Date.now() });
       if (models.length === 1 && silent) {
@@ -349,7 +355,6 @@ export function createSettingsFeature(deps) {
         fillModelSelect();
         status("settings.providerModel.fetched", "Models fetched");
       } else if (models.length > 1) {
-        // silent probe finished with multiple models — refresh the model list
         fillModelSelect();
       }
 
@@ -370,14 +375,7 @@ export function createSettingsFeature(deps) {
       const isLocal = url.includes("127.0.0.1") || url.includes("localhost")
         || url.match(/^https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3})/)
         || url === "";
-      // The catalog exposes `api_key_env_set` (boolean), not `api_key_env`
-      // (the env-var name). Probe local servers and any endpoint that does
-      // NOT require credentials; skip cloud providers that need an API key
-      // (a /models ping without one would just 401).
       const needsKey = e.api_key_env_set === true;
-      // Skip the active provider: it was already probed silently in
-      // loadCatalog() (probeProviderModels(activeEntry.id, {silent:true})),
-      // so probing it again here would duplicate the /models request.
       return (isLocal || !needsKey) && e.id !== (activeEntry?.id || "");
     });
     if (!hosts.length) return;
@@ -440,14 +438,19 @@ export function createSettingsFeature(deps) {
       catalog = Array.isArray(result.providers) ? result.providers : [];
       activeEntry = catalog.find(x => x && x.id === result.active_provider)
         || catalog[0] || null;
+      // If we switched away from Direct mode, clear the direct entry
+      // so the Model Parameters tab re-locks correctly.
+      if (activeEntry?.id !== "direct") {
+        directEntry = null;
+        setDirectEffective(null);
+      }
       setEffective(activeEntry);
       fillProviderSelect();
       fillModelSelect();
       renderCatalog();
-      // Re-apply cached probe badges to the provider options now that the
-      // catalog DOM was rebuilt (otherwise they reset to "not checked").
       syncProviderOptionLabels();
       updateMeta();
+      renderProfileParams();
       status("settingsProviderStatus",
         t("settings.providerModel.saved", "Saved"));
       const appliedModel = activeEntry?.model || model || "";
@@ -469,6 +472,7 @@ export function createSettingsFeature(deps) {
     const baseUrl = $("settingsDirectBaseUrl")?.value?.trim();
     const model = $("settingsDirectModel")?.value?.trim();
     const apiKeyEnv = $("settingsDirectApiKeyEnv")?.value?.trim() || undefined;
+    const reasoning = $("settingsDirectReasoning")?.checked || false;
     if (!baseUrl || !model) {
       notify(t("settings.directConnection.baseUrlAndModelRequired",
         "Base URL and model are required"), true);
@@ -478,16 +482,18 @@ export function createSettingsFeature(deps) {
     status("settingsDirectStatus",
       t("settings.directConnection.connecting", "Connecting…"));
     try {
-      const result = await api("/api/providers/direct", { base_url: baseUrl, model, api_key_env: apiKeyEnv });
+      const result = await api("/api/providers/direct", { base_url: baseUrl, model, api_key_env: apiKeyEnv, reasoning });
       if (seq !== saveSeq) return;
       directEntry = {
         id: result.active_provider || "direct",
         model: result.active_model || model,
         active: true,
       };
+      // Sync activeEntry so the Model Parameters tab unlocks immediately
+      activeEntry = directEntry;
       setDirectEffective(directEntry);
-      // Keep the entered base URL/model (and env-var name) so the user can
-      // switch only the model on the same endpoint instead of retyping it.
+      setEffective(directEntry);
+      renderProfileParams();
       status("settingsDirectStatus",
         t("settings.directConnection.connected", "Connected"));
     } catch (e) {
@@ -502,10 +508,17 @@ export function createSettingsFeature(deps) {
     directEntry = null;
     setDirectEffective(null);
     status("settingsDirectStatus", "");
+    const sel = $("settingsProviderActive");
+    const fallbackId = sel?.value?.trim() || "";
+    activeEntry = catalog.find(e => e.id === fallbackId) || catalog[0] || null;
+    setEffective(activeEntry);
+    renderProfileParams();
     for (const id of ["settingsDirectBaseUrl", "settingsDirectModel", "settingsDirectApiKeyEnv"]) {
       const input = $(id);
       if (input) input.value = "";
     }
+    const reasoningCb = $("settingsDirectReasoning");
+    if (reasoningCb) reasoningCb.checked = false;
   }
 
   function refreshModelDatalist() {
@@ -529,7 +542,419 @@ export function createSettingsFeature(deps) {
     if (input) input.value = "";
   }
 
+  // ---- Tab switching ----
+  function switchTab(tabName) {
+    const tabs = ["connection", "modelParams", "systemStats"];
+    const tabButtons = document.querySelectorAll(".settings-tabs button[role=\"tab\"]");
+    const tabPanels = document.querySelectorAll(".settings-body section[role=\"tabpanel\"]");
+    tabButtons.forEach(btn => {
+      const isActive = btn.dataset.tab === tabName;
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      btn.tabIndex = isActive ? 0 : -1;
+    });
+    tabPanels.forEach(panel => {
+      const isActive = panel.dataset.tabPanel === tabName;
+      panel.hidden = !isActive;
+    });
+  }
+
+  // ---- Profile management ----
+  async function loadProfilesData() {
+    try {
+      const result = await api("/api/profiles");
+      profiles = result.profiles || {};
+      activeProfileName = result.active || "stable";
+      fillProfileSelect();
+      renderProfileParams();
+    } catch (e) {
+      status("settingsProfileStatus", e.message, true);
+    }
+  }
+
+  function fillProfileSelect() {
+    const sel = $("settingsProfileSelect");
+    if (!sel) return;
+    const current = sel.value || activeProfileName;
+    sel.replaceChildren();
+    const profileNames = Object.keys(profiles).sort();
+    for (const name of profileNames) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name === "stable" ? t("settings.modelParams.profileStable", "Stable") :
+                        name === "balanced" ? t("settings.modelParams.profileBalanced", "Balanced") :
+                        name === "creative" ? t("settings.modelParams.profileCreative", "Creative") :
+                        name === "precise" ? t("settings.modelParams.profilePrecise", "Precise") : name;
+      sel.appendChild(opt);
+    }
+    // If current profile is not in the list (e.g., was deleted), fall back to stable
+    if (profileNames.includes(current)) {
+      sel.value = current;
+    } else {
+      sel.value = "stable";
+      activeProfileName = "stable";
+    }
+  }
+
+  // MoE model patterns
+  const MOE_PATTERNS = [
+    /moe/i,
+    /a4b/i, /a3b/i, /a22b/i,
+    /8x7b/i, /8x22b/i,
+    /deepseek-v[23]/i,
+    /qwen3.*a3b/i,
+    /mixtral/i,
+  ];
+
+  function isMoEModel(modelName) {
+    if (!modelName) return false;
+    return MOE_PATTERNS.some(p => p.test(modelName));
+  }
+
+  // Reasoning model patterns (shared with runtime.py)
+  const REASONING_PATTERNS = [
+    /\br1\b/i,
+    /\bqwq\b/i,
+    /\bo1\b/i,
+    /\bo3\b/i,
+    /reasoner/i,
+    /reasoning/i,
+  ];
+
+  function isReasoningModel(modelName) {
+    if (!modelName) return false;
+    return REASONING_PATTERNS.some(p => p.test(modelName));
+  }
+
+  function renderProfileParams() {
+    const profile = profiles[activeProfileName] || {};
+    const basicHost = $("settingsBasicParams");
+    const advHost = $("settingsAdvancedParams");
+    const panelHost = $("panelModelParams");
+    if (basicHost) basicHost.replaceChildren();
+    if (advHost) advHost.replaceChildren();
+
+    // Direct-only parameter logic
+    const isDirectMode = activeEntry?.id === "direct";
+    const directModel = activeEntry?.model || "";
+    const isReasoning = isDirectMode && (activeEntry?.is_reasoning === true || isReasoningModel(directModel));
+    const isMoE = isDirectMode && isMoEModel(directModel);
+
+    // Show/hide direct-only notice
+    let noticeEl = panelHost?.querySelector(".direct-only-notice");
+    if (!isDirectMode) {
+      if (!noticeEl) {
+        noticeEl = el("div", "direct-only-notice muted");
+        noticeEl.textContent = t("settings.modelParams.directOnly", "Model parameters are managed by the selected provider and preset. Manual tuning is available only in Direct connection mode.");
+        const section = panelHost?.querySelector(".settings-section");
+        if (section) section.prepend(noticeEl);
+      }
+      // Disable all inputs
+      for (const input of panelHost?.querySelectorAll("input[type=range], select") || []) {
+        input.disabled = true;
+      }
+      if (basicHost) basicHost.style.opacity = "0.5";
+      if (advHost) advHost.style.opacity = "0.5";
+    } else {
+      if (noticeEl) noticeEl.remove();
+      for (const input of panelHost?.querySelectorAll("input[type=range], select") || []) {
+        input.disabled = false;
+      }
+      if (basicHost) basicHost.style.opacity = "1";
+      if (advHost) advHost.style.opacity = "1";
+    }
+
+    // Show MoE badge if applicable
+    let moeBadge = panelHost?.querySelector(".moe-badge");
+    if (isMoE) {
+      if (!moeBadge) {
+        moeBadge = el("span", "pill moe-badge", t("settings.modelParams.moeBadge", "MoE Architecture"));
+        moeBadge.title = t("settings.modelParams.moeHint", "Mixture-of-Experts model detected. Recommended: soft rep_pen (1.0–1.05), min_p 0.04–0.05, DRY 0.8");
+        const profileSelect = $("settingsProfileSelect");
+        if (profileSelect?.parentElement) {
+          profileSelect.parentElement.appendChild(moeBadge);
+        }
+      }
+    } else if (moeBadge) {
+      moeBadge.remove();
+    }
+
+    // Show reasoning badge if applicable
+    let reasoningBadge = panelHost?.querySelector(".reasoning-badge");
+    if (isReasoning) {
+      if (!reasoningBadge) {
+        reasoningBadge = el("span", "pill reasoning-badge check-neutral", t("settings.modelParams.reasoningBadge", "Reasoning Model"));
+        const profileSelect = $("settingsProfileSelect");
+        if (profileSelect?.parentElement) {
+          profileSelect.parentElement.appendChild(reasoningBadge);
+        }
+      }
+    } else if (reasoningBadge) {
+      reasoningBadge.remove();
+    }
+
+    // Reasoning/thinking control selector (only in direct mode with reasoning model)
+    let reasoningControl = panelHost?.querySelector(".reasoning-control");
+    if (isDirectMode && isReasoningModel(directModel)) {
+      if (!reasoningControl) {
+        reasoningControl = el("div", "reasoning-control slider-row");
+        const label = el("label", "slider-label");
+        label.textContent = t("settings.modelParams.reasoningControl", "Thinking / Reasoning");
+        const select = document.createElement("select");
+        select.id = "settingsReasoningControl";
+        select.dataset.param = "reasoning_control";
+        const options = [
+          { value: "off", label: t("settings.modelParams.reasoningOff", "Off (no thinking)") },
+          { value: "low", label: t("settings.modelParams.reasoningLow", "Limited (budget: low)") },
+          { value: "medium", label: t("settings.modelParams.reasoningMedium", "Limited (budget: medium)") },
+          { value: "high", label: t("settings.modelParams.reasoningHigh", "On (full reasoning)") },
+        ];
+        for (const opt of options) {
+          const o = document.createElement("option");
+          o.value = opt.value;
+          o.textContent = opt.label;
+          select.appendChild(o);
+        }
+        // Map backend reasoning_effort ("none") -> UI-side reasoning_control ("off")
+        const rcFromProfile = profile.reasoning_effort === "none" ? "off" : (profile.reasoning_effort || "medium");
+        select.value = rcFromProfile;
+        label.appendChild(select);
+        reasoningControl.appendChild(label);
+        const section = panelHost?.querySelector(".settings-section");
+        if (section) section.appendChild(reasoningControl);
+      }
+    } else if (reasoningControl) {
+      reasoningControl.remove();
+    }
+
+    const basicParams = [
+      { key: "temperature", label: "Temperature", min: 0, max: 2, step: 0.05 },
+      { key: "top_p", label: "Top P", min: 0, max: 1, step: 0.01 },
+      { key: "min_p", label: "Min P", min: 0, max: 1, step: 0.01 },
+      { key: "top_k", label: "Top K", min: 1, max: 200, step: 1 },
+      { key: "max_tokens", label: "Max Tokens", min: 128, max: 32768, step: 128 },
+    ];
+    const advParams = [
+      { key: "rep_pen", label: "Repetition Penalty", min: 0, max: 2, step: 0.05 },
+      { key: "presence_penalty", label: "Presence Penalty", min: -2, max: 2, step: 0.05 },
+      { key: "frequency_penalty", label: "Frequency Penalty", min: -2, max: 2, step: 0.05 },
+      { key: "dry_multiplier", label: "DRY Multiplier", min: 0, max: 2, step: 0.05 },
+      { key: "dry_base", label: "DRY Base", min: 0.1, max: 3, step: 0.05 },
+      { key: "dry_allowed_length", label: "DRY Allowed Length", min: 1, max: 10, step: 1 },
+      { key: "dry_penalty_last_n", label: "DRY Penalty Last N", min: 0, max: 16384, step: 128 },
+      { key: "xtc_threshold", label: "XTC Threshold", min: 0, max: 1, step: 0.01 },
+      { key: "xtc_probability", label: "XTC Probability", min: 0, max: 1, step: 0.01 },
+      { key: "seed", label: "Seed (-1 = random)", min: -1, max: 2147483647, step: 1 },
+      { key: "stop", label: "Stop sequences (comma-separated)", min: 0, max: 0, step: 0, isText: true },
+    ];
+
+    const makeSliderRow = (p, isAdvanced) => {
+      const row = el("div", "slider-row");
+      const label = el("label", "slider-label");
+      const i18nKey = "settings.modelParams." + p.key;
+      label.textContent = t(i18nKey, p.label);
+      if (p.isText) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = Array.isArray(profile[p.key]) ? profile[p.key].join(", ") : (profile[p.key] || "");
+        input.id = "settingsProfile_" + p.key;
+        input.dataset.param = p.key;
+        input.placeholder = t("settings.modelParams.stopPlaceholder", "e.g. User:, Human:");
+        label.appendChild(input);
+      } else {
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = String(p.min);
+        input.max = String(p.max);
+        input.step = String(p.step);
+        input.value = String(profile[p.key] ?? "");
+        input.id = "settingsProfile_" + p.key;
+        input.dataset.param = p.key;
+        const valueSpan = el("span", "slider-value");
+        valueSpan.textContent = input.value;
+        input.addEventListener("input", () => {
+          valueSpan.textContent = input.value;
+        });
+        label.appendChild(input);
+        label.appendChild(valueSpan);
+      }
+      row.appendChild(label);
+      return row;
+    };
+
+    for (const p of basicParams) {
+      if (basicHost) basicHost.appendChild(makeSliderRow(p, false));
+    }
+    for (const p of advParams) {
+      if (advHost) advHost.appendChild(makeSliderRow(p, true));
+    }
+
+    // Toggle advanced params based on reasoning model
+    const toggleAdvanced = () => {
+      const advSection = document.querySelector("#panelModelParams details.advanced-details");
+      if (advSection) {
+        // Disable advanced params for reasoning models in direct mode
+        const disabled = isDirectMode && isReasoning;
+        advSection.style.opacity = disabled ? "0.5" : "1";
+        advSection.style.pointerEvents = disabled ? "none" : "auto";
+        const summary = advSection.querySelector("summary");
+        if (summary) {
+          const existingBadge = summary.querySelector(".pill");
+          if (disabled) {
+            const badge = existingBadge || document.createElement("span");
+            badge.className = "pill check-neutral";
+            badge.textContent = t("settings.modelParams.reasoningLocked", "Reasoning model — locked");
+            if (!existingBadge) summary.appendChild(badge);
+          } else if (existingBadge) {
+            existingBadge.remove();
+          }
+        }
+      }
+    };
+    toggleAdvanced();
+  }
+
+  async function saveProfile() {
+    const name = $("settingsProfileSelect")?.value?.trim();
+    if (!name) return;
+    const basicHost = $("settingsBasicParams");
+    const advHost = $("settingsAdvancedParams");
+    const profile = {};
+    for (const input of document.querySelectorAll("#settingsBasicParams input[data-param], #settingsAdvancedParams input[data-param], #settingsBasicParams select[data-param], #settingsAdvancedParams select[data-param], #settingsReasoningControl[data-param]")) {
+      const key = input.dataset.param;
+      if (input.type === "text") {
+        // Stop sequences: comma-separated list
+        const val = input.value.trim();
+        if (val) profile[key] = val.split(",").map(s => s.trim()).filter(Boolean);
+      } else if (input.tagName === "SELECT") {
+        let val = input.value;
+        // Map UI-side reasoning_control -> backend reasoning_effort ("off" -> "none")
+        if (key === "reasoning_control") {
+          profile["reasoning_effort"] = val === "off" ? "none" : val;
+        } else {
+          profile[key] = val;
+        }
+      } else {
+        const val = parseFloat(input.value);
+        if (!isNaN(val)) profile[key] = val;
+      }
+    }
+    try {
+      const result = await api("/api/profiles", { name, profile, action: "save" });
+      if (result.profile) profiles[name] = result.profile;
+      activeProfileName = name;
+      fillProfileSelect();
+      renderProfileParams();
+      status("settingsProfileStatus", t("settings.modelParams.saved", "Profile saved"));
+    } catch (e) {
+      status("settingsProfileStatus", e.message, true);
+    }
+  }
+
+  async function deleteProfile() {
+    const name = $("settingsProfileSelect")?.value?.trim();
+    if (!name || ["stable", "balanced", "creative", "precise"].includes(name)) {
+      notify(t("settings.modelParams.cantDeleteBuiltin", "Built-in profiles cannot be deleted"), true);
+      return;
+    }
+    try {
+      await api("/api/profiles", { name, action: "delete" });
+      delete profiles[name];
+      activeProfileName = "stable";
+      fillProfileSelect();
+      renderProfileParams();
+      status("settingsProfileStatus", t("settings.modelParams.deleted", "Profile deleted"));
+    } catch (e) {
+      status("settingsProfileStatus", e.message, true);
+    }
+  }
+
+  // ---- Token usage ----
+  async function loadTokenUsage() {
+    const host = $("settingsTokenUsageTable");
+    if (!host) return;
+    host.replaceChildren();
+    host.appendChild(el("div", "muted", t("settings.system.loading", "Loading…")));
+    try {
+      const result = await api("/api/token-usage");
+      const usage = result.usage || { providers: [] };
+      host.replaceChildren();
+      if (!usage.providers?.length) {
+        host.appendChild(el("div", "muted", t("settings.system.noUsage", "No token usage data yet.")));
+        return;
+      }
+      const table = document.createElement("table");
+      table.className = "usage-table";
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      const headers = [
+        t("settings.system.provider", "Provider"),
+        t("settings.system.calls", "Calls"),
+        t("settings.system.inputTokens", "Input tokens"),
+        t("settings.system.outputTokens", "Output tokens"),
+        t("settings.system.cacheHitRate", "Cache hit %"),
+      ];
+      for (const h of headers) {
+        const th = document.createElement("th");
+        th.textContent = h;
+        headerRow.appendChild(th);
+      }
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+      const tbody = document.createElement("tbody");
+      for (const p of usage.providers) {
+        const tr = document.createElement("tr");
+        const cells = [
+          esc(p.provider || ""),
+          String(p.calls || 0),
+          String(p.input_tokens || 0),
+          String(p.output_tokens || 0),
+          p.cache_hit_rate !== undefined ? (p.cache_hit_rate * 100).toFixed(1) + "%" : "—",
+        ];
+        for (const cellText of cells) {
+          const td = document.createElement("td");
+          td.textContent = cellText;
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      host.appendChild(table);
+    } catch (e) {
+      host.replaceChildren();
+      host.appendChild(el("div", "muted", t("settings.system.loadFailed", "Failed to load: ") + e.message));
+    }
+  }
+
+  // ---- Backup download ----
+  function downloadBackup() {
+    // /api/backup/download is a GET endpoint that returns the file directly
+    window.location.href = "/api/backup/download";
+  }
+
+  // ---- Bind ----
   function bind() {
+    // Tab switching
+    const tabButtons = document.querySelectorAll(".settings-tabs button[role=\"tab\"]");
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      btn.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
+        const tabs = [...tabButtons];
+        const idx = tabs.indexOf(btn);
+        if (e.key === "Home" || e.key === "End") {
+          e.preventDefault();
+          switchTab(tabs[e.key === "Home" ? 0 : tabs.length - 1].dataset.tab);
+          tabs[e.key === "Home" ? 0 : tabs.length - 1].focus();
+        } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const next = (idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          switchTab(tabs[next].dataset.tab);
+          tabs[next].focus();
+        }
+      });
+    });
+
+    // Connection tab
     const refreshBtn = $("settingsProviderRefresh");
     if (refreshBtn) {
       if (typeof withButtonBusy === "function") {
@@ -565,12 +990,6 @@ export function createSettingsFeature(deps) {
     }
     const modelClearBtn = $("settingsProviderModelClear");
     if (modelClearBtn) {
-      const clearLabel = t("settings.directConnection.clear", "Clear");
-      modelClearBtn.setAttribute("aria-label", clearLabel);
-      modelClearBtn.title = clearLabel;
-      // Clearing the text also clears the datalist filter: the browser shows
-      // the full model list for the active provider once the value is empty
-      // and the input is focused again.
       modelClearBtn.addEventListener("click", () => {
         refreshModelDatalist();
         $("settingsProviderModel")?.focus?.();
@@ -584,7 +1003,43 @@ export function createSettingsFeature(deps) {
         if (providerId) void withButtonBusy("settingsProviderRefreshModels", () => fetchModels(providerId));
       });
     }
+
+    // Model Params tab
+    const profileSel = $("settingsProfileSelect");
+    if (profileSel) {
+      profileSel.addEventListener("change", () => {
+        activeProfileName = profileSel.value;
+        renderProfileParams();
+      });
+    }
+    const profileSaveBtn = $("settingsProfileSave");
+    if (profileSaveBtn) {
+      profileSaveBtn.addEventListener("click", () => { void saveProfile(); });
+    }
+    const profileDeleteBtn = $("settingsProfileDelete");
+    if (profileDeleteBtn) {
+      profileDeleteBtn.addEventListener("click", () => { void deleteProfile(); });
+    }
+
+    // System Stats tab
+    const tokenRefreshBtn = $("settingsTokenUsageRefresh");
+    if (tokenRefreshBtn) {
+      tokenRefreshBtn.addEventListener("click", () => { void loadTokenUsage(); });
+    }
+    const backupBtn = $("settingsBackupDownload");
+    if (backupBtn) {
+      backupBtn.addEventListener("click", () => { void downloadBackup(); });
+    }
+
+    // Initial load
     void loadCatalog();
+    void loadProfilesData();
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
   }
 
   return { bind, refresh: loadCatalog };

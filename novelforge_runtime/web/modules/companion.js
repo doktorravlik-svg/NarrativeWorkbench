@@ -8,6 +8,22 @@
   const PKEY = 'nf-pulse-v1';
   const LKEY = 'nf-lens-v1';
   const $ = (s, r = document) => r.querySelector(s);
+
+  const copyTextSafe = window.NF_DOM?.copyTextSafe ?? (async (text) => {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    area.readOnly = true;
+    document.body.appendChild(area);
+    area.setSelectionRange(0, text.length);
+    document.execCommand("copy");
+    area.remove();
+  });
   const pad = (n) => String(n).padStart(2, '0');
   const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -468,7 +484,7 @@
       const isDlg = marks.some((m) => t.startsWith(m));
       const words = wordTokens(t);
       if (isDlg) dlgWords += words.length; else narWords += words.length;
-      for (const s of t.split(/(?<=[.!?…])\s+/)) {
+      for (const s of (t.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [t])) {
         const sw = wordTokens(s);
         if (sw.length) sentences.push({ text: s, n: sw.length });
       }
@@ -746,7 +762,7 @@
           .map((s) => s.segment).filter((s) => s.trim());
       } catch {}
     }
-    return p.split(/(?<=[.!?…])\s+(?=[A-ZА-ЯЁІЇЄ«—-])/u).filter((s) => s.trim());
+    return (p.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || []).filter((s) => s.trim());
   };
   const buildSentences = () => {
     const out = [];
@@ -759,7 +775,7 @@
   };
   const chunksOf = (sentence) => {
     if (sentence.length <= 180) return [sentence];
-    const parts = sentence.split(/(?<=[,;:—])\s+/u);
+    const parts = sentence.match(/[^,;:—]+[,;:—]+|[^,;:—]+$/gu) || [sentence];
     const out = [];
     let cur = '';
     for (const p of parts) {
@@ -880,7 +896,7 @@
   const closeNeighbors = () => {
     if (window.NF_PALETTE?.close) window.NF_PALETTE.close();
     else { const n = byId('commandPalette'); if (n && !n.hidden) n.hidden = true; }
-    for (const id of ['mentionMenu', 'entityPopover']) {
+    for (const id of ['mentionMenu', 'entityPopover', 'entityPinCard']) {
       const n = byId(id);
       if (n && !n.hidden) n.hidden = true;
     }
@@ -1021,7 +1037,7 @@
     const d = today();
     const mins = Math.round(sess.active / 60);
     const msg = `${T('title')}: ${T('goalToday')} ${fmtInt(d.w)}/${fmtInt(P.goal)} ${T('unitWords')} · ${T('sessionNet')} ${fmtInt(sess.written)} ${T('unitWords')} · ${T('time')} ${fmtInt(mins)} ${T('unitMin')} · ${fmtInt(pace())} ${T('pace')}`;
-    try { await navigator.clipboard.writeText(msg); toast(T('copied'), 'good'); }
+    try { await copyTextSafe(msg); toast(T('copied'), 'good'); }
     catch { toast(T('copyFail'), 'bad'); }
   });
 
@@ -1052,6 +1068,7 @@
     confirmCancel.textContent = T('cancel');
     confirmOk.textContent = T('confirm');
     confirmDlg.showModal();
+    confirmCancel.focus();
   });
   confirmOk.addEventListener('click', () => {
     const snap = { days: JSON.parse(JSON.stringify(P.days)), sessions: JSON.parse(JSON.stringify(P.sessions)) };
@@ -1098,7 +1115,7 @@
   });
   lensRecomputeBtn.addEventListener('click', renderLens);
   lensCopyBtn.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(lensReport()); toast(T('lensCopied'), 'good'); }
+    try { await copyTextSafe(lensReport()); toast(T('lensCopied'), 'good'); }
     catch { toast(T('copyFail'), 'bad'); }
   });
   lensExportBtn.addEventListener('click', () => {

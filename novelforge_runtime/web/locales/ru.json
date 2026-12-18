@@ -562,6 +562,8 @@
       "noModulesMatch": "Ни один модуль не подходит под фильтр.",
       "diffDone": "Дифф от эталона показан",
       "diffUnavailable": "Модуль диффа недоступен.",
+      "refreshModules": "Обновить модули",
+      "refreshed": "Модули обновлены из файлов пресетов",
       "groups": {
         "outputLanguage": "Язык прозы",
         "pickOne": "Режимы (pick_one)",
@@ -576,12 +578,40 @@
         "subtitle": "Стиль + флейвор + странность",
         "hint": "Сочетайте первичный стиль со вторичными флейворами и регулятором странности; смесь сохраняется тем же переключателем дельта/полный файл выше.",
         "primary": "Первичный стиль",
-        "weirdness": "Регулятор странности",
-        "model": "Класс модели",
+        "weirdness": {
+          "label": "Регулятор странности",
+          "low": "Низкая",
+          "medium": "Средняя",
+          "high": "Высокая"
+        },
+        "model": {
+          "label": "Класс модели",
+          "local": "Локальная 12B–32B",
+          "cloud": "Облачная reasoning"
+        },
         "apply": "Собрать смесь",
         "defaultName": "Жанровая смесь",
-        "primaryRequired": "Сначала выберите первичный стиль"
+        "primaryRequired": "Сначала выберите первичный стиль",
+        "baseMode": {
+          "label": "Базовый режим",
+          "novel": "Роман (чистый)",
+          "cowriter": "Соавтор",
+          "deepRoleplay": "Глубокий ролевой режим"
+        }
       },
+      "tabs": {
+        "modules": "Модули",
+        "editor": "Редактор",
+        "mixer": "Микшер",
+        "bindings": "Привязка"
+      },
+      "editor": {
+        "promptContent": "Содержимое промпта",
+        "contentPlaceholder": "Текст промпта…",
+        "moduleSelect": "Модуль"
+      },
+      "refreshModules": "Обновить модули",
+      "refreshed": "Модули обновлены из файлов пресетов",
       "exchange": {
         "title": "Обмен с SillyTavern",
         "subtitle": "JSON ST 1.19.1 / PNG-карточка",
@@ -610,7 +640,18 @@
       "new": "Новый / дубликат",
       "duplicated": "Дублирован — отредактируйте текст промпта, затем сохраните как новый пресет",
       "editContent": "Редактировать текст промпта",
-      "contentPlaceholder": "Текст промпта…"
+      "contentPlaceholder": "Текст промпта…",
+      "tabs": {
+        "modules": "Модули",
+        "editor": "Редактор",
+        "mixer": "Микшер",
+        "bindings": "Привязка"
+      },
+      "editor": {
+        "moduleSelect": "Модуль",
+        "promptContent": "Содержимое промпта",
+        "contentPlaceholder": "Текст промпта…"
+      }
     }
   },
   "inspector": {
@@ -1265,6 +1306,16 @@
     "button": "Настройки",
     "title": "Настройки",
     "close": "Закрыть настройки",
+    "tabs": {
+      "connection": "Подключение",
+      "modelParams": "Параметры модели",
+      "systemStats": "Система и статистика"
+    },
+    "connection": {
+      "activeProvider": "Активная модель",
+      "roleRouting": "Маршрутизация ролей",
+      "roleRoutingHint": "Назначение отдельных провайдеров для Writer, Planner, Line Editor."
+    },
     "providerModel": {
       "title": "Провайдер модели",
       "effective": "Провайдер {provider} · Модель {model}",
@@ -1318,7 +1369,65 @@
       "connected": "Подключено",
       "connectFailed": "Не удалось подключиться",
       "baseUrlAndModelRequired": "Требуются базовый URL и модель",
+      "reasoning": "Reasoning-модель",
       "hint": "Подключается к любому OpenAI-совместимому endpoints без записи в data/providers.json. Недоступно во время генерации."
+    },
+    "modelParams": {
+      "samplingProfile": "Профиль сэмплинга",
+      "profileSelect": "Профиль",
+      "profileStable": "Stable",
+      "profileBalanced": "Balanced",
+      "profileCreative": "Creative",
+      "profilePrecise": "Precise",
+      "saveProfile": "Сохранить профиль",
+      "deleteProfile": "Удалить",
+      "saved": "Профиль сохранен",
+      "deleted": "Профиль удален",
+      "cantDeleteBuiltin": "Встроенные профили нельзя удалять",
+      "basic": "Базовые",
+      "advanced": "Продвинутые",
+      "temperature": "Temperature",
+      "top_p": "Top P",
+      "min_p": "Min P",
+      "max_tokens": "Max Tokens",
+      "rep_pen": "Repetition Penalty",
+      "dry_multiplier": "DRY Multiplier",
+      "dry_base": "DRY Base",
+      "dry_allowed_length": "DRY Allowed Length",
+      "dry_penalty_last_n": "DRY Penalty Last N",
+      "xtc_threshold": "XTC Threshold",
+      "xtc_probability": "XTC Probability",
+      "reasoningLocked": "Reasoning-модель — заблокировано",
+      "directOnly": "Параметры модели управляются выбранным провайдером и пресетом. Ручная настройка доступна только в режиме прямого подключения (Direct).",
+      "moeBadge": "MoE Architecture",
+      "moeHint": "Обнаружена Mixture-of-Experts модель. Рекомендуется: мягкий rep_pen (1.0–1.05), min_p 0.04–0.05, DRY 0.8",
+      "reasoningBadge": "Reasoning Model",
+      "reasoningControl": "Thinking / Reasoning",
+      "reasoningOff": "Выключено (без размышлений)",
+      "reasoningLow": "Ограничено (бюджет: низкий)",
+      "reasoningMedium": "Ограничено (бюджет: средний)",
+      "reasoningHigh": "Включено (полные размышления)",
+      "top_k": "Top K",
+      "presence_penalty": "Presence Penalty",
+      "frequency_penalty": "Frequency Penalty",
+      "seed": "Seed (-1 = случайный)",
+      "stop": "Стоп-последовательности",
+      "stopPlaceholder": "напр. User:, Human:"
+    },
+    "system": {
+      "tokenUsage": "Расход токенов и кэш",
+      "backup": "Резервное копирование",
+      "downloadBackup": "Скачать бэкап базы (.db)",
+      "backupHint": "Скачивает верифицированный бэкап текущего проекта через /api/backup/download.",
+      "refresh": "Обновить",
+      "loading": "Загрузка…",
+      "loadFailed": "Не удалось загрузить: ",
+      "noUsage": "Данных о токенах пока нет.",
+      "provider": "Провайдер",
+      "calls": "Вызовы",
+      "inputTokens": "Входные токены",
+      "outputTokens": "Выходные токены",
+      "cacheHitRate": "Cache hit %"
     }
   },
   "_meta": {

@@ -1,4 +1,5 @@
 // Navigator feature module. Keeps branch/document/tree navigation separate from the app composition root.
+import { copyTextSafe } from "./dom.js";
 export function createNavigator(deps) {
   async function confirmDiscardUnsaved() {
     if (!state.editorDirty) return true;
@@ -366,13 +367,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
       ev.stopPropagation();
       const uid = n.dataset.copyDoc;
       try {
-        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(uid);
-        else {
-          const area = document.createElement("textarea");
-          area.value = uid; area.style.position = "fixed"; area.style.opacity = "0";
-          document.body.appendChild(area); area.select();
-          document.execCommand("copy"); area.remove();
-        }
+        await copyTextSafe(uid);
         notify((window.NF_I18N?.t("navigator.copiedId") || "ID copied") + ": " + uid);
       } catch (e) { notify(e.message, true); }
     });
