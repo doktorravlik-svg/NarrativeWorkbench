@@ -1575,3 +1575,23 @@ header.header-compact #providerTestStatus.bad{
   .status-divider{opacity:1!important}
   body.typing .status-divider{opacity:1!important}
 }
+
+/* ---------- 6. Named style profiles + preset prompt-text editor ---------- */
+.style-profiles{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.style-profiles>summary{cursor:pointer;font-weight:700}
+.style-profiles>summary .pill{margin-left:6px}
+#cfgEditorProfile{width:100%}
+#styleProfileName{width:100%}
+.style-profiles .toolbar{gap:6px;margin-top:6px;flex-wrap:wrap}
+.style-profiles .status{font-size:.75rem}
+.preset-module-row{flex-wrap:wrap}
+.preset-module-row .preset-module-content{
+  flex:1 1 100%;box-sizing:border-box;margin-top:6px;
+  min-height:96px;resize:vertical;
+  padding:8px 10px;
+  background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;
+  font-family:var(--font-mono,ui-monospace,Consolas,monospace);
+  font-size:.8125rem;line-height:1.45;
+}
+.preset-module-row .preset-module-content:focus-visible{outline:2px solid var(--accent);outline-offset:1px}

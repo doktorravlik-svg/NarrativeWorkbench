@@ -606,7 +606,11 @@
         "done": "Preset binding updated",
         "selectBranchFirst": "Select a branch first",
         "versionUnavailable": "Branch state version unavailable"
-      }
+      },
+      "new": "New / duplicate",
+      "duplicated": "Duplicated — edit the prompt text, then Save as a new preset",
+      "editContent": "Edit prompt text",
+      "contentPlaceholder": "Prompt text…"
     }
   },
   "inspector": {
@@ -919,7 +923,28 @@
       "paraSpacing": "Espacement entre paragraphes",
       "spacingNone": "Aucun",
       "spacingHalf": "0.5em",
-      "spacingOne": "1em (roman web)"
+      "spacingOne": "1em (roman web)",
+      "profiles": "Saved profiles",
+      "profileSelect": "Profile",
+      "profile": {
+        "nameLabel": "Profile name",
+        "namePlaceholder": "My profile",
+        "save": "Save as profile",
+        "rename": "Rename",
+        "delete": "Delete",
+        "export": "Export",
+        "import": "Import",
+        "none": "Custom / unsaved",
+        "defaultName": "Profile",
+        "saved": "Saved profile {name}",
+        "applied": "Applied profile {name}",
+        "renamed": "Renamed to {name}",
+        "deleted": "Deleted profile {name}",
+        "exported": "Exported profiles",
+        "imported": "Imported {n} profiles",
+        "importFailed": "Import failed",
+        "nameRequired": "Enter a new name"
+      }
     },
     "revisionReason": "Motif de révision",
     "saveRevision": "Enregistrer comme candidat",

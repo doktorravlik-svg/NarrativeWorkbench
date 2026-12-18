@@ -222,6 +222,31 @@ function el(tag, className, text) {
     moveDown.addEventListener("click", () => moveModule(identifier, 1));
     row.appendChild(moveUp);
     row.appendChild(moveDown);
+    // Inline prompt-text editor (Novelcrafter/SillyTavern Prompt Manager style):
+    // the textarea writes straight into working.prompts[].content, so the delta
+    // build on save picks it up as content_overrides (backend already supports it).
+    const editBtn = el("button", "secondary icon-btn", "✎");
+    editBtn.type = "button";
+    editBtn.title = t("navigator.presets.editContent", "Edit prompt text");
+    editBtn.setAttribute("aria-label", t("navigator.presets.editContent", "Edit prompt text") + " " + (prompt.name || identifier));
+    let contentTA = null;
+    editBtn.addEventListener("click", () => {
+      if (contentTA) { contentTA.remove(); contentTA = null; editBtn.textContent = "✎"; return; }
+      contentTA = document.createElement("textarea");
+      contentTA.className = "preset-module-content";
+      contentTA.value = typeof prompt.content === "string" ? prompt.content : "";
+      contentTA.spellcheck = true;
+      contentTA.placeholder = t("navigator.presets.contentPlaceholder", "Prompt text…");
+      contentTA.addEventListener("input", () => {
+        if (!prompt) return;
+        prompt.content = contentTA.value;
+        renderBudget();
+      });
+      row.appendChild(contentTA);
+      editBtn.textContent = "✓";
+      contentTA.focus();
+    });
+    row.appendChild(editBtn);
     return row;
   }
 
@@ -525,6 +550,30 @@ function el(tag, className, text) {
     await loadSelected();
   }
 
+  // New/duplicate: clone the current working preset into an unsaved working
+  // (workingUid = "") so Save writes a NEW user preset from the current
+  // (possibly edited) content. Mirrors Novelcrafter "Duplicate"/SillyTavern
+  // "New preset" without mutating the built-in catalog.
+  function duplicatePreset() {
+    if (!working) {
+      notify(t("navigator.presets.loadFirst", "Load a preset first"), true);
+      return;
+    }
+    const clone = JSON.parse(JSON.stringify(working));
+    clone.name = (working.name || "preset") + " copy";
+    working = clone;
+    workingUid = "";
+    const sel = $("presetSelect");
+    if (sel) sel.value = "";
+    const nameInput = $("presetName");
+    if (nameInput) nameInput.value = working.name;
+    renderModules();
+    renderBudget();
+    fillProviderSelects();
+    status("presetStatus", t("navigator.presets.duplicated",
+      "Duplicated — edit the prompt text, then Save as a new preset"));
+  }
+
   async function runDelete() {
     const uid = selectedUid();
     const entry = catalog.find(x => x.uid === uid);
@@ -700,6 +749,7 @@ function el(tag, className, text) {
     wire("presetPreviewBtn", guard("presetStatus", runPreview));
     wire("presetDiffBtn", guard("presetStatus", runDiff));
     wire("presetSave", guard("presetStatus", runSave));
+    wire("presetNew", guard("presetStatus", duplicatePreset));
     wire("presetDelete", guard("presetStatus", runDelete));
     wire("mixApply", guard("mixStatus", runMix));
     wire("presetStImport", guard("presetExchangeStatus", runStImport));

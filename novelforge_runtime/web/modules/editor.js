@@ -1072,6 +1072,10 @@ export function createEditor(deps) {
       const base = (code || "").split("-")[0].toLowerCase();
       return offered.includes(base) ? base : "en";
     });
+    const t = (key, fb, vars) => {
+      const v = window.NF_I18N?.t?.(key, vars);
+      return typeof v === "string" && v && v !== key ? v : (fb ?? key);
+    };
     const defaults = { bg: "theme", font: "Literata, ui-serif, Georgia, serif", size: 16, line: "1.75", width: "100%", paraIndent: "0em", paraSpacing: "0em", lang: toolbarLangFor(window.NF_I18N?.getLang?.() || "en") };
     let cfg = { ...defaults };
     try { cfg = { ...defaults, ...JSON.parse(localStorage.getItem("nf_editor_style") || "{}") } } catch { }
@@ -1142,6 +1146,7 @@ export function createEditor(deps) {
         const presetEl = $("cfgEditorPreset");
         if (presetEl) presetEl.value = "";
         apply();
+        syncActiveProfileToCfg();
       };
       el.addEventListener("input", onEdit);
       el.addEventListener("change", onEdit);
@@ -1156,11 +1161,241 @@ export function createEditor(deps) {
     const presetEl = $("cfgEditorPreset");
     if (presetEl) presetEl.addEventListener("change", () => {
       const preset = SHEET_PRESETS[presetEl.value];
-      if (!preset) return;
+      if (!preset) {
+        // "Custom": detach the active profile linkage, keep current cfg.
+        styleProfiles.activeId = null;
+        persistStyleProfiles();
+        renderProfileSelect();
+        return;
+      }
       Object.assign(cfg, preset);
       syncStyleControls();
       apply();
+      styleProfiles.activeId = null;
+      persistStyleProfiles();
+      renderProfileSelect();
     });
+    // Named sheet-style profiles (Deckle "save your configuration as a custom
+    // preset" / Scrivener theme save-load): built-in sheet presets stay on
+    // #cfgEditorPreset; saved named profiles live in localStorage and mirror
+    // the current cfg. All cfg values are sanitized through closed allowlists
+    // so an imported profile cannot inject arbitrary CSS.
+    const STYLE_PROFILES_KEY = "nf_editor_style_profiles";
+    const STYLE_CFG_KEYS = ["bg", "font", "size", "line", "width", "paraIndent", "paraSpacing", "lang"];
+    let styleProfiles = { activeId: null, profiles: [] };
+
+    function sanitizeStyleCfg(src) {
+      const out = {};
+      const put = (key, value) => { if (value !== undefined && value !== null) out[key] = value; };
+      for (const key of STYLE_CFG_KEYS) {
+        const v = src ? src[key] : undefined;
+        if (v === undefined || v === null) continue;
+        if (key === "size") put("size", String(Math.max(12, Math.min(32, Number(v) || 16))));
+        else if (key === "paraIndent") { if (["0em", "1.5em"].includes(v)) put("paraIndent", v); }
+        else if (key === "paraSpacing") { if (["0em", "0.5em", "1em"].includes(v)) put("paraSpacing", v); }
+        else if (key === "bg") { if (["theme", "sepia", "paper", "slate", "oled"].includes(v)) put("bg", v); }
+        else if (key === "line") { if (["1.5", "1.75", "2.0"].includes(v)) put("line", v); }
+        else if (key === "width") { if (["680px", "860px", "100%", "375px"].includes(v)) put("width", v); }
+        else if (key === "font" || key === "lang") put(key, String(v));
+      }
+      out.bg = out.bg || defaults.bg;
+      out.font = out.font || defaults.font;
+      out.size = out.size || String(defaults.size);
+      out.line = out.line || defaults.line;
+      out.width = out.width || defaults.width;
+      out.paraIndent = out.paraIndent || defaults.paraIndent;
+      out.paraSpacing = out.paraSpacing || defaults.paraSpacing;
+      out.lang = out.lang || defaults.lang;
+      return out;
+    }
+
+    function loadStyleProfiles() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STYLE_PROFILES_KEY) || "null");
+        if (raw && Array.isArray(raw.profiles)) {
+          styleProfiles = {
+            activeId: typeof raw.activeId === "string" ? raw.activeId : null,
+            profiles: raw.profiles
+              .filter(p => p && typeof p.id === "string" && typeof p.name === "string" && p.cfg && typeof p.cfg === "object")
+              .map(p => ({ id: p.id, name: p.name, cfg: sanitizeStyleCfg(p.cfg) })),
+          };
+          return;
+        }
+      } catch { /* fall through to defaults */ }
+      styleProfiles = { activeId: null, profiles: [] };
+    }
+
+    function persistStyleProfiles() {
+      try { localStorage.setItem(STYLE_PROFILES_KEY, JSON.stringify(styleProfiles)); } catch { }
+    }
+
+    function styleProfileSelect() { return $("cfgEditorProfile"); }
+    function styleProfileNameInput() { return $("styleProfileName"); }
+    function styleProfileStatus() { return $("styleProfileStatus"); }
+    function styleProfileCount() { return $("styleProfileCount"); }
+
+    function renderProfileSelect() {
+      const sel = styleProfileSelect();
+      if (!sel) return;
+      const current = sel.value || styleProfiles.activeId || "";
+      sel.replaceChildren();
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = t("editor.sheetStyle.profile.none", "Custom / unsaved");
+      sel.appendChild(none);
+      for (const p of styleProfiles.profiles) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        sel.appendChild(opt);
+      }
+      sel.value = styleProfiles.profiles.some(p => p.id === current) ? current : "";
+      if (styleProfileCount()) styleProfileCount().textContent = String(styleProfiles.profiles.length);
+    }
+
+    function applyProfileById(id) {
+      const p = styleProfiles.profiles.find(x => x.id === id);
+      if (!p) return false;
+      cfg = { ...defaults, ...p.cfg };
+      cfg.lang = toolbarLangFor(cfg.lang);
+      syncStyleControls();
+      const presetEl = $("cfgEditorPreset");
+      if (presetEl) presetEl.value = "";
+      if (styleProfileSelect()) styleProfileSelect().value = id;
+      styleProfiles.activeId = id;
+      persistStyleProfiles();
+      apply();
+      return true;
+    }
+
+    function syncActiveProfileToCfg() {
+      if (!styleProfiles.activeId) return;
+      const p = styleProfiles.profiles.find(x => x.id === styleProfiles.activeId);
+      if (!p) return;
+      p.cfg = sanitizeStyleCfg(cfg);
+      persistStyleProfiles();
+    }
+
+    function flashStyleProfileStatus(msg) {
+      const el = styleProfileStatus();
+      if (el) el.textContent = msg;
+    }
+
+    function selectedProfileId() {
+      const sel = styleProfileSelect();
+      return (sel && sel.value) || styleProfiles.activeId || "";
+    }
+
+    const profileSelectEl = $("cfgEditorProfile");
+    if (profileSelectEl) profileSelectEl.addEventListener("change", () => {
+      const id = profileSelectEl.value;
+      if (id && applyProfileById(id)) {
+        const p = styleProfiles.profiles.find(x => x.id === id);
+        flashStyleProfileStatus(t("editor.sheetStyle.profile.applied", "Applied profile {name}", { name: p ? p.name : id }));
+      } else if (!id) {
+        styleProfiles.activeId = null;
+        persistStyleProfiles();
+      }
+    });
+
+    const saveProfileBtn = $("btnStyleProfileSave");
+    if (saveProfileBtn) saveProfileBtn.addEventListener("click", () => {
+      const input = styleProfileNameInput();
+      let name = ((input && input.value) || "").trim();
+      if (!name) name = (styleProfiles.profiles.find(p => p.id === styleProfiles.activeId) || {}).name
+        || t("editor.sheetStyle.profile.defaultName", "Profile");
+      let prof = styleProfiles.profiles.find(p => p.name === name);
+      if (!prof) {
+        prof = { id: "sp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, cfg: {} };
+        styleProfiles.profiles.push(prof);
+      }
+      prof.cfg = sanitizeStyleCfg(cfg);
+      styleProfiles.activeId = prof.id;
+      persistStyleProfiles();
+      renderProfileSelect();
+      if (input) input.value = prof.name;
+      flashStyleProfileStatus(t("editor.sheetStyle.profile.saved", "Saved profile {name}", { name: prof.name }));
+    });
+
+    const renameProfileBtn = $("btnStyleProfileRename");
+    if (renameProfileBtn) renameProfileBtn.addEventListener("click", () => {
+      const id = selectedProfileId();
+      const p = styleProfiles.profiles.find(x => x.id === id);
+      if (!p) { flashStyleProfileStatus(t("editor.sheetStyle.profile.none", "Select a profile first")); return; }
+      const input = styleProfileNameInput();
+      const name = ((input && input.value) || "").trim();
+      if (!name) { flashStyleProfileStatus(t("editor.sheetStyle.profile.nameRequired", "Enter a new name")); return; }
+      p.name = name;
+      persistStyleProfiles();
+      renderProfileSelect();
+      if (input) input.value = name;
+      flashStyleProfileStatus(t("editor.sheetStyle.profile.renamed", "Renamed to {name}", { name }));
+    });
+
+    const deleteProfileBtn = $("btnStyleProfileDelete");
+    if (deleteProfileBtn) deleteProfileBtn.addEventListener("click", () => {
+      const id = selectedProfileId();
+      const p = styleProfiles.profiles.find(x => x.id === id);
+      if (!p) { flashStyleProfileStatus(t("editor.sheetStyle.profile.none", "Select a profile first")); return; }
+      styleProfiles.profiles = styleProfiles.profiles.filter(x => x.id !== id);
+      if (styleProfiles.activeId === id) styleProfiles.activeId = null;
+      persistStyleProfiles();
+      renderProfileSelect();
+      flashStyleProfileStatus(t("editor.sheetStyle.profile.deleted", "Deleted profile {name}", { name: p.name }));
+    });
+
+    const exportProfileBtn = $("btnStyleProfileExport");
+    if (exportProfileBtn) exportProfileBtn.addEventListener("click", () => {
+      const payload = { app: "novelforge-editor-style-profiles", version: 1, profiles: styleProfiles.profiles };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "novelforge-style-profiles.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flashStyleProfileStatus(t("editor.sheetStyle.profile.exported", "Exported profiles"));
+    });
+
+    const importInput = $("styleProfileImportFile");
+    if (importInput) importInput.addEventListener("change", async () => {
+      const file = importInput.files && importInput.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const list = Array.isArray(data) ? data : (Array.isArray(data.profiles) ? data.profiles : [data]);
+        let added = 0;
+        let firstId = "";
+        for (const raw of list) {
+          if (!raw || typeof raw !== "object" || !raw.cfg || typeof raw.cfg !== "object") continue;
+          const cfgSan = sanitizeStyleCfg(raw.cfg);
+          const id = typeof raw.id === "string" && raw.id ? raw.id : "sp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : "Imported profile";
+          const existing = styleProfiles.profiles.find(p => p.id === id);
+          if (existing) { existing.name = name; existing.cfg = cfgSan; }
+          else { styleProfiles.profiles.push({ id, name, cfg: cfgSan }); if (!firstId) firstId = id; }
+          added++;
+        }
+        persistStyleProfiles();
+        renderProfileSelect();
+        if (added && firstId && applyProfileById(firstId)) {
+          flashStyleProfileStatus(t("editor.sheetStyle.profile.imported", "Imported {n} profiles", { n: added }));
+        }
+      } catch (e) {
+        flashStyleProfileStatus((e && e.message) || t("editor.sheetStyle.profile.importFailed", "Import failed"));
+      } finally {
+        importInput.value = "";
+      }
+    });
+
+    const importBtn = $("btnStyleProfileImport");
+    if (importBtn && importInput) importBtn.addEventListener("click", () => importInput.click());
+
+    loadStyleProfiles();
+    renderProfileSelect();
+
     // Accessibility: Escape inside the Aa popover returns focus to its trigger.
     const stylePopover = $("editorStylePopover");
     const styleBtn = $("btnEditorStyle");
@@ -1205,6 +1440,9 @@ export function createEditor(deps) {
       const resetPresetEl = $("cfgEditorPreset");
       if (resetPresetEl) resetPresetEl.value = "";
       apply();
+      styleProfiles.activeId = null;
+      persistStyleProfiles();
+      renderProfileSelect();
       // Reset also resets the toolbar language: recreate AutumnNote in defaults.lang
       // (deferred with the same select rollback when the editor is dirty).
       // When the language is unchanged there is nothing to recreate, so a dirty

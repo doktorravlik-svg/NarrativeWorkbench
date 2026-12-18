@@ -141,6 +141,22 @@
 <option value="1em" data-i18n="editor.sheetStyle.spacingOne">1em (web novel)</option>
 </select>
 </label>
+<details class="style-profiles">
+<summary><span data-i18n="editor.sheetStyle.profiles">Saved profiles</span><span class="pill" id="styleProfileCount">0</span></summary>
+<div><label for="cfgEditorProfile" data-i18n="editor.sheetStyle.profileSelect">Profile</label><select id="cfgEditorProfile"></select></div>
+<div><label for="styleProfileName" data-i18n="editor.sheetStyle.profile.nameLabel">Profile name</label><input id="styleProfileName" type="text" autocomplete="off" spellcheck="false" placeholder="My profile" data-i18n="editor.sheetStyle.profile.namePlaceholder" data-i18n-attr="placeholder"></div>
+<div class="toolbar">
+<button type="button" class="secondary" id="btnStyleProfileSave" data-i18n="editor.sheetStyle.profile.save">Save as profile</button>
+<button type="button" class="secondary" id="btnStyleProfileRename" data-i18n="editor.sheetStyle.profile.rename">Rename</button>
+<button type="button" class="secondary danger" id="btnStyleProfileDelete" data-i18n="editor.sheetStyle.profile.delete">Delete</button>
+</div>
+<div class="toolbar">
+<button type="button" class="secondary" id="btnStyleProfileExport" data-i18n="editor.sheetStyle.profile.export">Export</button>
+<button type="button" class="secondary" id="btnStyleProfileImport" data-i18n="editor.sheetStyle.profile.import">Import</button>
+<input type="file" id="styleProfileImportFile" accept="application/json,.json" hidden>
+</div>
+<span id="styleProfileStatus" class="status" role="status" aria-live="polite"></span>
+</details>
 <button type="button" id="btnResetEditorStyle" class="secondary" data-i18n="editor.sheetStyle.reset">Reset to defaults</button>
 </div>
 </div>
@@ -408,6 +424,7 @@
 <button type="button" class="secondary" id="presetPreviewBtn" data-i18n="navigator.presets.preview">Dry-run preview</button>
 <button type="button" id="presetSave" data-i18n="navigator.presets.save">Save as user preset</button>
 <button type="button" class="secondary danger" id="presetDelete" data-i18n="navigator.presets.delete">Delete user preset</button>
+<button type="button" class="secondary" id="presetNew" data-i18n="navigator.presets.new">New / duplicate</button>
 <span id="presetStatus" class="status" role="status" aria-live="polite"></span>
 </div>
 <div><label for="presetName" data-i18n="navigator.presets.nameLabel">Name for save</label><input id="presetName" type="text" autocomplete="off" spellcheck="false" placeholder="My preset" data-i18n="navigator.presets.namePlaceholder" data-i18n-attr="placeholder"></div>
