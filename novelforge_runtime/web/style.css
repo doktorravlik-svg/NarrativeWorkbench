@@ -688,6 +688,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .writing-view-tabs button[aria-selected="true"]{background:var(--item-active-bg);color:var(--accent);border-color:var(--accent)}
 .writing-view-tabs button:not([aria-selected="true"]){background:var(--panel2);color:var(--text);border-color:var(--line)}
 #btnEditorStyle{margin-left:auto;flex:none;align-self:center}
+#btnEditorStyle{anchor-name:--editor-style-anchor}
 
 
 #writingViewEditor:not([hidden]){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -1343,6 +1344,18 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0 / 45%);
 }
 .editor-style-popover::backdrop{background:transparent}
+.editor-style-popover{max-height:calc(100dvh - 16px);overflow:auto}
+
+@supports (anchor-name:--x) and (position-anchor:--x){
+  .editor-style-popover{
+    position-anchor:--editor-style-anchor;
+    left:auto;top:auto;
+    position-area:bottom span-right;
+    position-try-fallbacks:flip-block,flip-inline;
+    margin-block-start:12px;
+  }
+}
+
 .style-pop-grid{display:grid;gap:10px}
 .style-pop-grid label{font-size:12px;color:var(--muted)}
 .style-pop-grid select,.style-pop-grid input{font-size:13px;padding:7px 8px}
