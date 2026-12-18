@@ -157,6 +157,88 @@
   --scroll-thumb:oklch(54.9% 0.235 77deg); /* #9a7f5c */
 }
 
+/* ---------- 1c. Legacy color fallback (Windows 7 / Chrome 109 / Firefox 115 ESR) ----------
+   Engines without OKLCH would drop every oklch() custom property and leave the
+   tokens unresolved. Re-declare the three themes with their equivalent HEX values
+   inside a @supports-not guard so modern browsers skip the block entirely and
+   keep the OKLCH paths. Hex values mirror the comments above; --good-text has no
+   hex comment in the OKLCH blocks, so its legacy value is the equivalent dark
+   green text tone. */
+@supports not (color: oklch(0% 0 0)){
+  :root{
+    --bg:#111318;
+    --panel:#1b1e26;
+    --panel2:#222631;
+    --line:#343a49;
+    --field-line:#556b8f;
+    --text:#edf0f6;
+    --muted:#a5adbd;
+    --accent:#9bb8ff;
+    --accent-fg:#101827;
+    --accent-2:#8fd6c0;
+    --info:#7fa8ff;
+    --warn:#d6a34a;
+    --danger:#ff9c9c;
+    --good:#9cddb4;
+    --good-text:#14211b;
+    --item-active-bg:#293247;
+    --pre-bg:#141720;
+    --btn-bg:#2b354a;
+    --btn-border:#435578;
+    --btn-fg:#ffffff;
+    --scroll-track:#141720;
+    --scroll-thumb:#3d4a63;
+  }
+  :root[data-theme="paper"]{
+    --bg:#f3f5f8;
+    --panel:#fdfcf9;
+    --panel2:#f0f2f6;
+    --line:#d9dee8;
+    --field-line:#9fb0c9;
+    --text:#202634;
+    --muted:#4c5a73;
+    --accent:#355fa8;
+    --accent-fg:#ffffff;
+    --accent-2:#2f7d63;
+    --info:#355fa8;
+    --warn:#8f6414;
+    --danger:#b43b45;
+    --good:#26734c;
+    --good-text:#12211a;
+    --item-active-bg:#e4ecfa;
+    --pre-bg:#f6f8fb;
+    --btn-bg:#355fa8;
+    --btn-border:#2c5191;
+    --btn-fg:#ffffff;
+    --scroll-track:#e6e9f0;
+    --scroll-thumb:#9fb0c9;
+  }
+  :root[data-theme="sepia"]{
+    --bg:#eee5d5;
+    --panel:#f8f1e5;
+    --panel2:#eee4d4;
+    --line:#d7c8b2;
+    --field-line:#9a7f5c;
+    --text:#352c22;
+    --muted:#57492f;
+    --accent:#8b5b31;
+    --accent-fg:#ffffff;
+    --accent-2:#4e6e58;
+    --info:#4a6b8a;
+    --warn:#8a6a1c;
+    --danger:#a53e36;
+    --good:#2e5a30;
+    --good-text:#1c2418;
+    --item-active-bg:#e3d3bc;
+    --pre-bg:#efe5d4;
+    --btn-bg:#7a4e28;
+    --btn-border:#633e1f;
+    --btn-fg:#ffffff;
+    --scroll-track:#e3d8c2;
+    --scroll-thumb:#9a7f5c;
+  }
+}
+
 /* ---------- 2. Base Reset & Typography ---------- */
 *,*::before,*::after{box-sizing:border-box}
 *{scrollbar-color:var(--line) transparent}

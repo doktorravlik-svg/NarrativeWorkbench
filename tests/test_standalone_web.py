@@ -510,6 +510,7 @@ class AuthoringWebTests(unittest.TestCase):
             ("/locales/de.json", "application/json", "\"label\": \"Deutsch\""),
             ("/locales/fr.json", "application/json", "Français"),
             ("/style.css", "text/css", ":root{"),
+            ("/patch-mobile.css", "text/css", "nf-patch-mobile"),
         ):
             with urlopen(self.base + path, timeout=3) as response:
                 self.assertEqual(response.status, 200)

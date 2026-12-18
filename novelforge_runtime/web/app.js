@@ -1010,8 +1010,51 @@ syncPaneToggleButtons();
     const w = stylePop.offsetWidth || 270;
     const top = Math.min(r.bottom + 6, window.innerHeight - (stylePop.offsetHeight || 320) - 8);
     stylePop.style.setProperty('--pop-x', Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + "px");
-    stylePop.style.setProperty('--pop-y', Math.max(8, top) + "px");
+stylePop.style.setProperty('--pop-y', Math.max(8, top) + "px");
   });
+})();
+// Legacy Aa popover fallback (no Popover API). Without the API the
+// popover="auto" panel would render in-flow and never open; gate on the API
+// so modern browsers keep the native top-layer/popovertarget behavior.
+// Feature-detected, no User-Agent sniffing.
+(function aaPopoverFallback() {
+  const pop = $("editorStylePopover");
+  const btn = document.querySelector('[popovertarget="editorStylePopover"]');
+  if (!pop || !btn || typeof pop.showPopover === "function") return;
+  let open = false;
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    const w = pop.offsetWidth || 270;
+    const h = pop.offsetHeight || 320;
+    const top = Math.min(r.bottom + 6, window.innerHeight - h - 8);
+    pop.style.setProperty("--pop-x", Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + "px");
+    pop.style.setProperty("--pop-y", Math.max(8, top) + "px");
+  };
+  const onDoc = (e) => { if (!pop.contains(e.target)) close(); };
+  const onKey = (e) => { if (e.key === "Escape") { close(); btn.focus(); } };
+  function close() {
+    open = false;
+    pop.hidden = true;
+    pop.style.display = "none";
+    btn.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", onDoc, true);
+    document.removeEventListener("keydown", onKey, true);
+  }
+  btn.setAttribute("aria-expanded", "false");
+  pop.hidden = true;
+  pop.style.display = "none";
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (open) { close(); return; }
+    open = true;
+    pop.hidden = false;
+    pop.style.display = "block";
+    btn.setAttribute("aria-expanded", "true");
+    place();
+    document.addEventListener("pointerdown", onDoc, true);
+    document.addEventListener("keydown", onKey, true);
+  });
+  window.addEventListener("resize", () => { if (open) place(); });
 })();
 (async () => {
   renderBreadcrumb();

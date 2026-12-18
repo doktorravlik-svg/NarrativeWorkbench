@@ -63,7 +63,7 @@ input[aria-invalid="true"]:focus-visible,textarea[aria-invalid="true"]:focus-vis
     opacity:0;
     translate:0 -6px;
   }
-  .editor-style-popover:popover-open{opacity:0;translate:0 -6px}
+  .editor-style-popover:popover-open{opacity:1;translate:0 0}
 
   dialog.prompt-dialog{
     transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete;

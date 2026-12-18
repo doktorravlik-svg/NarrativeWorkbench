@@ -113,6 +113,32 @@ assert 'import { createAgentFeature } from "./modules/agents.js";' in scripts[0]
 assert 'import { api } from "./modules/api.js";' in scripts[0] and 'import "./diff.js";' in scripts[0] and 'from "./modules/dom.js";' in scripts[0], "App entry must import local API, DOM and Diff modules"
 assert '<link rel="stylesheet" href="/style.css">' in html, "Authoring UI must load external style.css"
 assert "<style>" not in html and "<script>" not in html, "HTML must not embed CSS or JavaScript"
+
+# --- 2026-12-18 hybrid compatibility (Срез 1): media-gated mobile patch, legacy
+# --- CSS/JS fallbacks, and the modern-layer popover opacity fix. ---
+assert '<link rel="stylesheet" href="/patch-mobile.css" media="(pointer: coarse), (max-width: 760px)">' in html, \
+    "Mobile patch must be a static media-gated <link> in <head>"
+assert html.index('href="/patch-mobile.css"') > html.index('href="/vendor/autumnnote.css"'), \
+    "Mobile patch must load after base CSS for correct cascade order"
+_patch_css = (ROOT / "novelforge_runtime" / "web" / "patch-mobile.css").read_text(encoding="utf-8")
+assert "@media (hover: none)" in _patch_css, "patch-mobile.css must reset sticky :hover"
+assert "font-size: 16px" in _patch_css, "patch-mobile.css must guard iOS auto-zoom (16px)"
+assert "inset: -6px" in _patch_css, "patch-mobile.css must expand tap hit-areas (::after inset -6px)"
+assert "max-width: 640px" in _patch_css, "patch-mobile.css must scroll .an-toolbar on narrow screens"
+assert "safe-area-inset" in _patch_css, "patch-mobile.css must respect safe-area-inset-*"
+assert "@supports not (color: oklch(0% 0 0))" in css, "style.css must carry the legacy HEX fallback under @supports not"
+assert all(tok in css for tok in ("--bg:#111318", "--bg:#f3f5f8", "--bg:#eee5d5")), \
+    "style.css legacy block must define HEX tokens for obsidian/paper/sepia"
+_ml = (ROOT / "novelforge_runtime" / "web" / "modern-layer.css").read_text(encoding="utf-8")
+assert ".editor-style-popover:popover-open{opacity:1;translate:0 0}" in _ml, \
+    "modern-layer.css must show .editor-style-popover when open (opacity bug fix)"
+_db = (ROOT / "novelforge_runtime" / "web" / "modules" / "diagnostics-bootstrap.js").read_text(encoding="utf-8")
+assert "nfPolyfills" in _db, "diagnostics-bootstrap.js must install the feature-gated polyfill IIFE"
+for _m in ("toSorted", "toReversed", "Object.groupBy", "Map.groupBy", "Promise.withResolvers"):
+    assert _m in _db, f"polyfill for {_m} missing"
+_app_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+assert "aaPopoverFallback" in _app_js and 'typeof pop.showPopover === "function"' in _app_js, \
+    "app.js must feature-gate the Aa popover fallback (no UA sniffing)"
 html += "\\n" + "\\n".join(scripts)  # Include imported modules for static behavior assertions
 assert 'id="workspace"' in html and 'id="navigatorPane"' in html and 'id="writingPane"' in html and 'id="inspectorPane"' in html, "Authoring Desk must expose the three-pane workspace"
 assert all(x in html for x in ('data-inspector-tab="scene"', 'data-inspector-tab="agents"', 'data-inspector-tab="candidates"', 'data-inspector-tab="checks"')), "Inspector must expose all four tabs"

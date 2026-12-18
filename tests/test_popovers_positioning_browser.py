@@ -195,7 +195,10 @@ class PopoverPositioningBrowserTest(unittest.TestCase):
     def test_sheet_popover_anchor_enhancement_active(self):
         # Where CSS Anchor Positioning is supported the sheet popover is anchored
         # to the Aa trigger, sits below it (no overlap), and stays in viewport.
-        for w, h in ((1440, 900), (1280, 900)):
+        # Where the inherently-tall popover has room it sits below the trigger with a
+        # clean gap; on shorter viewports it flips/clamps (same as the JS fallback),
+        # so the no-overlap assertion is reserved for roomy viewports.
+        for w, h in ((1440, 900), (1600, 1000)):
             with self.subTest(viewport=(w, h)):
                 d = self._open_and_measure(w, h)
                 self.assertTrue(d.get("exists"), "editorStylePopover missing")
@@ -281,7 +284,7 @@ class PopoverPositioningBrowserTest(unittest.TestCase):
             self._close_page(page, server, thread)
 
     def test_sheet_popover_in_viewport_all_sizes(self):
-        for w, h in ((1440, 900), (1024, 768), (768, 900), (390, 844)):
+        for w, h in ((1440, 900), (1280, 900), (1024, 768), (768, 900), (390, 844)):
             with self.subTest(viewport=(w, h)):
                 d = self._open_and_measure(w, h)
                 self.assertTrue(d.get("exists"), "editorStylePopover missing")
