@@ -36,7 +36,7 @@ For other compatible services, set `base_url`, `model`, and optionally `api_key_
 
 Each provider entry may set `"system_prompt_lang": "en" | "zh"` (default `en`). NovelForge Core 2.2.4 and Agent Role instructions ship in English; this field records the provider's prompt-language choice for future `zh` content profiles (useful for Qwen/DeepSeek/GLM endpoints) but does not yet render translated prompts. It never interacts with the browser UI language or the prose `output_lang` contour, and Output Contract keys stay English under any value. Invalid values fail provider loading.
 
-Use the same sampling profile format across providers. Standard OpenAI-compatible parameters are sent by default. KoboldCPP-only parameters such as `top_k`, `min_p`, DRY controls, XTC (`xtc_threshold`, `xtc_probability`), Dynatemp (`dynatemp_range`, `dynatemp_exponent`), `ignore_eos`, `stop` and `seed` are sent only by the KoboldCPP transport, so they do not break hosted APIs that reject unknown fields. `reasoning_effort` accepts `none`, `minimal`, `low`, `medium` or `high` (hybrid reasoning models such as Qwen3/4 and Gemma 4 use `none`/`minimal` to disable or minimise thinking).
+Use the same sampling profile format across providers. The strict default (a generic OpenAI-compatible client with `native_parameters` off) sends only the common parameters and omits KoboldCPP-only controls such as `top_k`, `min_p`, DRY, XTC (`xtc_threshold`, `xtc_probability`), Dynatemp (`dynatemp_range`, `dynatemp_exponent`), `ignore_eos`, `stop` and `seed`, so they do not break hosted APIs that reject unknown fields. The **Direct** transport is different: it forwards the full sampling/reasoning profile (including `min_p`, `top_k`, `reasoning_effort`, `chat_template_kwargs`, `thinking_budget`, `cache_prompt`, DRY/XTC/Dynatemp) to the server while still omitting the KoboldCpp-only `genkey` abort tag. `reasoning_effort` accepts `none`, `minimal`, `low`, `medium`, `high` or `xhigh`, and `reasoning_trigger` selects the dialect (`api_effort`, `template_kwargs`, `slash_think`, `tag_think`, `budget`); hybrid reasoning models such as Qwen3/4 and Gemma 4 use `none`/`minimal` to disable or minimise thinking).
 
 ## KoboldCpp upstream compatibility note (checked 2026-12-05)
 
@@ -48,11 +48,11 @@ KoboldCpp 1.126 notes worth knowing for local setups:
 - Fixes for **Jinja explicit EOS handling** and Jinja text parsing, plus **developer role** support — relevant when a Jinja chat template is enabled.
 - Improved Ollama compatibility and tool-capability reporting.
 
-NovelForge sends only the sampling fields present in the active profile, so older KoboldCpp builds simply ignore unknown keys. The client does not require any 1.126-only endpoint.
+The client sends the sampling fields present in the active profile — the strict default omits native-only ones, while the Direct transport forwards them all — so older KoboldCpp builds simply ignore unknown keys. The client does not require any 1.126-only endpoint.
 
 ### Cancellation and context reporting (KoboldCpp)
 
-- When `native_parameters` is active, the client tags each request with `genkey: <request_uid>`. On **Cancel** it calls `super().cancel()` (poll-loop event) and then best-effort `POST /api/extra/abort` with `{"genkey": <request_uid>}` (Bearer token when `--password` is set), so KoboldCpp stops GPU work immediately — even during long prompt ingestion before the first token — and only for that request under `--multiuser`.
+- `genkey` is sent only when `native_parameters` is active (KoboldCPP/native transports); the Direct transport forwards the full profile but never sends `genkey`. When `native_parameters` is active, the client tags each request with `genkey: <request_uid>`. On **Cancel** it calls `super().cancel()` (poll-loop event) and then best-effort `POST /api/extra/abort` with `{"genkey": <request_uid>}` (Bearer token when `--password` is set), so KoboldCpp stops GPU work immediately — even during long prompt ingestion before the first token — and only for that request under `--multiuser`.
 - `version_info()` also reads `GET /api/extra/true_max_context_length` (no password) and exposes it as `max_context_length` in `/api/health`, so the UI can warn when `context_budget + max_tokens` would exceed the loaded model's real context (KoboldCpp silently truncates the prompt start otherwise).
 
 KoboldCpp also exposes an Anthropic-compatible `/v1/messages` endpoint in current releases. NovelForge does **not** yet implement that native protocol transport; the current KoboldCpp client uses Chat Completions. This is a future transport option, not a reason to make KoboldCpp or SillyTavern mandatory.
@@ -74,6 +74,12 @@ Three layers stay separate and never borrow each other's controls: prompt preset
 
 Hot-swap of the active provider/model from the browser is **Stage B** (§6.4 decisions must be fixed in `Plan.md` first). Until then, changing the endpoint means editing `data/providers.json` (or `NOVELFORGE_PROVIDER`) and restarting NovelForge; the `role_routing` file mapping is unchanged and still feeds Agent Roles only.
 
+
+## Direct connection profiles (runtime sampling profiles)
+
+Runtime sampling profiles are named, validated parameter sets stored in `data/runtime_profiles.json` and managed from the Authoring Desk **Model parameters** tab (`GET`/`POST /api/profiles`). Built-ins `stable`, `balanced`, `creative` and `precise` are read-only on the backend (`save_profile` rejects them with HTTP 400).
+
+In **Direct** connection mode the profile picker defaults to a built-in; because built-ins cannot be overwritten, **Save profile** persists the edited values under the custom profile `direct_custom`, adds it to the picker and selects it, and promotes it to the runtime's active profile (`runtime.profile` / `runtime.profile_name`) so Generate uses the new parameters immediately. Outside Direct mode, saving refreshes the runtime only when the saved name is the currently active profile. The Direct transport then forwards that profile's full sampling/reasoning set to the server (see the parameter note above) without the KoboldCpp-only `genkey` tag. Delete removes a custom profile; built-ins cannot be deleted.
 
 ## Streaming and cancellation verification
 
