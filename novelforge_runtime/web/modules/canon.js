@@ -1,12 +1,13 @@
 // modules/canon.js — Canon Proposal lifecycle (extract → review → apply).
 import { captureNavigationContext, isNavigationContextCurrent } from "./state.js";
 
-export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18n, editor, loadBranches, canonRecordMarkup, askText, askConfirm, withButtonBusy, loadDrafts }) {
+export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18n, editor, loadBranches, canonRecordMarkup, askText, askConfirm, withButtonBusy, loadDrafts, onApply }) {
   const t = (/** @type {string} */ k, /** @type {string} */ fb, /** @type {any} */ vars) => {
     const v = window.NF_I18N?.t(k, vars);
     return typeof v === "string" && v && v !== k ? v : fb;
   };
   let llmExtractInFlight = false;
+let onApplyCb = typeof onApply === "function" ? onApply : null;
   async function loadCanonProposals() {
     if (!state.branch) {
       $("canonProposals").innerHTML = i18n.t('app.selectBranch') || "Select a branch.";
@@ -70,6 +71,9 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
         await loadBranches();
         if (action === "apply" && typeof editor?.loadContinuityIndex === "function") {
           await editor.loadContinuityIndex();
+        }
+        if (action === "apply" && typeof onApplyCb === "function") {
+          await onApplyCb();
         }
         const doneKey = action === "apply" ? "canon.applied" : "canon.reviewed";
         const doneText = i18n.t(doneKey);
@@ -226,5 +230,5 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
     if (cardBtn) cardBtn.onclick = () => createCardFromSelection();
   }
 
-  return { bind, loadCanonProposals, canonAction, refresh: loadCanonProposals, onCandidateAccepted, runLlmExtract, createCardFromSelection };
+  return { bind, loadCanonProposals, canonAction, refresh: loadCanonProposals, onCandidateAccepted, runLlmExtract, createCardFromSelection, setOnApply: (cb) => { onApplyCb = typeof cb === "function" ? cb : null; } };
 }

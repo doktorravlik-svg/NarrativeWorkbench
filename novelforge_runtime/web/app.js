@@ -246,6 +246,7 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
     workspace.saveUIPrefs();
   }
 },loadCanonProposals:()=>canon.loadCanonProposals?.()});
+canon.setOnApply(async () => { await mentions.loadContinuityIndex(); loreFeature?.render(); });
 loreFeature.bind();
 entities.bind();
 mentions.bind();
