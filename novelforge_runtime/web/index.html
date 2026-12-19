@@ -175,6 +175,28 @@
 <p id="sceneHudStatusLine" class="status" role="status" aria-live="polite"></p>
 </details>
 </section>
+<section class="panel stack" id="ttsReadAlongPanel">
+<div class="topline"><h2 data-i18n="ttsReadAlong.title">TTS read-along</h2><span class="muted" data-i18n="ttsReadAlong.subtitle">Hear the editor buffer spoken, sentence highlighted as it is read · read-only</span></div>
+<label class="check-row"><input type="checkbox" id="ttsReadAlongToggle"> <span data-i18n="ttsReadAlong.toggle">Read along as it speaks</span></label>
+<p class="muted" data-i18n="ttsReadAlong.hint">Highlights the sentence currently being spoken in the editor and scrolls it into view. Uses your browser's built-in speech synthesis; nothing is saved or changed.</p>
+<div id="ttsReadAlongCurrent" class="tts-current" role="status" aria-live="polite"></div>
+<span id="ttsReadAlongStatus" class="status" role="status" aria-live="polite"></span>
+</section>
+<section class="panel stack" id="exportReadinessPanel">
+<div class="topline"><h2 data-i18n="exportReadiness.title">Pre-export readiness</h2><span class="muted" data-i18n="exportReadiness.subtitle">Read-only checklist of export prerequisites · nothing is changed</span></div>
+<button type="button" class="secondary" id="exportReadinessRun" data-i18n="exportReadiness.run">Re-check</button>
+<ul id="exportReadinessList" class="readiness-list" role="region" aria-label="Export readiness checklist"></ul>
+<p id="exportReadinessVerdict" class="readiness-verdict" role="status" aria-live="polite"></p>
+<span id="exportReadinessStatus" class="status" role="status" aria-live="polite"></span>
+</section>
+<section class="panel stack" id="chronologyPanel">
+<div class="topline"><h2 data-i18n="chronology.title">Chronology jump warning</h2><span class="muted" data-i18n="chronology.subtitle">Flags story-time anchors that go backward or have large gaps between adjacent scenes · read-only</span></div>
+<div><label for="chronologyChapter" data-i18n="chronology.chapterLabel">Chapter</label><select id="chronologyChapter"></select></div>
+<button type="button" class="secondary" id="chronologyRun" data-i18n="chronology.run">Check chronology</button>
+<ul id="chronologyList" class="chronology-list" role="region" aria-label="Chronology check results"></ul>
+<p id="chronologyVerdict" class="chronology-verdict" role="status" aria-live="polite"></p>
+<span id="chronologyStatus" class="status" role="status" aria-live="polite"></span>
+</section>
 <div id="editorSplitWrap" class="editor-split-wrap">
 <div id="editor" class="autumnnote-editor"></div>
 <section id="editorSplitPane" class="editor-split-pane" aria-label="Split preview" data-i18n="editor.splitScreen.title" data-i18n-attr="aria-label" hidden>

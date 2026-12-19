@@ -71,12 +71,15 @@ if exist "%HTML_PATH%" (
 
 echo.
 echo ========================================================
-echo ГОТОВО! Осталось сделать 3 шага вручную:
+echo ГОТОВО! Осталось сделать 4 шага вручную:
 echo ========================================================
 echo 1. Переведите строки внутри файла: %TARGET_PATH%
 echo 2. Добавьте в _STATIC_FILES файла web.py:
 echo    "/vendor/%TARGET_LANG%.umd.js": ("vendor/%TARGET_LANG%.umd.js", "text/javascript; charset=utf-8"),
 echo 3. В app.js поменяйте lang: "uk" на lang: "%TARGET_LANG%" в initEditor()
+echo 4. В web\index.html добавьте в <select id="cfgEditorLang">:
+echo    <option value="%TARGET_LANG%">Название языка</option>
+echo    (app.js toolbarLangFor() динамически читает предлагаемые языки редактора из #cfgEditorLang)
 echo ========================================================
 pause
 exit /b 0

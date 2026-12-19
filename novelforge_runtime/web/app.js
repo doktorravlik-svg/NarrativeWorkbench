@@ -32,6 +32,9 @@ import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
 import { createRelationshipMatrixFeature } from "./modules/relationshipmatrix.js";
 import { createTensionCurveFeature } from "./modules/tensioncurve.js";
 import { createSemanticSearchFeature } from "./modules/semanticsearch.js";
+import { createTtsReadAlongFeature } from "./modules/ttsreadalong.js";
+import { createExportReadinessFeature } from "./modules/exportreadiness.js";
+import { createChronologyFeature } from "./modules/chronology.js";
 
 const AUTHOR_VOICE_SAMPLE_MAX = 4000;
 import { createSceneHudFeature } from "./modules/scenehud.js";
@@ -285,6 +288,15 @@ const tensionCurveFeature = createTensionCurveFeature({ $, api, state: uiState, 
 tensionCurveFeature.bind();
 const semanticSearchFeature = createSemanticSearchFeature({ $, api, state: uiState, status, esc });
 semanticSearchFeature.bind();
+// Phase 5: TTS read-along highlight (read-only).
+const ttsReadAlongFeature = createTtsReadAlongFeature({ $, api, state: uiState, status, esc, editor });
+ttsReadAlongFeature.bind();
+// Phase 5: pre-export readiness checklist (read-only).
+const exportReadinessFeature = createExportReadinessFeature({ $, api, state: uiState, status, esc });
+exportReadinessFeature.bind();
+// Phase 5: chronology jump warning (read-only).
+const chronologyFeature = createChronologyFeature({ $, api, state: uiState, status, esc });
+chronologyFeature.bind();
 branchGraphFeature.bind();
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.

@@ -175,7 +175,7 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
         text = text[:MAX_CANON_EXTRACT_TEXT_CHARS]
     system = CANON_EXTRACTOR_INSTRUCTION
     if target_lang:
-        system += ("\\nThe manuscript language is ISO %s. Values of now, cause, "
+        system += ("\nThe manuscript language is ISO %s. Values of now, cause, "
                    "when and entity identifiers must be in that language; "
                    "do not translate them into English." % target_lang)
     if aliases:
