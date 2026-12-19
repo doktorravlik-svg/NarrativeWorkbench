@@ -170,6 +170,13 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const fullTitle = probe.ok
         ? probe.provider + " · " + probe.elapsed_ms + " ms"
         : (errorDetail + " · " + (probe.provider || "unknown")) + (probe.model ? " · " + probe.model : "") + (probe.message ? " · " + probe.message : "");
+      if (probe.ok) {
+        summary = probe.provider + " · " + probe.elapsed_ms + " ms";
+      } else {
+        summary = errorDetail + " · " + (probe.provider || "unknown");
+        if (probe.model) summary += " · " + probe.model;
+        if (probe.message) summary += " · " + probe.message;
+      }
       const statusMsg = probe.ok
         ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + " · " + fullTitle
         : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + " · " + fullTitle;

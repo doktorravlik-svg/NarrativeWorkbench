@@ -157,7 +157,10 @@ export function createSettingsFeature(deps) {
     if (input && list) {
       list.replaceChildren();
       const userTyped = input.value || "";
-      const hasCustomOverride = userTyped && userTyped !== configured && models.length > 0;
+      // Placeholder strings like "local-model" count as empty so a custom
+      // override is never triggered by them.
+      const isPlaceholder = !userTyped || userTyped === "local-model" || userTyped === "local model";
+      const hasCustomOverride = !isPlaceholder && userTyped !== configured && models.length > 0;
       if (chatModels.length) {
         for (const model of chatModels) {
           const opt = document.createElement("option");
@@ -169,7 +172,7 @@ export function createSettingsFeature(deps) {
       if (!chosen || (models.length > 0 && !models.includes(chosen))) {
         if (!hasCustomOverride && chatModels.length) chosen = chatModels[0];
       }
-      input.value = chosen || (userTyped || "");
+      input.value = chosen || (isPlaceholder ? "" : userTyped || "");
       input.setAttribute("list", "settingsProviderModelList");
     } else if (input && input.tagName === "SELECT") {
       input.replaceChildren();
@@ -249,6 +252,8 @@ export function createSettingsFeature(deps) {
         if (sel && sel.value !== entry.id) {
           sel.value = entry.id;
           fillModelSelect();
+          updateMeta();
+          void probeProviderModels(entry.id, { silent: true });
         }
       });
 
