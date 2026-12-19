@@ -42,6 +42,8 @@ Use the same sampling profile format across providers. The strict default (a gen
 
 The latest published KoboldCpp release checked for this project is **1.126** (released 2026-12-04; previous 1.125.1 on 2026-11-22) ([official release notes](https://github.com/LostRuins/koboldcpp/releases)). Its OpenAI-compatible Chat Completions endpoint remains `/v1/chat/completions`, with the base URL normally set to `http://127.0.0.1:5001/v1`. KoboldCpp's official connection guide documents this endpoint and Bearer-token handling for `--password` ([connect apps](https://koboldcpp.net/src/content/docs/docs/api/connect-apps.mdoc), [API endpoints](https://koboldcpp.net/src/content/docs/docs/api/endpoints.mdoc)).
 
+**Note on `//localhost` normalization:** `koboldcpp_client.py` rewrites `//localhost` to `//127.0.0.1` in `OpenAICompatibleClient.__init__`, so provider entries using either form connect identically; explicit `127.0.0.1` in `data/providers.json` remains the recommended form.
+
 KoboldCpp 1.126 notes worth knowing for local setups:
 - New textgen models including **Qwen4-35B-A3B** and Ergo. Qwen4 is usually shipped in two parts (`00001` = model, `00002` = engram); both are required, and the engram can be swapped by renaming the `00002` file.
 - The GUI context slider was raised to **512k** tokens; large-context models no longer assume a 4k/8k window.
@@ -57,6 +59,13 @@ The client sends the sampling fields present in the active profile — the stric
 
 KoboldCpp also exposes an Anthropic-compatible `/v1/messages` endpoint in current releases. NovelForge does **not** yet implement that native protocol transport; the current KoboldCpp client uses Chat Completions. This is a future transport option, not a reason to make KoboldCpp or SillyTavern mandatory.
 
+## Live provider auto-detection and startup
+
+- `auto_detect_live_provider()` (providers.py): on `serve` without `--provider`, the runtime attempts to detect a live local provider. First it checks the current `active_id` with a fast connect timeout; if `health()` responds ok and there are chat-model IDs (via `_is_chat_model()` filter), the active config is kept. Otherwise it probes all local providers from the catalog in parallel (ThreadPoolExecutor, `max_workers=6`, per-provider connect timeout 1.2s), returning the first online provider with at least one chat model (`embed`, `rerank`, `whisper`, `tts`, `dall-e`, `moderation` excluded). The chosen provider/model (defaulting to first chat model) is persisted to `data/providers.json` via `_persist_active_and_model()` when the file exists.
+- Chat-model filter: `_is_chat_model(model_id)` excludes `embed`, `rerank`, `whisper`, `tts`, `dall-e`, `moderation`. Applied in `settings.js` (`fillModelSelect`/`fetchModels`/`probeProviderModels`), `fetch_provider_models`, and model selection across the UI. Model IDs from a `health().models` payload are normalized via `_extract_model_ids()` (handles strings and dicts with `id`/`name`/`model` keys).
+- Probe `max_tokens`: in `web.py` `/api/provider/test`, the profile `max_tokens` defaults to **256** for reasoning models (`r1`, `o1`, `o3`, `qwq`, `qwen3`, `gemma-4`, `thinking`, `reasoner` regex match), else **16**.
+- `//localhost → //127.0.0.1` normalization in `koboldcpp_client.py` (`OpenAICompatibleClient.__init__`).
+
 ## Compatibility boundary
 
 This first provider-neutral milestone covers OpenAI-compatible Chat Completions endpoints and keeps KoboldCPP fully supported. Native Anthropic Messages, Google Generative Language, and other non-OpenAI protocols require dedicated transport adapters; they are not falsely treated as OpenAI-compatible. The Runtime contract is ready for those adapters, but they are not included in this milestone yet.
@@ -68,11 +77,11 @@ API keys are read at process start. Restart NovelForge after changing provider s
 The Authoring Desk Generate panel shows a collapsed **Model provider** section backed by two read-only endpoints:
 
 - `GET /api/providers` — the sanitized catalog from `data/providers.json` (falling back to `data/providers.example.json`, then the builtin `koboldcpp`). Fields per provider: `id`, `type`, display origin (scheme + host + port only — no path/query/credentials), `model`, `configured`, `active`, `api_key_env_set` (whether a key env var is *named*, never its value), `native_parameters`, and optional sanitized `limit` (`context_tokens`/`max_output_tokens`) and boolean `reasoning`. No secrets ever leave the process: there is no resolved `api_key`, no `Authorization` header, and no token field in the payload.
-- `GET /api/providers/models?provider_id=...` — fetches that provider's model list from its configured `models_path` (explicit **Fetch models** action only; never auto-fetched). Model ids are display text only. Unknown provider ids fail closed (404); an unreachable endpoint returns 502 instead of a silent empty list.
+- `GET /api/providers/models?provider_id=...` — fetches that provider's model list from its configured `models_path` (explicit **Fetch models** action; also auto-polled silently on catalog refresh for the active provider). Model ids are display text only; non-chat models (embed, rerank, whisper, tts, dall-e, moderation) are excluded via `_is_chat_model()`. Unknown provider ids fail closed (404); an unreachable endpoint returns **200** with `{ok: true, available: false, models: [], error: ...}` instead of 502, so background catalog probing does not flood the console. Unreachable/failing fetches leave the previously-known model list intact in the UI — only the probe result reflects the live state.
 
 Three layers stay separate and never borrow each other's controls: prompt presets (`preset_uid`, §6.2), runtime sampling profiles (`/api/profiles`, `#runtimeProfile`), and the provider/model endpoint (`data/providers.json`). A provider entry may carry optional display metadata — `"limit": {"context_tokens": 128000, "max_output_tokens": 16384}` and `"reasoning": false` — which the catalog surfaces verbatim when valid; it does not change routing or generation.
 
-Hot-swap of the active provider/model from the browser is **Stage B** (§6.4 decisions must be fixed in `Plan.md` first). Until then, changing the endpoint means editing `data/providers.json` (or `NOVELFORGE_PROVIDER`) and restarting NovelForge; the `role_routing` file mapping is unchanged and still feeds Agent Roles only.
+Hot-swap of the active provider/model from the browser settings dialog is implemented: `#settingsProviderActive` change triggers re-persist and immediate probe, `settingsProviderModel` change silently POSTs to `POST /api/providers/models` which saves active provider/model via `save_active_provider`/`save_provider_model` with `expected_version` handling (`GenerationInProgress` → 409). Auto-detect on startup: `serve` without `--provider` calls `auto_detect_live_provider()` (connect timeout 1.2s, parallel probe of local providers), keeps the first online provider with at least one chat model and persists `active`/`model` to `data/providers.json` when the file is present; `--provider` still takes precedence.
 
 
 ## Direct connection profiles (runtime sampling profiles)
