@@ -36,6 +36,18 @@ export function createSettingsFeature(deps) {
     return [];
   }
 
+  // Chat models only (excludes embedding/rerank/whisper/tts/dall-e/
+  // moderation — these are non-chat providers).
+  function isChatModel(m) {
+    const id = String(m || "").toLowerCase();
+    return !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder|dall-e|moderation)/i.test(id);
+  }
+  function firstChatModel(models) {
+    if (!Array.isArray(models)) return null;
+    for (const m of models) { if (isChatModel(m)) return m; }
+    return null;
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -139,63 +151,60 @@ export function createSettingsFeature(deps) {
     const entry = catalog.find(e => e.id === providerId);
     const cachedModels = providerProbeCache.get(providerId)?.models || [];
     const models = cachedModels.length ? cachedModels : (entry?.models || []);
-    const isChatModel = (m) => {
-      const id = String(m || "").toLowerCase();
-      return !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder)/i.test(id);
-    };
+    // Chat models only (non-embedding/rerank/whisper/tts/dall-e/moderation).
+    const chatModels = models.filter(isChatModel);
     const configured = entry?.model || "";
     if (input && list) {
       list.replaceChildren();
-      if (models.length) {
-        for (const model of models) {
-          if (!isChatModel(model)) continue;
+      const userTyped = input.value || "";
+      const hasCustomOverride = userTyped && userTyped !== configured && models.length > 0;
+      if (chatModels.length) {
+        for (const model of chatModels) {
           const opt = document.createElement("option");
           opt.value = model;
           list.appendChild(opt);
         }
       }
-      input.value = configured || (models[0] || "");
+      let chosen = configured;
+      if (!chosen || (models.length > 0 && !models.includes(chosen))) {
+        if (!hasCustomOverride && chatModels.length) chosen = chatModels[0];
+      }
+      input.value = chosen || (userTyped || "");
       input.setAttribute("list", "settingsProviderModelList");
     } else if (input && input.tagName === "SELECT") {
       input.replaceChildren();
-      if (models.length) {
-        for (const model of models) {
-          if (!isChatModel(model)) continue;
+      if (chatModels.length) {
+        for (const model of chatModels) {
           const opt = document.createElement("option");
           opt.value = model;
           opt.textContent = model;
           input.appendChild(opt);
         }
       }
-      if (configured && ![...input.options].some(o => o.value === configured)) {
-        const opt = document.createElement("option");
-        opt.value = configured;
-        opt.textContent = configured + " " + t("settings.providerModel.configured", "(configured)");
-        input.appendChild(opt);
+      if (configured && chatModels.includes(configured)) {
+        input.value = configured;
+      } else if (chatModels.length) {
+        input.value = chatModels[0];
+      } else {
+        input.value = configured || "";
       }
-      input.value = configured || (models[0] || "");
     }
     if (sel) {
       sel.replaceChildren();
-      if (models.length) {
-        for (const model of models) {
-          if (!isChatModel(model)) continue;
+      if (chatModels.length) {
+        for (const model of chatModels) {
           const opt = document.createElement("option");
           opt.value = model;
           opt.textContent = model;
           sel.appendChild(opt);
         }
       }
-      if (configured && ![...sel.options].some(o => o.value === configured)) {
-        const opt = document.createElement("option");
-        opt.value = configured;
-        opt.textContent = configured + " " + t("settings.providerModel.configured", "(configured)");
-        sel.appendChild(opt);
-      }
-      if (configured) {
+      if (configured && chatModels.includes(configured)) {
         sel.value = configured;
-      } else if (models.length) {
-        sel.value = models[0];
+      } else if (chatModels.length) {
+        sel.value = chatModels[0];
+      } else {
+        sel.value = configured || "";
       }
     }
   }
@@ -282,7 +291,7 @@ export function createSettingsFeature(deps) {
       updateMeta();
       renderCatalog();
       if (activeEntry) {
-        void probeProviderModels(activeEntry.id, { silent: true });
+        await probeProviderModels(activeEntry.id, { silent: true });
       }
       await probeAllCatalogProviders();
       syncProviderOptionLabels();
@@ -315,6 +324,21 @@ export function createSettingsFeature(deps) {
       const freshModels = extractModelsList(result);
       const entry = catalog.find(e => e.id === id);
       if (entry) entry.models = freshModels;
+      // Read the typed model value first: if it belongs to the freshly
+      // fetched list, preserve it. Otherwise, when the configured model
+      // is a placeholder or missing from the list (handles "local-model",
+      // stale KoboldCPP/Ollama names), fall back to the first chat model.
+      const typed = String($("settingsProviderModel")?.value || "").trim();
+      if (entry) {
+        if (typed && freshModels.includes(typed)) {
+          entry.model = typed;
+        } else if (freshModels.length > 0) {
+          const cur = String(entry.model || "").trim();
+          if (!cur || !freshModels.includes(cur) || cur === "local-model") {
+            entry.model = firstChatModel(freshModels) || freshModels[0];
+          }
+        }
+      }
       providerProbeCache.set(id, { models: freshModels, ts: Date.now() });
       fillModelSelect();
       if (activeEntry && activeEntry.id === id) setEffective(activeEntry);
@@ -344,13 +368,28 @@ export function createSettingsFeature(deps) {
       if (seq !== modelsSeq) return [];
       const models = extractModelsList(result);
       providerProbeCache.set(id, { models, ts: Date.now() });
+      // Update the catalog status badge for this provider
+      const badgeId = String(id || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const badge = document.querySelector(`[data-probe-id="${badgeId}"]`);
+      if (badge) {
+        badge.textContent = models.length > 0
+          ? t("settings.providerModel.onlineBadge", "● онлайн · {count}", { count: models.length })
+          : t("settings.providerModel.offlineBadge", "○ офлайн");
+        badge.className = models.length > 0 ? "pill check-good" : "pill check-neutral";
+      }
+      // If this is the active provider entry, sync UI state
+      if (activeEntry && activeEntry.id === id) {
+        setEffective(activeEntry);
+        syncProviderOptionLabels();
+      }
       if (models.length === 1 && silent) {
         const modelInput = $("settingsProviderModel");
         const modelSelect = $("settingsProviderModelSelect");
-        if (modelInput) modelInput.value = models[0];
-        if (modelSelect) modelSelect.value = models[0];
+        const singleModel = isChatModel(models[0]) ? models[0] : (firstChatModel(models) || models[0]);
+        if (modelInput) modelInput.value = singleModel;
+        if (modelSelect) modelSelect.value = singleModel;
         status("settingsProviderStatus",
-          t("settings.providerModel.loadedSingle", "Загружена: {model}", { model: models[0] }));
+          t("settings.providerModel.loadedSingle", "Загружена: {model}", { model: singleModel }));
       } else if (!silent) {
         fillModelSelect();
         status("settings.providerModel.fetched", "Models fetched");
@@ -364,6 +403,17 @@ export function createSettingsFeature(deps) {
         status("settingsProviderStatus",
           (t("settings.providerModel.fetchFailed", "Could not fetch models for {provider}", { provider: id }))
           + " · " + e.message, true);
+      }
+      // Update badge to offline
+      const badgeId = String(id || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const badge = document.querySelector(`[data-probe-id="${badgeId}"]`);
+      if (badge) {
+        badge.textContent = t("settings.providerModel.offlineBadge", "○ офлайн");
+        badge.className = "pill check-neutral";
+      }
+      if (activeEntry && activeEntry.id === id) {
+        setEffective(activeEntry);
+        syncProviderOptionLabels();
       }
       return [];
     }
@@ -454,7 +504,9 @@ export function createSettingsFeature(deps) {
       status("settingsProviderStatus",
         t("settings.providerModel.saved", "Saved"));
       const appliedModel = activeEntry?.model || model || "";
-      onProviderChanged?.({ provider: providerId, model: appliedModel });
+      const probe = providerProbeCache.get(providerId) || {};
+      onProviderChanged?.({ provider: providerId, model: appliedModel,
+        online: Boolean(probe.models && probe.models.length > 0) });
       const dialog = $("settingsDialog");
       if (dialog && dialog.open) dialog.close?.();
       notify(t("settings.providerModel.effective",
@@ -530,8 +582,6 @@ export function createSettingsFeature(deps) {
     const entry = catalog.find(e => e.id === providerId);
     const cached = providerProbeCache.get(providerId)?.models || [];
     const models = cached.length ? cached : (entry?.models || []);
-    const isChatModel = (m) =>
-      !/(embed|rerank|whisper|tts|embedding|reranker|cross-encoder)/i.test(String(m || "").toLowerCase());
     if (!list) return;
     list.replaceChildren();
     for (const model of models) {
@@ -1027,9 +1077,22 @@ export function createSettingsFeature(deps) {
     const providerSel = $("settingsProviderActive");
     if (providerSel) {
       providerSel.addEventListener("change", () => {
+        const providerId = providerSel?.value?.trim();
+        // A typed model value belonging to the previously selected
+        // provider is stale for the new provider: clear it unless it
+        // belongs to the new provider's model list.
+        const modelInput = $("settingsProviderModel");
+        if (modelInput && providerId) {
+          const typed = String(modelInput.value || "").trim();
+          if (typed) {
+            const cached = providerProbeCache.get(providerId)?.models || [];
+            const entry = catalog.find(e => e.id === providerId);
+            const entryModels = entry?.models || [];
+            if (!cached.includes(typed) && !entryModels.includes(typed)) modelInput.value = "";
+          }
+        }
         fillModelSelect();
         updateMeta();
-        const providerId = providerSel?.value?.trim();
         if (providerId) void probeProviderModels(providerId, { silent: true });
       });
     }
@@ -1055,6 +1118,20 @@ export function createSettingsFeature(deps) {
         const providerId = sel?.value?.trim() || (activeEntry?.id || "");
         if (providerId) void withButtonBusy("settingsProviderRefreshModels", () => fetchModels(providerId));
       });
+    }
+    // When the model input is focused/clicked, if its value is a
+    // placeholder like "local-model" (not present in the datalist),
+    // clear it so the <datalist> dropdown shows all available models.
+    const modelInput = $("settingsProviderModel");
+    if (modelInput) {
+      const clearPlaceholder = () => {
+        const val = modelInput.value || "";
+        if (val === "local-model" || val === "local model") {
+          modelInput.value = "";
+        }
+      };
+      modelInput.addEventListener("focus", clearPlaceholder);
+      modelInput.addEventListener("click", clearPlaceholder);
     }
 
     // Model Params tab

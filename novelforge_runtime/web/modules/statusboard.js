@@ -164,33 +164,27 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     status("providerTestStatus", window.NF_I18N?.t("app.sendingTestRequest") || "Sending a minimal test request…");
     try {
       const result = await api("/api/provider/test", {});
-      // A newer test or a manual profile change wins over this stale response.
       if (seq !== providerTestSeq || state.runtimeProfile !== requestedProfile) return;
       const probe = result.provider_test || {};
-      const summary = probe.ok
-        ? probe.provider + " · " + probe.elapsed_ms + " ms"
-        : (probe.error_type || "offline");
+      const errorDetail = probe.error_type || "Provider test failed";
       const fullTitle = probe.ok
         ? probe.provider + " · " + probe.elapsed_ms + " ms"
-        : ((probe.error_type || "Provider test failed") + " · " + (probe.provider || "unknown"));
-      status(
-        "providerTestStatus",
-        probe.ok
-          ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + " · " + fullTitle
-          : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + " · " + fullTitle,
-        !probe.ok,
-      );
-      renderProviderBadge(
-        !!probe.ok,
-        probe.provider || "unknown",
-        probe.ok ? summary : "○ " + summary,
-      );
+        : (errorDetail + " · " + (probe.provider || "unknown")) + (probe.model ? " · " + probe.model : "") + (probe.message ? " · " + probe.message : "");
+      const statusMsg = probe.ok
+        ? (window.NF_I18N?.t("status.modelResponded") || "Model responded") + " · " + fullTitle
+        : (window.NF_I18N?.t("status.modelDidNotReturn") || "Model did not return text") + " · " + fullTitle;
+      status("providerTestStatus", statusMsg, !probe.ok);
+      // Mark badge offline only on real transport/HTTP errors, not on EmptyResponse
+      const badgeOk = probe.ok ? true : (probe.error_type === "EmptyResponse" ? null : false);
+      renderProviderBadge(badgeOk, probe.provider || "unknown", probe.ok ? summary : "○ " + summary);
       const badge = $("providerBadge");
       if (badge) badge.title = fullTitle;
     } catch (error) {
       if (seq !== providerTestSeq || state.runtimeProfile !== requestedProfile) return;
       status("providerTestStatus", (window.NF_I18N?.t("status.providerTestFailed") || "Provider test failed") + " · " + error.message, true);
       renderProviderBadge(false, "unknown", window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
+      const badge = $("providerBadge");
+      if (badge) badge.title = error.message;
     } finally {
       if (button) button.disabled = false;
     }

@@ -2280,7 +2280,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     diagnostics = getattr(runtime.client, "diagnostics", None)
                     try:
                         profile = dict(getattr(runtime, "profile", {}) or {})
-                        profile["max_tokens"] = 64 if getattr(runtime, "is_reasoning", False) else 1
+                        profile["max_tokens"] = 256
                         response = runtime.client.chat(
                             [{"role": "user", "content": "Reply with exactly OK."}],
                             model=runtime.model, profile=profile, stream=False,
@@ -2291,19 +2291,29 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             diagnostics.record("provider_probe_completed", request_uid=request_uid, provider=provider_name,
                                 model=runtime.model, elapsed_ms=elapsed_ms,
                                 result_kind="non_empty" if responded else "empty")
-                        self._send(200, {"ok": True, "provider_test": {
-                            "ok": responded, "provider": provider_name, "model": runtime.model,
-                            "elapsed_ms": elapsed_ms, "response_received": responded,
-                            "candidate_created": False, "manuscript_changed": False}})
+                        if not responded:
+                            self._send(200, {"ok": True, "provider_test": {
+                                "ok": False, "provider": provider_name, "model": runtime.model,
+                                "elapsed_ms": elapsed_ms,
+                                "error_type": "EmptyResponse",
+                                "message": "Provider returned empty text (verify model is loaded or supports chat completions)",
+                                "candidate_created": False, "manuscript_changed": False}})
+                        else:
+                            self._send(200, {"ok": True, "provider_test": {
+                                "ok": True, "provider": provider_name, "model": runtime.model,
+                                "elapsed_ms": elapsed_ms, "response_received": responded,
+                                "candidate_created": False, "manuscript_changed": False}})
                     except Exception as exc:
                         elapsed_ms = int((time.monotonic() - started) * 1000)
                         if diagnostics is not None:
                             diagnostics.record("provider_probe_failed", request_uid=request_uid, provider=provider_name,
                                 model=runtime.model, elapsed_ms=elapsed_ms,
                                 error_type=type(exc).__name__)
+                        message = str(exc)[:300]
                         self._send(200, {"ok": True, "provider_test": {
                             "ok": False, "provider": provider_name, "model": runtime.model,
                             "elapsed_ms": elapsed_ms, "error_type": type(exc).__name__,
+                            "message": message,
                             "candidate_created": False, "manuscript_changed": False}})
                 elif self.path == "/api/generate/cancel":
                     request_uid = data.get("request_uid")
