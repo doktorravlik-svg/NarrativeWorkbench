@@ -1122,7 +1122,8 @@
         "apply": "Застосувати",
         "saving": "Збереження…",
         "saved": "Збережено",
-        "saveFailed": "Не вдалося зберегти"
+        "saveFailed": "Не вдалося зберегти",
+        "autoConnect": "Автоматично підключено провайдер {provider} · {model}"
       },
       "history": {
         "label": "Історія інструкцій",
@@ -1407,7 +1408,8 @@
       "active": "active",
       "saving": "Saving…",
       "saved": "Saved",
-      "saveFailed": "Could not save"
+      "saveFailed": "Could not save",
+      "autoConnect": "Автоматично підключено провайдер {provider} · {model}"
     },
     "directConnection": {
       "title": "Direct connection",

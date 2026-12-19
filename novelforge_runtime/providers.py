@@ -5,6 +5,8 @@ The portable transport supports OpenAI-compatible Chat Completions endpoints.
 """
 import json
 import os
+import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import urlsplit
 from .koboldcpp_client import KoboldCPPClient, OpenAICompatibleClient, ProviderError
@@ -32,6 +34,39 @@ def _validate_system_prompt_lang(value, provider_id):
         raise ProviderConfigError(
             "provider %s system_prompt_lang must be one of: %s" % (provider_id, ", ".join(_SYSTEM_PROMPT_LANGS)))
     return value
+
+
+_CHAT_MODEL_EXCLUDE = ("embed", "rerank", "whisper", "tts", "dall-e", "moderation")
+
+
+def _is_chat_model(model_id):
+    """True if model_id is a chat model (excludes embed/rerank/whisper/tts/dall-e)."""
+    if not isinstance(model_id, str):
+        return False
+    lowered = model_id.strip().lower()
+    return not any(part in lowered for part in _CHAT_MODEL_EXCLUDE)
+
+
+def _extract_model_ids(raw_models):
+    """Normalize a health() "models" payload into a de-duplicated id list."""
+    models = []
+    seen = set()
+    if not isinstance(raw_models, list):
+        return models
+    for item in raw_models:
+        if isinstance(item, str):
+            mid = item.strip()
+        elif isinstance(item, dict):
+            mid = item.get("id") or item.get("name") or item.get("model")
+            if not isinstance(mid, str):
+                continue
+            mid = mid.strip()
+        else:
+            continue
+        if mid and mid not in seen:
+            seen.add(mid)
+            models.append(mid)
+    return models
 
 
 def resolve_role_provider_id(data, role_id, active_id):
@@ -423,7 +458,10 @@ def fetch_provider_models(provider_id, path=None, environ=None, diagnostics=None
     models = []
     seen = set()
     for item in health.get("models") or []:
-        model_id = item.get("id") if isinstance(item, dict) else None
+        if isinstance(item, str):
+            model_id = item
+        else:
+            model_id = item.get("id") or item.get("name") or item.get("model")
         if not isinstance(model_id, str):
             continue
         model_id = model_id.strip()[:_MODEL_ID_MAX]
@@ -509,3 +547,101 @@ def create_direct_provider(base_url, model, api_key_env=None, diagnostics=None,
         chat_path="/chat/completions",
         models_path="/models", **common)
     return client, model
+
+
+def _persist_active_and_model(active_id, model, path, environ):
+    """Update only the active provider id and model in providers.json."""
+    environ = os.environ if environ is None else environ
+    data = _load_raw_provider_data(path, environ)
+    if not isinstance(data, dict) or not isinstance(data.get("providers"), dict):
+        return
+    data["active"] = active_id
+    provider_cfg = data["providers"].get(active_id, {})
+    if not isinstance(provider_cfg, dict):
+        provider_cfg = {}
+    provider_cfg["model"] = model or ""
+    data["providers"][active_id] = provider_cfg
+    save_provider_config(data, path, environ)
+
+
+def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
+    """Auto-detect a live local provider on startup.
+
+    Loads the catalog via load_provider_catalog(). First checks the current
+    active_id with a fast connect timeout. If health() is ok, keeps it.
+    Otherwise probes all local providers in the catalog in parallel
+    (ThreadPoolExecutor(max_workers=6), connect timeout = timeout).
+    Picks the first online provider that has at least one chat model
+    (excluding embed/rerank/whisper/tts/dall-e/moderation), updates "active"
+    and "model" in providers.json, and returns the live config dict.
+    Returns None when no live provider can be found.
+    """
+    environ = os.environ if environ is None else environ
+    entries, active_id, source_name, file_present = load_provider_catalog(path=path, environ=environ)
+
+    def _probe(provider_id):
+        """Probe one provider; return (cfg, chat_models) or None."""
+        try:
+            cfg = load_provider_config(path, selected=provider_id, environ=environ)
+            cfg = dict(cfg)
+            # Cap connect timeout so the probe finishes quickly.
+            try:
+                current = float(cfg.get("connect_timeout", 10))
+            except (TypeError, ValueError):
+                current = 10.0
+            cfg["connect_timeout"] = min(current, float(timeout))
+            client = create_provider(cfg)
+            health = client.health()
+            if not isinstance(health, dict) or not health.get("ok"):
+                return None
+            models = _extract_model_ids(health.get("models") or [])
+            chat_models = [m for m in models if _is_chat_model(m)]
+            if not chat_models:
+                return None
+            return cfg, chat_models
+        except Exception:
+            return None
+
+    # 1. First check the current active_id (if it's a real provider)
+    if isinstance(active_id, str) and active_id:
+        result = _probe(active_id)
+        if result is not None:
+            cfg, chat_models = result
+            model = cfg.get("model", "")
+            if not model or model == "local-model" or model not in chat_models:
+                model = chat_models[0]
+            else:
+                model = cfg["model"]
+            if file_present:
+                _persist_active_and_model(cfg["id"], model, path, environ)
+            return cfg
+
+    # 2. Probe all local providers in the catalog in parallel
+    local_ids = [e["id"] for e in entries if _is_local_url(e.get("base_url", ""))]
+    if isinstance(active_id, str) and active_id in local_ids:
+        local_ids.remove(active_id)
+
+    chosen = None
+    if local_ids:
+        with ThreadPoolExecutor(max_workers=6) as executor:
+            futures = [executor.submit(_probe, pid) for pid in local_ids]
+            for fut in as_completed(futures):
+                result = fut.result()
+                if result is not None:
+                    chosen = result
+                    break
+
+    if chosen is None:
+        return None
+
+    cfg, chat_models = chosen
+    cur_model = cfg.get("model", "")
+    if not cur_model or cur_model == "local-model" or cur_model not in chat_models:
+        model = chat_models[0]
+    else:
+        model = cur_model
+
+    if file_present:
+        _persist_active_and_model(cfg["id"], model, path, environ)
+
+    return cfg

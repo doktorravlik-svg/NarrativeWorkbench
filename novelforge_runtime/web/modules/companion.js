@@ -50,7 +50,10 @@
   };
   /* Fallback labels when NF_I18N has no companion.* keys yet: never throw
      at call time (previously FB/baseLang were referenced but undefined). */
-  const FB = { en: {}, ru: {} };
+  const FB = {
+    en: { readAlong: "Highlight sentence while reading" },
+    ru: { readAlong: "Подсвечивать предложение при чтении" },
+  };
   const baseLang = () => (document.documentElement.lang || 'en').toLowerCase().split('-')[0];
   const T = (key) => {
     const full = `companion.${key}`;
@@ -758,6 +761,7 @@
   readAlongCheck.checked = !!L.readAlong;
   fReadAlong.lab.htmlFor = 'nfCompanionReadAlong';
   fReadAlong.wrap.append(readAlongCheck);
+  fReadAlong.wrap.classList.add('nf-companion-check-row');
   ttsPanel.append(ttsTransport, fVoice.wrap, fRate.wrap, fReadAlong.wrap);
   const ttsNote = el('p', 'nf-companion-empty', '');
   ttsNote.hidden = true;

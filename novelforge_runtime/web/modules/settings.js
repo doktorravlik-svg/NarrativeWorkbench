@@ -276,6 +276,8 @@ export function createSettingsFeature(deps) {
 
   async function loadCatalog() {
     const seq = ++catalogSeq;
+    const prevProvider = $("settingsProviderActive")?.value?.trim();
+    const prevModel = $("settingsProviderModel")?.value?.trim();
     try {
       const result = await api("/api/providers");
       if (seq !== catalogSeq) return;
@@ -295,10 +297,44 @@ export function createSettingsFeature(deps) {
       fillModelSelect();
       updateMeta();
       renderCatalog();
+      // Preserve a valid typed model across the refresh: a refresh must not
+      // revert the input to the stale configured "local-model" placeholder.
+      if (prevProvider === activeEntry?.id && prevModel && prevModel !== "local-model") {
+        const input = $("settingsProviderModel");
+        if (input) input.value = prevModel;
+      }
       if (activeEntry) {
         await probeProviderModels(activeEntry.id, { silent: true });
       }
       await probeAllCatalogProviders();
+      // Auto-switch fallback: if the current active provider has no live
+      // models (e.g. it was configured when offline), switch silently to the
+      // first catalog provider that has online models.
+      if (!directEntry && activeEntry) {
+        const activeModels = providerProbeCache.get(activeEntry.id)?.models || [];
+        if (activeModels.length === 0) {
+          const fallbackEntry = catalog.find(entry => {
+            const entryModels = providerProbeCache.get(entry.id)?.models || [];
+            return entryModels.length > 0;
+          });
+          if (fallbackEntry) {
+            const liveModels = providerProbeCache.get(fallbackEntry.id).models;
+            const firstChatModel = liveModels.find(isChatModel) || liveModels[0];
+            const providerSel = $("settingsProviderActive");
+            if (providerSel) {
+              providerSel.value = fallbackEntry.id;
+              onProviderChanged?.({ provider: fallbackEntry.id, model: firstChatModel, online: true });
+            }
+            const modelInput = $("settingsProviderModel");
+            if (modelInput) modelInput.value = firstChatModel;
+            fillModelSelect();
+            updateMeta();
+            setEffective(fallbackEntry);
+            // Show a non-blocking toast about the auto-connect
+            void notify?.(t("settings.providerModel.autoConnect", "Автоподключен провайдер {provider} · {model}", { provider: fallbackEntry.id, model: firstChatModel }));
+          }
+        }
+      }
       syncProviderOptionLabels();
       renderProfileParams();
       status("settingsProviderStatus", "");
@@ -327,24 +363,39 @@ export function createSettingsFeature(deps) {
         + encodeURIComponent(id));
       if (seq !== modelsSeq) return;
       const freshModels = extractModelsList(result);
+      // Keep only chat models, excluding embed/rerank/whisper/tts/dall-e/moderation.
+      const chatModels = freshModels.filter(isChatModel);
       const entry = catalog.find(e => e.id === id);
-      if (entry) entry.models = freshModels;
+      if (entry) entry.models = chatModels;
       // Read the typed model value first: if it belongs to the freshly
       // fetched list, preserve it. Otherwise, when the configured model
       // is a placeholder or missing from the list (handles "local-model",
       // stale KoboldCPP/Ollama names), fall back to the first chat model.
       const typed = String($("settingsProviderModel")?.value || "").trim();
       if (entry) {
-        if (typed && freshModels.includes(typed)) {
+        if (typed && chatModels.includes(typed)) {
           entry.model = typed;
-        } else if (freshModels.length > 0) {
+        } else if (chatModels.length > 0) {
           const cur = String(entry.model || "").trim();
-          if (!cur || !freshModels.includes(cur) || cur === "local-model") {
-            entry.model = firstChatModel(freshModels) || freshModels[0];
+          if (!cur || !chatModels.includes(cur) || cur === "local-model") {
+            const firstLive = firstChatModel(chatModels) || chatModels[0];
+            entry.model = firstLive;
+            // Immediately update the model input so "local-model" never sticks.
+            const input = $("settingsProviderModel");
+            if (input) input.value = firstLive;
+            // If this is the active provider, persist the replacement so
+            // "local-model" is permanently removed from providers.json.
+            if (id === activeEntry?.id) {
+              void api("/api/providers/models", { provider_id: id, model: firstLive })
+                .then(() => {})
+                .catch(() => {});
+              // Sync the top header badge (effective provider/model) immediately.
+              onProviderChanged?.({ provider: id, model: entry.model, online: true });
+            }
           }
         }
       }
-      providerProbeCache.set(id, { models: freshModels, ts: Date.now() });
+      providerProbeCache.set(id, { models: chatModels, ts: Date.now() });
       fillModelSelect();
       if (activeEntry && activeEntry.id === id) setEffective(activeEntry);
       status("settingsProviderStatus",
@@ -371,7 +422,27 @@ export function createSettingsFeature(deps) {
     try {
       const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id));
       if (seq !== modelsSeq) return [];
-      const models = extractModelsList(result);
+      let models = extractModelsList(result);
+      // Keep only chat models, excluding embed/rerank/whisper/tts/dall-e/moderation.
+      models = models.filter(isChatModel);
+      const entry = catalog.find(e => e.id === id);
+      if (entry && models.length > 0) {
+        // Auto-replace placeholder "local-model" or a stale/invalid model
+        // with the first live chat model.
+        const cur = String(entry.model || "").trim();
+        if (!cur || !models.includes(cur) || cur === "local-model") {
+          entry.model = firstChatModel(models) || models[0];
+          const input = $("settingsProviderModel");
+          if (input) input.value = entry.model;
+          if (id === activeEntry?.id) {
+            void api("/api/providers/models", { provider_id: id, model: entry.model })
+              .then(() => {})
+              .catch(() => {});
+            // Sync the top header badge (effective provider/model) immediately.
+            onProviderChanged?.({ provider: id, model: entry.model, online: true });
+          }
+        }
+      }
       providerProbeCache.set(id, { models, ts: Date.now() });
       // Update the catalog status badge for this provider
       const badgeId = String(id || "").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -1127,16 +1198,47 @@ export function createSettingsFeature(deps) {
     // When the model input is focused/clicked, if its value is a
     // placeholder like "local-model" (not present in the datalist),
     // clear it so the <datalist> dropdown shows all available models.
+    // If the user typed a real model name, keep it selected so they can
+    // type/replace without first erasing it.
     const modelInput = $("settingsProviderModel");
     if (modelInput) {
       const clearPlaceholder = () => {
         const val = modelInput.value || "";
+        // Only clear the placeholder, never a real model name the user typed.
         if (val === "local-model" || val === "local model") {
           modelInput.value = "";
         }
       };
-      modelInput.addEventListener("focus", clearPlaceholder);
-      modelInput.addEventListener("click", clearPlaceholder);
+      modelInput.addEventListener("focus", () => {
+        clearPlaceholder();
+        // Select typed text so user can type/replace without first erasing.
+        const val = modelInput.value || "";
+        if (val && val !== "local-model" && val !== "local model") {
+          modelInput.select();
+        }
+      });
+      modelInput.addEventListener("click", () => {
+        clearPlaceholder();
+      });
+      // Auto-persist model whenever the user finishes typing/selecting a
+      // non-empty, non-placeholder value.
+      modelInput.addEventListener("change", () => {
+        const val = (modelInput.value || "").trim();
+        if (!val || val === "local-model" || val === "local model") return;
+        const providerId = ($("settingsProviderActive")?.value || activeEntry?.id || "").trim();
+        const entry = catalog.find(e => e.id === providerId);
+        if (!entry) return;
+        // Update in-memory entry model and UI immediately.
+        entry.model = val;
+        setEffective(activeEntry);
+        // Silently persist to server if this is the active provider.
+        if (providerId && providerId === activeEntry?.id) {
+          void api("/api/providers/models", { provider_id: providerId, model: val })
+            .then(() => {})
+            .catch(() => {});
+        }
+        onProviderChanged?.({ provider: providerId, model: val, online: true });
+      });
     }
 
     // Model Params tab

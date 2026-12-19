@@ -1122,7 +1122,8 @@
         "apply": "Применить",
         "saving": "Сохранение…",
         "saved": "Сохранено",
-        "saveFailed": "Не удалось сохранить"
+        "saveFailed": "Не удалось сохранить",
+        "autoConnect": "Автоподключен провайдер {provider} · {model}"
       },
       "history": {
         "label": "История инструкций",
@@ -1407,7 +1408,8 @@
       "active": "активен",
       "saving": "Сохранение…",
       "saved": "Сохранено",
-      "saveFailed": "Не удалось сохранить"
+      "saveFailed": "Не удалось сохранить",
+      "autoConnect": "Автоподключен провайдер {provider} · {model}"
     },
     "directConnection": {
       "title": "Прямое подключение",

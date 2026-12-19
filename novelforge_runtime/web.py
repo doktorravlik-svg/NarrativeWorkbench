@@ -123,6 +123,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
     if host != "127.0.0.1":
         raise ValueError("NovelForge UI may only bind to 127.0.0.1")
 
+    providers_path = getattr(runtime, "providers_path", None)
+
     agent_report_cache = {}
     agent_report_cache_lock = threading.Lock()
     agent_role_jobs = {}
@@ -462,7 +464,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     # GET = read-only catalog; POST handled in do_POST.
                     try:
                         entries, active_id, source_name, file_present = \
-                            load_provider_catalog()
+                            load_provider_catalog(path=providers_path)
                         active_entry = next(
                             (entry for entry in entries
                              if entry.get("id") == active_id), {})
@@ -486,7 +488,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("provider_id is required")
                     known_ids = []
                     try:
-                        entries, _active, _src, _present = load_provider_catalog()
+                        entries, _active, _src, _present = load_provider_catalog(path=providers_path)
                         known_ids = [entry.get("id") for entry in entries]
                     except Exception:
                         known_ids = []
@@ -499,6 +501,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             diagnostics = getattr(runtime.client, "diagnostics", None)
                             fetched = fetch_provider_models(
                                 provider_id.strip(),
+                                path=providers_path,
                                 diagnostics=diagnostics)
                             self._send(200, {"ok": True, "models": fetched})
                         except ProviderConfigError as exc:
@@ -2155,7 +2158,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         if not active_provider:
                             raise ValueError("active_provider is required")
                         # Validate the provider exists in catalog
-                        entries, _active, _src, _present = load_provider_catalog()
+                        entries, _active, _src, _present = load_provider_catalog(path=providers_path)
                         known_ids = [entry.get("id") for entry in entries]
                         if active_provider not in known_ids:
                             self._send(404, {"ok": False, "error": {
@@ -2166,7 +2169,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         # This avoids inconsistency if hot_swap_provider succeeds
                         # but save_provider_model fails.
                         if model:
-                            save_provider_model(active_provider, model)
+                            save_provider_model(active_provider, model, path=providers_path)
                         try:
                             runtime.hot_swap_provider(active_provider,
                                                       model=model or None,
@@ -2176,10 +2179,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                 "type": "GenerationInProgress",
                                 "message": str(exc)}})
                             return
-                        save_active_provider(active_provider)
+                        save_active_provider(active_provider, path=providers_path)
                         # Return updated catalog
                         entries, active_id, source_name, file_present = \
-                            load_provider_catalog()
+                            load_provider_catalog(path=providers_path)
                         active_entry = next(
                             (entry for entry in entries
                              if entry.get("id") == active_id), {})
@@ -2206,17 +2209,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         if not model:
                             raise ValueError("model is required")
                         # Validate the provider exists in catalog
-                        entries, _active, _src, _present = load_provider_catalog()
+                        entries, _active, _src, _present = load_provider_catalog(path=providers_path)
                         known_ids = [entry.get("id") for entry in entries]
                         if provider_id not in known_ids:
                             self._send(404, {"ok": False, "error": {
                                 "type": "ProviderNotFound",
                                 "message": "unknown provider id"}})
                             return
-                        save_provider_model(provider_id, model)
+                        save_provider_model(provider_id, model, path=providers_path)
                         # Return updated catalog
                         entries, active_id, source_name, file_present = \
-                            load_provider_catalog()
+                            load_provider_catalog(path=providers_path)
                         active_entry = next(
                             (entry for entry in entries
                              if entry.get("id") == active_id), {})
@@ -2266,7 +2269,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         provider_name, effective_model, model_source = \
                             runtime.hot_swap_direct(base_url, model, api_key_env, reasoning)
                         entries, active_id, source_name, file_present = \
-                            load_provider_catalog()
+                            load_provider_catalog(path=providers_path)
                         self._send(200, {"ok": True, "providers": entries,
                                          "active_provider": provider_name,
                                          "active_model": effective_model,
@@ -2290,7 +2293,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     diagnostics = getattr(runtime.client, "diagnostics", None)
                     try:
                         profile = dict(getattr(runtime, "profile", {}) or {})
-                        profile["max_tokens"] = 256
+                        # Fast probe: reasoning models need more tokens; standard
+                        # chat models should reply with 1-2 tokens in ~150-300ms.
+                        model_name = str(getattr(runtime, "model", "") or "")
+                        is_reasoning = bool(getattr(runtime, "is_reasoning", False)) or bool(
+                            re.search(r"(^|[-/])(r1|o1|o3|qwq|qwen3|gemma[- ]?4|thinking|reasoner)",
+                                      model_name, re.IGNORECASE))
+                        profile["max_tokens"] = 256 if is_reasoning else 16
                         response = runtime.client.chat(
                             [{"role": "user", "content": "Reply with exactly OK."}],
                             model=runtime.model, profile=profile, stream=False,

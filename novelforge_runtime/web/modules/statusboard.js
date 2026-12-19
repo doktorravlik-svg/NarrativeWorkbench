@@ -52,6 +52,16 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
   // "● <provider> · <model>" in the header badge so the header never shows a
   // stale target after Apply / direct connect.
   async function refreshProviderStatus(info) {
+    // When online is explicitly true (e.g. after auto-save on model change),
+    // update the header badge immediately without re-probing: a transient
+    // /api/health failure must not turn the badge red right after a successful save.
+    if (info?.online === true) {
+      const providerId = info?.provider || "unknown";
+      const model = info?.model || "";
+      renderProviderBadge(true, providerId,
+        providerId + (model ? " · " + model : ""));
+      return true;
+    }
     try {
       const h = await api("/api/health");
       renderConnectionStatus(h);
@@ -167,6 +177,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       if (seq !== providerTestSeq || state.runtimeProfile !== requestedProfile) return;
       const probe = result.provider_test || {};
       const errorDetail = probe.error_type || "Provider test failed";
+      let summary = "";
       const fullTitle = probe.ok
         ? probe.provider + " · " + probe.elapsed_ms + " ms"
         : (errorDetail + " · " + (probe.provider || "unknown")) + (probe.model ? " · " + probe.model : "") + (probe.message ? " · " + probe.message : "");

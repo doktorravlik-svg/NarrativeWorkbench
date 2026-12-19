@@ -1,5 +1,6 @@
 """Provider-neutral OpenAI-compatible Chat Completions client with cancellation."""
 import json
+import re
 import socket
 import threading
 import time
@@ -36,6 +37,9 @@ class OpenAICompatibleClient:
                  models_path="/models", direct_mode=False):
         if not isinstance(base_url, str) or not base_url.startswith(("http://", "https://")):
             raise ValueError("provider base_url must be an HTTP(S) URL")
+        # Windows IPv6 stall: urllib may try ::1 first for "localhost" and wait
+        # 1-2s for the timeout; loopback IPv4 is always the same endpoint.
+        base_url = re.sub(r"(://)(localhost)(?=[:/]|$)", r"\g<1>127.0.0.1", base_url, count=1)
         self.base_url = base_url.rstrip("/")
         self.provider_name = str(provider_name)
         self.api_key = api_key
@@ -64,6 +68,26 @@ class OpenAICompatibleClient:
                            if isinstance(part, dict) and part.get("type") in ("text", "output_text"))
         raise ProviderError("Unsupported Chat Completions content type")
 
+    @staticmethod
+    def _normalize_models_payload(data):
+        """Normalize OpenAI-compatible ``/models`` payloads into a list of raw
+        model entries (dicts carrying ``id``/``name``/``model`` keys, or plain
+        strings). Handles:
+
+        - top-level ``list`` (some local wrappers)
+        - ``data["data"]`` (OpenAI / vLLM / LM Studio / OpenRouter)
+        - ``data["models"]`` (Ollama-style proxies)
+        """
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict):
+            raw = data.get("data")
+            if not isinstance(raw, list):
+                raw = data.get("models")
+            if isinstance(raw, list):
+                return raw
+        return []
+
     def health(self):
         started_at = time.monotonic()
         headers = dict(self.extra_headers)
@@ -78,7 +102,7 @@ class OpenAICompatibleClient:
                 self.diagnostics.record("provider_health_passed", provider=self.provider_name,
                     endpoint=self.base_url, elapsed_ms=int((time.monotonic() - started_at) * 1000),
                     http_status=http_status, result_kind="models_available")
-            return {"ok": True, "models": data.get("data", [])}
+            return {"ok": True, "models": self._normalize_models_payload(data)}
         except Exception as exc:
             if self.diagnostics is not None:
                 self.diagnostics.record("provider_health_failed", provider=self.provider_name,

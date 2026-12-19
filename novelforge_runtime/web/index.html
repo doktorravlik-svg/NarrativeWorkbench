@@ -53,6 +53,13 @@
 </div></details>
 <div class="stack"><div class="topline"><h3 data-i18n="navigator.export.statsTitle">Manuscript statistics</h3><span class="pill" data-i18n="navigator.export.statsSubtitle">Accepted text · compile gaps</span></div><p class="muted" data-i18n="navigator.export.statsHint">Volumes per chapter over accepted drafts. Scenes without accepted text are compile gaps — review them before exporting.</p><button type="button" class="secondary" id="exportStats" data-i18n="navigator.export.statsLoad">Load statistics</button><div id="exportStatsOutput" class="stack" tabindex="0"><div class="empty" data-i18n="navigator.export.statsEmpty">No statistics loaded yet.</div></div></div><div class="toolbar"><button type="button" class="secondary" id="exportPreview" data-i18n="navigator.export.preview">Preview compile</button><button type="button" id="exportDownload" data-i18n="navigator.export.download">Download export</button><span id="exportStatus" class="status" role="status" aria-live="polite"></span></div>
 <div id="exportPreviewOutput" class="export-preview agent-report-markdown" tabindex="0"><div class="empty" data-i18n="navigator.export.emptyPreview">Nothing to export yet.</div></div>
+<section class="panel stack" id="exportReadinessPanel">
+<div class="topline"><h2 data-i18n="exportReadiness.title">Pre-export readiness</h2><span class="muted" data-i18n="exportReadiness.subtitle">Read-only checklist of export prerequisites · nothing is changed</span></div>
+<button type="button" class="secondary" id="exportReadinessRun" data-i18n="exportReadiness.run">Re-check</button>
+<ul id="exportReadinessList" class="readiness-list" role="region" aria-label="Export readiness checklist"></ul>
+<p id="exportReadinessVerdict" class="readiness-verdict" role="status" aria-live="polite"></p>
+<span id="exportReadinessStatus" class="status" role="status" aria-live="polite"></span>
+</section>
 </section>
 <section class="panel stack" id="importPanel">
 <div class="topline"><h2 data-i18n="navigator.import.title">Import manuscript</h2><span class="pill" data-i18n="navigator.import.subtitle">Freeform · [Import]</span></div>
@@ -175,21 +182,6 @@
 <p id="sceneHudStatusLine" class="status" role="status" aria-live="polite"></p>
 </details>
 </section>
-<section class="panel stack" id="exportReadinessPanel">
-<div class="topline"><h2 data-i18n="exportReadiness.title">Pre-export readiness</h2><span class="muted" data-i18n="exportReadiness.subtitle">Read-only checklist of export prerequisites · nothing is changed</span></div>
-<button type="button" class="secondary" id="exportReadinessRun" data-i18n="exportReadiness.run">Re-check</button>
-<ul id="exportReadinessList" class="readiness-list" role="region" aria-label="Export readiness checklist"></ul>
-<p id="exportReadinessVerdict" class="readiness-verdict" role="status" aria-live="polite"></p>
-<span id="exportReadinessStatus" class="status" role="status" aria-live="polite"></span>
-</section>
-<section class="panel stack" id="chronologyPanel">
-<div class="topline"><h2 data-i18n="chronology.title">Chronology jump warning</h2><span class="muted" data-i18n="chronology.subtitle">Flags story-time anchors that go backward or have large gaps between adjacent scenes · read-only</span></div>
-<div><label for="chronologyChapter" data-i18n="chronology.chapterLabel">Chapter</label><select id="chronologyChapter"></select></div>
-<button type="button" class="secondary" id="chronologyRun" data-i18n="chronology.run">Check chronology</button>
-<ul id="chronologyList" class="chronology-list" role="region" aria-label="Chronology check results"></ul>
-<p id="chronologyVerdict" class="chronology-verdict" role="status" aria-live="polite"></p>
-<span id="chronologyStatus" class="status" role="status" aria-live="polite"></span>
-</section>
 <div id="editorSplitWrap" class="editor-split-wrap">
 <div id="editor" class="autumnnote-editor"></div>
 <section id="editorSplitPane" class="editor-split-pane" aria-label="Split preview" data-i18n="editor.splitScreen.title" data-i18n-attr="aria-label" hidden>
@@ -275,6 +267,14 @@
 <div class="topline"><h2 data-i18n="inspector.checks.timeline.title">Chapter scene timeline</h2><button type="button" class="secondary icon-btn quiet" id="refreshTimeline" aria-label="Refresh" title="Refresh" data-i18n="inspector.checks.timeline.refresh" data-i18n-title="inspector.checks.timeline.refresh" data-i18n-attr="aria-label" disabled><span aria-hidden="true">↻</span></button></div>
 <div class="muted" data-i18n="inspector.checks.timeline.subtitle">Ordered scene list with branch status, story-time anchor, notes, Beats and Candidate counts.</div>
 <div id="sceneTimeline"><div class="empty" data-i18n="inspector.checks.timeline.empty">Select a Chapter or Scene to inspect its chapter timeline.</div></div>
+</section>
+<section class="panel stack" id="chronologyPanel">
+<div class="topline"><h2 data-i18n="chronology.title">Chronology jump warning</h2><span class="muted" data-i18n="chronology.subtitle">Flags story-time anchors that go backward or have large gaps between adjacent scenes · read-only</span></div>
+<div><label for="chronologyChapter" data-i18n="chronology.chapterLabel">Chapter</label><select id="chronologyChapter"></select></div>
+<button type="button" class="secondary" id="chronologyRun" data-i18n="chronology.run">Check chronology</button>
+<ul id="chronologyList" class="chronology-list" role="region" aria-label="Chronology check results"></ul>
+<p id="chronologyVerdict" class="chronology-verdict" role="status" aria-live="polite"></p>
+<span id="chronologyStatus" class="status" role="status" aria-live="polite"></span>
 </section>
 <section class="panel stack"><details>
 <summary><span data-i18n="inspector.checks.impact.title">Impact / Stale Analysis</span><span class="pill" data-i18n="inspector.checks.impact.subtitle">Read-only preview</span></summary>

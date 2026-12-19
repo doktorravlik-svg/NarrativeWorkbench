@@ -1122,7 +1122,8 @@
         "apply": "適用",
         "saving": "Saving…",
         "saved": "Saved",
-        "saveFailed": "Could not save"
+        "saveFailed": "Could not save",
+        "autoConnect": "자동 연결 프로바이더 {provider} · {model}"
       },
       "history": {
         "label": "Instruction history",
@@ -1407,7 +1408,8 @@
       "active": "active",
       "saving": "Saving…",
       "saved": "Saved",
-      "saveFailed": "Could not save"
+      "saveFailed": "Could not save",
+      "autoConnect": "자동 연결 프로바이더 {provider} · {model}"
     },
     "directConnection": {
       "title": "Direct connection",

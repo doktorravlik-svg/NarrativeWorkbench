@@ -48,8 +48,8 @@ export function createSemanticSearchFeature(deps) {
       const item = document.createElement("div");
       item.className = "search-result-item";
       const kind = r.kind || "scene";
-      const title = esc(r.title || r.id || kind);
-      const body = esc(String(r.body || r.snippet || "").slice(0, 220));
+      const title = r.title || r.id || kind;
+      const body = String(r.body || r.snippet || "").slice(0, 220);
       const chip = document.createElement("span");
       chip.className = "pill";
       chip.textContent = kind;

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from novelforge_adapter import Adapter
-from .providers import (create_provider, load_provider_config,
+from .providers import (auto_detect_live_provider, create_provider, load_provider_config,
                         load_role_provider_config)
 from .diagnostics import RuntimeDiagnostics
 from .runtime import NovelForgeRuntime
@@ -271,12 +271,24 @@ def main(argv=None):
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "serve":
             pcfg, client = make_client()
+            # Phase 6 slice 7: auto-detect live local provider when --provider
+            # is not explicitly forced, so startup doesn't stall on an offline
+            # KoboldCpp endpoint.
+            if not args.provider:
+                detected = auto_detect_live_provider(cfg["providers"])
+                if detected and detected["id"] != pcfg["id"]:
+                    pcfg = detected
+                    client = create_provider(pcfg, diagnostics=diagnostics)
+                    if diagnostics is not None:
+                        diagnostics.record("provider_auto_detected",
+                            provider=pcfg["id"], profile=args.profile_name)
             runtime = NovelForgeRuntime(adapter, client, cfg["core"], pcfg["model"],
                                         profile=get_profile(cfg["profiles"], args.profile_name),
                                         system_prompt_lang=pcfg.get("system_prompt_lang", "en"),
                                         role_provider_factory=role_provider_factory,
                                         is_reasoning=bool(pcfg.get("reasoning", False)))
             runtime.profile_name = args.profile_name
+            runtime.providers_path = cfg["providers"]
             runtime.profiles = load_profiles(cfg["profiles"])
             server = create_server(adapter, runtime, host=args.host, port=args.port)
             diagnostics = getattr(client, "diagnostics", None)
