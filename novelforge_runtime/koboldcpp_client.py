@@ -98,17 +98,123 @@ class OpenAICompatibleClient:
             with urllib.request.urlopen(request, timeout=min(self.connect_timeout, 15)) as response:
                 data = json.loads(self._read_capped(response).decode("utf-8"))
                 http_status = getattr(response, "status", 200)
+            models = self._normalize_models_payload(data)
+            loaded = self._loaded_model_ids_from_native_status() if self._is_local_base_url() else []
+            if loaded:
+                models = self._sort_loaded_first(models, loaded)
             if self.diagnostics is not None:
                 self.diagnostics.record("provider_health_passed", provider=self.provider_name,
                     endpoint=self.base_url, elapsed_ms=int((time.monotonic() - started_at) * 1000),
-                    http_status=http_status, result_kind="models_available")
-            return {"ok": True, "models": self._normalize_models_payload(data)}
+                    http_status=http_status, result_kind="models_available",
+                    loaded_models=len(loaded))
+            return {"ok": True, "models": models}
         except Exception as exc:
             if self.diagnostics is not None:
                 self.diagnostics.record("provider_health_failed", provider=self.provider_name,
                     endpoint=self.base_url, elapsed_ms=int((time.monotonic() - started_at) * 1000),
                     http_status=getattr(exc, "code", None), error_type=type(exc).__name__)
             return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
+
+    def _is_local_base_url(self):
+        """True when base_url targets loopback or a private LAN address, so
+        loopback-only native status probes are never fired at remote hosts."""
+        try:
+            parts = urlsplit(self.base_url)
+        except ValueError:
+            return False
+        host = (parts.hostname or "").lower()
+        if host in ("127.0.0.1", "localhost", "::1"):
+            return True
+        if host.startswith("10.") or host.startswith("192.168."):
+            return True
+        if host.startswith("172."):
+            try:
+                second = int(host.split(".")[1])
+                return 16 <= second <= 31
+            except (ValueError, IndexError):
+                return False
+        return False
+
+    def _origin_root(self):
+        """scheme://host(:port) of base_url. Native LM Studio / Ollama status
+        endpoints live at the server root, not under the OpenAI /v1 prefix."""
+        try:
+            parts = urlsplit(self.base_url)
+        except ValueError:
+            return None
+        host = parts.hostname or ""
+        if not host:
+            return None
+        if ":" in host and not host.startswith("["):
+            host = "[%s]" % host
+        netloc = host + (":%d" % parts.port if parts.port else "")
+        return "%s://%s" % (parts.scheme, netloc)
+
+    def _get_json(self, url, timeout):
+        headers = dict(self.extra_headers)
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        request = urllib.request.Request(url, headers=headers, method="GET")
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(self._read_capped(response).decode("utf-8"))
+
+    def _loaded_model_ids_from_native_status(self):
+        """Fail-soft loopback probes returning model ids currently resident in
+        VRAM. LM Studio: GET {root}/api/v0/models -> {"data":[{"id":...,
+        "state":"loaded"|"not-loaded"}]}. Ollama: GET {root}/api/ps ->
+        {"models":[{"name":...,"size_vram":>0}]}. Servers that expose neither
+        endpoint contribute nothing; connection/HTTP errors are swallowed."""
+        root = self._origin_root()
+        if not root:
+            return []
+        timeout = min(self.connect_timeout, 15)
+        loaded = []
+        try:
+            data = self._get_json(root + "/api/v0/models", timeout)
+            for item in self._normalize_models_payload(data):
+                if not isinstance(item, dict):
+                    continue
+                state = str(item.get("state") or "").strip().lower()
+                mid = item.get("id") or item.get("name") or item.get("model")
+                if state == "loaded" and isinstance(mid, str) and mid.strip():
+                    loaded.append(mid.strip())
+        except Exception:
+            pass
+        try:
+            data = self._get_json(root + "/api/ps", timeout)
+            for item in self._normalize_models_payload(data):
+                if not isinstance(item, dict):
+                    continue
+                mid = item.get("name") or item.get("model") or item.get("id")
+                if isinstance(mid, str) and mid.strip():
+                    loaded.append(mid.strip())
+        except Exception:
+            pass
+        seen = set()
+        unique = []
+        for mid in loaded:
+            if mid not in seen:
+                seen.add(mid)
+                unique.append(mid)
+        return unique
+
+    @staticmethod
+    def _sort_loaded_first(models, loaded):
+        """Stable partition putting loaded model ids at the head of the raw
+        payload; entries without a matching id keep their relative order."""
+        wanted = set(loaded)
+        if not wanted:
+            return models
+
+        def is_loaded(item):
+            if isinstance(item, str):
+                return item.strip() in wanted
+            if isinstance(item, dict):
+                mid = item.get("id") or item.get("name") or item.get("model")
+                return isinstance(mid, str) and mid.strip() in wanted
+            return False
+
+        return [m for m in models if is_loaded(m)] + [m for m in models if not is_loaded(m)]
 
     def cancel(self, request_uid):
         """Signal cancellation to the thread that owns the active request.

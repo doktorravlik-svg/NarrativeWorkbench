@@ -381,12 +381,14 @@ textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-vi
 .stack{display:grid;gap:.75rem}
 .row{display:flex;gap:.5rem;align-items:center}
 .row > button,.settings-section button,dialog button:not(.icon-btn):not([role="tab"]){
-  height:30px;min-height:30px;padding:4px 12px;font-size:12px;line-height:1.2;white-space:nowrap;
+  height:30px;min-height:30px;padding:4px 10px;font-size:12px;line-height:1.2;white-space:nowrap;
+  border-radius:7px;width:auto;
   align-self:flex-end;
 }
 /* Buttons inside topline/toolbar center vertically (matching select+label rows) */
 .topline button:not(.icon-btn):not([role="tab"]),
 .toolbar button:not(.icon-btn):not([role="tab"]){
+  height:30px;min-height:30px;padding:4px 10px;font-size:12px;border-radius:7px;width:auto;
   align-self:center;
 }
 .row>*{min-width:0}
@@ -1567,6 +1569,15 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   .preset-editor-toolbar select{width:100%}
 }
 #settingsDialog .topline h3{flex:none;margin:0}
+/* Compact disclosure headers inside settingsDialog */
+#settingsDialog .advanced-details > summary,
+#settingsDialog details.settings-section > summary {
+  cursor:pointer;
+  font-size:12px;
+  padding:7px 10px;
+  width:auto;
+  white-space:nowrap;
+}
 #settingsProviderEffective,#settingsDirectEffective{
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;max-width:65%;
 }

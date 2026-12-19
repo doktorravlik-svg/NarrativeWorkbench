@@ -612,6 +612,7 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
                 model = chat_models[0]
             else:
                 model = cfg["model"]
+            cfg["model"] = model
             if file_present:
                 _persist_active_and_model(cfg["id"], model, path, environ)
             return cfg
@@ -641,6 +642,7 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
     else:
         model = cur_model
 
+    cfg["model"] = model
     if file_present:
         _persist_active_and_model(cfg["id"], model, path, environ)
 

@@ -51,8 +51,8 @@
   /* Fallback labels when NF_I18N has no companion.* keys yet: never throw
      at call time (previously FB/baseLang were referenced but undefined). */
   const FB = {
-    en: { readAlong: "Highlight sentence while reading" },
-    ru: { readAlong: "Подсвечивать предложение при чтении" },
+    en: { readAlong: "Highlight sentence while reading", goalToday: "today" },
+    ru: { readAlong: "Подсвечивать предложение при чтении", goalToday: "сегодня" },
   };
   const baseLang = () => (document.documentElement.lang || 'en').toLowerCase().split('-')[0];
   const T = (key) => {

@@ -327,6 +327,7 @@ export function createSettingsFeature(deps) {
             }
             const modelInput = $("settingsProviderModel");
             if (modelInput) modelInput.value = firstChatModel;
+            activeEntry = fallbackEntry;
             fillModelSelect();
             updateMeta();
             setEffective(fallbackEntry);
@@ -334,6 +335,15 @@ export function createSettingsFeature(deps) {
             void notify?.(t("settings.providerModel.autoConnect", "Автоподключен провайдер {provider} · {model}", { provider: fallbackEntry.id, model: firstChatModel }));
           }
         }
+      }
+      // Sync the header badge with the probed state of the active provider:
+      // loadCatalog() runs on startup/refresh, so the badge must reflect the
+      // auto-detected/kept provider and its online state without waiting for
+      // an explicit "Apply".
+      if (activeEntry) {
+        const probedModels = providerProbeCache.get(activeEntry.id)?.models || [];
+        onProviderChanged?.({ provider: activeEntry.id, model: activeEntry.model,
+          online: Boolean(probedModels.length) });
       }
       syncProviderOptionLabels();
       renderProfileParams();
