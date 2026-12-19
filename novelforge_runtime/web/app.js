@@ -226,7 +226,7 @@ agents.bind();
 // lore cards reuse entities.show(), the popover's "Open in Lore" calls back
 // lore.openInLore(). Resolve the cycle with a late-bound delegate.
 let loreFeature=null;
-const entities=createEntityFeature({$,esc,openInLore:(entity)=>loreFeature?.openInLore(entity),openLoreEntityForm:(entity)=>loreFeature?.openLoreEntityForm(entity),onPinEntity:(entity)=>receipts?.pinEntity?.(entity)});
+const entities=createEntityFeature({$,esc,api,state:uiState,selectHierarchyTarget,editor,openInLore:(entity)=>loreFeature?.openInLore(entity),openLoreEntityForm:(entity)=>loreFeature?.openLoreEntityForm(entity),onPinEntity:(entity)=>receipts?.pinEntity?.(entity)});
 const mentions=createMentionFeature({$,api,state:uiState,esc,status,entities,captureNavigationContext,isNavigationContextCurrent});
 // Phase 7 slice 2: CSS.highlights overlays (repeated phrases + Lore names).
 // getEditorRoot resolves the live .an-editable sibling each call — AutumnNote

@@ -388,6 +388,8 @@
     "lore": {
       "searchLabel": "Пошук лору",
       "searchPlaceholder": "Пошук за іменем або id…",
+      "subcategoryLabel": "Підкатегорія",
+      "subcategoryAll": "Всі підкатегорії",
       "listLabel": "Сутності лору",
       "hint": "Довідник гілки: персонажі, локації, події та факти з індексу неперервності. Виберіть картку, щоб оглянути її.",
       "emptyNoBranch": "Оберіть гілку, щоб завантажити індекс лору.",
@@ -398,7 +400,8 @@
         "locations": "Локації",
         "events": "Події",
         "facts": "Факти",
-        "items": "Предмети"
+        "items": "Предмети",
+        "noSubcategory": "Без підкатегорії"
       },
       "audit": {
         "title": "Аудит Lore (попередній)",
@@ -460,6 +463,9 @@
         "worldbuildingTitle": "Нотатки про світ"
       },
       "showMore": "Показати ще",
+      "exportBible": "Експорт Біблії історії (.md)",
+      "exportBibleEmpty": "Немає сутностей для експорту.",
+      "exportBibleSaved": "Біблію історії експортовано.",
       "registry": {
         "title": "Реєстр сутностей",
         "subtitle": "Індекс безперервності · лише читання",
@@ -1258,7 +1264,8 @@
     "popover": {
       "references": "{count, plural, one {# посилання} few {# посилання} many {# посилань} other {# посилання}}",
       "openInLore": "Відкрити в лорі",
-      "pinReference": "Pin reference"
+      "pinReference": "Pin reference",
+      "scenesLabel": "Сцени:"
     },
     "pin": {
       "title": "Pinned reference",

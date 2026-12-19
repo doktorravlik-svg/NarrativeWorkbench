@@ -2,7 +2,7 @@
 // Uses the already-loaded continuity index (mentionItems) and never mutates the
 // editor DOM, so the WYSIWYG Candidate contract stays intact.
 export function createEntityFeature(deps) {
-  const { $, esc, openInLore, openLoreEntityForm, onPinEntity } = deps;
+  const { $, esc, openInLore, openLoreEntityForm, onPinEntity, api, state, selectHierarchyTarget, editor } = deps;
   let byId = new Map();
   let byLabel = new Map();
 
@@ -31,9 +31,17 @@ export function createEntityFeature(deps) {
     const pop = $("entityPopover");
     if (!pop) return;
     const refs = (entity.source_refs || []).length;
+    const sceneRefs = sceneRefList(entity);
+    const sceneHtml = sceneRefs.length
+      ? '<div class="entity-scene-refs" style="margin-top:8px;"><span class="muted" style="margin-right:6px;">' + esc(window.NF_I18N?.t('entity.popover.scenesLabel', 'Scenes:')) + '</span>' +
+        sceneRefs.map(s => '<a href="#" class="entity-scene-link" data-scene-uid="' + esc(s.uid) + '">' + esc(s.label) + '</a>').join(" ") +
+        '</div>'
+      : '';
     pop.innerHTML = '<div class="topline"><b>' + esc(entity.label || entity.id) + '</b><span class="pill">' + esc(entity.kind || "entity") + '</span></div>'
       + '<p class="muted">' + esc(entity.id) + '</p>'
       + '<p class="muted">' + (window.NF_I18N?.t('entity.popover.references', {count: refs}) || (refs + ' declaration reference(s)')) + '</p>'
+      + sceneHtml
+      + '<div id="entityLedger" class="entity-ledger" style="margin-top:8px;"></div>'
       + '<button type="button" class="secondary" data-lore-open-tab>' + esc(window.NF_I18N?.t('entity.popover.openInLore') || 'Open in Lore') + '</button>'
       + '<button type="button" class="secondary" data-lore-edit-entity>' + esc(window.NF_I18N?.t('entity.popover.editEntity') || 'Edit') + '</button>';
     const loreBtn = pop.querySelector('[data-lore-open-tab]');
@@ -48,6 +56,18 @@ export function createEntityFeature(deps) {
       if (typeof openLoreEntityForm === "function") openLoreEntityForm(entity);
       else document.querySelector('[data-nav-tab="lore"]')?.click();
     });
+    // Phase 1: clickable scene references → navigate + reveal paragraph.
+    pop.querySelectorAll('.entity-scene-link').forEach(link => {
+      link.addEventListener('click', ev => {
+        ev.preventDefault();
+        const uid = link.dataset.sceneUid;
+        if (!uid) return;
+        hide();
+        void jumpToScene(uid, entity.label || entity.id);
+      });
+    });
+    // Phase 1: ledger progression history (point-in-time entity state).
+    renderLedger(entity);
     // Phase 8.4 Pinned Reference: pin this entity card over the corner of the
     // screen so it survives hiding the Inspector (receipts.js owns the
     // pinned card). The button is a DOM node with textContent — no markup
@@ -66,6 +86,79 @@ export function createEntityFeature(deps) {
     const w = pop.offsetWidth || 260, h = pop.offsetHeight || 120;
     pop.style.setProperty('--pop-x', Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px");
     pop.style.setProperty('--pop-y', Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px");
+  }
+
+  // Collect up to 5 clickable scene references from entity.source_refs.
+  // source_refs may be an object {scene_uid: "…", …} or an array of such
+  // objects; resolve labels from the already-loaded continuity index.
+  function sceneRefList(entity) {
+    const out = [];
+    const seen = new Set();
+    const raw = entity.source_refs;
+    if (!raw) return out;
+    const entries = Array.isArray(raw) ? raw : [raw];
+    for (const entry of entries) {
+      if (!entry || typeof entry !== "object") continue;
+      for (const key of Object.keys(entry)) {
+        if (key !== "scene_uid" && !key.endsWith("_uid")) continue;
+        const uid = String(entry[key] || "");
+        if (!uid || seen.has(uid)) continue;
+        const item = byId.get(uid.toLowerCase()) || byLabel.get(uid.toLowerCase());
+        seen.add(uid);
+        out.push({ uid, label: item ? (item.label || item.id) : uid });
+        if (out.length >= 5) return out;
+      }
+    }
+    return out;
+  }
+
+  // Navigate to a scene and reveal the paragraph mentioning the entity.
+  async function jumpToScene(uid, needle) {
+    if (!selectHierarchyTarget) return;
+    selectHierarchyTarget("scene", uid);
+    if (editor?.revealParagraphContaining && needle) {
+      // wait briefly for the target draft to load into the editor
+      for (let t = 0; t < 20; t++) {
+        await new Promise(r => setTimeout(r, 150));
+        const said = editor.revealParagraphContaining(needle);
+        if (said) break;
+      }
+    }
+  }
+
+  // Render ledger progression history: latest field = value per rec_type.
+  async function renderLedger(entity) {
+    const box = $("entityLedger");
+    if (!box) return;
+    if (!api || !state?.branch) {
+      box.textContent = "";
+      return;
+    }
+    box.innerHTML = '<p class="muted" style="margin:4px 0 0 0;">' + esc(window.NF_I18N?.t('dom.receiptStateLoading', 'Loading entity state…')) + '</p>';
+    try {
+      const q = "/api/entity-state?branch_uid=" + encodeURIComponent(state.branch)
+        + "&entity_id=" + encodeURIComponent(String(entity.id))
+        + "&max_seq=1000000000";
+      const payload = await api(q);
+      const fields = payload?.entity_state?.fields || [];
+      box.innerHTML = "";
+      if (!fields.length) {
+        box.innerHTML = '<p class="muted" style="margin:4px 0 0 0;">' + esc(window.NF_I18N?.t('dom.receiptStateEmpty', 'No ledger state recorded for this entity yet.')) + '</p>';
+        return;
+      }
+      const list = document.createElement("ul");
+      list.className = "entity-ledger-list";
+      for (const field of fields) {
+        const li = document.createElement("li");
+        li.textContent = esc(window.NF_I18N?.t('dom.receiptStateField', '{type} · {field} = {value} (seq {seq})', {
+          type: field.rec_type || "", field: field.field || "", value: field.value ?? "", seq: field.at_seq ?? ""
+        }));
+        list.append(li);
+      }
+      box.append(list);
+    } catch (e) {
+      box.innerHTML = '<p class="muted" style="margin:4px 0 0 0;color:var(--bad,#c00);">' + esc(window.NF_I18N?.t('dom.receiptStateFailed', 'State slice unavailable: {message}', { message: e.message })) + '</p>';
+    }
   }
 
   function wordFromPoint(x, y) {

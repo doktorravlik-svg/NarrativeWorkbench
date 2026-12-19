@@ -388,6 +388,8 @@
     "lore": {
       "searchLabel": "로어 검색",
       "searchPlaceholder": "이름 또는 ID로 검색…",
+      "subcategoryLabel": "하위 카테고리",
+      "subcategoryAll": "모든 하위 카테고리",
       "listLabel": "로어 엔터티",
       "hint": "브랜치 참조 디렉터리: 연속성 인덱스의 등장인물, 장소, 이벤트, 사실. 카드를 선택하여 확인하세요.",
       "emptyNoBranch": "로어 인덱스를 불러오려면 브랜치를 선택하세요.",
@@ -398,7 +400,8 @@
         "locations": "장소",
         "events": "이벤트",
         "facts": "사실",
-        "items": "아이템"
+        "items": "아이템",
+        "noSubcategory": "미분류"
       },
       "audit": {
         "title": "Lore 감사(사전 점검)",
@@ -460,6 +463,9 @@
         "worldbuildingTitle": "월드빌딩 노트"
       },
       "showMore": "Show more",
+      "exportBible": "스토리 바이블 내보내기 (.md)",
+      "exportBibleEmpty": "내보낼 엔티티가 없습니다.",
+      "exportBibleSaved": "스토리 바이블을 내보냈습니다.",
       "registry": {
         "title": "Entity registry",
         "subtitle": "Continuity index · read-only",
@@ -1258,7 +1264,8 @@
     "popover": {
       "references": "{count, plural, other {#건의 선언 참조}}",
       "openInLore": "로어에서 열기",
-      "pinReference": "Pin reference"
+      "pinReference": "Pin reference",
+      "scenesLabel": "장면:"
     },
     "pin": {
       "title": "Pinned reference",

@@ -388,6 +388,8 @@
     "lore": {
       "searchLabel": "搜索 Lore",
       "searchPlaceholder": "Lore 中按名称或 ID 搜索…",
+      "subcategoryLabel": "子类别",
+      "subcategoryAll": "所有子类别",
       "listLabel": "Lore 实体",
       "hint": "分支参考目录：来自连续性索引的角色、地点、事件和事实。选择卡片查看详情。",
       "emptyNoBranch": "请选择分支以加载 Lore 索引。",
@@ -398,7 +400,8 @@
         "locations": "地点",
         "events": "事件",
         "facts": "事实",
-        "items": "物品"
+        "items": "物品",
+        "noSubcategory": "未分类"
       },
       "audit": {
         "title": "Lore 审计（预检）",
@@ -460,6 +463,9 @@
         "worldbuildingTitle": "世界构建笔记"
       },
       "showMore": "Show more",
+      "exportBible": "导出故事圣经 (.md)",
+      "exportBibleEmpty": "没有实体可导出。",
+      "exportBibleSaved": "故事圣经已导出。",
       "registry": {
         "title": "Entity registry",
         "subtitle": "Continuity index · read-only",
@@ -1258,7 +1264,8 @@
     "popover": {
       "references": "{count, plural, other {# 条声明引用}}",
       "openInLore": "在 Lore 中打开",
-      "pinReference": "Pin reference"
+      "pinReference": "Pin reference",
+      "scenesLabel": "场景:"
     },
     "pin": {
       "title": "Pinned reference",

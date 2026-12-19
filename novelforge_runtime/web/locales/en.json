@@ -388,6 +388,8 @@
     "lore": {
       "searchLabel": "Search Lore",
       "searchPlaceholder": "Search by name or id…",
+      "subcategoryLabel": "Subcategory",
+      "subcategoryAll": "All subcategories",
       "listLabel": "Lore entities",
       "hint": "Branch reference directory: characters, locations, events and facts from the continuity index. Select a card to inspect it.",
       "emptyNoBranch": "Select a branch to load the Lore index.",
@@ -398,7 +400,8 @@
         "locations": "Locations",
         "events": "Events",
         "facts": "Facts",
-        "items": "Items"
+        "items": "Items",
+        "noSubcategory": "Uncategorized"
       },
       "audit": {
         "title": "Lore audit (preflight)",
@@ -460,6 +463,9 @@
         "worldbuildingTitle": "Worldbuilding Notes"
       },
       "showMore": "Show more",
+      "exportBible": "Export Story Bible (.md)",
+      "exportBibleEmpty": "No entities to export.",
+      "exportBibleSaved": "Story Bible exported.",
       "registry": {
         "title": "Entity registry",
         "subtitle": "Continuity index · read-only",
@@ -1258,7 +1264,8 @@
     "popover": {
       "references": "{count, plural, one {# declaration reference} other {# declaration references}}",
       "openInLore": "Open in Lore",
-      "pinReference": "Pin reference"
+      "pinReference": "Pin reference",
+      "scenesLabel": "Scenes:"
     },
     "pin": {
       "title": "Pinned reference",

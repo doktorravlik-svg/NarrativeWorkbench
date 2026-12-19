@@ -388,6 +388,8 @@
     "lore": {
       "searchLabel": "ロアを検索",
       "searchPlaceholder": "名前またはIDで検索…",
+      "subcategoryLabel": "サブカテゴリ",
+      "subcategoryAll": "すべてのサブカテゴリ",
       "listLabel": "ロアエンティティ",
       "hint": "ブランチ参照ディレクトリ：連続性インデックスの登場人物、場所、イベント、事実。カードを選択して確認してください。",
       "emptyNoBranch": "ロアインデックスを読み込むためにブランチを選択してください。",
@@ -398,7 +400,8 @@
         "locations": "場所",
         "events": "イベント",
         "facts": "事実",
-        "items": "アイテム"
+        "items": "アイテム",
+        "noSubcategory": "分類なし"
       },
       "audit": {
         "title": "Lore 監査（事前チェック）",
@@ -460,6 +463,9 @@
         "worldbuildingTitle": "ワールドビルディングノート"
       },
       "showMore": "Show more",
+      "exportBible": "ストーリーバイブルをエクスポート (.md)",
+      "exportBibleEmpty": "エクスポートするエンティティがありません。",
+      "exportBibleSaved": "ストーリーバイブルをエクスポートしました。",
       "registry": {
         "title": "Entity registry",
         "subtitle": "Continuity index · read-only",
@@ -1258,7 +1264,8 @@
     "popover": {
       "references": "{count, plural, other {# 件の宣言参照}}",
       "openInLore": "ロアで開く",
-      "pinReference": "Pin reference"
+      "pinReference": "Pin reference",
+      "scenesLabel": "シーン:"
     },
     "pin": {
       "title": "Pinned reference",

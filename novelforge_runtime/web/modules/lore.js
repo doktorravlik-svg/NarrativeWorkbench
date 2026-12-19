@@ -35,6 +35,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     facts: ["Plot Fact", "World Rule / Magic", "Faction / Organization", "Secret"],
   };
   let kindFilter = "all";
+  let subcategoryFilter = "";
   let query = "";
   let highlightedId = "";
   // Phase 6 slice 10 (p. 302): bounded card window for large indexes
@@ -139,9 +140,25 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
         if (label) label.textContent = String(counts[b.dataset.loreKind] ?? 0);
       });
     }
+    // Populate subcategory dropdown with distinct subcategories (kind-aware).
+    const subSelect = $("loreSubcategoryFilter");
+    if (subSelect) {
+      const hadSelection = subSelect.value;
+      const subcats = new Set();
+      for (const x of all) {
+        if (x.subcategory) subcats.add(String(x.subcategory));
+      }
+      const current = subSelect.value;
+      subSelect.innerHTML = '<option value="" data-i18n="navigator.lore.subcategoryAll">All subcategories</option>' +
+        [...subcats].sort().map(v => '<option value="' + esc(v) + '">' + esc(v) + "</option>").join("");
+      // Restore selection if still valid, otherwise keep first.
+      if (hadSelection && [...subcats].includes(hadSelection)) subSelect.value = hadSelection;
+      else if (current && [...subcats].includes(current)) subSelect.value = current;
+    }
     const q = query.trim().toLowerCase();
     const shown = all.filter(x =>
       (kindFilter === "all" || x.kind === kindFilter) &&
+      (subcategoryFilter === "" || x.subcategory === subcategoryFilter) &&
       (!q || (String(x.id) + " " + String(x.label || "")).toLowerCase().includes(q)));
     const showMoreBtn = $("loreShowMore");
     if (!all.length) {
@@ -766,7 +783,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           branch_uid: state.branch,
           target_type: state.targetType || "freeform",
           target_uid: state.targetUid || null,
-          content: "",
+          content: "(Initial lore anchor)",
           parent_draft_uid: null,
           reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
         });
@@ -783,7 +800,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           branch_uid: state.branch,
           target_type: state.targetType,
           target_uid: state.targetUid,
-          content: "",
+          content: "(Initial lore anchor)",
           parent_draft_uid: null,
           reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
         });
@@ -817,6 +834,108 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   }
 
   function bind() {
+    // ---- Story Bible export (.md) ---------------------------------------------
+    // Compile all Lore entities grouped by kind/subcategory with their latest
+    // ledger fields into a downloadable Markdown file.
+    async function exportStoryBible() {
+    const fail = (msg) => { status?.("loreAuditStatus", msg, true); notify?.(msg, true); };
+    if (!api || !state?.branch) return fail(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+    const all = items();
+    if (!all.length) {
+      fail(t("navigator.lore.exportBibleEmpty", "No entities to export."));
+      return;
+    }
+    const lines = [];
+    lines.push("# Story Bible");
+    lines.push("");
+    lines.push("*Branch: " + esc(String(state.branch || "")) + "*");
+    lines.push("");
+    // Group by kind, then subcategory.
+    const byKind = new Map();
+    for (const x of all) {
+      const kind = String(x.kind || "facts");
+      if (!byKind.has(kind)) byKind.set(kind, []);
+      byKind.get(kind).push(x);
+    }
+    const kindOrder = ["characters", "locations", "items", "events", "facts"];
+    const orderedKinds = [...byKind.keys()].sort((a, b) => kindOrder.indexOf(a) - kindOrder.indexOf(b));
+    for (const kind of orderedKinds) {
+      const kindItems = byKind.get(kind).slice().sort((a, b) =>
+        String(a.label || a.id).localeCompare(String(b.label || b.id)));
+      const kindLabel = t(KIND_LABEL_KEY[kind] || "", kind);
+      lines.push("## " + esc(kindLabel));
+      lines.push("");
+      // Sub-group by subcategory.
+      const bySub = new Map();
+      const noSub = [];
+      for (const x of kindItems) {
+        const sub = String(x.subcategory || "").trim();
+        if (sub) {
+          if (!bySub.has(sub)) bySub.set(sub, []);
+          bySub.get(sub).push(x);
+        } else {
+          noSub.push(x);
+        }
+      }
+      const renderGroup = (title, items) => {
+        if (!items.length) return;
+        lines.push("### " + esc(title));
+        lines.push("");
+        for (const x of items) {
+          lines.push("#### " + esc(String(x.label || x.id)));
+          lines.push("");
+          lines.push("- **ID:** " + esc(String(x.id)));
+          lines.push("- **Kind:** " + esc(kindLabel));
+          if (x.subcategory) lines.push("- **Subcategory:** " + esc(x.subcategory));
+          const refs = x.source_refs || [];
+          if (refs.length) lines.push("- **References:** " + String(refs.length) + " declaration(s)");
+          lines.push("");
+        }
+      };
+      for (const [sub, subs] of [...bySub.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+        renderGroup(sub, subs);
+      }
+      if (noSub.length) renderGroup(t("navigator.lore.kinds.noSubcategory", "Uncategorized"), noSub);
+      lines.push("");
+    }
+    // Fetch ledger fields per entity (append as a state appendix).
+    lines.push("---");
+    lines.push("");
+    lines.push("## Ledger State (latest fields per entity)");
+    lines.push("");
+    for (const x of all) {
+      try {
+        const q = "/api/entity-state?branch_uid=" + encodeURIComponent(state.branch)
+          + "&entity_id=" + encodeURIComponent(String(x.id))
+          + "&max_seq=1000000000";
+        const payload = await api(q);
+        const fields = payload?.entity_state?.fields || [];
+        if (fields.length) {
+          lines.push("### " + esc(String(x.label || x.id)) + " (`" + esc(String(x.id)) + "`)");
+          lines.push("");
+          for (const f of fields) {
+            lines.push("- **" + esc(String(f.rec_type || "")) + " · " + esc(String(f.field || "")) + ":** " + esc(String(f.value ?? "")) + " (seq " + String(f.at_seq ?? "") + ")");
+          }
+          lines.push("");
+        }
+      } catch (e) {
+        // Non-fatal: skip ledger for this entity.
+      }
+    }
+    const md = lines.join("\n");
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "story-bible-" + String(state.branch || "branch") + ".md";
+    a.style.display = "none";
+    document.body.append(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    status?.("loreAuditStatus", t("navigator.lore.exportBibleSaved", "Story Bible exported."));
+    notify?.(t("navigator.lore.exportBibleSaved", "Story Bible exported."));
+  }
     const auditBtn = $("runLoreAudit");
     if (auditBtn) auditBtn.onclick = () => auditLore();
     $("loreAuditOutput")?.addEventListener("click", (e) => {
@@ -845,6 +964,11 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       renderLimit = PAGE_SIZE;
       if (searchTimer !== null) clearTimeout(searchTimer);
       searchTimer = setTimeout(() => { searchTimer = null; render(); }, 120);
+    });
+    $("loreSubcategoryFilter")?.addEventListener("change", (e) => {
+      subcategoryFilter = (e.target instanceof HTMLSelectElement ? e.target.value : "") || "";
+      renderLimit = PAGE_SIZE;
+      render();
     });
     $("loreShowMore")?.addEventListener("click", () => {
       renderLimit += PAGE_SIZE;
@@ -888,6 +1012,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     // Lore Entity form bindings
     const addBtn = $("loreAddEntity");
     if (addBtn) addBtn.onclick = () => void openLoreEntityForm(null);
+    const exportBtn = $("loreExportBible");
+    if (exportBtn) exportBtn.onclick = () => void exportStoryBible();
     const entityForm = $("loreEntityForm");
     entityForm?.addEventListener("submit", (e) => {
       e.preventDefault();
