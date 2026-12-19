@@ -1166,6 +1166,17 @@
       "entitiesOn": "{count, plural, one {# 个 Lore 名称} other {# 个 Lore 名称}}",
       "hint": "叠加在编辑器文本之上；不会触及稿件与已保存的 Candidate。"
     },
+    "cliches": {
+      "toggle": "高亮陈词滥调 & 过度使用的词",
+      "on": "高亮了 {count} 个陈词滥调",
+      "emptyList": "暂无追踪的陈词滥调。",
+      "panelTitle": "陈词滥调 & 过度使用的词",
+      "addLabel": "添加词条",
+      "addBtn": "添加",
+      "addSelected": "添加选中内容",
+      "resetBtn": "重置为默认值",
+      "listLabel": "追踪的词条"
+    },
     "needTwoVersions": "创建第二个版本或编辑以比较更改。可用：{count}。",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "有未保存的更改。要放弃吗？",

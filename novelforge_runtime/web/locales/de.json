@@ -1166,6 +1166,17 @@
       "entitiesOn": "{count, plural, one {# Lore-Name} other {# Lore-Namen}}",
       "hint": "Über den Editor-Text gelegt; Manuskript und gespeicherte Candidates bleiben unberührt."
     },
+    "cliches": {
+      "toggle": "Klischees & übergebrauchte Wörter hervorheben",
+      "on": "{count, plural, one {# Klischee hervorgehoben} other {# Klischees hervorgehoben}}",
+      "emptyList": "Noch keine Klischees verfolgt.",
+      "panelTitle": "Klischees & übergebrauchte Wörter",
+      "addLabel": "Begriff hinzufügen",
+      "addBtn": "Hinzufügen",
+      "addSelected": "Auswahl hinzufügen",
+      "resetBtn": "Auf Standard zurücksetzen",
+      "listLabel": "Verfolgte Begriffe"
+    },
     "needTwoVersions": "Erstellen Sie eine zweite Version oder eine Überarbeitung, um Änderungen zu vergleichen. Verfügbar: {count}.",
     "diffUnavailable": "Diff-Modul nicht verfügbar",
     "unsavedChangesWarning": "Sie haben ungespeicherte Änderungen. Verwerfen?",

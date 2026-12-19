@@ -1166,6 +1166,17 @@
       "entitiesOn": "{count, plural, one {# nom du Lore} other {# noms du Lore}}",
       "hint": "Superposé au texte de l'éditeur ; le manuscrit et les Candidates enregistrés ne sont jamais touchés."
     },
+    "cliches": {
+      "toggle": "Surligner les clichés & mots surutilisés",
+      "on": "{count, plural, one {# cliché surligné} other {# clichés surlignés}}",
+      "emptyList": "Aucun cliché suivi pour l'instant.",
+      "panelTitle": "Clichés & mots surutilisés",
+      "addLabel": "Ajouter un terme",
+      "addBtn": "Ajouter",
+      "addSelected": "Ajouter la sélection",
+      "resetBtn": "Réinitialiser aux valeurs par défaut",
+      "listLabel": "Termes suivis"
+    },
     "needTwoVersions": "Créez une deuxième version ou une modification pour comparer les changements. Disponible : {count}.",
     "diffUnavailable": "Module diff indisponible",
     "unsavedChangesWarning": "Vous avez des modifications non enregistrées. Les ignorer ?",

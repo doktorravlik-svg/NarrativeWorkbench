@@ -1166,6 +1166,17 @@
       "entitiesOn": "{count, plural, one {Lore 이름 #개} other {Lore 이름 #개}}",
       "hint": "편집기 텍스트 위에 표시됩니다. 원고와 저장된 Candidate는 변경되지 않습니다."
     },
+    "cliches": {
+      "toggle": "클리셰 & 과도하게 사용된 단어 강조 표시",
+      "on": "{count}개의 클리셰 강조 표시",
+      "emptyList": "추적 중인 클리셰가 없습니다.",
+      "panelTitle": "클리셰 & 과도하게 사용된 단어",
+      "addLabel": "용어 추가",
+      "addBtn": "추가",
+      "addSelected": "선택 추가",
+      "resetBtn": "기본값으로 재설정",
+      "listLabel": "추적 중인 용어"
+    },
     "needTwoVersions": "변경을 비교하려면 두 번째 버전이나 수정을 만드세요. 사용 가능: {count}.",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "저장되지 않은 변경 사항이 있습니다. 폐기하시겠습니까?",

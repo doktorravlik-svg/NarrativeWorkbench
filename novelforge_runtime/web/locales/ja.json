@@ -1166,6 +1166,17 @@
       "entitiesOn": "{count, plural, one {# 件のLore名} other {# 件のLore名}}",
       "hint": "エディタのテキストに重ねて表示します。原稿と保存済みCandidateには影響しません。"
     },
+    "cliches": {
+      "toggle": "ステレオタイプ表現 & 使いすぎた単語をハイライト",
+      "on": "{count} 件のステレオタイプ表現をハイライト",
+      "emptyList": "追跡中のステレオタイプ表現はありません。",
+      "panelTitle": "ステレオタイプ表現 & 使いすぎた単語",
+      "addLabel": "用語を追加",
+      "addBtn": "追加",
+      "addSelected": "選択を追加",
+      "resetBtn": "既定値にリセット",
+      "listLabel": "追跡中の用語"
+    },
     "needTwoVersions": "変更を比較するには2つ目のバージョンまたは編集を作成してください。利用可能: {count}。",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "未保存の変更があります。破棄しますか？",

@@ -275,9 +275,24 @@
 <div class="topline"><h2 data-i18n="editor.highlights.title">Editor highlights</h2><span class="muted" data-i18n="editor.highlights.subtitle">Overlays only — text is never changed</span></div>
 <label class="check-row"><input type="checkbox" id="toggleHighlightRepeats"> <span data-i18n="editor.highlights.repeatsToggle">Highlight repeated phrases</span></label>
 <label class="check-row"><input type="checkbox" id="toggleHighlightEntities"> <span data-i18n="editor.highlights.entitiesToggle">Highlight Lore names (characters &amp; locations)</span></label>
+<label class="check-row"><input type="checkbox" id="toggleHighlightCliches"> <span data-i18n="editor.cliches.toggle">Highlight clichés &amp; overused words</span></label>
 <label class="check-row"><input type="checkbox" id="toggleParagraphFocus"> <span data-i18n="editor.paragraphFocus.toggle">Paragraph focus (dim other paragraphs)</span></label>
 <span id="highlightsStatus" class="status" role="status" aria-live="polite"></span>
 <span id="paragraphFocusStatus" class="status" role="status" aria-live="polite"></span>
+<details class="advanced-details">
+<summary><span data-i18n="editor.cliches.panelTitle">Clichés &amp; overused words</span></summary>
+<div class="stack"><label data-i18n="editor.cliches.addLabel">Add term</label>
+<div class="split"><input type="text" id="clicheNewTerm" placeholder="suddenly, very, shrugged"><button type="button" id="clicheAddBtn" data-i18n="editor.cliches.addBtn">Add</button></div></div>
+<button type="button" id="clicheAddSelected" class="secondary small" data-i18n="editor.cliches.addSelected">Add selection</button>
+<button type="button" id="clicheResetBtn" class="secondary small" data-i18n="editor.cliches.resetBtn">Reset to defaults</button>
+<div class="stack"><label data-i18n="editor.cliches.listLabel">Tracked terms</label></div>
+<div id="clicheList" class="cliche-list"></div>
+<div id="clicheRowTemplate" style="display:none" class="check-row cliche-row">
+<input type="checkbox" data-cliche-index="0">
+<span></span>
+<button type="button" class="secondary small" data-cliche-index="0"></button>
+</div>
+</details>
 </section>
 <section class="panel stack" id="rewritePanel">
 <div class="topline"><h2 data-i18n="editor.rewrite.title">Inline rewrite</h2><span class="muted" data-i18n="editor.rewrite.subtitle">Selection → new patch Candidate</span></div>

@@ -1230,6 +1230,17 @@
       "anchorLost": "The selected text changed while rewriting; nothing was saved.",
       "candidateReason": "inline rewrite"
     },
+    "cliches": {
+      "toggle": "Highlight clichés & overused words",
+      "on": "{count, plural, one {# cliché highlighted} other {# clichés highlighted}}",
+      "emptyList": "No clichés tracked yet.",
+      "panelTitle": "Clichés & overused words",
+      "addLabel": "Add term",
+      "addBtn": "Add",
+      "addSelected": "Add selection",
+      "resetBtn": "Reset to defaults",
+      "listLabel": "Tracked terms"
+    },
     "swipe": {
       "label": "Candidate",
       "prev": "Previous Candidate",

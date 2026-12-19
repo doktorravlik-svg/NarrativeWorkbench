@@ -6,9 +6,13 @@
 // not touch the undo stack. Where CSS.highlights/Highlight are unavailable
 // (Firefox 115 ESR baseline, older Safari) the feature degrades to a silent
 // no-op with an honest status line — never fallback <span>s in the editor.
-export function createHighlightFeature({ $, api, state, status, esc, getEditorRoot, getItems, captureNavigationContext, isNavigationContextCurrent }) {
+export function createHighlightFeature({ $, api, state, status, esc, getEditorRoot, getItems, editor, captureNavigationContext, isNavigationContextCurrent }) {
   const REPEAT_KEY = "nf-repeat-highlight";
   const ENTITY_KEY = "nf-entity-highlight";
+  const CLICHE_KEY = "nf-cliche-highlight";
+  const CLICHE_STORAGE_KEY = "nf_author_cliches_v1";
+  const DEFAULT_CLICHES_RU = ["вдруг", "было", "стало", "как бы", "буквально", "на самом деле", "пожал плечами"];
+  const DEFAULT_CLICHES_EN = ["suddenly", "very", "just", "really", "shrugged", "let out a breath"];
   const PREF_KEY = "nf_highlight_prefs";
   const DEBOUNCE_MS = 350;
   const MAX_RANGES = 400;
@@ -16,11 +20,13 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
   const supported = () =>
     typeof CSS !== "undefined" && typeof CSS.highlights !== "undefined" && typeof Highlight === "function";
 
-  let prefs = { repeats: false, entities: false };
+  let prefs = { repeats: false, entities: false, cliches: false };
   try { prefs = { ...prefs, ...(JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}) }; } catch { /* defaults */ }
   let dirtyTimer = null;
   let lastRepeatStems = new Set();
   let lastEntityTerms = [];
+  let lastClichePrefs = [];
+  let lastClicheTerms = new Set();
   let lastTargetKey = "";
 
   function persist() {
@@ -40,10 +46,11 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       return;
     }
     el.classList.remove("bad");
-    if (!prefs.repeats && !prefs.entities) { el.textContent = ""; return; }
+    if (!prefs.repeats && !prefs.entities && !prefs.cliches) { el.textContent = ""; return; }
     const parts = [];
     if (prefs.repeats) parts.push(t("editor.highlights.repeatsOn", { count: lastRepeatStems.size }));
     if (prefs.entities) parts.push(t("editor.highlights.entitiesOn", { count: lastEntityTerms.length }));
+    if (prefs.cliches) parts.push(t("editor.cliches.on", { count: lastClicheTerms.size }));
     el.textContent = parts.filter(Boolean).join(" · ");
   }
 
@@ -109,6 +116,119 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  // ---- Clichés & Overused Words Radar (author-editable list) ---------------
+  // Stored as [{term, enabled}] in localStorage under nf_author_cliches_v1.
+  // Seeded with language-appropriate defaults on first run; author may add,
+  // edit, toggle, delete or reset via the management panel in the UI.
+  function defaultClichesForLang() {
+    const lang = window.NF_I18N?.getLang?.() || "en";
+    if (lang.startsWith("ru") || lang.startsWith("uk")) return DEFAULT_CLICHES_RU;
+    return DEFAULT_CLICHES_EN;
+  }
+
+  function loadCliches() {
+    try {
+      const raw = localStorage.getItem(CLICHE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter(x => x && typeof x.term === "string" && String(x.term).trim());
+          if (cleaned.length) {
+            lastClichePrefs = cleaned.map(x => ({ term: String(x.term).trim(), enabled: x.enabled !== false }));
+            return;
+          }
+        }
+      }
+    } catch {}
+    lastClichePrefs = defaultClichesForLang().map(term => ({ term, enabled: true }));
+    saveCliches();
+  }
+
+  function saveCliches() {
+    try { localStorage.setItem(CLICHE_STORAGE_KEY, JSON.stringify(lastClichePrefs)); } catch { /* storage unavailable */ }
+  }
+
+  function clicheEnabled(term) {
+    return lastClichePrefs.some(x => String(x.term).toLowerCase() === String(term).toLowerCase() && x.enabled);
+  }
+
+  function addCliche(term) {
+    const t = String(term).trim();
+    if (!t) return false;
+    if (lastClichePrefs.some(x => String(x.term).toLowerCase() === t.toLowerCase())) return false;
+    lastClichePrefs.push({ term: t, enabled: true });
+    saveCliches();
+    return true;
+  }
+
+  function toggleCliche(index, enabled) {
+    if (lastClichePrefs[index]) lastClichePrefs[index].enabled = !!enabled;
+    saveCliches();
+  }
+
+  function deleteCliche(index) {
+    lastClichePrefs.splice(index, 1);
+    saveCliches();
+  }
+
+  function resetCliches() {
+    lastClichePrefs = defaultClichesForLang().map(term => ({ term, enabled: true }));
+    saveCliches();
+  }
+
+  function refreshCliches() {
+    if (!prefs.cliches || !supported()) {
+      lastClicheTerms = new Set();
+      paint();
+      return;
+    }
+    const terms = new Set();
+    for (const c of lastClichePrefs) {
+      if (c.enabled) {
+        const v = String(c.term).toLowerCase().trim();
+        if (v) terms.add(v);
+      }
+    }
+    lastClicheTerms = terms;
+    paint();
+  }
+
+  function renderClicheList() {
+    const container = $("clicheList");
+    if (!container) return;
+    container.replaceChildren();
+    if (!lastClichePrefs.length) {
+      container.appendChild(document.createTextNode(t("editor.cliches.emptyList", "No clichés tracked yet.")));
+      return;
+    }
+    const template = $("clicheRowTemplate");
+    if (!template) return;
+    for (let i = 0; i < lastClichePrefs.length; i++) {
+      const c = lastClichePrefs[i];
+      const row = template.cloneNode(true);
+      row.style.display = "";
+      const cb = row.querySelector("input");
+      cb.checked = !!c.enabled;
+      cb.dataset.clicheIndex = String(i);
+      cb.addEventListener("change", (ev) => {
+        toggleCliche(i, (ev.target instanceof HTMLInputElement ? ev.target.checked : false));
+        refreshCliches();
+        renderClicheList();
+      });
+      const span = row.querySelector("span");
+      span.textContent = esc(c.term);
+      const del = row.querySelector("button");
+      del.textContent = t("common.delete", "Delete");
+      del.dataset.clicheIndex = String(i);
+      del.addEventListener("click", () => {
+        deleteCliche(i);
+        refreshCliches();
+        renderClicheList();
+      });
+      container.appendChild(row);
+    }
+  }
+
   function paint() {
     if (!supported()) { showStatus(); return; }
     CSS.highlights.delete(REPEAT_KEY);
@@ -129,6 +249,11 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       const spans = wordSpansIn(flat, termSet);
       const ranges = spans.map(([s, e]) => rangeFor(segments, s, e)).filter(Boolean);
       if (ranges.length) CSS.highlights.set(ENTITY_KEY, new Highlight(...ranges.slice(0, MAX_RANGES)));
+    }
+    if (prefs.cliches && lastClicheTerms.size) {
+      const spans = wordSpansIn(flat, lastClicheTerms);
+      const ranges = spans.map(([s, e]) => rangeFor(segments, s, e)).filter(Boolean);
+      if (ranges.length) CSS.highlights.set(CLICHE_KEY, new Highlight(...ranges.slice(0, MAX_RANGES)));
     }
     showStatus();
   }
@@ -188,9 +313,11 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       lastTargetKey = key;
       lastRepeatStems = new Set();
       lastEntityTerms = [];
+      lastClicheTerms = new Set();
       if (supported()) {
         CSS.highlights.delete(REPEAT_KEY);
         CSS.highlights.delete(ENTITY_KEY);
+        CSS.highlights.delete(CLICHE_KEY);
       }
     }
     refreshRepeats();
@@ -202,9 +329,11 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     if (supported()) {
       CSS.highlights.delete(REPEAT_KEY);
       CSS.highlights.delete(ENTITY_KEY);
+      CSS.highlights.delete(CLICHE_KEY);
     }
     lastRepeatStems = new Set();
     lastEntityTerms = [];
+    lastClicheTerms = new Set();
     lastTargetKey = targetKey();
     showStatus();
   }
@@ -234,6 +363,54 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       if (checked) refreshEntities();
       else { lastEntityTerms = []; paint(); }
     });
+    bindToggle("toggleHighlightCliches", "cliches", checked => {
+      if (checked) refreshCliches();
+      else { lastClicheTerms = new Set(); paint(); }
+    });
+    // Clichés management panel: render list once on bind, then re-render on
+    // every change. Event delegation on #clicheList for per-row toggle/delete.
+    loadCliches();
+    renderClicheList();
+    const list = $("clicheList");
+    if (list) {
+      list.addEventListener("change", (ev) => {
+        const cb = ev.target instanceof HTMLInputElement ? ev.target : null;
+        if (!cb || !cb.dataset.clicheIndex) return;
+        toggleCliche(Number(cb.dataset.clicheIndex), cb.checked);
+        refreshCliches();
+        renderClicheList();
+      });
+      list.addEventListener("click", (ev) => {
+        const btn = ev.target instanceof Element ? ev.target.closest("[data-cliche-index]") : null;
+        if (!btn) return;
+        deleteCliche(Number(btn.dataset.clicheIndex));
+        refreshCliches();
+        renderClicheList();
+      });
+    }
+    const addBtn = $("clicheAddBtn");
+    if (addBtn) addBtn.addEventListener("click", () => {
+      const input = $("clicheNewTerm");
+      const term = input ? input.value : "";
+      if (!addCliche(term)) return;
+      if (input) input.value = "";
+      refreshCliches();
+      renderClicheList();
+    });
+    const addSelBtn = $("clicheAddSelected");
+    if (addSelBtn) addSelBtn.addEventListener("click", () => {
+      const t = editor?.getSelectionText?.()?.trim() || "";
+      if (!t) return;
+      if (!addCliche(t)) return;
+      refreshCliches();
+      renderClicheList();
+    });
+    const resetBtn = $("clicheResetBtn");
+    if (resetBtn) resetBtn.addEventListener("click", () => {
+      resetCliches();
+      refreshCliches();
+      renderClicheList();
+    });
     // Re-paint after typing pauses (debounced) and whenever the editor
     // content is replaced wholesale (candidate select / branch switch runs
     // through setEditorContent, which re-renders the editable root and
@@ -252,5 +429,7 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     showStatus();
   }
 
-  return { bind, refresh: refreshAll, clear, paint, isSupported: supported, _test: { collectTextNodes, wordSpansIn, rangeFor } };
+  return { bind, refresh: refreshAll, clear, paint, isSupported: supported,
+    addCliche, toggleCliche, deleteCliche, resetCliches, refreshCliches, renderClicheList, getCliches: () => [...lastClichePrefs],
+    _test: { collectTextNodes, wordSpansIn, rangeFor, loadCliches, saveCliches } };
 }
