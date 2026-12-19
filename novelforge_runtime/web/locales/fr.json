@@ -397,7 +397,8 @@
         "characters": "Personnages",
         "locations": "Lieux",
         "events": "Événements",
-        "facts": "Faits"
+        "facts": "Faits",
+        "items": "Objets"
       },
       "audit": {
         "title": "Audit du lore (précontrôle)",
@@ -419,7 +420,9 @@
         "aliasMessage": "Ceci crée uniquement une proposition Canon en attente ; le canon change avec approve -> apply.",
         "aliasConfirm": "Créer la proposition",
         "aliasSaved": "Proposition Canon en attente créée ; vérifiez-la dans Canon Review.",
-        "noAction": "Sélectionnez d’abord une branche et une cible d’écriture."
+        "noAction": "Sélectionnez d’abord une branche et une cible d’écriture.",
+        "candidates": "Candidats Canon à vérifier:",
+        "incompleteCards": "Cartes incomplètes sans détails:"
       },
       "ooc": {
         "title": "Assistant monde (OOC)",
@@ -449,7 +452,12 @@
         "reasonLabel": "Motif",
         "reasonRequired": "Un motif d’audit est requis.",
         "noSourceDraft": "Sélectionnez d’abord un candidat ; une proposition exige un candidat source immuable.",
-        "saved": "Proposition Canon en attente créée ; vérifiez-la dans Canon Review."
+        "saved": "Proposition Canon en attente créée ; vérifiez-la dans Canon Review.",
+        "createTitle": "Créer",
+        "initialAnchor": "Ancre initiale de lore",
+        "noDraftMessage": "Aucune cible d’écriture n’existe encore sur cette branche. Créer un document Freeform « Notes de worldbuilding » et un Candidat initial pour pouvoir attacher des propositions Canon ?",
+        "noDraftTitle": "Créer des notes de worldbuilding ?",
+        "worldbuildingTitle": "Notes de worldbuilding"
       },
       "showMore": "Show more",
       "registry": {
@@ -460,6 +468,34 @@
         "aliases": "Aliases / id",
         "kind": "Kind",
         "empty": "No entities loaded."
+      },
+      "entityForm": {
+        "aliases": "Aliases (comma-separated)",
+        "condition": "Condition",
+        "description": "Description / Cause",
+        "details": "Details",
+        "editTitle": "Edit Lore Entity",
+        "id": "ID",
+        "kind": "Kind",
+        "label": "Name / Label",
+        "location": "Location (E-id)",
+        "newEntity": "New Entity",
+        "newTitle": "New Lore Entity",
+        "owner": "Owner",
+        "reasonLabel": "Reason",
+        "reasonMessage": "Why save this entity as a Canon Proposal? (audit reason)",
+        "reasonRequired": "An audit reason is required.",
+        "reasonTitle": "Reason",
+        "save": "Create proposal",
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "status": "Status",
+        "subcategory": "Subcategory",
+        "when": "When"
+      },
+      "statuses": {
+        "active": "Actif",
+        "retracted": "Rétracté",
+        "superseded": "Obsolète"
       }
     },
     "import": {
@@ -1813,7 +1849,7 @@
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
-        "body": "The Lore tab lists Canon entities (characters, locations, facts, events). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
+        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
       },
       "generation": {
         "title": "Generation — modes, roles, routing",

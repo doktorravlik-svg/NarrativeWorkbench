@@ -24,7 +24,7 @@ const MAX_APPLY_SCENES = 50;
 
 export function createFindReplaceFeature(deps) {
   const { $, api, state, editor, captureNavigationContext,
-    isNavigationContextCurrent, askConfirm, selectSceneFromBoard } = deps;
+    isNavigationContextCurrent, askConfirm, selectSceneFromBoard, selectHierarchyTarget, selectDocument } = deps;
 
   let previewRows = [];
   let previewFind = "";
@@ -283,9 +283,14 @@ export function createFindReplaceFeature(deps) {
     holder.append(list);
     holder.querySelectorAll("[data-find-replace-open]").forEach(btn => {
       btn.addEventListener("click", () => {
-        if (btn.dataset.findReplaceType === "scene"
-          && typeof selectSceneFromBoard === "function") {
-          void selectSceneFromBoard(btn.dataset.findReplaceOpen);
+        const type = btn.dataset.findReplaceType;
+        const uid = btn.dataset.findReplaceOpen;
+        if (type === "scene" && typeof selectSceneFromBoard === "function") {
+          void selectSceneFromBoard(uid);
+        } else if (type === "chapter" && typeof selectHierarchyTarget === "function") {
+          void selectHierarchyTarget("chapter", uid);
+        } else if (type === "freeform" && typeof selectDocument === "function") {
+          void selectDocument(uid);
         }
       });
     });

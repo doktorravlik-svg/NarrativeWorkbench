@@ -200,6 +200,7 @@ const {bind:detailsBind,loadDetails,saveWriting,clearTargetDetails}=details;
 const statusboard=createStatusBoardFeature({$,api,state:uiState,esc,status,saveUIPrefs:()=>workspace.saveUIPrefs()});
 const {getRuntimeProfileOverride}=statusboard;
 const palette=createPaletteFeature({$,$$,api,state:uiState,esc,setWritingView,setInspectorTab:workspace.setInspectorTab,selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u),selectDocument:(u)=>selectDocument(u),loadDetails,loadDrafts,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),editor,openDraft:editor.openDraft,getMentionItems:()=>mentions?.getItems?.()||[]});
+editor.loadContinuityIndex = () => mentions.loadContinuityIndex();
 const canon=createCanonFeature({$,$$,api,state:uiState,esc,status,notify,i18n,editor,loadBranches:()=>loadBranches(),canonRecordMarkup,askText,askConfirm,withButtonBusy,loadDrafts:()=>loadDrafts()});
 const navigatorFeature=createNavigator({api,$,$$,esc,status,notify,state:uiState,selectBranch,saveUIPrefs:()=>workspace.saveUIPrefs(),clearTargetDetails,clearEditorSelection,updateEditorWordCount,cancelActiveRoleForNavigation,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),loadTimeline:()=>details.loadTimeline(),loadChapterBoard:()=>details.loadChapterBoard(),loadCorkboard:()=>corkboardFeature.loadCorkboard(),loadPlotGrid:()=>plotGridFeature.loadPlotGrid(),loadBranchGraph:()=>branchGraphFeature.loadBranchGraph(),advanceNavigationContext,setEditorContent,askConfirm,askText,attemptRestoreEditorBuffer,discardBufferForTarget,updateGenerateEffectiveHint:(targetType)=>updateGenerateEffectiveHint(targetType)});
 const exportFeature=createExportFeature({$,api,state:uiState,status,notify,withButtonBusy,captureNavigationContext,isNavigationContextCurrent});
@@ -225,20 +226,20 @@ agents.bind();
 // lore cards reuse entities.show(), the popover's "Open in Lore" calls back
 // lore.openInLore(). Resolve the cycle with a late-bound delegate.
 let loreFeature=null;
-const entities=createEntityFeature({$,esc,openInLore:(entity)=>loreFeature?.openInLore(entity),onPinEntity:(entity)=>receipts?.pinEntity?.(entity)});
+const entities=createEntityFeature({$,esc,openInLore:(entity)=>loreFeature?.openInLore(entity),openLoreEntityForm:(entity)=>loreFeature?.openLoreEntityForm(entity),onPinEntity:(entity)=>receipts?.pinEntity?.(entity)});
 const mentions=createMentionFeature({$,api,state:uiState,esc,status,entities,captureNavigationContext,isNavigationContextCurrent});
 // Phase 7 slice 2: CSS.highlights overlays (repeated phrases + Lore names).
 // getEditorRoot resolves the live .an-editable sibling each call — AutumnNote
 // recreates it on language switches, so a cached node would go stale.
 const highlights=createHighlightFeature({$,api,state:uiState,status,esc,getEditorRoot:()=>document.querySelector("#editor + .an-container .an-editable"),getItems:()=>mentions?.getItems?.()||[],captureNavigationContext,isNavigationContextCurrent});
-loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,notify,askConfirm,askText,getSelectedDraft:()=>editor.getSelectedDraft?.()||null,getEditorText:()=>getEditorContent(),setNavTab:(name)=>workspace.setNavTab(name),ensureNavigatorVisible:()=>{
+loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,notify,askConfirm,askText,getSelectedDraft:()=>editor.getSelectedDraft?.()||null,getDrafts:()=>editor.getDrafts?.(),loadDrafts,loadDocuments,getEditorText:()=>getEditorContent(),setNavTab:(name)=>workspace.setNavTab(name),ensureNavigatorVisible:()=>{
   const w=$("workspace");
   if(w && !w.classList.contains("zen-mode") && w.classList.contains("nav-collapsed")){
     w.classList.remove("nav-collapsed");
     syncPaneToggleButtons();
     workspace.saveUIPrefs();
   }
-}});
+},loadCanonProposals:()=>canon.loadCanonProposals?.()});
 loreFeature.bind();
 entities.bind();
 mentions.bind();

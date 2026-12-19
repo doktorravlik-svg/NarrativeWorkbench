@@ -397,7 +397,8 @@
         "characters": "등장인물",
         "locations": "장소",
         "events": "이벤트",
-        "facts": "사실"
+        "facts": "사실",
+        "items": "아이템"
       },
       "audit": {
         "title": "Lore 감사(사전 점검)",
@@ -419,7 +420,9 @@
         "aliasMessage": "보류 중인 Canon 제안만 생성되며, Canon은 approve -> apply에서 변경됩니다.",
         "aliasConfirm": "제안 만들기",
         "aliasSaved": "보류 중인 Canon 제안을 만들었습니다. Canon Review에서 확인하세요.",
-        "noAction": "먼저 브랜치와 쓰기 대상을 선택하세요."
+        "noAction": "먼저 브랜치와 쓰기 대상을 선택하세요.",
+        "candidates": "검토할 캐논 후보:",
+        "incompleteCards": "세부 정보가 없는 불완전한 카드:"
       },
       "ooc": {
         "title": "세계 도우미(OOC)",
@@ -449,7 +452,12 @@
         "reasonLabel": "이유",
         "reasonRequired": "감사 사유가 필요합니다.",
         "noSourceDraft": "먼저 후보를 선택하세요. 제안에는 변경 불가능한 원본 후보가 필요합니다.",
-        "saved": "보류 중인 Canon 제안이 생성되었습니다. Canon 검토에서 확인하세요."
+        "saved": "보류 중인 Canon 제안이 생성되었습니다. Canon 검토에서 확인하세요.",
+        "createTitle": "만들기",
+        "initialAnchor": "로어 초기 앵커",
+        "noDraftMessage": "이 브랜치에는 아직 작성 대상이 없습니다. \"월드빌딩 노트\" 자유 문서와 초기 후보를 만들어서 캐논 제안을 첨부할 수 있게 하시겠습니까?",
+        "noDraftTitle": "월드빌딩 노트 만들기?",
+        "worldbuildingTitle": "월드빌딩 노트"
       },
       "showMore": "Show more",
       "registry": {
@@ -460,6 +468,34 @@
         "aliases": "Aliases / id",
         "kind": "Kind",
         "empty": "No entities loaded."
+      },
+      "entityForm": {
+        "aliases": "Aliases (comma-separated)",
+        "condition": "Condition",
+        "description": "Description / Cause",
+        "details": "Details",
+        "editTitle": "Edit Lore Entity",
+        "id": "ID",
+        "kind": "Kind",
+        "label": "Name / Label",
+        "location": "Location (E-id)",
+        "newEntity": "New Entity",
+        "newTitle": "New Lore Entity",
+        "owner": "Owner",
+        "reasonLabel": "Reason",
+        "reasonMessage": "Why save this entity as a Canon Proposal? (audit reason)",
+        "reasonRequired": "An audit reason is required.",
+        "reasonTitle": "Reason",
+        "save": "Create proposal",
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "status": "Status",
+        "subcategory": "Subcategory",
+        "when": "When"
+      },
+      "statuses": {
+        "active": "활성",
+        "retracted": "철회됨",
+        "superseded": "대체됨"
       }
     },
     "import": {
@@ -1813,7 +1849,7 @@
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
-        "body": "The Lore tab lists Canon entities (characters, locations, facts, events). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
+        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
       },
       "generation": {
         "title": "Generation — modes, roles, routing",

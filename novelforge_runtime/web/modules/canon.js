@@ -68,6 +68,9 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
         if (!isNavigationContextCurrent(state, context)) return;
         await loadCanonProposals();
         await loadBranches();
+        if (action === "apply" && typeof editor?.loadContinuityIndex === "function") {
+          await editor.loadContinuityIndex();
+        }
         const doneKey = action === "apply" ? "canon.applied" : "canon.reviewed";
         const doneText = i18n.t(doneKey);
         notify(doneText && doneText !== doneKey ? doneText : body.action);

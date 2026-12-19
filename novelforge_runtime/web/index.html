@@ -67,10 +67,10 @@
 </div>
 <div id="navPanelLore" role="tabpanel" aria-labelledby="navTabLore" data-nav-panel="lore" hidden>
 <section class="panel stack">
-<div class="topline"><h2 data-i18n="navigator.tabs.lore">Lore</h2><span class="pill" id="loreCount">0</span></div>
+<div class="topline"><h2 data-i18n="navigator.tabs.lore">Lore</h2><span class="pill" id="loreCount">0</span><button type="button" class="secondary" id="loreAddEntity" data-i18n="navigator.lore.entityForm.newEntity">+ New Entity</button></div>
 <p class="muted" data-i18n="navigator.lore.hint">Branch reference directory: characters, locations, events and facts from the continuity index. Select a card to inspect it.</p>
 <div><label for="loreSearch" data-i18n="navigator.lore.searchLabel">Search Lore</label><input id="loreSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name or id…" data-i18n="navigator.lore.searchPlaceholder" data-i18n-attr="placeholder"></div>
-<div class="lore-filters" id="loreKindFilters"><button type="button" class="secondary" data-lore-kind="all" aria-pressed="true"><span data-i18n="navigator.lore.kinds.all">All</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="characters" aria-pressed="false"><span data-i18n="navigator.lore.kinds.characters">Characters</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="locations" aria-pressed="false"><span data-i18n="navigator.lore.kinds.locations">Locations</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="events" aria-pressed="false"><span data-i18n="navigator.lore.kinds.events">Events</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="facts" aria-pressed="false"><span data-i18n="navigator.lore.kinds.facts">Facts</span> <span class="pill" data-lore-count>0</span></button></div>
+<div class="lore-filters" id="loreKindFilters"><button type="button" class="secondary" data-lore-kind="all" aria-pressed="true"><span data-i18n="navigator.lore.kinds.all">All</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="characters" aria-pressed="false"><span data-i18n="navigator.lore.kinds.characters">Characters</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="locations" aria-pressed="false"><span data-i18n="navigator.lore.kinds.locations">Locations</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="items" aria-pressed="false"><span data-i18n="navigator.lore.kinds.items">Items</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="events" aria-pressed="false"><span data-i18n="navigator.lore.kinds.events">Events</span> <span class="pill" data-lore-count>0</span></button><button type="button" class="secondary" data-lore-kind="facts" aria-pressed="false"><span data-i18n="navigator.lore.kinds.facts">Facts</span> <span class="pill" data-lore-count>0</span></button></div>
 <div id="loreList" class="stack" role="list" aria-label="Lore entities" data-i18n="navigator.lore.listLabel" data-i18n-attr="aria-label"><div class="empty" data-i18n="navigator.lore.emptyNoBranch">Select a branch to load the Lore index.</div></div><button type="button" class="secondary" id="loreShowMore" hidden data-i18n="navigator.lore.showMore">Show more</button><details name="lore-tools"><summary><span data-i18n="navigator.lore.registry.title">Entity registry</span><span class="pill" data-i18n="navigator.lore.registry.subtitle">Continuity index · read-only</span></summary><p class="muted" data-i18n="navigator.lore.registry.hint">Names, aliases and short references from the loaded continuity index. Click a row to open its card above.</p><div class="diff-table-wrap" tabindex="0"><table class="entity-registry"><thead><tr><th scope="col" data-i18n="navigator.lore.registry.name">Name</th><th scope="col" data-i18n="navigator.lore.registry.aliases">Aliases / id</th><th scope="col" data-i18n="navigator.lore.registry.kind">Kind</th></tr></thead><tbody id="loreRegistryBody"><tr><td colspan="3" class="empty" data-i18n="navigator.lore.registry.empty">No entities loaded.</td></tr></tbody></table></div></details>
 <details name="lore-tools"><summary><span data-i18n="navigator.lore.audit.title">Lore audit (preflight)</span><span class="pill" data-i18n="navigator.lore.audit.subtitle">Read-only · deterministic</span></summary><p class="muted" data-i18n="navigator.lore.audit.hint">Checks duplicates, empty cards and overlapping names over the loaded continuity index, plus key hits on the current editor text. Nothing is changed.</p><button type="button" class="secondary" id="runLoreAudit" data-i18n="navigator.lore.audit.run">Run Lore audit</button><span id="loreAuditStatus" class="status"></span><div id="loreAuditOutput" class="stack"><div class="empty" data-i18n="navigator.lore.audit.emptyState">Run the audit to see findings.</div></div></details>
 <details name="lore-tools"><summary><span data-i18n="navigator.worldinfo.title">SillyTavern World Info</span><span class="pill" data-i18n="navigator.worldinfo.subtitle">Lorebook JSON · below Canon</span></summary><p class="muted" data-i18n="navigator.worldinfo.hint">Import a SillyTavern lorebook (.json) or export the stored one. World Info sits below Canon and never overrides it; unknown fields are preserved and reported in the preview.</p><div><label for="worldInfoFile" data-i18n="navigator.worldinfo.file">Lorebook file (.json)</label><input type="file" id="worldInfoFile" accept=".json,application/json"></div><div><label for="worldInfoReason" data-i18n="navigator.worldinfo.reason">Import reason (audit)</label><input id="worldInfoReason" placeholder="World Info import" data-i18n="navigator.worldinfo.defaultReason" data-i18n-attr="placeholder"></div><div class="toolbar"><button type="button" class="secondary" id="worldInfoPreview" data-i18n="navigator.worldinfo.preview">Preview import</button><button type="button" id="worldInfoConfirm" data-i18n="navigator.worldinfo.confirm" disabled>Import lorebook</button><button type="button" class="secondary" id="worldInfoExport" data-i18n="navigator.worldinfo.export">Export lorebook</button><span id="worldInfoStatus" class="status" role="status" aria-live="polite"></span></div><div id="worldInfoPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.worldinfo.emptyPreview">No World Info preview yet.</div></div></details>
@@ -607,6 +607,87 @@
   <div id="presetPreviewOutput" class="import-preview" tabindex="0"><div class="empty" data-i18n="navigator.presets.emptyPreview">No preset preview yet.</div></div>
 </div>
 </div>
+</dialog>
+<dialog id="loreEntityFormDialog" class="prompt-dialog lore-entity-form" aria-labelledby="loreEntityFormTitle">
+  <div class="topline">
+    <h2 id="loreEntityFormTitle" data-i18n="navigator.lore.entityForm.newTitle">New Lore Entity</h2>
+    <button type="button" class="secondary icon-btn" id="loreEntityFormClose" aria-label="Close" data-i18n="help.close" data-i18n-attr="aria-label" title="Close"><span aria-hidden="true">×</span></button>
+  </div>
+  <div class="stack">
+    <form id="loreEntityForm">
+      <div class="row">
+        <div class="split">
+          <div><label for="loreEntityKind" data-i18n="navigator.lore.entityForm.kind">Kind</label>
+              <select id="loreEntityKind">
+              <option value="characters" data-i18n="navigator.lore.kinds.characters">Characters</option>
+              <option value="locations" data-i18n="navigator.lore.kinds.locations">Locations</option>
+              <option value="items" data-i18n="navigator.lore.kinds.items">Items</option>
+              <option value="events" data-i18n="navigator.lore.kinds.events">Events</option>
+              <option value="facts" data-i18n="navigator.lore.kinds.facts">Facts</option>
+            </select>
+          </div>
+          <div><label for="loreEntityId" data-i18n="navigator.lore.entityForm.id">ID</label><input id="loreEntityId" type="text" autocomplete="off" spellcheck="false" placeholder="E.g. E001"></div>
+        </div>
+        <div class="split">
+          <div><label for="loreEntityLabel" data-i18n="navigator.lore.entityForm.label">Name / Label</label><input id="loreEntityLabel" type="text" autocomplete="off" spellcheck="false" placeholder="Display name"></div>
+          <div><label for="loreEntityAliases" data-i18n="navigator.lore.entityForm.aliases">Aliases (comma-separated)</label><input id="loreEntityAliases" type="text" autocomplete="off" spellcheck="false" placeholder="Aliases…"></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="split">
+          <div><label for="loreEntitySubcategory" data-i18n="navigator.lore.entityForm.subcategory">Subcategory</label>
+            <input id="loreEntitySubcategory" type="text" list="loreEntitySubcategoryList" autocomplete="off" spellcheck="false" placeholder="Subcategory…">
+            <datalist id="loreEntitySubcategoryList"></datalist>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kind-specific fields (shown/hidden via updateKindSpecificFields) -->
+      <div class="row" id="loreKindSpecificFields">
+        <div class="split">
+          <div id="loreFieldOwner" style="display:none;">
+            <label for="loreEntityOwner" data-i18n="navigator.lore.entityForm.owner">Owner</label>
+            <input id="loreEntityOwner" type="text" list="uidCharacters" autocomplete="off" spellcheck="false" placeholder="Owner character E-id…">
+            <datalist id="uidCharacters"></datalist>
+          </div>
+          <div id="loreFieldCondition" style="display:none;">
+            <label for="loreEntityCondition" data-i18n="navigator.lore.entityForm.condition">Condition</label>
+            <input id="loreEntityCondition" type="text" autocomplete="off" spellcheck="false" placeholder="Condition…">
+          </div>
+          <div id="loreFieldLocation" style="display:none;">
+            <label for="loreEntityLocation" data-i18n="navigator.lore.entityForm.location">Location (E-id)</label>
+            <input id="loreEntityLocation" type="text" list="uidLocations" autocomplete="off" spellcheck="false" placeholder="Location E-id…">
+            <datalist id="uidLocations"></datalist>
+          </div>
+          <div id="loreFieldWhen" style="display:none;">
+            <label for="loreEntityWhen" data-i18n="navigator.lore.entityForm.when">When</label>
+            <input id="loreEntityWhen" type="text" autocomplete="off" spellcheck="false" placeholder="Day N, HH:MM">
+          </div>
+          <div id="loreFieldDetails" style="display:none;">
+            <label for="loreEntityDetails" data-i18n="navigator.lore.entityForm.details">Details</label>
+            <textarea id="loreEntityDetails" rows="3" spellcheck="true" placeholder="Additional details…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="split">
+          <div><label for="loreEntityStatus" data-i18n="navigator.lore.entityForm.status">Status</label>
+            <select id="loreEntityStatus">
+              <option value="active" data-i18n="navigator.lore.statuses.active">Active</option>
+              <option value="superseded" data-i18n="navigator.lore.statuses.superseded">Superseded</option>
+              <option value="retracted" data-i18n="navigator.lore.statuses.retracted">Retracted</option>
+            </select>
+          </div>
+          <div><label for="loreEntityDescription" data-i18n="navigator.lore.entityForm.description">Description / Cause</label><textarea id="loreEntityDescription" rows="3" spellcheck="true" placeholder="Why this entity? Description for the Canon Proposal…"></textarea></div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="submit" class="primary" id="loreEntityFormSave" data-i18n="navigator.lore.entityForm.save">Create proposal</button>
+        <button type="button" class="secondary" id="loreEntityFormCancel" data-i18n="help.close">Cancel</button>
+      </div>
+    </form>
+  </div>
 </dialog>
 <dialog id="contextInspector" class="prompt-dialog context-inspector" aria-labelledby="contextInspectorTitle">
   <div class="topline">

@@ -12,7 +12,7 @@ export function createMentionFeature({ $, api, state, esc, status, entities, cap
   // Name-based pickers for continuity UID fields: datalists fed from the
   // already-loaded continuity index (no extra fetch on field focus).
   function syncUidDatalists() {
-    const byKind = { characters: [], locations: [], events: [] };
+    const byKind = { characters: [], locations: [], items: [], events: [] };
     for (const item of mentionItems) {
       if (byKind[item.kind]) byKind[item.kind].push(item);
     }
@@ -23,6 +23,7 @@ export function createMentionFeature({ $, api, state, esc, status, entities, cap
     };
     fill("uidCharacters", byKind.characters);
     fill("uidLocations", byKind.locations);
+    fill("uidItems", byKind.items);
     fill("uidEvents", byKind.events);
   }
 
@@ -46,7 +47,7 @@ export function createMentionFeature({ $, api, state, esc, status, entities, cap
       const d = await api("/api/continuity/index?branch_uid=" + encodeURIComponent(branchSnapshot));
       if (!isNavigationContextCurrent(state, context)) return;
       const idx = d.index || {};
-      for (const kind of ["characters", "locations", "events", "facts"]) {
+      for (const kind of ["characters", "locations", "items", "events", "facts"]) {
         for (const item of idx[kind] || []) {
           mentionItems.push({ kind, id: item.id, label: item.label || item.id, source_refs: item.source_refs || [] });
         }

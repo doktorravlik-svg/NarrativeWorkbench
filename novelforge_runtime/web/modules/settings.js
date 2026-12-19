@@ -512,6 +512,7 @@ export function createSettingsFeature(deps) {
     const fallbackId = sel?.value?.trim() || "";
     activeEntry = catalog.find(e => e.id === fallbackId) || catalog[0] || null;
     setEffective(activeEntry);
+    onProviderChanged?.({ provider: activeEntry?.id || "", model: activeEntry?.model || "" });
     renderProfileParams();
     for (const id of ["settingsDirectBaseUrl", "settingsDirectModel", "settingsDirectApiKeyEnv"]) {
       const input = $(id);

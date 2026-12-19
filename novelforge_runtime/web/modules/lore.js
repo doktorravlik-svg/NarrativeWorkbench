@@ -4,17 +4,35 @@
 // quick-look popover. Card clicks reuse entities.show() — this module never
 // builds a second popover. Escape/focus-return for the popover is owned by
 // entities.js; "Open in Lore" arrives here via openInLore(entity).
-export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensureNavigatorVisible, api, state, status, notify, askConfirm, askText, getSelectedDraft, getEditorText }) {
+export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensureNavigatorVisible, api, state, status, notify, askConfirm, askText, getSelectedDraft, getDrafts, loadDrafts, loadDocuments, getEditorText, loadCanonProposals }) {
   const t = (/** @type {string} */ k, /** @type {string} */ fb, /** @type {any} */ vars) => {
     const v = window.NF_I18N?.t(k, vars);
     return typeof v === "string" && v && v !== k ? v : fb;
   };
-  const KINDS = ["characters", "locations", "events", "facts"];
+  const KINDS = ["characters", "locations", "items", "events", "facts"];
   const KIND_LABEL_KEY = {
     characters: "navigator.lore.kinds.characters",
     locations: "navigator.lore.kinds.locations",
+    items: "navigator.lore.kinds.items",
     events: "navigator.lore.kinds.events",
     facts: "navigator.lore.kinds.facts",
+  };
+  // Map lore kind -> Canon record type/field (must pass Validator.validate_update).
+  // characters -> character.name, locations -> location.name, items -> item.name, events -> quest.status, facts -> knowledge.belief
+  const KIND_RECORD_MAP = {
+    characters: { type: "character", field: "name" },
+    locations: { type: "location", field: "name" },
+    items: { type: "item", field: "name" },
+    events: { type: "quest", field: "status" },
+    facts: { type: "knowledge", field: "belief" },
+  };
+  // Subcategory presets per kind for the entity form's datalist (custom text allowed).
+  const SUB_CATEGORIES = {
+    characters: ["Protagonist", "Supporting", "Antagonist", "NPC"],
+    locations: ["City / Settlement", "Building / Room", "Region / World", "Landmark"],
+    items: ["Artifact / Relic", "Weapon / Gear", "Clue / Document", "Everyday Item"],
+    events: ["Plot Twist", "Backstory", "Encounter", "Battle / Crisis"],
+    facts: ["Plot Fact", "World Rule / Magic", "Faction / Organization", "Secret"],
   };
   let kindFilter = "all";
   let query = "";
@@ -35,6 +53,49 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   }
 
   function cardId(x) { return "lore-card-" + String(x.id).replace(/[^A-Za-z0-9_-]/g, "-"); }
+
+  // Build a Canon record from form values that passes Validator.validate_update
+  // (all REQUIRED_UPDATE fields present and non-empty, registry-valid type/field).
+  // kindMeta is optional kind-specific metadata appended to cause/when for audit.
+  function buildRecordFromForm(kind, id, label, aliases, status, description, kindMeta) {
+    const map = KIND_RECORD_MAP[kind];
+    if (!map) throw new Error("Unknown kind: " + kind);
+    const eid = String(id || "").trim();
+    const name = String(label || "").trim() || eid;
+    const desc = String(description || "").trim();
+    const whenText = desc || "on save";
+    const causeText = desc || "entity form";
+    const record = {
+      type: map.type,
+      id: eid || "E001",
+      field: map.field,
+      scope: "mutable",
+      ref: eid || "E001",
+      was: desc || "none",
+      now: name || "unnamed",
+      cause: causeText,
+      when: whenText,
+      certainty: "confirmed",
+      status: String(status || "active").trim() || "active",
+    };
+    // Append kind-specific metadata to cause for audit traceability
+    const parts = [causeText];
+    if (kindMeta && kindMeta.subcategory) parts.push("subcategory=" + kindMeta.subcategory);
+    if (kindMeta && kindMeta.owner) parts.push("owner=" + kindMeta.owner);
+    if (kindMeta && kindMeta.condition) parts.push("condition=" + kindMeta.condition);
+    if (kindMeta && kindMeta.location) parts.push("location=" + kindMeta.location);
+    if (kindMeta && kindMeta.when) parts.push("when=" + kindMeta.when);
+    if (kindMeta && kindMeta.details) parts.push("details=" + kindMeta.details);
+    record.cause = parts.join(" | ");
+    const required = ["type", "id", "field", "scope", "ref", "was", "now", "cause", "when", "certainty", "status"];
+    for (const f of required) {
+      const v = record[f];
+      if (v === undefined || v === null || String(v).trim() === "") {
+        record[f] = "untitled";
+      }
+    }
+    return record;
+  }
 
   // p. 304 tail: entity registry over the already-loaded continuity index
   // (no new fetch, no new table). Names/aliases come from label/id +
@@ -108,6 +169,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     host.innerHTML = windowed.map(x =>
       '<button type="button" role="listitem" id="' + esc(cardId(x)) + '" class="lore-card' + (String(x.id) === highlightedId ? " active" : "") + '" data-lore-id="' + esc(x.id) + '">' +
       '<span class="pill">' + esc(t(KIND_LABEL_KEY[x.kind] || "", x.kind)) + "</span>" +
+      (x.subcategory ? '<span class="pill secondary" title="' + esc("Subcategory: " + x.subcategory) + '">' + esc(x.subcategory) + "</span>" : "") +
       '<span class="lore-card-title">' + esc(x.label || x.id) + "</span>" +
       '<span class="muted lore-card-id" translate="no">' + esc(x.id) + "</span>" +
       '<span class="muted">' + esc(t("entity.popover.references", "", { count: (x.source_refs || []).length })) + "</span>" +
@@ -157,6 +219,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     try {
       const all = items();
       const lines = [];
+      const candidates = []; // {name, kindGuess} collected here
       if (!all.length) {
         lines.push(t("navigator.lore.audit.empty", "No Lore entities loaded yet for this branch."));
       } else {
@@ -210,10 +273,81 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
         if (!lines.length) {
           lines.push(t("navigator.lore.audit.clean", "No duplicates, empty cards or obvious name overlaps found."));
         }
+        // Phase 6: scan editor text for @mentions and capitalized proper-noun candidates
+        const rawText = typeof getEditorText === "function" ? (getEditorText() || "") : "";
+        const auditText = fold(rawText);
+        const candidates = []; // {name, kindGuess} collected here
+        if (rawText) {
+          const itemLabelsLower = new Set(all.map(x => String(x.label || x.id).toLowerCase()));
+          const mentionRegex = /@(\w+)/g;
+          let m;
+          while ((m = mentionRegex.exec(rawText)) !== null) {
+            const name = m[1];
+            if (!itemLabelsLower.has(name.toLowerCase()) && !candidates.some(x => x.name === name)) {
+              candidates.push({ name, kindGuess: "characters" });
+            }
+          }
+          const capitalizedRegex = /[A-ZА-ЯЁ][a-zа-яё]+(?:\s+[A-ZА-ЯЁ][a-zа-яё]+){0,2}/g;
+          let c;
+          while ((c = capitalizedRegex.exec(rawText)) !== null) {
+            const phrase = c[0];
+            if (phrase.length >= 3 && !itemLabelsLower.has(phrase.toLowerCase())
+              && !candidates.some(x => x.name === phrase)) {
+              candidates.push({ name: phrase, kindGuess: phrase[0] >= "A" ? "characters" : "items" });
+            }
+          }
+          if (candidates.length) {
+            lines.push(t("navigator.lore.audit.candidates", "Potential new entities from editor text:"));
+            const maxShow = 10;
+            const shown = candidates.slice(0, maxShow);
+            for (const cand of shown) {
+              lines.push("▸ " + cand.name);
+            }
+            if (candidates.length > maxShow) {
+              lines.push("… +" + (candidates.length - maxShow) + " more");
+            }
+          }
+          // Flag incomplete cards
+          const incomplete = all.filter(x => !String(x.description).trim() || !String(x.label).trim());
+          if (incomplete.length) {
+            lines.push(t("navigator.lore.audit.incompleteCards", "Incomplete cards: {count}", { count: incomplete.length }));
+            for (const card of incomplete.slice(0, 5)) {
+              lines.push("  · " + String(card.id) + ": " + (String(card.label || card.id).substring(0, 20) + "…").substring(0, 20));
+            }
+            if (incomplete.length > 5) {
+              lines.push("  · … +" + (incomplete.length - 5) + " more");
+            }
+          }
+        }
       }
       const pre = document.createElement("pre");
       pre.className = "draft";
       pre.textContent = lines.join("\n");
+      const wrapper = document.createElement("div");
+      wrapper.className = "lore-audit-report";
+      wrapper.append(pre);
+      // Render candidate quick-create buttons as real DOM buttons
+      if (candidates.length) {
+        const candHost = document.createElement("div");
+        candHost.className = "lore-audit-candidates toolbar";
+        for (const cand of candidates.slice(0, 10)) {
+          const kindLabelKey = KIND_LABEL_KEY[cand.kindGuess] || KIND_LABEL_KEY.characters;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "secondary small";
+          btn.textContent = "+ " + t(kindLabelKey) + " «" + cand.name + "»";
+          btn.dataset.loreCreateEntity = cand.kindGuess;
+          btn.dataset.loreEntityName = cand.name;
+          candHost.append(btn);
+        }
+        if (candidates.length > 10) {
+          const more = document.createElement("span");
+          more.className = "muted";
+          more.textContent = "… +" + (candidates.length - 10) + " more";
+          candHost.append(more);
+        }
+        wrapper.append(candHost);
+      }
       const toolbar = document.createElement("div");
       toolbar.className = "toolbar";
       const aliasLabel = t("navigator.lore.audit.aliasButton", "Propose alias / merge…");
@@ -223,7 +357,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       aliasBtn.textContent = aliasLabel;
       aliasBtn.dataset.loreAuditAlias = "1";
       toolbar.append(aliasBtn);
-      host.replaceChildren(pre, toolbar);
+      wrapper.append(toolbar);
+      host.replaceChildren(wrapper);
     } catch (e) {
       const pre = document.createElement("pre");
       pre.className = "draft";
@@ -453,6 +588,234 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }
   }
 
+  // ---- Lore Entity Form: create/edit entities via Canon Proposal pipeline ----
+
+  // Open the entity form modal for creating a new entity or editing an existing one.
+  async function openLoreEntityForm(entity) {
+    const fail = (msg) => { status?.("loreEntityFormStatus", msg, true); notify?.(msg, true); };
+    const isEdit = !!entity && !!entity.id;
+    // Note: sourceDraft check moved to submitLoreEntityForm (auto-anchor logic)
+    // If editing, fetch entity-state to restore form fields
+    if (isEdit && entity.id) {
+      try {
+        const se = await api("/api/entity-state?branch_uid=" + encodeURIComponent(state.branch)
+          + "&entity_id=" + encodeURIComponent(String(entity.id)), undefined);
+        if (se?.entity_state?.fields) {
+          for (const f of se.entity_state.fields) {
+            const val = f.value ?? "";
+            if (f.field === "subcategory") $("loreEntitySubcategory").value = val;
+            if (f.field === "owner") $("loreEntityOwner").value = val;
+            if (f.field === "condition") $("loreEntityCondition").value = val;
+            if (f.field === "location") $("loreEntityLocation").value = val;
+            if (f.field === "when") $("loreEntityWhen").value = val;
+            if (f.field === "details") $("loreEntityDetails").value = val;
+          }
+        }
+      } catch (e) {
+        // Non-fatal: continue with form if state fetch fails
+      }
+    }
+    // Build form values
+    let kind, id, label, aliases, entityStatus, description;
+    if (isEdit) {
+      kind = entity.kind || "characters";
+      id = String(entity.id);
+      label = entity.label || entity.id;
+      aliases = "";
+      entityStatus = "active";
+      description = entity.label || entity.id;
+      if (entity.source_refs && entity.source_refs.length) {
+        description = "Existing entity with " + entity.source_refs.length + " reference(s)";
+      }
+    } else {
+      kind = entity && entity.kind ? entity.kind : "characters";
+      id = "";
+      label = (entity && entity.label) || "";
+      aliases = "";
+      entityStatus = "active";
+      description = "";
+    }
+    await renderLoreEntityForm(kind, id, label, aliases, entityStatus, description, isEdit);
+  }
+
+  // Render the entity form inside the native <dialog>.
+  function populateSubcategoryDatalist(kind) {
+    const list = $("loreEntitySubcategoryList");
+    if (!list) return;
+    const presets = SUB_CATEGORIES[kind] || [];
+    list.innerHTML = presets.map(v => '<option value="' + esc(v) + '">').join("");
+  }
+
+  // Show/hide kind-specific form fields.
+  function updateKindSpecificFields(kind) {
+    // Reset all first
+    $("loreKindSpecificFields").style.display = "block";
+    $("loreFieldOwner").style.display = "none";
+    $("loreFieldCondition").style.display = "none";
+    $("loreFieldLocation").style.display = "none";
+    $("loreFieldWhen").style.display = "none";
+    $("loreFieldDetails").style.display = "none";
+
+    switch (kind) {
+      case "characters":
+        $("loreFieldLocation").style.display = "";
+        $("loreFieldDetails").style.display = "";
+        // characters can reference a location and have description details
+        break;
+      case "locations":
+        $("loreFieldLocation").style.display = "";
+        break;
+      case "items":
+        $("loreFieldOwner").style.display = "";
+        $("loreFieldCondition").style.display = "";
+        break;
+      case "events":
+        $("loreFieldWhen").style.display = "";
+        break;
+      case "facts":
+        $("loreFieldDetails").style.display = "";
+        break;
+    }
+  }
+
+  // Render the entity form inside the native <dialog>.
+  function renderLoreEntityForm(kind, id, label, aliases, entityStatus, description, isEdit) {
+    const form = $("loreEntityForm");
+    if (!form) return;
+    const kindSelect = $("loreEntityKind");
+    if (kindSelect) kindSelect.value = kind;
+    $("loreEntityId").value = id;
+    $("loreEntityLabel").value = label;
+    $("loreEntityAliases").value = aliases;
+    const statusSelect = $("loreEntityStatus");
+    if (statusSelect) statusSelect.value = entityStatus;
+    $("loreEntityDescription").value = description;
+    populateSubcategoryDatalist(kind);
+    updateKindSpecificFields(kind);
+    const formTitle = isEdit ? t("navigator.lore.entityForm.editTitle", "Edit Lore Entity") : t("navigator.lore.entityForm.newTitle", "New Lore Entity");
+    $("loreEntityFormTitle").textContent = formTitle;
+    // ID field is disabled for edit
+    const idInput = $("loreEntityId");
+    if (idInput) idInput.disabled = isEdit;
+    // Show the dialog
+    const dialog = $("loreEntityFormDialog");
+    if (dialog) dialog.showModal();
+  }
+
+  // Submit the entity form: build record and POST to /api/canon-proposals.
+  async function submitLoreEntityForm() {
+    const fail = (msg) => { status?.("loreEntityFormStatus", msg, true); notify?.(msg, true); };
+    const kind = $("loreEntityKind").value;
+    const id = $("loreEntityId").value.trim();
+    const label = $("loreEntityLabel").value.trim();
+    const aliases = $("loreEntityAliases").value.trim();
+    const entityStatus = $("loreEntityStatus").value;
+    const description = $("loreEntityDescription").value.trim();
+    const subcategory = $("loreEntitySubcategory").value.trim();
+    const owner = $("loreEntityOwner").value.trim();
+    const condition = $("loreEntityCondition").value.trim();
+    const location = $("loreEntityLocation").value.trim();
+    const whenVal = $("loreEntityWhen").value.trim();
+    const details = $("loreEntityDetails").value.trim();
+    if (!kind || !id || !label) return fail("All fields are required");
+    const kindMeta = { subcategory, owner, condition, location, when: whenVal, details };
+    // Build the Canon record
+    let record;
+    try {
+      record = buildRecordFromForm(kind, id, label, aliases, entityStatus, description, kindMeta);
+    } catch (e) {
+      return fail(e.message);
+    }
+    // Ask for audit reason
+    const reason = await askText({
+      title: t("navigator.lore.entityForm.reasonTitle", "Audit Reason"),
+      message: t("navigator.lore.entityForm.reasonMessage", "Why save this entity as a Canon Proposal? (audit reason)"),
+      label: t("navigator.lore.entityForm.reasonLabel", "Reason"),
+      confirmText: t("navigator.lore.entityForm.save", "Create proposal"),
+    });
+    if (reason === null) return;
+    if (!String(reason).trim()) {
+      return fail(t("navigator.lore.entityForm.reasonRequired", "An audit reason is required."));
+    }
+    // Get source draft_uid (auto-anchor fallback)
+    let sourceDraft = typeof getSelectedDraft === "function" ? getSelectedDraft()?.draft_uid : null;
+    if (!sourceDraft) {
+      const drafts = typeof getDrafts === "function" ? getDrafts?.() : null;
+      const acceptedDraft = drafts ? drafts.find(d => d.status === "accepted" || d.state === "accepted") : null;
+      if (acceptedDraft) {
+        sourceDraft = acceptedDraft.draft_uid;
+      } else if (drafts && drafts.length > 0) {
+        sourceDraft = drafts[drafts.length - 1].draft_uid; // latest draft
+      } else if (!state.targetUid) {
+        // Brand-new branch with no scenes/documents: create "Worldbuilding Notes" document + initial Candidate
+        const confirmed = await askConfirm({
+          title: t("navigator.lore.ooc.noDraftTitle", "Create Worldbuilding Notes?"),
+          message: t("navigator.lore.ooc.noDraftMessage", "No writing target exists yet on this branch. Create a \"Worldbuilding Notes\" Freeform document and an initial Candidate so you can attach Canon Proposals?"),
+          confirmText: t("navigator.lore.ooc.createTitle", "Create Document"),
+        });
+        if (!confirmed) return;
+        const docCreated = await api("/api/documents", { branch_uid: state.branch, title: t("navigator.lore.ooc.worldbuildingTitle", "Worldbuilding Notes") });
+        await loadDocuments?.();
+        const newTargetUid = docCreated?.document?.document_uid || docCreated?.document_uid;
+        if (newTargetUid) {
+          state.targetType = "freeform";
+          state.targetUid = newTargetUid;
+          if (typeof loadDrafts === "function") await loadDrafts();
+        }
+        const createdDraft = await api("/api/drafts/manual", {
+          branch_uid: state.branch,
+          target_type: state.targetType || "freeform",
+          target_uid: state.targetUid || null,
+          content: "",
+          parent_draft_uid: null,
+          reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
+        });
+        sourceDraft = createdDraft?.draft_uid;
+      } else {
+        // Target exists but has 0 drafts: create initial Candidate
+        const confirmed = await askConfirm({
+          title: t("navigator.lore.ooc.noDraftTitle", "Create initial Candidate?"),
+          message: t("navigator.lore.ooc.noDraftMessage", "This target has no drafts yet. Create an initial Candidate so you can attach Canon Proposals?"),
+          confirmText: t("navigator.lore.ooc.createTitle", "Create Candidate"),
+        });
+        if (!confirmed) return;
+        const createdDraft = await api("/api/drafts/manual", {
+          branch_uid: state.branch,
+          target_type: state.targetType,
+          target_uid: state.targetUid,
+          content: "",
+          parent_draft_uid: null,
+          reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
+        });
+        sourceDraft = createdDraft?.draft_uid;
+      }
+      if (!sourceDraft) {
+        return fail(t("navigator.lore.ooc.noSourceDraft", "Select a Candidate first; a proposal needs an immutable source Candidate."));
+      }
+    }
+    // Get branch state version
+    const branches = await api("/api/branches");
+    const branch = (branches.branches || []).find(x => x.branch_uid === state.branch);
+    if (!branch) return fail(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+    // POST to /api/canon-proposals
+    try {
+      await api("/api/canon-proposals", {
+        branch_uid: state.branch, action: "extract_records",
+        target_type: state.targetType, target_uid: state.targetUid,
+        draft_uid: sourceDraft, records: [record],
+        expected_version: branch.state_version, reason: String(reason),
+      });
+      const done = t("navigator.lore.entityForm.saved", "Pending Canon Proposal created; review it in Canon Review.");
+      status?.("loreEntityFormStatus", done);
+      notify?.(done);
+      await loadCanonProposals?.();
+      const dialog = $("loreEntityFormDialog");
+      if (dialog) dialog.close();
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+
   function bind() {
     const auditBtn = $("runLoreAudit");
     if (auditBtn) auditBtn.onclick = () => auditLore();
@@ -460,6 +823,15 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       const btn = e.target instanceof Element ? e.target.closest("[data-lore-audit-alias]") : null;
       if (!btn) return;
       void proposeAuditAliasFromUi();
+    });
+    $("loreAuditOutput")?.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-lore-create-entity]") : null;
+      if (!btn) return;
+      const kind = btn.dataset.loreCreateEntity;
+      const name = btn.dataset.loreEntityName || "";
+      // Prefill the entity form with the candidate name and open it
+      const fakeEntity = { id: "", label: name, kind: kind || "characters" };
+      void openLoreEntityForm(fakeEntity);
     });
     const oocBtn = $("runLoreOoc");
     if (oocBtn) oocBtn.onclick = () => runOocAssistant();
@@ -513,7 +885,30 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       entities?.show?.(entity, rect.left, rect.bottom + 6);
     });
     $("navTabLore")?.addEventListener("click", render);
+    // Lore Entity form bindings
+    const addBtn = $("loreAddEntity");
+    if (addBtn) addBtn.onclick = () => void openLoreEntityForm(null);
+    const entityForm = $("loreEntityForm");
+    entityForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void submitLoreEntityForm();
+    });
+    const closeFormBtn = $("loreEntityFormClose");
+    if (closeFormBtn) closeFormBtn.onclick = () => $("loreEntityFormDialog")?.close();
+    const cancelFormBtn = $("loreEntityFormCancel");
+    if (cancelFormBtn) cancelFormBtn.onclick = () => $("loreEntityFormDialog")?.close();
+    const kindSelect = $("loreEntityKind");
+    kindSelect?.addEventListener("change", () => {
+      populateSubcategoryDatalist(kindSelect.value);
+      updateKindSpecificFields(kindSelect.value);
+    });
+    const formDialog = $("loreEntityFormDialog");
+    formDialog?.addEventListener("close", () => {
+      // reset form on close
+      const idInput = $("loreEntityId");
+      if (idInput) idInput.disabled = false;
+    });
   }
 
-  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact };
+  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact, openLoreEntityForm, submitLoreEntityForm, buildRecordFromForm };
 }

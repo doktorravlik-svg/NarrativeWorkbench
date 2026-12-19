@@ -397,7 +397,8 @@
         "characters": "Персонажи",
         "locations": "Локации",
         "events": "События",
-        "facts": "Факты"
+        "facts": "Факты",
+        "items": "Предметы"
       },
       "audit": {
         "title": "Аудит Lore (предварительный)",
@@ -419,7 +420,9 @@
         "aliasMessage": "Создастся только ожидающее предложение Canon; Canon изменится при approve -> apply.",
         "aliasConfirm": "Создать предложение",
         "aliasSaved": "Создано ожидающее предложение Canon; проверьте его в Canon Review.",
-        "noAction": "Сначала выберите ветку и цель записи."
+        "noAction": "Сначала выберите ветку и цель записи.",
+        "candidates": "Канон-кандидаты к просмотру:",
+        "incompleteCards": "Незавершённые карточки без подробностей:"
       },
       "ooc": {
         "title": "Помощник по миру (OOC)",
@@ -449,7 +452,12 @@
         "reasonLabel": "Причина",
         "reasonRequired": "Требуется причина для аудита.",
         "noSourceDraft": "Сначала выберите кандидата; предложению нужен неизменяемый исходный кандидат.",
-        "saved": "Ожидающее предложение Canon создано; проверьте его в Canon Review."
+        "saved": "Ожидающее предложение Canon создано; проверьте его в Canon Review.",
+        "createTitle": "Создать",
+        "initialAnchor": "Начальный якорь лора",
+        "noDraftMessage": "На этой ветке пока нет цели для записи. Создать свободный документ «Заметки по миру» и начальный Кандидат, чтобы можно было прикрепить Канон-Предложения?",
+        "noDraftTitle": "Создать заметки по миру?",
+        "worldbuildingTitle": "Заметки по миру"
       },
       "showMore": "Показать ещё",
       "registry": {
@@ -460,6 +468,34 @@
         "aliases": "Алиасы / id",
         "kind": "Вид",
         "empty": "Сущности не загружены."
+      },
+      "entityForm": {
+        "aliases": "Aliases (comma-separated)",
+        "condition": "Condition",
+        "description": "Description / Cause",
+        "details": "Details",
+        "editTitle": "Edit Lore Entity",
+        "id": "ID",
+        "kind": "Kind",
+        "label": "Name / Label",
+        "location": "Location (E-id)",
+        "newEntity": "New Entity",
+        "newTitle": "New Lore Entity",
+        "owner": "Owner",
+        "reasonLabel": "Reason",
+        "reasonMessage": "Why save this entity as a Canon Proposal? (audit reason)",
+        "reasonRequired": "An audit reason is required.",
+        "reasonTitle": "Reason",
+        "save": "Create proposal",
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "status": "Status",
+        "subcategory": "Subcategory",
+        "when": "When"
+      },
+      "statuses": {
+        "active": "Активен",
+        "retracted": "Отозван",
+        "superseded": "Заменён"
       }
     },
     "import": {
@@ -608,12 +644,10 @@
         "bindings": "Привязка"
       },
       "editor": {
+        "moduleSelect": "Модуль",
         "promptContent": "Содержимое промпта",
-        "contentPlaceholder": "Текст промпта…",
-        "moduleSelect": "Модуль"
+        "contentPlaceholder": "Текст промпта…"
       },
-      "refreshModules": "Обновить модули",
-      "refreshed": "Модули обновлены из файлов пресетов",
       "exchange": {
         "title": "Обмен с SillyTavern",
         "subtitle": "JSON ST 1.19.1 / PNG-карточка",
@@ -643,18 +677,7 @@
       "new": "Новый / дубликат",
       "duplicated": "Дублирован — отредактируйте текст промпта, затем сохраните как новый пресет",
       "editContent": "Редактировать текст промпта",
-      "contentPlaceholder": "Текст промпта…",
-      "tabs": {
-        "modules": "Модули",
-        "editor": "Редактор",
-        "mixer": "Микшер",
-        "bindings": "Привязка"
-      },
-      "editor": {
-        "moduleSelect": "Модуль",
-        "promptContent": "Содержимое промпта",
-        "contentPlaceholder": "Текст промпта…"
-      }
+      "contentPlaceholder": "Текст промпта…"
     }
   },
   "inspector": {
@@ -1074,7 +1097,7 @@
         "configured": "настроена",
         "manualHint": "Ручной id модели (правьте data/providers.json): {model}",
         "truncated": "Список обрезан.",
-      "native": "нативные параметры",
+        "native": "нативные параметры",
         "reasoning": "reasoning",
         "contextTokens": "контекст {tokens}",
         "outputTokens": "вывод {tokens}",
@@ -1826,7 +1849,7 @@
       },
       "lore": {
         "title": "Lore — Канон, упоминания, quick-look",
-        "body": "Вкладка Lore перечисляет сущности Канона (персонажи, локации, факты, события). Клик по упоминанию в редакторе — или короткое наведение — открывает карточку быстрого просмотра; кнопка закрепления держит референс рядом с листом.\nCanon Review работает в цикле Proposal → Approve → Apply. Post-Accept извлечение и чип аудит-алиаса создают только pending Proposal; ничего не применяется само.\nСекреты подчиняются трёхосевому ACL (can_inject / can_act_on / can_narrate): POV-персонаж без выданного знания ничего не видит. Pinned facts никогда не выпадают из контекста после ACL-фильтрации."
+        "body": "Вкладка Lore перечисляет сущности Канона (персонажи, локации, предметы, события, факты). Клик по упоминанию в редакторе — или короткое наведение — открывает карточку быстрого просмотра; кнопка закрепления держит референс рядом с листом.\nCanon Review работает в цикле Proposal → Approve → Apply. Post-Accept извлечение и чип аудит-алиаса создают только pending Proposal; ничего не применяется само.\nСекреты подчиняются трёхосевому ACL (can_inject / can_act_on / can_narrate): POV-персонаж без выданного знания ничего не видит. Pinned facts никогда не выпадают из контекста после ACL-фильтрации."
       },
       "generation": {
         "title": "Генерация — режимы, роли, маршрутизация",

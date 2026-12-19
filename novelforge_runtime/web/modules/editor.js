@@ -852,7 +852,6 @@ export function createEditor(deps) {
     if (bareFirst && bareFirst.nodeType === Node.TEXT_NODE) {
       const wordMatches = findWordMatches(bareFirst.nodeValue || "", pattern);
       if (wordMatches.length) matches.push({ element: bareFirst, index: wordMatches[0].index });
-      if (m) matches.push({ element: bareFirst, index: m.index });
     }
     matches.sort((a, b) => a.index - b.index);
     const seen = new Set();

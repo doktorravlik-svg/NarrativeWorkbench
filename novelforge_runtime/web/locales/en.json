@@ -397,7 +397,8 @@
         "characters": "Characters",
         "locations": "Locations",
         "events": "Events",
-        "facts": "Facts"
+        "facts": "Facts",
+        "items": "Items"
       },
       "audit": {
         "title": "Lore audit (preflight)",
@@ -419,7 +420,9 @@
         "aliasMessage": "This creates a pending Canon Proposal only; Canon changes on approve -> apply.",
         "aliasConfirm": "Create proposal",
         "aliasSaved": "Pending Canon Proposal created; review it in Canon Review.",
-        "noAction": "Select a branch and writing target first."
+        "noAction": "Select a branch and writing target first.",
+        "candidates": "Potential new entities from editor text:",
+        "incompleteCards": "Incomplete cards missing kind/specific fields:"
       },
       "ooc": {
         "title": "World assistant (OOC)",
@@ -449,7 +452,12 @@
         "reasonLabel": "Reason",
         "reasonRequired": "An audit reason is required.",
         "noSourceDraft": "Select a Candidate first; a proposal needs an immutable source Candidate.",
-        "saved": "Pending Canon Proposal created; review it in Canon Review."
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "createTitle": "Create",
+        "initialAnchor": "Initial lore anchor",
+        "noDraftMessage": "No writing target exists yet on this branch. Create a \"Worldbuilding Notes\" Freeform document and an initial Candidate so you can attach Canon Proposals?",
+        "noDraftTitle": "Create Worldbuilding Notes?",
+        "worldbuildingTitle": "Worldbuilding Notes"
       },
       "showMore": "Show more",
       "registry": {
@@ -460,6 +468,34 @@
         "aliases": "Aliases / id",
         "kind": "Kind",
         "empty": "No entities loaded."
+      },
+      "entityForm": {
+        "aliases": "Aliases (comma-separated)",
+        "condition": "Condition",
+        "description": "Description / Cause",
+        "details": "Details",
+        "editTitle": "Edit Lore Entity",
+        "id": "ID",
+        "kind": "Kind",
+        "label": "Name / Label",
+        "location": "Location (E-id)",
+        "newEntity": "New Entity",
+        "newTitle": "New Lore Entity",
+        "owner": "Owner",
+        "reasonLabel": "Reason",
+        "reasonMessage": "Why save this entity as a Canon Proposal? (audit reason)",
+        "reasonRequired": "An audit reason is required.",
+        "reasonTitle": "Reason",
+        "save": "Create proposal",
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "status": "Status",
+        "subcategory": "Subcategory",
+        "when": "When"
+      },
+      "statuses": {
+        "active": "Active",
+        "retracted": "Retracted",
+        "superseded": "Superseded"
       }
     },
     "import": {
@@ -602,18 +638,16 @@
         }
       },
       "tabs": {
-        "modules": "Модули",
-        "editor": "Редактор",
-        "mixer": "Микшер",
-        "bindings": "Привязка"
+        "modules": "Modules",
+        "editor": "Editor",
+        "mixer": "Mixer",
+        "bindings": "Bindings"
       },
       "editor": {
+        "moduleSelect": "Module",
         "promptContent": "Prompt content",
-        "contentPlaceholder": "Prompt text…",
-        "moduleSelect": "Module"
+        "contentPlaceholder": "Prompt text…"
       },
-      "refreshModules": "Refresh modules",
-      "refreshed": "Modules refreshed from preset files",
       "exchange": {
         "title": "SillyTavern exchange",
         "subtitle": "ST 1.19.1 JSON / PNG card",
@@ -643,18 +677,7 @@
       "new": "New / duplicate",
       "duplicated": "Duplicated — edit the prompt text, then Save as a new preset",
       "editContent": "Edit prompt text",
-      "contentPlaceholder": "Prompt text…",
-      "tabs": {
-        "modules": "Modules",
-        "editor": "Editor",
-        "mixer": "Mixer",
-        "bindings": "Bindings"
-      },
-      "editor": {
-        "moduleSelect": "Module",
-        "promptContent": "Prompt content",
-        "contentPlaceholder": "Prompt text…"
-      }
+      "contentPlaceholder": "Prompt text…"
     }
   },
   "inspector": {
@@ -1076,7 +1099,7 @@
         "configured": "configured",
         "manualHint": "Manual model id (edit data/providers.json): {model}",
         "truncated": "List truncated.",
-      "native": "native params",
+        "native": "native params",
         "reasoning": "reasoning",
         "contextTokens": "context {tokens}",
         "outputTokens": "output {tokens}",
@@ -1826,7 +1849,7 @@
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
-        "body": "The Lore tab lists Canon entities (characters, locations, facts, events). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
+        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
       },
       "generation": {
         "title": "Generation — modes, roles, routing",

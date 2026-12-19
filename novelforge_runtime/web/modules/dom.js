@@ -251,6 +251,8 @@ export async function copyTextSafe(text) {
   area.style.opacity = "0";
   area.readOnly = true;
   document.body.appendChild(area);
+  area.focus();
+  area.select();
   area.setSelectionRange(0, text.length);
   document.execCommand("copy");
   area.remove();

@@ -397,7 +397,8 @@
         "characters": "角色",
         "locations": "地点",
         "events": "事件",
-        "facts": "事实"
+        "facts": "事实",
+        "items": "物品"
       },
       "audit": {
         "title": "Lore 审计（预检）",
@@ -419,7 +420,9 @@
         "aliasMessage": "仅创建待处理的 Canon 提案；Canon 在 approve -> apply 时更改。",
         "aliasConfirm": "创建提案",
         "aliasSaved": "已创建待处理的 Canon 提案；请在 Canon Review 中查看。",
-        "noAction": "请先选择分支和写作目标。"
+        "noAction": "请先选择分支和写作目标。",
+        "candidates": "待审查的 Canon 候选:",
+        "incompleteCards": "缺少详细信息的卡片:"
       },
       "ooc": {
         "title": "世界助手（OOC）",
@@ -449,7 +452,12 @@
         "reasonLabel": "理由",
         "reasonRequired": "需要审计理由。",
         "noSourceDraft": "请先选择候选；提案需要不可变的源候选。",
-        "saved": "已创建待处理的 Canon 提案；请在 Canon 审查中查看。"
+        "saved": "已创建待处理的 Canon 提案；请在 Canon 审查中查看。",
+        "createTitle": "创建",
+        "initialAnchor": "世界初始锚点",
+        "noDraftMessage": "此分支上尚不存在写作目标。创建“世界构建笔记”自由文档和初始候选，以便附加 Canon 建议？",
+        "noDraftTitle": "创建世界构建笔记？",
+        "worldbuildingTitle": "世界构建笔记"
       },
       "showMore": "Show more",
       "registry": {
@@ -460,6 +468,34 @@
         "aliases": "Aliases / id",
         "kind": "Kind",
         "empty": "No entities loaded."
+      },
+      "entityForm": {
+        "aliases": "Aliases (comma-separated)",
+        "condition": "Condition",
+        "description": "Description / Cause",
+        "details": "Details",
+        "editTitle": "Edit Lore Entity",
+        "id": "ID",
+        "kind": "Kind",
+        "label": "Name / Label",
+        "location": "Location (E-id)",
+        "newEntity": "New Entity",
+        "newTitle": "New Lore Entity",
+        "owner": "Owner",
+        "reasonLabel": "Reason",
+        "reasonMessage": "Why save this entity as a Canon Proposal? (audit reason)",
+        "reasonRequired": "An audit reason is required.",
+        "reasonTitle": "Reason",
+        "save": "Create proposal",
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "status": "Status",
+        "subcategory": "Subcategory",
+        "when": "When"
+      },
+      "statuses": {
+        "active": "活跃",
+        "retracted": "撤回",
+        "superseded": "已取代"
       }
     },
     "import": {
@@ -1813,7 +1849,7 @@
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
-        "body": "The Lore tab lists Canon entities (characters, locations, facts, events). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
+        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
       },
       "generation": {
         "title": "Generation — modes, roles, routing",

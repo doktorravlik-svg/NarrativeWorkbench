@@ -397,7 +397,8 @@
         "characters": "Персонажі",
         "locations": "Локації",
         "events": "Події",
-        "facts": "Факти"
+        "facts": "Факти",
+        "items": "Предмети"
       },
       "audit": {
         "title": "Аудит Lore (попередній)",
@@ -419,7 +420,9 @@
         "aliasMessage": "Створиться лише очікувана пропозиція Canon; Canon зміниться при approve -> apply.",
         "aliasConfirm": "Створити пропозицію",
         "aliasSaved": "Створено очікувану пропозицію Canon; перевірте її в Canon Review.",
-        "noAction": "Спочатку виберіть гілку та ціль запису."
+        "noAction": "Спочатку виберіть гілку та ціль запису.",
+        "candidates": "Канон-кандидати до перегляду:",
+        "incompleteCards": "Незавершені картки без деталей:"
       },
       "ooc": {
         "title": "Помічник світу (OOC)",
@@ -449,7 +452,12 @@
         "reasonLabel": "Причина",
         "reasonRequired": "Потрібна причина для аудиту.",
         "noSourceDraft": "Спочатку виберіть кандидата; пропозиції потрібен незмінний вихідний кандидат.",
-        "saved": "Очікувану пропозицію Canon створено; перевірте її в Canon Review."
+        "saved": "Очікувану пропозицію Canon створено; перевірте її в Canon Review.",
+        "createTitle": "Створити",
+        "initialAnchor": "Початковий якір лору",
+        "noDraftMessage": "На цій гілці ще немає цілі для запису. Створити вільний документ «Нотатки про світ» і початковий Кандидат, щоб можна було прикріплювати Канон-Пропозиції?",
+        "noDraftTitle": "Створити нотатки про світ?",
+        "worldbuildingTitle": "Нотатки про світ"
       },
       "showMore": "Показати ще",
       "registry": {
@@ -460,6 +468,34 @@
         "aliases": "Аліаси / id",
         "kind": "Вид",
         "empty": "Сутності не завантажено."
+      },
+      "entityForm": {
+        "aliases": "Aliases (comma-separated)",
+        "condition": "Condition",
+        "description": "Description / Cause",
+        "details": "Details",
+        "editTitle": "Edit Lore Entity",
+        "id": "ID",
+        "kind": "Kind",
+        "label": "Name / Label",
+        "location": "Location (E-id)",
+        "newEntity": "New Entity",
+        "newTitle": "New Lore Entity",
+        "owner": "Owner",
+        "reasonLabel": "Reason",
+        "reasonMessage": "Why save this entity as a Canon Proposal? (audit reason)",
+        "reasonRequired": "An audit reason is required.",
+        "reasonTitle": "Reason",
+        "save": "Create proposal",
+        "saved": "Pending Canon Proposal created; review it in Canon Review.",
+        "status": "Status",
+        "subcategory": "Subcategory",
+        "when": "When"
+      },
+      "statuses": {
+        "active": "Активний",
+        "retracted": "Відкликаний",
+        "superseded": "Замінений"
       }
     },
     "import": {
@@ -1813,7 +1849,7 @@
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
-        "body": "The Lore tab lists Canon entities (characters, locations, facts, events). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
+        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering."
       },
       "generation": {
         "title": "Generation — modes, roles, routing",

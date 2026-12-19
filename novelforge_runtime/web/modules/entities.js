@@ -2,7 +2,7 @@
 // Uses the already-loaded continuity index (mentionItems) and never mutates the
 // editor DOM, so the WYSIWYG Candidate contract stays intact.
 export function createEntityFeature(deps) {
-  const { $, esc, openInLore, onPinEntity } = deps;
+  const { $, esc, openInLore, openLoreEntityForm, onPinEntity } = deps;
   let byId = new Map();
   let byLabel = new Map();
 
@@ -34,11 +34,18 @@ export function createEntityFeature(deps) {
     pop.innerHTML = '<div class="topline"><b>' + esc(entity.label || entity.id) + '</b><span class="pill">' + esc(entity.kind || "entity") + '</span></div>'
       + '<p class="muted">' + esc(entity.id) + '</p>'
       + '<p class="muted">' + (window.NF_I18N?.t('entity.popover.references', {count: refs}) || (refs + ' declaration reference(s)')) + '</p>'
-      + '<button type="button" class="secondary" data-lore-open-tab>' + esc(window.NF_I18N?.t('entity.popover.openInLore') || 'Open in Lore') + '</button>';
+      + '<button type="button" class="secondary" data-lore-open-tab>' + esc(window.NF_I18N?.t('entity.popover.openInLore') || 'Open in Lore') + '</button>'
+      + '<button type="button" class="secondary" data-lore-edit-entity>' + esc(window.NF_I18N?.t('entity.popover.editEntity') || 'Edit') + '</button>';
     const loreBtn = pop.querySelector('[data-lore-open-tab]');
     loreBtn?.addEventListener('click', () => {
       hide();
       if (openInLore) openInLore(entity);
+      else document.querySelector('[data-nav-tab="lore"]')?.click();
+    });
+    const editBtn = pop.querySelector('[data-lore-edit-entity]');
+    editBtn?.addEventListener('click', () => {
+      hide();
+      if (typeof openLoreEntityForm === "function") openLoreEntityForm(entity);
       else document.querySelector('[data-nav-tab="lore"]')?.click();
     });
     // Phase 8.4 Pinned Reference: pin this entity card over the corner of the

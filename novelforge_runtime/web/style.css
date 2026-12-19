@@ -1574,6 +1574,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .pill.active{background:var(--accent);color:#fff}
 .pill.check-good{background:rgba(0,128,0,.1);color:green;border:1px solid rgba(0,128,0,.2)}
 .pill.check-neutral{background:rgba(128,128,128,.1);color:var(--muted);border:1px solid var(--line)}
+.pill.secondary{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.6875rem;font-weight:600;white-space:nowrap;background:var(--field);color:var(--muted);border:1px solid var(--line)}
 .check-good{background:rgba(0,128,0,.1);color:green;border:1px solid rgba(0,128,0,.2)}
 
 /* Built-in help dialog (modules/help.js): wider than prompt dialogs,
