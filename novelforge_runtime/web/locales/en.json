@@ -1989,7 +1989,8 @@
     "voice": "Voice",
     "rate": "Rate",
     "off": "Off",
-    "on": "On"
+    "on": "On",
+    "readAlong": "Highlight sentence in editor"
   },
   "toasts": {
     "region": "Notifications",

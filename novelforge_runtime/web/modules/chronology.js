@@ -3,7 +3,7 @@
 // story-time anchor jumps (time going backward between adjacent scenes, or
 // gaps exceeding a threshold). No writes, no model calls.
 export function createChronologyFeature(deps) {
-  const { $, api, state, status, esc } = deps;
+  const { $, api, state, status } = deps;
 
   function t(key, fallback, params) {
     const text = window.NF_I18N?.t?.(key, params);
@@ -48,12 +48,12 @@ export function createChronologyFeature(deps) {
     const body = document.createElement("span");
     body.className = "chronology-body";
     const strong = document.createElement("strong");
-    strong.textContent = esc(label);
+    strong.textContent = label;
     body.appendChild(strong);
     if (detail) {
       const d = document.createElement("span");
       d.className = "chronology-detail muted";
-      d.textContent = " — " + esc(detail);
+      d.textContent = " — " + detail;
       body.appendChild(d);
     }
     li.appendChild(ic);
@@ -92,7 +92,7 @@ export function createChronologyFeature(deps) {
         if (!pt || !ct) continue;
         if (ct < pt) {
           issues++;
-          listEl.appendChild(itemEl("⚠", t("chronology.backward", "Time jumps backward"), t("chronology.backwardDetail", "{prev} → {cur}", { prev: esc(prev.story_time_anchor), cur: esc(cur.story_time_anchor) }), false));
+          listEl.appendChild(itemEl("⚠", t("chronology.backward", "Time jumps backward"), t("chronology.backwardDetail", "{prev} → {cur}", { prev: prev.story_time_anchor, cur: cur.story_time_anchor }), false));
         } else {
           const gap = daysBetween(pt, ct);
           if (gap > GAP_DAYS) {

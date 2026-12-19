@@ -1989,7 +1989,8 @@
     "voice": "Голос",
     "rate": "Темп",
     "off": "Вимк",
-    "on": "Увімк"
+    "on": "Увімк",
+    "readAlong": "Highlight sentence in editor"
   },
   "toasts": {
     "region": "Сповіщення",

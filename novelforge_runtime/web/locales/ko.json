@@ -1989,7 +1989,8 @@
     "voice": "목소리",
     "rate": "속도",
     "off": "Off",
-    "on": "On"
+    "on": "On",
+    "readAlong": "Highlight sentence in editor"
   },
   "toasts": {
     "region": "Notifications",

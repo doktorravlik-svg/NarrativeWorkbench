@@ -32,7 +32,6 @@ import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
 import { createRelationshipMatrixFeature } from "./modules/relationshipmatrix.js";
 import { createTensionCurveFeature } from "./modules/tensioncurve.js";
 import { createSemanticSearchFeature } from "./modules/semanticsearch.js";
-import { createTtsReadAlongFeature } from "./modules/ttsreadalong.js";
 import { createExportReadinessFeature } from "./modules/exportreadiness.js";
 import { createChronologyFeature } from "./modules/chronology.js";
 
@@ -289,9 +288,6 @@ const tensionCurveFeature = createTensionCurveFeature({ $, api, state: uiState, 
 tensionCurveFeature.bind();
 const semanticSearchFeature = createSemanticSearchFeature({ $, api, state: uiState, status, esc });
 semanticSearchFeature.bind();
-// Phase 5: TTS read-along highlight (read-only).
-const ttsReadAlongFeature = createTtsReadAlongFeature({ $, api, state: uiState, status, esc, editor });
-ttsReadAlongFeature.bind();
 // Phase 5: pre-export readiness checklist (read-only).
 const exportReadinessFeature = createExportReadinessFeature({ $, api, state: uiState, status, esc });
 exportReadinessFeature.bind();
@@ -677,7 +673,7 @@ if (generateVariantsBtn) generateVariantsBtn.onclick = async () => {
     const created = [];
     for (let i = 0; i < TEMPERATURE_VARIANTS.length; i += 1) {
       if (uiState.activeRequestUid !== baseUid) break; // cancelled
-      status("genStatus", (window.NF_I18N?.t("editor.generate.variantsRunning") || "Generating variant {n} of 3…", { n: i + 1 }) || "Generating variant " + String(i + 1) + " of 3…");
+      status("genStatus", window.NF_I18N?.t("editor.generate.variantsRunning", { n: i + 1 }) || ("Generating variant " + String(i + 1) + " of 3…"));
       const d = await runOneVariant(prompt, context, baseUid + "-" + String(i), TEMPERATURE_VARIANTS[i], i + 1);
       if (!isNavigationContextCurrent(uiState, context)) return;
       const res = (d && d.generation && d.generation.result) || {};

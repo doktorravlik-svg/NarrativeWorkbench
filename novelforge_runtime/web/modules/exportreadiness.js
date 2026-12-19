@@ -4,7 +4,7 @@
 // changing any state. Results are shown as pass/fail items with an overall
 // readiness verdict. No model calls, no writes.
 export function createExportReadinessFeature(deps) {
-  const { $, api, state, status, esc } = deps;
+  const { $, api, state, status } = deps;
 
   function t(key, fallback, params) {
     const text = window.NF_I18N?.t?.(key, params);
@@ -28,12 +28,12 @@ export function createExportReadinessFeature(deps) {
     const body = document.createElement("span");
     body.className = "readiness-body";
     const strong = document.createElement("strong");
-    strong.textContent = esc(label);
+    strong.textContent = label;
     body.appendChild(strong);
     if (detail) {
       const d = document.createElement("span");
       d.className = "readiness-detail muted";
-      d.textContent = " — " + esc(detail);
+      d.textContent = " — " + detail;
       body.appendChild(d);
     }
     li.appendChild(ic);
@@ -61,11 +61,17 @@ export function createExportReadinessFeature(deps) {
       if (!targetType || !targetUid) {
         checks.push({ ok: false, label: t("exportReadiness.target", "Export target selected"), detail: t("exportReadiness.noTarget", "Select a Chapter, Scene or Freeform document.") });
       } else {
-        checks.push({ ok: true, label: t("exportReadiness.target", "Export target selected"), detail: esc(targetType) + ": " + esc(targetUid) });
+        checks.push({ ok: true, label: t("exportReadiness.target", "Export target selected"), detail: targetType + ": " + targetUid });
         // 2. Accepted text present for the target
         try {
-          const details = await api("/api/writing/details?branch_uid=" + encodeURIComponent(branchUid) + "&target_type=" + encodeURIComponent(targetType) + "&target_uid=" + encodeURIComponent(targetUid));
-          const accepted = details && details.state && details.state.accepted_draft_uid ? true : false;
+          let accepted = false;
+          if (targetType === "freeform") {
+            const drafts = await api("/api/drafts?branch_uid=" + encodeURIComponent(branchUid) + "&target_type=freeform&target_uid=" + encodeURIComponent(targetUid));
+            accepted = Array.isArray(drafts.drafts) && drafts.drafts.some(function (d) { return d && d.status === "accepted"; });
+          } else {
+            const details = await api("/api/writing/details?branch_uid=" + encodeURIComponent(branchUid) + "&target_type=" + encodeURIComponent(targetType) + "&target_uid=" + encodeURIComponent(targetUid));
+            accepted = details && details.state && details.state.accepted_draft_uid ? true : false;
+          }
           checks.push({
             ok: accepted,
             label: t("exportReadiness.accepted", "Accepted text exists"),
@@ -89,7 +95,7 @@ export function createExportReadinessFeature(deps) {
       }
       // 4. Pending canon proposals
       try {
-        const props = await api("/api/canon-proposals?branch_uid=" + encodeURIComponent(branchUid));
+        const props = await api("/api/canon-proposals?branch_uid=" + encodeURIComponent(branchUid) + "&status=pending");
         const pending = (props && props.proposals) ? props.proposals.length : 0;
         checks.push({
           ok: pending === 0,

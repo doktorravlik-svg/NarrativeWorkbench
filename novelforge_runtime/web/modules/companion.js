@@ -82,7 +82,7 @@
     { days: pulse0.days || {}, sessions: Array.isArray(pulse0.sessions) ? pulse0.sessions : [] },
   );
   const L = Object.assign(
-    { topN: 8, minLen: 4, stop: 'auto', marker: 'auto', tw: false, twPos: 0.5, voice: '', rate: 1 },
+    { topN: 8, minLen: 4, stop: 'auto', marker: 'auto', tw: false, twPos: 0.5, voice: '', rate: 1, readAlong: true },
     lens0,
   );
   /* Журнал не растёт бесконечно */
@@ -751,7 +751,14 @@
   rateOut.htmlFor = 'nfCompanionRate';
   fRate.lab.htmlFor = 'nfCompanionRate';
   fRate.wrap.append(rateRange, rateOut);
-  ttsPanel.append(ttsTransport, fVoice.wrap, fRate.wrap);
+  const fReadAlong = mkField('', 'readAlong');
+  const readAlongCheck = el('input', '', '');
+  readAlongCheck.type = 'checkbox';
+  readAlongCheck.id = 'nfCompanionReadAlong';
+  readAlongCheck.checked = !!L.readAlong;
+  fReadAlong.lab.htmlFor = 'nfCompanionReadAlong';
+  fReadAlong.wrap.append(readAlongCheck);
+  ttsPanel.append(ttsTransport, fVoice.wrap, fRate.wrap, fReadAlong.wrap);
   const ttsNote = el('p', 'nf-companion-empty', '');
   ttsNote.hidden = true;
   ttsPanel.append(ttsNote);
@@ -787,6 +794,68 @@
     if (cur) out.push(cur.trim());
     return out.length ? out : [sentence];
   };
+
+  /* ---- Read-along sentence highlighting (merged from modules/ttsreadalong.js) ---- */
+  let readAlongPos = 0;
+  const READALONG_TAG = 'nf-tts-readalong';
+  const clearReadAlongHighlight = () => {
+    if (typeof CSS === 'undefined' || !CSS.highlights) return;
+    try { CSS.highlights.delete(READALONG_TAG); } catch {}
+  };
+  const collectTextNodes = (root) => {
+    const segments = [];
+    let flat = '';
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        return node.nodeValue && node.nodeValue.length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      const atBlockStart = parent && parent !== root && parent.firstChild === node;
+      if (atBlockStart && flat && !flat.endsWith('\n')) flat += '\n';
+      const start = flat.length;
+      flat += node.nodeValue;
+      segments.push({ node, start, end: flat.length });
+    }
+    return { flat, segments };
+  };
+  const rangeForSegments = (segments, start, end) => {
+    const range = document.createRange();
+    let placed = false;
+    for (const seg of segments) {
+      if (end <= seg.start || start >= seg.end) continue;
+      const from = Math.max(start, seg.start) - seg.start;
+      const to = Math.min(end, seg.end) - seg.start;
+      if (!placed) { range.setStart(seg.node, from); placed = true; }
+      range.setEnd(seg.node, to);
+    }
+    return placed ? range : null;
+  };
+  const highlightReadAlongSentence = (sentence) => {
+    clearReadAlongHighlight();
+    if (!L.readAlong || !sentence) return;
+    const root = editable();
+    if (!root) return;
+    const { flat, segments } = collectTextNodes(root);
+    const pos = flat.indexOf(sentence, readAlongPos);
+    if (pos < 0) return;
+    readAlongPos = pos + sentence.length;
+    const clampedStart = Math.max(0, Math.min(pos, flat.length));
+    const clampedEnd = Math.max(clampedStart, Math.min(pos + sentence.length, flat.length));
+    const range = rangeForSegments(segments, clampedStart, clampedEnd);
+    if (!range) return;
+    if (typeof CSS !== 'undefined' && CSS.highlights) {
+      try { CSS.highlights.set(READALONG_TAG, new Highlight(range)); } catch {}
+    }
+    try {
+      const n = range.startContainer;
+      const el = n.nodeType === 1 ? n : n.parentElement;
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
+    } catch {}
+  };
+
   const pickVoice = () => voices.find((v) => v.voiceURI === L.voice) || voices.find((v) => /^ru/i.test(v.lang)) || voices[0] || null;
   const cancelSpeech = () => { speakToken++; try { tts?.cancel(); } catch {} };
   const speakChunk = (my, i, c) => {
@@ -795,6 +864,7 @@
     if (c >= chunks.length) {
       if (i + 1 < speakList.length) { speakIdx = i + 1; speakChunk(my, i + 1, 0); return; }
       speaking = false; pausedSpeak = false; speakIdx = 0;
+      clearReadAlongHighlight();
       syncTtsButtons();
       return;
     }
@@ -802,6 +872,7 @@
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; }
     u.rate = L.rate;
+    if (c === 0) highlightReadAlongSentence(speakList[i] || '');
     u.onend = () => speakChunk(my, i, c + 1);
     u.onerror = () => speakChunk(my, i, c + 1);
     try { tts.speak(u); } catch { speaking = false; syncTtsButtons(); }
@@ -825,6 +896,7 @@
     if (!speakList.length) { toast(T('emptyBuffer'), 'bad'); return; }
     cancelSpeech();
     speaking = true; pausedSpeak = false;
+    readAlongPos = 0;
     speakIdx = clamp(from, 0, speakList.length - 1);
     const my = ++speakToken;
     syncTtsButtons();
@@ -836,6 +908,7 @@
     if (!tts || !speaking || pausedSpeak) return;
     cancelSpeech();
     pausedSpeak = true;
+    clearReadAlongHighlight();
     syncTtsButtons();
   };
   const resumeSpeak = () => {
@@ -848,6 +921,7 @@
   const stopSpeak = () => {
     cancelSpeech();
     speaking = false; pausedSpeak = false; speakIdx = 0; speakList = [];
+    clearReadAlongHighlight();
     syncTtsButtons();
   };
   const loadVoices = () => {
@@ -1142,6 +1216,12 @@
     if (speaking && !pausedSpeak) startSpeak(speakIdx);
   });
 
+  readAlongCheck.addEventListener('change', (e) => {
+    L.readAlong = e.target.checked;
+    persistLens();
+    if (!L.readAlong) clearReadAlongHighlight();
+  });
+
   /* ---------- Localization ---------- */
   const applyLang = () => {
     title.textContent = T(P.tab === 'lens' ? 'lens' : 'pulse');
@@ -1188,6 +1268,9 @@
      simply starts a fresh session segment. */
   addEventListener('pagehide', () => { finishSession(); flush(); stopSpeak(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { finishSession(); flush(); } });
+  /* Editor content replaced (draft switch / navigation) invalidates any
+     current read-along highlight range. */
+  document.addEventListener('nf-editor-content-replaced', clearReadAlongHighlight);
 
   const attachEditorObserver = () => {
     const ed = editable();

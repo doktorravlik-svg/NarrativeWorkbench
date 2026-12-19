@@ -1829,14 +1829,20 @@ header.header-compact #providerTestStatus.bad{
 /* Phase 4: Tension Curve */
 .tension-curve{width:100%;height:150px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:8px;overflow:visible;}
 
-/* Phase 5: TTS read-along highlight */
+/* Phase 5: TTS read-along highlight (single TTS player in the Writing
+   Companion). Solid fallback first, color-mix progressive enhancement
+   on top; forced-colors keeps the sentence visible as a system highlight. */
 ::highlight(nf-tts-readalong){
+  background-color:var(--accent);
   background-color:color-mix(in srgb,var(--accent) 40%,transparent);
   text-decoration:underline var(--accent);
   text-underline-offset:.1875rem;
 }
-.tts-current{
-  margin-top:6px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);color:var(--text);font-size:.875rem;white-space:pre-wrap;word-break:break-word;
+@media (forced-colors:active){
+  ::highlight(nf-tts-readalong){
+    background-color:Highlight;
+    text-decoration:underline solid HighlightText 2px;
+  }
 }
 
 /* Phase 5: pre-export readiness checklist */
