@@ -1177,6 +1177,11 @@
       "resetBtn": "기본값으로 재설정",
       "listLabel": "추적 중인 용어"
     },
+    "styleRadar": {
+      "toggle": "필터 단어와 부사 하이라이트",
+      "on": "{count}개의 필터 단어 또는 부사 하이라이트",
+      "noSynonym": "반복되는 단어에는 동의어가 없습니다."
+    },
     "needTwoVersions": "변경을 비교하려면 두 번째 버전이나 수정을 만드세요. 사용 가능: {count}.",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "저장되지 않은 변경 사항이 있습니다. 폐기하시겠습니까?",
@@ -1230,6 +1235,8 @@
       "dialPolish": "가벼운 다듬기",
       "dialCoauthor": "공동 집필",
       "dialExpand": "확장",
+      "dialDescribe": "묘사",
+      "synonymReplace": "동의어로 바꾸기",
       "run": "선택 영역 다시 쓰기",
       "hint": "선택 영역이 없으면 캐럿이 있는 문단이 다시 쓰여집니다. 결과는 새 자식 후보로 저장됩니다 — 편집기 버퍼와 승인된 텍스트는 변경되지 않습니다.",
       "noSelection": "먼저 텍스트를 선택하세요 (또는 문단에 캐럿을 두세요).",

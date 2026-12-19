@@ -1177,6 +1177,11 @@
       "resetBtn": "Auf Standard zurücksetzen",
       "listLabel": "Verfolgte Begriffe"
     },
+    "styleRadar": {
+      "toggle": "Radar für Filterwörter und Adverbien",
+      "on": "{count, plural, one {# Filterwort oder Adverb hervorgehoben} other {# Filterwörter oder Adverbien hervorgehoben}}",
+      "noSynonym": "Für ein wiederholtes Wort gibt es kein Synonym."
+    },
     "needTwoVersions": "Erstellen Sie eine zweite Version oder eine Überarbeitung, um Änderungen zu vergleichen. Verfügbar: {count}.",
     "diffUnavailable": "Diff-Modul nicht verfügbar",
     "unsavedChangesWarning": "Sie haben ungespeicherte Änderungen. Verwerfen?",
@@ -1230,6 +1235,8 @@
       "dialPolish": "Leichte Politur",
       "dialCoauthor": "Co-Autor",
       "dialExpand": "Erweiterung",
+      "dialDescribe": "Beschreiben",
+      "synonymReplace": "Mit Synonym ersetzen",
       "run": "Auswahl umschreiben",
       "hint": "Ohne Auswahl wird der Absatz an der Cursorposition umgeschrieben. Das Ergebnis wird als neuer Child-Candidate gespeichert — Editorpuffer und akzeptierter Text bleiben unberührt.",
       "noSelection": "Wählen Sie zuerst Text aus (oder setzen Sie den Cursor in einen Absatz).",

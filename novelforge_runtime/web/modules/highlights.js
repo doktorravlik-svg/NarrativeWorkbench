@@ -10,9 +10,25 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
   const REPEAT_KEY = "nf-repeat-highlight";
   const ENTITY_KEY = "nf-entity-highlight";
   const CLICHE_KEY = "nf-cliche-highlight";
+  const STYLE_KEY = "nf-style-highlight";
   const CLICHE_STORAGE_KEY = "nf_author_cliches_v1";
   const DEFAULT_CLICHES_RU = ["вдруг", "было", "стало", "как бы", "буквально", "на самом деле", "пожал плечами"];
   const DEFAULT_CLICHES_EN = ["suddenly", "very", "just", "really", "shrugged", "let out a breath"];
+  // Filter words (telling instead of showing) and adverbs surfaced by the
+  // Filter-Word & Adverb Radar (#toggleHighlightStyle -> nf-style-highlight).
+  const FILTER_WORDS = ["saw", "hear", "heard", "felt", "felt like", "thought",
+    "knew", "realized", "realised", "noticed", "smelled", "tasted", "seemed",
+    "watched", "looked", "looked at", "wanted", "decided", "remembered", "wondered"];
+  const SYNONYM_MAP = {
+    "suddenly": "abruptly", "very": "deeply", "just": "merely", "really": "genuinely",
+    "shrugged": "shrugged", "saw": "caught sight of", "heard": "caught the sound of",
+    "felt": "touched", "knew": "understood", "realized": "realized",
+    "realised": "realised", "noticed": "perceived", "seemed": "appeared",
+    "looked": "gazed", "looked at": "gazed at", "wanted": "yearned", "decided": "resolved",
+    "remembered": "recalled", "wondered": "questioned",
+    "вдруг": "внезапно", "было": "было", "стало": "стало", "как бы": "словно",
+    "буквально": "прямо", "на самом деле": "по факту", "пожал плечами": "пожал плечами",
+  };
   const PREF_KEY = "nf_highlight_prefs";
   const DEBOUNCE_MS = 350;
   const MAX_RANGES = 400;
@@ -20,13 +36,14 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
   const supported = () =>
     typeof CSS !== "undefined" && typeof CSS.highlights !== "undefined" && typeof Highlight === "function";
 
-  let prefs = { repeats: false, entities: false, cliches: false };
+  let prefs = { repeats: false, entities: false, cliches: false, styles: false };
   try { prefs = { ...prefs, ...(JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}) }; } catch { /* defaults */ }
   let dirtyTimer = null;
   let lastRepeatStems = new Set();
   let lastEntityTerms = [];
   let lastClichePrefs = [];
   let lastClicheTerms = new Set();
+  let lastStyleCount = 0;
   let lastTargetKey = "";
 
   function persist() {
@@ -51,6 +68,7 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     if (prefs.repeats) parts.push(t("editor.highlights.repeatsOn", { count: lastRepeatStems.size }));
     if (prefs.entities) parts.push(t("editor.highlights.entitiesOn", { count: lastEntityTerms.length }));
     if (prefs.cliches) parts.push(t("editor.cliches.on", { count: lastClicheTerms.size }));
+    if (prefs.styles) parts.push(t("editor.styleRadar.on", { count: lastStyleCount }));
     el.textContent = parts.filter(Boolean).join(" · ");
   }
 
@@ -229,6 +247,31 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     }
   }
 
+  // Filter-Word & Adverb Radar: filter words (fixed list) + -ly adverbs
+  // detected in the current text. Returns a Set of lowercased terms.
+  function buildStyleTerms(flat) {
+    const terms = new Set();
+    for (const fw of FILTER_WORDS) if (fw.length >= 2) terms.add(fw.toLowerCase());
+    const adverb = /\b([A-Za-z]{4,}ly)\b/giu;
+    let m;
+    while ((m = adverb.exec(flat)) && terms.size < MAX_RANGES) {
+      terms.add(m[1].toLowerCase());
+    }
+    return terms;
+  }
+
+  // Deterministic synonym replacement: swap the first occurrence of the
+  // given term with a synonym from SYNONYM_MAP. Returns the new text or null.
+  function synonymReplace(text, term) {
+    if (typeof text !== "string" || !term) return null;
+    const key = String(term).toLowerCase();
+    const syn = SYNONYM_MAP[key];
+    if (!syn) return null;
+    const idx = text.toLowerCase().indexOf(key);
+    if (idx < 0) return null;
+    return text.slice(0, idx) + syn + text.slice(idx + key.length);
+  }
+
   function paint() {
     if (!supported()) { showStatus(); return; }
     CSS.highlights.delete(REPEAT_KEY);
@@ -254,6 +297,17 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       const spans = wordSpansIn(flat, lastClicheTerms);
       const ranges = spans.map(([s, e]) => rangeFor(segments, s, e)).filter(Boolean);
       if (ranges.length) CSS.highlights.set(CLICHE_KEY, new Highlight(...ranges.slice(0, MAX_RANGES)));
+    }
+    if (prefs.styles) {
+      const styleTerms = buildStyleTerms(flat);
+      lastStyleCount = styleTerms.size;
+      const spans = wordSpansIn(flat, styleTerms);
+      const ranges = spans.map(([s, e]) => rangeFor(segments, s, e)).filter(Boolean);
+      if (ranges.length) CSS.highlights.set(STYLE_KEY, new Highlight(...ranges.slice(0, MAX_RANGES)));
+      else CSS.highlights.delete(STYLE_KEY);
+    } else {
+      lastStyleCount = 0;
+      CSS.highlights.delete(STYLE_KEY);
     }
     showStatus();
   }
@@ -314,15 +368,17 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       lastRepeatStems = new Set();
       lastEntityTerms = [];
       lastClicheTerms = new Set();
+      lastStyleCount = 0;
       if (supported()) {
         CSS.highlights.delete(REPEAT_KEY);
         CSS.highlights.delete(ENTITY_KEY);
         CSS.highlights.delete(CLICHE_KEY);
+        CSS.highlights.delete(STYLE_KEY);
       }
     }
     refreshRepeats();
     refreshEntities();
-    if (!prefs.repeats && !prefs.entities) showStatus();
+    if (!prefs.repeats && !prefs.entities && !prefs.styles) showStatus();
   }
 
   function clear() {
@@ -330,10 +386,12 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       CSS.highlights.delete(REPEAT_KEY);
       CSS.highlights.delete(ENTITY_KEY);
       CSS.highlights.delete(CLICHE_KEY);
+      CSS.highlights.delete(STYLE_KEY);
     }
     lastRepeatStems = new Set();
     lastEntityTerms = [];
     lastClicheTerms = new Set();
+    lastStyleCount = 0;
     lastTargetKey = targetKey();
     showStatus();
   }
@@ -354,6 +412,36 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     });
   }
 
+  // Deterministic synonym replacement: swap the first occurrence of a
+  // repeated/cliché/filter-word stem with a synonym from SYNONYM_MAP in the
+  // editor buffer, keeping the baseline so the author saves it as a new
+  // Candidate explicitly (same contract as the inline rewrite / find-replace).
+  function applySynonymReplace() {
+    if (!editor?.replaceBufferKeepingBaseline) return false;
+    const full = editor.getEditorContent ? editor.getEditorContent() : "";
+    if (!full || !full.trim()) return false;
+    const terms = new Set();
+    if (prefs.repeats) for (const s of lastRepeatStems) if (s) terms.add(s);
+    for (const c of lastClichePrefs) if (c.enabled) terms.add(String(c.term).toLowerCase());
+    for (const fw of FILTER_WORDS) if (fw.length >= 2) terms.add(fw.toLowerCase());
+    for (const k of Object.keys(SYNONYM_MAP)) terms.add(k);
+    for (const term of terms) {
+      const syn = SYNONYM_MAP[term];
+      if (!syn || syn === term) continue;
+      const idx = full.toLowerCase().indexOf(term);
+      if (idx < 0) continue;
+      const prev = idx > 0 ? full[idx - 1] : "";
+      const next = full[idx + term.length] || "";
+      if ((!prev || !WORD_CHAR.test(prev)) && (!next || !WORD_CHAR.test(next))) {
+        const newText = synonymReplace(full, term);
+        if (newText === null) continue;
+        editor.replaceBufferKeepingBaseline(newText);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function bind() {
     bindToggle("toggleHighlightRepeats", "repeats", checked => {
       if (checked) refreshRepeats();
@@ -366,6 +454,11 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     bindToggle("toggleHighlightCliches", "cliches", checked => {
       if (checked) refreshCliches();
       else { lastClicheTerms = new Set(); paint(); }
+    });
+    bindToggle("toggleHighlightStyle", "styles", checked => {
+      // Style terms are computed from the current text in paint(); toggling
+      // just needs a repaint (paint deletes STYLE_KEY when unchecked).
+      paint();
     });
     // Clichés management panel: render list once on bind, then re-render on
     // every change. Event delegation on #clicheList for per-row toggle/delete.
@@ -411,6 +504,11 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       refreshCliches();
       renderClicheList();
     });
+    const synonymBtn = $("synonymReplaceBtn");
+    if (synonymBtn) synonymBtn.addEventListener("click", () => {
+      const replaced = applySynonymReplace();
+      if (!replaced) showStatus(t("editor.styleRadar.noSynonym") || "No synonym available for a repeated word.");
+    });
     // Re-paint after typing pauses (debounced) and whenever the editor
     // content is replaced wholesale (candidate select / branch switch runs
     // through setEditorContent, which re-renders the editable root and
@@ -431,5 +529,5 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
 
   return { bind, refresh: refreshAll, clear, paint, isSupported: supported,
     addCliche, toggleCliche, deleteCliche, resetCliches, refreshCliches, renderClicheList, getCliches: () => [...lastClichePrefs],
-    _test: { collectTextNodes, wordSpansIn, rangeFor, loadCliches, saveCliches } };
+    applySynonymReplace, _test: { collectTextNodes, wordSpansIn, rangeFor, loadCliches, saveCliches, buildStyleTerms, synonymReplace } };
 }

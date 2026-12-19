@@ -1177,6 +1177,11 @@
       "resetBtn": "Réinitialiser aux valeurs par défaut",
       "listLabel": "Termes suivis"
     },
+    "styleRadar": {
+      "toggle": "Radar des mots-filtres et adverbes",
+      "on": "{count, plural, one {# mot-filtre ou adverbe surligné} other {# mots-filtres ou adverbes surlignés}}",
+      "noSynonym": "Aucun synonyme disponible pour un mot répété."
+    },
     "needTwoVersions": "Créez une deuxième version ou une modification pour comparer les changements. Disponible : {count}.",
     "diffUnavailable": "Module diff indisponible",
     "unsavedChangesWarning": "Vous avez des modifications non enregistrées. Les ignorer ?",
@@ -1230,6 +1235,8 @@
       "dialPolish": "Polissage léger",
       "dialCoauthor": "Co-auteur",
       "dialExpand": "Développement",
+      "dialDescribe": "Décrire",
+      "synonymReplace": "Remplacer par un synonyme",
       "run": "Réécrire la sélection",
       "hint": "Sans sélection, le paragraphe sous le curseur est réécrit. Le résultat est enregistré comme nouveau candidat enfant — le tampon de l’éditeur et le texte accepté restent intacts.",
       "noSelection": "Sélectionnez d’abord du texte (ou placez le curseur dans un paragraphe).",

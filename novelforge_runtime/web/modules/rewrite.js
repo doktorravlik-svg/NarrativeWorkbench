@@ -20,6 +20,7 @@ export function createRewriteFeature({ $, api, state, status, notify, esc, edito
       polish: "Light polish: improve clarity and flow with minimal wording changes; keep voice and structure.",
       coauthor: "Co-author rewrite: rephrase freely for better prose while preserving meaning, facts and narrative function; comparable length.",
       expand: "Expand: develop the fragment with richer detail and texture in the same voice; preserve meaning and narrative function.",
+      describe: "Describe: make the fragment more sensory and vivid (sight, sound, smell, texture, mood); preserve meaning, facts and narrative function; comparable or slightly longer length.",
     }[level] || "";
   }
 

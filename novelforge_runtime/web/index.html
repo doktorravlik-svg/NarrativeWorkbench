@@ -276,6 +276,7 @@
 <label class="check-row"><input type="checkbox" id="toggleHighlightRepeats"> <span data-i18n="editor.highlights.repeatsToggle">Highlight repeated phrases</span></label>
 <label class="check-row"><input type="checkbox" id="toggleHighlightEntities"> <span data-i18n="editor.highlights.entitiesToggle">Highlight Lore names (characters &amp; locations)</span></label>
 <label class="check-row"><input type="checkbox" id="toggleHighlightCliches"> <span data-i18n="editor.cliches.toggle">Highlight clichés &amp; overused words</span></label>
+<label class="check-row"><input type="checkbox" id="toggleHighlightStyle"> <span data-i18n="editor.styleRadar.toggle">Filter-word &amp; adverb radar</span></label>
 <label class="check-row"><input type="checkbox" id="toggleParagraphFocus"> <span data-i18n="editor.paragraphFocus.toggle">Paragraph focus (dim other paragraphs)</span></label>
 <span id="highlightsStatus" class="status" role="status" aria-live="polite"></span>
 <span id="paragraphFocusStatus" class="status" role="status" aria-live="polite"></span>
@@ -302,9 +303,11 @@
 <option value="polish" selected data-i18n="editor.rewrite.dialPolish">Light polish</option>
 <option value="coauthor" data-i18n="editor.rewrite.dialCoauthor">Co-author</option>
 <option value="expand" data-i18n="editor.rewrite.dialExpand">Expand</option>
+<option value="describe" data-i18n="editor.rewrite.dialDescribe">Describe</option>
 </select>
 </label>
 <button type="button" class="secondary" id="rewriteSelectionBtn" disabled data-i18n="editor.rewrite.run">Rewrite selection</button>
+<button type="button" class="secondary" id="synonymReplaceBtn" disabled data-i18n="editor.rewrite.synonymReplace">Replace with synonym</button>
 <span id="rewriteStatus" class="status" role="status" aria-live="polite"></span>
 <p class="muted" data-i18n="editor.rewrite.hint">With no selection, the paragraph at the caret is rewritten. The result is saved as a new child Candidate — the editor buffer and accepted text stay untouched.</p>
 </section>

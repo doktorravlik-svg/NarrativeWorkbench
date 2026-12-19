@@ -16,7 +16,7 @@ import re
 MAX_REWRITE_FRAGMENT_CHARS = 20000
 MAX_REWRITE_INSTRUCTION_CHARS = 2000
 MAX_REWRITE_REPLACEMENT_CHARS = 50000
-REWRITE_DIALS = ("proofread", "polish", "coauthor", "expand")
+REWRITE_DIALS = ("proofread", "polish", "coauthor", "expand", "describe")
 
 REWRITE_INSTRUCTION = (
     "You rewrite one fragment of a manuscript passage at the explicit level "
@@ -40,6 +40,10 @@ _DIAL_DIRECTIVES = {
     "expand": (
         "Level: expand. Develop the fragment with richer detail and texture "
         "in the same voice; preserve meaning and narrative function."),
+    "describe": (
+        "Level: describe. Make the fragment more sensory and vivid: sight, "
+        "sound, smell, texture and mood; keep meaning, facts and narrative "
+        "function; comparable or slightly longer length."),
 }
 
 

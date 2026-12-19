@@ -1177,6 +1177,11 @@
       "resetBtn": "重置为默认值",
       "listLabel": "追踪的词条"
     },
+    "styleRadar": {
+      "toggle": "过滤词与副词高亮",
+      "on": "高亮了 {count} 个过滤词或副词",
+      "noSynonym": "重复的词没有同义词。"
+    },
     "needTwoVersions": "创建第二个版本或编辑以比较更改。可用：{count}。",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "有未保存的更改。要放弃吗？",
@@ -1230,6 +1235,8 @@
       "dialPolish": "轻度润色",
       "dialCoauthor": "合作创作",
       "dialExpand": "扩展",
+      "dialDescribe": "描述",
+      "synonymReplace": "用同义词替换",
       "run": "重写选区",
       "hint": "未选择文本时，将重写光标所在段落。结果保存为新的子候选 — 编辑器缓冲和已接受文本不受影响。",
       "noSelection": "请先选择文本（或将光标置于段落中）。",

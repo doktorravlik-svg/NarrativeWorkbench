@@ -1219,6 +1219,8 @@
       "dialPolish": "Light polish",
       "dialCoauthor": "Co-author",
       "dialExpand": "Expand",
+      "dialDescribe": "Describe",
+      "synonymReplace": "Replace with synonym",
       "run": "Rewrite selection",
       "hint": "With no selection, the paragraph at the caret is rewritten. The result is saved as a new child Candidate — the editor buffer and accepted text stay untouched.",
       "noSelection": "Select text (or place the caret in a paragraph) first.",
@@ -1240,6 +1242,11 @@
       "addSelected": "Add selection",
       "resetBtn": "Reset to defaults",
       "listLabel": "Tracked terms"
+    },
+    "styleRadar": {
+      "toggle": "Filter-word & adverb radar",
+      "on": "{count, plural, one {# filter word or adverb highlighted} other {# filter words or adverbs highlighted}}",
+      "noSynonym": "No synonym available for a repeated word."
     },
     "swipe": {
       "label": "Candidate",

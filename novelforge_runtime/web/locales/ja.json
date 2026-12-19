@@ -1177,6 +1177,11 @@
       "resetBtn": "既定値にリセット",
       "listLabel": "追跡中の用語"
     },
+    "styleRadar": {
+      "toggle": "フィルターワードと副詞のハイライト",
+      "on": "{count} 件のフィルターワードまたは副詞をハイライト",
+      "noSynonym": "繰り返される単語には同義語がありません。"
+    },
     "needTwoVersions": "変更を比較するには2つ目のバージョンまたは編集を作成してください。利用可能: {count}。",
     "diffUnavailable": "Diff module unavailable",
     "unsavedChangesWarning": "未保存の変更があります。破棄しますか？",
@@ -1230,6 +1235,8 @@
       "dialPolish": "軽い磨き上げ",
       "dialCoauthor": "共著",
       "dialExpand": "拡張",
+      "dialDescribe": "描写",
+      "synonymReplace": "類語に置き換える",
       "run": "選択範囲を書き直す",
       "hint": "選択範囲がない場合、キャレットのある段落が書き直されます。結果は新しい子候補として保存されます — エディタバッファと受理済みテキストは変更されません。",
       "noSelection": "まずテキストを選択してください（または段落内にキャレットを置いてください）。",
