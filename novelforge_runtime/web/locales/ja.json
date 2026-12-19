@@ -496,7 +496,9 @@
         "saved": "Pending Canon Proposal created; review it in Canon Review.",
         "status": "Status",
         "subcategory": "Subcategory",
-        "when": "When"
+        "when": "When",
+        "voiceMarkers": "声のマーカー",
+        "voiceMarkersHint": "キャラクターカードに保存され、下書き間で声の一貫性に使用されます。"
       },
       "statuses": {
         "active": "アクティブ",
@@ -1056,6 +1058,10 @@
       "runtimeProfile": "ランタイムプロファイル",
       "profileStatus": "利用可能なサンプリングプロファイルを読み込み中…",
       "generate": "候補を生成",
+      "variants": "3バリアントを生成",
+      "variantsHint": "一度に3つのバリアント候補を生成し、スワイプして比較します。",
+      "variantsRunning": "バリアント {n} / 3 を生成中…",
+      "variantsDone": "{n}個のバリアントを作成 — スワイプして比較",
       "cancel": "生成をキャンセル",
       "continue": "続行 (切断)",
       "pov": "POV character",
@@ -1698,6 +1704,10 @@
     "status": "State",
     "inventory": "Inventory / notes",
     "notSet": "Not set",
+    "forgotten": {
+      "title": "Forgotten characters",
+      "none": "None"
+    },
     "unsupported": "Scene HUD is available for Scene targets only."
   },
   "continuity": {},

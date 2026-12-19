@@ -496,7 +496,9 @@
         "saved": "Pending Canon Proposal created; review it in Canon Review.",
         "status": "Status",
         "subcategory": "Subcategory",
-        "when": "When"
+        "when": "When",
+        "voiceMarkers": "声音标记",
+        "voiceMarkersHint": "存储在角色卡片中，用于跨草稿保持声音一致性。"
       },
       "statuses": {
         "active": "活跃",
@@ -1056,6 +1058,10 @@
       "runtimeProfile": "运行时配置",
       "profileStatus": "正在加载可用采样配置…",
       "generate": "生成候选",
+      "variants": "生成 3 个变体",
+      "variantsHint": "一次生成 3 个变体候选，然后滑动比较。",
+      "variantsRunning": "正在生成变体 {n}/3…",
+      "variantsDone": "已创建 {n} 个变体 — 滑动比较",
       "cancel": "取消生成",
       "continue": "继续 (截断)",
       "pov": "POV character",
@@ -1698,6 +1704,10 @@
     "status": "State",
     "inventory": "Inventory / notes",
     "notSet": "Not set",
+    "forgotten": {
+      "title": "Forgotten characters",
+      "none": "None"
+    },
     "unsupported": "Scene HUD is available for Scene targets only."
   },
   "continuity": {},

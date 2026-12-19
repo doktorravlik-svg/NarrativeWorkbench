@@ -87,6 +87,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     if (kindMeta && kindMeta.location) parts.push("location=" + kindMeta.location);
     if (kindMeta && kindMeta.when) parts.push("when=" + kindMeta.when);
     if (kindMeta && kindMeta.details) parts.push("details=" + kindMeta.details);
+    if (kindMeta && kindMeta.voiceMarkers) parts.push("voice_markers=" + kindMeta.voiceMarkers);
     record.cause = parts.join(" | ");
     const required = ["type", "id", "field", "scope", "ref", "was", "now", "cause", "when", "certainty", "status"];
     for (const f of required) {
@@ -672,12 +673,14 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     $("loreFieldLocation").style.display = "none";
     $("loreFieldWhen").style.display = "none";
     $("loreFieldDetails").style.display = "none";
+    $("loreFieldVoiceMarkers").style.display = "none";
 
     switch (kind) {
       case "characters":
         $("loreFieldLocation").style.display = "";
         $("loreFieldDetails").style.display = "";
-        // characters can reference a location and have description details
+        $("loreFieldVoiceMarkers").style.display = "";
+        // characters can reference a location and have description details + voice markers
         break;
       case "locations":
         $("loreFieldLocation").style.display = "";
@@ -734,8 +737,9 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     const location = $("loreEntityLocation").value.trim();
     const whenVal = $("loreEntityWhen").value.trim();
     const details = $("loreEntityDetails").value.trim();
+    const voiceMarkers = $("loreEntityVoiceMarkers") ? $("loreEntityVoiceMarkers").value.trim() : "";
     if (!kind || !id || !label) return fail("All fields are required");
-    const kindMeta = { subcategory, owner, condition, location, when: whenVal, details };
+    const kindMeta = { subcategory, owner, condition, location, when: whenVal, details, voiceMarkers };
     // Build the Canon record
     let record;
     try {

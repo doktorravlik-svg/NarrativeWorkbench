@@ -496,7 +496,9 @@
         "saved": "Pending Canon Proposal created; review it in Canon Review.",
         "status": "Status",
         "subcategory": "Subcategory",
-        "when": "When"
+        "when": "When",
+        "voiceMarkers": "Голосовые маркеры",
+        "voiceMarkersHint": "Хранятся на карточке персонажа; используются для сохранения голоса в разных версиях."
       },
       "statuses": {
         "active": "Активен",
@@ -1056,6 +1058,10 @@
       "runtimeProfile": "Профиль рантайма",
       "profileStatus": "Загрузка доступных профилей семплирования…",
       "generate": "Сгенерировать кандидата",
+      "variants": "Сгенерировать 3 варианта",
+      "variantsHint": "Сгенерировать три варианта кандидата за один раз, а затем пролистать между ними.",
+      "variantsRunning": "Генерация варианта {n} из 3…",
+      "variantsDone": "Создано вариантов: {n} — пролистайте для сравнения",
       "cancel": "Отменить генерацию",
       "continue": "Продолжить (оборвано)",
       "pov": "Персонаж POV",
@@ -1698,6 +1704,10 @@
     "status": "Состояние",
     "inventory": "Инвентарь / заметки",
     "notSet": "Не задано",
+    "forgotten": {
+      "title": "Забытые персонажи",
+      "none": "Нет"
+    },
     "unsupported": "HUD сцены доступен только для целей Scene."
   },
   "continuity": {},

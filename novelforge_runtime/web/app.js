@@ -231,7 +231,7 @@ const mentions=createMentionFeature({$,api,state:uiState,esc,status,entities,cap
 // Phase 7 slice 2: CSS.highlights overlays (repeated phrases + Lore names).
 // getEditorRoot resolves the live .an-editable sibling each call — AutumnNote
 // recreates it on language switches, so a cached node would go stale.
-const highlights=createHighlightFeature({$,api,state:uiState,status,esc,getEditorRoot:()=>document.querySelector("#editor + .an-container .an-editable"),getItems:()=>mentions?.getItems?.()||[],captureNavigationContext,isNavigationContextCurrent});
+const highlights=createHighlightFeature({$,api,state:uiState,status,esc,editor,getEditorRoot:()=>document.querySelector("#editor + .an-container .an-editable"),getItems:()=>mentions?.getItems?.()||[],captureNavigationContext,isNavigationContextCurrent});
 loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,notify,askConfirm,askText,getSelectedDraft:()=>editor.getSelectedDraft?.()||null,getDrafts:()=>editor.getDrafts?.(),loadDrafts,loadDocuments,getEditorText:()=>getEditorContent(),setNavTab:(name)=>workspace.setNavTab(name),ensureNavigatorVisible:()=>{
   const w=$("workspace");
   if(w && !w.classList.contains("zen-mode") && w.classList.contains("nav-collapsed")){
@@ -617,6 +617,57 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
   }finally{
     if(!requestUid||uiState.activeRequestUid===requestUid){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;}
    if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;
+  }
+};
+
+// ---- Multi-Variant Generation (3 takes) -----------------------------------
+// Generates three variant Candidates in one go with different temperature
+// overrides so the author can compare and swipe between them via the
+// existing swipe picker. Each call creates its own immutable draft.
+const TEMPERATURE_VARIANTS = [0.6, 1.0, 1.4];
+
+async function runOneVariant(prompt, context, requestUid, temperature, index) {
+  const effectiveValues = effectiveGenerateValues(context.targetType);
+  const profileOverride = Object.assign({}, getRuntimeProfileOverride ? getRuntimeProfileOverride() : {}, { temperature });
+  const d = await api("/api/generate", {
+    branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid,
+    prompt: prompt + "\n\n[VARIANT " + String(index) + "]", mode: $("mode")?.value || "Novel",
+    pov_char: (context.targetType === "scene" || context.targetType === "chapter")
+      ? ($("generatePov")?.value.trim() || $("metaPov")?.value.trim() || null) : null,
+    output_lang: $("generateOutputLang")?.value.trim() || projectOutputLangDefault() || null,
+    preset_uid: effectiveValues.presetUid || null, preset_role: effectiveValues.presetRole || null,
+    selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,
+  });
+  return d;
+}
+
+const generateVariantsBtn = $("generateVariants");
+if (generateVariantsBtn) generateVariantsBtn.onclick = async () => {
+  let context = null;
+  try {
+    if (!uiState.branch || !uiState.targetUid) throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select a branch and a Freeform document, Chapter or Scene first");
+    const prompt = $("prompt")?.value.trim();
+    if (!prompt) throw new Error(window.NF_I18N?.t("forms.enterGenerationInstruction") || "Enter a generation instruction");
+    context = captureNavigationContext(uiState);
+    const baseUid = "ui-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    uiState.activeRequestUid = baseUid;
+    const created = [];
+    for (let i = 0; i < TEMPERATURE_VARIANTS.length; i += 1) {
+      if (uiState.activeRequestUid !== baseUid) break; // cancelled
+      status("genStatus", (window.NF_I18N?.t("editor.generate.variantsRunning") || "Generating variant {n} of 3…", { n: i + 1 }) || "Generating variant " + String(i + 1) + " of 3…");
+      const d = await runOneVariant(prompt, context, baseUid + "-" + String(i), TEMPERATURE_VARIANTS[i], i + 1);
+      if (!isNavigationContextCurrent(uiState, context)) return;
+      const res = (d && d.generation && d.generation.result) || {};
+      if (res.draft_uid) created.push(res.draft_uid);
+    }
+    if (!isNavigationContextCurrent(uiState, context)) return;
+    await loadDrafts(); await details.loadTimeline();
+    status("genStatus", (window.NF_I18N?.t("editor.generate.variantsDone", { n: created.length }) || String(created.length) + " variants created — swipe to compare"));
+    notify((window.NF_I18N?.t("editor.generate.variantsDone", { n: created.length }) || String(created.length) + " variants created — swipe to compare"), false);
+  } catch (e) {
+    if (context && uiState.activeRequestUid && isNavigationContextCurrent(uiState, context)) { status("genStatus", e.message, true); notify(e.message, true); }
+  } finally {
+    uiState.activeRequestUid = null;
   }
 };
 const cancelGenerateBtn = $("cancelGenerate"); if (cancelGenerateBtn) cancelGenerateBtn.onclick = async () => {

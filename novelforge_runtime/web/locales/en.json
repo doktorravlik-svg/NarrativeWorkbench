@@ -496,7 +496,9 @@
         "saved": "Pending Canon Proposal created; review it in Canon Review.",
         "status": "Status",
         "subcategory": "Subcategory",
-        "when": "When"
+        "when": "When",
+        "voiceMarkers": "Voice markers",
+        "voiceMarkersHint": "Stored on the character card; used for voice consistency across drafts."
       },
       "statuses": {
         "active": "Active",
@@ -1058,6 +1060,10 @@
       "runtimeProfile": "Runtime profile",
       "profileStatus": "Loading available sampling profiles…",
       "generate": "Generate Candidate",
+      "variants": "Generate 3 Variants",
+      "variantsHint": "Generate three variant Candidates in one go, then swipe between them.",
+      "variantsRunning": "Generating variant {n} of 3…",
+      "variantsDone": "{n} variants created — swipe to compare",
       "cancel": "Cancel generation",
       "continue": "Continue (truncated)",
       "pov": "POV character",
@@ -1698,6 +1704,10 @@
     "status": "State",
     "inventory": "Inventory / notes",
     "notSet": "Not set",
+    "forgotten": {
+      "title": "Forgotten characters",
+      "none": "None"
+    },
     "unsupported": "Scene HUD is available for Scene targets only."
   },
   "continuity": {},

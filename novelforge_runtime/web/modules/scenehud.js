@@ -24,6 +24,55 @@ export function createSceneHudFeature(deps) {
     return found ? String(found.label || found.id) : String(uid);
   }
 
+  // ---- Forgotten-characters detector ---------------------------------------
+  // Scans the editor text for known character names and flags characters that
+  // are mentioned but are not the current POV ("in frame"). These are
+  // characters the author referenced without establishing them as present.
+  function characterNames() {
+    const items = typeof getMentionItems === "function" ? (getMentionItems() || []) : [];
+    return items.filter(x => x.kind === "characters");
+  }
+
+  function wordRegex(name) {
+    const safe = String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("\\b" + safe + "\\b", "iu");
+  }
+
+  function detectForgottenCharacters() {
+    const pov = (state.details && state.details.object && state.details.object.pov_uid) || null;
+    const povStr = pov ? String(pov) : "";
+    const content = editor && typeof editor.getEditorContent === "function"
+      ? String(editor.getEditorContent() || "")
+      : "";
+    const found = [];
+    for (const ch of characterNames()) {
+      const uid = String(ch.id || "");
+      const label = String(ch.label || ch.id || "");
+      if (!label || uid === povStr) continue;
+      const names = new Set([label]);
+      // also match the uid if it looks like a name
+      if (uid && uid !== label && /^[A-Za-zÀ-ÿЁ-яё]+$/.test(uid)) names.add(uid);
+      let mentioned = false;
+      for (const name of names) {
+        if (wordRegex(name).test(content)) { mentioned = true; break; }
+      }
+      if (mentioned) found.push({ uid, label });
+    }
+    return found;
+  }
+
+  function renderForgotten() {
+    const el = $("sceneHudForgotten");
+    if (!el) return;
+    const isScene = state.targetType === "scene" && !!state.targetUid && !!state.branch;
+    if (!isScene) { el.hidden = true; return; }
+    const forgotten = detectForgottenCharacters();
+    el.hidden = !forgotten.length;
+    if (!forgotten.length) return;
+    el.textContent = forgotten.map(x => x.label).join(", ");
+    el.title = t("sceneHud.forgotten.title", "Mentioned but not in frame") + ": " + forgotten.map(x => x.label).join(", ");
+  }
+
   // ---- Scene HUD -----------------------------------------------------------
   function hudValues() {
     const details = state.details || {};
@@ -54,6 +103,7 @@ export function createSceneHudFeature(deps) {
     setText("sceneHudTime", values.time);
     setText("sceneHudStatus", values.status);
     setText("sceneHudInventory", values.inventory ? values.inventory.slice(0, 240) : "");
+    renderForgotten();
   }
 
   // ---- Swipe Picker ----------------------------------------------------------
