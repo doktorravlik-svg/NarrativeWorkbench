@@ -2067,6 +2067,45 @@
     "nodeHint": "{knows} known secret(s) · known by {knownBy}",
     "statusLine": "{nodes} character(s) · {edges} knowledge edge(s)"
   },
+  "relationshipMatrix": {
+    "title": "Relationship Matrix",
+    "subtitle": "Character co-occurrence over the loaded continuity index · read-only",
+    "hint": "Cells show how many scenes two characters share, derived from declared scene presence in the continuity index. Darker cells co-occur more often.",
+    "empty": "No co-occurring character pairs yet.",
+    "character": "Character",
+    "coOccurTip": "{labelA} and {labelB} share {n} scene(s).",
+    "loaded": "Relationship matrix loaded ({pairs} pairs).",
+    "error": "Failed to load relationship matrix.",
+    "loading": "Loading relationship matrix…",
+    "selectBranch": "Select a branch first."
+  },
+  "tensionCurve": {
+    "title": "Tension Curve",
+    "subtitle": "Per-scene tension from beats and status · read-only",
+    "hint": "Tension is derived from scene beats (rising tension, climax, conflict, turn) and completed beats. Darker/higher points mark higher tension.",
+    "empty": "No scenes to plot.",
+    "loaded": "Tension curve plotted ({n} scenes).",
+    "error": "Failed to load tension curve.",
+    "loading": "Loading tension curve…",
+    "selectBranch": "Select a branch first.",
+    "branchLabel": "Branch",
+    "bookLabel": "Optional Book",
+    "bookAll": "All books"
+  },
+  "semanticSearch": {
+    "title": "Semantic Search",
+    "subtitle": "Alias-boosted full-text search over accepted text · read-only",
+    "hint": "Short names expand to known character aliases (e.g. \"artem\" → chr_artem) so you can find references by either form. Nothing is changed.",
+    "queryLabel": "Query",
+    "queryPlaceholder": "Search by name, character alias, or phrase…",
+    "run": "Search",
+    "loaded": "{n} result(s).",
+    "matchedViaAlias": "(matched via alias)",
+    "empty": "No matches.",
+    "error": "Search failed.",
+    "loading": "Searching…",
+    "selectBranch": "Select a branch first."
+  },
   "presets": {
     "mixer": {
       "weirdness": {

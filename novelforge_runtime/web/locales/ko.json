@@ -2067,6 +2067,45 @@
     "nodeHint": "아는 비밀 {knows}건 · {knownBy}명이 아는 중",
     "statusLine": "캐릭터 {nodes}명 · 지식 간선 {edges}개"
   },
+  "relationshipMatrix": {
+    "title": "관계 매트릭스",
+    "subtitle": "연속성 인덱스 상의 캐릭터 동시 출현 · 읽기 전용",
+    "hint": "셀은 연속성 인덱스의 선언된 씬 출현을 기반으로 두 캐릭터가 공유하는 씬 수를 보여줍니다. 어두운 셀일수록 더 자주 함께 등장합니다.",
+    "empty": "동시 출현하는 캐릭터 쌍이 없습니다.",
+    "character": "캐릭터",
+    "coOccurTip": "{labelA} 와(과) {labelB} 는 {n} 씬을 공유합니다.",
+    "loaded": "관계 매트릭스가 로드되었습니다 ({pairs} 개 쌍).",
+    "error": "관계 매트릭스 로드에 실패했습니다.",
+    "loading": "관계 매트릭스 로드 중…",
+    "selectBranch": "먼저 브랜치를 선택하세요."
+  },
+  "tensionCurve": {
+    "title": "텐션 커브",
+    "subtitle": "씬별 텐션, 비트 및 상태에서 파생 · 읽기 전용",
+    "hint": "텐션은 씬 비트(상승 긴장, 클라이맥스, 갈등, 전환)와 완료된 비트 상태에서 파생됩니다. 어둡거나 높은 점은 더 높은 텐션을 나타냅니다.",
+    "empty": "플롯할 씬이 없습니다.",
+    "loaded": "텐션 커브가 플롯되었습니다 ({n} 씬).",
+    "error": "텐션 커브 로드에 실패했습니다.",
+    "loading": "텐션 커브 로드 중…",
+    "selectBranch": "먼저 브랜치를 선택하세요.",
+    "branchLabel": "브랜치",
+    "bookLabel": "선택 도서",
+    "bookAll": "모든 도서"
+  },
+  "semanticSearch": {
+    "title": "의미 검색",
+    "subtitle": "수락된 텍스트 상의 별칭 강화 전체 텍스트 검색 · 읽기 전용",
+    "hint": "짧은 이름은 알려진 캐릭터 별칭으로 확장됩니다(예: \"artem\" → chr_artem) 따라서 모든 형식의 참조를 찾을 수 있습니다. 아무것도 변경되지 않습니다.",
+    "queryLabel": "쿼리",
+    "queryPlaceholder": "이름, 캐릭터 별칭 또는 구문으로 검색…",
+    "run": "검색",
+    "loaded": "{n} 개의 결과.",
+    "matchedViaAlias": "(별칭과 일치)",
+    "empty": "일치하는 결과 없음.",
+    "error": "검색에 실패했습니다.",
+    "loading": "검색 중…",
+    "selectBranch": "먼저 브랜치를 선택하세요."
+  },
   "presets": {
     "mixer": {
       "weirdness": {

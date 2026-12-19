@@ -352,6 +352,30 @@
 <button type="button" class="secondary" id="runAudit" data-i18n="inspector.checks.audit.run">Check selected Chapter / Scene</button>
 <div id="auditOutput" class="stack"></div>
 <div id="receiptSliceAudit" class="receipt-slice-slot" hidden></div>
+</section>
+<section class="panel stack" id="relationshipMatrixPanel">
+<div class="topline"><h2 data-i18n="relationshipMatrix.title">Relationship Matrix</h2><span class="muted" data-i18n="relationshipMatrix.subtitle">Character co-occurrence over the loaded continuity index · read-only</span></div>
+<button type="button" class="secondary icon-btn quiet" id="refreshRelationshipMatrix" aria-label="Refresh" title="Refresh" data-i18n="app.writingViews.timeline.refresh" data-i18n-attr="aria-label" data-i18n-title="app.writingViews.timeline.refresh"><span aria-hidden="true">↻</span></button>
+<p class="muted" data-i18n="relationshipMatrix.hint">Cells show how many scenes two characters share, derived from declared scene presence in the continuity index. Darker cells co-occur more often.</p>
+<div id="relationshipMatrix" class="stack" role="region" aria-label="Relationship matrix"></div>
+<span id="relationshipMatrixStatus" class="status" role="status" aria-live="polite"></span>
+</section>
+<section class="panel stack" id="tensionCurvePanel">
+<div class="topline"><h2 data-i18n="tensionCurve.title">Tension Curve</h2><span class="muted" data-i18n="tensionCurve.subtitle">Per-scene tension from beats and status · read-only</span></div>
+<button type="button" class="secondary icon-btn quiet" id="refreshTensionCurve" aria-label="Refresh" title="Refresh" data-i18n="app.writingViews.timeline.refresh" data-i18n-attr="aria-label" data-i18n-title="app.writingViews.timeline.refresh"><span aria-hidden="true">↻</span></button>
+<div><label for="tensionCurveBranch" data-i18n="tensionCurve.branchLabel">Branch</label><select id="tensionCurveBranch"></select></div>
+<div><label for="tensionCurveBook" data-i18n="tensionCurve.bookLabel">Optional Book</label><select id="tensionCurveBook"><option value="" data-i18n="tensionCurve.bookAll">All books</option></select></div>
+<svg id="tensionCurveSvg" class="tension-curve" role="img" aria-label="Tension curve" tabindex="0"></svg>
+<span id="tensionCurveStatus" class="status" role="status" aria-live="polite"></span>
+</section>
+<section class="panel stack" id="semanticSearchPanel">
+<div class="topline"><h2 data-i18n="semanticSearch.title">Semantic Search</h2><span class="muted" data-i18n="semanticSearch.subtitle">Alias-boosted full-text search over accepted text · read-only</span></div>
+<div><label for="semanticSearchInput" data-i18n="semanticSearch.queryLabel">Query</label><input id="semanticSearchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name, character alias, or phrase…" data-i18n="semanticSearch.queryPlaceholder" data-i18n-attr="placeholder"></div>
+<button type="button" class="secondary" id="semanticSearchRun" data-i18n="semanticSearch.run">Search</button>
+<div id="semanticSearchResults" class="stack" role="region" aria-label="Search results"></div>
+<span id="semanticSearchStatus" class="status" role="status" aria-live="polite"></span>
+<p class="muted" data-i18n="semanticSearch.hint">Short names expand to known character aliases (e.g. "artem" → chr_artem) so you can find references by either form. Nothing is changed.</p>
+</section>
 </section></section><section id="panelGenerate" class="inspector-panel" role="tabpanel" aria-labelledby="tabGenerate" data-inspector-panel="generate" hidden><section class="panel stack">
 <div class="topline"><h2 id="workTitle" data-i18n="editor.generate.title">Generation</h2><span id="targetInfo" class="pill" data-i18n="editor.generate.targetInfo">No document selected</span></div>
 <div><label for="prompt" data-i18n="editor.generate.instruction">Generation instruction</label><textarea id="prompt" placeholder="Describe what should happen next, the scene's purpose, tone, constraints…" data-i18n="editor.generate.instructionPlaceholder" data-i18n-attr="placeholder"></textarea></div>

@@ -2067,6 +2067,45 @@
     "nodeHint": "{knows} secret(s) connu(s) · connu de {knownBy}",
     "statusLine": "{nodes} personnage(s) · {edges} arête(s) de connaissance"
   },
+  "relationshipMatrix": {
+    "title": "Matrice de relations",
+    "subtitle": "Cooccurrence des personnages sur l’index de continuité · lecture seule",
+    "hint": "Les cellules indiquent combien de scènes deux personnages partagent, d’après la présence déclarée dans l’index de continuité. Les cellules plus sombres cooccurrent plus souvent.",
+    "empty": "Aucun pair de personnages cooccurrent pour l’instant.",
+    "character": "Personnage",
+    "coOccurTip": "{labelA} et {labelB} partagent {n} scène(s).",
+    "loaded": "Matrice de relations chargée ({pairs} pairs).",
+    "error": "Échec du chargement de la matrice de relations.",
+    "loading": "Chargement de la matrice de relations…",
+    "selectBranch": "Sélectionnez d’abord une branche."
+  },
+  "tensionCurve": {
+    "title": "Courbe de tension",
+    "subtitle": "Tension par scène d’après les battements et le statut · lecture seule",
+    "hint": "La tension est dérivée des battements de scène (montée en tension, apogée, conflit, tournant) et du statut des battements. Les points plus foncés/hauts marquent plus de tension.",
+    "empty": "Aucune scène à représenter.",
+    "loaded": "Courbe de tension tracée ({n} scènes).",
+    "error": "Échec du chargement de la courbe de tension.",
+    "loading": "Chargement de la courbe de tension…",
+    "selectBranch": "Sélectionnez d’abord une branche.",
+    "branchLabel": "Branche",
+    "bookLabel": "Livre facultatif",
+    "bookAll": "Tous les livres"
+  },
+  "semanticSearch": {
+    "title": "Recherche sémantique",
+    "subtitle": "Recherche plein texte boostée par alias sur le texte accepté · lecture seule",
+    "hint": "Les noms courts s’étendent sur les alias de personnage connus (p. ex. \"artem\" → chr_artem) pour trouver les références sous n’importe quelle forme. Rien n’est modifié.",
+    "queryLabel": "Requête",
+    "queryPlaceholder": "Chercher par nom, alias de personnage ou phrase…",
+    "run": "Rechercher",
+    "loaded": "{n} résultat(s).",
+    "matchedViaAlias": "(trouvé via alias)",
+    "empty": "Aucun résultat.",
+    "error": "Échec de la recherche.",
+    "loading": "Recherche…",
+    "selectBranch": "Sélectionnez d’abord une branche."
+  },
   "presets": {
     "mixer": {
       "weirdness": {

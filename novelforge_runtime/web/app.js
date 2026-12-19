@@ -29,6 +29,9 @@ import { createFindReplaceFeature } from "./modules/findreplace.js";
 import { createBranchGraphFeature } from "./modules/branchgraph.js";
 import { createHelpFeature } from "./modules/help.js";
 import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
+import { createRelationshipMatrixFeature } from "./modules/relationshipmatrix.js";
+import { createTensionCurveFeature } from "./modules/tensioncurve.js";
+import { createSemanticSearchFeature } from "./modules/semanticsearch.js";
 
 const AUTHOR_VOICE_SAMPLE_MAX = 4000;
 import { createSceneHudFeature } from "./modules/scenehud.js";
@@ -275,6 +278,13 @@ const sceneBlueprintFeature = createSceneBlueprintFeature({
 sceneBlueprintFeature.bind();
 const regexPostFeature = createRegexPostFeature({ $, status });
 regexPostFeature.bind();
+// Phase 4: Relationship Matrix, Tension Curve, Semantic Search (read-only).
+const relationshipMatrixFeature = createRelationshipMatrixFeature({ $, api, state: uiState, status, esc });
+relationshipMatrixFeature.bind();
+const tensionCurveFeature = createTensionCurveFeature({ $, api, state: uiState, status, esc });
+tensionCurveFeature.bind();
+const semanticSearchFeature = createSemanticSearchFeature({ $, api, state: uiState, status, esc });
+semanticSearchFeature.bind();
 branchGraphFeature.bind();
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.

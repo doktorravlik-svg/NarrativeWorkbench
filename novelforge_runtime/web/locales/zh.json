@@ -2067,6 +2067,45 @@
     "nodeHint": "已知秘密 {knows} 条 · 被 {knownBy} 人知晓",
     "statusLine": "{nodes} 个角色 · {edges} 条知识边"
   },
+  "relationshipMatrix": {
+    "title": "关系矩阵",
+    "subtitle": "加载的连续性索引上的角色共现 · 只读",
+    "hint": "单元格显示两个角色共享的场景数量，基于连续性索引中声明的场景存在情况。颜色越深表示共现越多。",
+    "empty": "暂无共现的角色对。",
+    "character": "角色",
+    "coOccurTip": "{labelA} 和 {labelB} 共享 {n} 个场景。",
+    "loaded": "关系矩阵已加载 ({pairs} 对)。",
+    "error": "加载关系矩阵失败。",
+    "loading": "加载关系矩阵中…",
+    "selectBranch": "请先选择分支。"
+  },
+  "tensionCurve": {
+    "title": "紧张度曲线",
+    "subtitle": "基于节拍和状态的每场紧张度 · 只读",
+    "hint": "紧张度从场景节拍（紧张上升、高潮、冲突、转折）和节拍状态得出。较深/较高的点标记更高紧张度。",
+    "empty": "没有可绘制的场景。",
+    "loaded": "紧张度曲线已绘制 ({n} 个场景)。",
+    "error": "加载紧张度曲线失败。",
+    "loading": "加载紧张度曲线中…",
+    "selectBranch": "请先选择分支。",
+    "branchLabel": "分支",
+    "bookLabel": "可选书籍",
+    "bookAll": "所有书籍"
+  },
+  "semanticSearch": {
+    "title": "语义搜索",
+    "subtitle": "基于别名增强的接受文本全文搜索 · 只读",
+    "hint": "短名称会扩展为已知角色别名（例如 \"artem\" → chr_artem），以便以任何形式找到引用。不做任何更改。",
+    "queryLabel": "查询",
+    "queryPlaceholder": "按名称、角色别名或短语搜索…",
+    "run": "搜索",
+    "loaded": "{n} 个结果。",
+    "matchedViaAlias": "(通过别名匹配)",
+    "empty": "无匹配项。",
+    "error": "搜索失败。",
+    "loading": "搜索中…",
+    "selectBranch": "请先选择分支。"
+  },
   "presets": {
     "mixer": {
       "weirdness": {

@@ -1806,3 +1806,25 @@ header.header-compact #providerTestStatus.bad{
   font-size:.8125rem;line-height:1.45;
 }
 .preset-module-row .preset-module-content:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Phase 4: Relationship Matrix */
+.relationship-matrix{width:100%;border-collapse:collapse;margin-top:8px;font-size:.875rem;}
+.relationship-matrix th,.relationship-matrix td{border:1px solid var(--line);padding:4px 6px;text-align:center;min-width:44px;height:44px;}
+.relationship-matrix th{background:var(--panel2);color:var(--muted);font-weight:600;position:sticky;top:0;z-index:1;}
+.relationship-matrix th:first-child,.relationship-matrix td:first-child{position:sticky;left:0;background:var(--panel);z-index:2;}
+.relationship-matrix td.self{color:var(--muted);}
+.relationship-matrix td.co{font-weight:700;}
+.relationship-matrix td.co.high{color:var(--crit);}
+.relationship-matrix td.co.mid{color:var(--warn);}
+.relationship-matrix td.co.low{color:var(--accent);}
+.relationship-matrix td.zero{color:var(--muted);}
+
+/* Phase 4: Semantic Search results */
+.semantic-results{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.search-result-item{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--text);}
+.search-result-head{display:flex;align-items:baseline;gap:6px;margin-bottom:4px;}
+.search-result-head .pill{font-size:.75rem;padding:1px 6px;border-radius:10px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);}
+.search-result-body{font-size:.875rem;color:var(--text-muted);white-space:pre-wrap;word-break:break-word;}
+
+/* Phase 4: Tension Curve */
+.tension-curve{width:100%;height:150px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:8px;overflow:visible;}

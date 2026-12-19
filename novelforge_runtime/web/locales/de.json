@@ -2067,6 +2067,45 @@
     "nodeHint": "{knows} bekannte(s) Geheimnis(se) · bekannt bei {knownBy}",
     "statusLine": "{nodes} Charakter(e) · {edges} Wissens-Kante(n)"
   },
+  "relationshipMatrix": {
+    "title": "Beziehungsmatrix",
+    "subtitle": "Charakter-Mitauftreten über den Kontinuitäts-Index · schreibgeschützt",
+    "hint": "Zellen zeigen, wie viele Szenen zwei Charaktere teilen, abgeleitet aus der deklarierten Szenenpräsenz im Kontinuitäts-Index. Dunklere Zellen treten häufiger gemeinsam auf.",
+    "empty": "Keine auftretenden Charakterpaare vorhanden.",
+    "character": "Charakter",
+    "coOccurTip": "{labelA} und {labelB} teilen {n} Szene(n).",
+    "loaded": "Beziehungsmatrix geladen ({pairs} Paare).",
+    "error": "Fehler beim Laden der Beziehungsmatrix.",
+    "loading": "Beziehungsmatrix wird geladen…",
+    "selectBranch": "Zuerst einen Zweig wählen."
+  },
+  "tensionCurve": {
+    "title": "Spannungskurve",
+    "subtitle": "Pro-Szene-Spannung aus Beats und Status · schreibgeschützt",
+    "hint": "Spannung wird aus Szene-Beats (steigende Spannung, Höhepunkt, Konflikt, Wendepunkt) und abgeschlossenem Beat-Status abgeleitet. Dunklere/höhere Punkte markieren mehr Spannung.",
+    "empty": "Keine Szenen zum Plotten.",
+    "loaded": "Spannungskurve geplottet ({n} Szenen).",
+    "error": "Fehler beim Laden der Spannungskurve.",
+    "loading": "Spannungskurve wird geladen…",
+    "selectBranch": "Zuerst einen Zweig wählen.",
+    "branchLabel": "Zweig",
+    "bookLabel": "Optionales Buch",
+    "bookAll": "Alle Bücher"
+  },
+  "semanticSearch": {
+    "title": "Semantische Suche",
+    "subtitle": "Alias-gestützte Volltextsuche über akzeptierten Text · schreibgeschützt",
+    "hint": "Kurze Namen erweitern sich auf bekannte Charakter-Alias (z. B. \"artem\" → chr_artem), sodass Sie Verweise in jeder Form finden können. Nichts wird geändert.",
+    "queryLabel": "Abfrage",
+    "queryPlaceholder": "Nach Name, Charakter-Alias oder Phrase suchen…",
+    "run": "Suchen",
+    "loaded": "{n} Ergebnis(se).",
+    "matchedViaAlias": "(über Alias gefunden)",
+    "empty": "Keine Treffer.",
+    "error": "Suche fehlgeschlagen.",
+    "loading": "Suche…",
+    "selectBranch": "Zuerst einen Zweig wählen."
+  },
   "presets": {
     "mixer": {
       "weirdness": {

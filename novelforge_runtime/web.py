@@ -57,7 +57,7 @@ _WEB_DIR = Path(__file__).resolve().parent / "web"
 _UI_FILE = _WEB_DIR / "index.html"
 _LOCALES_DIR = _WEB_DIR / "locales"
 _LOCALE_CODE_RE = re.compile(r"^[a-z]{2}(?:-[a-zA-Z]{2,4})?$")
-_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/presets.js": ("modules/presets.js", "text/javascript; charset=utf-8"), "/modules/settings.js": ("modules/settings.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/scenesplitmerge.js": ("modules/scenesplitmerge.js", "text/javascript; charset=utf-8"), "/modules/branchcompare.js": ("modules/branchcompare.js", "text/javascript; charset=utf-8"), "/modules/corkboard.js": ("modules/corkboard.js", "text/javascript; charset=utf-8"), "/modules/plotgrid.js": ("modules/plotgrid.js", "text/javascript; charset=utf-8"), "/modules/receipts.js": ("modules/receipts.js", "text/javascript; charset=utf-8"), "/modules/findreplace.js": ("modules/findreplace.js", "text/javascript; charset=utf-8"), "/modules/branchgraph.js": ("modules/branchgraph.js", "text/javascript; charset=utf-8"), "/modules/help.js": ("modules/help.js", "text/javascript; charset=utf-8"), "/modules/sceneblueprint.js": ("modules/sceneblueprint.js", "text/javascript; charset=utf-8"), "/modules/scenehud.js": ("modules/scenehud.js", "text/javascript; charset=utf-8"), "/modules/regexpost.js": ("modules/regexpost.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/sortable.min.js": ("vendor/sortable.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/vendor/icons.svg": ("vendor/icons.svg", "image/svg+xml; charset=utf-8"), "/vendor/fonts/woff2/Literata-400.woff2": ("vendor/fonts/woff2/Literata-400.woff2", "font/woff2; charset=utf-8"), "/vendor/fonts/woff2/Literata-700.woff2": ("vendor/fonts/woff2/Literata-700.woff2", "font/woff2; charset=utf-8"), "/vendor/fonts/woff2/Inter-400.woff2": ("vendor/fonts/woff2/Inter-400.woff2", "font/woff2; charset=utf-8"), "/vendor/fonts/woff2/Inter-700.woff2": ("vendor/fonts/woff2/Inter-700.woff2", "font/woff2; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"), "/patch-mobile.css": ("patch-mobile.css", "text/css; charset=utf-8")}
+_STATIC_FILES = {"/locales/regions.json": ("locales/regions.json", "application/json; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/modules/api.js": ("modules/api.js", "text/javascript; charset=utf-8"), "/modules/dom.js": ("modules/dom.js", "text/javascript; charset=utf-8"), "/modules/state.js": ("modules/state.js", "text/javascript; charset=utf-8"), "/modules/navigator.js": ("modules/navigator.js", "text/javascript; charset=utf-8"), "/modules/editor.js": ("modules/editor.js", "text/javascript; charset=utf-8"), "/modules/agents.js": ("modules/agents.js", "text/javascript; charset=utf-8"), "/modules/entities.js": ("modules/entities.js", "text/javascript; charset=utf-8"), "/modules/mentions.js": ("modules/mentions.js", "text/javascript; charset=utf-8"), "/modules/lore.js": ("modules/lore.js", "text/javascript; charset=utf-8"), "/modules/canon.js": ("modules/canon.js", "text/javascript; charset=utf-8"), "/modules/workspace.js": ("modules/workspace.js", "text/javascript; charset=utf-8"), "/modules/palette.js": ("modules/palette.js", "text/javascript; charset=utf-8"), "/modules/continuity.js": ("modules/continuity.js", "text/javascript; charset=utf-8"), "/modules/export.js": ("modules/export.js", "text/javascript; charset=utf-8"), "/modules/import.js": ("modules/import.js", "text/javascript; charset=utf-8"), "/modules/worldinfo.js": ("modules/worldinfo.js", "text/javascript; charset=utf-8"), "/modules/presets.js": ("modules/presets.js", "text/javascript; charset=utf-8"), "/modules/settings.js": ("modules/settings.js", "text/javascript; charset=utf-8"), "/modules/details.js": ("modules/details.js", "text/javascript; charset=utf-8"), "/modules/statusboard.js": ("modules/statusboard.js", "text/javascript; charset=utf-8"), "/modules/highlights.js": ("modules/highlights.js", "text/javascript; charset=utf-8"), "/modules/rewrite.js": ("modules/rewrite.js", "text/javascript; charset=utf-8"), "/modules/scenesplitmerge.js": ("modules/scenesplitmerge.js", "text/javascript; charset=utf-8"), "/modules/branchcompare.js": ("modules/branchcompare.js", "text/javascript; charset=utf-8"), "/modules/corkboard.js": ("modules/corkboard.js", "text/javascript; charset=utf-8"), "/modules/plotgrid.js": ("modules/plotgrid.js", "text/javascript; charset=utf-8"), "/modules/receipts.js": ("modules/receipts.js", "text/javascript; charset=utf-8"), "/modules/findreplace.js": ("modules/findreplace.js", "text/javascript; charset=utf-8"), "/modules/branchgraph.js": ("modules/branchgraph.js", "text/javascript; charset=utf-8"), "/modules/help.js": ("modules/help.js", "text/javascript; charset=utf-8"), "/modules/sceneblueprint.js": ("modules/sceneblueprint.js", "text/javascript; charset=utf-8"), "/modules/scenehud.js": ("modules/scenehud.js", "text/javascript; charset=utf-8"), "/modules/relationshipmatrix.js": ("modules/relationshipmatrix.js", "text/javascript; charset=utf-8"), "/modules/tensioncurve.js": ("modules/tensioncurve.js", "text/javascript; charset=utf-8"), "/modules/semanticsearch.js": ("modules/semanticsearch.js", "text/javascript; charset=utf-8"), "/modules/regexpost.js": ("modules/regexpost.js", "text/javascript; charset=utf-8"), "/modules/i18n.js": ("modules/i18n.js", "text/javascript; charset=utf-8"), "/modules/markdown.js": ("modules/markdown.js", "text/javascript; charset=utf-8"), "/modules/diagnostics-bootstrap.js": ("modules/diagnostics-bootstrap.js", "text/javascript; charset=utf-8"), "/modules/shortcuts.js": ("modules/shortcuts.js", "text/javascript; charset=utf-8"), "/modules/modern-layer.js": ("modules/modern-layer.js", "text/javascript; charset=utf-8"), "/modern-layer.css": ("modern-layer.css", "text/css; charset=utf-8"), "/modules/companion.js": ("modules/companion.js", "text/javascript; charset=utf-8"), "/companion.css": ("companion.css", "text/css; charset=utf-8"), "/vendor/marked-18.4.0.umd.js": ("vendor/marked-18.4.0.umd.js", "text/javascript; charset=utf-8"), "/vendor/purify-3.5.1.min.js": ("vendor/purify-3.5.1.min.js", "text/javascript; charset=utf-8"), "/vendor/sortable.min.js": ("vendor/sortable.min.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.umd.js": ("vendor/autumnnote.umd.js", "text/javascript; charset=utf-8"), "/vendor/autumnnote.css": ("vendor/autumnnote.css", "text/css; charset=utf-8"), "/vendor/i18n/uk.umd.js": ("vendor/i18n/uk.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ru.umd.js": ("vendor/i18n/ru.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/de.umd.js": ("vendor/i18n/de.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/fr.umd.js": ("vendor/i18n/fr.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/es.umd.js": ("vendor/i18n/es.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/id.umd.js": ("vendor/i18n/id.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ja.umd.js": ("vendor/i18n/ja.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/ko.umd.js": ("vendor/i18n/ko.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/vi.umd.js": ("vendor/i18n/vi.umd.js", "text/javascript; charset=utf-8"), "/vendor/i18n/zh.umd.js": ("vendor/i18n/zh.umd.js", "text/javascript; charset=utf-8"), "/vendor/icons.svg": ("vendor/icons.svg", "image/svg+xml; charset=utf-8"), "/vendor/fonts/woff2/Literata-400.woff2": ("vendor/fonts/woff2/Literata-400.woff2", "font/woff2; charset=utf-8"), "/vendor/fonts/woff2/Literata-700.woff2": ("vendor/fonts/woff2/Literata-700.woff2", "font/woff2; charset=utf-8"), "/vendor/fonts/woff2/Inter-400.woff2": ("vendor/fonts/woff2/Inter-400.woff2", "font/woff2; charset=utf-8"), "/vendor/fonts/woff2/Inter-700.woff2": ("vendor/fonts/woff2/Inter-700.woff2", "font/woff2; charset=utf-8"), "/diff.js": ("diff.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"), "/patch-mobile.css": ("patch-mobile.css", "text/css; charset=utf-8")}
 
 def _discover_locales():
     items = []
@@ -919,6 +919,91 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     results = adapter.search_narrative(
                         branch_uid, needle, pov_char=pov_char, kinds=kinds or None, limit=limit)
                     self._send(200, {"ok": True, "results": results})
+                elif parsed.path == "/api/relationships/matrix":
+                    # Phase 4: character co-occurrence matrix + declared links (read-only).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    index = adapter.get_continuity_index(branch_uid) or {}
+                    characters = index.get("characters", []) or []
+                    char_scenes = {}
+                    for ch in characters:
+                        uid = ch.get("id")
+                        scenes = set()
+                        for ref in (ch.get("source_refs") or []):
+                            su = ref.get("scene_uid")
+                            if su:
+                                scenes.add(su)
+                        char_scenes[uid] = scenes
+                    ids = [c.get("id") for c in characters if c.get("id")]
+                    labels = {c.get("id"): c.get("label") or c.get("id") for c in characters}
+                    matrix = []
+                    for i in range(len(ids)):
+                        for j in range(i + 1, len(ids)):
+                            a, b = ids[i], ids[j]
+                            co = len(char_scenes.get(a, set()) & char_scenes.get(b, set()))
+                            if co <= 0:
+                                continue
+                            matrix.append({"a": a, "b": b, "coOccur": co,
+                                           "labelA": labels.get(a, a), "labelB": labels.get(b, b)})
+                    matrix.sort(key=lambda m: m["coOccur"], reverse=True)
+                    self._send(200, {"ok": True, "characters": characters, "matrix": matrix})
+                elif parsed.path == "/api/tension/curve":
+                    # Phase 4: per-scene tension curve (read-only).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    book_uid = (query.get("book_uid") or [""])[0] or None
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+                    scenes = hierarchy.get("scenes", []) or []
+                    if book_uid:
+                        scenes = [s for s in scenes if s.get("book_uid") == book_uid]
+                    curve = []
+                    for s in scenes:
+                        scene_uid = s.get("scene_uid")
+                        beats = adapter.db.query(
+                            "SELECT * FROM writing_scene_beats WHERE branch_uid=? AND scene_uid=? "
+                            "AND lifecycle_state='active' ORDER BY beat_order, beat_uid",
+                            (branch_uid, scene_uid))
+                        state = adapter.db.query(
+                            "SELECT * FROM writing_object_state WHERE branch_uid=? AND object_type='scene' "
+                            "AND object_uid=? AND lifecycle_state='active'",
+                            (branch_uid, scene_uid))
+                        tension = 0
+                        for beat in beats:
+                            bt = (beat.get("beat_type") or "").lower()
+                            if bt in ("rising_tension", "climax", "conflict", "turn"):
+                                tension += 1
+                            if beat.get("status") == "completed":
+                                tension += 1
+                        st = state[0] if state else None
+                        curve.append({
+                            "scene_uid": scene_uid, "chapter_uid": s.get("chapter_uid"),
+                            "scene_number": s.get("scene_number"), "title": s.get("title") or "",
+                            "story_time": s.get("story_time_anchor"),
+                            "tension": tension, "status": (st.get("status") if st else None),
+                            "beat_count": len(beats),
+                        })
+                    self._send(200, {"ok": True, "curve": curve})
+                elif parsed.path == "/api/search/semantic":
+                    # Phase 4: alias-boosted semantic-ish search over FTS5 (read-only).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    needle = (query.get("q") or [""])[0].strip()
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    if not needle:
+                        self._send(200, {"ok": True, "results": []})
+                        return
+                    limit = self._query_int(query, "limit", 20, 1, 100)
+                    pov_char = (query.get("pov_char") or [""])[0] or None
+                    aliases = adapter.story_aliases(branch_uid, needle)
+                    expanded = needle + " " + " ".join(aliases) if aliases else needle
+                    results = adapter.search_narrative(branch_uid, expanded, pov_char=pov_char, limit=limit)
+                    for r in results:
+                        r["matchedViaAlias"] = bool(aliases) and any(
+                            a.lower() in str(r.get("title", "") + " " + r.get("body", "")).lower()
+                            for a in aliases)
+                    self._send(200, {"ok": True, "results": results, "aliases": aliases})
 
                 else:
                     self._send(404, {"ok": False, "error": "not found"})
@@ -2377,7 +2462,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         name = (body.get("name") or "").strip()
                         if not name:
                             raise ValueError("profile name is required")
-                        profiles_path = str(Path("data/runtime_profiles.json").expanduser().resolve())
+                        profiles_path = str(Path(os.environ.get("NOVELFORGE_PROFILES_PATH", "data/runtime_profiles.json")).expanduser().resolve())
                         if action == "delete":
                             delete_profile(profiles_path, name)
                             self._send(200, {"ok": True, "deleted": name})
