@@ -8,6 +8,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse, urlsplit
+from urllib.error import URLError
 
 from .agent_roles import AgentRoleRunner
 from .canon_extract import (CANON_EXTRACT_LANGS, extract_after_accept,
@@ -23,7 +24,7 @@ from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
 from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetNotFoundError, PresetReadOnlyError, PresetStore,
                       UID_RE, resolve_bound_preset_uid)
-from .providers import (ProviderConfigError, create_direct_provider,
+from .providers import (ProviderConfigError, ProviderError, create_direct_provider,
     fetch_provider_models, load_provider_catalog, load_provider_config,
     save_active_provider, save_provider_model,
     save_provider_entry, delete_provider_entry)
@@ -502,6 +503,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             self._send(200, {"ok": True, "models": fetched})
                         except ProviderConfigError as exc:
                             self._error(exc)
+                        except ProviderError as exc:
+                            # Unreachable provider endpoint (local server not
+                            # running): report silently so background catalog
+                            # probing does not flood the console with 502s.
+                            self._send(200, {"ok": True, "available": False,
+                                             "models": [], "error": str(exc)})
+                        except URLError as exc:
+                            self._send(200, {"ok": True, "available": False,
+                                             "models": [], "error": str(exc)})
                         except Exception as exc:
                             self._send(502, {"ok": False, "error": {
                                 "type": type(exc).__name__,

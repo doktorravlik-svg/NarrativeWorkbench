@@ -18,6 +18,14 @@ export function createExportReadinessFeature(deps) {
   let statusEl = null;
   let branchUid = null;
 
+  function setStatus(msg, bad) {
+    if (statusEl) {
+      statusEl.textContent = msg || "";
+      statusEl.classList.toggle("bad", !!bad);
+      statusEl.classList.toggle("good", !bad && !!msg);
+    }
+  }
+
   function itemEl(icon, label, detail, ok) {
     const li = document.createElement("li");
     li.className = "readiness-item " + (ok ? "ok" : "bad");
