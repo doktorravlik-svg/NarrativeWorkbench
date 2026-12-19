@@ -258,7 +258,7 @@ receipts.bind();
 // Phase 8.5: Global Find & Replace (Checks) + Branch/Knowledge graphs.
 // `branchGraphFeature` is referenced by the Navigator deps above through a
 // late-bound arrow, so creation order here is safe.
-const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
+const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectHierarchyTarget,selectDocument,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
 findReplaceFeature.bind();
 const branchGraphFeature = createBranchGraphFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,selectBranch:(uid)=>selectBranch(uid),showEntity:(entity,x,y)=>entities.show(entity,x,y)});
 const helpFeature = createHelpFeature({$});

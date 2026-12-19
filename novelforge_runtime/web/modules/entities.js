@@ -150,9 +150,9 @@ export function createEntityFeature(deps) {
       list.className = "entity-ledger-list";
       for (const field of fields) {
         const li = document.createElement("li");
-        li.textContent = esc(window.NF_I18N?.t('dom.receiptStateField', '{type} · {field} = {value} (seq {seq})', {
+        li.textContent = window.NF_I18N?.t('dom.receiptStateField', '{type} · {field} = {value} (seq {seq})', {
           type: field.rec_type || "", field: field.field || "", value: field.value ?? "", seq: field.at_seq ?? ""
-        }));
+        });
         list.append(li);
       }
       box.append(list);
