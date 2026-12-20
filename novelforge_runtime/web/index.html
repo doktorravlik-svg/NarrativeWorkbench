@@ -43,6 +43,8 @@
 <div><label for="quickIdeaTitle">Idea title</label><input id="quickIdeaTitle" maxlength="200" placeholder="A possible turning point"></div>
 <div><label for="quickIdeaCategory">Category</label><select id="quickIdeaCategory"><option value="general">General</option><option value="plot">Plot</option><option value="character">Character</option><option value="world">Worldbuilding</option><option value="dialogue">Dialogue</option><option value="research">Research</option></select></div>
 <div><label for="quickIdeaContent">Idea</label><textarea id="quickIdeaContent" rows="3" maxlength="10000" placeholder="Capture the thought…"></textarea></div>
+<div class="split"><div><label for="quickIdeaTargetType">Optional link</label><select id="quickIdeaTargetType"><option value="">No link</option><option value="scene">Scene</option><option value="chapter">Chapter</option></select></div><div><label for="quickIdeaTargetUid">Target UID</label><input id="quickIdeaTargetUid" autocomplete="off" spellcheck="false" translate="no" placeholder="Optional Scene / Chapter UID"></div></div>
+<p class="muted">A linked target is a navigation hint only; capturing an idea never changes the target or Canon.</p>
 <div class="toolbar"><button type="button" id="captureQuickIdea">Capture idea</button><span id="quickIdeaStatus" class="status" role="status" aria-live="polite"></span></div>
 <div><label for="quickIdeaSceneUid">Scene UID for promotion to Scene Note</label><input id="quickIdeaSceneUid" autocomplete="off" spellcheck="false" translate="no" placeholder="scene_uid"></div>
 <div id="quickIdeaList" class="stack"><div class="empty">Select a branch to load ideas.</div></div>
