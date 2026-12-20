@@ -305,6 +305,66 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_author_notes_audit_renders_multilingual_markers_and_source_link(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            adapter.ensure_branch("audit-branch", "audit-story", "audit-chat")
+            db = adapter.db.conn
+            db.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                       ("audit-project", "audit-story", "Audit Project", "", "{}", 1, 1))
+            db.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",
+                       ("audit-book", "audit-project", None, "Book", 0, "planned", "{}", 1, 1))
+            db.execute("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       ("audit-chapter", "audit-book", None, 1, 0, "Chapter", "planned",
+                        None, None, None, "{}", 1, 1))
+            db.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                       ("audit-scene", "audit-chapter", 1, 0, "Audit Scene", "planned",
+                        "character-a", None, None, "{}", 1, 1))
+            db.commit()
+            adapter.save_author_note(
+                "audit-branch", "scene", "audit-scene",
+                {"text": "TODO: check the clue. TBD: confirm the date. NEEDS_RESEARCH: verify the source. [CHECK]"},
+                adapter.get_state_version("audit-branch"))
+            version_before_audit = adapter.get_state_version("audit-branch")
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
+            page.locator("#branchSelector").select_option("audit-branch")
+            page.locator("#tabChecks").click()
+            page.locator("#runAuthorNotesAudit").click()
+            page.wait_for_function("""() => {
+              const output = document.querySelector('#authorNotesAuditOutput');
+              return !!output && output.textContent.includes('TODO') &&
+                output.textContent.includes('TBD') &&
+                !!output.querySelector('[data-author-audit-open="scene"][data-author-audit-uid="audit-scene"]');
+            }""")
+            self.assertTrue(page.locator("#authorNotesAuditOutput").get_by_role(
+                "button", name="Open source").is_visible())
+            self.assertEqual(adapter.get_state_version("audit-branch"), version_before_audit,
+                             "Author Notes Audit must not mutate branch state")
+            self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 4)
+        finally:
+            page.close()
+            if server:
+                server.shutdown()
+                server.server_close()
+            if thread:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
+
     def test_character_arc_canon_review_handoff_is_explicit(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
