@@ -688,8 +688,11 @@ def _docx_add_blocks(document, nodes, depth=0):
             ]
             matrix = []
             for row_group in rows:
-                for row in row_group.get("children", []):
-                    matrix.append(row.get("children", []))
+                if row_group.get("type") == "table_head":
+                    matrix.append(row_group.get("children", []))
+                else:
+                    for row in row_group.get("children", []):
+                        matrix.append(row.get("children", []))
             if matrix:
                 columns = max(len(row) for row in matrix)
                 table = document.add_table(rows=len(matrix), cols=columns)
@@ -795,7 +798,16 @@ def render_export(model, fmt, include_provenance=False):
             _CONTENT_TYPES["epub"], meta
     if fmt == "docx":
         payload = build_docx(model)
-        return payload, safe_export_filename(title, "docx"), _CONTENT_TYPES["docx"], meta
+        filename = safe_export_filename(title, "docx")
+        if not include_provenance:
+            return payload, filename, _CONTENT_TYPES["docx"], meta
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(filename, payload)
+            archive.writestr("provenance-summary.md",
+                             provenance_summary_markdown(model).encode("utf-8"))
+        return buffer.getvalue(), safe_export_filename(title, "zip"), \
+            _CONTENT_TYPES["zip"], meta
     if fmt == "md":
         text = build_markdown(model)
     elif fmt == "txt":
