@@ -242,3 +242,13 @@
 - Archive acceptance criteria: original Candidate content/hash/metadata remain immutable; archive/restore is audited and idempotent; accepted pointer cannot point to an archived draft; branch state version is checked atomically; FTS accepted-text index remains consistent; old databases migrate transactionally and pass `foreign_key_check`.
 - Do not mark the archive task complete until migration-upgrade tests, audit immutability tests, API validation tests, UI/i18n tests, and exact-HEAD Adapter + Visual E2E CI all pass.
 - `main` remains untouched; PR #3 must not be merged.
+
+
+## 2026-12-20 — Quick Idea Inbox triage implementation
+
+- Added client-side Inbox search across title/content, category filter, status filter, and sorting (newest/oldest/title A–Z). The visible result count reports filtered vs total items.
+- Filtering and sorting operate only on the fetched branch-local list; they do not mutate Candidate content/status, branch state, promotion state, Scene Notes, or Canon.
+- Rejected and archived statuses are displayed without a Promote action. Existing explicit promotion remains the only write action.
+- Added static UI contract assertions for all controls, filter predicates, sort modes, disabled promotion state, and one-time event binding.
+- Archive/restore remains intentionally NOT implemented: the Freeform audit action CHECK still lacks archive/restore events. Do not infer completion from the existing status enum.
+- Playwright browser coverage and CI for the exact current HEAD are pending. Local Windows/KoboldCPP and populated-project browser checks remain separate gates.
