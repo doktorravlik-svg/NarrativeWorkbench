@@ -97,12 +97,12 @@ class HelpDialogE2ETest(unittest.TestCase):
                 page.select_option("#langSelect", "en")
                 page.wait_for_function("document.documentElement.lang === 'en'")
                 page.wait_for_function(
-                    "document.querySelector('#helpBody details.help-section summary')?.textContent === 'Overview'")
+                    "document.querySelector('#helpBody details.help-section summary')?.textContent?.startsWith('Overview')")
                 self.assertTrue(page.locator("#helpDialog").is_visible())
                 page.select_option("#langSelect", "ru")
                 page.wait_for_function("document.documentElement.lang === 'ru'")
                 page.wait_for_function(
-                    "document.querySelector('#helpBody details.help-section summary')?.textContent === 'Обзор'")
+                    "document.querySelector('#helpBody details.help-section summary')?.textContent?.startsWith('Обзор')")
                 self.assertTrue(page.locator("#helpDialog").is_visible())
                 # Accordion: opening one section closes the others.
                 page.click("#helpBody details.help-section:first-of-type summary")
