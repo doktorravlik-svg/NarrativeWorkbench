@@ -1678,3 +1678,86 @@ class WritingMixin:
                            "parseable_story_time_order", "pov_and_location_metadata",
                            "author_declared_knowledge_event_dependencies",
                            "author_declared_arrivals_departures"]}
+
+    def audit_author_notes(self, branch_uid, limit=1000):
+        """Read-only, branch-scoped scan for unfinished author markers.
+
+        Scans standing Author's Notes, Scene Notes and immutable manuscript
+        Candidates. It reports source identity and line number only; it never
+        edits, archives, accepts, or promotes any source.
+        """
+        branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
+        if not branches:
+            raise StorageError("unknown branch")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
+            raise StorageError("limit must be an integer from 1 to 5000")
+        marker_re = re.compile(
+            r"\\b(?:TODO|FIXME|XXX)\\b|\\[(?:fix\\s*later|todo|fixme)\\]|"
+            r"\\b(?:исправить\\s+позже|проверить\\s+позже|доработать\\s+позже)\\b|"
+            r"\\[(?:позже|исправить|доработать)\\]",
+            re.IGNORECASE)
+        sources = []
+        # Standing instructions are metadata, not Canon and not Candidate prose.
+        rows = self.db.query(
+            "SELECT st.object_type,st.object_uid,st.metadata,COALESCE(c.title,s.title) AS title "
+            "FROM writing_object_state st "
+            "LEFT JOIN writing_chapters c ON st.object_type='chapter' AND c.chapter_uid=st.object_uid "
+            "LEFT JOIN writing_scenes s ON st.object_type='scene' AND s.scene_uid=st.object_uid "
+            "WHERE st.branch_uid=? AND st.lifecycle_state='active' AND st.object_type IN ('chapter','scene')",
+            (branch_uid,))
+        for row in rows:
+            try:
+                metadata = json.loads(row["metadata"] or "{}")
+            except (TypeError, ValueError):
+                metadata = {}
+            note = metadata.get("author_note") if isinstance(metadata, dict) else None
+            if isinstance(note, dict) and isinstance(note.get("text"), str) and note["text"].strip():
+                sources.append(("author_note", row["object_type"], row["object_uid"],
+                                row["title"] or row["object_uid"], note["text"]))
+        # Scene notes are already branch-scoped and independently archived.
+        rows = self.db.query(
+            "SELECT n.scene_uid,n.note_uid,n.note_type,n.content,s.title "
+            "FROM writing_scene_notes n JOIN writing_scenes s ON s.scene_uid=n.scene_uid "
+            "WHERE n.branch_uid=? AND n.lifecycle_state='active' ORDER BY n.created_at,n.note_uid",
+            (branch_uid,))
+        for row in rows:
+            sources.append(("scene_note", "scene", row["scene_uid"],
+                            row["title"] or row["scene_uid"], row["content"],
+                            row["note_uid"], row["note_type"]))
+        # Immutable scene/chapter/freeform drafts are scanned without changing status.
+        draft_specs = (
+            ("writing_scene_drafts", "scene_uid", "scene", "writing_scenes", "scene_uid"),
+            ("writing_chapter_drafts", "chapter_uid", "chapter", "writing_chapters", "chapter_uid"),
+            ("writing_freeform_drafts", "document_uid", "freeform", "writing_freeform_documents", "document_uid"),
+        )
+        for table, owner_col, kind, owner_table, owner_key in draft_specs:
+            rows = self.db.query(
+                "SELECT d.draft_uid,d.%s AS owner_uid,d.version_no,d.status,d.content,o.title "
+                "FROM %s d JOIN %s o ON o.%s=d.%s WHERE d.branch_uid=? "
+                "ORDER BY d.created_at,d.draft_uid" %
+                (owner_col, table, owner_table, owner_key, owner_col), (branch_uid,))
+            for row in rows:
+                sources.append(("candidate", kind, row["owner_uid"],
+                                row["title"] or row["owner_uid"], row["content"],
+                                row["draft_uid"], row["version_no"], row["status"]))
+        findings = []
+        for source in sources:
+            source_kind, object_type, object_uid, title, content = source[:5]
+            extras = source[5:]
+            for line_no, line in enumerate(content.splitlines(), 1):
+                for match in marker_re.finditer(line):
+                    findings.append({
+                        "source_kind": source_kind, "target_type": object_type,
+                        "target_uid": object_uid, "title": title,
+                        "source_uid": extras[0] if extras else None,
+                        "version_no": extras[1] if source_kind == "candidate" else None,
+                        "status": extras[2] if source_kind == "candidate" else None,
+                        "note_type": extras[1] if source_kind == "scene_note" else None,
+                        "line": line_no, "marker": match.group(0),
+                        "excerpt": line.strip()[:500],
+                    })
+                    if len(findings) >= limit:
+                        return {"branch_uid": branch_uid, "finding_count": len(findings),
+                                "truncated": True, "findings": findings}
+        return {"branch_uid": branch_uid, "finding_count": len(findings),
+                "truncated": False, "findings": findings}
