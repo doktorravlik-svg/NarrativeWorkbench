@@ -48,3 +48,10 @@ The English About section now lists Markdown, TXT, standalone HTML, EPUB and DOC
 - [ ] Open representative files in Microsoft Word and LibreOffice on Windows.
 - [ ] Test a long DOCX for pagination, headings across pages, table width and scene separators.
 - [ ] PDF remains the next export format; implement only with deliberate pagination, page numbering, headers/footers and embedded multilingual fonts.
+
+### Additional Help coverage
+
+The Help sections were expanded again in all eight locales to cover:
+- Quick Idea Inbox: branch-local immutable Candidate capture, optional target link, search/filter/sort, Scene Note promotion, and archive/restore semantics.
+- Author Notes Audit: explicit TODO/TBD/NEEDS_RESEARCH/[CHECK] markers and navigation receipts to the originating Scene or Freeform document; report-only behavior.
+- Verified project backup: both buttons use the same integrity/foreign-key-checked SQLite online backup; restore is offline via CLI after closing the server.
