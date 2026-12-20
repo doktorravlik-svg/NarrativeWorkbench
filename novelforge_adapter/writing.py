@@ -837,9 +837,15 @@ class WritingMixin:
             "value_shift": {"from_value", "to_value", "direction", "rationale"},
         }
         if structure is not None:
-            if not isinstance(structure, dict) or set(structure) - set(allowed):
-                raise StorageError("scene structure must contain only scene, sequel and value_shift")
+            allowed_root = set(allowed) | {"pattern"}
+            if not isinstance(structure, dict) or set(structure) - allowed_root:
+                raise StorageError("scene structure must contain only pattern, scene, sequel and value_shift")
             normalized = {}
+            pattern = structure.get("pattern")
+            if pattern is not None:
+                if not isinstance(pattern, str) or pattern not in ("scene", "sequel"):
+                    raise StorageError("scene structure pattern must be scene or sequel")
+                normalized["pattern"] = pattern
             total = 0
             for section, fields in allowed.items():
                 raw = structure.get(section, {})
