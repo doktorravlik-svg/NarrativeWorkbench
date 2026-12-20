@@ -104,7 +104,7 @@ def test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy():
         findings = result["findings"]
         markers = [item["marker"] for item in findings]
         kinds = {item["marker_kind"] for item in findings}
-        assert result["finding_count"] == 12, markers
+        assert result["finding_count"] == 15, markers
         assert {"todo", "placeholder", "research", "verify", "fixme", "later"} <= kinds, kinds
         assert all(item["source_kind"] == "author_note" for item in findings)
         assert all(item["target_type"] == "chapter" and item["target_uid"] == "ch1" for item in findings)
