@@ -429,7 +429,11 @@
         "candidates": "Potential new entities from editor text:",
         "incompleteCards": "Incomplete cards missing kind/specific fields:",
         "similarCharacterNames": "Similar character names (review for possible confusion): {a} / {b}",
-        "similarCharacterNamesMore": "… +{count} more similar character-name pairs"
+        "similarCharacterNamesMore": "… +{count} more similar character-name pairs",
+        "dormantHeader": "Dormant entities — not referenced in the latest {count} scenes:",
+        "dormantNone": "No dormant entities found in the checked scene window.",
+        "dormantItem": "· {name} — last seen: {scene} ({count} scenes ago)",
+        "dormantUnavailable": "Dormant check skipped: no ordered scene list is available."
       },
       "ooc": {
         "title": "World assistant (OOC)",
@@ -505,7 +509,12 @@
         "voiceMarkersHint": "Stored on the character card; used for voice consistency across drafts.",
         "nameGenerated": "Generated locally — edit freely.",
         "nameStyle": "Name style",
-        "generateName": "Generate name"
+        "generateName": "Generate name",
+        "nameNeutral": "Neutral",
+        "nameSlavic": "Slavic / Eastern",
+        "nameNordic": "Nordic / Harsh",
+        "nameElvish": "Melodic / Elvish",
+        "nameScifi": "Sci-Fi / Modern"
       },
       "statuses": {
         "active": "Active",
