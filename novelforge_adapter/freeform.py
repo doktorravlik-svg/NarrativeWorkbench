@@ -359,3 +359,93 @@ class FreeformMixin:
             "JOIN branches b ON b.branch_uid=s.branch_uid AND b.story_uid=d.story_uid "
             "WHERE s.branch_uid=? ORDER BY d.updated_at DESC,d.document_uid",
             (branch_uid,))]
+
+    def capture_quick_idea(self, branch_uid, title, content, category="general",
+                           target_type=None, target_uid=None, expected_version=None):
+        """Capture an idea as an immutable Freeform Candidate, not Canon."""
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+            raise StorageError("idea title must contain 1-200 characters")
+        if not isinstance(content, str) or not content.strip() or len(content) > 10000:
+            raise StorageError("idea content must contain 1-10000 characters")
+        if category not in ("general", "plot", "character", "world", "dialogue", "research"):
+            raise StorageError("unsupported idea category")
+        if target_type not in (None, "scene", "chapter", "character") or (
+                target_type is None and target_uid):
+            raise StorageError("target_type must be scene, chapter, character or null")
+        if target_type and (not isinstance(target_uid, str) or not target_uid.strip()):
+            raise StorageError("target_uid is required when target_type is set")
+        if expected_version is None:
+            expected_version = self.get_state_version(branch_uid)
+        if self.get_state_version(branch_uid) != expected_version:
+            raise VersionConflict("branch state changed")
+        metadata = {"novelforge_kind": "quick_idea", "category": category,
+                    "linked_target_type": target_type, "linked_target_uid": target_uid}
+        document = self.create_freeform_document(
+            branch_uid, title=title.strip(),
+            metadata={"novelforge_kind": "quick_idea", "category": category,
+                      "linked_target_type": target_type, "linked_target_uid": target_uid},
+            actor="quick_idea_inbox")
+        version = self.get_state_version(branch_uid)
+        draft = self.create_freeform_draft(
+            branch_uid, document["document_uid"], content.strip(), version,
+            source_type="manual", reason="Quick Idea Inbox capture",
+            actor="quick_idea_inbox", metadata=metadata)
+        return {"document": document, "draft": draft}
+
+    def list_quick_ideas(self, branch_uid, limit=200):
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise StorageError("limit must be an integer from 1 to 1000")
+        rows = self.db.query(
+            "SELECT d.document_uid,d.title,d.metadata AS document_metadata,"
+            "f.draft_uid,f.version_no,f.content,f.status,f.metadata AS draft_metadata,"
+            "f.created_at FROM writing_freeform_documents d "
+            "JOIN writing_freeform_state s ON s.document_uid=d.document_uid "
+            "JOIN writing_freeform_drafts f ON f.document_uid=d.document_uid AND f.branch_uid=s.branch_uid "
+            "WHERE s.branch_uid=? AND json_extract(d.metadata,'$.novelforge_kind')='quick_idea' "
+            "AND f.version_no=(SELECT MAX(f2.version_no) FROM writing_freeform_drafts f2 "
+            "WHERE f2.branch_uid=f.branch_uid AND f2.document_uid=f.document_uid) "
+            "ORDER BY f.created_at DESC,f.draft_uid DESC LIMIT ?", (branch_uid, limit))
+        result = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["document_metadata"] = json.loads(item.get("document_metadata") or "{}")
+                item["draft_metadata"] = json.loads(item.get("draft_metadata") or "{}")
+            except (TypeError, ValueError):
+                item["document_metadata"], item["draft_metadata"] = {}, {}
+            result.append(item)
+        return result
+
+    def promote_quick_idea_to_scene_note(self, branch_uid, draft_uid, scene_uid,
+                                         expected_version):
+        """Explicitly copy one idea Candidate into a Scene Note; retain its source."""
+        rows = self.db.query(
+            "SELECT f.*,d.title FROM writing_freeform_drafts f "
+            "JOIN writing_freeform_documents d ON d.document_uid=f.document_uid "
+            "WHERE f.branch_uid=? AND f.draft_uid=? "
+            "AND json_extract(d.metadata,'$.novelforge_kind')='quick_idea'",
+            (branch_uid, draft_uid))
+        if not rows:
+            raise StorageError("Quick Idea Candidate not found in this branch")
+        draft = dict(rows[0])
+        if draft["status"] == "rejected":
+            raise StorageError("rejected idea cannot be promoted")
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("target scene does not belong to branch story")
+        # Idempotency: an identical idea promoted to the same scene returns the
+        # existing active note instead of creating duplicates.
+        note_type = "quick_idea"
+        note_content = "[%s]\\n%s" % (draft["title"], draft["content"])
+        existing = self.db.query(
+            "SELECT * FROM writing_scene_notes WHERE branch_uid=? AND scene_uid=? "
+            "AND note_type=? AND content=? AND lifecycle_state='active' "
+            "ORDER BY created_at,note_uid LIMIT 1",
+            (branch_uid, scene_uid, note_type, note_content))
+        if existing:
+            return {"promoted": True, "duplicate": True, "note": dict(existing[0]),
+                    "source_draft_uid": draft_uid}
+        note = self.add_scene_note(branch_uid, scene_uid, note_type, note_content, expected_version)
+        return {"promoted": True, "duplicate": False, "note": note,
+                "source_draft_uid": draft_uid}
