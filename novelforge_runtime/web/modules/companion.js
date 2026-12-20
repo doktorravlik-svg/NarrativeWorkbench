@@ -1274,7 +1274,15 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { finishSession(); flush(); } });
   /* Editor content replaced (draft switch / navigation) invalidates any
      current read-along highlight range. */
-  document.addEventListener('nf-editor-content-replaced', clearReadAlongHighlight);
+  document.addEventListener('nf-editor-content-replaced', () => {
+    clearReadAlongHighlight();
+    // Re-baseline synchronously before the next keystroke. The MutationObserver
+    // below remains a fallback for vendor-editor mutations that do not emit
+    // this lifecycle event; relying on it alone leaves a short race window
+    // after Candidate/target replacement where the next input can be counted
+    // against the previous buffer.
+    baseWords = wordCount(editorText());
+  });
 
   const attachEditorObserver = () => {
     const ed = editable();
