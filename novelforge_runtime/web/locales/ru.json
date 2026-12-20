@@ -2419,7 +2419,12 @@
       "hybrid_scifi_cosmic_horror": "Гибрид: НФ + космический хоррор",
       "mode_universal_hybrid": "Универсальный гибрид (по умолчанию)",
       "mode_deep_roleplay": "Глубокий roleplay",
-      "mode_cowriter": "Соавтор (Co-writer)"
+      "mode_cowriter": "Соавтор (Co-writer)",
+      "ultra_micro_local": "Ультракомпактное локальное письмо",
+      "deslop_surgical": "Хирургическая правка без шаблонщины",
+      "genre_wry_adventure": "Ироничное приключение",
+      "cinematic_screenplay": "Кинематографичная объективная проза / сценарий",
+      "epistolary_lore": "Эпистолярная проза и архивные материалы"
     },
     "button": "Пресеты"
   },
