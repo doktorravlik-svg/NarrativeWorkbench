@@ -1025,7 +1025,7 @@ assert 'entry.dependencies.filter(dep => entries.get(dep)?.status !== "active")'
 assert 'if (entry.status === "active") return entry.feature' in _registry_js, "Repeated activation must be idempotent"
 assert 'unloadable: typeof feature.destroy === "function"' in _registry_js, "Registry must not claim unload support without a real destroy() method"
 assert "window.NF_FEATURE_REGISTRY = featureRegistry" in _app_js, "Feature status snapshot must be inspectable by diagnostics"
-assert 'featureRegistry.register("editor", editor)' in _app_js and 'featureRegistry.activate("editor")' in _app_js, "Editor startup must be registered"
+assert 'featureRegistry.register("editor", editor, [], { required: true, kind: "core"' in _app_js and 'featureRegistry.activate("editor")' in _app_js, "Editor startup must be registered as a required core feature"
 assert 'featureRegistry.register("details", details, ["continuity"])' in _app_js, "Details must declare its continuity dependency"
 assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"])' in _app_js, "Lore must declare its entity/mention dependencies"
 
