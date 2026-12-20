@@ -1605,7 +1605,10 @@
         "binding": "正在启动",
         "blocked": "已阻止",
         "failed": "失败"
-      }
+      },
+      "restartRequired": "此模块目前无法安全卸载。它将在下次启动应用时禁用。",
+      "disableAfterRestart": "重启后禁用",
+      "pendingRestart": "已安排在下次启动应用时禁用。"
     }
   },
   "_meta": {
