@@ -808,7 +808,7 @@ export_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "export.js").read
 assert 'export function createExportFeature' in export_js and '"/api/export"' in export_js and 'renderMarkdownFragment' in export_js, "Export module must call /api/export and render previews through markdown.js"
 assert 'id="exportPanel"' in html and 'id="exportPreset"' in html and 'id="exportFormat"' in html and 'id="exportMode"' in html and 'id="exportPreview"' in html and 'id="exportDownload"' in html and 'id="exportPreviewOutput"' in html, "Navigator must expose the Compile/Export panel with preset/format/mode/preview/download controls"
 assert 'id="exportIncludeTitles"' in html and 'id="exportMarkMissing"' in html and 'id="exportExpandMentions"' in html and 'id="exportIncludeProvenance"' in html, "Export panel must expose titles/missing/mentions/provenance toggles"
-assert 'createExportFeature' in scripts[0] and 'exportFeature.bind()' in scripts[0], "App entry must wire the export feature"
+assert 'createExportFeature' in scripts[0] and 'featureRegistry.register("export", exportFeature)' in scripts[0] and 'featureRegistry.activate("export")' in scripts[0], "App entry must wire the export feature"
 assert '"/modules/export.js": ("modules/export.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Export module must be registered in the static whitelist"
 assert 'function refresh()' in export_js, "Export feature must expose a refresh() alias"
 
@@ -816,7 +816,7 @@ assert 'function refresh()' in export_js, "Export feature must expose a refresh(
 import_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "import.js").read_text(encoding="utf-8")
 assert 'export function createImportFeature' in import_js and '"/api/import"' in import_js and 'askConfirm' in import_js, "Import module must call /api/import behind an explicit confirmation"
 assert 'id="importPanel"' in html and 'id="importFile"' in html and 'id="importMode"' in html and 'id="importReason"' in html and 'id="importPreview"' in html and 'id="importConfirm"' in html and 'id="importPreviewOutput"' in html, "Navigator must expose the Import panel with file/mode/reason/preview/confirm controls"
-assert 'createImportFeature' in scripts[0] and 'importFeature.bind()' in scripts[0], "App entry must wire the import feature"
+assert 'createImportFeature' in scripts[0] and 'featureRegistry.register("import", importFeature)' in scripts[0] and 'featureRegistry.activate("import")' in scripts[0], "App entry must wire the import feature"
 assert '"/modules/import.js": ("modules/import.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Import module must be registered in the static whitelist"
 assert 'function refresh()' in import_js, "Import feature must expose a refresh() alias"
 
@@ -824,7 +824,7 @@ assert 'function refresh()' in import_js, "Import feature must expose a refresh(
 worldinfo_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "worldinfo.js").read_text(encoding="utf-8")
 assert 'export function createWorldInfoFeature' in worldinfo_js and '"/api/world-info"' in worldinfo_js and 'askConfirm' in worldinfo_js, "World Info module must call /api/world-info behind an explicit confirmation"
 assert 'id="worldInfoFile"' in html and 'id="worldInfoReason"' in html and 'id="worldInfoPreview"' in html and 'id="worldInfoConfirm"' in html and 'id="worldInfoExport"' in html and 'id="worldInfoPreviewOutput"' in html, "Lore tab must expose the World Info panel with file/reason/preview/confirm/export controls"
-assert 'createWorldInfoFeature' in scripts[0] and 'worldInfoFeature.bind()' in scripts[0], "App entry must wire the world info feature"
+assert 'createWorldInfoFeature' in scripts[0] and 'featureRegistry.register("world-info", worldInfoFeature)' in scripts[0] and 'featureRegistry.activate("world-info")' in scripts[0], "App entry must wire the world info feature"
 assert '"/modules/worldinfo.js": ("modules/worldinfo.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "World Info module must be registered in the static whitelist"
 assert 'function refresh()' in worldinfo_js, "World Info feature must expose a refresh() alias"
 assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id="authorNoteRole"' in html and 'id="saveAuthorNote"' in html and 'id="clearAuthorNote"' in html, "Details form must expose Author's Note text/depth/role fields with save/clear controls"
@@ -837,7 +837,7 @@ assert 'id="presetSave"' in html and 'id="presetDelete"' in html and 'id="preset
 assert 'id="mixPrimary"' in html and 'id="mixWeirdness"' in html and 'id="mixModel"' in html and 'id="mixFlavors"' in html and 'id="mixApply"' in html, "Genre Mixer must expose primary/weirdness/model/flavors/apply controls"
 assert 'id="presetFile"' in html and 'id="presetStExport"' in html and 'id="presetStImport"' in html and 'id="presetRole"' in html and 'id="presetBind"' in html and 'id="presetUnbind"' in html, "SillyTavern exchange and binding controls must be present"
 assert 'id="generatePreset"' in html and 'id="presetRoleGenerate"' in html, "Generate form must expose the preset select and binding-role select"
-assert 'createPresetsFeature' in scripts[0] and 'presetsFeature.bind()' in scripts[0], "App entry must wire the presets feature"
+assert 'createPresetsFeature' in scripts[0] and 'featureRegistry.register("presets", presetsFeature)' in scripts[0] and 'featureRegistry.activate("presets")' in scripts[0], "App entry must wire the presets feature"
 assert '"/modules/presets.js": ("modules/presets.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Presets module must be registered in the static whitelist"
 assert 'function refresh()' in presets_js and 'getSelectedUid' in presets_js, "Presets feature must expose refresh() and getSelectedUid()"
 assert "preset_uid" in scripts[0] and "generatePreset" in scripts[0], "Generate payload must forward preset_uid from the Generate select"
@@ -931,7 +931,7 @@ assert '"dom.receiptShow"' in receipts_js and '"dom.receiptTitle"' in receipts_j
 entities_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8")
 assert 'entity.popover.pinReference' in entities_js and 'onPinEntity' in entities_js and 'data-pin-entity' not in entities_js or 'dataset.pinEntity' in entities_js, "Entity popover must offer Pin reference through the injected onPinEntity callback"
 assert 'onPinEntity:(entity)=>receipts?.pinEntity?.(entity)' in scripts[0], "App entry must wire the entity popover pin button into the receipt feature (late-bound)"
-assert 'createReceiptFeature' in scripts[0] and 'receipts.bind()' in scripts[0] and 'onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()' in scripts[0], "App entry must wire receipts and re-decorate after Audit/Editorial renders"
+assert 'createReceiptFeature' in scripts[0] and 'featureRegistry.register("receipts", receipts, ["mentions", "editor"])' in scripts[0] and 'featureRegistry.activate("receipts")' in scripts[0] and 'onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()' in scripts[0], "App entry must wire receipts and re-decorate after Audit/Editorial renders"
 assert '_lastReceiptData' in scripts[17] and 'card._receiptData = subjects[i]' in scripts[17] and 'card._receiptData' in receipts_js, "Receipt subjects must ride DOM node properties (details.js attaches, receipts.js reads), never markup"
 assert 'document.createElement("section")' in receipts_js and 'pinCard.replaceChildren()' in receipts_js, "Pinned card must be built with DOM builders, not markup strings"
 assert 'addEventListener("pointerdown"' in receipts_js and 'setPointerCapture' in receipts_js, "Pinned card header must drag with pointer capture"
@@ -951,7 +951,7 @@ assert 'export function createHelpFeature' in help_js and 'SECTION_IDS' in help_
 assert 'showModal' in help_js and 'closedby' in help_js and 'returnFocus' in help_js, "Help dialog must open modally (closedby light-dismiss) and return focus to the opener"
 assert 'nfShortcutsBtn' in help_js and 'help.openShortcuts' in help_js, "Shortcuts section must delegate to the modern-layer hotkeys dialog"
 assert 'innerHTML' not in help_js, "Help copy must render through textContent/DOM builders only"
-assert 'createHelpFeature' in scripts[0] and 'helpFeature.bind()' in scripts[0], "App entry must wire the help feature"
+assert 'createHelpFeature' in scripts[0] and 'featureRegistry.register("help", helpFeature' in scripts[0] and 'featureRegistry.activate("help")' in scripts[0], "App entry must wire the help feature"
 assert '"/modules/help.js": ("modules/help.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Help module must be registered in the static whitelist"
 assert '.help-dialog{' in css and '.help-dialog-inner{' in css and '.help-body{' in css and '.help-section{' in css, "Help dialog styles must live in style.css with theme tokens"
 
