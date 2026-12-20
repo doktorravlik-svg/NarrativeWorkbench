@@ -395,57 +395,89 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
       const data = await api("/api/quick-ideas?branch_uid=" + encodeURIComponent(branchSnapshot));
       if (state.branch !== branchSnapshot) return;
       const ideas = data.ideas || [];
-      output.innerHTML = ideas.length ? ideas.map(item => {
-        const meta = item.draft_metadata || {};
-        const linkedType = meta.linked_target_type || "";
-        const linkedUid = meta.linked_target_uid || "";
-        return '<article class="item"><div class="topline"><b>' + esc(item.title) + '</b><span class="pill">' +
-          esc(meta.category || "general") + '</span></div><p>' + esc(item.content) + '</p><p class="muted">' +
-          esc(item.status || "candidate") + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
-          '</p>' + (linkedType && linkedUid ? '<p class="muted">Linked ' + esc(linkedType) + ': ' + esc(linkedUid) + '</p>' : '') +
-          '<button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
-          '">Promote to Scene Note</button></article>';
-      }).join("") : '<div class="empty">Your Quick Idea Inbox is empty.</div>';
-      $$("[data-promote-quick-idea]", output).forEach(button => {
-        button.onclick = async () => {
-          try {
-            const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
-            if (!sceneUid) throw new Error("Enter the target Scene UID first.");
-            const branches = await api("/api/branches");
-            const branch = (branches.branches || []).find(x => x.branch_uid === branchSnapshot);
-            if (!branch) throw new Error("Branch no longer exists.");
-            const result = await api("/api/quick-ideas", {
-              branch_uid: branchSnapshot, action: "promote",
-              draft_uid: button.dataset.promoteQuickIdea, scene_uid: sceneUid,
-              expected_version: branch.state_version,
-            });
-            status("quickIdeaStatus", result.result?.duplicate
-              ? "This idea was already promoted to that Scene."
-              : "Idea copied to Scene Notes; inbox Candidate retained.");
-          } catch (error) { status("quickIdeaStatus", error.message, true); }
-        };
+      const render = () => {
+        const search = ($("quickIdeaSearch")?.value || "").trim().toLocaleLowerCase();
+        const category = $("quickIdeaCategoryFilter")?.value || "";
+        const draftStatus = $("quickIdeaStatusFilter")?.value || "";
+        const sort = $("quickIdeaSort")?.value || "newest";
+        const visible = ideas.filter(item => {
+          const meta = item.draft_metadata || {};
+          const text = (String(item.title || "") + " " + String(item.content || "")).toLocaleLowerCase();
+          return (!search || text.includes(search))
+            && (!category || (meta.category || "general") === category)
+            && (!draftStatus || item.status === draftStatus);
+        }).sort((a, b) => {
+          if (sort === "title") return String(a.title || "").localeCompare(String(b.title || ""));
+          const delta = Number(a.created_at || 0) - Number(b.created_at || 0);
+          return sort === "oldest" ? delta : -delta;
+        });
+        const count = $("quickIdeaResultCount");
+        if (count) count.textContent = visible.length + " of " + ideas.length + " ideas";
+        output.innerHTML = visible.length ? visible.map(item => {
+          const meta = item.draft_metadata || {};
+          const linkedType = meta.linked_target_type || "";
+          const linkedUid = meta.linked_target_uid || "";
+          const promotable = !["rejected", "archived"].includes(item.status);
+          return '<article class="item"><div class="topline"><b>' + esc(item.title) + '</b><span class="pill">' +
+            esc(meta.category || "general") + '</span></div><p>' + esc(item.content) + '</p><p class="muted">' +
+            esc(item.status || "candidate") + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
+            '</p>' + (linkedType && linkedUid ? '<p class="muted">Linked ' + esc(linkedType) + ': ' + esc(linkedUid) + '</p>' : '') +
+            (promotable ? '<button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
+            '">Promote to Scene Note</button>' : '<span class="muted">Not eligible for promotion</span>') +
+            '</article>';
+        }).join("") : '<div class="empty">' + (ideas.length ? "No ideas match these filters." : "Your Quick Idea Inbox is empty.") + '</div>';
+        $$("[data-promote-quick-idea]", output).forEach(button => {
+          button.onclick = async () => {
+            try {
+              const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
+              if (!sceneUid) throw new Error("Enter the target Scene UID first.");
+              const branches = await api("/api/branches");
+              const branch = (branches.branches || []).find(x => x.branch_uid === branchSnapshot);
+              if (!branch) throw new Error("Branch no longer exists.");
+              const result = await api("/api/quick-ideas", {
+                branch_uid: branchSnapshot, action: "promote",
+                draft_uid: button.dataset.promoteQuickIdea, scene_uid: sceneUid,
+                expected_version: branch.state_version,
+              });
+              status("quickIdeaStatus", result.result?.duplicate
+                ? "This idea was already promoted to that Scene."
+                : "Idea copied to Scene Notes; inbox Candidate retained.");
+            } catch (error) { status("quickIdeaStatus", error.message, true); }
+          };
+        });
+      };
+      ["quickIdeaSearch", "quickIdeaCategoryFilter", "quickIdeaStatusFilter", "quickIdeaSort"].forEach(id => {
+        const control = $(id);
+        if (control && !control.dataset.bound) {
+          control.addEventListener(control.tagName === "INPUT" ? "input" : "change", render);
+          control.dataset.bound = "1";
+        }
       });
+      render();
     } catch (error) {
       output.textContent = error.message;
     }
-    if ($("captureQuickIdea")) $("captureQuickIdea").onclick = async () => {
-      try {
-        const title = ($("quickIdeaTitle")?.value || "").trim();
-        const idea = ($("quickIdeaContent")?.value || "").trim();
-        if (!title || !idea) throw new Error("Enter both an idea title and its content.");
-        await api("/api/quick-ideas", {
-          branch_uid: branchSnapshot, action: "capture", title, content: idea,
-          category: $("quickIdeaCategory")?.value || "general",
-          target_type: $("quickIdeaTargetType")?.value || null,
-          target_uid: ($("quickIdeaTargetUid")?.value || "").trim() || null,
-        });
-        if (state.branch !== branchSnapshot) return;
-        $("quickIdeaTitle").value = "";
-        $("quickIdeaContent").value = "";
-        status("quickIdeaStatus", "Idea captured as an immutable Candidate.");
-        await loadQuickIdeas();
-      } catch (error) { status("quickIdeaStatus", error.message, true); }
-    };
+    if ($("captureQuickIdea") && !$("captureQuickIdea").dataset.bound) {
+      $("captureQuickIdea").dataset.bound = "1";
+      $("captureQuickIdea").onclick = async () => {
+        try {
+          const title = ($("quickIdeaTitle")?.value || "").trim();
+          const idea = ($("quickIdeaContent")?.value || "").trim();
+          if (!title || !idea) throw new Error("Enter both an idea title and its content.");
+          await api("/api/quick-ideas", {
+            branch_uid: branchSnapshot, action: "capture", title, content: idea,
+            category: $("quickIdeaCategory")?.value || "general",
+            target_type: $("quickIdeaTargetType")?.value || null,
+            target_uid: ($("quickIdeaTargetUid")?.value || "").trim() || null,
+          });
+          if (state.branch !== branchSnapshot) return;
+          $("quickIdeaTitle").value = "";
+          $("quickIdeaContent").value = "";
+          status("quickIdeaStatus", "Idea captured as an immutable Candidate.");
+          await loadQuickIdeas();
+        } catch (error) { status("quickIdeaStatus", error.message, true); }
+      };
+    }
   }
 
   async function selectDocument(uid) {
