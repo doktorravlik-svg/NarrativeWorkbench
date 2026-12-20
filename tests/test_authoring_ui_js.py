@@ -24,6 +24,9 @@ ids = re.findall(r"""\bid=["']([^"']+)["']""", html)
 duplicates = sorted({item for item in ids if ids.count(item) > 1})
 assert duplicates == [], f"index.html must not contain duplicate IDs: {duplicates}"
 presets_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "presets.js").read_text(encoding="utf-8")
+details_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8")
+assert 'id="sceneStructurePattern"' in html and "function syncSceneStructurePattern()" in details_js, "Scene Blueprint must expose a persisted Scene/Sequel pattern toggle"
+assert 'id="sceneStructureValueWarning"' in html and "function syncSceneStructureValueWarning()" in details_js, "Scene Blueprint must warn when Start and End Values are identical"
 assert 'wire("presetPreviewEditorBtn"' in presets_js and 'wire("presetDiffEditorBtn"' in presets_js, "Preset editor Preview and Diff buttons must have unique wired controls"
 help_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "help.js").read_text(encoding="utf-8")
 assert "renderedLanguage" in help_js and "languageObserver.observe(document.documentElement" in help_js and "if (currentLanguage !== renderedLanguage) renderHelp()" in help_js, "Help dialog must refresh its cached copy when the document language changes"
