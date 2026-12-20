@@ -466,6 +466,7 @@
   <button id="tabConnection" type="button" role="tab" aria-selected="true" aria-controls="panelConnection" data-tab="connection" data-i18n="settings.tabs.connection">Подключение</button>
   <button id="tabModelParams" type="button" role="tab" aria-selected="false" aria-controls="panelModelParams" tabindex="-1" data-tab="modelParams" data-i18n="settings.tabs.modelParams">Параметры модели</button>
   <button id="tabSystemStats" type="button" role="tab" aria-selected="false" aria-controls="panelSystemStats" tabindex="-1" data-tab="systemStats" data-i18n="settings.tabs.systemStats">Система и статистика</button>
+   <button id="tabModules" type="button" role="tab" aria-selected="false" aria-controls="panelFeatureModules" tabindex="-1" data-tab="modules" data-i18n="settings.tabs.modules">Модули</button>
 </div>
 
 <!-- Tab panels -->
@@ -543,6 +544,15 @@
       <summary><span data-i18n="settings.modelParams.advanced">Продвинутые (DRY, XTC, Rep Pen)</span></summary>
       <div class="stack" id="settingsAdvancedParams"></div>
     </details>
+  </section>
+
+  <section id="panelFeatureModules" role="tabpanel" aria-labelledby="tabModules" data-tab-panel="modules" hidden>
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.modules.title">Feature modules</h3></div>
+      <p class="muted" data-i18n="settings.modules.hint">Disable optional features you do not use. Core modules cannot be disabled.</p>
+      <div id="settingsFeatureModules" class="feature-module-list" aria-live="polite"></div>
+      <div id="settingsModulesStatus" class="status" role="status" aria-live="polite"></div>
+    </div>
   </section>
 
   <!-- Tab 3: Система и статистика -->
