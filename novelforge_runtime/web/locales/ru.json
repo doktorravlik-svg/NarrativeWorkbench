@@ -740,7 +740,13 @@
       "duplicate": "Эта идея уже перенесена в эту сцену.",
       "promoted": "Идея скопирована в заметки сцены; Candidate в Inbox сохранён.",
       "required": "Укажите название и текст идеи.",
-      "captured": "Идея сохранена как неизменяемый Candidate."
+      "captured": "Идея сохранена как неизменяемый Candidate.",
+      "archive": "В архив",
+      "restore": "Восстановить",
+      "archived": "Идея архивирована; Candidate и история аудита сохранены.",
+      "restored": "Идея восстановлена как Candidate.",
+      "archiveDuplicate": "Эта идея уже в архиве.",
+      "restoreDuplicate": "Эта идея уже восстановлена."
     }
   },
   "inspector": {
