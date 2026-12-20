@@ -60,19 +60,49 @@ export function createSettingsFeature(deps) {
       const toggle = el("button", item.status === "active" ? "secondary" : "primary",
         item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable"));
       toggle.type = "button";
-      toggle.disabled = item.required || (!item.unloadable && item.status === "active") || item.status === "binding" || item.status === "failed";
-      toggle.setAttribute("aria-label", (item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable")) + " " + item.name);
+      const pendingRestart = item.status === "active" && featurePreferences[item.name] === false;
+      const deferredUnload = item.status === "active" && !item.unloadable;
+      toggle.disabled = item.required || item.status === "binding" || item.status === "failed";
+      const actionLabel = pendingRestart
+        ? t("settings.modules.enable", "Enable")
+        : deferredUnload
+          ? t("settings.modules.disableAfterRestart", "Disable after restart")
+          : item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable");
+      toggle.textContent = actionLabel;
+      toggle.setAttribute("aria-label", actionLabel + " " + item.name);
+      if (deferredUnload && !pendingRestart) {
+        main.appendChild(el("small", "feature-module-note", t("settings.modules.restartRequired", "This module cannot be unloaded safely right now. It will be disabled on the next application start.")));
+      } else if (pendingRestart) {
+        main.appendChild(el("small", "feature-module-note", t("settings.modules.pendingRestart", "Disable scheduled for the next application start.")));
+      }
       toggle.addEventListener("click", () => {
         try {
-          if (item.status === "active") {
+          if (item.status === "active" && featurePreferences[item.name] === false) {
+            featurePreferences[item.name] = true;
+          } else if (item.status === "active") {
             const activeDependents = snapshot.filter(other => other.status === "active" && other.dependencies.includes(item.name));
             if (activeDependents.length && !window.confirm(t("settings.modules.cascadeConfirm", "This will also disable dependent modules: ") + activeDependents.map(x => x.name).join(", ") + ". Continue?")) return;
-            const beforeDisable = new Map(snapshot.map(other => [other.name, other.status]));
-            featureRegistry.disable(item.name, { cascade: activeDependents.length > 0 });
-            for (const other of featureRegistry.snapshot()) {
-              if (other.status === "disabled" && beforeDisable.get(other.name) === "active") featurePreferences[other.name] = false;
+            const deferred = !item.unloadable || activeDependents.some(other => !other.unloadable);
+            if (deferred) {
+              const pending = new Set([item.name]);
+              const visit = name => {
+                for (const other of snapshot) {
+                  if (other.status === "active" && other.dependencies.includes(name) && !pending.has(other.name)) {
+                    pending.add(other.name);
+                    visit(other.name);
+                  }
+                }
+              };
+              visit(item.name);
+              for (const name of pending) featurePreferences[name] = false;
+            } else {
+              const beforeDisable = new Map(snapshot.map(other => [other.name, other.status]));
+              featureRegistry.disable(item.name, { cascade: activeDependents.length > 0 });
+              for (const other of featureRegistry.snapshot()) {
+                if (other.status === "disabled" && beforeDisable.get(other.name) === "active") featurePreferences[other.name] = false;
+              }
+              featurePreferences[item.name] = false;
             }
-            featurePreferences[item.name] = false;
           } else {
             featureRegistry.enable(item.name);
             featurePreferences[item.name] = true;
