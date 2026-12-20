@@ -425,7 +425,9 @@
         "aliasSaved": "Proposition Canon en attente créée ; vérifiez-la dans Canon Review.",
         "noAction": "Sélectionnez d’abord une branche et une cible d’écriture.",
         "candidates": "Candidats Canon à vérifier:",
-        "incompleteCards": "Cartes incomplètes sans détails:"
+        "incompleteCards": "Cartes incomplètes sans détails:",
+        "similarCharacterNames": "Noms de personnages similaires (vérifier un risque de confusion) : {a} / {b}",
+        "similarCharacterNamesMore": "… +{count} autres paires de noms similaires"
       },
       "ooc": {
         "title": "Assistant monde (OOC)",
