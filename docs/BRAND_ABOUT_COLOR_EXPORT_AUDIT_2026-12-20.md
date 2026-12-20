@@ -102,8 +102,8 @@ Do not add MOBI/AZW3 as a first-party target: EPUB is the appropriate reflowable
 
 ## 6. Verification still required
 
-- [ ] Exact-head Adapter CI including tests/test_exporter_metadata.py.
-- [ ] Exact-head Visual E2E including About and theme switching; previous visual run 50645852557 was cancelled.
+- [x] Adapter CI `50652094862` passed, including EPUB metadata and DOCX export regressions.
+- [ ] Visual E2E `50652094894` ran: About/theme/DOCX selector checks passed, but two existing Author Notes Audit and Quick Idea Inbox fixture scenarios timed out waiting for expected DOM content.
 - [ ] Manual screenshots at 1440, 1024, 768 and 390 px for all four themes.
 - [ ] Open generated EPUB in at least two independent readers/validators (for example, Thorium and EPUBCheck).
 - [ ] Windows local smoke test with the normal launcher and installed dependencies.
