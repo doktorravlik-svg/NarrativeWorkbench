@@ -1368,22 +1368,8 @@
     "title": "Settings",
     "close": "Close settings",
     "tabs": {
-      "modules": {
-      "title": "Feature modules",
-      "hint": "Disable optional features you do not use. Core modules cannot be disabled.",
-      "core": "Core",
-      "optional": "Optional",
-      "dependencies": "Dependencies: ",
-      "noDependencies": "No dependencies",
-      "blocked": "Dependencies are unavailable",
-      "enable": "Enable",
-      "disable": "Disable",
-      "cascadeConfirm": "This will also disable dependent modules: ",
-      "saved": "Module settings updated",
-      "saveFailed": "Could not save module preferences: ",
-      "status": {"active":"Active","disabled":"Disabled","registered":"Not started","binding":"Starting","blocked":"Blocked","failed":"Failed"}
-    },
-    "connection": "Connection",
+      "modules": "Feature modules",
+      "connection": "Connection",
       "modelParams": "Model Parameters",
       "systemStats": "System & Stats"
     },
@@ -1515,6 +1501,28 @@
       "inputTokens": "Input tokens",
       "outputTokens": "Output tokens",
       "cacheHitRate": "Cache hit %"
+    },
+    "modules": {
+      "title": "Feature modules",
+      "hint": "Disable optional features you do not use. Core modules cannot be disabled.",
+      "core": "Core",
+      "optional": "Optional",
+      "dependencies": "Dependencies: ",
+      "noDependencies": "No dependencies",
+      "blocked": "Dependencies are unavailable",
+      "enable": "Enable",
+      "disable": "Disable",
+      "cascadeConfirm": "This will also disable dependent modules: ",
+      "saved": "Module settings updated",
+      "saveFailed": "Could not save module preferences: ",
+      "status": {
+        "active": "Active",
+        "disabled": "Disabled",
+        "registered": "Not started",
+        "binding": "Starting",
+        "blocked": "Blocked",
+        "failed": "Failed"
+      }
     }
   },
   "_meta": {
