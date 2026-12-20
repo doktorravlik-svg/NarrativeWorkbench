@@ -569,7 +569,10 @@ async function selectBranch(uid, opts = {}) {
   renderTarget();
   await loadBranches();
   await loadHierarchy();
-  await mentions.loadContinuityIndex();
+  // The mention index is an optional editor enhancement. Do not serialize the
+  // core branch lists behind it: a slow or unavailable continuity endpoint
+  // must not prevent Documents and Quick Idea Inbox from loading.
+  void mentions.loadContinuityIndex();
   loreFeature?.render();
   await loadDocuments();
   await canon.loadCanonProposals();
