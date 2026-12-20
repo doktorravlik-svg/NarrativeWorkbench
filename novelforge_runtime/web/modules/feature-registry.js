@@ -73,15 +73,15 @@ export function createFeatureRegistry() {
       return true;
     }
     if (entry.status !== "active") return false;
+    if (typeof entry.feature.destroy !== "function") {
+      throw new Error(`Feature "${name}" has no destroy() method and cannot be safely disabled`);
+    }
     const dependents = [...entries.values()].filter(other => other.status === "active" && other.dependencies.includes(name));
     if (dependents.length && options.cascade !== true) {
       throw new Error(`Cannot disable "${name}" while active dependents exist: ${dependents.map(x => x.name).join(", ")}`);
     }
     if (dependents.length) {
       for (const dependent of dependents.reverse()) disable(dependent.name, { cascade: true });
-    }
-    if (typeof entry.feature.destroy !== "function") {
-      throw new Error(`Feature "${name}" has no destroy() method and cannot be safely disabled`);
     }
     try {
       entry.feature.destroy();
