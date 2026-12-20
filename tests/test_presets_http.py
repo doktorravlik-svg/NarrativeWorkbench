@@ -254,6 +254,29 @@ class PresetsHttpTests(unittest.TestCase):
         status, body = self._post("/api/presets/undo", {"branch_uid": "b1"})
         self.assertEqual(status, 400, body)
 
+        # A later automatic switch can be undone only while its rule/binding
+        # configuration is unchanged.
+        status, body = self._post("/api/project/metadata", {
+            "branch_uid": "b1", "expected_version": self.adapter.version,
+            "fields": {"preset_mode": "auto"},
+        })
+        self.assertEqual(status, 200, body)
+        status, body = self._post("/api/generate", {
+            "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
+            "prompt": "The guard draws a sword and blocks the doorway.", "mode": "Novel",
+        })
+        self.assertEqual(status, 200, body)
+        status, body = self._post("/api/project/metadata", {
+            "branch_uid": "b1", "expected_version": self.adapter.version,
+            "fields": {"preset_rules": {
+                "combat": {"preset_uid": "builtin_genre_mystery", "match_any": ["ambush"]}
+            }},
+        })
+        self.assertEqual(status, 200, body)
+        status, body = self._post("/api/presets/undo", {"branch_uid": "b1"})
+        self.assertEqual(status, 400, body)
+        self.assertIn("changed", body["error"]["message"].lower())
+
     def test_generate_binds_preset_and_override_wins(self):
         status, body = self._post("/api/generate", {
             "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
