@@ -897,6 +897,8 @@ function el(tag, className, text) {
     };
     wire("presetPreviewBtn", guard("presetStatus", runPreview));
     wire("presetDiffBtn", guard("presetStatus", runDiff));
+    wire("presetPreviewEditorBtn", guard("presetEditorStatus", runPreview));
+    wire("presetDiffEditorBtn", guard("presetEditorStatus", runDiff));
     wire("presetSave", guard("presetStatus", runSave));
     wire("presetNew", guard("presetStatus", duplicatePreset));
     wire("presetDelete", guard("presetStatus", runDelete));
