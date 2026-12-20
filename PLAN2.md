@@ -439,3 +439,15 @@
 - Test-only change, no product behavior change. Commit: `053a2a8e6a57042ec6c1664b7a64b6076d34b92d`.
 - Exact-HEAD CI runs queued: Adapter/Strict Contract `50632114589`; Visual E2E `50632114592`. Do not mark Visual E2E green until both run conclusions and browser traceback/artifact are inspected.
 - Local Windows, SillyTavern 1.19.1 and KoboldCPP/Gemma runtime validation remains pending. PR #3 remains open and unmerged; `main` was not modified.
+
+
+## 2026-12-20 — Late-2026 prose/reasoning presets and Core synchronization
+
+- Audited `novelforge_runtime/presets_catalog.json` against `NovelForge_v2.2.4.json`: the old `builtin_scene_insert_bridge` toggle referenced nonexistent `memory_context_awareness`; corrected it to `core_context_awareness`.
+- Updated `genre_mixer.model_profiles.local_12b_32b`: `repetition_penalty=1.02`, `xtc_threshold=0.1`, `xtc_probability=0.5`. XTC values align with KoboldCpp's documented example; sampler behavior remains model/backend dependent and should be tuned with representative local generations.
+- Added Core modules `engine_anti_therapy` and `core_trust_the_gesture` enabled by default, plus optional `core_telegraphic_thinking` disabled in the base Core and enabled by `builtin_lean_core` / `builtin_micro_writer`.
+- Added featured catalog presets `builtin_kindling_warm` (warm close-POV character writing, heavy trackers disabled) and `builtin_showrunner_full` (NPC autonomy, factions, timeline, causality, world/plot engines and state trackers).
+- The catalog now has 28 presets; Core has 86 prompts. Added regression checks for unique prompt/order IDs, every catalog override resolving to a Core module, sampler values, the corrected bridge toggle, and new preset wiring. Updated the former regression that expected the stale typo to remain.
+- File-history check: the default-branch GitHub history showed no `presets_catalog.json` commit in the queried history response; the Core JSON's latest returned default-branch commit was 2026-12-03. No evidence that either file was updated on 2026-12-10. The current working-branch edits are new commits, not a recovered 10 December update.
+- KoboldCpp documentation describes XTC as experimental and suggests `xtc_threshold=0.1` with `xtc_probability=0.5`; Qwen3 official model guidance generally uses `repetition_penalty=1.0` and task-specific temperature/top-p, so 1.02 is a conservative project default, not a universal Gemma/Qwen optimum. Local model-specific A/B tests remain required.
+- Changes committed on the existing work branch; CI and local Windows/KoboldCpp/SillyTavern validation pending. PR #3 remains open/unmerged; `main` untouched.
