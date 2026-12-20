@@ -1549,7 +1549,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     _allowed = ("output_lang", "author_voice_sample",
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
                                 "pinned_facts", "world_info", "preset_uid",
-                                "preset_by_role", "preset_mode", "preset_rules", "preset_change_journal")
+                                "preset_by_role", "preset_mode", "preset_rules")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -1582,23 +1582,6 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         elif key == "preset_mode":
                             if value not in ("manual", "semi_auto", "auto"):
                                 raise ValueError("preset_mode must be manual, semi_auto or auto")
-                        elif key == "preset_change_journal":
-                            if (not isinstance(value, list) or len(value) > 100
-                                    or any(not isinstance(item, dict)
-                                           or set(item) - {"event_id", "at", "old_uid", "new_uid", "project_default_uid",
-                                                            "reason", "mode", "scene_tags", "action"}
-                                           or not all(isinstance(item.get(k), str)
-                                                      for k in ("event_id", "at", "old_uid", "new_uid",
-                                                                "project_default_uid", "reason", "mode", "action"))
-                                           or not all(item.get(k) for k in ("event_id", "at", "old_uid", "new_uid", "reason", "mode", "action"))
-                                           or item.get("mode") not in ("manual", "semi_auto", "auto")
-                                           or item.get("action") not in ("auto_switch", "undo")
-                                           or not isinstance(item.get("scene_tags", []), list)
-                                           or len(item.get("scene_tags", [])) > 20
-                                           or any(not isinstance(tag, str) or not tag.strip()
-                                                  for tag in item.get("scene_tags", []))
-                                           for item in value)):
-                                raise ValueError("preset_change_journal contains invalid entries")
                         elif key == "preset_rules":
                             if value is not None and (
                                     not isinstance(value, dict) or len(value) > 100
