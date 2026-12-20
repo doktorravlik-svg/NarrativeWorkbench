@@ -285,6 +285,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     metadata = project.get("metadata") if isinstance(project, dict) else None
                 except Exception:
                     metadata = None
+            if isinstance(metadata, str):
+                try:
+                    metadata = json.loads(metadata or "{}")
+                except ValueError:
+                    metadata = {}
             mode = metadata.get("preset_mode", "semi_auto") if isinstance(metadata, dict) else None
             effective_tags = list(scene_tags or [])
             if mode == "auto" and isinstance(metadata, dict):
