@@ -119,7 +119,7 @@ class PresetsHttpTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertGreaterEqual(len(body["presets"]), 27)
         self.assertIn("genre_mixer", body)
-        self.assertIsNone(body["bound_preset_uid"])
+        self.assertEqual(body["bound_preset_uid"], "builtin_default")
         status, body = self._get("/api/presets/get?uid=builtin_novel_literary")
         self.assertEqual(status, 200, body)
         self.assertEqual(body["preset"]["name"], "Novel Writing — Literary")
