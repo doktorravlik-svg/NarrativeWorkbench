@@ -389,7 +389,11 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
   async function loadQuickIdeas() {
     const output = $("quickIdeaList");
     if (!output) return;
-    if (!state.branch) { output.innerHTML = '<div class="empty">Select a branch to load ideas.</div>'; return; }
+    const t = (key, fallback, vars) => {
+      const value = window.NF_I18N?.t(key, vars);
+      return typeof value === "string" && value && value !== key ? value : fallback;
+    };
+    if (!state.branch) { output.innerHTML = '<div class="empty">' + esc(t("navigator.quickIdeaInbox.empty", "Select a branch to load ideas.")) + '</div>'; return; }
     const branchSnapshot = state.branch;
     try {
       const data = await api("/api/quick-ideas?branch_uid=" + encodeURIComponent(branchSnapshot));
@@ -412,36 +416,38 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
           return sort === "oldest" ? delta : -delta;
         });
         const count = $("quickIdeaResultCount");
-        if (count) count.textContent = visible.length + " of " + ideas.length + " ideas";
+        if (count) count.textContent = t("navigator.quickIdeaInbox.count", visible.length + " of " + ideas.length + " ideas", { shown: visible.length, total: ideas.length });
         output.innerHTML = visible.length ? visible.map(item => {
           const meta = item.draft_metadata || {};
           const linkedType = meta.linked_target_type || "";
           const linkedUid = meta.linked_target_uid || "";
           const promotable = !["rejected", "archived"].includes(item.status);
+          const categoryLabel = t("navigator.quickIdeaInbox.cat" + ({general:"General",plot:"Plot",character:"Character",world:"World",dialogue:"Dialogue",research:"Research"}[meta.category || "general"] || "General"), meta.category || "general");
+          const statusLabel = t("navigator.quickIdeaInbox.status" + ({candidate:"Candidate",review:"Review",accepted:"Accepted",rejected:"Rejected",archived:"Archived"}[item.status] || "Candidate"), item.status || "candidate");
           return '<article class="item"><div class="topline"><b>' + esc(item.title) + '</b><span class="pill">' +
-            esc(meta.category || "general") + '</span></div><p>' + esc(item.content) + '</p><p class="muted">' +
-            esc(item.status || "candidate") + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
-            '</p>' + (linkedType && linkedUid ? '<p class="muted">Linked ' + esc(linkedType) + ': ' + esc(linkedUid) + '</p>' : '') +
+            esc(categoryLabel) + '</span></div><p>' + esc(item.content) + '</p><p class="muted">' +
+            esc(statusLabel) + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
+            '</p>' + (linkedType && linkedUid ? '<p class="muted">' + esc(t("navigator.quickIdeaInbox.linked", "Linked {type}: {uid}", {type: linkedType, uid: linkedUid})) + '</p>' : '') +
             (promotable ? '<button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
-            '">Promote to Scene Note</button>' : '<span class="muted">Not eligible for promotion</span>') +
+            '">' + esc(t("navigator.quickIdeaInbox.promote", "Promote to Scene Note")) + '</button>' : '<span class="muted">' + esc(t("navigator.quickIdeaInbox.notEligible", "Not eligible for promotion")) + '</span>') +
             '</article>';
-        }).join("") : '<div class="empty">' + (ideas.length ? "No ideas match these filters." : "Your Quick Idea Inbox is empty.") + '</div>';
+        }).join("") : '<div class="empty">' + esc(ideas.length ? t("navigator.quickIdeaInbox.emptyFiltered", "No ideas match these filters.") : t("navigator.quickIdeaInbox.emptyInbox", "Your Quick Idea Inbox is empty.")) + '</div>';
         $$("[data-promote-quick-idea]", output).forEach(button => {
           button.onclick = async () => {
             try {
               const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
-              if (!sceneUid) throw new Error("Enter the target Scene UID first.");
+              if (!sceneUid) throw new Error(t("navigator.quickIdeaInbox.enterSceneUid", "Enter the target Scene UID first."));
               const branches = await api("/api/branches");
               const branch = (branches.branches || []).find(x => x.branch_uid === branchSnapshot);
-              if (!branch) throw new Error("Branch no longer exists.");
+              if (!branch) throw new Error(t("navigator.quickIdeaInbox.branchGone", "Branch no longer exists."));
               const result = await api("/api/quick-ideas", {
                 branch_uid: branchSnapshot, action: "promote",
                 draft_uid: button.dataset.promoteQuickIdea, scene_uid: sceneUid,
                 expected_version: branch.state_version,
               });
               status("quickIdeaStatus", result.result?.duplicate
-                ? "This idea was already promoted to that Scene."
-                : "Idea copied to Scene Notes; inbox Candidate retained.");
+                ? t("navigator.quickIdeaInbox.duplicate", "This idea was already promoted to that Scene.")
+                : t("navigator.quickIdeaInbox.promoted", "Idea copied to Scene Notes; inbox Candidate retained."));
             } catch (error) { status("quickIdeaStatus", error.message, true); }
           };
         });
@@ -462,7 +468,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
         try {
           const title = ($("quickIdeaTitle")?.value || "").trim();
           const idea = ($("quickIdeaContent")?.value || "").trim();
-          if (!title || !idea) throw new Error("Enter both an idea title and its content.");
+          if (!title || !idea) throw new Error(t("navigator.quickIdeaInbox.required", "Enter both an idea title and its content."));
           await api("/api/quick-ideas", {
             branch_uid: branchSnapshot, action: "capture", title, content: idea,
             category: $("quickIdeaCategory")?.value || "general",
@@ -472,7 +478,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
           if (state.branch !== branchSnapshot) return;
           $("quickIdeaTitle").value = "";
           $("quickIdeaContent").value = "";
-          status("quickIdeaStatus", "Idea captured as an immutable Candidate.");
+          status("quickIdeaStatus", t("navigator.quickIdeaInbox.captured", "Idea captured as an immutable Candidate."));
           await loadQuickIdeas();
         } catch (error) { status("quickIdeaStatus", error.message, true); }
       };
