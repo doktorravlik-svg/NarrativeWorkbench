@@ -253,7 +253,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     return previous[b.length] <= 2 ? previous[b.length] : 3;
   }
 
-  function auditLore() {
+  async function auditLore() {
     const host = $("loreAuditOutput");
     if (!host) return;
     try {
@@ -284,6 +284,43 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           if (!fold(x.label) && !(x.source_refs || []).length) {
             lines.push(t("navigator.lore.audit.emptyCard", "Empty card: {id}", { id: x.id }));
           }
+        }
+        // Dormant check uses explicit scene provenance only. It never infers mentions from prose.
+        try {
+          const hierarchyPayload = await api("/api/hierarchy?branch_uid=" + encodeURIComponent(state.branch));
+          const scenes = Array.isArray(hierarchyPayload?.hierarchy?.scenes) ? hierarchyPayload.hierarchy.scenes : [];
+          const orderedSceneIds = scenes.map(scene => String(scene.scene_uid || "")).filter(Boolean);
+          const sceneOrder = new Map(orderedSceneIds.map((uid, index) => [uid, index]));
+          if (orderedSceneIds.length) {
+            const latestStart = Math.max(0, orderedSceneIds.length - 5);
+            const recentSceneIds = new Set(orderedSceneIds.slice(latestStart));
+            const dormant = all.map(entity => {
+              const refs = Array.isArray(entity.source_refs) ? entity.source_refs : [];
+              const validRefs = refs.filter(ref => ref && sceneOrder.has(String(ref.scene_uid || "")));
+              if (!refs.length || !validRefs.length) return null;
+              const lastRef = validRefs.reduce((best, ref) =>
+                sceneOrder.get(String(ref.scene_uid)) > sceneOrder.get(String(best.scene_uid)) ? ref : best);
+              const lastId = String(lastRef.scene_uid);
+              if (recentSceneIds.has(lastId)) return null;
+              return { entity, lastRef, gap: orderedSceneIds.length - 1 - sceneOrder.get(lastId) };
+            }).filter(Boolean).sort((a, b) => b.gap - a.gap);
+            lines.push(t("navigator.lore.audit.dormantHeader", "Dormant entities — not referenced in the latest {count} scenes:", { count: Math.min(5, orderedSceneIds.length) }));
+            if (!dormant.length) {
+              lines.push(t("navigator.lore.audit.dormantNone", "No dormant entities found in the checked scene window."));
+            } else {
+              for (const entry of dormant.slice(0, 30)) {
+                const sceneLabel = entry.lastRef.scene_title || entry.lastRef.scene_uid;
+                lines.push(t("navigator.lore.audit.dormantItem", "· {name} — last seen: {scene} ({count} scenes ago)", {
+                  name: entry.entity.label || entry.entity.id, scene: sceneLabel, count: entry.gap,
+                }));
+              }
+              if (dormant.length > 30) lines.push("… +" + (dormant.length - 30) + " more");
+            }
+          } else {
+            lines.push(t("navigator.lore.audit.dormantUnavailable", "Dormant check skipped: no ordered scene list is available."));
+          }
+        } catch (error) {
+          lines.push(t("navigator.lore.audit.dormantUnavailable", "Dormant check skipped: no ordered scene list is available.") + " (" + String(error.message || error) + ")");
         }
         const names = all.map(x => ({ id: fold(x.id), label: fold(x.label || x.id), raw: x.id }))
           .filter(x => x.id.length >= 4 || x.label.length >= 4);
