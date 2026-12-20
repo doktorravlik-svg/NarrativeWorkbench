@@ -426,6 +426,46 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_non_unloadable_module_disable_is_deferred_until_restart(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.locator("#settingsBtn").click()
+            page.locator("#tabModules").click()
+            page.wait_for_selector("#settingsFeatureModules .feature-module-card")
+            card = page.locator("#settingsFeatureModules .feature-module-card").filter(
+                has=page.locator("strong").filter(has_text="agents")
+            )
+            self.assertEqual(card.count(), 1, "Agent Roles must have one registry entry")
+            toggle = card.locator("button")
+            self.assertEqual(toggle.inner_text().strip().lower(), "disable")
+            self.assertIn("next application start", card.inner_text().lower())
+            toggle.click()
+            page.wait_for_function("""() => {
+              const card = [...document.querySelectorAll('#settingsFeatureModules .feature-module-card')]
+                .find(el => el.querySelector('strong')?.textContent.trim() === 'agents');
+              return !!card && /disable scheduled/i.test(card.innerText);
+            }""")
+            self.assertEqual(page.evaluate("localStorage.getItem('nf_feature_preferences_v1')"),
+                             '{"agents":false}')
+            # The running module remains active until a real application restart.
+            self.assertEqual(card.locator(".feature-module-state").inner_text().strip().lower(), "active")
+            page.reload(wait_until="networkidle")
+            page.locator("#settingsBtn").click()
+            page.locator("#tabModules").click()
+            page.wait_for_selector("#settingsFeatureModules .feature-module-card")
+            card = page.locator("#settingsFeatureModules .feature-module-card").filter(
+                has=page.locator("strong").filter(has_text="agents")
+            )
+            self.assertEqual(card.locator(".feature-module-state").inner_text().strip().lower(), "disabled")
+            self.assertEqual(card.locator("button").inner_text().strip().lower(), "enable")
+            card.locator("button").click()
+            self.assertEqual(card.locator(".feature-module-state").inner_text().strip().lower(), "active")
+            self.assertEqual(page.evaluate("localStorage.getItem('nf_feature_preferences_v1')"),
+                             '{"agents":true}')
+        finally:
+            page.close()
+
     def test_character_arc_canon_review_handoff_is_explicit(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
