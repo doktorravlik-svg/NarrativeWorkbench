@@ -984,3 +984,12 @@ assert ".reasoning-spoiler{" in css and ".reasoning-spoiler .reasoning-body{" in
 for _loc in ("en", "de", "fr", "ja", "ko", "ru", "uk", "zh"):
     _loca = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / (_loc + ".json")).read_text(encoding="utf-8"))
     assert "reasoning" in _loca["editor"]["draftCard"], f"Missing editor.draftCard.reasoning in {_loc}.json"
+
+# --- Lore audit: conservative confusable character-name warnings. ---
+_lore_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
+assert "function editDistanceAtMostTwo" in _lore_js and "editDistanceAtMostTwo(left, right)" in _lore_js, \
+    "Lore audit must use a bounded Levenshtein helper for similar names"
+assert 'x.kind || x.type || ""' in _lore_js and "n.length >= 4" in _lore_js and "best <= 2" in _lore_js, \
+    "Confusable-name warnings must be limited to character entities, names >=4 chars and edit distance <=2"
+assert "navigator.lore.audit.similarCharacterNames" in _lore_js and "Canon" in _lore_js, \
+    "Similar character names must be reported as review-only warnings, never auto-merged into Canon"
