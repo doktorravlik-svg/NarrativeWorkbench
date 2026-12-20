@@ -856,7 +856,7 @@ function el(tag, className, text) {
     }
     for (const item of entries.slice(-20).reverse()) {
       if (!item || typeof item !== "object") continue;
-      const stamp = typeof item.at === "string" ? item.at.replace("T", " ").replace(/\\+00:00$/, " UTC") : "";
+      const stamp = typeof item.at === "string" ? item.at.replace("T", " ").replace(/\+00:00$/, " UTC") : "";
       const action = item.action === "undo" ? "UNDO" : "AUTO";
       const line = el("li", "preset-journal-entry",
         action + " · " + (item.old_uid || "—") + " → " + (item.new_uid || "—")
