@@ -725,3 +725,16 @@
 - Added Adapter hierarchy tests for save/readback, invalid values, explicit clear and branch isolation; added Context Builder coverage and UI/API/i18n contract assertions.
 - CI is being re-run after correcting the Feature Registry Node test harness for Node 18 (the previous harness used an unsupported `--experimental-default-type=module` flag). Do not mark this pass CI-green until the exact final HEAD completes.
 - Character Arc (Ghost/Lie/Truth/Want/Need) remains pending: correct branch isolation requires a dedicated branch-scoped storage contract included in fork snapshot capture/materialization. Do not store it in story-shared manuscript `writing_arcs.metadata` or Canon INIT payload.
+
+
+## 2026-12-20 — Character Arc (Adapter 0.1.18)
+
+## Character Arc — IMPLEMENTED IN CODE; validation pending
+- [x] Added additive Adapter migration 0.1.18 and branch-scoped `writing_character_arcs` in the existing SQLite database.
+- [x] Persisted Ghost / Lie / Truth / Want / Need with mutable scope, author provenance, per-character version and branch state-version locking.
+- [x] Added GET/POST `/api/character-arc`; only the selected POV UID is eligible for Context Builder inclusion.
+- [x] Added fork snapshot capture/materialization and row-count verification; stable continuity character UIDs are retained while branch_uid is remapped.
+- [x] Added Details inspector fields, explicit save, POV-change reload, and EN/RU/UK/DE/FR/JA/KO/ZH translations.
+- [ ] Run migration, branch fork/isolation, context inclusion, API, UI and full regression suites on the resulting HEAD; fix all failures before marking complete.
+- [ ] Add browser-level Playwright coverage for POV switching, empty POV, save/reload, and branch switching.
+- Guardrails: this is planning metadata only; it does not write INIT, Ledger, Canon, accepted prose or shared `writing_arcs.metadata`.
