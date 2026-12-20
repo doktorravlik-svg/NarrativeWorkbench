@@ -1127,8 +1127,8 @@ assert 'target_type: $("quickIdeaTargetType")?.value || null' in (ROOT / "novelf
 assert 'Linked ' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea cards must display their linked target"
 
 
-// Quick Idea Inbox triage is client-side and read-only: filtering/sorting must
-// not mutate Candidate content, branch version, promotion state or Canon.
+# Quick Idea Inbox triage is client-side and read-only: filtering/sorting must
+# not mutate Candidate content, branch version, promotion state or Canon.
 _inbox_html = (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8")
 _inbox_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
 for _control in ("quickIdeaSearch", "quickIdeaCategoryFilter", "quickIdeaStatusFilter", "quickIdeaSort", "quickIdeaResultCount"):
