@@ -1692,8 +1692,8 @@ class WritingMixin:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise StorageError("limit must be an integer from 1 to 5000")
         marker_re = re.compile(
-            r"\\b(?:TODO|FIXME|XXX)\\b|\\[(?:fix\\s*later|todo|fixme)\\]|"
-            r"\\b(?:исправить\\s+позже|проверить\\s+позже|доработать\\s+позже)\\b|"
+            r"\b(?:TODO|FIXME|XXX)\\b|\\[(?:fix\s*later|todo|fixme)\\]|"
+            r"\b(?:исправить\s+позже|проверить\s+позже|доработать\s+позже)\\b|"
             r"\\[(?:позже|исправить|доработать)\\]",
             re.IGNORECASE)
         sources = []
