@@ -698,7 +698,24 @@
         "rulesHint": "장면 태그를 preset_uid 및 선택적 enabled_overrides에 연결합니다. 모듈 변경은 이번 생성에만 적용됩니다.",
         "save": "실행 규칙 저장",
         "saved": "프리셋 실행 설정을 저장했습니다",
-        "invalidRules": "장면 규칙은 유효한 JSON이어야 합니다"
+        "invalidRules": "장면 규칙은 유효한 JSON이어야 합니다",
+        "dryRunTitle": "자동 규칙 드라이런",
+        "dryRunHint": "생성을 시작하거나 프로젝트를 변경하지 않고 해결된 프리셋, 모듈 및 샘플링을 미리 봅니다.",
+        "dryRunPrompt": "생성 지시문(선택)",
+        "dryRunTags": "장면 태그(쉼표로 구분)",
+        "dryRun": "드라이런 실행",
+        "undo": "마지막 자동 전환 되돌리기",
+        "journalTitle": "프리셋 변경 기록",
+        "dryRunDone": "드라이런이 완료되었습니다. 프로젝트는 변경되지 않았습니다.",
+        "journalEmpty": "기록된 자동 프리셋 전환이 없습니다.",
+        "journalAuto": "자동",
+        "journalUndo": "되돌림",
+        "resolved": "해결 결과",
+        "activeModules": "활성 모듈",
+        "inactiveModules": "비활성 모듈",
+        "sampler": "샘플러",
+        "dryRunSummary": "예상 프롬프트 토큰: {tokens} · 프로젝트 변경 없음 · 생성 시작 안 함",
+        "undoDone": "{uid}로 복원했습니다. 같은 규칙이 즉시 덮어쓰지 않도록 수동 모드로 전환했습니다."
       }
     },
     "quickIdeaInbox": {
