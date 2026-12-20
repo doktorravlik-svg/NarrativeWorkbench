@@ -804,3 +804,11 @@
 - Confirmed current branch checkpoint before this documentation-only update: Adapter push `50615954243` PASS, Adapter PR `50615958134` PASS, Visual E2E PR `50615958130` PASS.
 - Quick Idea archive remains deferred: Freeform status supports `archived`, but the append-only audit action CHECK does not yet permit an archive event. A forward SQLite migration and migration/audit/branch-lock/FTS tests are required before exposing archive or restore controls.
 - Next safe slice is non-mutating Inbox triage, followed by audited archive/restore. `main` remains untouched; PR #3 remains open and unmerged.
+
+
+## 2026-12-20 — Quick Idea Inbox triage
+
+- Implemented read-only client-side search (title/content), category and status filters, newest/oldest/title sorting, and filtered result count.
+- Rejected/archived items are not offered the Promote action. Candidate and Canon data are unchanged by triage.
+- Added static UI contract checks. Exact-HEAD CI and browser-level populated Inbox coverage remain pending.
+- Archive/restore remains deferred until the append-only audit schema is migrated to record those actions; no unaudited status-only archive control was added.
