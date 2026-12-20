@@ -754,3 +754,8 @@
 - Implemented a read-only Author Notes Audit API/UI for branch Author's Notes, active Scene Notes and immutable Scene/Chapter/Freeform Candidates. It reports marker, source UID, line and excerpt without modifying Canon or source material.
 - Implemented Quick Idea Inbox capture/list using existing Freeform Candidate storage and explicit idempotent promotion to Scene Note. The original Candidate is retained.
 - Added dedicated Adapter tests for both Author Notes Audit and Quick Idea Inbox. CI is pending. Remaining follow-up: broader Inbox triage/archive/linking, i18n parity and Playwright coverage.
+
+## CI checkpoint — 2026-12-20
+
+- Adapter CI `50610967161` PASS on `744eafed07311610394135e010f5ce4ede0d8500`, including the new Author Notes Audit and Quick Idea Inbox tests, full regression, compatibility checker and contract smoke.
+- Current exact HEAD `207cf416d2d12536fbde37b4d7b044440b7b596e` has follow-up UI contract and input-validation commits; Adapter CI `50611032933` and Visual E2E `50611032930` are still running.
