@@ -728,7 +728,19 @@
       "sortNewest": "Plus récentes",
       "sortOldest": "Plus anciennes",
       "sortTitle": "Titre A–Z",
-      "empty": "Sélectionnez une branche pour charger les idées."
+      "empty": "Sélectionnez une branche pour charger les idées.",
+      "count": "{shown} idées sur {total}",
+      "emptyFiltered": "Aucune idée ne correspond aux filtres.",
+      "emptyInbox": "Votre boîte à idées est vide.",
+      "linked": "Lié : {type} · {uid}",
+      "promote": "Promouvoir en note de scène",
+      "notEligible": "Promotion impossible pour ce statut",
+      "enterSceneUid": "Saisissez d’abord l’UID de la scène cible.",
+      "branchGone": "Branche introuvable.",
+      "duplicate": "Cette idée a déjà été promue dans cette scène.",
+      "promoted": "Idée copiée dans les notes de scène ; le Candidate Inbox est conservé.",
+      "required": "Saisissez le titre et le contenu de l’idée.",
+      "captured": "Idée enregistrée comme Candidate immuable."
     }
   },
   "inspector": {
