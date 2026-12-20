@@ -851,7 +851,8 @@ def build_pdf(model):
         pdfmetrics.registerFontFamily(
             "NFBody", normal="NFBody", bold="NFBody", italic="NFBody", boldItalic="NFBody"
         )
-        pdfmetrics.registerFont(TTFont("NFMono", font_path))
+        if "NFMono" not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont("NFMono", font_path))
 
     styles = getSampleStyleSheet()
     body = ParagraphStyle(
