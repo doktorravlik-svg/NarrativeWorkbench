@@ -1,8 +1,8 @@
 # NovelForge — живой план разработки
 
-> **Обновлено:** 2026-12-20 15:30 +02:00
+> **Обновлено:** 2026-12-20 03:18 +02:00
 > **Ветка:** `work/novelforge-output-contract-e1-e8`  
-> **HEAD:** 12a0eda (feat(act-mode): universal provider support + provider status accuracy + CSS polish — auto_detect_live_provider, chat model filter, max_tokens probe, settings/provider status/css fixes, locales autoConnect) — **Working tree:** clean; noise files (AUDIT_CHECKLIST.md, fix_*.py, tests/probe_font_debug*.py) left untracked intentionally.  — 4d3eaf6 (fix(direct): persist built-in profile edits as direct_custom + forward full profile without genkey) — 5ed4581 (Plan.md: journal entry для a033a94) — 38fc6c9 (feat: presets dialog, settings provider hot-swap, reasoning parser, output_lang baseline) — 64f6f71 (feat: translate sheet-style and preset keys into all UI locales — 23 keys in de/fr/ja/ko/ru/uk/zh, test_ui_i18n 14/14) — 2a4d878 (L302 CSS Anchor Positioning + browser regression test) — ab921cb (Plan.md HEAD chain) — 938690e (L302: correct stale popover inventory + browser positioning regression test) — 664240c (Fonts: wire Literata into editor Sheet default/bookPage + Literary option; браузерные регресс-тесты `test_font_editor_browser.py`/`test_font_faces_browser.py`) — 0e140a0 (Настройки: единая карта поставщика с живым статусом `● <провайдер> · <модель>`, мета-линия `#settingsProviderMeta`, «Прямое подключение» свёрнуто по умолчанию, pushed 2026-12-17) — §6.4 Stage B завершён; добавлен #5 резолвинг имён TRACKER_UPDATE; предыдущий HEAD `0846814` (provider/model hot-swap в #settingsDialog + пресеты вынесены в отдельное окно #presetsDialog); предыдущий HEAD `18c184c` (§6.4 Stage B: provider/model в настройки + пресеты в отдельное окно), перед ним `e957d5d` (§6.2 presets: backend, HTTP, UI, locales, tests), перед ним `904f9f7` (Phase 7 cleanup: guard noise in `.gitignore` + sync Plan.md), перед ним `dbd0069` (Фаза 7 закрыта). Предыдущий HEAD до закрытия Фазы 8: `ee0a9c6` (срез 8.5); ещё раньше — `06045e1` (Фаза 7 срез 6: Cross-Branch Compare + пословный Inline Diff — pick-merge child Candidate); перед ним — Фаза 7 срез 7: Alt+↑/↓ шаг по соседним сценам главы. Предыдущий HEAD: `1b3727b` (Фаза 6 срез 5: SillyTavern World Info + Author's Note); перед ним — `49a6f1a` (Фаза 6 срез 4: Import); далее — `e1a48e9` (Фаза 6 срез 2: Auto-Repair Retry); перед ним — `7e378da` (Фаза 6 срез 1: `role_routing`/`system_prompt_lang`/гейт `native_parameters`). Предыдущий HEAD: `a318e1a` (Tier-0 fold, pinned facts, extractor target_lang, audit alias proposal, editor segmentation, MCP propose_*); документационный follow-up — `6664e20`. Предыдущий HEAD: `1353fe4` (фикс `ReferenceError: requestUid` в `runPipeline` finally + верификация lore/workspace/details) + коммит этого пакета (lore `t()`-fallback + canon apply без второго prompt); ветка синхронизирована с origin. Трёхсторонняя склейка выполнена (см. журнал 2026-12-12 19:35 + дочистку паритета): дерево E: = HEAD (Lore-left) + слой владельца (companion/modern/locales/state/workspace/navigator/index/web.py/test) + пресеты; merged-слой закоммичен и запушен, шум (`.kilo/`, `UI_integration_and_stabilization_plan.md`, личные txt) не включён; stash `pre-lore-transfer-2026-12-12` и патч-бэкап сохранены. Перенос Lore-left из worktree `C:\CDTemp\nf-head` cherry-pick'ом `0caf5f3`→`18a9a1c` + `2e14b37`→`dca690c` (журнал 2026-12-12 19:05): Lore в левой панели Navigator (`Manuscript | Lore`), справочное Canon Review/Location Timeline/Event Linking там же; грязное дерево владельца временно в stash `pre-lore-transfer-2026-12-12` + патч-бэкап `C:\CDTemp\transfer-backup-owner-dirty.patch`. Предыдущий HEAD `22c652a` — фикс палитры (журнал 16:38); HEAD fd371b8 (feat(presets): mark user modules + auto-detect; X-close; single scroll) запущен 2026-12-18. — 1af97d0 (feat: lossless ST round-trip + clean import/sanitizer/conflict adapter/base hot-reload) — a033a94 (feat: 2026 inference standards — backend + Direct-mode UI settings.js + 8 locales)
+> **Последний проверенный кодовый HEAD:** `7f4d739209799ea745ef4b9aa758b0133ce9a2dd` (Adapter 0.1.17.0-rc1 / Schema 0.1.17; Playwright visual E2E и Adapter/Strict Contract CI PASS). Последующие коммиты синхронизируют CI, версию метаданных и документацию. — **Working tree:** clean; noise files (AUDIT_CHECKLIST.md, fix_*.py, tests/probe_font_debug*.py) left untracked intentionally.  — 4d3eaf6 (fix(direct): persist built-in profile edits as direct_custom + forward full profile without genkey) — 5ed4581 (Plan.md: journal entry для a033a94) — 38fc6c9 (feat: presets dialog, settings provider hot-swap, reasoning parser, output_lang baseline) — 64f6f71 (feat: translate sheet-style and preset keys into all UI locales — 23 keys in de/fr/ja/ko/ru/uk/zh, test_ui_i18n 14/14) — 2a4d878 (L302 CSS Anchor Positioning + browser regression test) — ab921cb (Plan.md HEAD chain) — 938690e (L302: correct stale popover inventory + browser positioning regression test) — 664240c (Fonts: wire Literata into editor Sheet default/bookPage + Literary option; браузерные регресс-тесты `test_font_editor_browser.py`/`test_font_faces_browser.py`) — 0e140a0 (Настройки: единая карта поставщика с живым статусом `● <провайдер> · <модель>`, мета-линия `#settingsProviderMeta`, «Прямое подключение» свёрнуто по умолчанию, pushed 2026-12-17) — §6.4 Stage B завершён; добавлен #5 резолвинг имён TRACKER_UPDATE; предыдущий HEAD `0846814` (provider/model hot-swap в #settingsDialog + пресеты вынесены в отдельное окно #presetsDialog); предыдущий HEAD `18c184c` (§6.4 Stage B: provider/model в настройки + пресеты в отдельное окно), перед ним `e957d5d` (§6.2 presets: backend, HTTP, UI, locales, tests), перед ним `904f9f7` (Phase 7 cleanup: guard noise in `.gitignore` + sync Plan.md), перед ним `dbd0069` (Фаза 7 закрыта). Предыдущий HEAD до закрытия Фазы 8: `ee0a9c6` (срез 8.5); ещё раньше — `06045e1` (Фаза 7 срез 6: Cross-Branch Compare + пословный Inline Diff — pick-merge child Candidate); перед ним — Фаза 7 срез 7: Alt+↑/↓ шаг по соседним сценам главы. Предыдущий HEAD: `1b3727b` (Фаза 6 срез 5: SillyTavern World Info + Author's Note); перед ним — `49a6f1a` (Фаза 6 срез 4: Import); далее — `e1a48e9` (Фаза 6 срез 2: Auto-Repair Retry); перед ним — `7e378da` (Фаза 6 срез 1: `role_routing`/`system_prompt_lang`/гейт `native_parameters`). Предыдущий HEAD: `a318e1a` (Tier-0 fold, pinned facts, extractor target_lang, audit alias proposal, editor segmentation, MCP propose_*); документационный follow-up — `6664e20`. Предыдущий HEAD: `1353fe4` (фикс `ReferenceError: requestUid` в `runPipeline` finally + верификация lore/workspace/details) + коммит этого пакета (lore `t()`-fallback + canon apply без второго prompt); ветка синхронизирована с origin. Трёхсторонняя склейка выполнена (см. журнал 2026-12-12 19:35 + дочистку паритета): дерево E: = HEAD (Lore-left) + слой владельца (companion/modern/locales/state/workspace/navigator/index/web.py/test) + пресеты; merged-слой закоммичен и запушен, шум (`.kilo/`, `UI_integration_and_stabilization_plan.md`, личные txt) не включён; stash `pre-lore-transfer-2026-12-12` и патч-бэкап сохранены. Перенос Lore-left из worktree `C:\CDTemp\nf-head` cherry-pick'ом `0caf5f3`→`18a9a1c` + `2e14b37`→`dca690c` (журнал 2026-12-12 19:05): Lore в левой панели Navigator (`Manuscript | Lore`), справочное Canon Review/Location Timeline/Event Linking там же; грязное дерево владельца временно в stash `pre-lore-transfer-2026-12-12` + патч-бэкап `C:\CDTemp\transfer-backup-owner-dirty.patch`. Предыдущий HEAD `22c652a` — фикс палитры (журнал 16:38); HEAD fd371b8 (feat(presets): mark user modules + auto-detect; X-close; single scroll) запущен 2026-12-18. — 1af97d0 (feat: lossless ST round-trip + clean import/sanitizer/conflict adapter/base hot-reload) — a033a94 (feat: 2026 inference standards — backend + Direct-mode UI settings.js + 8 locales)
 > **Состояние дерева:** §6.4 Stage B+ завершён: `GET /api/providers` (санитизированный каталог), `GET /api/providers/models?provider_id=...` (explicit Fetch, 404/502 fail-closed), `POST /api/providers`/`POST /api/providers/models` (сохранение активного провайдера/модели, `expected_version`), `POST /api/providers/direct` (прямое подключение к произвольному OpenAI-совместимому endpoints без записи в `data/providers.json`, секреты только через `api_key_env`, `GenerationInProgress` → 409). UI `modules/settings.js` (в `_STATIC_FILES` с тестом HTTP 200): каталог только `textContent`/`DOM`, Fetch-кнопки на строках, save активного провайдера/модели в нативном `<dialog id="settingsDialog">` (вынесено из Generate-панели). Prompt presets вынесены в отдельное окно настроек: `modules/presets.js` (в `_STATIC_FILES`, HTTP 200) теперь рендерит в `<dialog id="presetsDialog">`, открываемого из шапки через `#presetsBtn`; панель `#presetsPanel` убрана из Navigator. Фаза 2 пилоты — иконки Lucide: `vendor/icons.svg` (41 иконки v1.92.0, ISC, 11897 байт, `<symbol>`+`<use>` sprite) зарегистрировано в `vendor-manifest.json` (`loading: eager`), `_STATIC_FILES` в `web.py`, `THIRD_PARTY_NOTICES.md`, `LICENSE-Lucide-ISC.txt`; тест HTTP 200 + проверка SHA-256/размера через манифест — зелёные. OKLCH цветовая шкала: все токены `style.css` (`:root` Obsidian, `paper`, `sepia`) переведены на OKLCH (hex оставлены комментариями), `--ease-*/--shadow-*` из Open Props добавлены в `:root`, блоки `prefers-reduced-motion`/`prefers-contrast: more` в конце, контраст измерен и проходит WCAG 2.1 AA во всех 3 темах; тесты зелёные (75 + `test_authoring_ui_js.py` PASS). Локали: 22 ключа `editor.generate.providerModel.*` + `settings.*` + `settings.directConnection.*` (title/none/effective/baseUrl/model/apiKeyEnv/connect/clear/connecting/connected/connectFailed/baseUrlAndModelRequired/hint) во все 8 словарей (EN/RU/UK/DE/FR/JA/KO/ZH, паритет 0 missing/extra). Документация: `docs/MODEL_PROVIDERS.md` §6.4 Stage A+B+. **Direct-фикс** (4d3eaf6/8bd99cb, 2026-12-18): built-in profile edits saved as `direct_custom` + runtime promotion, Direct transport forwards the full profile without `genkey` (`koboldcpp_client.py`/`providers.py`/`web.py`/`settings.js` + `tests/test_direct_profile_fix.py`); help body + MODEL_PROVIDERS §Direct updated in all 8 locales. Все гейты §5/§6 зелёные: pytest relevant suite 171 passed (presets/provider/presets_http/phase7/.../provider_catalog_e2e), `test_authoring_ui_js.py` PASS, `test_novelforge_complete.py` PASS (30/30+19/19+14/14), `node --check` чист, CSP/`innerHTML` сканы чистые.  
 > **Следующий шаг:** Git Sync & Commit выполнен. Universal provider support (max_tokens 256, EmptyResponse, isChatModel filter, accurate badge, auto-connect, typed model preservation), statusboard probe.message + accurate badge, CSS compact/grid/slider/header rules — все пункты Next Move выполнены; тесты пройдены (test_novelforge_complete 63/63, i18n+standalone+analytics 87, authoring_ui_js PASS; test_provider_runtime 10+1 pre-existing env-fail). Фаза закрыта.
 > **Источники сверки (2026-12-09):** `.kilo/plans/1796719398640-novelforge-ui-2-1-implementation-plan.md`, `обдумать.txt`, `проверить.txt`. Итог сверки — §2.1 и чекбоксы фаз 2, 3, 5, 6, 7, 8. Аудит ссылок §2/§2.1/фаз против кода — запись журнала 2026-12-09 10:37.  
@@ -649,58 +649,13 @@
 `test_authoring_ui_visual_e2e.py`) падает на `page.goto networkidle` и на чистом базе (pre-existing/environmental, не связано с изменением). Коммит `7f4ed01` запушен в `origin work/novelforge-output-contract-e1-e8`. Следующий шаг — шрифты Фазы 2 (Literata/Inter, Atkinson Hyperlegible Next после аудита доступности) либо возврат к отложенным гейтам Фазы 3 (slash-меню, тултипы/поповеры) по запросу владельца.
 
 
+## 2026-12-20 — Проверка обновлений и восстановление CI
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- Проверена актуальная ветка `work/novelforge-output-contract-e1-e8` и PR #3. Кодовая версия: Adapter `0.1.17.0-rc1`, Schema `0.1.17`; `pyproject.toml` и README синхронизированы с этими значениями. README install section теперь отдельно перечисляет обязательные Runtime/Adapter зависимости и необязательные зависимости Gemma tokenizer.
+- Исправлен CI dependency setup: оба workflow теперь ставят зависимости, объявленные в `pyproject.toml` (`requests`, `jsonschema`, `json-repair`, `mistune`) явно. `pip install -e .` не используется: setuptools package discovery сейчас отклоняет flat-layout с `data/`, `novelforge_adapter/` и `novelforge_runtime/`; корректная wheel/editable package discovery остаётся отдельной задачей.
+- Исправлен реальный SillyTavern worker startup bug: `novelforge_adapter0_1_10.py` не разрешал Schema `0.1.17` и Adapter release `0.1.17.0-rc1`, поэтому worker завершался до JSONL health response. Оба значения добавлены в compatibility allowlist. `tests/test_sillytavern_worker.py` после фикса прошёл.
+- Проверки на кодовом HEAD `7f4d739209799ea745ef4b9aa758b0133ce9a2dd`: Playwright UI visual E2E run #209 PASS; Adapter/Strict Contract PR run #2426 PASS. Проверены все шаги: Runtime/KoboldCPP, Agent Roles, provider registry, SSE, SQLite backup/restore, Markdown safety/E2E, Authoring UI/API, output contract, SillyTavern worker, schema migration, Writing hierarchy/state/drafts/context, provenance, Branch Manager, full regression, compatibility checker и contract smoke check.
+- Playwright artifact run #209: четыре скриншота (1440×900, 1024×768, 768×900, 390×844) + `visual-report.json`; нулевое горизонтальное переполнение документа на всех ширинах, нет page/console/network errors, AutumnNote toolbar wraps, селекторы не уже 64px, Scene save actions и длинный Freeform target status не пересекаются. Артефакт хранится до 2027-01-03.
+- Изменения UI, подтверждённые журналом разработки 17–19 декабря: Lore в Navigator; provider/model settings и direct connection; presets dialog; reasoning spoilers; Clichés/Style Radar и synonym replacer; describe rewrite dial; forgotten-character HUD и voice markers; три temperature variants; Relationship Matrix, Tension Curve и Semantic Search. Corkboard и Plot Grid остаются реализованными/доступными view-режимами по текущему UI; не считать их полноценными аналитическими реализациями без отдельной проверки данных/состояния.
+- Остаются отдельные gates: локальный Windows + реальный KoboldCPP/Gemma live-run; Playwright со сформированной веткой/загруженным persisted Freeform document (текущая визуальная фикстура намеренно стартует без ветки и данных); исправление setuptools package discovery; ручная проверка UI flow на populated project.
+- PR #3 остаётся открытым, target `main`; не сливать и не менять `main` без явного разрешения пользователя.
