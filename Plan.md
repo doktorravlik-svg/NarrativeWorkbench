@@ -768,3 +768,11 @@
 - Baseline at prior exact HEAD `44aeafb3b0076ba07eeaa998ab18533ee5e41c59`: Adapter PR run `50611175146` PASS; Visual E2E `50611175153` PASS. Adapter included 46 successful named steps, including the Author Notes Audit and Quick Idea Inbox tests. Visual E2E uploaded screenshots and geometry report.
 - New Playwright test and this documentation update require CI on the resulting HEAD; do not claim those follow-up checks passed until the new run completes.
 - PR #3 remains open and unmerged; `main` was not modified.
+
+## 2026-12-20 — Quick Idea Inbox target linking and E2E correction
+
+- Added optional Scene/Chapter target linking to Quick Idea capture. Backend validates that the linked target belongs to the active branch; the Inbox card shows the navigation hint. This is metadata/navigation only and does not write to the linked target or Canon.
+- Adapter CI `50612834972`: PASS (46 named steps) on the PR merge commit containing branch HEAD `519e798bd7889ccf156f1498a30c3b1e77f7f07a`.
+- Visual E2E `50612835044`: FAILED because the new handoff test attempted to click a button inside the intentionally hidden Character Arc panel (no branch/POV exists in the empty fixture). Five other browser tests passed.
+- Fixed the test on branch commit `0347862d612758a8a21de38c5ca5829092d944c8`: reveal the panel only in the fixture, invoke the real handler and assert the explicit authoring-only status. Production panel visibility is unchanged.
+- Rerun is pending; do not report Visual E2E as passed until confirmed.
