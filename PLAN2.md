@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий code HEAD: `976a00219199f578c3e8b5a63f3f49a5d1dcc4ab`; PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий code HEAD: `b02252c549ac56b5b461c18ca452a797f5abe050`; PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Adapter CI run `50607711235` и Visual E2E run `50607711156` прошли на code HEAD `976a002`. Последующие коммиты обновляют только документацию.
+> Adapter CI run `50608840342` и Visual E2E run `50608840293` прошли на code HEAD `b02252c`; Visual E2E включает Registry Help disable/re-enable lifecycle test. Последующие коммиты обновляют только документацию.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -71,7 +71,7 @@
 - [x] Disabled modules доступны для повторного включения при активных зависимостях.
 - [x] Добавлены переводы модуля и статусов в 8 UI locales (EN/RU/UK/DE/FR/JA/KO/ZH); проверить parity CI.
 - [x] Node runtime suite для Registry (idempotence, dependency order, reverse cascade, preflight, required protection, bind cleanup) прошёл в Adapter CI `50607711235`; DOM capability checks и Playwright toggles остаются открытыми.
-- [ ] Playwright: выключение/включение optional module, проверка отсутствия/восстановления UI и отсутствия duplicate handlers.
+- [x] Playwright: Help optional module выключается/включается; UI и обработчики корректно снимаются/восстанавливаются без дублей. Visual E2E `50608840293` PASS, 5 tests.
 - [x] Проверены ключевые dependency declarations и порядок запуска (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
 - [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
 
@@ -79,7 +79,7 @@
 Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
 
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
-- [~] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование уже сохраняются в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; структура передаётся в Writing Context Pack. `sceneblueprint.js` отдельно работает с существующими Scene Beats (шаблоны, pace, read-only checklist). Не хватает явного переключателя Scene/Sequel и предупреждения при одинаковых Start/End Value; нет автоматического преобразования Blueprint в Beats (и не нужно делать его без явного действия автора).
+- [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование сохраняются в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; структура передаётся в Writing Context Pack. Явный переключатель Scene/Sequel и предупреждение при одинаковых Start/End Value реализованы и проверены Playwright (`test_scene_blueprint_pattern_toggle_and_same_value_warning`). `sceneblueprint.js` отдельно работает с существующими Scene Beats (шаблоны, pace, read-only checklist). Автоматическое преобразование Blueprint в Beats намеренно не выполняется без действия автора.
 - [~] **Character Arc** — Ghost, Lie, Truth, Want, Need уже хранятся отдельно в `writing_character_arcs`, с provenance, branch isolation, fork snapshot и выбранным POV в Context Builder. Не хватает явного пути в Canon Proposal; добавить его без записи содержимого в `cause` и без автоматического Apply.
 - [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
 - [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
@@ -153,7 +153,7 @@
 - [ ] Архитектурная документация: Registry lifecycle, optional modules, dependency rules.
 - [ ] API docs обновлять только при фактическом изменении API.
 - [ ] Plan.md — журнал; PLAN2.md — полный backlog и статусы.
-- [~] Help содержит 9 разделов и live-locale E2E, но ещё не описывает Character Arc, Companion Added/Net, Feature Registry и ограничения `/api/impact`; обновить Help и все 8 locales.
+- [x] Help содержит 9 разделов, live-locale E2E и актуальные пояснения по Character Arc, Companion Added/Net, Feature Registry и ограничениям `/api/impact` во всех 8 locales; i18n test проверяет наличие заметок.
 
 ## 11. Единый порядок выполнения
 1. Стабилизировать текущий HEAD: исправить устаревший JS test и добиться CI pass.
