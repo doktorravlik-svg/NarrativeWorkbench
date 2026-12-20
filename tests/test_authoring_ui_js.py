@@ -80,7 +80,7 @@ sm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenesplitmerge.js")
 pm_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "settings.js").read_text(encoding="utf-8")
 assert 'id="settingsDialog"' in html and 'settings.tabs.connection' in html and 'settings.tabs.modelParams' in html and 'settings.tabs.systemStats' in html and 'settings.connection.activeProvider' in html and 'settings.providerModel.activeProvider' in html and 'settings.providerModel.activeModel' in html and 'settings.providerModel.apply' in html and 'settings.directConnection.baseUrl' in html and 'settings.directConnection.model' in html and 'settings.directConnection.apiKeyEnv' in html and 'settings.directConnection.connect' in html and 'settings.directConnection.clear' in html and 'settings.directConnection.reasoning' in html and 'settings.modelParams.samplingProfile' in html and 'settings.modelParams.profileSelect' in html and 'settings.modelParams.saveProfile' in html and 'settings.modelParams.deleteProfile' in html and 'settings.modelParams.basic' in html and 'settings.modelParams.advanced' in html and 'settings.system.tokenUsage' in html and 'settings.system.downloadBackup' in html and 'settings.system.backupHint' in html, "Settings dialog must expose 3 tabs: Connection, Model Parameters, System & Stats (§6.4 Stage B+)"
 assert 'id="settingsDirectBaseUrl"' in html and 'id="settingsDirectModel"' in html and 'id="settingsDirectApiKeyEnv"' in html and 'id="settingsDirectConnect"' in html and 'id="settingsDirectClear"' in html and 'settings.directConnection.title' in html, "Settings dialog must expose direct connection UI (§6.4 Stage B+)"
-assert 'import { createSettingsFeature } from "./modules/settings.js";' in scripts[0] and 'createSettingsFeature({' in scripts[0] and 'settingsFeature.bind();' in scripts[0], "App entry must wire the settings feature"
+assert 'import { createSettingsFeature } from "./modules/settings.js";' in scripts[0] and 'createSettingsFeature({' in scripts[0] and 'featureRegistry.register("settings", settingsFeature)' in scripts[0] and 'featureRegistry.activate("settings")' in scripts[0], "App entry must register and activate the settings feature through Feature Registry"
 assert 'export function createSettingsFeature' in pm_js and '/api/providers' in pm_js and '/api/providers/models?provider_id=' in pm_js and '/api/providers/direct' in pm_js and 'encodeURIComponent' in pm_js, "Settings module must load the provider catalog, fetch models, and support direct connection"
 assert 'innerHTML' not in pm_js and 'onerror=' not in pm_js and 'onclick=' not in pm_js and 'textContent' in pm_js, "Settings module must render catalog rows via textContent/DOM builders only (no markup sinks or inline handlers)"
 assert '.provider-select-row' in css and '.settings-meta' in css and '#settingsProviderEffective' in css, "Provider/model card needs theme-bound styles"
@@ -1028,3 +1028,17 @@ assert "window.NF_FEATURE_REGISTRY = featureRegistry" in _app_js, "Feature statu
 assert 'featureRegistry.register("editor", editor)' in _app_js and 'featureRegistry.activate("editor")' in _app_js, "Editor startup must be registered"
 assert 'featureRegistry.register("details", details, ["continuity"])' in _app_js, "Details must declare its continuity dependency"
 assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"])' in _app_js, "Lore must declare its entity/mention dependencies"
+
+
+# --- Feature Registry lifecycle: safe optional-module teardown and rebinding. ---
+assert 'function disable(name, options = {})' in _registry_js and 'enable: activate' in _registry_js, "Registry must expose enable/disable lifecycle operations"
+assert 'entry.required' in _registry_js and 'cannot be disabled' in _registry_js, "Required/core modules must be protected from user disable"
+assert 'options.cascade !== true' in _registry_js and 'dependents.reverse()' in _registry_js, "Dependencies must prevent unsafe disable and cascade in reverse dependency order"
+assert 'function validateGraph()' in _registry_js and 'Feature dependency cycle:' in _registry_js and 'unknown dependencies:' in _registry_js, "Registry must reject dependency cycles and unknown dependencies"
+assert 'entry.feature.destroy()' in _registry_js and 'cleanup failed:' in _registry_js, "Bind failure must attempt cleanup and report cleanup errors"
+assert 'status: "registered"' in _registry_js and 'entry.status = "disabled"' in _registry_js, "Registry must expose disabled state"
+_help_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "help.js").read_text(encoding="utf-8")
+assert 'function destroy()' in _help_js and 'languageObserver.disconnect()' in _help_js and 'removeEventListener(type, handler)' in _help_js, "Help teardown must remove listeners and disconnect the language observer"
+_scenehud_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenehud.js").read_text(encoding="utf-8")
+assert 'function destroy()' in _scenehud_js and 'removeEventListener(type, handler)' in _scenehud_js and 'nf-editor-content-replaced' in _scenehud_js, "Scene HUD teardown must remove document and control listeners"
+assert 'requestLifecycle !== lifecycle' in _scenehud_js and 'setSplitOpen(false)' in _scenehud_js, "Scene HUD teardown must invalidate stale async work and close the split pane"
