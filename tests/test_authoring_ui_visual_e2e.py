@@ -206,7 +206,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.locator("#helpBtn").click()
             page.wait_for_function("() => document.querySelector('#helpDialog')?.open === true")
             self.assertTrue(page.locator("#helpDialog").is_visible())
-            page.locator("#helpDialog button[aria-label]").first.click()
+            page.locator("#helpClose").click()
         finally:
             page.close()
 
