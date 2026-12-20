@@ -375,5 +375,61 @@ class PresetSystemTests(unittest.TestCase):
         self.assertIn("temperature", override)
         self.assertNotIn("max_context", override)
 
+    def test_late_2026_featured_presets_and_module_contract(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        base_path = repo_root / "NovelForge_v2.2.4.json"
+        catalog_path = repo_root / "novelforge_runtime" / "presets_catalog.json"
+        core = json.loads(base_path.read_text(encoding="utf-8"))
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        prompts = {item["identifier"]: item for item in core["prompts"]}
+        order = {item["identifier"]: item["enabled"] for item in core["prompt_order"]}
+
+        # Every prompt has exactly one order entry and every catalog override
+        # resolves to a shipped Core module (no silent, stale toggle IDs).
+        self.assertEqual(set(prompts), set(order))
+        for preset in catalog["presets"]:
+            self.assertTrue(set(preset.get("enabled_overrides", {})).issubset(prompts),
+                            preset["uid"])
+
+        self.assertIn("core_context_awareness", prompts)
+        self.assertNotIn("memory_context_awareness", prompts)
+        bridge = next(p for p in catalog["presets"] if p["uid"] == "builtin_scene_insert_bridge")
+        self.assertTrue(bridge["enabled_overrides"]["core_context_awareness"])
+        self.assertNotIn("memory_context_awareness", bridge["enabled_overrides"])
+
+        local = catalog["genre_mixer"]["model_profiles"]["local_12b_32b"]["settings_overrides"]
+        self.assertEqual(local["repetition_penalty"], 1.02)
+        self.assertEqual(local["xtc_threshold"], 0.1)
+        self.assertEqual(local["xtc_probability"], 0.5)
+
+        for identifier in ("engine_anti_therapy", "core_trust_the_gesture"):
+            self.assertTrue(prompts[identifier]["enabled"])
+            self.assertTrue(order[identifier])
+        self.assertFalse(prompts["core_telegraphic_thinking"]["enabled"])
+        self.assertFalse(order["core_telegraphic_thinking"])
+
+        lean = next(p for p in catalog["presets"] if p["uid"] == "builtin_lean_core")
+        micro = next(p for p in catalog["presets"] if p["uid"] == "builtin_micro_writer")
+        self.assertTrue(lean["enabled_overrides"]["core_telegraphic_thinking"])
+        self.assertTrue(micro["enabled_overrides"]["core_telegraphic_thinking"])
+
+        kindling = next(p for p in catalog["presets"] if p["uid"] == "builtin_kindling_warm")
+        self.assertTrue(kindling["featured"])
+        self.assertTrue(kindling["enabled_overrides"]["engine_anti_therapy"])
+        self.assertTrue(kindling["enabled_overrides"]["core_trust_the_gesture"])
+        self.assertFalse(kindling["enabled_overrides"]["tracker_secrets"])
+        self.assertFalse(kindling["enabled_overrides"]["tracker_relationship"])
+
+        showrunner = next(p for p in catalog["presets"] if p["uid"] == "builtin_showrunner_full")
+        self.assertTrue(showrunner["featured"])
+        for identifier in ("engine_npc_autonomy", "engine_factions", "engine_timeline",
+                           "engine_causality", "engine_world_core", "engine_knowledge",
+                           "engine_plot_threads", "engine_foreshadow_payoff",
+                           "tracker_factions", "tracker_parallel", "tracker_timeline",
+                           "tracker_plot_threads", "tracker_foreshadowing"):
+            self.assertTrue(showrunner["enabled_overrides"][identifier], identifier)
+
+
+
 if __name__ == "__main__":
     unittest.main()
