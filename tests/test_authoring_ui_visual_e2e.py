@@ -106,6 +106,42 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_about_copy_and_restrained_theme_tokens(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            response = page.goto(self.base + "/", wait_until="networkidle")
+            self.assertEqual(response.status, 200)
+            theme_asset = page.request.get(self.base + "/theme-refinement.css")
+            self.assertEqual(theme_asset.status, 200)
+            page.locator("#helpBtn").click()
+            page.wait_for_selector("#helpDialog[open]")
+            about = page.locator("#helpBody .help-about")
+            self.assertTrue(about.is_visible())
+            about.locator("summary").click()
+            copy = about.inner_text()
+            for phrase in ("local-first authoring workspace", "Accepted Manuscript",
+                           "stored in SQLite", "KoboldCpp", "Markdown", "EPUB",
+                           "remote provider"):
+                self.assertIn(phrase.lower(), copy.lower())
+
+            expected = {
+                "obsidian": "#7894b8",
+                "paper": "#46688f",
+                "sepia": "#805d3e",
+                "oled": "#8299ba",
+            }
+            for theme, accent in expected.items():
+                page.locator("#helpDialog").evaluate("(el) => el.close()")
+                page.locator("#themeSelect").select_option(theme)
+                actual = page.evaluate(
+                    "() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()"
+                )
+                self.assertEqual(actual.lower(), accent, theme)
+                page.locator("#helpBtn").click()
+                page.wait_for_selector("#helpDialog[open]")
+        finally:
+            page.close()
+
     def test_block_c_lore_backup_and_voice_controls_are_present(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
