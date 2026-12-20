@@ -76,12 +76,34 @@ export function createFeatureRegistry() {
     if (typeof entry.feature.destroy !== "function") {
       throw new Error(`Feature "${name}" has no destroy() method and cannot be safely disabled`);
     }
-    const dependents = [...entries.values()].filter(other => other.status === "active" && other.dependencies.includes(name));
-    if (dependents.length && options.cascade !== true) {
-      throw new Error(`Cannot disable "${name}" while active dependents exist: ${dependents.map(x => x.name).join(", ")}`);
+    const collectDependents = (target, seen = new Set()) => {
+      for (const other of entries.values()) {
+        if (other.status === "active" && other.dependencies.includes(target) && !seen.has(other.name)) {
+          seen.add(other.name);
+          collectDependents(other.name, seen);
+        }
+      }
+      return seen;
+    };
+    const dependentNames = [...collectDependents(name)];
+    if (dependentNames.length && options.cascade !== true) {
+      throw new Error(`Cannot disable "${name}" while active dependents exist: ${dependentNames.join(", ")}`);
     }
-    if (dependents.length) {
-      for (const dependent of dependents.reverse()) disable(dependent.name, { cascade: true });
+    // Preflight the entire cascade before destroying anything; never leave a
+    // partially disabled graph because a downstream feature lacks destroy().
+    const blocked = dependentNames.map(dep => entries.get(dep)).filter(dep => typeof dep.feature.destroy !== "function");
+    if (blocked.length) {
+      throw new Error(`Cannot cascade-disable "${name}": dependent features lack destroy(): ${blocked.map(x => x.name).join(", ")}`);
+    }
+    const depth = target => {
+      let max = 0;
+      for (const other of entries.values()) {
+        if (other.status === "active" && other.dependencies.includes(target)) max = Math.max(max, 1 + depth(other.name));
+      }
+      return max;
+    };
+    for (const dependentName of dependentNames.sort((a, b) => depth(b) - depth(a))) {
+      disable(dependentName, { cascade: true });
     }
     try {
       entry.feature.destroy();
