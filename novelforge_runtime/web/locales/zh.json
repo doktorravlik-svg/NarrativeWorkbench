@@ -225,8 +225,9 @@
     "backup": {
       "download": "Download project backup (.db)",
       "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
-      "downloaded": "Backup downloaded",
-      "failed": "Backup failed"
+      "downloaded": "已下载验证通过的备份：",
+      "failed": "Backup failed",
+      "creating": "正在创建并验证备份…"
     },
     "projectMenu": {
       "label": "Project ▾",
@@ -501,7 +502,10 @@
         "subcategory": "Subcategory",
         "when": "When",
         "voiceMarkers": "声音标记",
-        "voiceMarkersHint": "存储在角色卡片中，用于跨草稿保持声音一致性。"
+        "voiceMarkersHint": "存储在角色卡片中，用于跨草稿保持声音一致性。",
+        "nameGenerated": "本地生成，可自由修改。",
+        "nameStyle": "姓名风格",
+        "generateName": "生成姓名"
       },
       "statuses": {
         "active": "活跃",
@@ -1759,7 +1763,13 @@
     "rolePreparing": "角色正在准备上下文并连接提供商…",
     "providerModel": "提供商：{provider} · 模型：{model}",
     "candidateCreatedHint": "已创建候选。请在编辑器中打开以查看文本。",
-    "contextBlocks": "上下文块：{blocks} · 预估 Token：{tokens}"
+    "contextBlocks": "上下文块：{blocks} · 预估 Token：{tokens}",
+    "voiceDrift": {
+      "button": "检查作者文风偏移",
+      "noSample": "请先在生成设置中保存作者文风样本。",
+      "noCandidate": "请先选择源 Candidate。",
+      "ready": "文风检查已准备好。运行 Line Editor，将 Candidate 与样本进行比较。"
+    }
   },
   "status": {
     "adapterReady": "适配器就绪",
