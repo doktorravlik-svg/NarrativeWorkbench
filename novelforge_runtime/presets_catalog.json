@@ -77,7 +77,12 @@
       "style_minimal",
       "style_cinematic",
       "style_lyrical_sensory",
-      "style_naturalistic_dialogue"
+      "style_naturalistic_dialogue",
+      "style_free_indirect",
+      "style_camera_objective",
+      "style_epistolary",
+      "style_wry_sardonic",
+      "style_pulp_adventure"
     ],
     "secondary_flavors": [
       {
@@ -1266,6 +1271,184 @@
       },
       "content_overrides": {
         "mode_director": "<mode_director>\nRun a grounded, responsive scene rather than forcing a plot beat every turn. Characters use personal vocabulary and lived experience; the world reacts proportionally to actions. Keep OOC notes separate from scene material. End with a clear handoff that leaves meaningful agency to the user.\n</mode_director>"
+      }
+    },
+    {
+      "uid": "builtin_ultra_micro_local",
+      "name": "Ultra-Micro Local Writer",
+      "category": "workflow",
+      "featured": true,
+      "tags": [
+        "local-model",
+        "compact",
+        "low-context",
+        "fast",
+        "novel"
+      ],
+      "i18n_key": "presets.catalog.ultra_micro_local",
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05,
+        "repetition_penalty": 1.02,
+        "dry_multiplier": 0.8,
+        "dry_base": 1.75,
+        "dry_allowed_length": 2
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "style_minimal": true,
+        "tonal_literary": true,
+        "engine_npc_autonomy": false,
+        "engine_factions": false,
+        "engine_mystery_logic": false,
+        "engine_action_combat": false,
+        "engine_plot_threads": false,
+        "engine_foreshadow_payoff": false,
+        "engine_character_arcs": false,
+        "engine_timeline": false,
+        "engine_causality": false,
+        "engine_scene_continuity": false,
+        "engine_knowledge": false,
+        "engine_pacing": false,
+        "tracker_secrets": false,
+        "tracker_relationship": false,
+        "tracker_items": false,
+        "tracker_promises": false,
+        "tracker_wounds": false,
+        "tracker_resources": false,
+        "tracker_clues": false,
+        "tracker_factions": false,
+        "tracker_parallel": false,
+        "tracker_timeline": false,
+        "tracker_plot_threads": false,
+        "tracker_foreshadowing": false,
+        "tracker_quests": false,
+        "tracker_knowledge": false
+      }
+    },
+    {
+      "uid": "builtin_deslop_surgical",
+      "name": "De-Slop Surgical Revision",
+      "category": "editing",
+      "featured": true,
+      "tags": [
+        "revision",
+        "anti-cliche",
+        "line-edit",
+        "voice-preservation"
+      ],
+      "i18n_key": "presets.catalog.deslop_surgical",
+      "settings_overrides": {
+        "temperature": 0.35,
+        "top_p": 0.88,
+        "min_p": 0.08,
+        "repetition_penalty": 1.02
+      },
+      "enabled_overrides": {
+        "mode_cowriter": true,
+        "autonomy_passive": true,
+        "style_minimal": true,
+        "engine_narrative_relevance": true,
+        "engine_anti_therapy": true,
+        "core_trust_the_gesture": true,
+        "engine_scene_continuity": true
+      }
+    },
+    {
+      "uid": "builtin_genre_wry_adventure",
+      "name": "Wry Adventure & Sardonic Fiction",
+      "category": "genre",
+      "featured": true,
+      "tags": [
+        "adventure",
+        "sardonic",
+        "wit",
+        "action",
+        "genre"
+      ],
+      "i18n_key": "presets.catalog.genre_wry_adventure",
+      "settings_overrides": {
+        "temperature": 0.88,
+        "top_p": 0.93,
+        "min_p": 0.05,
+        "repetition_penalty": 1.02
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "style_wry_sardonic": true,
+        "style_pulp_adventure": true,
+        "tonal_gritty": true,
+        "engine_action_combat": true,
+        "engine_causality": true,
+        "engine_character_social": true,
+        "engine_scene_continuity": true,
+        "engine_failure_resolution": true,
+        "tracker_wounds": true,
+        "tracker_resources": true,
+        "tracker_items": true
+      }
+    },
+    {
+      "uid": "builtin_cinematic_screenplay",
+      "name": "Cinematic Objective / Screenplay",
+      "category": "workflow",
+      "featured": false,
+      "tags": [
+        "cinematic",
+        "objective",
+        "screenplay",
+        "blocking"
+      ],
+      "i18n_key": "presets.catalog.cinematic_screenplay",
+      "settings_overrides": {
+        "temperature": 0.75,
+        "top_p": 0.9,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "style_camera_objective": true,
+        "style_cinematic": false,
+        "style_naturalistic_dialogue": true,
+        "engine_scene_continuity": true,
+        "engine_pacing": true,
+        "engine_character_social": true
+      }
+    },
+    {
+      "uid": "builtin_epistolary_lore",
+      "name": "Epistolary & Archival Lore",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "epistolary",
+        "documents",
+        "archives",
+        "worldbuilding",
+        "lore"
+      ],
+      "i18n_key": "presets.catalog.epistolary_lore",
+      "settings_overrides": {
+        "temperature": 0.82,
+        "top_p": 0.92,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "style_epistolary": true,
+        "tonal_literary": true,
+        "engine_world_core": true,
+        "engine_knowledge": true,
+        "engine_timeline": true,
+        "engine_causality": true,
+        "tracker_knowledge": true,
+        "tracker_clues": true,
+        "tracker_secrets": true,
+        "tracker_timeline": true
       }
     }
   ]
