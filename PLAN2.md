@@ -44,6 +44,8 @@
 Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Lifecycle API и первые реальные teardown реализованы; Settings → Modules подключён, ожидает CI/runtime проверки.
 
 ### Registry и зависимости
+
+Аудит текущего `app.js`: зарегистрировано 34 UI-модуля. Только Help и Scene HUD имеют реальные `destroy()`; остальные 32 безопасно отключить пока нельзя, поэтому Settings должен держать их toggle disabled, а не вызывать фиктивный cleanup. Companion и modern-layer загружаются отдельными script-тегами вне Feature Registry; определить их как shared/required services либо добавить настоящий lifecycle отдельно.
 - [~] Добавлены `enable()` / `disable()` и `snapshot()` расширен метаданными; отключение без `destroy()` запрещено. Требуется CI и runtime unit coverage.
 - [x] Подключено управление enable/disable в Settings → Modules; предпочтения сохраняются в localStorage и восстанавливаются при старте. Проверить CI и повторные циклы enable/disable.
 - [~] Registry поддерживает kind/required; в app.js размечены Core и часть Integration/Optional. Остальные модули требуют классификации.
@@ -77,8 +79,8 @@
 Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
 
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
-- [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование. Сохраняется в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; включается в writing Context Pack. Не меняет accepted prose или Canon. API, UI, 8 locales, Help и Adapter regression tests добавлены; Adapter CI прошёл на HEAD `c181055`, visual E2E ожидает завершения.
-- [ ] **Character Arc** — Ghost, Lie, Truth, Want, Need; связать с Lore/Character и Scene Blueprint, с provenance и scope; не принимать в Canon автоматически. Перед реализацией нужен branch-scoped storage и обновление fork snapshot capture/materialize; не размещать эти поля в story-shared `writing_arcs.metadata` и не переиспользовать INIT payload.
+- [~] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование уже сохраняются в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; структура передаётся в Writing Context Pack. `sceneblueprint.js` отдельно работает с существующими Scene Beats (шаблоны, pace, read-only checklist). Не хватает явного переключателя Scene/Sequel и предупреждения при одинаковых Start/End Value; нет автоматического преобразования Blueprint в Beats (и не нужно делать его без явного действия автора).
+- [~] **Character Arc** — Ghost, Lie, Truth, Want, Need уже хранятся отдельно в `writing_character_arcs`, с provenance, branch isolation, fork snapshot и выбранным POV в Context Builder. Не хватает явного пути в Canon Proposal; добавить его без записи содержимого в `cause` и без автоматического Apply.
 - [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
 - [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
 - [ ] **Author Notes Audit** — аудит TODO/Fix Later/bracket tags и незакрытых маркеров с переходом к источнику. Не включать Author Notes в обычный Find & Replace scope и не считать Canon.
@@ -87,8 +89,8 @@
 - [ ] Status dots для сцен/глав на основе реальных состояний: empty/draft/candidate/accepted/continuity warning; ARIA/text labels, не только цвет.
 - [ ] Word counts в Navigator для scene/chapter/book.
 - [ ] Book Progress и Today Progress с настраиваемой целью.
-- [ ] Проверить Companion Lens sess.written (positive additions) и sess.net (net change); исправить подписи/персистенцию, не создавать второй счётчик.
-- [ ] Однозначно показывать Added Words и Net Words; проверить замены/удаления, reset day и сохранение.
+- [x] Companion отдельно показывает Added Words (`sess.written`) и Net Words (`sess.net`); Added считает локально вставленные/заменённые токены и не уменьшается при удалении. Daily total использует существующий счётчик; 8 локалей обновлены. Браузерный тест добавления/удаления/замены прошёл Visual E2E `50607470564`.
+- [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне.
 
 ## 5. UI/UX и визуальные проверки
 - [x] Writing-toolbar controls перенесены на отдельную ограниченную строку и выровнены вправо; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
@@ -97,16 +99,17 @@
 - [ ] Scene & Canon: Save details / Save outline / Save target не перекрывают текст.
 - [ ] Viewports: 1366×768, 1920×1080, 375px preview; Windows scaling 125% и 150%.
 - [ ] Modals: sticky actions, max-height, scrolling, focus, close behavior.
-- [ ] Zen Mode: сейчас скрывает Navigator/Inspector, но оставляет header; определить/реализовать настоящий fullscreen Zen без нарушения browser API.
-- [ ] Centered Book Page, Literata, Sheet Style, Typewriter Scroll — проверить, не дублировать.
+- [~] Zen Mode скрывает Navigator/Inspector, но оставляет header; полноценный режим без отвлекающей верхней панели ещё не реализован. OLED (`oled`, Deep Night) и Obsidian (тёмная тема) уже существуют; Typewriter Scroll находится в Companion Lens. Компактная панель генерации и нормализация всех контролов ещё требуют реализации/аудита.
+- [~] Centered Book Page, Literata и Sheet Style уже присутствуют; Typewriter Scroll находится в Companion Lens. Проверить фактическую работу и не дублировать.
 - [ ] Сохранить отдельные визуальные направления Book Page и Premium Dark Studio, не смешивать без необходимости.
 - [ ] Проверить Obsidian/Paper/Sepia/OLED Black, WCAG AA, keyboard focus, reduced motion, high contrast.
 - [ ] Help сверить с фактическими функциями; Mermaid single-file fallback остаётся открытым ограничением, пока upstream bundle chunked.
 
 ## 6. Impact / Archive / Delete
-/api/impact сейчас read-only. Не добавлять фиктивные destructive controls.
-- [ ] Проверить Adapter lifecycle, record_deps, branch ownership и текущий API.
-- [ ] Определить безопасные archive/delete API для Scene/Chapter, tombstone/restore и audit trail.
+/api/impact сейчас read-only и фактически выполняет branch-scoped continuity/report impact, а не полный обход `record_deps`. Не добавлять фиктивные destructive controls.
+- [~] Проверено: `/api/impact` пересчитывает continuity от выбранной сцены до конца книги и классифицирует Agent Reports; не обходит `record_deps` как граф Canon-зависимостей.
+- [~] `archive_scene_item` архивирует только Scene Notes/Beats; исправлено скрытие исключений после rollback, добавлен failure test. `merge_scene` branch-tombstone'ит предыдущую Scene и сохраняет историю, но отдельного Scene/Chapter archive/delete API нет.
+- [ ] Определить безопасные archive/delete API для Scene/Chapter, tombstone/restore и audit trail; перед merge/archive/delete добавить impact preview.
 - [ ] Перед операцией показывать прямые зависимости, downstream Candidates/notes/references и последствия.
 - [ ] Различать direct source, explicit context reference, downstream Candidate source, unknown stale dependency, not-stale.
 - [ ] Branch-level staleness не считать доказательством прямой зависимости.
@@ -114,6 +117,9 @@
 - [ ] Только после API/Adapter контракта добавлять UI, confirmation, i18n и integration tests.
 
 ## 7. Runtime/API и устойчивость
+
+- [ ] Author Notes Audit отсутствует: Find & Replace работает по тексту редактора и не заменяет аудит `[Fix Later]`, TODO/FIXME и русскоязычных пометок по всем веткам, Candidate и drafts.
+- [ ] Quick Idea Inbox и Writer’s Block Helper пока не найдены в коде; проектировать как временную очередь, без автозаписи в Lore/Canon и только с явным Promote.
 - [ ] Agent Role job admission: bounded concurrency/history и graceful shutdown cancellation.
 - [ ] Unknown saved Agent Report → HTTP 404, не generic validation error.
 - [ ] Валидировать malformed Agent Role requests до старта worker; детерминированные error mappings.
@@ -142,19 +148,19 @@
 - [ ] Отдельно отметить LOCAL-VERIFY: CI не заменяет Windows/KoboldCPP live testing.
 
 ## 10. Документация
-- [ ] README: точный HEAD, CI и фактические функции.
+- [x] README синхронизирован с Adapter 0.1.18.0-rc1 / Schema 0.1.18 и текущим CI статусом.
 - [ ] PROJECT_HANDOFF: точка продолжения, локальные шаги.
 - [ ] Архитектурная документация: Registry lifecycle, optional modules, dependency rules.
 - [ ] API docs обновлять только при фактическом изменении API.
 - [ ] Plan.md — журнал; PLAN2.md — полный backlog и статусы.
-- [ ] Help и все 8 locales синхронизировать с реальным UI.
+- [~] Help содержит 9 разделов и live-locale E2E, но ещё не описывает Character Arc, Companion Added/Net, Feature Registry и ограничения `/api/impact`; обновить Help и все 8 locales.
 
 ## 11. Единый порядок выполнения
 1. Стабилизировать текущий HEAD: исправить устаревший JS test и добиться CI pass.
 2. Завершить Registry lifecycle + cleanup Help/Scene HUD и остальных модулей по результатам аудита.
 3. Добавить Settings → Modules и Playwright coverage.
-4. Character Arc (после branch-scoped storage + fork snapshot contract), Idea Inbox, Writer’s Block, Ghost Mode, Author Notes Audit; Scene / Sequel + Value Shift уже реализован, требуется CI-подтверждение.
-5. Добавить Navigator status dots, counts, Book/Today progress; проверить Added/Net Words.
+4. Завершить Scene Blueprint pattern selector + same-value warning; затем Canon Proposal promotion для Character Arc, Author Notes Audit, Quick Idea Inbox/Writer’s Block и Ghost Mode.
+5. Добавить Navigator status dots, counts, Book/Today progress; локально проверить Companion reset/history.
 6. Определить и реализовать Impact-backed Archive/Delete через Adapter/API contract.
 7. Исправить все перечисленные UI overflow/overlap/modal/Zen/accessibility issues.
 8. Закрыть deferred Runtime/API gaps и compatibility checks.
@@ -164,4 +170,4 @@
 ## 12. Definition of Done
 Пункт закрывается только если код находится в рабочей ветке, зависимости/allowlist/i18n/docs обновлены, поведение покрыто тестом, relevant CI прошёл на точном HEAD, нет CSP/security regressions и сохранены Candidate/Canon separation, provenance, branch isolation и единственная SQLite canonical store.
 
-**Ближайший шаг:** получить CI на последнем HEAD; затем добавить Registry unit tests на реальное поведение (не только статические assertions), Settings → Modules, локализацию и Playwright toggles.
+**Ближайший шаг:** дождаться Adapter CI на `d29aa8b`; устранить оставшиеся migration/regression failures, затем обновить Help и продолжить Scene Blueprint pattern selector + value-shift warning.
