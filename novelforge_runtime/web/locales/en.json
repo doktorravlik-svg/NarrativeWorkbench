@@ -698,7 +698,24 @@
         "rulesHint": "Map scene tags to preset_uid and optional enabled_overrides. Module changes are temporary for this generation.",
         "save": "Save runtime rules",
         "saved": "Preset runtime settings saved",
-        "invalidRules": "Scene rules must be valid JSON"
+        "invalidRules": "Scene rules must be valid JSON",
+        "dryRunTitle": "Automatic rule dry-run",
+        "dryRunHint": "Preview the resolved preset, modules and sampling without starting generation or changing project data.",
+        "dryRunPrompt": "Generation instruction (optional)",
+        "dryRunTags": "Scene tags (comma-separated)",
+        "dryRun": "Run dry-run",
+        "undo": "Undo last automatic switch",
+        "journalTitle": "Preset Change Journal",
+        "dryRunDone": "Dry-run completed; no project changes were made.",
+        "journalEmpty": "No automatic preset changes recorded.",
+        "journalAuto": "AUTO",
+        "journalUndo": "UNDO",
+        "resolved": "Resolved",
+        "activeModules": "Active modules",
+        "inactiveModules": "Inactive modules",
+        "sampler": "Sampler",
+        "dryRunSummary": "Estimated prompt tokens: {tokens} · project changed: no · generation started: no",
+        "undoDone": "Restored {uid}; runtime mode is now Manual so the same rule cannot immediately override Undo."
       }
     },
     "quickIdeaInbox": {
