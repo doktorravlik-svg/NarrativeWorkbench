@@ -101,7 +101,7 @@ Actual automatic preset UID transitions are appended to `preset_change_journal` 
 
 Undo is guarded: it is accepted only while the latest journal entry is still the latest automatic switch. It restores the prior preset UID, appends an `undo` event and switches the project to Manual mode so the same automatic rule cannot immediately override the restored preset. This is an intentional safety behavior; the author can re-enable Semi-auto or Auto afterward. A stale or repeated Undo is rejected.
 
-The Presets → Bindings panel exposes the dry-run instruction/tags, resolved module and sampler preview, recent journal entries and Undo action.
+The Presets → Bindings panel exposes the dry-run instruction/tags, resolved module and sampler preview, recent journal entries and Undo action. Journal writes are server-managed; the generic project metadata endpoint rejects client-supplied journal data. Both preset catalog and HTTP behavior test suites are included in Adapter CI, and a Playwright assertion checks that the new controls render.
 
 ## Automatic keyword triggers
 
