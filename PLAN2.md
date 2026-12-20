@@ -362,3 +362,10 @@
 1. Finish any remaining Plan2 source-coverage and audit-navigation cases, especially chapter and freeform Author Notes Audit targets and archived Candidate visibility.
 2. Continue remaining UI/accessibility/responsive checks and documentation reconciliation.
 3. Keep local KoboldCPP standalone and SillyTavern integration tests separate; do not claim live model compatibility from GitHub CI alone.
+## 2026-12-20 — Author Notes Audit Freeform coverage and final E2E
+
+- Added a backend regression for story-level Freeform Candidates. Findings preserve source_uid, document target_uid, Candidate status and read-only branch state.
+- Extended the populated-project Playwright fixture to include a Freeform Candidate and verify that Open Source navigates to the matching Freeform document as well as to the Scene target.
+- Visual E2E run 50625861745: PASS, including the Freeform source navigation and Writer's Block Helper lifecycle. Adapter/Strict Contract run 50625861718: PASS, including the new Freeform audit test and full regression.
+- The final Author Notes Audit source set is now covered across standing chapter/scene notes, Scene Notes, scene/chapter Candidates and story-level Freeform Candidates. Archived Candidate statuses remain visible as source metadata; the audit does not mutate any source.
+- Latest verified code head for these runs: 0b80d98287c1bf934805cf14f20a7ecaefae705b.
