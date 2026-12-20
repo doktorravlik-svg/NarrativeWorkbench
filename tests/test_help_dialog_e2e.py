@@ -95,14 +95,12 @@ class HelpDialogE2ETest(unittest.TestCase):
                 # Language changes while the modal is already open must
                 # refresh the cached help copy without closing/reopening it.
                 page.select_option("#langSelect", "en")
-                page.wait_for_function("document.documentElement.lang === 'en'")
-                page.wait_for_function(
-                    "document.querySelector('#helpBody details.help-section summary')?.textContent?.startsWith('Overview')")
+                page.wait_for_selector("html[lang='en']")
+                page.wait_for_selector("#helpBody details.help-section summary:has-text('Overview')")
                 self.assertTrue(page.locator("#helpDialog").is_visible())
                 page.select_option("#langSelect", "ru")
-                page.wait_for_function("document.documentElement.lang === 'ru'")
-                page.wait_for_function(
-                    "document.querySelector('#helpBody details.help-section summary')?.textContent?.startsWith('Обзор')")
+                page.wait_for_selector("html[lang='ru']")
+                page.wait_for_selector("#helpBody details.help-section summary:has-text('Обзор')")
                 self.assertTrue(page.locator("#helpDialog").is_visible())
                 # Accordion: opening one section closes the others.
                 page.click("#helpBody details.help-section:first-of-type summary")
