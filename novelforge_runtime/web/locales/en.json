@@ -1725,7 +1725,11 @@
     "rationale": "Why does the value change?",
     "save": "Save scene structure",
     "saved": "Scene structure saved",
-    "selectScene": "Select a scene first"
+    "selectScene": "Select a scene first",
+    "pattern": "Structure pattern",
+    "patternScene": "Scene",
+    "patternSequel": "Sequel",
+    "sameValueWarning": "Start and end values are identical. This scene has no visible value shift."
   },
   "characterArc": {
     "title": "Character Arc",
