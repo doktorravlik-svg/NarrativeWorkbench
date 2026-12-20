@@ -143,6 +143,7 @@ export function createSceneHudFeature(deps) {
     const target = drafts[targetIndex];
     const context = captureNavigationContext(state);
     countLoading();
+    swipePending = true;
     try {
       const opened = await editor.openDraft(target.draft_uid);
       if (!bound || requestLifecycle !== lifecycle) return;
@@ -155,6 +156,8 @@ export function createSceneHudFeature(deps) {
       if (!bound || requestLifecycle !== lifecycle) return;
       renderSwipe();
       status("appStatus", e.message, true);
+    } finally {
+      swipePending = false;
     }
   }
 
@@ -167,6 +170,7 @@ export function createSceneHudFeature(deps) {
   let splitValue = "";
   let bound = false;
   let lifecycle = 0;
+  let swipePending = false;
   const listeners = [];
 
   function listen(target, type, handler) {
@@ -306,6 +310,7 @@ export function createSceneHudFeature(deps) {
 
   function destroy() {
     if (!bound) return true;
+    if (swipePending) throw new Error("Cannot disable Scene HUD while Candidate navigation is in progress");
     bound = false;
     lifecycle += 1;
     for (const [target, type, handler] of listeners.splice(0)) target.removeEventListener(type, handler);
