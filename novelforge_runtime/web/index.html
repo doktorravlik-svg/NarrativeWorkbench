@@ -37,6 +37,16 @@
 <div id="documents"><div class="empty" data-i18n="navigator.documents.empty">Select a branch</div></div>
 <div class="stack"><div><label for="newDocument" data-i18n="navigator.documents.newTitle">New document title</label><input id="newDocument" placeholder="Chapter draft / Working notes" data-i18n="accessibility.chapterDraftWorkingNotes" data-i18n-attr="placeholder"></div><button type="button" id="createDocument" data-i18n="navigator.documents.createButton">Create document</button></div>
 </section>
+<section class="panel stack" id="quickIdeaInboxPanel">
+<div class="topline"><h2>Quick Idea Inbox</h2><span class="pill">Branch-local · Candidate-backed</span></div>
+<p class="muted">Capture a thought without changing Canon. Ideas are stored as immutable Freeform Candidates. Promotion copies an idea into a Scene Note; the original inbox item remains available.</p>
+<div><label for="quickIdeaTitle">Idea title</label><input id="quickIdeaTitle" maxlength="200" placeholder="A possible turning point"></div>
+<div><label for="quickIdeaCategory">Category</label><select id="quickIdeaCategory"><option value="general">General</option><option value="plot">Plot</option><option value="character">Character</option><option value="world">Worldbuilding</option><option value="dialogue">Dialogue</option><option value="research">Research</option></select></div>
+<div><label for="quickIdeaContent">Idea</label><textarea id="quickIdeaContent" rows="3" maxlength="10000" placeholder="Capture the thought…"></textarea></div>
+<div class="toolbar"><button type="button" id="captureQuickIdea">Capture idea</button><span id="quickIdeaStatus" class="status" role="status" aria-live="polite"></span></div>
+<div><label for="quickIdeaSceneUid">Scene UID for promotion to Scene Note</label><input id="quickIdeaSceneUid" autocomplete="off" spellcheck="false" translate="no" placeholder="scene_uid"></div>
+<div id="quickIdeaList" class="stack"><div class="empty">Select a branch to load ideas.</div></div>
+</section>
 <section class="panel stack" id="exportPanel">
 <div class="topline"><h2 data-i18n="navigator.export.title">Compile / Export</h2><span class="pill" data-i18n="navigator.export.subtitle">Read-only · server compile</span></div>
 <p class="muted" data-i18n="navigator.export.hint">Compiles the selected branch on the server. A selected Chapter or Freeform document narrows the scope; no target exports the whole branch.</p>
