@@ -1725,7 +1725,11 @@
     "rationale": "价值为何发生变化？",
     "save": "保存场景结构",
     "saved": "场景结构已保存",
-    "selectScene": "请先选择一个场景"
+    "selectScene": "请先选择一个场景",
+    "pattern": "结构类型",
+    "patternScene": "场景",
+    "patternSequel": "后续段落",
+    "sameValueWarning": "起始值与结束值相同，没有明显的价值变化。"
   },
   "characterArc": {
     "title": "角色弧光",
