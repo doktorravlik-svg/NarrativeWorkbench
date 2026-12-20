@@ -1368,7 +1368,22 @@
     "title": "Settings",
     "close": "Close settings",
     "tabs": {
-      "connection": "Connection",
+      "modules": {
+      "title": "Funktionsmodule",
+      "hint": "Deaktiviere optionale Funktionen, die du nicht verwendest. Kernmodule können nicht deaktiviert werden.",
+      "core": "Kern",
+      "optional": "Optional",
+      "dependencies": "Abhängigkeiten: ",
+      "noDependencies": "Keine Abhängigkeiten",
+      "blocked": "Abhängigkeiten nicht verfügbar",
+      "enable": "Aktivieren",
+      "disable": "Deaktivieren",
+      "cascadeConfirm": "Folgende abhängige Module werden ebenfalls deaktiviert: ",
+      "saved": "Moduleinstellungen aktualisiert",
+      "saveFailed": "Moduleinstellungen konnten nicht gespeichert werden: ",
+      "status": {"active":"Aktiv","disabled":"Deaktiviert","registered":"Nicht gestartet","binding":"Wird gestartet","blocked":"Blockiert","failed":"Fehler"}
+    },
+    "connection": "Connection",
       "modelParams": "Model Parameters",
       "systemStats": "System & Stats"
     },
