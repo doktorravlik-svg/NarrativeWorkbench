@@ -1463,6 +1463,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             raise ValueError("is_optional must be a boolean")
                         result = adapter.add_scene_beat(branch_uid, target_uid, beat_type,
                             content, expected, is_optional)
+                    elif action == "scene_structure" and target_type == "scene":
+                        result = adapter.save_scene_structure(
+                            branch_uid, target_uid, data.get("scene_structure"), expected)
                     elif action == "author_note" and target_type in ("scene", "chapter"):
                         note = data.get("author_note")
                         if note is not None:
