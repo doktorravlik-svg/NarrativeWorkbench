@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -18,6 +19,11 @@ except ImportError:
     sync_playwright = None
 
 from novelforge_runtime.web import create_server
+from novelforge_adapter import Adapter
+
+
+_INBOX_REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
+                   "fields": {"item.owner": "mutable"}}
 
 
 class _Diagnostics:
@@ -212,6 +218,76 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.locator("#helpClose").click()
         finally:
             page.close()
+
+    def test_populated_quick_idea_inbox_archive_restore_round_trip(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            adapter.ensure_branch("inbox-branch", "inbox-story", "inbox-chat")
+            captured = adapter.capture_quick_idea(
+                "inbox-branch", "A letter under the floorboards",
+                "The letter changes the apparent motive of the witness.",
+                category="plot", expected_version=adapter.get_state_version("inbox-branch"))
+            draft_uid = captured["draft"]["draft_uid"]
+            original = adapter.db.query(
+                "SELECT content,content_hash FROM writing_freeform_drafts WHERE draft_uid=?",
+                (draft_uid,))[0]
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
+            page.locator("#branchSelector").select_option("inbox-branch")
+            card = page.locator("#quickIdeaList .item").filter(has_text="A letter under the floorboards")
+            card.wait_for(state="visible")
+            self.assertTrue(card.get_by_role("button", name="Archive").is_visible())
+            card.get_by_role("button", name="Archive").click()
+            page.wait_for_function("""() => {
+              const card = [...document.querySelectorAll('#quickIdeaList .item')]
+                .find(node => node.textContent.includes('A letter under the floorboards'));
+              return !!card && card.textContent.includes('Archived') &&
+                !!card.querySelector('[data-quick-idea-lifecycle="restore"]');
+            }""")
+            archived = adapter.db.query(
+                "SELECT status FROM writing_freeform_drafts WHERE draft_uid=?", (draft_uid,))[0]["status"]
+            self.assertEqual(archived, "archived")
+            card = page.locator("#quickIdeaList .item").filter(has_text="A letter under the floorboards")
+            card.get_by_role("button", name="Restore").click()
+            page.wait_for_function("""() => {
+              const card = [...document.querySelectorAll('#quickIdeaList .item')]
+                .find(node => node.textContent.includes('A letter under the floorboards'));
+              return !!card && card.textContent.includes('Candidate') &&
+                !!card.querySelector('[data-quick-idea-lifecycle="archive"]');
+            }""")
+            restored = adapter.db.query(
+                "SELECT status,content,content_hash FROM writing_freeform_drafts WHERE draft_uid=?",
+                (draft_uid,))[0]
+            self.assertEqual(restored["status"], "candidate")
+            self.assertEqual(restored["content"], original["content"])
+            self.assertEqual(restored["content_hash"], original["content_hash"])
+            actions = [row["action"] for row in adapter.db.query(
+                "SELECT action FROM writing_freeform_audit WHERE draft_uid=? ORDER BY created_at,audit_uid",
+                (draft_uid,))]
+            self.assertEqual(actions[-2:], ["archived", "restored"])
+            self.assertEqual(adapter.db.query("PRAGMA foreign_key_check"), [])
+        finally:
+            page.close()
+            if server:
+                server.shutdown()
+                server.server_close()
+            if thread:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
 
     def test_character_arc_canon_review_handoff_is_explicit(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
