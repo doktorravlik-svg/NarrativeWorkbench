@@ -1197,6 +1197,7 @@ assert 'item.marker_kind' in details_js and 'inspector.checks.authorNotesAudit.m
 writerblock_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "writerblock.js").read_text(encoding="utf-8")
 assert 'createWriterBlockFeature' in (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), "Writer's Block Helper must be registered by app.js"
 assert 'featureRegistry.register("writer-block-helper"' in (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), "Writer's Block Helper must use Feature Registry lifecycle"
+assert '"/modules/writerblock.js": ("modules/writerblock.js", "text/javascript; charset=utf-8")' in _web_py, "Writer's Block Helper module must be served by the static allowlist"
 assert "destroy()" in writerblock_js and "removeEventListener" in writerblock_js, "Optional Writer's Block Helper must have a real destroy lifecycle"
 assert "api(" not in writerblock_js and "fetch(" not in writerblock_js, "Writer's Block Helper must not call a model or backend"
 for _element_id in ("writerBlockPanel", "writerBlockObstacle", "writerBlockProblem", "writerBlockGoal",
