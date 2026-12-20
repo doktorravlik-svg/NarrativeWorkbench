@@ -246,10 +246,18 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # that real UI tab before switching to the populated branch.
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
-            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                      and "inbox-branch" in response.url) as inbox_response:
-                page.locator("#branchSelector").select_option("inbox-branch")
-            inbox_payload = inbox_response.value.json()
+            # Startup may already select the only available branch. In that
+            # case select_option would not emit a change event, so verify the
+            # same read-only API directly rather than waiting for a response
+            # that cannot be triggered by selecting the current value.
+            if page.locator("#branchSelector").input_value() != "inbox-branch":
+                with page.expect_response(lambda response: "/api/quick-ideas" in response.url
+                                          and "inbox-branch" in response.url) as inbox_response:
+                    page.locator("#branchSelector").select_option("inbox-branch")
+                inbox_payload = inbox_response.value.json()
+            else:
+                inbox_payload = page.request.get(
+                    base + "/api/quick-ideas?branch_uid=inbox-branch").json()
             self.assertEqual(inbox_payload.get("ideas", [{}])[0].get("title"),
                              "A letter under the floorboards",
                              f"Quick Idea API did not return the populated Candidate: {inbox_payload}")
@@ -343,8 +351,12 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
             page.goto(base + "/", wait_until="networkidle")
+            # Load the Manuscript panel first so the source document cards
+            # exist when the audit's cross-panel navigation event fires.
+            page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
             page.locator("#branchSelector").select_option("audit-branch")
+            page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
             page.wait_for_function("""() => {
@@ -363,7 +375,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 '#authorNotesAuditOutput [data-author-audit-open="freeform"][data-author-audit-uid="audit-freeform"]'
             ).first
             freeform_source.click()
-            page.wait_for_function("""() => document.querySelector('#documents [data-doc="audit-freeform"]')?.classList.contains('active')""")
+            page.wait_for_function("""() => {
+              const card = document.querySelector('#documents [data-doc="audit-freeform"]');
+              const breadcrumb = document.querySelector('#breadcrumb')?.textContent || '';
+              return card?.classList.contains('active') && breadcrumb.includes('Loose Notes');
+            }""")
             self.assertEqual(adapter.get_state_version("audit-branch"), version_before_audit,
                              "Author Notes Audit must not mutate branch state")
             self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 5)
@@ -438,7 +454,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             )
             self.assertEqual(card.count(), 1, "Agent Roles must have one registry entry")
             toggle = card.locator("button")
-            self.assertEqual(toggle.inner_text().strip().lower(), "disable")
+            self.assertEqual(toggle.inner_text().strip().lower(), "disable after restart")
             self.assertIn("next application start", card.inner_text().lower())
             toggle.click()
             page.wait_for_function("""() => {
