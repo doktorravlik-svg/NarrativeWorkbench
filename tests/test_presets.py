@@ -375,6 +375,30 @@ class PresetSystemTests(unittest.TestCase):
         self.assertIn("temperature", override)
         self.assertNotIn("max_context", override)
 
+    def test_preset_runtime_modes_and_rule_precedence(self) -> None:
+        from novelforge_runtime.presets import PresetStore
+        meta = {
+            "preset_mode": "auto",
+            "preset_uid": "builtin_kindling_warm",
+            "preset_by_role": {"writer": "builtin_showrunner_full"},
+            "preset_rules": {"combat": {"preset_uid": "builtin_action_combat"}},
+        }
+        resolve = PresetStore.resolve_active_preset
+        self.assertEqual(resolve(meta, role_id="writer")[0], "builtin_showrunner_full")
+        self.assertEqual(resolve(meta, role_id="writer", scene_tags=["combat"])[0],
+                         "builtin_action_combat")
+        self.assertEqual(resolve(meta, manual_uid="builtin_novel_literary",
+                                 role_id="writer", scene_tags=["combat"])[1],
+                         "manual_override")
+        meta["preset_mode"] = "manual"
+        self.assertEqual(resolve(meta, role_id="writer", scene_tags=["combat"])[0],
+                         "builtin_kindling_warm")
+        meta["preset_mode"] = "semi_auto"
+        self.assertEqual(resolve(meta, role_id="writer", scene_tags=["combat"])[0],
+                         "builtin_showrunner_full")
+        self.assertEqual(resolve(meta, role_id="writer", scene_tags=["combat"],
+                                 auto_match_tags=True)[0], "builtin_action_combat")
+
     def test_late_2026_featured_presets_and_module_contract(self) -> None:
         repo_root = Path(__file__).resolve().parents[1]
         base_path = repo_root / "NovelForge_v2.2.4.json"
