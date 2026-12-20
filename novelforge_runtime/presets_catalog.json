@@ -74,7 +74,10 @@
       "style_philosophical_sf",
       "style_atmospheric_magic_realism",
       "style_dynamic_thriller",
-      "style_minimal"
+      "style_minimal",
+      "style_cinematic",
+      "style_lyrical_sensory",
+      "style_naturalistic_dialogue"
     ],
     "secondary_flavors": [
       {
@@ -1036,6 +1039,209 @@
         "tracker_wounds": true,
         "core_uncertainty": true,
         "engine_knowledge": true
+      }
+    },
+    {
+      "uid": "builtin_outliner_surgical",
+      "name": "Outline Surgical Squad",
+      "category": "writing",
+      "featured": true,
+      "tags": [
+        "outline",
+        "structure",
+        "causality",
+        "audit"
+      ],
+      "i18n_key": "presets.catalog.outliner_surgical",
+      "settings_overrides": {
+        "temperature": 0.35,
+        "top_p": 0.88,
+        "repetition_penalty": 1.02
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "engine_causality": true,
+        "engine_plot_threads": true,
+        "engine_timeline": true,
+        "engine_character_arcs": true,
+        "core_telegraphic_thinking": true
+      },
+      "content_overrides": {
+        "core_output_contract": "<core_output_contract>\nWork as a rigorous developmental editor. Audit the outline for causal gaps, missing motivations, weak transitions, timeline contradictions, unearned turns, and unresolved setups. Separate confirmed issues from hypotheses. Do not rewrite canon or invent facts; provide prioritized findings and concrete repair options.\n</core_output_contract>"
+      }
+    },
+    {
+      "uid": "builtin_scene_expansion",
+      "name": "Full Scene Expansion",
+      "category": "writing",
+      "featured": true,
+      "tags": [
+        "scene",
+        "long-form",
+        "beats",
+        "novel"
+      ],
+      "i18n_key": "presets.catalog.scene_expansion",
+      "settings_overrides": {
+        "temperature": 0.82,
+        "top_p": 0.92,
+        "repetition_penalty": 1.02,
+        "dry_multiplier": 0.75
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "style_cinematic": true,
+        "engine_character_core": true,
+        "engine_scene_continuity": true,
+        "engine_pacing": true,
+        "core_trust_the_gesture": true
+      },
+      "content_overrides": {
+        "core_scene_writer": "<core_scene_writer>\nExpand the supplied beat into a complete, cohesive scene. Preserve the stated events and continuity; elaborate only where the beat leaves creative room. Balance action, dialogue, interiority, and setting. Begin in motion when appropriate and end with a forward-moving consequence, not a forced cliffhanger. Target 1800–3000 words when context and output budget permit.\n</core_scene_writer>"
+      }
+    },
+    {
+      "uid": "builtin_show_dont_tell",
+      "name": "Show, Don't Tell Revision",
+      "category": "editing",
+      "featured": true,
+      "tags": [
+        "revision",
+        "prose",
+        "show-dont-tell"
+      ],
+      "i18n_key": "presets.catalog.show_dont_tell",
+      "settings_overrides": {
+        "temperature": 0.62,
+        "top_p": 0.9,
+        "repetition_penalty": 1.02
+      },
+      "enabled_overrides": {
+        "mode_cowriter": true,
+        "style_psychological_realism": true,
+        "style_naturalistic_dialogue": true,
+        "core_trust_the_gesture": true
+      },
+      "content_overrides": {
+        "core_output_contract": "<core_output_contract>\nRevise only the selected passage. Replace abstract emotion labels and explanatory summaries with observable behavior, concrete detail, subtext, and viewpoint-specific perception. Preserve meaning, facts, voice, and causal order. Do not inflate every sentence or remove intentional direct statements. Return the revised prose only unless asked for alternatives.\n</core_output_contract>"
+      }
+    },
+    {
+      "uid": "builtin_beta_reader",
+      "name": "Uninhibited Beta Reader",
+      "category": "editing",
+      "featured": true,
+      "tags": [
+        "beta-reader",
+        "critique",
+        "reader-response"
+      ],
+      "i18n_key": "presets.catalog.beta_reader",
+      "settings_overrides": {
+        "temperature": 0.45,
+        "top_p": 0.9
+      },
+      "enabled_overrides": {
+        "mode_cowriter": true,
+        "core_telegraphic_thinking": true,
+        "engine_character_core": true,
+        "engine_pacing": true,
+        "engine_causality": true
+      },
+      "content_overrides": {
+        "core_output_contract": "<core_output_contract>\nAct as a candid but constructive beta reader. Report reader experience: engagement, clarity, emotional credibility, pacing, character motivation, confusion, and strongest moments. Quote short evidence from the supplied text. Distinguish subjective reaction from objective continuity issues. Prioritize actionable notes; do not rewrite the manuscript unless requested.\n</core_output_contract>"
+      }
+    },
+    {
+      "uid": "builtin_screenplay",
+      "name": "Screenplay & Scene Blocking",
+      "category": "writing",
+      "featured": false,
+      "tags": [
+        "screenplay",
+        "script",
+        "blocking",
+        "dialogue"
+      ],
+      "i18n_key": "presets.catalog.screenplay",
+      "settings_overrides": {
+        "temperature": 0.75,
+        "top_p": 0.9
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_cinematic": true,
+        "style_naturalistic_dialogue": true,
+        "engine_character_social": true
+      },
+      "content_overrides": {
+        "style_cinematic": "<style_cinematic>\n# Screenplay-Oriented Scene Blocking\n- Prioritize playable actions, clear entrances and exits, visual beats, concise dialogue, and spatial continuity.\n- Keep internal states implicit unless voice-over or screenplay format explicitly requests them.\n- Use standard scene headings and action/dialogue formatting only when the user requests screenplay output.\n</style_cinematic>"
+      }
+    },
+    {
+      "uid": "builtin_out_rider_compact",
+      "name": "Compact Local RP (Outrider-inspired)",
+      "category": "roleplay",
+      "featured": true,
+      "tags": [
+        "local-model",
+        "compact",
+        "roleplay",
+        "npc-agency"
+      ],
+      "i18n_key": "presets.catalog.out_rider_compact",
+      "settings_overrides": {
+        "temperature": 0.9,
+        "top_p": 0.92,
+        "min_p": 0.05,
+        "repetition_penalty": 1.02
+      },
+      "enabled_overrides": {
+        "mode_roleplay_strict": true,
+        "autonomy_balanced": true,
+        "engine_npc_autonomy": true,
+        "engine_character_core": true,
+        "core_user_agency": true,
+        "core_telegraphic_thinking": true,
+        "style_naturalistic_dialogue": true
+      },
+      "content_overrides": {
+        "mode_roleplay_strict": "<mode_roleplay_strict>\nKeep replies compact and scene-grounded. NPCs act from their own motives and may disagree, hesitate, or initiate plausible actions. Never decide the user's thoughts, feelings, speech, or actions. End at a natural handoff instead of forcing a plot jump or resolving the whole scene.\n</mode_roleplay_strict>"
+      }
+    },
+    {
+      "uid": "builtin_director_grounded",
+      "name": "Grounded Director & Living World",
+      "category": "roleplay",
+      "featured": true,
+      "tags": [
+        "director",
+        "npc",
+        "world-simulation",
+        "handoff"
+      ],
+      "i18n_key": "presets.catalog.director_grounded",
+      "settings_overrides": {
+        "temperature": 0.88,
+        "top_p": 0.93,
+        "min_p": 0.04,
+        "repetition_penalty": 1.02
+      },
+      "enabled_overrides": {
+        "mode_director": true,
+        "autonomy_balanced": true,
+        "engine_npc_autonomy": true,
+        "engine_character_core": true,
+        "engine_character_social": true,
+        "engine_world_core": true,
+        "engine_causality": true,
+        "core_user_agency": true,
+        "core_trust_the_gesture": true,
+        "style_psychological_realism": true
+      },
+      "content_overrides": {
+        "mode_director": "<mode_director>\nRun a grounded, responsive scene rather than forcing a plot beat every turn. Characters use personal vocabulary and lived experience; the world reacts proportionally to actions. Keep OOC notes separate from scene material. End with a clear handoff that leaves meaningful agency to the user.\n</mode_director>"
       }
     }
   ]
