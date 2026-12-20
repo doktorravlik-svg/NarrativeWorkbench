@@ -1230,3 +1230,11 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
         assert all(isinstance(_wb.get(_group, {}).get(key), str) and _wb[_group][key] for key in _writerblock_types), (
             f"Writer's Block {_group} translations missing in {_locale}"
         )
+
+
+# Navigator manuscript statistics are branch-scoped and accepted-text only.
+_navigator_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+assert 'id="navigatorStats"' in html and 'role="status" aria-live="polite"' in html, "Navigator stats must have an accessible live status region"
+assert '/api/stats/manuscript?branch_uid=' in _navigator_js and "state.branch !== branchSnapshot" in _navigator_js, "Navigator stats must use the branch-scoped endpoint and reject stale branch responses"
+assert "accepted_scenes" in _navigator_js and "gap_scenes" in _navigator_js, "Navigator must label only accepted text and compile gaps, not imply Candidate/Draft acceptance"
+assert '.navigator-stats[data-status="gaps"]' in css, "Navigator compile-gap state must have a visible non-color-only status treatment"
