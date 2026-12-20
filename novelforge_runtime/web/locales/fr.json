@@ -1725,7 +1725,11 @@
     "rationale": "Pourquoi la valeur change-t-elle ?",
     "save": "Enregistrer la structure de scène",
     "saved": "Structure de scène enregistrée",
-    "selectScene": "Sélectionnez d’abord une scène"
+    "selectScene": "Sélectionnez d’abord une scène",
+    "pattern": "Type de structure",
+    "patternScene": "Scène",
+    "patternSequel": "Séquelle",
+    "sameValueWarning": "Les valeurs de départ et d’arrivée sont identiques. Aucun changement de valeur n’est visible."
   },
   "characterArc": {
     "title": "Arc du personnage",
