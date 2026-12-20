@@ -740,7 +740,13 @@
       "duplicate": "Diese Idee wurde bereits in diese Szene übernommen.",
       "promoted": "Idee in Szenennotizen kopiert; Inbox-Candidate bleibt erhalten.",
       "required": "Geben Sie Titel und Inhalt der Idee ein.",
-      "captured": "Idee als unveränderlichen Candidate erfasst."
+      "captured": "Idee als unveränderlichen Candidate erfasst.",
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen",
+      "archived": "Idee archiviert; Candidate und Audit-Verlauf bleiben erhalten.",
+      "restored": "Idee als Candidate wiederhergestellt.",
+      "archiveDuplicate": "Diese Idee ist bereits archiviert.",
+      "restoreDuplicate": "Diese Idee ist bereits wiederhergestellt."
     }
   },
   "inspector": {
