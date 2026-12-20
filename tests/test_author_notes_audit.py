@@ -84,7 +84,38 @@ def test_author_notes_audit_is_branch_scoped_and_validates_limit():
         cleanup(adapter, path)
 
 
+def test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy():
+    adapter, path = setup()
+    try:
+        note = (
+            "TODO: resolve the motive; TBD: name the location.\n"
+            "NEEDS_RESEARCH: verify the old treaty. [CHECK]\n"
+            "FIXME: repair the transition. PLACEHOLDER for a missing clue.\n"
+            "проверить позже; не забыть уточнить.\n"
+            "виправити пізніше; додати пізніше.\n"
+            "später prüfen; à vérifier.\n"
+            "要確認; 나중에 확인; 待确认."
+        )
+        adapter.save_author_note(
+            "branch-a", "chapter", "ch1", {"text": note},
+            adapter.get_state_version("branch-a"))
+        before = adapter.get_state_version("branch-a")
+        result = adapter.audit_author_notes("branch-a")
+        findings = result["findings"]
+        markers = [item["marker"] for item in findings]
+        kinds = {item["marker_kind"] for item in findings}
+        assert result["finding_count"] == 12, markers
+        assert {"todo", "placeholder", "research", "verify", "fixme", "later"} <= kinds, kinds
+        assert all(item["source_kind"] == "author_note" for item in findings)
+        assert all(item["target_type"] == "chapter" and item["target_uid"] == "ch1" for item in findings)
+        assert [item["line"] for item in findings] == sorted(item["line"] for item in findings)
+        assert adapter.get_state_version("branch-a") == before, "Audit must remain read-only"
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_author_notes_audit_finds_notes_and_immutable_candidates_without_mutation()
     test_author_notes_audit_is_branch_scoped_and_validates_limit()
+    test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy()
     print("All Author Notes Audit tests passed.")
