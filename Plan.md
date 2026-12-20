@@ -847,3 +847,12 @@
 - Async responses are checked against the active branch before rendering, preventing stale totals after a rapid branch switch. The live region is screen-reader announced; gap/complete/unavailable states have distinct border treatments in addition to text.
 - Uses the existing localized export-statistics message where available, with a readable fallback. No new database schema or API contract was introduced.
 - Added static UI contract assertions. Exact-HEAD CI, populated-branch browser verification, and local Windows/KoboldCPP checks remain pending. Next: extend Navigator tests to assert per-scene state only if the backend exposes an authoritative branch-scoped status map; finish Feature Registry selector/lifecycle audit and Scene & Canon modal viewport checks.
+
+
+## 2026-12-20 — Feature Registry lifecycle clarification (implementation; CI pending)
+
+- Audited module factories registered in `app.js`: several optional modules do not expose `destroy()`, so they cannot safely detach event listeners and must not be represented as immediately unloadable.
+- Updated Settings → Feature Modules: active modules without `destroy()` can now be scheduled for disable on the next application start. The preference is persisted, shown as pending, and can be cancelled before restart. Startup already reads the same preference key and skips binding disabled optional modules.
+- If an active dependency chain includes a non-unloadable module, the full active dependent chain is scheduled together rather than attempting a partial live teardown. Modules with a complete `destroy()` chain continue to disable immediately.
+- Added localized lifecycle explanations and labels for EN/RU/UK/DE/FR/JA/KO/ZH, plus static UI assertions.
+- This does not add `destroy()` implementations to modules that lack them; it makes the actual lifecycle contract explicit and safe. Runtime/browser test of deferred restart behavior and exact-HEAD CI remain pending.
