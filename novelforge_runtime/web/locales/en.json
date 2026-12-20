@@ -60,7 +60,8 @@
         "label": "Theme",
         "obsidian": "Obsidian",
         "paper": "Paper",
-        "sepia": "Sepia"
+        "sepia": "Sepia",
+        "oled": "OLED Black"
       },
       "searchTrigger": {
         "label": "Search…",
