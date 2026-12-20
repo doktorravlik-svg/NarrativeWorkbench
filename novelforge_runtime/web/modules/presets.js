@@ -851,13 +851,13 @@ function el(tag, className, text) {
     const entries = projectMetadata().preset_change_journal;
     host.replaceChildren();
     if (!Array.isArray(entries) || !entries.length) {
-      host.appendChild(el("li", "muted", "No automatic preset changes recorded."));
+      host.appendChild(el("li", "muted", t("navigator.presets.runtime.journalEmpty", "No automatic preset changes recorded.")));
       return;
     }
     for (const item of entries.slice(-20).reverse()) {
       if (!item || typeof item !== "object") continue;
       const stamp = typeof item.at === "string" ? item.at.replace("T", " ").replace(/\+00:00$/, " UTC") : "";
-      const action = item.action === "undo" ? "UNDO" : "AUTO";
+      const action = item.action === "undo" ? t("navigator.presets.runtime.journalUndo", "UNDO") : t("navigator.presets.runtime.journalAuto", "AUTO");
       const line = el("li", "preset-journal-entry",
         action + " · " + (item.old_uid || "—") + " → " + (item.new_uid || "—")
         + " · " + (item.reason || "") + (stamp ? " · " + stamp : ""));
@@ -884,19 +884,18 @@ function el(tag, className, text) {
     if (!host) return;
     host.replaceChildren();
     host.appendChild(el("div", "preset-dry-run-summary",
-      "Resolved: " + (preview.preset_uid || "—") + " · " + (preview.reason || "—")
+      t("navigator.presets.runtime.resolved", "Resolved") + ": " + (preview.preset_uid || "—") + " · " + (preview.reason || "—")
       + " · mode: " + (preview.mode || "—")));
     host.appendChild(el("div", "muted",
-      "Active modules (" + (preview.active_modules || []).length + "): "
+      t("navigator.presets.runtime.activeModules", "Active modules") + " (" + (preview.active_modules || []).length + "): "
       + (preview.active_modules || []).join(", ")));
     host.appendChild(el("div", "muted",
-      "Inactive modules (" + (preview.inactive_modules || []).length + "): "
+      t("navigator.presets.runtime.inactiveModules", "Inactive modules") + " (" + (preview.inactive_modules || []).length + "): "
       + (preview.inactive_modules || []).join(", ")));
     host.appendChild(el("div", "muted",
-      "Sampler: " + JSON.stringify(preview.sampling || {})));
+      t("navigator.presets.runtime.sampler", "Sampler") + ": " + JSON.stringify(preview.sampling || {})));
     host.appendChild(el("div", "muted",
-      "Estimated prompt tokens: " + (preview.estimated_tokens ?? "unavailable")
-      + " · project changed: no · generation started: no"));
+      t("navigator.presets.runtime.dryRunSummary", "Estimated prompt tokens: {tokens} · project changed: no · generation started: no", { tokens: preview.estimated_tokens ?? "unavailable" })));
     renderPresetJournal();
     status("presetBindingStatus", t("navigator.presets.runtime.dryRunDone", "Dry-run completed; no project changes were made."));
   }
@@ -909,8 +908,7 @@ function el(tag, className, text) {
     if (typeof loadHierarchy === "function") await loadHierarchy();
     loadPresetRuntimeSettings();
     status("presetBindingStatus",
-      "Restored " + (result.preset_uid || "builtin_default")
-      + " and switched runtime mode to Manual to prevent the same rule immediately overriding Undo.");
+      t("navigator.presets.runtime.undoDone", "Restored {uid}; runtime mode is now Manual so the same rule cannot immediately override Undo.", { uid: result.preset_uid || "builtin_default" }));
   }
 
   function loadPresetRuntimeSettings() {
