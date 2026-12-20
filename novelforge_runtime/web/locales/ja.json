@@ -1368,7 +1368,22 @@
     "title": "Settings",
     "close": "Close settings",
     "tabs": {
-      "connection": "Connection",
+      "modules": {
+      "title": "機能モジュール",
+      "hint": "使用しない任意機能を無効にできます。コアモジュールは無効にできません。",
+      "core": "コア",
+      "optional": "任意",
+      "dependencies": "依存関係: ",
+      "noDependencies": "依存関係なし",
+      "blocked": "依存モジュールを利用できません",
+      "enable": "有効化",
+      "disable": "無効化",
+      "cascadeConfirm": "次の依存モジュールも無効になります: ",
+      "saved": "モジュール設定を更新しました",
+      "saveFailed": "モジュール設定を保存できません: ",
+      "status": {"active":"有効","disabled":"無効","registered":"未起動","binding":"起動中","blocked":"ブロック","failed":"失敗"}
+    },
+    "connection": "Connection",
       "modelParams": "Model Parameters",
       "systemStats": "System & Stats"
     },
