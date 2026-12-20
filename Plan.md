@@ -675,3 +675,10 @@
 - Added black OLED-oriented theme tokens plus legacy CSS fallback values. Existing Obsidian, Paper and Sepia theme names and stored preferences remain unchanged.
 - Added static UI coverage for selector availability and state normalization/persistence. Visual contrast and responsive appearance still require Playwright/browser verification; do not mark the visual gate complete from static assertions alone.
 - Follow-up integration: the AutumnNote/vendor editor theme now receives a dark theme class for both Obsidian and OLED when the sheet background follows the app theme; static assertions cover both paths. This prevents the main UI turning black while embedded editor menus remain in a light theme.
+
+## 2026-12-20 — Companion word-count baseline lifecycle fix
+
+- `novelforge_runtime/web/modules/companion.js`: `nf-editor-content-replaced` now synchronously clears the read-along highlight and re-baselines `baseWords` from the newly loaded editor buffer.
+- Reason: the MutationObserver already re-baselines after DOM mutations, but it runs asynchronously. An immediate keystroke after Candidate/target replacement could otherwise be measured against the previous buffer before the observer callback, producing a false session/daily word delta when the difference is <=200 words.
+- The MutationObserver remains as a fallback for editor DOM mutations that do not emit the lifecycle event. No new storage key, counter, or Canon mutation was introduced.
+- CI and behavioral verification for this commit are pending; verify rapid target/Candidate switch followed immediately by typing in a populated Playwright fixture and in the local browser.
