@@ -234,7 +234,7 @@
       "import": "Import manuscript",
       "backup": "Download backup (.db)",
       "findReplace": "Find & Replace",
-      "findReplaceHint": "Global Find & Replace arrives in a later phase"
+      "findReplaceHint": "在“检查”选项卡中打开查找和替换"
     }
   },
   "navigator": {
