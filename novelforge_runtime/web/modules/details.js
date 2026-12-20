@@ -473,8 +473,15 @@ export function createDetailsFeature(deps) {
               '</b><span class="pill">' + esc(item.source_kind) + '</span></div><p class="muted">' +
               esc(item.target_type + ':' + item.target_uid) + (item.source_uid ? ' · ' + esc(item.source_uid) : '') +
               (item.version_no ? ' · v' + esc(item.version_no) : '') + ' · line ' + esc(item.line) +
-              (item.status ? ' · ' + esc(item.status) : '') + '</p><p>' + esc(item.excerpt) + '</p></article>'
+              (item.status ? ' · ' + esc(item.status) : '') + '</p><p>' + esc(item.excerpt) +
+              '</p><button type="button" class="secondary" data-author-audit-open="' + esc(item.target_type) +
+              '" data-author-audit-uid="' + esc(item.target_uid) + '">Open source</button></article>'
             ).join("");
+            $("[data-author-audit-open]", output).forEach(button => button.onclick = () => {
+              window.dispatchEvent(new CustomEvent("novelforge:navigate-target", {
+                detail: { targetType: button.dataset.authorAuditOpen, targetUid: button.dataset.authorAuditUid },
+              }));
+            });
           }
           status("authorNotesAuditStatus", String(audit.finding_count || 0) +
             " finding(s)" + (audit.truncated ? " · result limit reached" : ""));
