@@ -667,3 +667,10 @@
 - Added localized labels in all 8 UI dictionaries (en/ru/uk/de/fr/ja/ko/zh).
 - Added static regression assertions in `tests/test_authoring_ui_js.py`. CI has not yet run for this commit; do not mark the change verified until the relevant workflow passes.
 - Remaining recommendations still requiring implementation/audit: structured Scene/Sequel + Value Shift persistence, Character Arc contract extension, Author Notes sweep, Quick Idea Inbox persistence model, feature lifecycle/disable registry, generation drawer/Zen improvements, theme extension, modal/typography responsive checks, dependency impact endpoint audit, and populated-project Playwright + local KoboldCPP/Gemma gate.
+
+## 2026-12-20 — OLED Black theme
+
+- Added `oled` to the shared UI preference allowlist and normalization, so it persists through the existing `novelforge.ui.v1` key (no second storage key).
+- Added an accessible theme selector option and localized label in all 8 locale files.
+- Added black OLED-oriented theme tokens plus legacy CSS fallback values. Existing Obsidian, Paper and Sepia theme names and stored preferences remain unchanged.
+- Added static UI coverage for selector availability and state normalization/persistence. Visual contrast and responsive appearance still require Playwright/browser verification; do not mark the visual gate complete from static assertions alone.
