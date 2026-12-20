@@ -812,3 +812,11 @@
 - Rejected/archived items are not offered the Promote action. Candidate and Canon data are unchanged by triage.
 - Added static UI contract checks. Exact-HEAD CI and browser-level populated Inbox coverage remain pending.
 - Archive/restore remains deferred until the append-only audit schema is migrated to record those actions; no unaudited status-only archive control was added.
+
+
+## 2026-12-20 — Quick Idea Inbox triage CI checkpoint
+
+- Code/test HEAD `e28926eb55097816c911fe893add86ce2ca5acd0`: Adapter/Strict Contract PR run `50616791131` PASS; Visual E2E PR run `50616791087` PASS.
+- Adapter run includes the new static Inbox triage assertions and existing Inbox capture/promotion tests. Visual run passes the existing responsive UI browser suite; a populated Inbox-specific Playwright interaction is still outstanding.
+- PR #3 remains open/unmerged and GitHub reports `mergeable: true`. `main` was not changed.
+- Remaining: Inbox i18n parity, populated Inbox Playwright, safe audited archive/restore migration, expanded Author Notes coverage, Writer's Block Helper, and local Windows/KoboldCPP/Gemma live test.
