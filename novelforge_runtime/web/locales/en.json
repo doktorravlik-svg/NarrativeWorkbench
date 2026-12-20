@@ -688,7 +688,18 @@
       "new": "New / duplicate",
       "duplicated": "Duplicated — edit the prompt text, then Save as a new preset",
       "editContent": "Edit prompt text",
-      "contentPlaceholder": "Prompt text…"
+      "contentPlaceholder": "Prompt text…",
+      "runtime": {
+        "mode": "Preset runtime mode",
+        "manual": "Manual — never auto-switch",
+        "semi": "Semi-auto — apply rules when scene tags are supplied",
+        "auto": "Automatic — apply matching scene rules",
+        "rules": "Scene rules (JSON)",
+        "rulesHint": "Map scene tags to preset_uid and optional enabled_overrides. Module changes are temporary for this generation.",
+        "save": "Save runtime rules",
+        "saved": "Preset runtime settings saved",
+        "invalidRules": "Scene rules must be valid JSON"
+      }
     },
     "quickIdeaInbox": {
       "title": "Quick Idea Inbox",
@@ -1223,7 +1234,8 @@
         "conflict": "Strengthen the conflict",
         "sensory": "Add sensory details",
         "compress": "Compress the paragraph"
-      }
+      },
+      "sceneTags": "Scene tags (comma-separated)"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",
@@ -2046,7 +2058,7 @@
       },
       "generation": {
         "title": "Generation — modes, roles, routing",
-        "body": "Generate modes: Novel (Book/Chapter/Scene hierarchy), Co-writer, Freeform and RP (L1–L5 context, isolated from the hierarchy). The effective POV / output language / profile is always shown under the form.\nAgent Roles (Planner, Continuity Editor, Line Editor, Reader, Writer) run as reports you can save explicitly; Writer creates Candidates like Generate. Optional role_routing sends each role to its own provider profile (API keys only via env); plain generation always uses the active provider.\nAuto-repair retries invalid output blocks (off by default beyond the configured count) without regenerating prose. Cancel stops a run cleanly between provider calls.\nAuthor Voice Sample: save 1–2 paragraphs of your prose in the Generate panel; they are stored in project metadata and injected into the system message before generation so the model writes closer to your voice. The sample only takes effect when saved, is never accepted text, Canon or export material, and leaving it empty changes nothing.\n\nDirect connection profiles: built-in profiles (stable/balanced/creative/precise) are read-only on the backend, so editing one in Direct mode and saving stores the result under the custom profile direct_custom and switches the runtime to it. The Direct transport forwards the full sampling/reasoning profile (min_p, top_k, reasoning_effort, chat_template_kwargs, thinking_budget, cache_prompt, ...) to the server instead of stripping it as the strict default path does, and never sends the KoboldCpp-only genkey abort tag."
+        "body": "Generate modes: Novel (Book/Chapter/Scene hierarchy), Co-writer, Freeform and RP (L1–L5 context, isolated from the hierarchy). The effective POV / output language / profile is always shown under the form.\nAgent Roles (Planner, Continuity Editor, Line Editor, Reader, Writer) run as reports you can save explicitly; Writer creates Candidates like Generate. Optional role_routing sends each role to its own provider profile (API keys only via env); plain generation always uses the active provider.\nAuto-repair retries invalid output blocks (off by default beyond the configured count) without regenerating prose. Cancel stops a run cleanly between provider calls.\nAuthor Voice Sample: save 1–2 paragraphs of your prose in the Generate panel; they are stored in project metadata and injected into the system message before generation so the model writes closer to your voice. The sample only takes effect when saved, is never accepted text, Canon or export material, and leaving it empty changes nothing.\n\nDirect connection profiles: built-in profiles (stable/balanced/creative/precise) are read-only on the backend, so editing one in Direct mode and saving stores the result under the custom profile direct_custom and switches the runtime to it. The Direct transport forwards the full sampling/reasoning profile (min_p, top_k, reasoning_effort, chat_template_kwargs, thinking_budget, cache_prompt, ...) to the server instead of stripping it as the strict default path does, and never sends the KoboldCpp-only genkey abort tag.\nPreset runtime: Manual uses your chosen preset only. Semi-auto applies matching rules only when you provide scene tags. Automatic evaluates scene tags first, then agent role and project default. Scene rules may temporarily toggle optional modules for one generation; they never modify the saved preset or accepted Canon. Review the prompt preview and change journal before accepting generated text."
       },
       "project": {
         "title": "Project — export, import, backup",
