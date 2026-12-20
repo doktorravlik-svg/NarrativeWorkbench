@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `93bd9d87a453507b227a429353eb6acbe1e3ed85`. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `f5a583a31703c298526e6799e4f9dd307f9a0c34`. PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > Последние CI runs для `c2437c6` выявили устаревшие прямые bind assertions для Settings, Export, Import, World Info, Presets, Receipts и Help. Они обновлены под Registry. Для commit `93bd9d8` Adapter queued, Visual E2E pending; pass пока не подтверждён. Дополнительно обновлён устаревший Editor core metadata assertion.
 
@@ -30,21 +30,21 @@
 - [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
 
 ## 2. Feature Registry — PARTIAL (lifecycle API + first cleanup implemented; Settings UI and persisted preferences remain)
-Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Настоящий disable пока отсутствует; unloadable зависит от реального destroy().
+Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Lifecycle API и первые реальные teardown реализованы; Settings → Modules подключён, ожидает CI/runtime проверки.
 
 ### Registry и зависимости
 - [~] Добавлены `enable()` / `disable()` и `snapshot()` расширен метаданными; отключение без `destroy()` запрещено. Требуется CI и runtime unit coverage.
-- [ ] Подключить управление enable/disable в Settings и сохранить настройки optional modules.
-- [ ] Различать required/core, optional, integration и experimental модули.
-- [ ] Required modules нельзя выключить из Settings.
+- [x] Подключено управление enable/disable в Settings → Modules; предпочтения сохраняются в localStorage и восстанавливаются при старте. Проверить CI и повторные циклы enable/disable.
+- [~] Registry поддерживает kind/required; в app.js размечены Core и часть Integration/Optional. Остальные модули требуют классификации.
+- [x] Required Core modules (Editor, Canon, Continuity, Details, Entities, Mentions, Workspace, Status Board, Settings) защищены от отключения.
 - [ ] Проверять DOM capabilities/required elements до bind; недоступность объяснять.
 - [ ] Обнаруживать неизвестные зависимости и циклы до активации.
 - [~] Текущий порядок активации зависимостей исправлен (Entities → Mentions → Lore; Editor до зависимых функций); Registry умеет каскадно отключать dependents в обратном порядке. Требуется проверка CI.
 - [~] Registry блокирует отключение dependency при активных dependents без `cascade: true`; UI-подтверждение каскада ещё не реализовано.
-- [ ] Повторные enable/disable должны быть идемпотентны, без дублирования listeners.
+- [~] Registry сохраняет идемпотентную активацию; Help и Scene HUD имеют teardown/rebind. Нужны runtime toggle tests.
 - [~] При ошибке bind Registry пытается вызвать реальный `destroy()` и добавляет cleanup failure к диагностике; полноценная UI-диагностика остаётся открытой.
-- [ ] Сохранять настройки optional modules и восстанавливать безопасные defaults при повреждении настроек.
-- [ ] Показывать причины blocked/unavailable/failed и зависимости в snapshot.
+- [~] Добавлено сохранение/восстановление предпочтений optional modules; повреждённое значение сбрасывается к пустым defaults. Нужны тесты повреждённых данных.
+- [x] Settings → Modules показывает status, dependencies, описание и причины ошибок/blocked.
 
 ### Cleanup
 - [~] Help: добавлен `destroy()`, снимающий listeners и отключающий MutationObserver; повторный bind защищён от дублей. Ожидает CI/runtime проверки.
@@ -54,12 +54,12 @@
 - [ ] Core/editor/storage/Candidate/Canon — обязательные функции, не должны отключаться.
 
 ### Settings и тесты
-- [ ] Settings → Modules: назначение, статус, dependencies, enable/disable, причина недоступности.
-- [ ] Disabled modules должны быть доступны для повторного включения.
-- [ ] Локализовать все строки во всех 8 locales.
-- [ ] Unit tests: dependency order, reverse disable, cycles, missing deps/DOM, bind failure cleanup, required denial, dependency protection, repeated toggles, destroy failure, persisted preferences.
+- [x] Settings → Modules: список, статус, dependencies, описание, enable/disable, причины недоступности и ошибка; cascade требует подтверждения.
+- [x] Disabled modules доступны для повторного включения при активных зависимостях.
+- [x] Добавлены переводы модуля и статусов в 8 UI locales (EN/RU/UK/DE/FR/JA/KO/ZH); проверить parity CI.
+- [~] Статические contract assertions расширены для lifecycle/settings; полноценные runtime unit tests и DOM capability checks остаются открытыми.
 - [ ] Playwright: выключение/включение optional module, проверка отсутствия/восстановления UI и отсутствия duplicate handlers.
-- [ ] Проверить все dependency declarations в app.js (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
+- [x] Проверены ключевые dependency declarations и порядок запуска (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
 - [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
 
 ## 3. Недостающие писательские функции
@@ -122,8 +122,8 @@
 - [ ] Исторический local report 2026-12-05: 31 passed, 5 failed, 1 skipped; были проблемы vendor integrity, runner self-tests, SSE/cancel, Standalone UI/API, live generation ModuleNotFoundError, Candidate SQLite readback. Это не текущий результат — требуется повторный локальный прогон.
 
 ## 9. CI и тестовые критерии
-- [ ] Исправить failure run 50589292457 (test_authoring_ui_js.py:55).
-- [ ] Запустить полный CI на новом HEAD и зафиксировать run IDs.
+- [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry; последние CI runs ещё ожидают подтверждения.
+- [~] CI запущен на нескольких промежуточных HEAD; нужно дождаться полного результата для актуального HEAD и зафиксировать run IDs.
 - [ ] Python compile, Node syntax, allowlist/CSP checks.
 - [ ] UI JS contract, i18n parity, Standalone API, Adapter regression, compat_check.
 - [ ] Playwright: Help EN/RU/UK, Find & Replace, Registry toggles, viewport overflow, modals, save rows, Zen, Navigator status.
