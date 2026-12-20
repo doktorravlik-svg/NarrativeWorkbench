@@ -1715,7 +1715,7 @@ class WritingMixin:
                 return "research"
             if re.search(r"TODO", value, re.IGNORECASE):
                 return "todo"
-            if re.search(r"VERIFY|CHECK|провер|перевір|確認|확인", value, re.IGNORECASE):
+            if re.search(r"VERIFY|CHECK|провер|перевір|prüf|vérif|確認|确认|확인", value, re.IGNORECASE):
                 return "verify"
             return "later"
         sources = []
