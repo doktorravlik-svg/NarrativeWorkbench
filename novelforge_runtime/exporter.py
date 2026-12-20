@@ -18,7 +18,7 @@ from xml.etree import ElementTree as ET
 
 import mistune
 
-EXPORT_FORMATS = ("md", "txt", "html", "epub")
+EXPORT_FORMATS = ("md", "txt", "html", "epub", "docx")
 EXPORT_PRESETS = {
     "beta_readers": {
         "label": "Для бета-ридеров",
@@ -80,6 +80,7 @@ _CONTENT_TYPES = {
     "txt": "text/plain; charset=utf-8",
     "html": "text/html; charset=utf-8",
     "epub": "application/epub+zip",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "zip": "application/zip",
 }
 
@@ -559,6 +560,202 @@ def build_epub(model):
     return buffer.getvalue()
 
 
+
+def _docx_add_hyperlink(paragraph, text, url):
+    """Add a safe external hyperlink run to a python-docx paragraph."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+
+    relationship = paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), relationship)
+    run = OxmlElement("w:r")
+    properties = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "365F91")
+    properties.append(color)
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    properties.append(underline)
+    run.append(properties)
+    node = OxmlElement("w:t")
+    node.text = text
+    run.append(node)
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
+
+
+def _docx_inline(paragraph, nodes, inherited=None):
+    """Render supported Markdown inline AST nodes without interpreting raw HTML."""
+    from docx.shared import Pt
+
+    inherited = dict(inherited or {})
+    for node in nodes or []:
+        kind = node.get("type")
+        if kind == "text":
+            run = paragraph.add_run(node.get("raw", ""))
+            run.bold = inherited.get("bold", False)
+            run.italic = inherited.get("italic", False)
+            run.underline = inherited.get("underline", False)
+        elif kind == "codespan":
+            run = paragraph.add_run(node.get("raw", ""))
+            run.font.name = "Consolas"
+            run.font.size = Pt(9)
+        elif kind in ("strong", "emphasis", "strikethrough"):
+            flags = dict(inherited)
+            if kind == "strong":
+                flags["bold"] = True
+            elif kind == "emphasis":
+                flags["italic"] = True
+            else:
+                flags["strike"] = True
+            before = len(paragraph.runs)
+            _docx_inline(paragraph, node.get("children"), flags)
+            if kind == "strikethrough":
+                for run in paragraph.runs[before:]:
+                    run.font.strike = True
+        elif kind == "link":
+            label = "".join(_docx_plain_inline(node.get("children", [])))
+            url = str((node.get("attrs") or {}).get("url") or "")
+            if url.startswith(("https://", "http://", "mailto:")):
+                _docx_add_hyperlink(paragraph, label, url)
+            else:
+                paragraph.add_run(label)
+        elif kind in ("softbreak", "linebreak"):
+            paragraph.add_run().add_break()
+        elif kind == "image":
+            paragraph.add_run("".join(_docx_plain_inline(node.get("children", []))))
+
+
+def _docx_plain_inline(nodes):
+    for node in nodes or []:
+        if node.get("type") in ("text", "codespan"):
+            yield node.get("raw", "")
+        elif node.get("type") in ("strong", "emphasis", "strikethrough", "link", "image"):
+            yield from _docx_plain_inline(node.get("children", []))
+        elif node.get("type") in ("softbreak", "linebreak"):
+            yield "\n"
+
+
+def _docx_add_blocks(document, nodes, depth=0):
+    """Render Markdown block AST: headings, paragraphs, lists, quotes, code, tables."""
+    from docx.shared import Pt
+
+    for node in nodes or []:
+        kind = node.get("type")
+        if kind == "blank_line":
+            continue
+        if kind == "heading":
+            level = max(1, min(4, int((node.get("attrs") or {}).get("level", 1))))
+            paragraph = document.add_heading(level=level)
+            _docx_inline(paragraph, node.get("children"))
+        elif kind in ("paragraph", "block_text"):
+            paragraph = document.add_paragraph()
+            _docx_inline(paragraph, node.get("children"))
+        elif kind == "block_quote":
+            _docx_add_blocks(document, node.get("children"), depth + 1)
+            if document.paragraphs:
+                document.paragraphs[-1].style = "Quote"
+        elif kind == "list":
+            ordered = bool((node.get("attrs") or {}).get("ordered"))
+            style = "List Number" if ordered else "List Bullet"
+            for item in node.get("children", []):
+                paragraph = document.add_paragraph(style=style)
+                paragraph.paragraph_format.left_indent = Pt(18 * (depth + 1))
+                for child in item.get("children", []):
+                    if child.get("type") in ("block_text", "paragraph"):
+                        _docx_inline(paragraph, child.get("children"))
+                    elif child.get("type") == "list":
+                        _docx_add_blocks(document, [child], depth + 1)
+                    else:
+                        _docx_add_blocks(document, [child], depth + 1)
+        elif kind == "block_code":
+            paragraph = document.add_paragraph(style="No Spacing")
+            run = paragraph.add_run(node.get("raw", "").rstrip("\n"))
+            run.font.name = "Consolas"
+            run.font.size = Pt(9)
+        elif kind == "thematic_break":
+            paragraph = document.add_paragraph()
+            paragraph.paragraph_format.space_before = Pt(5)
+            paragraph.paragraph_format.space_after = Pt(5)
+            run = paragraph.add_run("＊ ＊ ＊")
+            run.italic = True
+        elif kind == "table":
+            children = node.get("children", [])
+            rows = [child for child in children if child.get("type") == "table_head"] + [
+                child for child in children if child.get("type") == "table_body"
+            ]
+            matrix = []
+            for row_group in rows:
+                for row in row_group.get("children", []):
+                    matrix.append(row.get("children", []))
+            if matrix:
+                columns = max(len(row) for row in matrix)
+                table = document.add_table(rows=len(matrix), cols=columns)
+                table.style = "Table Grid"
+                for ri, row in enumerate(matrix):
+                    for ci, cell_node in enumerate(row):
+                        cell = table.cell(ri, ci)
+                        cell.text = ""
+                        paragraph = cell.paragraphs[0]
+                        _docx_inline(paragraph, cell_node.get("children"))
+                        if ri == 0:
+                            for run in paragraph.runs:
+                                run.bold = True
+
+
+def build_docx(model):
+    """Build an editable DOCX manuscript from the same read-only Markdown compile."""
+    try:
+        from docx import Document
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        from docx.shared import Inches, Pt
+    except ImportError as exc:
+        raise RuntimeError(
+            "DOCX export requires python-docx; install NovelForge's standard dependencies."
+        ) from exc
+
+    document = Document()
+    section = document.sections[0]
+    section.top_margin = Inches(0.8)
+    section.bottom_margin = Inches(0.8)
+    section.left_margin = Inches(1.0)
+    section.right_margin = Inches(1.0)
+
+    normal = document.styles["Normal"]
+    normal.font.name = "Georgia"
+    normal.font.size = Pt(11)
+    normal.paragraph_format.line_spacing = 1.25
+    for style_name in ("Normal", "Title", "Subtitle", "Heading 1", "Heading 2",
+                       "Heading 3", "Heading 4", "Quote"):
+        try:
+            style = document.styles[style_name]
+            style.font.name = "Georgia"
+            style._element.rPr.rFonts.set(
+                "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}eastAsia",
+                "Georgia")
+        except (KeyError, AttributeError):
+            pass
+
+    markdown = build_markdown(model)
+    ast = mistune.create_markdown(
+        renderer="ast", plugins=["table", "strikethrough", "url"]
+    )(markdown)
+    _docx_add_blocks(document, ast)
+
+    properties = document.core_properties
+    properties.title = str(model.get("title") or "Untitled manuscript")
+    properties.author = str(model.get("author") or "NovelForge")
+    properties.subject = "Manuscript exported from NovelForge"
+    language = model.get("language") or model.get("output_lang") or "en"
+    if isinstance(language, str) and re.fullmatch(
+            r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", language.strip()):
+        properties.language = language.strip()
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
 def _provenance_counts(model):
     counts = {}
     provenance = model.get("provenance") or {}
@@ -596,6 +793,9 @@ def render_export(model, fmt, include_provenance=False):
         meta["provenance"] = _provenance_counts(model)
         return payload, safe_export_filename(title, "epub"), \
             _CONTENT_TYPES["epub"], meta
+    if fmt == "docx":
+        payload = build_docx(model)
+        return payload, safe_export_filename(title, "docx"), _CONTENT_TYPES["docx"], meta
     if fmt == "md":
         text = build_markdown(model)
     elif fmt == "txt":
