@@ -698,7 +698,24 @@
         "rulesHint": "Associez les tags de scène à preset_uid et aux enabled_overrides facultatifs. Les changements ne durent que pour cette génération.",
         "save": "Enregistrer les règles",
         "saved": "Paramètres du mode preset enregistrés",
-        "invalidRules": "Les règles de scène doivent être un JSON valide"
+        "invalidRules": "Les règles de scène doivent être un JSON valide",
+        "dryRunTitle": "Simulation des règles automatiques",
+        "dryRunHint": "Prévisualise le preset, les modules et l’échantillonnage sans lancer de génération ni modifier le projet.",
+        "dryRunPrompt": "Instruction de génération (facultatif)",
+        "dryRunTags": "Tags de scène (séparés par des virgules)",
+        "dryRun": "Lancer la simulation",
+        "undo": "Annuler le dernier changement automatique",
+        "journalTitle": "Journal des changements de preset",
+        "dryRunDone": "Simulation terminée ; le projet n’a pas été modifié.",
+        "journalEmpty": "Aucun changement automatique enregistré.",
+        "journalAuto": "AUTO",
+        "journalUndo": "ANNULÉ",
+        "resolved": "Résolu",
+        "activeModules": "Modules actifs",
+        "inactiveModules": "Modules inactifs",
+        "sampler": "Sampler",
+        "dryRunSummary": "Tokens estimés du prompt : {tokens} · projet inchangé · génération non lancée",
+        "undoDone": "{uid} restauré ; le mode Manuel est activé pour empêcher la même règle d’annuler immédiatement ce retour."
       }
     },
     "quickIdeaInbox": {
