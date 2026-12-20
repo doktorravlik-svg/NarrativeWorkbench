@@ -789,3 +789,10 @@
 - Visual E2E `50615618248` failed in the handoff test after the handler status assertion passed: Canon Review exists but is inside an inactive inspector section in the empty fixture, so visibility was not a valid assertion.
 - Test-only correction committed as `54e65b8a9d9d058ea59952829389af9b617b3b81`: verify destination existence and authoring-only status, not visibility. Actual inspector navigation/POV activation still needs dedicated browser coverage.
 - Adapter run `50615618242` was still running when recorded; the next Visual E2E run is pending.
+
+## Latest CI checkpoint — 2026-12-20
+
+- Adapter PR run `50615771255`: PASS, full Adapter/Strict Contract suite including Quick Idea Inbox and Author Notes Audit.
+- Visual E2E PR run `50615771298`: PASS; six browser tests passed, including the revised Character Arc handoff contract test and responsive layout checks.
+- Character Arc handoff browser coverage now validates the real handler status and destination existence. It does not yet validate inspector activation or real POV-driven enablement; those remain explicit follow-up work.
+- PR #3 remains open and unmerged; no changes to `main`.
