@@ -518,6 +518,7 @@
 <div class="split">
 <div><label for="generatePreset" data-i18n="editor.generate.preset">Prompt preset</label><select id="generatePreset"><option value="" data-i18n="editor.generate.presetDefault">Project default</option></select></div>
 <div><label for="presetRoleGenerate" data-i18n="editor.generate.presetRole">Preset binding role</label><select id="presetRoleGenerate"><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
+<div><label for="generateSceneTags" data-i18n="editor.generate.sceneTags">Scene tags (comma-separated)</label><input id="generateSceneTags" type="text" placeholder="combat, mystery, romance" autocomplete="off"></div>
 </div>
 <div id="generateEffective" class="muted" aria-live="polite"></div>
 <div id="plannerVectors" class="stack" hidden>
@@ -758,9 +759,11 @@
   <!-- Tab 4: Привязка -->
   <section id="panelBindings" role="tabpanel" aria-labelledby="tabBindings" data-tab-panel="bindings" hidden>
     <div class="preset-binding-section stack">
-      <p class="muted" data-i18n="navigator.presets.binding.hint">Bind the selected preset as this project default, or per agent role. Stored in existing project metadata (no schema change); explicit Generate selection always wins.</p>
+      <p class="muted" data-i18n="navigator.presets.binding.hint">Bind the selected preset as this project default, or per agent role. Explicit Generate selection always wins.</p>
+      <div><label for="presetMode" data-i18n="navigator.presets.runtime.mode">Preset runtime mode</label><select id="presetMode"><option value="manual" data-i18n="navigator.presets.runtime.manual">Manual — never auto-switch</option><option value="semi_auto" selected data-i18n="navigator.presets.runtime.semi">Semi-auto — use explicit scene rules</option><option value="auto" data-i18n="navigator.presets.runtime.auto">Automatic — match scene rules, role and project</option></select></div>
       <div><label for="presetRole" data-i18n="navigator.presets.binding.role">Agent role</label><select id="presetRole"><option value="" data-i18n="navigator.presets.binding.projectDefault">Project default</option><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
-      <div class="toolbar"><button type="button" class="secondary" id="presetBind" data-i18n="navigator.presets.binding.bind">Bind selected preset</button><button type="button" class="secondary" id="presetUnbind" data-i18n="navigator.presets.binding.unbind">Clear binding</button><span id="presetBindingStatus" class="status" role="status" aria-live="polite"></span></div>
+      <div><label for="presetRulesJson" data-i18n="navigator.presets.runtime.rules">Scene rules (JSON)</label><textarea id="presetRulesJson" rows="5" spellcheck="false" placeholder='{"combat":{"preset_uid":"builtin_action_combat","enabled_overrides":{"engine_action_combat":true,"tracker_wounds":true}}}'></textarea><p class="muted" data-i18n="navigator.presets.runtime.rulesHint">Rules use scene tags. Module overrides are temporary for this generation only.</p></div>
+      <div class="toolbar"><button type="button" class="secondary" id="presetSaveRuntime" data-i18n="navigator.presets.runtime.save">Save runtime rules</button><button type="button" class="secondary" id="presetBind" data-i18n="navigator.presets.binding.bind">Bind selected preset</button><button type="button" class="secondary" id="presetUnbind" data-i18n="navigator.presets.binding.unbind">Clear binding</button><span id="presetBindingStatus" class="status" role="status" aria-live="polite"></span></div>
     </div>
     <details name="preset-tools" class="preset-exchange-section"><summary><span data-i18n="navigator.presets.exchange.title">SillyTavern exchange</span><span class="pill" data-i18n="navigator.presets.exchange.subtitle">ST 1.19.1 JSON / PNG card</span></summary>
       <p class="muted" data-i18n="navigator.presets.exchange.hint">Export the selected preset as SillyTavern Prompt Manager JSON (round-trip safe), or import an ST preset file as a new user preset. PNG cards stay available through the Phase 6 endpoint.</p>
