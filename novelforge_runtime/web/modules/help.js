@@ -113,7 +113,7 @@ export function createHelpFeature(deps) {
 
     // Product About copy is intentionally authored in English, as requested.
     // Keep it in the same textContent-only help renderer (no HTML from data).
-    const about = el("details", "advanced-details help-section help-about");
+    const about = el("details", "advanced-details help-about");
     about.name = "helpSections";
     about.addEventListener("toggle", () => {
       if (!about.open) return;
