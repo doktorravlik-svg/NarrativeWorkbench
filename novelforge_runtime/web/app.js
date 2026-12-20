@@ -133,7 +133,7 @@ function initEditor() {
       // Vendor theme class is re-derived from the sheet preset in editor.js
       // apply(); here we only seed the initial value from data-theme so the
       // first paint matches before apply() runs.
-      theme: document.documentElement.dataset.theme === "obsidian" ? "dark" : "light",
+      theme: ["obsidian", "oled"].includes(document.documentElement.dataset.theme) ? "dark" : "light",
       toolbarOverflow: "wrap",
       bubbleToolbarItems: ["bold", "italic", "underline", "strikethrough", "link", "foreColor", "hiliteColor", "inlineCode", "removeFormat"],
       bubbleToolbar: true,
