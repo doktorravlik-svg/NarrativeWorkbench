@@ -56,7 +56,8 @@
         "label": "主题",
         "obsidian": "Obsidian",
         "paper": "Paper",
-        "sepia": "Sepia"
+        "sepia": "Sepia",
+        "oled": "OLED 黑色"
       },
       "searchTrigger": {
         "label": "搜索…",
