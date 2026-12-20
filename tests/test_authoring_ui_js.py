@@ -1076,6 +1076,7 @@ _scene_adapter = (ROOT / "novelforge_adapter" / "writing.py").read_text(encoding
 _web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
 _details_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8")
 assert "def save_scene_structure(" in _scene_adapter and '"scene_structure"' in _scene_adapter, "Scene structure must persist through the existing writing_object_state metadata"
+assert 'writing_scene_structure' in (ROOT / "novelforge_adapter" / "context.py").read_text(encoding="utf-8"), "Scene / Sequel planning metadata must be passed to the writing Context Builder"
 assert 'action == "scene_structure"' in _web_py and "adapter.save_scene_structure(" in _web_py, "Scene structure save must use the existing writing API route"
 assert 'id="sceneSequelPanel"' in html and 'id="saveSceneStructure"' in html, "Scene / Sequel and Value Shift editor must be present"
 for _field in ("sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale"):
