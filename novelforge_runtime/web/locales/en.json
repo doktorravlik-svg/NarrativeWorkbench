@@ -728,7 +728,19 @@
       "sortNewest": "Newest first",
       "sortOldest": "Oldest first",
       "sortTitle": "Title A–Z",
-      "empty": "Select a branch to load ideas."
+      "empty": "Select a branch to load ideas.",
+      "count": "{shown} of {total} ideas",
+      "emptyFiltered": "No ideas match these filters.",
+      "emptyInbox": "Your Quick Idea Inbox is empty.",
+      "linked": "Linked {type}: {uid}",
+      "promote": "Promote to Scene Note",
+      "notEligible": "Not eligible for promotion",
+      "enterSceneUid": "Enter the target Scene UID first.",
+      "branchGone": "Branch no longer exists.",
+      "duplicate": "This idea was already promoted to that Scene.",
+      "promoted": "Idea copied to Scene Notes; inbox Candidate retained.",
+      "required": "Enter both an idea title and its content.",
+      "captured": "Idea captured as an immutable Candidate."
     }
   },
   "inspector": {
