@@ -429,7 +429,11 @@
         "candidates": "待审查的 Canon 候选:",
         "incompleteCards": "缺少详细信息的卡片:",
         "similarCharacterNames": "相似的角色名称（请检查是否可能混淆）：{a} / {b}",
-        "similarCharacterNamesMore": "… 另有 {count} 组相似角色名称"
+        "similarCharacterNamesMore": "… 另有 {count} 组相似角色名称",
+        "dormantHeader": "休眠实体 — 最近 {count} 个场景中未被引用：",
+        "dormantNone": "检查的场景范围内没有休眠实体。",
+        "dormantItem": "· {name} — 最后出现：{scene}（{count} 个场景前）",
+        "dormantUnavailable": "缺少有序场景列表，已跳过休眠检查。"
       },
       "ooc": {
         "title": "世界助手（OOC）",
@@ -505,7 +509,12 @@
         "voiceMarkersHint": "存储在角色卡片中，用于跨草稿保持声音一致性。",
         "nameGenerated": "本地生成，可自由修改。",
         "nameStyle": "姓名风格",
-        "generateName": "生成姓名"
+        "generateName": "生成姓名",
+        "nameNeutral": "中性",
+        "nameSlavic": "斯拉夫／东欧风格",
+        "nameNordic": "北欧／粗犷风格",
+        "nameElvish": "旋律感／精灵风格",
+        "nameScifi": "科幻／现代风格"
       },
       "statuses": {
         "active": "活跃",
