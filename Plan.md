@@ -776,3 +776,10 @@
 - Visual E2E `50612835044`: FAILED because the new handoff test attempted to click a button inside the intentionally hidden Character Arc panel (no branch/POV exists in the empty fixture). Five other browser tests passed.
 - Fixed the test on branch commit `0347862d612758a8a21de38c5ca5829092d944c8`: reveal the panel only in the fixture, invoke the real handler and assert the explicit authoring-only status. Production panel visibility is unchanged.
 - Rerun is pending; do not report Visual E2E as passed until confirmed.
+
+## Visual E2E rerun note — 2026-12-20
+
+- Adapter PR run `50614264356` PASS and push run `50614260727` PASS.
+- Visual E2E PR run `50614264367` FAILED because the empty test fixture keeps the Character Arc handoff button disabled without an active POV. Five other browser tests passed.
+- Corrected the test at `c12f772f03548d9221d4d9470e9e07d180eee3e5` to dispatch the actual click handler programmatically after revealing the panel. This validates the handoff handler only, not real POV/button enablement.
+- Rerun pending. Production UI code was not changed for this correction.
