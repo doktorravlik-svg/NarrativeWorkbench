@@ -225,8 +225,9 @@
     "backup": {
       "download": "Download project backup (.db)",
       "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
-      "downloaded": "Backup downloaded",
-      "failed": "Backup failed"
+      "downloaded": "Verified backup downloaded: ",
+      "failed": "Backup failed",
+      "creating": "Creating and verifying backup…"
     },
     "projectMenu": {
       "label": "Project ▾",
@@ -501,7 +502,10 @@
         "subcategory": "Subcategory",
         "when": "When",
         "voiceMarkers": "Voice markers",
-        "voiceMarkersHint": "Stored on the character card; used for voice consistency across drafts."
+        "voiceMarkersHint": "Stored on the character card; used for voice consistency across drafts.",
+        "nameGenerated": "Generated locally — edit freely.",
+        "nameStyle": "Name style",
+        "generateName": "Generate name"
       },
       "statuses": {
         "active": "Active",
@@ -1759,7 +1763,13 @@
     "rolePreparing": "Role is preparing its context and connecting to the provider…",
     "providerModel": "Provider: {provider} · Model: {model}",
     "candidateCreatedHint": "The Candidate was created. Open it in the editor to inspect its text.",
-    "contextBlocks": "Context blocks: {blocks} · Estimated tokens: {tokens}"
+    "contextBlocks": "Context blocks: {blocks} · Estimated tokens: {tokens}",
+    "voiceDrift": {
+      "button": "Check author voice drift",
+      "noSample": "Save an author voice sample in Generate settings first.",
+      "noCandidate": "Select a source Candidate first.",
+      "ready": "Voice drift review prepared. Run Line Editor to compare the selected Candidate."
+    }
   },
   "status": {
     "adapterReady": "Adapter ready",
