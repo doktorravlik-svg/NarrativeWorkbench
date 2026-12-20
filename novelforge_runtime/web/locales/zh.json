@@ -728,7 +728,19 @@
       "sortNewest": "最新优先",
       "sortOldest": "最早优先",
       "sortTitle": "标题 A–Z",
-      "empty": "选择分支以加载想法。"
+      "empty": "选择分支以加载想法。",
+      "count": "显示 {shown} / 共 {total} 条想法",
+      "emptyFiltered": "没有符合筛选条件的想法。",
+      "emptyInbox": "快速灵感收件箱为空。",
+      "linked": "已关联：{type} · {uid}",
+      "promote": "提升为场景笔记",
+      "notEligible": "此状态不可提升",
+      "enterSceneUid": "请先输入目标场景 UID。",
+      "branchGone": "分支已不存在。",
+      "duplicate": "此想法已提升到该场景。",
+      "promoted": "已复制到场景笔记；收件箱 Candidate 仍保留。",
+      "required": "请输入想法标题和内容。",
+      "captured": "想法已保存为不可变 Candidate。"
     }
   },
   "inspector": {
