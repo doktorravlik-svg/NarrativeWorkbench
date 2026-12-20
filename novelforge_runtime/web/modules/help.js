@@ -129,7 +129,7 @@ export function createHelpFeature(deps) {
     about.append(el("p", null,
       "Project data is managed by the local runtime and stored in SQLite. NovelForge can connect to a local KoboldCpp server or another compatible inference provider. If a remote provider is selected, the prompts and context sent for inference are subject to that provider's data-handling policies."));
     about.append(el("p", null,
-      "Current manuscript exports: Markdown, plain text, standalone HTML, and EPUB. Exports that include a provenance summary are packaged as ZIP files. A full project backup is a separate SQLite database file; SillyTavern World Info is handled as a separate JSON import/export."));
+      "Current manuscript exports: Markdown, plain text, standalone HTML, EPUB, and editable DOCX for Word/LibreOffice. When provenance is enabled, Markdown, text, HTML, and DOCX are packaged with provenance-summary.md in a ZIP; EPUB remains a single EPUB file. A full project backup is a separate verified SQLite database file; SillyTavern World Info is handled as a separate JSON import/export."));
     about.append(el("p", null,
       "NovelForge is actively developed. Some integrations and workflows may require additional local verification before production use."));
     body.append(about);
