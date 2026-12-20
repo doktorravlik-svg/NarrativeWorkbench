@@ -712,6 +712,25 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     await renderLoreEntityForm(kind, id, label, aliases, entityStatus, description, isEdit);
   }
 
+  // Offline name helper: deterministic structure, random selection, no model/API call.
+  const NAME_BANKS = {
+    neutral: { given: ["Ari", "Mira", "Tarin", "Lena", "Kellan", "Nadia", "Eren", "Sera", "Darin", "Elia"], family: ["Vale", "Marlow", "Renn", "Kest", "Arden", "Voss", "Rowan", "Sorel"] },
+    slavic: { given: ["Mikhail", "Anya", "Vera", "Ilya", "Katya", "Marek", "Nikolai", "Zoya", "Yelena", "Radek"], family: ["Volkov", "Morozov", "Sokolov", "Orlova", "Zorin", "Belov", "Kovalenko", "Vesna"] },
+    nordic: { given: ["Astrid", "Sigrid", "Erik", "Leif", "Runa", "Haldor", "Freya", "Sten", "Ingrid", "Bjorn"], family: ["Storm", "Frost", "Skald", "Raven", "Ironwood", "Haldane", "Vinter", "Blackfjord"] },
+    elvish: { given: ["Aelira", "Elarion", "Lethiel", "Naevyn", "Sylara", "Ithilien", "Vaelis", "Eiravel", "Maerith", "Caladwen"], family: ["Moonwhisper", "Silverleaf", "Starweave", "Dawnmere", "Thaloriel", "Windhollow"] },
+    scifi: { given: ["Nova", "Jax", "Rin", "Kai", "Zed", "Mara", "Lex", "Tess", "Orin", "Vega"], family: ["Quinn", "Sato", "Reyes", "Nox", "Kade", "Chen", "Rook", "Sol"] },
+  };
+  function generateLoreName() {
+    const style = $("loreNameStyle")?.value || "neutral";
+    const bank = NAME_BANKS[style] || NAME_BANKS.neutral;
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    const generated = pick(bank.given) + " " + pick(bank.family);
+    const field = $("loreEntityLabel");
+    if (field) { field.value = generated; field.dispatchEvent(new Event("input", { bubbles: true })); field.focus(); }
+    const out = $("loreNameStatus");
+    if (out) out.textContent = t("navigator.lore.entityForm.nameGenerated", "Generated locally — edit freely.");
+  }
+
   // Render the entity form inside the native <dialog>.
   function populateSubcategoryDatalist(kind) {
     const list = $("loreEntitySubcategoryList");
@@ -1074,6 +1093,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     if (addBtn) addBtn.onclick = () => void openLoreEntityForm(null);
     const exportBtn = $("loreExportBible");
     if (exportBtn) exportBtn.onclick = () => void exportStoryBible();
+    const generateNameBtn = $("loreGenerateName");
+    if (generateNameBtn) generateNameBtn.onclick = generateLoreName;
     const entityForm = $("loreEntityForm");
     entityForm?.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1096,5 +1117,5 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     });
   }
 
-  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact, openLoreEntityForm, submitLoreEntityForm, buildRecordFromForm };
+  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact, openLoreEntityForm, submitLoreEntityForm, buildRecordFromForm, generateLoreName };
 }
