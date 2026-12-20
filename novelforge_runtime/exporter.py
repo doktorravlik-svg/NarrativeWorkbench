@@ -9,6 +9,7 @@ parsed with ElementTree before packaging (a malformed EPUB opens nowhere).
 Export is read-only: it never mutates manuscript, Canon or branch state.
 """
 import io
+import os
 import re
 from datetime import datetime, timezone
 import uuid
@@ -18,7 +19,7 @@ from xml.etree import ElementTree as ET
 
 import mistune
 
-EXPORT_FORMATS = ("md", "txt", "html", "epub", "docx")
+EXPORT_FORMATS = ("md", "txt", "html", "epub", "docx", "pdf")
 EXPORT_PRESETS = {
     "beta_readers": {
         "label": "Для бета-ридеров",
@@ -81,6 +82,7 @@ _CONTENT_TYPES = {
     "html": "text/html; charset=utf-8",
     "epub": "application/epub+zip",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pdf": "application/pdf",
     "zip": "application/zip",
 }
 
@@ -758,6 +760,227 @@ def build_docx(model):
     document.save(buffer)
     return buffer.getvalue()
 
+
+def _pdf_font_path():
+    """Find an embeddable Unicode TTF; users can override with NOVELFORGE_PDF_FONT."""
+    configured = os.environ.get("NOVELFORGE_PDF_FONT", "").strip()
+    candidates = [configured] if configured else []
+    candidates.extend([
+        os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "arial.ttf"),
+        os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "segoeui.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/Library/Fonts/Arial.ttf",
+    ])
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    raise RuntimeError(
+        "PDF export needs a Unicode TrueType font. Install DejaVu Sans, Noto Sans "
+        "or Arial, or set NOVELFORGE_PDF_FONT to a .ttf file."
+    )
+
+
+def _pdf_inline(nodes):
+    """Convert the safe Mistune inline AST to ReportLab paragraph markup."""
+    out = []
+    for node in nodes or []:
+        kind = node.get("type")
+        if kind == "text":
+            out.append(_html_escape(str(node.get("raw", ""))))
+        elif kind == "codespan":
+            out.append('<font name="NFMono" backColor="#f0f0f0">'
+                       + _html_escape(str(node.get("raw", ""))) + "</font>")
+        elif kind in ("strong", "emphasis", "strikethrough"):
+            tag = {"strong": "b", "emphasis": "i", "strikethrough": "strike"}[kind]
+            out.append("<" + tag + ">" + _pdf_inline(node.get("children")) + "</" + tag + ">")
+        elif kind == "link":
+            label = _pdf_inline(node.get("children"))
+            url = str((node.get("attrs") or {}).get("url") or "")
+            if url.startswith(("https://", "http://", "mailto:")):
+                out.append('<link href="' + _html_escape(url, quote=True) + '">'
+                           + label + "</link>")
+            else:
+                out.append(label)
+        elif kind in ("softbreak", "linebreak"):
+            out.append("<br/>")
+        elif kind == "image":
+            out.append(_pdf_inline(node.get("children")))
+    return "".join(out)
+
+
+def build_pdf(model):
+    """Build a paginated, Unicode-font-embedded PDF from the canonical Markdown compile."""
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_LEFT
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        from reportlab.platypus import (
+            HRFlowable, ListFlowable, ListItem, PageBreak, Paragraph,
+            Preformatted, SimpleDocTemplate, Spacer, Table, TableStyle,
+        )
+    except ImportError as exc:
+        raise RuntimeError(
+            "PDF export requires ReportLab; install NovelForge's standard dependencies."
+        ) from exc
+
+    markdown = build_markdown(model)
+    font_path = _pdf_font_path()
+    try:
+        font = TTFont("NFBody", font_path)
+    except Exception as exc:
+        raise RuntimeError("Could not load PDF TrueType font: " + font_path) from exc
+    unsupported = sorted({
+        char for char in markdown
+        if char not in "\n\r\t" and ord(char) not in font.face.charToGlyph
+    })
+    if unsupported:
+        sample = " ".join("U+%04X" % ord(char) for char in unsupported[:12])
+        raise RuntimeError(
+            "The configured PDF font does not cover all manuscript characters "
+            + sample + ". Set NOVELFORGE_PDF_FONT to a suitable Unicode .ttf font."
+        )
+    if "NFBody" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(font)
+        pdfmetrics.registerFontFamily(
+            "NFBody", normal="NFBody", bold="NFBody", italic="NFBody", boldItalic="NFBody"
+        )
+        pdfmetrics.registerFont(TTFont("NFMono", font_path))
+
+    styles = getSampleStyleSheet()
+    body = ParagraphStyle(
+        "NFBodyStyle", parent=styles["BodyText"], fontName="NFBody",
+        fontSize=10.5, leading=15, alignment=TA_LEFT, spaceAfter=7,
+        allowWidows=0, allowOrphans=0,
+    )
+    heading_styles = {
+        1: ParagraphStyle("NFH1", parent=styles["Title"], fontName="NFBody",
+                          fontSize=23, leading=28, spaceAfter=15),
+        2: ParagraphStyle("NFH2", parent=styles["Heading1"], fontName="NFBody",
+                          fontSize=17, leading=22, spaceBefore=15, spaceAfter=9),
+        3: ParagraphStyle("NFH3", parent=styles["Heading2"], fontName="NFBody",
+                          fontSize=14, leading=18, spaceBefore=10, spaceAfter=7),
+        4: ParagraphStyle("NFH4", parent=styles["Heading3"], fontName="NFBody",
+                          fontSize=11.5, leading=15, spaceBefore=8, spaceAfter=5),
+    }
+    quote_style = ParagraphStyle(
+        "NFQuote", parent=body, leftIndent=12, borderColor=colors.HexColor("#a0a0a0"),
+        borderWidth=1, borderPadding=6, textColor=colors.HexColor("#444444"),
+    )
+    code_style = ParagraphStyle(
+        "NFCode", parent=body, fontName="NFMono", fontSize=8.5, leading=11,
+        leftIndent=8, rightIndent=8, backColor=colors.HexColor("#f3f3f3"),
+        borderPadding=6, spaceBefore=4, spaceAfter=8,
+    )
+
+    ast = mistune.create_markdown(
+        renderer="ast", plugins=["table", "strikethrough", "url"]
+    )(markdown)
+    story = []
+    chapter_seen = False
+
+    def inline_paragraph(nodes, style=body):
+        return Paragraph(_pdf_inline(nodes), style)
+
+    for node in ast:
+        kind = node.get("type")
+        if kind == "blank_line":
+            continue
+        if kind == "heading":
+            level = max(1, min(4, int((node.get("attrs") or {}).get("level", 1))))
+            if level == 3 and chapter_seen:
+                story.append(PageBreak())
+            if level == 3:
+                chapter_seen = True
+            story.append(Paragraph(_pdf_inline(node.get("children")), heading_styles[level]))
+        elif kind in ("paragraph", "block_text"):
+            story.append(inline_paragraph(node.get("children")))
+        elif kind == "block_quote":
+            quoted = []
+            for child in node.get("children", []):
+                if child.get("type") in ("paragraph", "block_text"):
+                    quoted.append(inline_paragraph(child.get("children"), quote_style))
+                elif child.get("type") == "block_code":
+                    quoted.append(Preformatted(child.get("raw", "").rstrip("\n"), code_style))
+            if quoted:
+                story.extend(quoted)
+        elif kind == "block_code":
+            story.append(Preformatted(node.get("raw", "").rstrip("\n"), code_style))
+        elif kind == "list":
+            items = []
+            for item in node.get("children", []):
+                item_parts = []
+                for child in item.get("children", []):
+                    if child.get("type") in ("block_text", "paragraph"):
+                        item_parts.append(inline_paragraph(child.get("children")))
+                    elif child.get("type") == "block_code":
+                        item_parts.append(Preformatted(child.get("raw", "").rstrip("\n"), code_style))
+                if item_parts:
+                    items.append(ListItem(item_parts, leftIndent=10))
+            if items:
+                ordered = bool((node.get("attrs") or {}).get("ordered"))
+                story.append(ListFlowable(
+                    items, bulletType="1" if ordered else "bullet",
+                    start="1", leftIndent=20, bulletFontName="NFBody",
+                    bulletFontSize=9, spaceAfter=7,
+                ))
+        elif kind == "thematic_break":
+            story.extend([Spacer(1, 4), HRFlowable(width="100%", thickness=0.6,
+                                                  color=colors.HexColor("#999999")),
+                          Spacer(1, 8)])
+        elif kind == "table":
+            matrix = []
+            for group in node.get("children", []):
+                if group.get("type") == "table_head":
+                    matrix.append([inline_paragraph(cell.get("children")) for cell in group.get("children", [])])
+                elif group.get("type") == "table_body":
+                    for row in group.get("children", []):
+                        matrix.append([inline_paragraph(cell.get("children")) for cell in row.get("children", [])])
+            if matrix:
+                table = Table(matrix, repeatRows=1, hAlign="LEFT")
+                table.setStyle(TableStyle([
+                    ("FONTNAME", (0, 0), (-1, -1), "NFBody"),
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e9edf2")),
+                    ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#aab2bc")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]))
+                story.extend([table, Spacer(1, 8)])
+
+    title = str(model.get("title") or "Untitled manuscript")
+    author = str(model.get("author") or "NovelForge")
+    buffer = io.BytesIO()
+
+    def draw_page(canvas, doc):
+        canvas.saveState()
+        width, height = A4
+        canvas.setFont("NFBody", 8)
+        canvas.setFillColor(colors.HexColor("#666666"))
+        canvas.drawString(18 * mm, height - 12 * mm, title[:100])
+        canvas.setStrokeColor(colors.HexColor("#c5c5c5"))
+        canvas.setLineWidth(0.4)
+        canvas.line(18 * mm, height - 15 * mm, width - 18 * mm, height - 15 * mm)
+        canvas.line(18 * mm, 14 * mm, width - 18 * mm, 14 * mm)
+        canvas.drawRightString(width - 18 * mm, 9 * mm, "Page " + str(doc.page))
+        canvas.restoreState()
+
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4, rightMargin=18 * mm, leftMargin=18 * mm,
+        topMargin=22 * mm, bottomMargin=21 * mm,
+        title=title, author=author, subject="Manuscript exported from NovelForge",
+    )
+    doc.build(story, onFirstPage=draw_page, onLaterPages=draw_page)
+    return buffer.getvalue()
+
 def _provenance_counts(model):
     counts = {}
     provenance = model.get("provenance") or {}
@@ -795,6 +1018,17 @@ def render_export(model, fmt, include_provenance=False):
         meta["provenance"] = _provenance_counts(model)
         return payload, safe_export_filename(title, "epub"), \
             _CONTENT_TYPES["epub"], meta
+    if fmt == "pdf":
+        payload = build_pdf(model)
+        filename = safe_export_filename(title, "pdf")
+        if not include_provenance:
+            return payload, filename, _CONTENT_TYPES["pdf"], meta
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(filename, payload)
+            archive.writestr("provenance-summary.md",
+                             provenance_summary_markdown(model).encode("utf-8"))
+        return buffer.getvalue(), safe_export_filename(title, "zip"), _CONTENT_TYPES["zip"], meta
     if fmt == "docx":
         payload = build_docx(model)
         filename = safe_export_filename(title, "docx")
