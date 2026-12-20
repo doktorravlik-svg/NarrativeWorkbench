@@ -1111,3 +1111,13 @@ assert 'saveCharacterArc' in _details_js and 'characterArcPanel' in (ROOT / "nov
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
     assert "sceneStructure" in _data and "valueShiftHeading" in _data["sceneStructure"], f"Scene structure translations missing in {_locale}"
+
+# Combined Character Arc handoff, Author Notes Audit and Quick Idea Inbox contract.
+assert 'id="characterArcCanonReview"' in html and 'id="canonReviewPanel"' in html, "Character Arc must provide an explicit handoff to Canon Review"
+assert 'novelforge:navigate-target' in _details_js and 'novelforge:navigate-target' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Author Notes Audit source links must navigate through the Navigator"
+assert "def audit_author_notes(" in _scene_adapter and '"/api/author-notes-audit"' in _web_py, "Author Notes Audit must have a branch-scoped read-only Adapter/API"
+assert 'id="runAuthorNotesAudit"' in html and 'id="authorNotesAuditOutput"' in html and "data-author-audit-open" in _details_js, "Author Notes Audit controls and source links must be present"
+_freeform_adapter = (ROOT / "novelforge_adapter" / "freeform.py").read_text(encoding="utf-8")
+assert "def capture_quick_idea(" in _freeform_adapter and "def list_quick_ideas(" in _freeform_adapter and "def promote_quick_idea_to_scene_note(" in _freeform_adapter, "Quick Idea Inbox must use Candidate-backed capture/list/explicit promotion"
+assert '"/api/quick-ideas"' in _web_py and 'id="captureQuickIdea"' in html and 'id="quickIdeaList"' in html, "Quick Idea Inbox API and UI controls must be present"
+assert "Quick Idea Candidate" in _freeform_adapter and "immutable Freeform Candidate" in _freeform_adapter, "Quick Idea Inbox must retain immutable Candidate provenance"
