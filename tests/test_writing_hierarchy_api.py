@@ -55,7 +55,7 @@ def test_writing_hierarchy_api():
         }
         saved = a.save_scene_structure("main", scene["scene_uid"], structure, v)
         assert a.get_state_version("main") == v + 1
-        assert saved["state"]["metadata"]["scene_structure"] == structure
+        assert json.loads(saved["state"]["metadata"])["scene_structure"] == structure
         # A fork receives its own state row; changing the fork cannot mutate main.
         a.ensure_branch("scene-fork", "story-1", "scene-fork-chat", parent="main")
         fork_version = a.get_state_version("scene-fork")
