@@ -366,7 +366,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_function("""() => document.querySelector('#documents [data-doc="audit-freeform"]')?.classList.contains('active')""")
             self.assertEqual(adapter.get_state_version("audit-branch"), version_before_audit,
                              "Author Notes Audit must not mutate branch state")
-            self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 4)
+            self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 5)
         finally:
             page.close()
             if server:
