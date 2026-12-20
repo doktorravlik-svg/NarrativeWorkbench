@@ -225,8 +225,9 @@
     "backup": {
       "download": "Download project backup (.db)",
       "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
-      "downloaded": "Backup downloaded",
-      "failed": "Backup failed"
+      "downloaded": "Geprüftes Backup heruntergeladen: ",
+      "failed": "Backup failed",
+      "creating": "Backup wird erstellt und geprüft…"
     },
     "projectMenu": {
       "label": "Project ▾",
@@ -501,7 +502,10 @@
         "subcategory": "Subcategory",
         "when": "When",
         "voiceMarkers": "Stimmmarkierungen",
-        "voiceMarkersHint": "Auf der Charakterkarte gespeichert; dient der Stimmeinheit über Entwürfe hinweg."
+        "voiceMarkersHint": "Auf der Charakterkarte gespeichert; dient der Stimmeinheit über Entwürfe hinweg.",
+        "nameGenerated": "Lokal generiert — frei bearbeitbar.",
+        "nameStyle": "Namensstil",
+        "generateName": "Namen generieren"
       },
       "statuses": {
         "active": "Aktiv",
@@ -1759,7 +1763,13 @@
     "rolePreparing": "Rolle bereitet ihren Kontext vor und verbindet sich mit dem Anbieter…",
     "providerModel": "Anbieter: {provider} · Modell: {model}",
     "candidateCreatedHint": "Der Kandidat wurde erstellt. Öffnen Sie ihn im Editor, um seinen Text zu prüfen.",
-    "contextBlocks": "Kontextblöcke: {blocks} · Geschätzte Tokens: {tokens}"
+    "contextBlocks": "Kontextblöcke: {blocks} · Geschätzte Tokens: {tokens}",
+    "voiceDrift": {
+      "button": "Abweichung der Autorenstimme prüfen",
+      "noSample": "Speichern Sie zuerst eine Stimmprobe in den Generierungseinstellungen.",
+      "noCandidate": "Wählen Sie zuerst einen Quell-Candidate.",
+      "ready": "Stimmenprüfung vorbereitet. Starten Sie den Line Editor zum Vergleich."
+    }
   },
   "status": {
     "adapterReady": "Adapter bereit",
