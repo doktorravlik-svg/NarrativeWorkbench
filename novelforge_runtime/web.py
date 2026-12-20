@@ -332,6 +332,51 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             resolved["prompt_order"] = order
             return uid, reason, resolved, PresetStore.preset_sampling_override(resolved)
 
+        def _record_preset_change(self, branch_uid, preset_uid, reason, scene_tags=None):
+            """Persist only actual automatic preset transitions in project metadata.
+
+            The journal is bounded and uses the existing project metadata row;
+            no second database or schema migration is introduced. A concurrent
+            project edit may skip this advisory entry but never blocks writing.
+            """
+            if not isinstance(branch_uid, str) or not branch_uid.strip() or not preset_uid:
+                return False
+            try:
+                hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+                project = hierarchy.get("project") or {}
+                metadata = project.get("metadata") if isinstance(project, dict) else {}
+                if isinstance(metadata, str):
+                    metadata = json.loads(metadata or "{}")
+                if not isinstance(metadata, dict):
+                    metadata = {}
+                mode = metadata.get("preset_mode", "semi_auto")
+                if mode == "manual" or reason == "manual_override":
+                    return False
+                journal = metadata.get("preset_change_journal")
+                journal = list(journal) if isinstance(journal, list) else []
+                previous_uid = journal[-1].get("new_uid") if journal and isinstance(journal[-1], dict) else metadata.get("preset_uid")
+                if previous_uid == preset_uid:
+                    return False
+                version = adapter.get_state_version(branch_uid)
+                entry = {
+                    "event_id": "preset-" + uuid.uuid4().hex,
+                    "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "old_uid": previous_uid if isinstance(previous_uid, str) else "builtin_default",
+                    "new_uid": str(preset_uid)[:80],
+                    "reason": str(reason or "automatic")[:120],
+                    "mode": str(mode)[:20],
+                    "scene_tags": [str(tag)[:80] for tag in (scene_tags or [])[:20]
+                                   if isinstance(tag, str) and tag.strip()],
+                    "action": "auto_switch",
+                }
+                journal.append(entry)
+                fields = {"preset_change_journal": journal[-100:]}
+                adapter.update_project_metadata(branch_uid, fields, version)
+                return True
+            except Exception:
+                # Journal is observability, not a prerequisite for generation.
+                return False
+
         @staticmethod
         def _query_int(query, name, default, minimum, maximum):
             """Parse a bounded integer query parameter with a stable 400 message."""
@@ -1400,6 +1445,88 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     worker.start()
                     self._send(202, {"ok": True, "request_uid": request_uid,
                                      "job": {"state": "queued", "phase": "queued"}})
+                elif self.path == "/api/presets/undo":
+                    branch_uid = data.get("branch_uid")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+                    project = hierarchy.get("project") or {}
+                    metadata = project.get("metadata") if isinstance(project, dict) else {}
+                    if isinstance(metadata, str):
+                        metadata = json.loads(metadata or "{}")
+                    if not isinstance(metadata, dict):
+                        metadata = {}
+                    journal = metadata.get("preset_change_journal")
+                    journal = list(journal) if isinstance(journal, list) else []
+                    latest = next((item for item in reversed(journal)
+                                   if isinstance(item, dict) and item.get("action") == "auto_switch"), None)
+                    if latest is None:
+                        raise ValueError("There is no automatic preset switch to undo")
+                    expected_current = latest.get("new_uid")
+                    current_uid = journal[-1].get("new_uid") if journal and isinstance(journal[-1], dict) else metadata.get("preset_uid")
+                    if current_uid != expected_current:
+                        raise ValueError("Preset state changed after this journal entry; refresh before undo")
+                    previous_uid = latest.get("old_uid") or "builtin_default"
+                    version = adapter.get_state_version(branch_uid)
+                    undo_entry = {
+                        "event_id": "preset-" + uuid.uuid4().hex,
+                        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                        "old_uid": expected_current,
+                        "new_uid": previous_uid,
+                        "reason": "Undo automatic preset switch",
+                        "mode": "manual",
+                        "scene_tags": list(latest.get("scene_tags") or [])[:20],
+                        "action": "undo",
+                    }
+                    journal.append(undo_entry)
+                    result = adapter.update_project_metadata(branch_uid, {
+                        "preset_uid": previous_uid,
+                        "preset_mode": "manual",
+                        "preset_change_journal": journal[-100:],
+                    }, version)
+                    self._send(200, {"ok": True, "preset_uid": previous_uid,
+                                     "preset_mode": "manual", "undo": undo_entry,
+                                     "hierarchy": result,
+                                     "state_version": adapter.get_state_version(branch_uid)})
+                elif self.path == "/api/presets/dry-run":
+                    branch_uid = data.get("branch_uid")
+                    prompt = data.get("prompt", "")
+                    scene_tags = data.get("scene_tags", [])
+                    role_id = data.get("role_id")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if not isinstance(prompt, str) or len(prompt) > 20000:
+                        raise ValueError("prompt must be text of at most 20000 characters")
+                    if (not isinstance(scene_tags, list) or len(scene_tags) > 20
+                            or any(not isinstance(tag, str) or not tag.strip() for tag in scene_tags)):
+                        raise ValueError("scene_tags must be an array of at most 20 non-empty strings")
+                    if role_id is not None and (not isinstance(role_id, str) or len(role_id) > 80):
+                        raise ValueError("role_id must be text of at most 80 characters")
+                    payload = {"branch_uid": branch_uid, "prompt": prompt}
+                    if data.get("preset_uid") is not None:
+                        payload["preset_uid"] = data.get("preset_uid")
+                    uid, reason, resolved, sampling = self._resolve_preset_for(
+                        payload, role_id=role_id, scene_tags=scene_tags,
+                        auto_match_tags=bool(data.get("auto_match_tags", False)))
+                    if not uid or resolved is None:
+                        raise PresetNotFoundError("Resolved preset is unavailable: " + str(uid))
+                    order = PresetStore._extract_flat_order(resolved.get("prompt_order", []))
+                    active = [item["identifier"] for item in order if item.get("enabled")]
+                    inactive = [item["identifier"] for item in order if not item.get("enabled")]
+                    metadata = (adapter.get_writing_hierarchy(branch_uid) or {}).get("project", {}).get("metadata", {})
+                    if isinstance(metadata, str):
+                        metadata = json.loads(metadata or "{}")
+                    self._send(200, {"ok": True, "dry_run": {
+                        "preset_uid": uid, "reason": reason,
+                        "mode": (metadata or {}).get("preset_mode", "semi_auto") if isinstance(metadata, dict) else "semi_auto",
+                        "scene_tags": scene_tags, "active_modules": active,
+                        "inactive_modules": inactive, "sampling": sampling or {},
+                        "estimated_tokens": store.estimate_tokens(resolved)
+                            if hasattr(store, "estimate_tokens") else None,
+                        "journal_entries": len((metadata or {}).get("preset_change_journal", []))
+                            if isinstance(metadata, dict) else 0,
+                        "mutated_project": False, "generation_started": False,
+                    }})
                 elif self.path == "/api/project/metadata":
                     branch_uid = data.get("branch_uid")
                     expected = data.get("expected_version")
@@ -1413,7 +1540,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     _allowed = ("output_lang", "author_voice_sample",
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
                                 "pinned_facts", "world_info", "preset_uid",
-                                "preset_by_role", "preset_mode", "preset_rules")
+                                "preset_by_role", "preset_mode", "preset_rules", "preset_change_journal")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -1446,6 +1573,22 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         elif key == "preset_mode":
                             if value not in ("manual", "semi_auto", "auto"):
                                 raise ValueError("preset_mode must be manual, semi_auto or auto")
+                        elif key == "preset_change_journal":
+                            if (not isinstance(value, list) or len(value) > 100
+                                    or any(not isinstance(item, dict)
+                                           or set(item) - {"event_id", "at", "old_uid", "new_uid",
+                                                            "reason", "mode", "scene_tags", "action"}
+                                           or not all(isinstance(item.get(k), str) and item.get(k)
+                                                      for k in ("event_id", "at", "old_uid", "new_uid",
+                                                                "reason", "mode", "action"))
+                                           or item.get("mode") not in ("manual", "semi_auto", "auto")
+                                           or item.get("action") not in ("auto_switch", "undo")
+                                           or not isinstance(item.get("scene_tags", []), list)
+                                           or len(item.get("scene_tags", [])) > 20
+                                           or any(not isinstance(tag, str) or not tag.strip()
+                                                  for tag in item.get("scene_tags", []))
+                                           for item in value)):
+                                raise ValueError("preset_change_journal contains invalid entries")
                         elif key == "preset_rules":
                             if value is not None and (
                                     not isinstance(value, dict) or len(value) > 100
@@ -2542,6 +2685,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     # recorded in provenance for honesty).
                     _preset_uid, _preset_reason, _preset_core, _preset_profile = self._resolve_preset_for(
                         data, scene_tags=scene_tags, auto_match_tags=auto_match_tags)
+                    self._record_preset_change(branch_uid, _preset_uid, _preset_reason, scene_tags)
                     result = runtime.generate(branch_uid, prompt, mode=mode, task=task,
                         target_type=target_type, target_uid=target_uid,
                         title=data.get("title", "Untitled NovelForge Draft"),
