@@ -321,10 +321,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             except PresetNotFoundError:
                 return uid, reason, None, None
             # Scene rules alter only this generation's in-memory copy.
-            if mode != "manual" and isinstance(metadata, dict) and isinstance(scene_tags, list):
+            if mode != "manual" and isinstance(metadata, dict):
                 rules = metadata.get("preset_rules") or {}
                 if isinstance(rules, dict):
-                    for tag in scene_tags:
+                    # Include keyword-derived tags as well as author-supplied
+                    # tags so preset selection and module overrides use the
+                    # same effective rule set.
+                    for tag in effective_tags:
                         rule = rules.get(tag)
                         overrides = rule.get("enabled_overrides") if isinstance(rule, dict) else None
                         if isinstance(overrides, dict):
@@ -1502,12 +1505,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("scene_tags must be an array of at most 20 non-empty strings")
                     if role_id is not None and (not isinstance(role_id, str) or len(role_id) > 80):
                         raise ValueError("role_id must be text of at most 80 characters")
+                    auto_match_tags = data.get("auto_match_tags", False)
+                    if not isinstance(auto_match_tags, bool):
+                        raise ValueError("auto_match_tags must be a boolean")
                     payload = {"branch_uid": branch_uid, "prompt": prompt}
                     if data.get("preset_uid") is not None:
                         payload["preset_uid"] = data.get("preset_uid")
                     uid, reason, resolved, sampling = self._resolve_preset_for(
                         payload, role_id=role_id, scene_tags=scene_tags,
-                        auto_match_tags=bool(data.get("auto_match_tags", False)))
+                        auto_match_tags=auto_match_tags)
                     if not uid or resolved is None:
                         raise PresetNotFoundError("Resolved preset is unavailable: " + str(uid))
                     order = PresetStore._extract_flat_order(resolved.get("prompt_order", []))
