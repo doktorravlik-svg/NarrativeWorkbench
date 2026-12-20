@@ -682,3 +682,16 @@
 - Reason: the MutationObserver already re-baselines after DOM mutations, but it runs asynchronously. An immediate keystroke after Candidate/target replacement could otherwise be measured against the previous buffer before the observer callback, producing a false session/daily word delta when the difference is <=200 words.
 - The MutationObserver remains as a fallback for editor DOM mutations that do not emit the lifecycle event. No new storage key, counter, or Canon mutation was introduced.
 - CI and behavioral verification for this commit are pending; verify rapid target/Candidate switch followed immediately by typing in a populated Playwright fixture and in the local browser.
+
+## 2026-12-20 — Help localization lifecycle fix
+
+- `novelforge_runtime/web/modules/help.js`: the Help dialog no longer permanently caches its first rendered language. It tracks the current `document.documentElement.lang` and refreshes the dialog body when the language changes, including while the dialog is open; opening Help also checks the language as a fallback.
+- The existing textContent-only rendering and dialog/focus behavior are preserved. No locale content or user data is modified.
+- `tests/test_authoring_ui_js.py`: added a regression assertion for the language observer and re-render path.
+- CI is pending for the latest branch HEAD. Browser-level verification should include switching language while Help is open and reopening after a language switch.
+
+## Audit scope notes — Author Notes / global search
+
+- Existing Global Find & Replace is explicitly scoped to indexed accepted manuscript text (Scenes/Chapters; Freeform only when opted in). It flags unaccepted Candidates but does not search their contents, Author Notes, scratch buffers, or every Lore/Canon metadata field. Do not label this as a complete Author Notes Audit.
+- A full Author Notes Audit remains gated on identifying the canonical note storage/API and read-only coverage for accepted text, all Candidate states, project/branch notes, and relevant Lore metadata. No partial scanner should imply project-wide completeness or mutate Canon.
+- Typewriter Scroll is already implemented in Companion Lens with a configurable caret position; avoid adding a duplicate implementation. Ghost Mode is not equivalent to Paragraph Focus: the latter paints non-caret paragraphs without changing text color. A true Ghost Mode needs a separately specified, accessible text-dimming behavior and reliable handling of the vendor editor DOM.
