@@ -194,9 +194,17 @@ function readFeaturePreferences() {
 }
 const startupFeaturePreferences = readFeaturePreferences();
 function activateFeature(name) {
-  if (startupFeaturePreferences[name] === false) { featureRegistry.disable(name); return null; }
+  const meta = featureRegistry.snapshot().find(item => item.name === name);
+  if (startupFeaturePreferences[name] === false && !meta?.required) {
+    featureRegistry.disable(name);
+    return null;
+  }
   try { return featureRegistry.activate(name); }
-  catch (error) { console.warn("[Feature Registry] activation blocked:", name, error.message); return null; }
+  catch (error) {
+    console.warn("[Feature Registry] activation failed:", name, error.message);
+    if (meta?.required) throw error;
+    return null;
+  }
 }
 const i18n=createI18n({$,state:uiState});
 try { await i18n.init(); } catch (e) { console.warn("[i18n] init failed:", e.message); }
