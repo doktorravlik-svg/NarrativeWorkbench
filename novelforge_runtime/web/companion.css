@@ -82,7 +82,7 @@
 .nf-companion-body::-webkit-scrollbar-thumb:hover{background:var(--accent)}
 
 /* ---------- Плитки ---------- */
-.nf-companion-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.nf-companion-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .nf-companion-tile{
   border:1px solid var(--field-line,var(--line));border-radius:9px;
   background:var(--panel2);padding:7px 8px;min-width:0;
