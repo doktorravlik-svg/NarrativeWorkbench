@@ -214,7 +214,7 @@ window.NF_I18N=i18n;
 const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onDraftsLoaded:()=>sceneHudFeature?.renderSwipe?.(),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
 const {loadDrafts,draftAction,renderCandidateDiff,updateEditorWordCount,initEditorStyleCustomizer,attemptRestoreEditorBuffer,discardBufferForTarget}=editor;
 editorStyleApply = initEditorStyleCustomizer();
-featureRegistry.register("editor", editor, [], { required: true, kind: "core", description: "Main writing surface and Candidate editor" }); activateFeature("editor");
+featureRegistry.register("editor", editor, [], { required: true, kind: "core", description: "Main writing surface and Candidate editor", requiredElements: ["#compare", "#diffMode", "#compareA", "#compareB", "#saveRevision"] }); activateFeature("editor");
 function clearEditorSelection(){editor.clearSelection()}
 
 const uiKey=UI_STORAGE_KEY;
@@ -308,7 +308,7 @@ const sceneHudFeature = createSceneHudFeature({
   getMentionItems: () => mentions?.getItems?.() || [],
   captureNavigationContext, isNavigationContextCurrent,
 });
-featureRegistry.register("scene-hud", sceneHudFeature, ["editor"], { kind: "optional", description: "Scene HUD, Candidate swipe picker and read-only split pane" }); activateFeature("scene-hud");
+featureRegistry.register("scene-hud", sceneHudFeature, ["editor"], { kind: "optional", description: "Scene HUD, Candidate swipe picker and read-only split pane", requiredElements: ["#sceneHud", "#swipePrev", "#swipeNext", "#editorSplitToggle", "#editorSplitClose", "#editorSplitSelect"] }); activateFeature("scene-hud");
 const sceneBlueprintFeature = createSceneBlueprintFeature({
   $, api, state: uiState, status, saveWriting,
   captureNavigationContext, isNavigationContextCurrent, withLock,
@@ -320,6 +320,9 @@ const writerBlockFeature = createWriterBlockFeature({
 });
 featureRegistry.register("writer-block-helper", writerBlockFeature, [], {
   kind: "optional", description: "Deterministic author-controlled writing prompts; no model or Canon writes",
+  requiredElements: ["#writerBlockPanel", "#writerBlockObstacle", "#writerBlockProblem", "#writerBlockGoal",
+    "#writerBlockConstraints", "#writerBlockStakes", "#writerBlockGenerate", "#writerBlockCopy",
+    "#writerBlockReset", "#writerBlockOutput", "#writerBlockStatus"],
 });
 activateFeature("writer-block-helper");
 const regexPostFeature = createRegexPostFeature({ $, status });
@@ -340,10 +343,10 @@ featureRegistry.register("chronology", chronologyFeature); activateFeature("chro
 featureRegistry.register("branch-graph", branchGraphFeature); activateFeature("branch-graph");
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.
-featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog" }); activateFeature("help");
+featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog", requiredElements: ["#helpBtn", "#helpDialog"] }); activateFeature("help");
 featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow" }); activateFeature("canon");
 featureRegistry.register("status-board", statusboard, [], { required: true, kind: "core", description: "Provider status and runtime health indicators" }); activateFeature("status-board");
-featureRegistry.register("workspace", workspace, [], { required: true, kind: "core", description: "Three-pane authoring workspace and navigation state" }); activateFeature("workspace");
+featureRegistry.register("workspace", workspace, [], { required: true, kind: "core", description: "Three-pane authoring workspace and navigation state", requiredElements: ["#workspace", "#navResize", "#inspectorResize", "[data-inspector-tab]", "[data-nav-tab]"] }); activateFeature("workspace");
 featureRegistry.register("corkboard", corkboardFeature); activateFeature("corkboard");
 featureRegistry.register("plot-grid", plotGridFeature); activateFeature("plot-grid");
 featureRegistry.register("palette", palette, ["editor"]); activateFeature("palette");
