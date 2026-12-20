@@ -285,12 +285,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     metadata = project.get("metadata") if isinstance(project, dict) else None
                 except Exception:
                     metadata = None
+            mode = metadata.get("preset_mode", "semi_auto") if isinstance(metadata, dict) else None
             uid, reason = store.resolve_active_preset(
                 metadata,
                 manual_uid=explicit,
                 role_id=role_id,
                 scene_tags=scene_tags,
                 auto_match_tags=auto_match_tags,
+                mode=mode,
             )
             if not uid:
                 return None, None, None, None
@@ -1381,7 +1383,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     _allowed = ("output_lang", "author_voice_sample",
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
                                 "pinned_facts", "world_info", "preset_uid",
-                                "preset_by_role")
+                                "preset_by_role", "preset_mode", "preset_rules")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -1411,6 +1413,25 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                            for k, v in value.items())):
                                 raise ValueError(
                                     "preset_by_role must map role ids to preset uids")
+                        elif key == "preset_mode":
+                            if value not in ("manual", "semi_auto", "auto"):
+                                raise ValueError("preset_mode must be manual, semi_auto or auto")
+                        elif key == "preset_rules":
+                            if value is not None and (
+                                    not isinstance(value, dict) or len(value) > 100
+                                    or any(not isinstance(k, str) or not k.strip()
+                                           or not isinstance(v, (str, dict))
+                                           or (isinstance(v, str) and len(v) > 80)
+                                           or (isinstance(v, dict) and (
+                                               set(v) - {"preset_uid", "enabled_overrides"}
+                                               or not isinstance(v.get("preset_uid"), str)
+                                               or len(v.get("preset_uid", "")) > 80
+                                               or not isinstance(v.get("enabled_overrides", {}), dict)
+                                               or len(v.get("enabled_overrides", {})) > 120
+                                               or any(not isinstance(mid, str) or not isinstance(flag, bool)
+                                                      for mid, flag in v.get("enabled_overrides", {}).items())))
+                                           for k, v in value.items())):
+                                raise ValueError("preset_rules must map scene tags to preset uids or safe module override rules")
                         elif key == "world_info":
                             if value is not None:
                                 fields[key] = normalize_world_info(value)
