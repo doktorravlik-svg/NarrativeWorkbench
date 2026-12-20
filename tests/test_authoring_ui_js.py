@@ -1052,3 +1052,13 @@ assert 'featureRegistry' in pm_js and 'renderFeatureModules()' in pm_js, "Settin
 assert 'startupFeaturePreferences[name] === false' in _app_js and 'featureRegistry.disable(name)' in _app_js and 'activateFeature(name)' in _app_js, "Saved disabled module preferences must be restored before activation"
 assert 'settings.modules.status' in (ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"), "Module lifecycle status strings must be localized"
 assert '.feature-module-card' in css and '@media(max-width:560px)' in css, "Module list must have responsive styles"
+
+
+# Responsive writing-surface overflow regressions from PLAN2.
+assert '.workspace-controls{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;min-width:0;width:100%;max-width:100%;flex:1 1 100%}' in css, "Writing toolbar controls must wrap to a bounded second row instead of clipping the language selector"
+assert 'flex:1 1 12rem;' in css and 'overflow-wrap:anywhere;' in css and '.revision-row .parent-as-helper' in css, "Revision parent label must wrap rather than clip beside the reason and Candidate controls"
+assert '#editor + .an-container .an-toolbar .an-btn-group{flex:0 1 auto;flex-wrap:wrap;' in css, "AutumnNote toolbar groups must wrap instead of squeezing controls into a fixed row"
+_locale_root = ROOT / "novelforge_runtime" / "web" / "locales"
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    assert "modules" in _data["settings"]["tabs"] and "modules" in _data["settings"], f"Settings → Modules translations missing in {_locale}"
