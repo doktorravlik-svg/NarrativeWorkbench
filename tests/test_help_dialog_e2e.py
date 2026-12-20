@@ -102,6 +102,11 @@ class HelpDialogE2ETest(unittest.TestCase):
                 page.wait_for_selector("html[lang='ru']")
                 page.wait_for_selector("#helpBody details.help-section summary:has-text('Обзор')")
                 self.assertTrue(page.locator("#helpDialog").is_visible())
+                page.select_option("#langSelect", "uk")
+                page.wait_for_selector("html[lang='uk']")
+                page.wait_for_selector("#helpBody details.help-section summary:has-text('Огляд')")
+                self.assertTrue(page.locator("#helpBody").inner_text().find("Навігатор") >= 0)
+                self.assertTrue(page.locator("#helpDialog").is_visible())
                 # Accordion: opening one section closes the others.
                 page.click("#helpBody details.help-section:first-of-type summary")
                 page.wait_for_timeout(50)
