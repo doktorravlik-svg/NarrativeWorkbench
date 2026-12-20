@@ -659,3 +659,11 @@
 - Изменения UI, подтверждённые журналом разработки 17–19 декабря: Lore в Navigator; provider/model settings и direct connection; presets dialog; reasoning spoilers; Clichés/Style Radar и synonym replacer; describe rewrite dial; forgotten-character HUD и voice markers; три temperature variants; Relationship Matrix, Tension Curve и Semantic Search. Corkboard и Plot Grid присутствуют как вкладки/режимы в UI; наличие вкладок само по себе не подтверждает полноту их функциональности и сохранение данных/состояния — это отдельный gate.
 - Остаются отдельные gates: локальный Windows + реальный KoboldCPP/Gemma live-run; Playwright со сформированной веткой/загруженным persisted Freeform document (текущая визуальная фикстура намеренно стартует без ветки и данных); исправление setuptools package discovery; ручная проверка UI flow на populated project.
 - PR #3 остаётся открытым, target `main`; не сливать и не менять `main` без явного разрешения пользователя.
+
+## 2026-12-20 — Lore Audit: similar character-name warnings
+
+- `novelforge_runtime/web/modules/lore.js`: added bounded Levenshtein comparison for character labels from the loaded branch continuity index. Names shorter than 4 characters are excluded; only pairs with edit distance <=2 are reported.
+- Findings are review-only warnings. The audit does not create aliases, merge entities, modify proposals, or change Canon.
+- Added localized labels in all 8 UI dictionaries (en/ru/uk/de/fr/ja/ko/zh).
+- Added static regression assertions in `tests/test_authoring_ui_js.py`. CI has not yet run for this commit; do not mark the change verified until the relevant workflow passes.
+- Remaining recommendations still requiring implementation/audit: structured Scene/Sequel + Value Shift persistence, Character Arc contract extension, Author Notes sweep, Quick Idea Inbox persistence model, feature lifecycle/disable registry, generation drawer/Zen improvements, theme extension, modal/typography responsive checks, dependency impact endpoint audit, and populated-project Playwright + local KoboldCPP/Gemma gate.
