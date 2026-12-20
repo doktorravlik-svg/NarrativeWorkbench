@@ -246,8 +246,19 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
             with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                      and "inbox-branch" in response.url):
+                                      and "inbox-branch" in response.url) as inbox_response:
                 page.locator("#branchSelector").select_option("inbox-branch")
+            inbox_payload = inbox_response.value.json()
+            self.assertEqual(inbox_payload.get("ideas", [{}])[0].get("title"),
+                             "A letter under the floorboards",
+                             f"Quick Idea API did not return the populated Candidate: {inbox_payload}")
+            # Re-activate the Manuscript panel after branch loading; the
+            # branch lifecycle can refresh Navigator sub-panels asynchronously.
+            page.locator("#navTabManuscript").click()
+            page.wait_for_function("""() => {
+              const list = document.querySelector('#quickIdeaList');
+              return !!list && list.textContent.includes('A letter under the floorboards');
+            }""")
             card = page.locator("#quickIdeaList .item").filter(has_text="A letter under the floorboards")
             card.wait_for(state="visible")
             self.assertTrue(card.get_by_role("button", name="Archive").is_visible())
