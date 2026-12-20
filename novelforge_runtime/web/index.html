@@ -763,6 +763,18 @@
       <div><label for="presetMode" data-i18n="navigator.presets.runtime.mode">Preset runtime mode</label><select id="presetMode"><option value="manual" data-i18n="navigator.presets.runtime.manual">Manual — never auto-switch</option><option value="semi_auto" selected data-i18n="navigator.presets.runtime.semi">Semi-auto — use explicit scene rules</option><option value="auto" data-i18n="navigator.presets.runtime.auto">Automatic — match scene rules, role and project</option></select></div>
       <div><label for="presetRole" data-i18n="navigator.presets.binding.role">Agent role</label><select id="presetRole"><option value="" data-i18n="navigator.presets.binding.projectDefault">Project default</option><option value="writer">Writer</option><option value="planner">Planner</option><option value="editor">Editor</option></select></div>
       <div><label for="presetRulesJson" data-i18n="navigator.presets.runtime.rules">Scene rules (JSON)</label><textarea id="presetRulesJson" rows="5" spellcheck="false" placeholder='{"combat":{"preset_uid":"builtin_action_combat","enabled_overrides":{"engine_action_combat":true,"tracker_wounds":true}}}'></textarea><p class="muted" data-i18n="navigator.presets.runtime.rulesHint">Rules use scene tags. Module overrides are temporary for this generation only.</p></div>
+      <div class="stack preset-runtime-dry-run">
+        <h3 data-i18n="navigator.presets.runtime.dryRunTitle">Automatic rule dry-run</h3>
+        <p class="muted" data-i18n="navigator.presets.runtime.dryRunHint">Preview the resolved preset, modules and sampling without starting generation or changing project data.</p>
+        <div><label for="presetDryRunPrompt" data-i18n="navigator.presets.runtime.dryRunPrompt">Generation instruction (optional)</label><textarea id="presetDryRunPrompt" rows="2" maxlength="20000"></textarea></div>
+        <div><label for="presetDryRunTags" data-i18n="navigator.presets.runtime.dryRunTags">Scene tags (comma-separated)</label><input id="presetDryRunTags" type="text" autocomplete="off"></div>
+        <div class="toolbar">
+          <button type="button" class="secondary" id="presetDryRunBtn" data-i18n="navigator.presets.runtime.dryRun">Run dry-run</button>
+          <button type="button" class="secondary" id="presetUndoBtn" data-i18n="navigator.presets.runtime.undo">Undo last automatic switch</button>
+        </div>
+        <div id="presetDryRunOutput" class="import-preview" role="status" aria-live="polite"><div class="empty">No dry-run performed.</div></div>
+        <div><h4 data-i18n="navigator.presets.runtime.journalTitle">Preset Change Journal</h4><ol id="presetChangeJournal" class="preset-change-journal"><li class="muted">No automatic preset changes recorded.</li></ol></div>
+      </div>
       <div class="toolbar"><button type="button" class="secondary" id="presetSaveRuntime" data-i18n="navigator.presets.runtime.save">Save runtime rules</button><button type="button" class="secondary" id="presetBind" data-i18n="navigator.presets.binding.bind">Bind selected preset</button><button type="button" class="secondary" id="presetUnbind" data-i18n="navigator.presets.binding.unbind">Clear binding</button><span id="presetBindingStatus" class="status" role="status" aria-live="polite"></span></div>
     </div>
     <details name="preset-tools" class="preset-exchange-section"><summary><span data-i18n="navigator.presets.exchange.title">SillyTavern exchange</span><span class="pill" data-i18n="navigator.presets.exchange.subtitle">ST 1.19.1 JSON / PNG card</span></summary>
