@@ -54,7 +54,7 @@
 - [x] Add `tests/test_block_c_lore_backup_voice.py` and wire it into Adapter CI.
 - [x] Add `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md`.
 - [ ] Wait for exact-current-HEAD Adapter CI; fix failures and rerun.
-- [ ] Run current-head Visual E2E, including Lore form, dormant scene-window, author voice button, and backup download filename.
+- [ ] Run current-head Visual E2E, including Lore form, dormant scene-window, author voice button, and backup download filename. A first control-presence test is now added; behavior-level populated-project and actual download checks remain.
 - [ ] Verify on a populated project that the latest-five-scene window and last-seen distance match branch hierarchy order.
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests (separate pending gate).
 
