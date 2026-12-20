@@ -324,8 +324,8 @@ async function downloadVerifiedProjectBackup() {
     link.href = url; link.download = filename; link.style.display = "none";
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    if (statusEl) statusEl.textContent = (window.NF_I18N?.t("app.backup.downloaded") || "Verified backup downloaded: ") + filename;
-    notify((window.NF_I18N?.t("app.backup.downloaded") || "Verified backup downloaded: ") + filename);
+    if (statusEl) statusEl.textContent = (window.NF_I18N?.t("app.backup.downloaded") || "Verified backup downloaded") + ": " + filename;
+    notify((window.NF_I18N?.t("app.backup.downloaded") || "Verified backup downloaded") + ": " + filename);
   } catch (error) {
     if (statusEl) statusEl.textContent = error.message;
     notify(error.message, true);
