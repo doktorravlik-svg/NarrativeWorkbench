@@ -302,21 +302,15 @@ class PresetStore:
         role_id: str | None = None,
         scene_tags: list[str] | None = None,
         auto_match_tags: bool = False,
+        mode: str | None = None,
     ) -> tuple[str | None, str]:
-        """Unified resolver for Manual, Semi-Automatic, and Automatic modes.
+        """Resolve a preset without allowing automatic rules to override an explicit choice.
 
-        Returns (preset_uid, reason) where reason explains the selection for UI.
-        Priority: 1) manual_uid (explicit user choice), 2) scene_tags + preset_rules
-        (semi-auto), 3) role_id + preset_by_role (auto by role), 4) preset_uid (project
-        default), 5) builtin_default (system fallback).
+        manual: explicit selection, then project default.
+        semi_auto: explicit selection, then matching scene rule only when the caller
+        explicitly supplies scene tags, then role/project fallback.
+        auto: scene rules, then role, then project default.
         """
-        # Level 1: Manual override (explicit user selection in UI)
-        if isinstance(manual_uid, str) and manual_uid.strip():
-            uid = manual_uid.strip()
-            if uid != "auto":
-                return uid, "manual_override"
-
-        # Parse metadata
         if isinstance(metadata, str):
             try:
                 metadata = json.loads(metadata or "{}")
@@ -324,30 +318,32 @@ class PresetStore:
                 metadata = {}
         if not isinstance(metadata, dict):
             metadata = {}
+        selected_mode = mode or metadata.get("preset_mode") or "semi_auto"
+        if selected_mode not in ("manual", "semi_auto", "auto"):
+            selected_mode = "semi_auto"
 
-        # Level 2: Semi-automatic by scene tags (preset_rules in metadata)
-        if auto_match_tags and scene_tags:
+        if isinstance(manual_uid, str) and manual_uid.strip() and manual_uid.strip() != "auto":
+            return manual_uid.strip(), "manual_override"
+
+        if selected_mode != "manual" and scene_tags and (selected_mode == "auto" or auto_match_tags):
             rules = metadata.get("preset_rules")
             if isinstance(rules, dict):
                 for tag in scene_tags:
-                    matched_uid = rules.get(tag)
+                    rule = rules.get(tag)
+                    matched_uid = rule.get("preset_uid") if isinstance(rule, dict) else rule
                     if isinstance(matched_uid, str) and matched_uid.strip():
-                        return matched_uid.strip(), f"semi_auto_tag:{tag}"
+                        return matched_uid.strip(), f"{selected_mode}_tag:{tag}"
 
-        # Level 3: Automatic by agent role
-        if role_id:
+        if selected_mode != "manual" and role_id:
             by_role = metadata.get("preset_by_role")
             if isinstance(by_role, dict):
                 candidate = by_role.get(role_id)
                 if isinstance(candidate, str) and candidate.strip():
                     return candidate.strip(), f"auto_role:{role_id}"
 
-        # Level 4: Automatic by project default
         candidate = metadata.get("preset_uid")
         if isinstance(candidate, str) and candidate.strip():
-            return candidate.strip(), "auto_project_default"
-
-        # Level 5: System fallback
+            return candidate.strip(), "project_default"
         return "builtin_default", "system_fallback"
 
     @staticmethod
