@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий code HEAD: `d29aa8bea0a38b959abb8f4c148f86bbfeaef4eb`; PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий code HEAD: `976a00219199f578c3e8b5a63f3f49a5d1dcc4ab`; PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Visual E2E run `50607470564` прошёл на текущем HEAD. Adapter CI run `50607470573` выполняется; до его завершения не отмечать полную регрессию как PASS. Последующие коммиты обновляют только документацию.
+> Adapter CI run `50607711235` и Visual E2E run `50607711156` прошли на code HEAD `976a002`. Последующие коммиты обновляют только документацию.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -35,7 +35,7 @@
 - [x] Added GET/POST `/api/character-arc`; only the selected POV UID is eligible for Context Builder inclusion.
 - [x] Added fork snapshot capture/materialization and row-count verification; stable continuity character UIDs are retained while branch_uid is remapped.
 - [x] Added Details inspector fields, explicit save, POV-change reload, and EN/RU/UK/DE/FR/JA/KO/ZH translations.
-- [~] Adapter tests cover round-trip validation, optimistic locking, branch fork/isolation, selected-POV Context Builder inclusion and migration; current PR CI run `50607470573` is still in progress.
+- [x] Adapter tests cover round-trip validation, optimistic locking, branch fork/isolation, selected-POV Context Builder inclusion and migration; Adapter CI `50607711235` passed on code HEAD `976a002`.
 - [ ] Add browser-level Playwright coverage for POV switching, empty POV, save/reload, and branch switching.
 - [ ] Add explicit promotion from Character Arc to the existing Canon Proposal review/apply flow. Current `CanonProposalMixin` accepts Candidate-sourced proposals only; there is no Arc-to-Proposal path yet.
 - Guardrails: keep Ghost/Lie/Truth/Want/Need in their own structured fields/table with author provenance; never place Arc content in `cause`, never write directly to INIT/Ledger/Canon, and never bypass explicit Proposal → Approve → Apply.
@@ -70,7 +70,7 @@
 - [x] Settings → Modules: список, статус, dependencies, описание, enable/disable, причины недоступности и ошибка; cascade требует подтверждения.
 - [x] Disabled modules доступны для повторного включения при активных зависимостях.
 - [x] Добавлены переводы модуля и статусов в 8 UI locales (EN/RU/UK/DE/FR/JA/KO/ZH); проверить parity CI.
-- [~] Добавлен Node runtime suite для Registry (idempotence, dependency order, reverse cascade, preflight, required protection, bind cleanup); тестовый runner переведён на временный ESM package для совместимости с Node 18. Ожидается CI на последнем HEAD; DOM capability checks остаются открытыми.
+- [x] Node runtime suite для Registry (idempotence, dependency order, reverse cascade, preflight, required protection, bind cleanup) прошёл в Adapter CI `50607711235`; DOM capability checks и Playwright toggles остаются открытыми.
 - [ ] Playwright: выключение/включение optional module, проверка отсутствия/восстановления UI и отсутствия duplicate handlers.
 - [x] Проверены ключевые dependency declarations и порядок запуска (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
 - [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
@@ -140,9 +140,9 @@
 
 ## 9. CI и тестовые критерии
 - [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry; последние CI runs ещё ожидают подтверждения.
-- [~] CI запущен на нескольких промежуточных HEAD; нужно дождаться полного результата для актуального HEAD и зафиксировать run IDs.
-- [~] Python compile, Node syntax и UI contract checks запускаются в CI; подтверждение актуального HEAD ожидается.
-- [ ] UI JS contract, i18n parity, Standalone API, Adapter regression, compat_check.
+- [x] Adapter CI `50607711235` и Visual E2E `50607711156` прошли на code HEAD `976a002`.
+- [x] Python compile, Node syntax, UI contract, i18n parity, Standalone API, Adapter regression, migrations, Character Arc, full regression, compat_check и contract smoke check прошли.
+- [~] Playwright Registry toggles, модальные окна и новые UI состояния требуют отдельного сценарного покрытия; текущий Visual E2E проверил Companion Added/Net и основные responsive сценарии.
 - [ ] Playwright: Help EN/RU/UK, Find & Replace, Registry toggles, viewport overflow, modals, save rows, Zen, Navigator status.
 - [ ] Собирать screenshot artifacts, console errors и pageerrors.
 - [ ] Отдельно отметить LOCAL-VERIFY: CI не заменяет Windows/KoboldCPP live testing.
@@ -170,4 +170,4 @@
 ## 12. Definition of Done
 Пункт закрывается только если код находится в рабочей ветке, зависимости/allowlist/i18n/docs обновлены, поведение покрыто тестом, relevant CI прошёл на точном HEAD, нет CSP/security regressions и сохранены Candidate/Canon separation, provenance, branch isolation и единственная SQLite canonical store.
 
-**Ближайший шаг:** дождаться Adapter CI на `d29aa8b`; устранить оставшиеся migration/regression failures, затем обновить Help и продолжить Scene Blueprint pattern selector + value-shift warning.
+**Ближайший шаг:** обновить встроенную Help и все 8 locale dictionaries для Character Arc, Companion Added/Net, Feature Registry и ограничений `/api/impact`; затем повторить CI.
