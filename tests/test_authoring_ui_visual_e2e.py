@@ -241,8 +241,13 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
             page.goto(base + "/", wait_until="networkidle")
+            # Quick Idea Inbox lives in the Manuscript Navigator tab; select
+            # that real UI tab before switching to the populated branch.
+            page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
-            page.locator("#branchSelector").select_option("inbox-branch")
+            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
+                                      and "inbox-branch" in response.url):
+                page.locator("#branchSelector").select_option("inbox-branch")
             card = page.locator("#quickIdeaList .item").filter(has_text="A letter under the floorboards")
             card.wait_for(state="visible")
             self.assertTrue(card.get_by_role("button", name="Archive").is_visible())
