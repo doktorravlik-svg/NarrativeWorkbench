@@ -2463,6 +2463,13 @@
       "ending": "Fin de scène",
       "continuity": "Contrainte de continuité",
       "other": "Autre"
-    }
+    },
+    "goalTitle": "Définir l’objectif de la scène",
+    "goalPrompt": "Nommez un changement visible qui doit se produire avant la fin de la scène.",
+    "stakesTitle": "Ajouter de la pression ou un enjeu",
+    "stakesPrompt": "Que risque-t-on de perdre, retarder, révéler ou compliquer si le personnage n’agit pas ?",
+    "stakesLabel": "Quel enjeu ou quelle complication est possible ? (facultatif)",
+    "stakesPlaceholder": "Coût, délai, risque, révélation ou complication…",
+    "nextStepTitle": "Choisir une petite prochaine étape"
   }
 }
