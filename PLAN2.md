@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `a2c6e23eae9691a64cc13ede55f1e7a1e5ac9120`. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `c4bcfdceb0a9dabcb0e9a139237b2b94cf9c068d`. PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > Последние CI runs для `c2437c6` выявили устаревшие прямые bind assertions для Settings, Export, Import, World Info, Presets, Receipts и Help. Они обновлены под Registry. Для commit `93bd9d8` Adapter queued, Visual E2E pending; pass пока не подтверждён. Дополнительно обновлён устаревший Editor core metadata assertion.
 
@@ -80,9 +80,9 @@
 - [ ] Однозначно показывать Added Words и Net Words; проверить замены/удаления, reset day и сохранение.
 
 ## 5. UI/UX и визуальные проверки
-- [~] Writing-toolbar controls перенесены на отдельную ограниченную строку и выровнены вправо; нужен Playwright screenshot/overflow check на 1366×768 и 125% scaling.
-- [~] #editParentLabel теперь переносит длинный текст и не удерживается в nowrap; нужен Playwright screenshot на узких окнах.
-- [~] AutumnNote button groups теперь могут переноситься; фон/рамка редактора уже оформлены CSS-переменными. Нужен Playwright screenshot для проверки реальной vendor-разметки.
+- [x] Writing-toolbar controls перенесены на отдельную ограниченную строку и выровнены вправо; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
+- [x] #editParentLabel переносит длинный текст; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
+- [x] AutumnNote button groups могут переноситься; фон/рамка редактора уже оформлены CSS-переменными; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
 - [ ] Scene & Canon: Save details / Save outline / Save target не перекрывают текст.
 - [ ] Viewports: 1366×768, 1920×1080, 375px preview; Windows scaling 125% и 150%.
 - [ ] Modals: sticky actions, max-height, scrolling, focus, close behavior.
