@@ -67,7 +67,7 @@
 
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
 - [ ] **Scene / Sequel + Value Shift** — расширить Scene Blueprint: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision; начальное/конечное значение, направление и обоснование. Интеграция с Scene Notes/Beats и Chapter Board.
-- [ ] **Character Arc** — Ghost, Lie, Truth, Want, Need; связать с Lore/Character и Scene Blueprint, с provenance и scope; не принимать в Canon автоматически.
+- [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование. Сохраняется в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; включается в writing Context Pack. Не меняет accepted prose или Canon. API, UI, 8 locales и тесты добавлены; CI на актуальном HEAD ожидается.\n- [ ] **Character Arc** — Ghost, Lie, Truth, Want, Need; связать с Lore/Character и Scene Blueprint, с provenance и scope; не принимать в Canon автоматически. Перед реализацией нужен branch-scoped storage и обновление fork snapshot capture/materialize; не размещать эти поля в story-shared `writing_arcs.metadata` и не переиспользовать INIT payload.
 - [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
 - [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
 - [ ] **Author Notes Audit** — аудит TODO/Fix Later/bracket tags и незакрытых маркеров с переходом к источнику. Не включать Author Notes в обычный Find & Replace scope и не считать Canon.
@@ -142,7 +142,7 @@
 1. Стабилизировать текущий HEAD: исправить устаревший JS test и добиться CI pass.
 2. Завершить Registry lifecycle + cleanup Help/Scene HUD и остальных модулей по результатам аудита.
 3. Добавить Settings → Modules и Playwright coverage.
-4. Реализовать Scene/Sequel + Value Shift, Character Arc, Idea Inbox, Writer’s Block, Ghost Mode, Author Notes Audit.
+4. Character Arc (после branch-scoped storage + fork snapshot contract), Idea Inbox, Writer’s Block, Ghost Mode, Author Notes Audit; Scene / Sequel + Value Shift уже реализован, требуется CI-подтверждение.
 5. Добавить Navigator status dots, counts, Book/Today progress; проверить Added/Net Words.
 6. Определить и реализовать Impact-backed Archive/Delete через Adapter/API contract.
 7. Исправить все перечисленные UI overflow/overlap/modal/Zen/accessibility issues.
