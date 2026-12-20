@@ -87,7 +87,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
             page.goto(self.base + "/", wait_until="networkidle")
-            page.wait_for_selector("#nfCompanionAdded")
+            page.wait_for_selector("#nfCompanionAdded", state="attached")
             values = page.evaluate("""() => {
               const ed = document.querySelector('#editor + .an-container .an-editable')
                 || document.querySelector('#editor .an-editable')
