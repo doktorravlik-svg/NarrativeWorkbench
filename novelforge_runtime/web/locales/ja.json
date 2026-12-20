@@ -728,7 +728,19 @@
       "sortNewest": "新しい順",
       "sortOldest": "古い順",
       "sortTitle": "タイトル順",
-      "empty": "ブランチを選択してアイデアを読み込みます。"
+      "empty": "ブランチを選択してアイデアを読み込みます。",
+      "count": "全 {total} 件中 {shown} 件",
+      "emptyFiltered": "条件に一致するアイデアはありません。",
+      "emptyInbox": "受信箱にアイデアはありません。",
+      "linked": "リンク先: {type} · {uid}",
+      "promote": "シーンノートに昇格",
+      "notEligible": "このステータスでは昇格できません",
+      "enterSceneUid": "先に対象シーンの UID を入力してください。",
+      "branchGone": "ブランチが存在しません。",
+      "duplicate": "このアイデアはすでにそのシーンに昇格済みです。",
+      "promoted": "シーンノートにコピーしました。Inbox Candidate は保持されています。",
+      "required": "アイデアのタイトルと内容を入力してください。",
+      "captured": "不変の Candidate としてアイデアを保存しました。"
     }
   },
   "inspector": {
