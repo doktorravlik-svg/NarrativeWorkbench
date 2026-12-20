@@ -351,6 +351,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 "button", name="Open source")
             self.assertEqual(source_buttons.count(), 4)
             self.assertTrue(source_buttons.first.is_visible())
+            source_buttons.first.click()
+            page.wait_for_function("""() => document.querySelector('#metaTitle')?.value === 'Audit Scene'""")
             self.assertEqual(adapter.get_state_version("audit-branch"), version_before_audit,
                              "Author Notes Audit must not mutate branch state")
             self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 4)
