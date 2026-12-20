@@ -674,3 +674,4 @@
 - Added an accessible theme selector option and localized label in all 8 locale files.
 - Added black OLED-oriented theme tokens plus legacy CSS fallback values. Existing Obsidian, Paper and Sepia theme names and stored preferences remain unchanged.
 - Added static UI coverage for selector availability and state normalization/persistence. Visual contrast and responsive appearance still require Playwright/browser verification; do not mark the visual gate complete from static assertions alone.
+- Follow-up integration: the AutumnNote/vendor editor theme now receives a dark theme class for both Obsidian and OLED when the sheet background follows the app theme; static assertions cover both paths. This prevents the main UI turning black while embedded editor menus remain in a light theme.
