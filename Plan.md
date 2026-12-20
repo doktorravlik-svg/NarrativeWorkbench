@@ -746,3 +746,11 @@
 - The Adapter job explicitly passed migration, Character Arc 0.1.18 branch isolation/context, provenance, Branch Manager snapshot isolation, full regression, compatibility and contract smoke steps.
 - Character Arc implementation is CI-verified. Dedicated UI scenario coverage for POV switching/empty POV/save-reload/branch switching and local Windows + KoboldCPP/Gemma verification remain follow-up gates.
 - PR #3 remains open; no changes to `main`.
+
+
+## 2026-12-20 — Combined Character Arc / Author Notes Audit / Quick Idea Inbox
+
+- Added a safe Character Arc → Canon Review handoff. Arc remains authoring context; only validated records from an immutable Candidate can become Canon Proposals. No Arc text is written to `cause` and no automatic Apply occurs.
+- Implemented a read-only Author Notes Audit API/UI for branch Author's Notes, active Scene Notes and immutable Scene/Chapter/Freeform Candidates. It reports marker, source UID, line and excerpt without modifying Canon or source material.
+- Implemented Quick Idea Inbox capture/list using existing Freeform Candidate storage and explicit idempotent promotion to Scene Note. The original Candidate is retained.
+- Added dedicated Adapter tests for both Author Notes Audit and Quick Idea Inbox. CI is pending. Remaining follow-up: clickable source navigation in audit results, broader Inbox triage/archive/linking, i18n parity and Playwright coverage.
