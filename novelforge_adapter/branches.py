@@ -73,7 +73,7 @@ class BranchMixin:
             elif table == "writing_audit":
                 rows = self.db.query("SELECT * FROM writing_audit WHERE branch_uid=? ORDER BY created_at,audit_uid",(branch_uid,))
             elif table in ("writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
-                order = {"writing_freeform_state":"document_uid", "writing_freeform_drafts":"document_uid,version_no", "writing_freeform_audit":"created_at,audit_uid"}[table]
+                order = {"writing_freeform_state":"document_uid", "writing_freeform_drafts":"document_uid,version_no", "writing_freeform_audit":"created_at,audit_uid", "writing_character_arcs":"character_uid"}[table]
                 rows = self.db.query("SELECT * FROM %s WHERE branch_uid=? ORDER BY %s" % (table,order),(branch_uid,))
             else:
                 rows = self.db.query("SELECT * FROM %s WHERE branch_uid=? AND lifecycle_state='active' ORDER BY rowid" % table,
