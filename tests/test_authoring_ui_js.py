@@ -1051,7 +1051,7 @@ assert 'nf_feature_preferences_v1' in pm_js and 'localStorage.setItem(FEATURE_PR
 assert 'featureRegistry' in pm_js and 'renderFeatureModules()' in pm_js, "Settings must render current registry states and dependencies"
 assert 'item.status === "failed"' in pm_js and 'item.status === "binding" || item.status === "failed"' in pm_js, "A failed module must not offer a misleading Enable action when the registry cannot safely retry it"
 assert 'startupFeaturePreferences[name] === false' in _app_js and 'featureRegistry.disable(name)' in _app_js and 'activateFeature(name)' in _app_js, "Saved disabled module preferences must be restored before activation"
-assert "status" in json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"))["settings"]["tabs"]["modules"], "Module lifecycle status strings must be localized under Settings → Modules"
+assert "status" in json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"))["settings"]["modules"], "Module lifecycle status strings must be localized under Settings → Modules"
 assert '.feature-module-card' in css and '@media(max-width:560px)' in css, "Module list must have responsive styles"
 
 
@@ -1062,7 +1062,7 @@ assert '#editor + .an-container .an-toolbar .an-btn-group{flex:0 1 auto;flex-wra
 _locale_root = ROOT / "novelforge_runtime" / "web" / "locales"
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
-    assert "modules" in _data["settings"]["tabs"] and "status" in _data["settings"]["tabs"]["modules"], f"Settings → Modules translations missing in {_locale}"
+    assert isinstance(_data["settings"]["tabs"].get("modules"), str) and "status" in _data["settings"]["modules"], f"Settings → Modules translations missing in {_locale}"
 
 
 # Execute the lifecycle registry contract when Node is available. Use an
