@@ -188,3 +188,8 @@
 - Added Quick Idea Inbox on existing Freeform/SQLite storage: capture creates an immutable Candidate, list is branch-scoped, and explicit promotion copies it to a Scene Note while retaining the source Candidate. Duplicate promotion to the same Scene is idempotent.
 - Added tests: `tests/test_author_notes_audit.py` and `tests/test_quick_idea_inbox.py`. CI verification is pending on the resulting code HEAD. Outstanding: expanded Inbox triage/archive/target linking, locale coverage, and Playwright UI flows.
 - PR #3 remains open and unmerged; `main` remains untouched.
+
+## CI checkpoint — 2026-12-20
+
+- Adapter workflow `50610967161` on code/workflow HEAD `744eafed07311610394135e010f5ce4ede0d8500`: PASS. Explicit Author Notes Audit test, Quick Idea Inbox test, full regression, compatibility checker and contract smoke all passed.
+- Final follow-up commits add UI contract assertions and strict expected-version validation. Exact current branch HEAD `207cf416d2d12536fbde37b4d7b044440b7b596e` is under Adapter CI `50611032933` and Visual E2E `50611032930`; these are not yet claimed as PASS.
