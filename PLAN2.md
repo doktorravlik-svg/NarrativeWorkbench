@@ -456,3 +456,6 @@
 ### Preset sizing clarification
 
 - `builtin_kindling_warm` disables non-character/world-simulation engines and heavy optional trackers, retaining the baseline writing, memory and output-contract modules. The current prompt-budget estimator places it around 6.7k tokens, not 1.5k. The base Core is around 7.9k using the same rough character-based estimator; a genuine 1.5k profile would require a separately reduced Core baseline or disabling required narrative/contract modules. No misleading token label or output-token cap was added.
+
+
+- Follow-up test coverage: `tests/test_presets.py` now exercises the actual resolver for Kindling and Showrunner, checks dependency auto-activation, verifies heavy trackers remain off in Kindling, and caps its measured prompt budget below 7.5k. Commit `c8ee62e6beb2474924192c672600210167e3daea`; exact-HEAD CI status must be checked before treating the preset work as verified.
