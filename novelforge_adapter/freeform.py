@@ -404,7 +404,10 @@ class FreeformMixin:
         rows = self.db.query(
             "SELECT d.document_uid,d.title,d.metadata AS document_metadata,"
             "f.draft_uid,f.version_no,f.content,f.status,f.metadata AS draft_metadata,"
-            "f.created_at FROM writing_freeform_documents d "
+            "f.created_at,(SELECT a.action FROM writing_freeform_audit a WHERE a.branch_uid=f.branch_uid "
+            "AND a.document_uid=f.document_uid AND a.draft_uid=f.draft_uid "
+            "ORDER BY a.created_at DESC,a.audit_uid DESC LIMIT 1) AS last_lifecycle_action "
+            "FROM writing_freeform_documents d "
             "JOIN writing_freeform_state s ON s.document_uid=d.document_uid "
             "JOIN writing_freeform_drafts f ON f.document_uid=d.document_uid AND f.branch_uid=s.branch_uid "
             "WHERE s.branch_uid=? AND json_extract(CASE WHEN json_valid(d.metadata) THEN d.metadata ELSE '{}' END,'$.novelforge_kind')='quick_idea' "
