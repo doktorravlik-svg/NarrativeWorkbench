@@ -704,6 +704,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if not branch_uid or not chapter_uid:
                         raise ValueError("branch_uid and chapter_uid are required")
                     self._send(200, {"ok": True, "timeline": adapter.get_scene_timeline(branch_uid, chapter_uid)})
+                elif parsed.path == "/api/quick-ideas":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    limit = self._query_int(query, "limit", 200, 1, 1000)
+                    self._send(200, {"ok": True, "ideas": adapter.list_quick_ideas(branch_uid, limit)})
                 elif parsed.path == "/api/author-notes-audit":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:
@@ -1422,6 +1428,34 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     result = adapter.create_writing_object(branch_uid, object_type, title,
                         parent_uid=data.get("parent_uid") or None)
                     self._send(201, {"ok": True, "object": result})
+                elif self.path == "/api/quick-ideas":
+                    branch_uid = data.get("branch_uid")
+                    action = data.get("action", "capture")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    expected = data.get("expected_version")
+                    if expected is not None and (isinstance(expected, bool) or not isinstance(expected, int)):
+                        raise ValueError("expected_version must be an integer")
+                    if action == "capture":
+                        result = adapter.capture_quick_idea(
+                            branch_uid, data.get("title"), data.get("content"),
+                            category=data.get("category", "general"),
+                            target_type=data.get("target_type"), target_uid=data.get("target_uid"),
+                            expected_version=expected)
+                        self._send(201, {"ok": True, "idea": result})
+                    elif action == "promote":
+                        draft_uid, scene_uid = data.get("draft_uid"), data.get("scene_uid")
+                        if not isinstance(draft_uid, str) or not draft_uid.strip():
+                            raise ValueError("draft_uid is required")
+                        if not isinstance(scene_uid, str) or not scene_uid.strip():
+                            raise ValueError("scene_uid is required")
+                        if isinstance(expected, bool) or not isinstance(expected, int):
+                            raise ValueError("expected_version is required")
+                        result = adapter.promote_quick_idea_to_scene_note(
+                            branch_uid, draft_uid, scene_uid, expected)
+                        self._send(200, {"ok": True, "result": result})
+                    else:
+                        raise ValueError("action must be capture or promote")
                 elif self.path == "/api/documents":
                     branch_uid = data.get("branch_uid")
                     title = data.get("title") or ""
