@@ -83,6 +83,41 @@ class NovelForgeVisualE2E(unittest.TestCase):
         if hasattr(cls, "pw"):
             cls.pw.stop()
 
+    def test_companion_counts_added_and_net_words_separately(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.wait_for_selector("#nfCompanionAdded")
+            values = page.evaluate("""() => {
+              const ed = document.querySelector('#editor + .an-container .an-editable')
+                || document.querySelector('#editor .an-editable')
+                || document.querySelector('#editor');
+              if (!ed) throw new Error('Companion editor surface is missing');
+              const emit = () => ed.dispatchEvent(new InputEvent('input', {
+                bubbles: true, inputType: 'insertText', data: 'x'
+              }));
+              const initial = (ed.innerText || '').trim();
+              // Establish a stable baseline regardless of whether the editor
+              // MutationObserver has already initialized the Companion.
+              emit();
+              const prefix = initial ? initial + ' ' : '';
+              ed.innerText = prefix + 'NF_added_a';
+              emit();                         // +1 Added, +1 Net
+              ed.innerText = prefix + 'NF_added_a NF_added_b';
+              emit();                         // +1 Added, +1 Net
+              ed.innerText = prefix + 'NF_added_a';
+              emit();                         // delete: Added unchanged, Net -1
+              ed.innerText = prefix + 'NF_replaced_c';
+              emit();                         // replace: Added +1, Net unchanged
+              return {
+                added: document.querySelector('#nfCompanionAdded')?.textContent,
+                net: document.querySelector('#nfCompanionNet')?.textContent
+              };
+            }""")
+            self.assertEqual(values, {"added": "3", "net": "+1"})
+        finally:
+            page.close()
+
     def test_project_menu_opens_find_replace_in_checks(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
