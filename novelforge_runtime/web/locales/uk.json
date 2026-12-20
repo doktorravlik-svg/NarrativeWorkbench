@@ -425,7 +425,9 @@
         "aliasSaved": "Створено очікувану пропозицію Canon; перевірте її в Canon Review.",
         "noAction": "Спочатку виберіть гілку та ціль запису.",
         "candidates": "Канон-кандидати до перегляду:",
-        "incompleteCards": "Незавершені картки без деталей:"
+        "incompleteCards": "Незавершені картки без деталей:",
+        "similarCharacterNames": "Схожі імена персонажів (перевірте можливу плутанину): {a} / {b}",
+        "similarCharacterNamesMore": "… ще пар схожих імен: {count}"
       },
       "ooc": {
         "title": "Помічник світу (OOC)",
