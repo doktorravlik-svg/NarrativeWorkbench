@@ -1727,6 +1727,20 @@
     "saved": "シーン構成を保存しました",
     "selectScene": "先にシーンを選択してください"
   },
+  "characterArc": {
+    "title": "キャラクターアーク",
+    "subtitle": "過去の傷 · 誤信 · 真実 · 欲求 · 必要",
+    "hint": "選択した POV キャラクターのブランチ固有の執筆メモです。Canon や確定済みの人物設定は変更しません。",
+    "character": "POV キャラクター: {uid}",
+    "selectPov": "先に POV キャラクターを選択してください。",
+    "ghost": "過去の傷 / 原体験",
+    "lie": "キャラクターが信じている誤った考え",
+    "truth": "受け入れるべき真実",
+    "want": "欲求 / 外的目標",
+    "need": "必要 / 内面的な変化",
+    "save": "キャラクターアークを保存",
+    "saved": "キャラクターアークを保存しました"
+  },
   "sceneBlueprint": {
     "title": "Scene blueprint",
     "subtitle": "Beats · pace · critique checklists",
