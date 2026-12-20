@@ -861,7 +861,8 @@ assert '"/api/backup/download"' in scripts[18] and "createObjectURL" in scripts[
 assert "app.backup.restoreHint" in html, "Header must carry the CLI-only restore instruction (no live restore from the browser)"
 
 assert 'id="projectMenu"' in html and 'id="projectMenuButton"' in html and 'id="projectMenuExport"' in html and 'id="projectMenuImport"' in html and 'id="projectMenuBackup"' in html and 'id="projectMenuFindReplace"' in html, "Header must expose the Project menu with nav items over the existing panels"
-assert 'id="projectMenuFindReplace"' in html and 'disabled' in html.split('id="projectMenuExport"')[1].split('id="projectMenuFindReplace"')[1][:120], "Find & Replace must stay disabled until its phase lands (menu items never lead nowhere)"
+assert 'id="projectMenuFindReplace"' in html and 'disabled' not in html.split('id="projectMenuExport"')[1].split('id="projectMenuFindReplace"')[1][:120], "Find & Replace must be enabled now that the Checks panel is wired"
+assert 'projectMenuFindReplace' in scripts[0] and 'workspace.setInspectorTab("checks")' in scripts[0] and '$("findReplaceFind")' in scripts[0], "Project menu Find & Replace must open Checks and focus its search field"
 assert "bindProjectMenu" in scripts[18] and '"exportPanel"' in scripts[18] and '"importPanel"' in scripts[18], "Project menu must navigate to the existing Export/Import panels"
 assert "header-project-menu" in (ROOT / "novelforge_runtime" / "web" / "style.css").read_text(encoding="utf-8"), "Project menu styles must live in style.css with theme tokens"
 assert 'id="loreRegistryBody"' in html and 'class="entity-registry"' in html, "Lore tab must expose the entity registry table over the continuity index"
