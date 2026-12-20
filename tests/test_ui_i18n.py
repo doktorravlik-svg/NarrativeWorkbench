@@ -135,6 +135,21 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(leaf(self.ru, "canon.applied"), "Предложение Canon применено")
         self.assertEqual(leaf(self.ru, "accessibility.theme"), "Тема интерфейса")
 
+    def test_current_help_feature_notes_present_in_all_locales(self):
+        # Keep the built-in Help accurate for the newly verified authoring
+        # metadata, Companion counters, limited impact endpoint and module
+        # lifecycle; all shipped locale dictionaries must carry the addenda.
+        required = {
+            "manuscript": "Character Arc",
+            "editor": "Added Words",
+            "checks": "record_deps",
+            "project": "Settings → Modules",
+        }
+        for code, data in self.locales.items():
+            for section, phrase in required.items():
+                body = leaf(data, f"help.sections.{section}.body") or ""
+                self.assertIn(phrase, body, f"{code}: missing Help note {section}/{phrase}")
+
     def test_workflow_compile_paths_exist(self):
         yml = (ROOT / ".github" / "workflows" / "adapter-tests.yml").read_text(encoding="utf-8")
         block = yml.split("Compile adapter and test modules", 1)[1].split("- name:", 1)[0]
