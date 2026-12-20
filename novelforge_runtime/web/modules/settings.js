@@ -7,7 +7,7 @@
 // All text renders through textContent/DOM only.
 
 export function createSettingsFeature(deps) {
-  const { $, api, status, withButtonBusy, notify, onProviderChanged } = deps;
+  const { $, api, status, withButtonBusy, notify, onProviderChanged, featureRegistry } = deps;
 
   const t = (key, fb, vars) => {
     const v = window.NF_I18N?.t(key, vars);
@@ -21,6 +21,76 @@ export function createSettingsFeature(deps) {
   let modelsSeq = 0;
   let saveSeq = 0;
   let providerProbeCache = new Map();
+  const FEATURE_PREFS_KEY = "nf_feature_preferences_v1";
+  let featurePreferences = readFeaturePreferences();
+
+  function readFeaturePreferences() {
+    try {
+      const value = JSON.parse(localStorage.getItem(FEATURE_PREFS_KEY) || "{}");
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+  }
+
+  function saveFeaturePreferences() {
+    try { localStorage.setItem(FEATURE_PREFS_KEY, JSON.stringify(featurePreferences)); }
+    catch (error) { status("settingsModulesStatus", t("settings.modules.saveFailed", "Could not save module preferences: ") + error.message, true); }
+  }
+
+  function renderFeatureModules() {
+    const host = $("settingsFeatureModules");
+    if (!host || !featureRegistry) return;
+    const snapshot = featureRegistry.snapshot();
+    host.replaceChildren();
+    for (const item of snapshot) {
+      const card = el("article", "feature-module-card");
+      const main = el("div", "feature-module-main");
+      const heading = el("div", "feature-module-heading");
+      heading.appendChild(el("strong", "", item.name));
+      const kindLabel = item.required ? t("settings.modules.core", "Core") : t("settings.modules.optional", "Optional");
+      heading.appendChild(el("span", "pill", kindLabel));
+      main.appendChild(heading);
+      if (item.description) main.appendChild(el("p", "muted", item.description));
+      const dependencies = item.dependencies.length
+        ? t("settings.modules.dependencies", "Dependencies: ") + item.dependencies.join(", ")
+        : t("settings.modules.noDependencies", "No dependencies");
+      main.appendChild(el("small", "muted", dependencies));
+      const reason = item.error || (item.status === "blocked" ? t("settings.modules.blocked", "Dependencies are unavailable") : "");
+      if (reason) main.appendChild(el("p", "feature-module-error", reason));
+      const actions = el("div", "feature-module-actions");
+      const toggle = el("button", item.status === "active" ? "secondary" : "primary",
+        item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable"));
+      toggle.type = "button";
+      toggle.disabled = item.required || (!item.unloadable && item.status === "active") || item.status === "binding";
+      toggle.setAttribute("aria-label", (item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable")) + " " + item.name);
+      toggle.addEventListener("click", () => {
+        try {
+          if (item.status === "active") {
+            const activeDependents = snapshot.filter(other => other.status === "active" && other.dependencies.includes(item.name));
+            if (activeDependents.length && !window.confirm(t("settings.modules.cascadeConfirm", "This will also disable dependent modules: ") + activeDependents.map(x => x.name).join(", ") + ". Continue?")) return;
+            featureRegistry.disable(item.name, { cascade: activeDependents.length > 0 });
+            featurePreferences[item.name] = false;
+            for (const other of featureRegistry.snapshot()) if (other.status === "disabled" && other.name !== item.name) {
+              const dependsOnDisabled = other.dependencies.includes(item.name);
+              if (dependsOnDisabled) featurePreferences[other.name] = false;
+            }
+          } else {
+            featureRegistry.enable(item.name);
+            featurePreferences[item.name] = true;
+          }
+          saveFeaturePreferences();
+          status("settingsModulesStatus", t("settings.modules.saved", "Module settings updated"));
+          renderFeatureModules();
+        } catch (error) {
+          status("settingsModulesStatus", error.message, true);
+          renderFeatureModules();
+        }
+      });
+      actions.appendChild(toggle);
+      actions.appendChild(el("span", "feature-module-state", t("settings.modules.status." + item.status, item.status)));
+      card.append(main, actions);
+      host.appendChild(card);
+    }
+  }
 
   // Profile data
   let profiles = {};
@@ -731,7 +801,7 @@ export function createSettingsFeature(deps) {
 
   // ---- Tab switching ----
   function switchTab(tabName) {
-    const tabs = ["connection", "modelParams", "systemStats"];
+    const tabs = ["connection", "modelParams", "systemStats", "modules"];
     const tabButtons = document.querySelectorAll(".settings-tabs button[role=\"tab\"]");
     const tabPanels = document.querySelectorAll(".settings-body section[role=\"tabpanel\"]");
     tabButtons.forEach(btn => {
@@ -743,6 +813,7 @@ export function createSettingsFeature(deps) {
       const isActive = panel.dataset.tabPanel === tabName;
       panel.hidden = !isActive;
     });
+    if (tabName === "modules") renderFeatureModules();
   }
 
   // ---- Profile management ----
