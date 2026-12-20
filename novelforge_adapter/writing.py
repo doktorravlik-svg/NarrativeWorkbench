@@ -784,6 +784,9 @@ class WritingMixin:
                     value = value.strip()
                     if len(value) > 2000:
                         raise StorageError(section + "." + key + " exceeds 2000 characters")
+                    if section == "value_shift" and key == "direction" and value not in (
+                            "", "positive", "negative", "ambivalent", "neutral"):
+                        raise StorageError("value_shift.direction must be positive, negative, ambivalent or neutral")
                     total += len(value)
                     if value:
                         clean[key] = value
