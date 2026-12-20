@@ -190,9 +190,12 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 .find(node => node.querySelector('strong')?.textContent.trim() === 'help');
               return card?.querySelector('.feature-module-state')?.textContent.trim().toLowerCase() === 'disabled';
             }""")
+            page.locator("#settingsClose").click()
             page.locator("#helpBtn").click()
             self.assertFalse(page.locator("#helpDialog").evaluate("(el) => el.open"),
                              "Disabled Help must not retain its click handler")
+            page.locator("#settingsBtn").click()
+            page.locator("#tabModules").click()
             card = page.locator("#settingsFeatureModules .feature-module-card").filter(
                 has=page.locator("strong").filter(has_text="help")
             )
