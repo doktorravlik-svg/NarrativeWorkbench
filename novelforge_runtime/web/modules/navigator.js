@@ -62,7 +62,12 @@ export function createNavigator(deps) {
   }
 
   async function loadHierarchy() {
-    if (!state.branch) { $("hierarchy").innerHTML = ""; return; }
+    if (!state.branch) {
+      $("hierarchy").innerHTML = "";
+      const statsHost = $("navigatorStats");
+      if (statsHost) { statsHost.textContent = ""; statsHost.hidden = true; delete statsHost.dataset.status; }
+      return;
+    }
     const branchSnapshot = state.branch;
     const d = await api("/api/hierarchy?branch_uid=" + encodeURIComponent(branchSnapshot));
     if (state.branch !== branchSnapshot) return;
