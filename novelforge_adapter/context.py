@@ -409,6 +409,19 @@ class ContextMixin:
             block["_kv_order"] = _kv_order_for(block)
             blocks.append(block)
 
+        # Character Arc is branch-local authoring guidance, never Canon.
+        # Only the explicitly selected POV character is eligible for this pack.
+        selected_pov_uid = (pov_char or (target.get("pov_uid") if object_type == "scene" else None))
+        if isinstance(selected_pov_uid, str) and selected_pov_uid.strip():
+            arc = self.get_character_arc(branch_uid, selected_pov_uid.strip())
+            if arc.get("version", 0) > 0 and any(arc.get(key) for key in ("ghost", "lie", "truth", "want", "need")):
+                add_writing_block(
+                    "writing_character_arc", "ghost_lie_truth_want_need",
+                    json.dumps({key: arc.get(key, "") for key in ("ghost", "lie", "truth", "want", "need")},
+                               ensure_ascii=False, sort_keys=True),
+                    "W2", 890, selected_pov_uid + ":character_arc",
+                    "selected_pov_character_arc_only")
+
         add_writing_block("writing_target", object_type, json.dumps({
             "uid": object_uid, "title": target.get("title"), "status": target.get("status"),
             "branch_status": state.get("status") if state else target.get("status"),
