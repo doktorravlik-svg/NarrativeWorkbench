@@ -228,6 +228,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
         thread = None
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
         try:
+            adapter.ensure_branch("inbox-other", "other-story", "other-chat")
             adapter.ensure_branch("inbox-branch", "inbox-story", "inbox-chat")
             captured = adapter.capture_quick_idea(
                 "inbox-branch", "A letter under the floorboards",
@@ -246,18 +247,13 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # that real UI tab before switching to the populated branch.
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
-            # Startup may already select the only available branch. In that
-            # case select_option would not emit a change event, so verify the
-            # same read-only API directly rather than waiting for a response
-            # that cannot be triggered by selecting the current value.
-            if page.locator("#branchSelector").input_value() != "inbox-branch":
-                with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                          and "inbox-branch" in response.url) as inbox_response:
-                    page.locator("#branchSelector").select_option("inbox-branch")
-                inbox_payload = inbox_response.value.json()
-            else:
-                inbox_payload = page.request.get(
-                    base + "/api/quick-ideas?branch_uid=inbox-branch").json()
+            # Force real branch transitions so the branch-scoped inbox is
+            # loaded through the same lifecycle used by the application.
+            page.locator("#branchSelector").select_option("inbox-other")
+            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
+                                      and "inbox-branch" in response.url) as inbox_response:
+                page.locator("#branchSelector").select_option("inbox-branch")
+            inbox_payload = inbox_response.value.json()
             self.assertEqual(inbox_payload.get("ideas", [{}])[0].get("title"),
                              "A letter under the floorboards",
                              f"Quick Idea API did not return the populated Candidate: {inbox_payload}")
@@ -322,6 +318,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
         thread = None
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
         try:
+            adapter.ensure_branch("audit-other", "other-story", "other-chat")
             adapter.ensure_branch("audit-branch", "audit-story", "audit-chat")
             db = adapter.db.conn
             db.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
@@ -355,6 +352,9 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # exist when the audit's cross-panel navigation event fires.
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
+            # Force the branch-change lifecycle even if startup selected the
+            # audit fixture branch as its initial active branch.
+            page.locator("#branchSelector").select_option("audit-other")
             page.locator("#branchSelector").select_option("audit-branch")
             page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
             page.locator("#tabChecks").click()
