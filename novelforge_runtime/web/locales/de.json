@@ -429,7 +429,11 @@
         "candidates": "Canon-Kandidaten zum Prüfen:",
         "incompleteCards": "Unvollständige Karten ohne Details:",
         "similarCharacterNames": "Ähnliche Charakternamen (mögliche Verwechslung prüfen): {a} / {b}",
-        "similarCharacterNamesMore": "… +{count} weitere Paare ähnlicher Charakternamen"
+        "similarCharacterNamesMore": "… +{count} weitere Paare ähnlicher Charakternamen",
+        "dormantHeader": "Inaktive Entitäten — in den letzten {count} Szenen nicht erwähnt:",
+        "dormantNone": "Keine inaktiven Entitäten im geprüften Szenenfenster gefunden.",
+        "dormantItem": "· {name} — zuletzt gesehen: {scene} (vor {count} Szenen)",
+        "dormantUnavailable": "Prüfung übersprungen: keine geordnete Szenenliste verfügbar."
       },
       "ooc": {
         "title": "Weltassistent (OOC)",
@@ -505,7 +509,12 @@
         "voiceMarkersHint": "Auf der Charakterkarte gespeichert; dient der Stimmeinheit über Entwürfe hinweg.",
         "nameGenerated": "Lokal generiert — frei bearbeitbar.",
         "nameStyle": "Namensstil",
-        "generateName": "Namen generieren"
+        "generateName": "Namen generieren",
+        "nameNeutral": "Neutral",
+        "nameSlavic": "Slawisch / Osteuropäisch",
+        "nameNordic": "Nordisch / rau",
+        "nameElvish": "Melodisch / elbisch",
+        "nameScifi": "Sci-Fi / modern"
       },
       "statuses": {
         "active": "Aktiv",
