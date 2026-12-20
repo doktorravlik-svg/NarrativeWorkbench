@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний подтверждённый commit на момент обновления: `39142d2042bb33d94e862eb9da7dc63b88ce3076`. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `7b2b11805d2d0ce3a68228ea712065c2da519153`. PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Последние CI runs для `c2437c6` выявили отдельный устаревший тест: ожидался прямой `settingsFeature.bind()`, хотя Settings уже подключён через Feature Registry. Исправление внесено; результаты CI для новых lifecycle commits ещё ожидаются.
+> Последние CI runs для `c2437c6` выявили устаревшие прямые bind assertions для Settings, Export, Import, World Info, Presets, Receipts и Help. Они обновлены под Registry. Для commit `7b2b118` Adapter и Visual E2E ещё выполняются; pass пока не подтверждён.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -33,22 +33,22 @@
 Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Настоящий disable пока отсутствует; unloadable зависит от реального destroy().
 
 ### Registry и зависимости
-- [x] Добавлены `enable()` / `disable()` и `snapshot()` расширен метаданными; отключение без `destroy()` запрещено.
+- [~] Добавлены `enable()` / `disable()` и `snapshot()` расширен метаданными; отключение без `destroy()` запрещено. Требуется CI и runtime unit coverage.
 - [ ] Подключить управление enable/disable в Settings и сохранить настройки optional modules.
 - [ ] Различать required/core, optional, integration и experimental модули.
 - [ ] Required modules нельзя выключить из Settings.
 - [ ] Проверять DOM capabilities/required elements до bind; недоступность объяснять.
 - [ ] Обнаруживать неизвестные зависимости и циклы до активации.
-- [x] Текущий порядок активации зависимостей исправлен (Entities → Mentions → Lore; Editor до зависимых функций); Registry умеет каскадно отключать dependents в обратном порядке.
-- [x] Registry блокирует отключение dependency при активных dependents без `cascade: true`; UI-подтверждение каскада ещё не реализовано.
+- [~] Текущий порядок активации зависимостей исправлен (Entities → Mentions → Lore; Editor до зависимых функций); Registry умеет каскадно отключать dependents в обратном порядке. Требуется проверка CI.
+- [~] Registry блокирует отключение dependency при активных dependents без `cascade: true`; UI-подтверждение каскада ещё не реализовано.
 - [ ] Повторные enable/disable должны быть идемпотентны, без дублирования listeners.
-- [x] При ошибке bind Registry пытается вызвать реальный `destroy()` и добавляет cleanup failure к диагностике; полноценная UI-диагностика остаётся открытой.
+- [~] При ошибке bind Registry пытается вызвать реальный `destroy()` и добавляет cleanup failure к диагностике; полноценная UI-диагностика остаётся открытой.
 - [ ] Сохранять настройки optional modules и восстанавливать безопасные defaults при повреждении настроек.
 - [ ] Показывать причины blocked/unavailable/failed и зависимости в snapshot.
 
 ### Cleanup
-- [x] Help: добавлен `destroy()`, снимающий listeners и отключающий MutationObserver; повторный bind защищён от дублей.
-- [x] Scene HUD: добавлен `destroy()`, очищающий listeners (включая document-level event), закрывающий split pane и инвалидирующий устаревшие async callbacks.
+- [~] Help: добавлен `destroy()`, снимающий listeners и отключающий MutationObserver; повторный bind защищён от дублей. Ожидает CI/runtime проверки.
+- [~] Scene HUD: добавлен `destroy()`, очищающий listeners (включая document-level event), закрывающий split pane и инвалидирующий устаревшие async callbacks. Навигация Candidate блокирует teardown пока операция не завершена.
 - [ ] Проверить каждый модуль на listeners/observers/timers/requests; добавлять destroy() только при реальном ресурсе.
 - [ ] Не делать фиктивный destroy() только ради unloadable=true.
 - [ ] Core/editor/storage/Candidate/Canon — обязательные функции, не должны отключаться.
@@ -60,7 +60,7 @@
 - [ ] Unit tests: dependency order, reverse disable, cycles, missing deps/DOM, bind failure cleanup, required denial, dependency protection, repeated toggles, destroy failure, persisted preferences.
 - [ ] Playwright: выключение/включение optional module, проверка отсутствия/восстановления UI и отсутствия duplicate handlers.
 - [ ] Проверить все dependency declarations в app.js (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
-- [x] Устаревшие assertions прямого `highlights.bind()` и `settingsFeature.bind()` заменены на проверки регистрации/активации через Feature Registry.
+- [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
 
 ## 3. Недостающие писательские функции
 Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
