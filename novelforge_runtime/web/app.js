@@ -30,6 +30,7 @@ import { createFindReplaceFeature } from "./modules/findreplace.js";
 import { createBranchGraphFeature } from "./modules/branchgraph.js";
 import { createHelpFeature } from "./modules/help.js";
 import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
+import { createWriterBlockFeature } from "./modules/writerblock.js";
 import { createRelationshipMatrixFeature } from "./modules/relationshipmatrix.js";
 import { createTensionCurveFeature } from "./modules/tensioncurve.js";
 import { createSemanticSearchFeature } from "./modules/semanticsearch.js";
@@ -313,6 +314,14 @@ const sceneBlueprintFeature = createSceneBlueprintFeature({
   captureNavigationContext, isNavigationContextCurrent, withLock,
 });
 featureRegistry.register("scene-blueprint", sceneBlueprintFeature, ["editor"]); activateFeature("scene-blueprint");
+const writerBlockFeature = createWriterBlockFeature({
+  $, state: uiState, i18n, status, copyTextSafe,
+  captureNavigationContext, isNavigationContextCurrent,
+});
+featureRegistry.register("writer-block-helper", writerBlockFeature, [], {
+  kind: "optional", description: "Deterministic author-controlled writing prompts; no model or Canon writes",
+});
+activateFeature("writer-block-helper");
 const regexPostFeature = createRegexPostFeature({ $, status });
 featureRegistry.register("regex-post", regexPostFeature); activateFeature("regex-post");
 // Phase 4: Relationship Matrix, Tension Curve, Semantic Search (read-only).
