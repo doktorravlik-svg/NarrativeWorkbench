@@ -698,7 +698,24 @@
         "rulesHint": "シーンタグを preset_uid と任意の enabled_overrides に関連付けます。モジュール変更は今回の生成のみ有効です。",
         "save": "実行ルールを保存",
         "saved": "プリセット実行設定を保存しました",
-        "invalidRules": "シーンルールは有効な JSON である必要があります"
+        "invalidRules": "シーンルールは有効な JSON である必要があります",
+        "dryRunTitle": "自動ルールのドライラン",
+        "dryRunHint": "生成やプロジェクト変更を行わず、解決されたプリセット、モジュール、サンプリングを確認します。",
+        "dryRunPrompt": "生成指示（任意）",
+        "dryRunTags": "シーンタグ（カンマ区切り）",
+        "dryRun": "ドライランを実行",
+        "undo": "最後の自動切り替えを元に戻す",
+        "journalTitle": "プリセット変更履歴",
+        "dryRunDone": "ドライランが完了しました。プロジェクトは変更されていません。",
+        "journalEmpty": "自動プリセット切り替えの記録はありません。",
+        "journalAuto": "自動",
+        "journalUndo": "取り消し",
+        "resolved": "解決結果",
+        "activeModules": "有効なモジュール",
+        "inactiveModules": "無効なモジュール",
+        "sampler": "サンプラー",
+        "dryRunSummary": "推定プロンプトトークン数: {tokens} · プロジェクト変更なし · 生成未開始",
+        "undoDone": "{uid} に戻しました。同じルールが直ちに上書きしないよう、実行モードを手動にしました。"
       }
     },
     "quickIdeaInbox": {
