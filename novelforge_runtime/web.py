@@ -291,7 +291,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 manual_uid=explicit,
                 role_id=role_id,
                 scene_tags=scene_tags,
-                auto_match_tags=auto_match_tags,
+                auto_match_tags=(auto_match_tags or (mode == "semi_auto" and bool(scene_tags))),
                 mode=mode,
             )
             if not uid:
@@ -301,7 +301,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             except PresetNotFoundError:
                 return uid, reason, None, None
             # Scene rules alter only this generation's in-memory copy.
-            if isinstance(metadata, dict) and isinstance(scene_tags, list):
+            if mode != "manual" and isinstance(metadata, dict) and isinstance(scene_tags, list):
                 rules = metadata.get("preset_rules") or {}
                 if isinstance(rules, dict):
                     for tag in scene_tags:
