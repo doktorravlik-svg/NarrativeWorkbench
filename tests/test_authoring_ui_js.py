@@ -1002,3 +1002,15 @@ assert 'x.kind || x.type || ""' in _lore_js and "n.length >= 4" in _lore_js and 
     "Confusable-name warnings must be limited to character entities, names >=4 chars and edit distance <=2"
 assert "navigator.lore.audit.similarCharacterNames" in _lore_js and "Canon" in _lore_js, \
     "Similar character names must be reported as review-only warnings, never auto-merged into Canon"
+
+# Static ES-module delivery is intentionally allowlisted in web.py (CSP/local-only).
+# Keep app imports and the HTTP asset map in sync so a newly extracted module
+# cannot silently work in tests but fail with 404 in the standalone UI.
+web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+app_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+module_imports = re.findall(r'(?:from\\s+|import\\s*)["\\'](\\./[^"\\']+)["\\']', app_js)
+assert module_imports, "App entry must expose its relative ES-module imports"
+for module_path in module_imports:
+    asset_url = "/" + str((Path("novelforge_runtime") / "web" / module_path[2:]).as_posix())
+    asset_url = asset_url.removeprefix("/novelforge_runtime/web/")
+    assert f'"/{asset_url}"' in web_py, f"Imported UI asset {asset_url} must be present in web.py static allowlist"
