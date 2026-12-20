@@ -91,10 +91,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             self.assertTrue(button.is_enabled(), "Project menu Find & Replace must be available")
             page.locator("#projectMenuButton").click()
             button.click()
-            page.wait_for_function("""() => {
-              const panel = document.querySelector('[data-inspector-panel="checks"]');
-              return !!panel && !panel.hidden;
-            }""")
+            page.wait_for_selector('[data-inspector-panel="checks"]:not([hidden])')
             self.assertTrue(page.locator("#findReplacePanel").is_visible())
             self.assertTrue(page.locator("#findReplaceFind").evaluate(
                 "(el) => document.activeElement === el"))
