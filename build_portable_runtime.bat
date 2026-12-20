@@ -107,7 +107,7 @@ if errorlevel 1 (
   )
 )
 "%PYEXE%" -m pip install --upgrade --no-warn-script-location ^
-  "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" ^
+  "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" "python-docx>=1.1.2" ^
   --target "%RUNTIME_DIR%\Lib\site-packages"
 if errorlevel 1 (
   echo [build] Dependency install failed.
@@ -117,7 +117,7 @@ if errorlevel 1 (
 
 rem --- Smoke test: imports, CLI entry, temp DB open ---------------------
 echo [build] Smoke test...
-"%PYEXE%" -c "import sys; assert any('site-packages' in p for p in sys.path), 'site-packages missing from sys.path'; import mistune, requests, jsonschema; print('[smoke] core deps import OK')"
+"%PYEXE%" -c "import sys; assert any('site-packages' in p for p in sys.path), 'site-packages missing from sys.path'; import mistune, requests, jsonschema, docx; print('[smoke] core deps and DOCX export import OK')"
 if errorlevel 1 (
   echo [build] ERROR: core dependency import failed.
   pause
