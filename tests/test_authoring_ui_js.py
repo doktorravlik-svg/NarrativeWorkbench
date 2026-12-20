@@ -1149,7 +1149,8 @@ _inbox_locale_keys = (
     "statusCandidate", "statusReview", "statusAccepted", "statusRejected", "statusArchived",
     "sortLabel", "sortNewest", "sortOldest", "sortTitle", "empty", "count", "emptyFiltered",
     "emptyInbox", "linked", "promote", "notEligible", "enterSceneUid", "branchGone",
-    "duplicate", "promoted", "required", "captured",
+    "duplicate", "promoted", "required", "captured", "archive", "restore",
+    "archived", "restored", "archiveDuplicate", "restoreDuplicate",
 )
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
@@ -1163,3 +1164,8 @@ for _element_id in ("quickIdeaTitle", "quickIdeaCategory", "quickIdeaContent",
     assert f'id="{_element_id}"' in _inbox_html, f"Quick Idea Inbox control {_element_id} missing"
 assert 'data-i18n="navigator.quickIdeaInbox.title"' in _inbox_html, "Quick Idea Inbox heading must use the locale dictionary"
 assert 'navigator.quickIdeaInbox.count' in _inbox_js and 'navigator.quickIdeaInbox.promoted' in _inbox_js, "Dynamic Inbox result and action messages must be localized"
+assert "def archive_quick_idea(" in _freeform_adapter and "def restore_quick_idea(" in _freeform_adapter, "Quick Idea Archive/Restore must use audited Adapter lifecycle methods"
+assert 'action in ("archive", "restore")' in _web_py, "Quick Idea Archive/Restore must be exposed through the explicit API"
+assert 'data-quick-idea-lifecycle="archive"' in _inbox_js and 'data-quick-idea-lifecycle="restore"' in _inbox_js, "Inbox cards must expose explicit Archive and Restore controls"
+assert 'last_lifecycle_action' in _freeform_adapter and 'action='archived'' not in _freeform_adapter, "Restore eligibility must be tied to the latest append-only lifecycle event"
+assert "_mig_0119" in _schema_py and '"0.1.19"' in _schema_py, "Schema 0.1.19 must migrate the audit action CHECK forward"
