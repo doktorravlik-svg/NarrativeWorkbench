@@ -1,4 +1,5 @@
 """Loopback-only HTTP API and static authoring UI for NovelForge."""
+import hashlib
 import json
 import os
 import re
@@ -362,6 +363,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 previous_uid = journal[-1].get("new_uid") if journal and isinstance(journal[-1], dict) else metadata.get("preset_uid")
                 if previous_uid == preset_uid:
                     return False
+                config_snapshot = {key: metadata.get(key) for key in
+                                   ("preset_mode", "preset_uid", "preset_by_role", "preset_rules")}
+                config_hash = hashlib.sha256(json.dumps(
+                    config_snapshot, sort_keys=True, ensure_ascii=False,
+                    separators=(",", ":")).encode("utf-8")).hexdigest()
                 version = adapter.get_state_version(branch_uid)
                 entry = {
                     "event_id": "preset-" + uuid.uuid4().hex,
@@ -369,6 +375,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     "old_uid": previous_uid if isinstance(previous_uid, str) else "builtin_default",
                     "new_uid": str(preset_uid)[:80],
                     "project_default_uid": str(metadata.get("preset_uid") or "")[:80],
+                    "project_config_hash": config_hash,
                     "reason": str(reason or "automatic")[:120],
                     "mode": str(mode)[:20],
                     "scene_tags": [str(tag)[:80] for tag in (scene_tags or [])[:20]
@@ -1468,17 +1475,28 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if latest is None or latest.get("action") != "auto_switch":
                         raise ValueError("There is no automatic preset switch to undo")
                     expected_current = latest.get("new_uid")
-                    if (metadata.get("preset_mode", "semi_auto") != latest.get("mode")
-                            or str(metadata.get("preset_uid") or "") != latest.get("project_default_uid", "")):
+                    current_config = {key: metadata.get(key) for key in
+                                      ("preset_mode", "preset_uid", "preset_by_role", "preset_rules")}
+                    current_hash = hashlib.sha256(json.dumps(
+                        current_config, sort_keys=True, ensure_ascii=False,
+                        separators=(",", ":")).encode("utf-8")).hexdigest()
+                    if current_hash != latest.get("project_config_hash"):
                         raise ValueError("Project preset settings changed after this journal entry; refresh before undo")
                     previous_uid = latest.get("old_uid") or "builtin_default"
                     version = adapter.get_state_version(branch_uid)
+                    restored_config = dict(current_config)
+                    restored_config["preset_mode"] = "manual"
+                    restored_config["preset_uid"] = previous_uid
+                    restored_hash = hashlib.sha256(json.dumps(
+                        restored_config, sort_keys=True, ensure_ascii=False,
+                        separators=(",", ":")).encode("utf-8")).hexdigest()
                     undo_entry = {
                         "event_id": "preset-" + uuid.uuid4().hex,
                         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                         "old_uid": expected_current,
                         "new_uid": previous_uid,
                         "project_default_uid": str(metadata.get("preset_uid") or "")[:80],
+                        "project_config_hash": restored_hash,
                         "reason": "Undo automatic preset switch",
                         "mode": "manual",
                         "scene_tags": list(latest.get("scene_tags") or [])[:20],
