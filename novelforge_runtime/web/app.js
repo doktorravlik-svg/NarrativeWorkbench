@@ -238,7 +238,7 @@ details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
 const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues});
 const {loadAgentReports}=agents;
-featureRegistry.register("agents", agents); activateFeature("agents");
+featureRegistry.register("agents", agents, [], { kind: "integration", description: "Optional Agent Role workflows" }); activateFeature("agents");
 
 // Lore (left Navigator tab) and the entity popover reference each other:
 // lore cards reuse entities.show(), the popover's "Open in Lore" calls back
@@ -259,8 +259,8 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
   }
 },loadCanonProposals:()=>canon.loadCanonProposals?.()});
 canon.setOnApply(async () => { await mentions.loadContinuityIndex(); loreFeature?.render(); });
-featureRegistry.register("entities", entities); activateFeature("entities");
-featureRegistry.register("mentions", mentions, ["entities"]); activateFeature("mentions");
+featureRegistry.register("entities", entities, [], { required: true, kind: "core", description: "Entity and character references used across writing tools" }); activateFeature("entities");
+featureRegistry.register("mentions", mentions, ["entities"], { required: true, kind: "core", description: "Mention index used by Lore and editor integrations" }); activateFeature("mentions");
 featureRegistry.register("lore", loreFeature, ["mentions", "entities"]); activateFeature("lore");
 featureRegistry.register("highlights", highlights, ["mentions", "editor"]); activateFeature("highlights");
 editor.bindParagraphFocus();
@@ -325,8 +325,8 @@ featureRegistry.register("branch-graph", branchGraphFeature); activateFeature("b
 // dictionary keys, rendered on first open; no backend involved.
 featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog" }); activateFeature("help");
 featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow" }); activateFeature("canon");
-featureRegistry.register("status-board", statusboard); activateFeature("status-board");
-featureRegistry.register("workspace", workspace); activateFeature("workspace");
+featureRegistry.register("status-board", statusboard, [], { required: true, kind: "core", description: "Provider status and runtime health indicators" }); activateFeature("status-board");
+featureRegistry.register("workspace", workspace, [], { required: true, kind: "core", description: "Three-pane authoring workspace and navigation state" }); activateFeature("workspace");
 featureRegistry.register("corkboard", corkboardFeature); activateFeature("corkboard");
 featureRegistry.register("plot-grid", plotGridFeature); activateFeature("plot-grid");
 featureRegistry.register("palette", palette, ["editor"]); activateFeature("palette");
@@ -334,9 +334,9 @@ featureRegistry.register("continuity", continuity, [], { required: true, kind: "
 featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details" }); activateFeature("details");
 featureRegistry.register("export", exportFeature); activateFeature("export");
 featureRegistry.register("import", importFeature); activateFeature("import");
-featureRegistry.register("world-info", worldInfoFeature); activateFeature("world-info");
+featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration", description: "World Info interoperability" }); activateFeature("world-info");
 featureRegistry.register("presets", presetsFeature); activateFeature("presets");
-featureRegistry.register("settings", settingsFeature); activateFeature("settings");
+featureRegistry.register("settings", settingsFeature, [], { required: true, kind: "core", description: "Application and module settings" }); activateFeature("settings");
 document.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; handleWorkspaceShortcut(e, {
   openCommandPalette: () => palette.openCommandPalette(),
   closeCommandPalette: () => palette.closeCommandPalette(),
