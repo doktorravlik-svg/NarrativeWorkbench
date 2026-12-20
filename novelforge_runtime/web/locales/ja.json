@@ -1725,7 +1725,11 @@
     "rationale": "なぜ価値が変化しますか？",
     "save": "シーン構成を保存",
     "saved": "シーン構成を保存しました",
-    "selectScene": "先にシーンを選択してください"
+    "selectScene": "先にシーンを選択してください",
+    "pattern": "構成パターン",
+    "patternScene": "シーン",
+    "patternSequel": "シークエル",
+    "sameValueWarning": "開始値と終了値が同じです。目に見える価値の変化がありません。"
   },
   "characterArc": {
     "title": "キャラクターアーク",
