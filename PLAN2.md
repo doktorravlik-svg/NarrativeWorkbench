@@ -80,10 +80,10 @@
 
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
 - [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование сохраняются в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; структура передаётся в Writing Context Pack. Явный переключатель Scene/Sequel и предупреждение при одинаковых Start/End Value реализованы и проверены Playwright (`test_scene_blueprint_pattern_toggle_and_same_value_warning`). `sceneblueprint.js` отдельно работает с существующими Scene Beats (шаблоны, pace, read-only checklist). Автоматическое преобразование Blueprint в Beats намеренно не выполняется без действия автора.
-- [~] **Character Arc** — Ghost, Lie, Truth, Want, Need уже хранятся отдельно в `writing_character_arcs`, с provenance, branch isolation, fork snapshot и выбранным POV в Context Builder. Не хватает явного пути в Canon Proposal; добавить его без записи содержимого в `cause` и без автоматического Apply.
-- [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
+- [~] **Character Arc → Canon Proposal** — Arc остаётся authoring-only (Ghost/Lie/Truth/Want/Need); добавлен явный переход из панели Arc к существующему Canon Review и предупреждение: не копировать Arc в `cause`. Факты предлагаются только из выбранного Candidate с валидными `proposed_state`, затем проходят Review/Apply. Автоматическое преобразование Arc в Canon запрещено, так как у Arc нет эквивалентной Canon field schema. Нужен Playwright тест handoff.
+- [~] **Quick Idea Inbox** — реализованы branch-scoped capture/list как immutable Freeform Candidates и явное Promote в Scene Note; исходный Candidate сохраняется, повторный Promote в ту же сцену идемпотентен. Используются существующие Freeform/SQLite таблицы, без второй БД и без автоматического Canon. Расширенный triage, archive и быстрые связи с Chapter/Character остаются открытыми.
 - [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
-- [ ] **Author Notes Audit** — аудит TODO/Fix Later/bracket tags и незакрытых маркеров с переходом к источнику. Не включать Author Notes в обычный Find & Replace scope и не считать Canon.
+- [~] **Author Notes Audit** — read-only branch-scoped API/UI сканирует Author's Note, активные Scene Notes и Scene/Chapter/Freeform Candidates по TODO/FIXME/XXX, `[Fix Later]`, `[TODO]`, `[FIXME]` и русским маркерам. Показывает источник, UID, Candidate version/status, строку и excerpt; не меняет исходники/Canon. Навигационный переход к источнику и расширение маркеров/locale parity ещё требуют проверки.
 
 ## 4. Navigator, progress и статистика
 - [ ] Status dots для сцен/глав на основе реальных состояний: empty/draft/candidate/accepted/continuity warning; ARIA/text labels, не только цвет.
@@ -179,3 +179,12 @@
 - Visual E2E job completed successfully, including responsive layout regression.
 - Character Arc 0.1.18 is now code- and CI-verified. Browser-specific dedicated POV switch/empty POV/save/reload/branch-switch coverage is still not separately identified; local Windows/KoboldCPP/Gemma live verification remains pending.
 - PR #3 remains open and unmerged; `main` was not modified.
+
+
+## 2026-12-20 — Combined Character Arc / Author Notes Audit / Quick Idea Inbox block
+
+- Character Arc panel now links to Canon Review and explicitly explains the Candidate → Proposal → Review → Apply boundary. Arc fields are never copied into `cause`; no automatic Canon mutation was added.
+- Added read-only `audit_author_notes(branch_uid, limit)` and GET `/api/author-notes-audit`. UI scans branch Author's Notes, active Scene Notes and immutable Scene/Chapter/Freeform Candidates and renders marker, source identity, line, status and excerpt. The audit does not modify source text or state.
+- Added Quick Idea Inbox on existing Freeform/SQLite storage: capture creates an immutable Candidate, list is branch-scoped, and explicit promotion copies it to a Scene Note while retaining the source Candidate. Duplicate promotion to the same Scene is idempotent.
+- Added tests: `tests/test_author_notes_audit.py` and `tests/test_quick_idea_inbox.py`. CI verification is pending on the resulting code HEAD. Outstanding: source-navigation actions in Author Notes Audit, expanded Inbox triage/archive/target linking, locale coverage, and Playwright UI flows.
+- PR #3 remains open and unmerged; `main` remains untouched.
