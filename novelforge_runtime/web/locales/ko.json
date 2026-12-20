@@ -1021,6 +1021,29 @@
         "copyPrompt": "Copy prompt",
         "empty": "No context blocks returned",
         "error": "Context inspector unavailable"
+      },
+      "authorNotesAudit": {
+        "scan": "작가 메모 및 초안 검사",
+        "scanning": "브랜치 메모와 Candidate를 검사하는 중…",
+        "noFindings": "미완료 작업 마커를 찾지 못했습니다.",
+        "selectBranch": "먼저 브랜치를 선택하세요",
+        "line": "{line}행",
+        "openSource": "원본 열기",
+        "truncated": "결과 제한에 도달했습니다",
+        "findings": "발견 {count}개",
+        "sourceKinds": {
+          "author_note": "작가 메모",
+          "scene_note": "장면 메모",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "할 일",
+          "fixme": "수정",
+          "placeholder": "자리표시자",
+          "research": "조사",
+          "verify": "확인",
+          "later": "나중에"
+        }
       }
     }
   },
