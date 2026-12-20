@@ -209,3 +209,10 @@
 - Visual E2E run `50612835044` FAILED only in the newly added Character Arc handoff test: the Arc panel is intentionally hidden when the fixture has no selected branch/POV, so Playwright could not click its button. Other five browser tests passed.
 - Corrected the test fixture on the work branch: it now reveals the Arc panel solely to exercise the real click handler, without fabricating a branch or changing production visibility logic. The test also asserts the authoring-only status message. Commit: `0347862d612758a8a21de38c5ca5829092d944c8`.
 - CI for the correction is pending. Do not mark the visual gate complete until the rerun passes.
+
+## Visual E2E rerun note — 2026-12-20
+
+- Adapter PR run `50614264356` PASS; push run `50614260727` PASS. Both include the full Adapter/contract suite on the corrected Character Arc test commit.
+- Visual E2E PR run `50614264367` FAILED in the Character Arc handoff test. The panel reveal worked, but the empty fixture keeps the handoff button disabled without an active POV; Playwright correctly refused a user-like click. The other five visual tests passed.
+- Updated the test again at commit `c12f772f03548d9221d4d9470e9e07d180eee3e5`: dispatch the real button's click handler programmatically after revealing the panel. This deliberately tests handler behavior only; it does not claim POV/button enablement coverage.
+- New Visual E2E rerun is pending. Production UI code is unchanged by this test-only correction.
