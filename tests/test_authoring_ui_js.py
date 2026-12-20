@@ -1069,3 +1069,18 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
 if NODE is not None:
     _registry_test = _node("--experimental-default-type=module", "--test", str(ROOT / "tests" / "test_feature_registry.mjs"))
     assert _registry_test.returncode == 0, "Feature Registry runtime tests failed:\n" + _registry_test.stdout + _registry_test.stderr
+
+
+# Scene / Sequel + Value Shift stays branch-scoped planning metadata, not Canon or accepted prose.
+_scene_adapter = (ROOT / "novelforge_adapter" / "writing.py").read_text(encoding="utf-8")
+_web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+_details_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8")
+assert "def save_scene_structure(" in _scene_adapter and '"scene_structure"' in _scene_adapter, "Scene structure must persist through the existing writing_object_state metadata"
+assert 'action == "scene_structure"' in _web_py and "adapter.save_scene_structure(" in _web_py, "Scene structure save must use the existing writing API route"
+assert 'id="sceneSequelPanel"' in html and 'id="saveSceneStructure"' in html, "Scene / Sequel and Value Shift editor must be present"
+for _field in ("sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale"):
+    assert f'id="{_field}"' in html and f'"{_field}"' in _details_js, f"Scene structure field {_field} must load and save"
+assert 'saveWriting("scene_structure"' in _details_js and 'meta.scene_structure' in _details_js, "Scene structure must round-trip through optimistic-locked save/load"
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    assert "sceneStructure" in _data and "valueShiftHeading" in _data["sceneStructure"], f"Scene structure translations missing in {_locale}"
