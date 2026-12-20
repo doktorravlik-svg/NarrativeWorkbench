@@ -532,9 +532,22 @@ External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 
 - [x] Export inventory confirmed current manuscript formats: Markdown, TXT, standalone HTML and EPUB. Provenance companion ZIP, SQLite project backup and SillyTavern World Info JSON are separate workflows.
 - [x] Fixed EPUB package metadata: language is validated from language/output_lang (English fallback), modified timestamp is current UTC, and OPF identifier now matches NCX dtb:uid. Optional author metadata is used when supplied.
 - [x] Added tests/test_exporter_metadata.py and wired it into Adapter CI. Added Playwright test for About copy and all four theme token selections.
-- [ ] DOCX is the highest-priority missing manuscript format. python-docx is already an optional project extra but is not used by the export renderer; implement next with structured headings, lists, emphasis, blockquotes, scene breaks and Unicode tests.
+- [x] DOCX export implemented in the existing read-only compile path. Uses standard python-docx dependency; supports heading hierarchy, paragraphs, emphasis, links, lists, blockquotes, tables, code blocks, scene separators, Unicode and title/author/language metadata. Provenance-enabled DOCX is packaged with provenance-summary.md in ZIP. Added direct exporter tests and UI format option.
 - [ ] PDF follows DOCX and needs real pagination, page numbers, headers/footers, chapter breaks and embedded Cyrillic/Unicode fonts. Do not ship a naive text-to-PDF conversion.
 - [x] Exact-head Adapter CI `50649556480` passed, including the EPUB metadata test. [ ] Exact-head Visual E2E with About/theme test remains pending; previous run `50649476263` was cancelled. Manual screenshots and local Windows verification remain pending.
 - [ ] EPUB validation in independent readers / EPUBCheck remains pending.
 
 Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md).
+
+
+## 2026-12-20 — DOCX Export and Help Refresh
+
+- [x] Added editable DOCX (.docx) to the existing read-only Compile / Export route and format selector.
+- [x] DOCX is built from the same branch compile and Markdown source as other exports; it does not mutate Accepted text, Candidates, Canon or branch state.
+- [x] Preserves heading hierarchy, paragraphs, bold/italic/strike, safe external hyperlinks, ordered/unordered lists, blockquotes, tables, code blocks, scene separators and Unicode text. Applies a restrained manuscript template (Georgia 11 pt, 1.25 line spacing, 1-inch side margins).
+- [x] Carries title, author and validated language metadata into DOCX core properties.
+- [x] Provenance-enabled DOCX is delivered as ZIP containing the .docx and provenance-summary.md. This keeps the manuscript itself free of provenance annotations.
+- [x] Moved python-docx from an optional extra into standard runtime dependencies so the visible export option is available in normal installations.
+- [x] Updated English About and Help in EN/RU/UK/DE/FR/JA/KO/ZH: current export formats, offline Lore name generator, dormant entity audit, Character Arc → Canon Proposal review, report-only Author Voice Drift Check, current prose styles and specialized preset catalog.
+- [x] Added tests/test_docx_export.py for openable DOCX structure, Cyrillic/Japanese Unicode, headings, lists, quote, table, code, metadata and provenance ZIP. Added DOCX option assertion to Playwright UI E2E and wired the test into Adapter CI.
+- [ ] Exact-head Adapter CI and Visual E2E still need to complete. Validate DOCX opening in Word and LibreOffice on Windows; PDF remains the next export format and needs a deliberate paginated layout.
