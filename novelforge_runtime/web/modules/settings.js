@@ -60,7 +60,7 @@ export function createSettingsFeature(deps) {
       const toggle = el("button", item.status === "active" ? "secondary" : "primary",
         item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable"));
       toggle.type = "button";
-      toggle.disabled = item.required || (!item.unloadable && item.status === "active") || item.status === "binding";
+      toggle.disabled = item.required || (!item.unloadable && item.status === "active") || item.status === "binding" || item.status === "failed";
       toggle.setAttribute("aria-label", (item.status === "active" ? t("settings.modules.disable", "Disable") : t("settings.modules.enable", "Enable")) + " " + item.name);
       toggle.addEventListener("click", () => {
         try {
