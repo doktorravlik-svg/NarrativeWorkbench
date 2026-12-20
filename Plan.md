@@ -796,3 +796,11 @@
 - Visual E2E PR run `50615771298`: PASS; six browser tests passed, including the revised Character Arc handoff contract test and responsive layout checks.
 - Character Arc handoff browser coverage now validates the real handler status and destination existence. It does not yet validate inspector activation or real POV-driven enablement; those remain explicit follow-up work.
 - PR #3 remains open and unmerged; no changes to `main`.
+
+
+## 2026-12-20 — Plan 2 backlog reconciliation
+
+- Reconciled `PLAN2.md` with the implemented Author Notes Audit and Quick Idea Inbox; removed stale claims that these features are absent.
+- Confirmed current branch checkpoint before this documentation-only update: Adapter push `50615954243` PASS, Adapter PR `50615958134` PASS, Visual E2E PR `50615958130` PASS.
+- Quick Idea archive remains deferred: Freeform status supports `archived`, but the append-only audit action CHECK does not yet permit an archive event. A forward SQLite migration and migration/audit/branch-lock/FTS tests are required before exposing archive or restore controls.
+- Next safe slice is non-mutating Inbox triage, followed by audited archive/restore. `main` remains untouched; PR #3 remains open and unmerged.
