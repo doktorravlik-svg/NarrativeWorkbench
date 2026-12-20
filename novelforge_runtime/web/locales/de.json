@@ -2390,5 +2390,43 @@
       "mode_cowriter": "Co-Writer Partner"
     },
     "button": "Voreinstellungen"
+  },
+  "writerBlock": {
+    "questions": {
+      "start": "Was macht diese Szene gerade jetzt notwendig?",
+      "transition": "Welche Ursache, Entscheidung oder neue Information verbindet den vorherigen Beat mit diesem?",
+      "conflict": "Was will jede Seite gerade, und was kostet eine Weigerung?",
+      "motivation": "Was glaubt die Figur, in diesem Moment gewinnen oder verlieren zu können?",
+      "pacing": "Welcher Beat verändert die Lage, und welcher wiederholt nur Bekanntes?",
+      "description": "Welches Sinnesdetail verändert Wahrnehmung oder Entscheidung der Figur?",
+      "dialogue": "Was versucht jede sprechende Person nicht zu sagen, und was will sie vom Gegenüber?",
+      "ending": "Was ist in der letzten Zeile anders oder nicht mehr zu übersehen?",
+      "continuity": "Welche festgelegte Tatsache oder Wissensgrenze blockiert den nächsten Schritt?",
+      "other": "Welche kleinste Frage muss beantwortet werden, um den nächsten Satz zu schreiben?"
+    },
+    "experiments": {
+      "start": "Schreiben Sie drei Einstiege: Handlung, Entscheidung, Folge. Jeweils nur ein Satz.",
+      "transition": "Schreiben Sie eine körperliche Handlung, die den alten Beat mit der neuen Information verbindet.",
+      "conflict": "Geben Sie jeder Seite eine konkrete Forderung und einen Preis für die Ablehnung.",
+      "motivation": "Formulieren Sie den privaten Grund der Figur in einem Satz und verbergen Sie ihn dann hinter einer Handlung.",
+      "pacing": "Kürzen Sie Routine, erweitern Sie die Entscheidung und vergleichen Sie das Tempo.",
+      "description": "Wählen Sie ein Sinnesdetail, das Stimmung oder Entscheidung verändert; lassen Sie den Rest weg.",
+      "dialogue": "Lassen Sie jede Person ein anderes Ziel verfolgen; tragen Sie eine Zeile über Subtext.",
+      "ending": "Testen Sie drei Schlussbeats: Entscheidung, Preis oder neue Frage.",
+      "continuity": "Listen Sie auf, was der POV weiß, vermutet und nicht wissen kann; nutzen Sie nur die ersten beiden Gruppen.",
+      "other": "Schreiben Sie eine absichtlich rohe Drei-Satz-Fassung und markieren Sie den bewegenden Satz."
+    },
+    "alternatives": {
+      "start": "Beginnen Sie später, bei der ersten unumkehrbaren Entscheidung, und ergänzen Sie nur nötigen Kontext.",
+      "transition": "Überspringen Sie die Überleitung und beginnen Sie mit der Folge; ein Detail erklärt die Lücke.",
+      "conflict": "Ändern Sie den Hebel: Frist, Zeuge, Ressource oder zurückgehaltene Wahrheit.",
+      "motivation": "Geben Sie der Figur einen plausiblen Irrglauben und prüfen Sie, was sie dadurch tut.",
+      "pacing": "Verschieben Sie die Enthüllung nach vorn oder hinten und vergleichen Sie den Druck.",
+      "description": "Verankern Sie die Szene in einem Gegenstand, der das unmittelbare Ziel der Figur spiegelt.",
+      "dialogue": "Ersetzen Sie eine direkte Antwort durch Frage, Ausweichen oder eine enthüllende Handlung.",
+      "ending": "Beenden Sie die Szene mit der Folge der Entscheidung statt mit der Entscheidung selbst.",
+      "continuity": "Nutzen Sie einen bekannten Hinweis oder ein festgelegtes Ereignis als Druck für den nächsten Schritt.",
+      "other": "Ändern Sie nur eine Variable — POV, Ort, Zeit oder unmittelbares Ziel — und testen Sie das Ergebnis."
+    }
   }
 }
