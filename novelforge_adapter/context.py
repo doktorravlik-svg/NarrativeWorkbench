@@ -424,6 +424,19 @@ class ContextMixin:
             add_writing_block("writing_outline", object_type+"_outline", state["outline_text"],
                               "W1", 930, object_uid+":outline", "target_outline")
 
+        # Scene / Sequel + Value Shift are planning context, not Canon facts.
+        # They are branch-scoped metadata and are included only for the active
+        # scene target; accepted prose and the ledger remain untouched.
+        if object_type == "scene" and state:
+            state_metadata = self._metadata_dict(state.get("metadata"))
+            scene_structure = state_metadata.get("scene_structure")
+            if isinstance(scene_structure, dict) and scene_structure:
+                add_writing_block(
+                    "writing_scene_structure", "scene_sequel_value_shift",
+                    json.dumps(scene_structure, ensure_ascii=False, sort_keys=True),
+                    "W2", 875, object_uid + ":scene_structure",
+                    "branch_scoped_scene_sequel_and_value_shift_plan")
+
         if object_type == "scene" and chapter:
             chapter_state = self.db.query(
                 "SELECT outline_text FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' "
