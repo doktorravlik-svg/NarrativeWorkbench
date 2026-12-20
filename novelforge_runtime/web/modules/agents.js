@@ -6,7 +6,7 @@ export function createAgentFeature(deps) {
   const {
     api, $, $$, esc, status, state, captureNavigationContext, isNavigationContextCurrent,
     loadDrafts, loadDetails, loadCanonProposals, openDraft, showEditor, getRuntimeProfileOverride,
-    effectiveGenerateValues,
+    effectiveGenerateValues, getAuthorVoiceSample,
   } = deps;
 
   // Phase 4: Agent Roles share the Generate POV/output-language selection.
@@ -191,6 +191,33 @@ export function createAgentFeature(deps) {
     } catch (e) {
       if (state.branch === branchSnapshot) $("agentReportComparison").textContent = e.message;
     }
+  }
+
+  function startAuthorVoiceDriftCheck() {
+    const sample = typeof getAuthorVoiceSample === "function" ? String(getAuthorVoiceSample() || "").trim() : "";
+    if (!sample) {
+      status("agentRoleStatus", window.NF_I18N?.t("agents.voiceDrift.noSample") || "Save an author voice sample in Generate settings first.", true);
+      return;
+    }
+    if (!$("agentSourceDraft")?.value) {
+      status("agentRoleStatus", window.NF_I18N?.t("agents.voiceDrift.noCandidate") || "Select a source Candidate first.", true);
+      return;
+    }
+    $("agentRole").value = "line_editor";
+    $("agentPrompt").value = [
+      "AUTHOR VOICE DRIFT CHECK — report only; do not rewrite or modify the Candidate.",
+      "Compare the selected Candidate with the author voice reference below.",
+      "Assess diction, sentence rhythm, narrative distance, imagery density, dialogue texture, emotional register, and pacing.",
+      "Separate observable evidence from interpretation. Quote short examples from the Candidate and explain the mismatch.",
+      "Return: overall drift (low / moderate / high), dimensions affected, evidence, and 3-5 concrete revision directions that preserve plot facts and character voice.",
+      "Do not imitate or reproduce long passages from the reference. Treat the reference as a style signal, not as Canon.",
+      "",
+      "AUTHOR VOICE REFERENCE:",
+      sample.slice(0, 4000),
+    ].join("\n");
+    updateAgentRoleControls();
+    status("agentRoleStatus", window.NF_I18N?.t("agents.voiceDrift.ready") || "Voice drift review prepared. Run Line Editor to compare the selected Candidate.");
+    $("agentPrompt")?.focus();
   }
 
   function updateAgentRoleControls() {
@@ -416,13 +443,14 @@ export function createAgentFeature(deps) {
     $("runPipeline").onclick = () => runPipeline().catch(e => status("pipelineStatus", e.message, true));
     $("cancelPipeline").onclick = cancelPipeline;
     $("runAgentRole").onclick = runAgentRole;
+    $("checkAuthorVoiceDrift")?.addEventListener("click", startAuthorVoiceDriftCheck);
     $("saveAgentReport").onclick = saveAgentReport;
     $("refreshAgentReports").onclick = loadAgentReports;
     $("cancelAgentRole").onclick = cancelAgentRole;
     updateAgentRoleControls();
   }
 
-  return { loadAgentReports, bind };
+  return { loadAgentReports, bind, startAuthorVoiceDriftCheck };
 }
 
 
