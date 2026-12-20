@@ -96,6 +96,7 @@ export function createWriterBlockFeature(deps) {
     const problem = ($("writerBlockProblem")?.value || "").trim();
     const goal = ($("writerBlockGoal")?.value || $("sceneGoal")?.value || "").trim();
     const constraints = ($("writerBlockConstraints")?.value || "").trim();
+    const stakes = ($("writerBlockStakes")?.value || "").trim();
     const contextLabel = currentTargetLabel();
     const question = t(strategy.question, "What is the smallest unanswered question that prevents the next beat?");
     const experiment = t(strategy.experiment, "Write three deliberately imperfect sentences that move the scene one step forward.");
@@ -103,9 +104,13 @@ export function createWriterBlockFeature(deps) {
     const output = $("writerBlockOutput");
     if (!output) return;
     output.replaceChildren();
+    const goalPrompt = goal || t("writerBlock.goalPrompt", "Name one visible change the scene should cause before it ends.");
+    const stakesPrompt = stakes || t("writerBlock.stakesPrompt", "What can be lost, delayed, exposed, or made harder if the character does not act?");
     appendCard(output, t("writerBlock.questionTitle", "Find the real blockage"), question);
-    appendCard(output, t("writerBlock.experimentTitle", "Try a small experiment"), experiment);
+    appendCard(output, t("writerBlock.goalTitle", "Anchor the scene goal"), goalPrompt);
     appendCard(output, t("writerBlock.alternativeTitle", "Test another direction"), alternative);
+    appendCard(output, t("writerBlock.stakesTitle", "Add pressure or stakes"), stakesPrompt);
+    appendCard(output, t("writerBlock.nextStepTitle", "Choose one small next step"), experiment);
     const obstacleLabel = $("writerBlockObstacle")?.selectedOptions?.[0]?.textContent || kind;
     promptText = [
       t("writerBlock.promptHeading", "WRITER'S BLOCK WORKSHEET — author-controlled suggestions only"),
@@ -114,10 +119,13 @@ export function createWriterBlockFeature(deps) {
       "What feels stuck: " + (problem || t("writerBlock.notSpecified", "Not specified")),
       "Scene goal: " + (goal || t("writerBlock.notSpecified", "Not specified")),
       "Must remain true: " + (constraints || t("writerBlock.notSpecified", "Not specified")),
+      "Stakes / complication: " + (stakes || t("writerBlock.notSpecified", "Not specified")),
       "",
       t("writerBlock.questionTitle", "Find the real blockage") + ": " + question,
-      t("writerBlock.experimentTitle", "Try a small experiment") + ": " + experiment,
+      t("writerBlock.goalTitle", "Anchor the scene goal") + ": " + goalPrompt,
       t("writerBlock.alternativeTitle", "Test another direction") + ": " + alternative,
+      t("writerBlock.stakesTitle", "Add pressure or stakes") + ": " + stakesPrompt,
+      t("writerBlock.nextStepTitle", "Choose one small next step") + ": " + experiment,
       "",
       t("writerBlock.promptBoundary", "Offer questions and options only. Do not write replacement prose, create a Candidate, accept a draft, or change Canon."),
     ].join("\n");
@@ -145,7 +153,7 @@ export function createWriterBlockFeature(deps) {
   }
 
   function reset() {
-    ["writerBlockProblem", "writerBlockGoal", "writerBlockConstraints"].forEach(id => {
+    ["writerBlockProblem", "writerBlockGoal", "writerBlockConstraints", "writerBlockStakes"].forEach(id => {
       const input = $(id);
       if (input) input.value = "";
     });
