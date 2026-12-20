@@ -1097,9 +1097,15 @@
         "engine_pacing": true,
         "core_trust_the_gesture": true
       },
-      "content_overrides": {
-        "core_scene_writer": "<core_scene_writer>\nExpand the supplied beat into a complete, cohesive scene. Preserve the stated events and continuity; elaborate only where the beat leaves creative room. Balance action, dialogue, interiority, and setting. Begin in motion when appropriate and end with a forward-moving consequence, not a forced cliffhanger. Target 1800–3000 words when context and output budget permit.\n</core_scene_writer>"
-      }
+      "custom_prompts": [
+        {
+          "identifier": "nf_scene_expansion_instructions",
+          "name": "Scene Expansion Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_scene_expansion_instructions>\nExpand the supplied beat into a complete, cohesive scene. Preserve stated events and continuity; elaborate only where the beat leaves creative room. Balance action, dialogue, interiority, and setting. Begin in motion when appropriate and end with a forward-moving consequence, not a forced cliffhanger. Aim for 1800–3000 words when context and output budget permit.\n</nf_scene_expansion_instructions>"
+        }
+      ]
     },
     {
       "uid": "builtin_show_dont_tell",
