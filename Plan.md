@@ -921,3 +921,5 @@
 
 
 - 2026-12-20 — **Preset runtime / styles / specialist catalog:** added Manual/Semi-auto/Auto mode resolution, project metadata validation, scene-tag UI and temporary per-generation module overrides; added three Core style modules and seven original specialist presets; localized runtime UI and Generation help in eight languages. Tests added; current-head CI and local Windows/KoboldCpp verification pending. Details: [Preset Runtime, Styles & Specialized Catalog](docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md) and [PLAN2.md](PLAN2.md).
+
+- 2026-12-20 — **Preset runtime follow-up:** Auto mode now supports opt-in `match_any` keyword triggers; Semi-auto uses explicitly supplied scene tags; module-only rules are accepted; task-specific prompt modules are isolated from the immutable Core output contract. Added HTTP metadata validation tests. Current-head Adapter CI pending. See [Preset Runtime / Styles / Catalog](docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md).
