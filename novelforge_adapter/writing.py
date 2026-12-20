@@ -1692,10 +1692,32 @@ class WritingMixin:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5000:
             raise StorageError("limit must be an integer from 1 to 5000")
         marker_re = re.compile(
-            r"\b(?:TODO|FIXME|XXX)\b|\[(?:fix\s*later|todo|fixme)\]|"
-            r"\b(?:исправить\s+позже|проверить\s+позже|доработать\s+позже)\b|"
-            r"\[(?:позже|исправить|доработать)\]",
+            r"\b(?:TODO|FIXME|XXX|TBD|TBC|PLACEHOLDER)\b|"
+            r"\b(?:NEEDS[_\s-]+RESEARCH|VERIFY[_\s-]+LATER|CHECK[_\s-]+LATER)\b|"
+            r"\[(?:fix\s*later|todo|fixme|check|verify|needs?\s+research|placeholder)\]|"
+            r"\b(?:исправить\s+позже|проверить\s+позже|доработать\s+позже|"
+            r"уточнить\s+позже|добавить\s+позже|не\s+забыть)\b|"
+            r"\[(?:позже|исправить|доработать|проверить|уточнить|добавить)\]|"
+            r"\b(?:виправити\s+пізніше|перевірити\s+пізніше|уточнити\s+пізніше|"
+            r"додати\s+пізніше|не\s+забути)\b|"
+            r"\[(?:пізніше|виправити|перевірити|уточнити|додати)\]|"
+            r"\b(?:später\s+prüfen|später\s+ergänzen|noch\s+zu\s+klären|"
+            r"à\s+vérifier|à\s+compléter|à\s+confirmer)\b|"
+            r"(?:後で確認|後で修正|要確認|要調査|나중에\s*확인|추후\s*수정|확인\s*필요|조사\s*필요|"
+            r"稍后检查|待确认|待补充|需要核实)",
             re.IGNORECASE)
+        def marker_kind(value):
+            if re.search(r"FIXME|XXX|исправить|виправити|後で修正|추후\s*수정", value, re.IGNORECASE):
+                return "fixme"
+            if re.search(r"TBD|TBC|PLACEHOLDER|待补充", value, re.IGNORECASE):
+                return "placeholder"
+            if re.search(r"RESEARCH|調査|조사|需要核实", value, re.IGNORECASE):
+                return "research"
+            if re.search(r"TODO", value, re.IGNORECASE):
+                return "todo"
+            if re.search(r"VERIFY|CHECK|провер|перевір|確認|확인", value, re.IGNORECASE):
+                return "verify"
+            return "later"
         sources = []
         # Standing instructions are metadata, not Canon and not Candidate prose.
         rows = self.db.query(
@@ -1754,6 +1776,7 @@ class WritingMixin:
                         "status": extras[2] if source_kind == "candidate" else None,
                         "note_type": extras[1] if source_kind == "scene_note" else None,
                         "line": line_no, "marker": match.group(0),
+                        "marker_kind": marker_kind(match.group(0)),
                         "excerpt": line.strip()[:500],
                     })
                     if len(findings) >= limit:
