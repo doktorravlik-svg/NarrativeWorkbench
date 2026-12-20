@@ -445,6 +445,9 @@ class SchemaMixin:
             self.db.exec("DROP INDEX IF EXISTS idx_freeform_audit_branch_document")
             self.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_update")
             self.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_delete")
+            # The status trigger queries the audit table; remove it before the
+            # table swap so SQLite never leaves a live trigger with a missing ref.
+            self.db.exec("DROP TRIGGER IF EXISTS trg_freeform_draft_status_transition")
             self.db.exec(
                 "CREATE TABLE writing_freeform_audit_new ("
                 "audit_uid TEXT PRIMARY KEY,"
