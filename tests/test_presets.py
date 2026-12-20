@@ -149,7 +149,7 @@ class PresetSystemTests(unittest.TestCase):
 
     def test_builtin_catalog_has_26_plus_presets_and_9_languages(self) -> None:
         catalog = self.store.load_catalog()
-        self.assertGreaterEqual(len(catalog["presets"]), 26)
+        self.assertGreaterEqual(len(catalog["presets"]), 28)
         self.assertEqual(len(catalog["output_language_modules"]), 9)
         listed = self.store.list_presets()
         self.assertTrue(all(item["builtin"] for item in listed))
@@ -314,7 +314,7 @@ class PresetSystemTests(unittest.TestCase):
         self.assertTrue(all(isinstance(v, list) and v for v in groups.values()))
 
         listed = tmp_store.list_presets()
-        self.assertGreaterEqual(len(listed), 27)  # baseline + 26 catalog
+        self.assertGreaterEqual(len(listed), 29)  # baseline + 28 catalog
         base_ids = {p.get("identifier") for p in base.get("prompts", [])}
         self.assertIn("core_output_contract", base_ids)
         self.assertIn("post_history", base_ids)
@@ -334,13 +334,13 @@ class PresetSystemTests(unittest.TestCase):
                             if any(x["identifier"] == lang and x["enabled"] for x in resolved["prompt_order"])]
             self.assertEqual(len(active_langs), 1, entry["uid"])
 
-        # The shipped catalog references one module the baseline does not
-        # ship; apply_toggles must surface it as a warning, never drop it.
+        # All built-in preset toggles now resolve to Core identifiers.
         warnings = tmp_store.apply_toggles(
             copy.deepcopy(base), tmp_store._extract_flat_order(base.get("prompt_order", [])),
-            {"memory_context_awareness": True},
+            {"core_context_awareness": True},
         )
-        self.assertTrue(any("memory_context_awareness" in w for w in warnings))
+        self.assertFalse(any("core_context_awareness" in w for w in warnings))
+        self.assertFalse(any("memory_context_awareness" in w for w in warnings))
 
     def test_output_language_switch_keeps_english_contract(self) -> None:
         repo_root = Path(__file__).resolve().parents[1]
