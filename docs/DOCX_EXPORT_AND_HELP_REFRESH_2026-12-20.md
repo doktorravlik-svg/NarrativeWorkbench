@@ -45,9 +45,25 @@ The English About section now lists Markdown, TXT, standalone HTML, EPUB and DOC
 
 - [x] Adapter CI `50652614590` passed on the latest docs/locale head, including the DOCX exporter suite and locale checks.
 - [ ] Visual E2E `50652614548`: About/theme/DOCX selector, Block C and Character Arc tests passed; two existing fixture scenarios still time out waiting for Freeform document / Quick Idea Inbox DOM data.
-- [ ] Open representative files in Microsoft Word and LibreOffice on Windows.
-- [ ] Test a long DOCX for pagination, headings across pages, table width and scene separators.
-- [ ] PDF remains the next export format; implement only with deliberate pagination, page numbering, headers/footers and embedded multilingual fonts.
+- [x] Added a long DOCX regression fixture with 50 chapters / 50,000 words; exact-head CI result is pending.
+- [ ] Open representative 100–300+ page DOCX files in Microsoft Word and LibreOffice on Windows; check repair prompts, pagination, headings, table widths, scene separators and Unicode.
+
+## PDF export
+
+PDF was added to the existing read-only `/api/export` pipeline; no second export route or editor was introduced.
+
+- A4 pages with stable margins, a running manuscript title, top/bottom rules and page numbers.
+- Chapter headings (Markdown H3) start on a new page after the first chapter; freeform document headings remain normal flow headings.
+- Uses an embedded TrueType font selected from `NOVELFORGE_PDF_FONT` or common system fonts (Arial, DejaVu Sans, Noto Sans, FreeSans). Export checks every manuscript character against the selected font and fails with a clear configuration hint if glyphs are missing.
+- Cyrillic, Latin and Greek are supported when covered by the selected font. CJK and RTL scripts are not guaranteed: glyph coverage does not provide shaping or bidi layout.
+- Markdown headings, paragraphs, emphasis, safe links, lists, blockquotes, code blocks, thematic breaks and tables are mapped to ReportLab flowables; long content paginates automatically.
+- Provenance-enabled PDF is packaged with `provenance-summary.md` in ZIP.
+- ReportLab is a standard runtime dependency and is included in the Windows portable runtime install/smoke test.
+- `tests/test_pdf_export.py` checks pagination, chapter page count, embedded font/ToUnicode map, unsupported glyph failure and provenance ZIP packaging. Exact-head CI is pending; this is implemented but not yet declared verified.
+
+## Updated Help and About
+
+All eight Help locales (EN/RU/UK/DE/FR/JA/KO/ZH) now describe PDF pagination, embedded font coverage and the CJK/RTL shaping limitation. The export selector includes PDF; the Authoring UI E2E test asserts the PDF option exists.
 
 ### Additional Help coverage
 
