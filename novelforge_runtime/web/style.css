@@ -790,7 +790,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 .writing-toolbar #breadcrumb .crumb-sep{color:var(--accent);font-weight:700;opacity:1}
 
-.workspace-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0;max-width:100%;flex:0 1 auto}
+.workspace-controls{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;min-width:0;width:100%;max-width:100%;flex:1 1 100%}
 .workspace-controls button,.workspace-controls select{font-size:.75rem;padding:7px 9px;width:auto}
 .workspace-controls select{min-width:0;max-width:9rem}
 .workspace-controls .icon-btn{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;font-size:15px}
@@ -847,8 +847,10 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   min-height:30px;
 }
 .revision-row .parent-as-helper{
-  flex:0 0 auto;
-  white-space:nowrap;
+  flex:1 1 12rem;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
   font-size:12px;
 }
 .revision-row .swipe-picker{
@@ -943,7 +945,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 
 #editor + .an-container .an-toolbar{background:var(--ed-bar,var(--panel2));flex:none;flex-wrap:wrap;max-height:none;overflow-x:visible;overflow-y:visible;height:auto;min-height:44px;align-content:flex-start;font-size:inherit}
-#editor + .an-container .an-toolbar .an-btn-group{flex:none;flex-wrap:nowrap;align-items:center;min-width:0;max-width:100%}
+#editor + .an-container .an-toolbar .an-btn-group{flex:0 1 auto;flex-wrap:wrap;align-items:center;min-width:0;max-width:100%}
 #editor + .an-container .an-toolbar button,
 #editor + .an-container .an-toolbar .an-btn{
   flex:0 0 auto;width:auto;height:auto;min-width:30px;min-height:30px;
@@ -1759,7 +1761,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 
 @media(max-width:560px){
-  #editor + .an-container .an-toolbar .an-btn-group{flex-wrap:wrap;max-width:100%}
+  #editor + .an-container .an-toolbar .an-btn-group{flex-basis:100%;max-width:100%}
 }
 
 @media(max-height:650px){
