@@ -45,20 +45,31 @@ def test_novel_context_selects_relevant_manuscript_data():
         c.execute("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                   ("b1","parent","sc1",0,"turn","The courier refuses the offer.",0,"planned","active",2,2))
         c.commit()
-        plan = {"scene": {"goal": "Recover the ledger", "conflict": "The courier refuses",
+        plan = {"pattern": "sequel",
+                "scene": {"goal": "Recover the ledger", "conflict": "The courier refuses",
                           "disaster": "The ledger is destroyed"},
                 "sequel": {"reaction": "Shock", "dilemma": "Expose the ally",
                            "decision": "Confront the ally"},
                 "value_shift": {"from_value": "Trust", "to_value": "Betrayal",
                                 "direction": "negative", "rationale": "The evidence is destroyed"}}
         a.save_scene_structure("parent", "sc1", plan, a.get_state_version("parent"))
+        invalid_version = a.get_state_version("parent")
+        try:
+            a.save_scene_structure("parent", "sc1", {"pattern": "flashback"}, invalid_version)
+        except StorageError:
+            pass
+        else:
+            raise AssertionError("unsupported Scene/Sequel pattern must be rejected")
+        assert a.get_state_version("parent") == invalid_version, "invalid pattern must not mutate branch state"
         pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
         assert not pack["fail_closed"]
         values=[x.get("now_value","") for x in pack["blocks"]]
         assert any("Scene goal: confront the courier." in x for x in values)
         assert any("Chapter goal: reveal the hidden alliance." in x for x in values)
         assert any("broken left hand" in x for x in values)
-        assert any(x["rec_type"] == "writing_scene_structure" and "Recover the ledger" in x["now_value"] for x in pack["blocks"]), "Scene / Sequel plan must be available to the writer as planning context"
+        scene_structure_block = next(x for x in pack["blocks"] if x["rec_type"] == "writing_scene_structure")
+        assert "Recover the ledger" in scene_structure_block["now_value"], "Scene / Sequel plan must be available to the writer as planning context"
+        assert '"pattern": "sequel"' in scene_structure_block["now_value"], "Scene/Sequel pattern must be included in generation context"
         assert not any("The courier refuses the offer." in x for x in values), "beats are opt-in"
         assert any(x["reason"]=="bounded_previous_current_next_scene_index" for x in pack["source_map"])
         assert pack["writing_context"] is True and pack["writing"]["scene_uid"]=="sc1"
