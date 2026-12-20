@@ -234,7 +234,7 @@
       "import": "Import manuscript",
       "backup": "Download backup (.db)",
       "findReplace": "Find & Replace",
-      "findReplaceHint": "Global Find & Replace arrives in a later phase"
+      "findReplaceHint": "검사 탭에서 찾기 및 바꾸기 열기"
     }
   },
   "navigator": {
