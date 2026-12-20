@@ -1947,3 +1947,10 @@ header.header-compact #providerTestStatus.bad{
 .feature-module-actions{display:flex;align-items:center;gap:8px;flex:none;}
 .feature-module-state{font-size:.75rem;color:var(--muted);min-width:4.5rem;text-align:right;}
 @media(max-width:560px){.feature-module-card{align-items:flex-start;flex-direction:column}.feature-module-actions{width:100%;justify-content:space-between}}
+
+
+/* Navigator: compact, accessible branch-scoped manuscript statistics. */
+.navigator-stats{margin-top:.5rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:7px;font-size:.72rem;line-height:1.45;overflow-wrap:anywhere}
+.navigator-stats[data-status="gaps"]{border-left:3px solid var(--warn)}
+.navigator-stats[data-status="complete"]{border-left:3px solid var(--good)}
+.navigator-stats[data-status="unavailable"]{border-left:3px solid var(--muted)}
