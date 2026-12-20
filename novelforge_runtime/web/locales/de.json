@@ -234,7 +234,7 @@
       "import": "Import manuscript",
       "backup": "Download backup (.db)",
       "findReplace": "Find & Replace",
-      "findReplaceHint": "Global Find & Replace arrives in a later phase"
+      "findReplaceHint": "Suchen und Ersetzen unter „Prüfungen“ öffnen"
     }
   },
   "navigator": {
