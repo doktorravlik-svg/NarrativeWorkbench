@@ -90,6 +90,22 @@ class NovelForgeVisualE2E(unittest.TestCase):
         if hasattr(cls, "pw"):
             cls.pw.stop()
 
+    def test_preset_runtime_dry_run_and_journal_controls_are_present(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.locator("#presetsBtn").click()
+            page.wait_for_selector("#presetsDialog[open]")
+            page.locator('#presetsDialog [data-tab="bindings"]').click()
+            for selector in (
+                "#presetDryRunPrompt", "#presetDryRunTags", "#presetDryRunBtn",
+                "#presetUndoBtn", "#presetChangeJournal", "#presetDryRunOutput",
+            ):
+                self.assertTrue(page.locator(selector).is_visible(), selector)
+            self.assertIn("dry-run", page.locator("#presetDryRunBtn").inner_text().lower())
+        finally:
+            page.close()
+
     def test_companion_counts_added_and_net_words_separately(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
