@@ -746,7 +746,9 @@
       "archived": "Idee archiviert; Candidate und Audit-Verlauf bleiben erhalten.",
       "restored": "Idee als Candidate wiederhergestellt.",
       "archiveDuplicate": "Diese Idee ist bereits archiviert.",
-      "restoreDuplicate": "Diese Idee ist bereits wiederhergestellt."
+      "restoreDuplicate": "Diese Idee ist bereits wiederhergestellt.",
+      "cat": "Kategorie",
+      "status": "Status"
     }
   },
   "inspector": {
