@@ -1958,3 +1958,27 @@ header.header-compact #providerTestStatus.bad{
 
 /* Settings: explain deferred module shutdown without implying live unload. */
 .feature-module-note{display:block;color:var(--muted);font-size:.72rem;line-height:1.4;max-width:58ch;overflow-wrap:anywhere}
+
+
+/* Preset runtime dry-run and bounded change journal */
+.preset-runtime-dry-run {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+  margin-top: 0.8rem;
+}
+.preset-change-journal {
+  margin: 0;
+  padding-left: 1.35rem;
+  display: grid;
+  gap: 0.4rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+.preset-journal-entry {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preset-dry-run-summary {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
