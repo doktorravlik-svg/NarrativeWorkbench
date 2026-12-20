@@ -521,3 +521,20 @@ External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 
 - Added `tests/test_presets_http.py` regression for dry-run read-only guarantees, automatic journal entry, successful undo and repeated-undo rejection. Added both preset test suites to Adapter CI and added a Playwright assertion for the new runtime controls.
 - Implementation commits: `3ab042bfe03cef327ffbe3f39e10caf34b221aaf`, `c976d8d6602226858058c430f9ae542982b85631`, `ec9c82bd6206886f4df4079befcf71184acf8b26`, `bd05ec1d20f870500295972fbc4fde64d96ef62d`, `fd0510a815378b6efc70a7d65dfa01db56fe45e0`.
 - Adapter run `50641743885` passed on code HEAD `414391257ba46d4ff669aab8d2bad24367fef457`; it included both preset suites, all remaining Adapter steps, full regression, compatibility and contract smoke checks. After strengthening Undo to fingerprint the full preset configuration (`preset_mode`, project preset, role bindings and scene rules) and adding a regression for edits made after an automatic switch, current code HEAD is `50b245118937a78981a97be51610153a7cb1b44b`. Exact-head Adapter run `50642134587` passed, including the new stale-rule Undo regression; Visual E2E run `50642263050` is queued for the latest branch head `3cd1527c204c57d9fc4a0e8818fd30856c937df5` (the intervening change after code verification is documentation only). Local Windows/KoboldCpp tests remain pending.
+
+
+## 2026-12-20 — Brand, About, Theme and Export Audit
+
+- [x] Kept NovelForge as the working/repository name; no global rename or technical identifier migration. Public-web review found multiple active NovelForge writing products/projects, so the name is crowded. Temporary descriptor: “NovelForge — Structured Fiction Authoring Desk”. A formal public name still requires trademark/domain/package collision checks.
+- [x] Added an English About section to Help. Copy describes the local SQLite runtime, provider-neutral inference, explicit Candidate/Accepted/Canon gates, current export formats and remote-provider data-handling caveat. Rendering uses the existing textContent-only Help renderer.
+- [x] Added theme-refinement.css for Obsidian, Paper, Sepia and OLED. Reduced accent/status saturation and preserved semantic state colors, text labels and focus outlines. The new file is in the explicit static asset allowlist.
+- [x] Contrast spot-check for primary text / muted text / accent against theme surfaces: Obsidian 16.28 / 7.55 / 5.34; Paper 13.85 / 5.82 / 5.63; Sepia 10.95 / 6.22 / 5.26; OLED 18.76 / 9.70 / 6.88. Token-level check only; not a complete WCAG/UI screenshot audit.
+- [x] Export inventory confirmed current manuscript formats: Markdown, TXT, standalone HTML and EPUB. Provenance companion ZIP, SQLite project backup and SillyTavern World Info JSON are separate workflows.
+- [x] Fixed EPUB package metadata: language is validated from language/output_lang (English fallback), modified timestamp is current UTC, and OPF identifier now matches NCX dtb:uid. Optional author metadata is used when supplied.
+- [x] Added tests/test_exporter_metadata.py and wired it into Adapter CI. Added Playwright test for About copy and all four theme token selections.
+- [ ] DOCX is the highest-priority missing manuscript format. python-docx is already an optional project extra but is not used by the export renderer; implement next with structured headings, lists, emphasis, blockquotes, scene breaks and Unicode tests.
+- [ ] PDF follows DOCX and needs real pagination, page numbers, headers/footers, chapter breaks and embedded Cyrillic/Unicode fonts. Do not ship a naive text-to-PDF conversion.
+- [ ] Exact-head Adapter CI and Visual E2E are pending; previous Visual E2E run 50645852557 was cancelled. Manual screenshots and local Windows verification remain pending.
+- [ ] EPUB validation in independent readers / EPUBCheck remains pending.
+
+Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md).
