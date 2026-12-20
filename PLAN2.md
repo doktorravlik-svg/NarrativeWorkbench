@@ -201,3 +201,11 @@
 - Added `test_character_arc_canon_review_handoff_is_explicit` to `tests/test_authoring_ui_visual_e2e.py`. It checks the authoring-only warning and that the handoff opens the existing Canon Review panel. CI for this new test is pending.
 - Visual E2E artifact `novelforge-ui-visual-e2e` is available until 2027-01-03; it includes screenshots and `visual-report.json`.
 - Quick Idea Inbox expanded triage/archive and populated-project UI flows, Author Notes Audit broader marker/localization coverage, and full Character Arc POV/save/branch browser coverage remain open.
+
+## 2026-12-20 — Quick Idea linking and Playwright correction
+
+- Quick Idea Inbox capture now accepts an optional branch-owned Scene or Chapter navigation hint. The hint is stored in existing Candidate metadata and shown on the Inbox card; capture does not mutate the linked target or Canon.
+- Adapter CI run `50612834972` completed PASS on the Quick Idea linking code (workflow checked out PR merge commit `a3c40ae20477fd20dc3b49c66f83204c5f87e986`, containing branch HEAD `519e798bd7889ccf156f1498a30c3b1e77f7f07a)). All 46 named steps passed, including Quick Idea Inbox, full regression, compatibility and contract smoke.
+- Visual E2E run `50612835044` FAILED only in the newly added Character Arc handoff test: the Arc panel is intentionally hidden when the fixture has no selected branch/POV, so Playwright could not click its button. Other five browser tests passed.
+- Corrected the test fixture on the work branch: it now reveals the Arc panel solely to exercise the real click handler, without fabricating a branch or changing production visibility logic. The test also asserts the authoring-only status message. Commit: `0347862d612758a8a21de38c5ca5829092d944c8`.
+- CI for the correction is pending. Do not mark the visual gate complete until the rerun passes.
