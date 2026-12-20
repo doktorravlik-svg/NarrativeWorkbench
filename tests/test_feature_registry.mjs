@@ -112,4 +112,8 @@ test("required DOM selectors are validated at registration", () => {
     () => registry.register("bad-dom", feature([], "bad-dom"), [], { requiredElements: ["", 7] }),
     /requiredElements must be non-empty CSS selectors/
   );
+  assert.throws(
+    () => registry.register("bad-dom-type", feature([], "bad-dom-type"), [], { requiredElements: "#required-panel" }),
+    /requiredElements must be an array/
+  );
 });
