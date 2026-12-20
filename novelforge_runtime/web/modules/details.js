@@ -240,6 +240,15 @@ export function createDetailsFeature(deps) {
   }
 
   function bind() {
+    if ($("characterArcCanonReview")) $("characterArcCanonReview").onclick = () => {
+      const panel = $("canonReviewPanel");
+      if (panel) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        $("extractCanon")?.focus({ preventScroll: true });
+      }
+      status("characterArcStatus",
+        "Choose a Candidate with explicit proposed Canon records, then review its proposals. Character Arc itself remains authoring-only.");
+    };
     if ($("saveCharacterArc")) $("saveCharacterArc").onclick = () => withLock("saveCharacterArc", async () => {
       try { await saveCharacterArc(); }
       catch (e) { status("characterArcStatus", e.message, true); }
