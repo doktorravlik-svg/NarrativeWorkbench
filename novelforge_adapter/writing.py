@@ -753,6 +753,76 @@ class WritingMixin:
             self.db.rollback()
             raise
 
+    def get_character_arc(self, branch_uid, character_uid):
+        """Read one branch-local Character Arc by stable continuity/POV UID."""
+        if not isinstance(character_uid, str) or not character_uid.strip() or len(character_uid.strip()) > 200:
+            raise StorageError("character_uid must be non-empty text up to 200 characters")
+        branches = self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,))
+        if not branches:
+            raise StorageError("unknown branch")
+        rows = self.db.query(
+            "SELECT * FROM writing_character_arcs WHERE branch_uid=? AND character_uid=? "
+            "AND lifecycle_state='active'", (branch_uid, character_uid.strip()))
+        if rows:
+            return dict(rows[0])
+        return {"branch_uid": branch_uid, "character_uid": character_uid.strip(),
+                "ghost": "", "lie": "", "truth": "", "want": "", "need": "",
+                "scope": "mutable", "provenance": "author", "version": 0,
+                "lifecycle_state": "active", "created_at": None, "updated_at": None}
+
+    def save_character_arc(self, branch_uid, character_uid, arc, expected_version):
+        """Save authoring-only Ghost/Lie/Truth/Want/Need data in the current branch."""
+        if not isinstance(character_uid, str) or not character_uid.strip() or len(character_uid.strip()) > 200:
+            raise StorageError("character_uid must be non-empty text up to 200 characters")
+        if not isinstance(arc, dict) or set(arc) - {"ghost", "lie", "truth", "want", "need"}:
+            raise StorageError("character arc must contain only ghost, lie, truth, want and need")
+        clean, total = {}, 0
+        for key in ("ghost", "lie", "truth", "want", "need"):
+            value = arc.get(key, "")
+            if value is None:
+                value = ""
+            if not isinstance(value, str):
+                raise StorageError("character arc " + key + " must be text")
+            value = value.strip()
+            if len(value) > 3000:
+                raise StorageError("character arc " + key + " exceeds 3000 characters")
+            total += len(value)
+            clean[key] = value
+        if total > 10000:
+            raise StorageError("character arc exceeds 10000 characters")
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        character_uid = character_uid.strip()
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            current = self.get_character_arc(branch_uid, character_uid)
+            now = now_ts()
+            if current["version"] == 0:
+                self.db.exec(
+                    "INSERT INTO writing_character_arcs "
+                    "(branch_uid,character_uid,ghost,lie,truth,want,need,scope,provenance,version,lifecycle_state,created_at,updated_at) "
+                    "VALUES (?,?,?,?,?,?,?,'mutable','author',1,'active',?,?)",
+                    (branch_uid, character_uid, clean["ghost"], clean["lie"], clean["truth"],
+                     clean["want"], clean["need"], now, now))
+            else:
+                self.db.exec(
+                    "UPDATE writing_character_arcs SET ghost=?,lie=?,truth=?,want=?,need=?,"
+                    "version=version+1,updated_at=? WHERE branch_uid=? AND character_uid=? "
+                    "AND version=? AND lifecycle_state='active'",
+                    (clean["ghost"], clean["lie"], clean["truth"], clean["want"], clean["need"],
+                     now, branch_uid, character_uid, current["version"]))
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                            "WHERE branch_uid=? AND state_version=?", (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed while saving Character Arc")
+            result = self.get_character_arc(branch_uid, character_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
     def save_scene_structure(self, branch_uid, scene_uid, structure, expected_version):
         """Save Scene/Sequel + Value Shift planning data in branch-scoped state metadata.
 
