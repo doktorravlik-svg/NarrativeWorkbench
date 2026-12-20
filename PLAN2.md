@@ -397,3 +397,15 @@
 - If an active dependency chain includes a non-unloadable module, the full active dependent chain is scheduled together rather than attempting a partial live teardown. Modules with a complete `destroy()` chain continue to disable immediately.
 - Added localized lifecycle explanations and labels for EN/RU/UK/DE/FR/JA/KO/ZH, plus static UI assertions.
 - This does not add `destroy()` implementations to modules that lack them; it makes the actual lifecycle contract explicit and safe. Runtime/browser test of deferred restart behavior and exact-HEAD CI remain pending.
+
+
+## 2026-12-20 — Feature Registry full registration audit and CI follow-up
+
+- Audited all 34 `featureRegistry.register` entries in `novelforge_runtime/web/app.js` and inspected the corresponding module factories.
+- Exactly three registered modules currently expose a real `destroy()` lifecycle: `scene-hud`, `writer-block-helper` and `help`. The other 31 must not be presented as immediately unloadable. Settings' deferred-disable behavior is therefore necessary, not just a fallback for a few modules.
+- Confirmed the startup preference key is identical in `app.js` and `settings.js` (`nf_feature_preferences_v1`). Startup skips optional modules with a persisted `false` preference, while required/core modules remain enabled. Re-enable writes `true` and takes effect in the current session when activation succeeds.
+- Confirmed `featureRegistry.validateGraph()` is called after registrations, and current dependency edges resolve in registration order. Existing Node tests cover missing dependencies, cycles, activation ordering, cascade teardown preflight, required-module protection, failed bind cleanup and DOM preflight/retry.
+- The only registered modules with declared DOM preflight selectors are Editor, Workspace, Scene HUD, Help and Writer's Block Helper. These are the selectors explicitly audited and stable; no speculative selector lists were added to other modules.
+- **CI checkpoint on HEAD `1813760153219ae22efe8f9cc3fdf832291fa824`:** Adapter/Strict Contract run `50629765586` PASS; Visual E2E run `50629765583` FAIL. The Actions job metadata identifies the failing step (`Run responsive UI visual regression`), but the available job response does not include the Python assertion traceback or uploaded geometry report. Do not infer the failure cause or mark the UI verified. A fresh Visual E2E run and inspection of its report are still required.
+- Local Windows, SillyTavern 1.19.1 and KoboldCPP/Gemma live-runtime checks remain pending; GitHub CI is not a substitute.
+- PR #3 remains open and unmerged; `main` was not modified.
