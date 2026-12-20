@@ -1021,6 +1021,29 @@
         "copyPrompt": "Копіювати промпт",
         "empty": "Блоки контексту не повернуто",
         "error": "Інспектор контексту недоступний"
+      },
+      "authorNotesAudit": {
+        "scan": "Сканувати нотатки автора й чернетки",
+        "scanning": "Перевірка нотаток гілки та Candidate…",
+        "noFindings": "Маркерів незавершеної роботи не знайдено.",
+        "selectBranch": "Спочатку виберіть гілку",
+        "line": "рядок {line}",
+        "openSource": "Відкрити джерело",
+        "truncated": "досягнуто ліміт результатів",
+        "findings": "Знайдено: {count}",
+        "sourceKinds": {
+          "author_note": "Нотатка автора",
+          "scene_note": "Нотатка сцени",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "Завдання",
+          "fixme": "Виправити",
+          "placeholder": "Заповнювач",
+          "research": "Дослідження",
+          "verify": "Перевірити",
+          "later": "Пізніше"
+        }
       }
     }
   },
