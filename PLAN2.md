@@ -557,3 +557,14 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Adapter CI `50652614590` passed on the latest docs/locale head, including DOCX tests and locale checks. [ ] Visual E2E `50652614548` ran: About/theme/DOCX selector, Block C and Character Arc checks passed, but two existing fixture scenarios still time out waiting for Author Notes Audit Freeform document and Quick Idea Inbox DOM content. Word/LibreOffice Windows validation remains pending; PDF remains the next export format and needs a deliberate paginated layout.
 
 - [x] Expanded Help further in all eight locales with Quick Idea Inbox lifecycle (capture/search/filter/promote/archive/restore), Author Notes Audit marker/source behavior, and verified SQLite backup / offline restore safety.
+
+
+## 2026-12-20 — Follow-up: branch startup lifecycle and PDF CI wiring
+
+- Rechecked Visual E2E run `50662547607` on HEAD `3800cca664aec9d330dc95bcf71f37f6eed147e4`. Responsive geometry and the other 11 browser scenarios passed; Quick Idea Inbox and Author Notes Audit failed because their UI requests were never issued. The diagnostic trace showed successful `/api/hierarchy` and `/api/canon-proposals` requests, but no `/api/documents` or `/api/quick-ideas` requests. This is a client-side navigation lifecycle stop, not missing fixture data or a failed backend response.
+- In `app.js`, isolated the optional Lore panel render from the core branch-selection sequence with a guarded warning. Lore is an auxiliary view over the mention index; its render failure must not prevent Documents, Drafts and Quick Idea Inbox from loading. This is a defensive boundary fix; exact-head Visual E2E is required to confirm the two scenarios now pass.
+- Added ReportLab to the Adapter CI dependency install and wired `tests/test_pdf_export.py` into the workflow. Before this change, PDF code and tests existed but CI did not execute the new PDF test file.
+- Current branch commits: lifecycle guard `ca58e35ded7d76893b322a6bb3779cdc7fad0dac`; PDF CI wiring `d937ba12ee0dad847af773e19d2e5be4475b1233`.
+- Exact-head Adapter CI runs `50664133075` and `50664128579`, and Visual E2E `50664133095`, were in progress at the last status check. Do not mark this block verified until the latest run conclusions are inspected.
+- The earlier Adapter CI `50662547632` passed on `3800cca`, but it did not run the PDF regression file; it is not evidence that PDF export passes.
+- Remaining gates: inspect the new PDF test results; confirm Quick Idea Inbox and Author Notes Audit browser scenarios; run PDF visual-reader checks; open long DOCX/PDF samples in Windows Word/LibreOffice and PDF readers; perform local KoboldCPP + Gemma generation smoke tests; continue the remaining Feature Registry lifecycle/preflight and populated-project checks.
