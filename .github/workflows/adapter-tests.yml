@@ -87,7 +87,7 @@ jobs:
         run: PYTHONPATH=. python tests/test_sillytavern_worker.py
       - name: Test schema migration
         run: python tests/test_adapter_015_migration.py
-      - name: Test Writing hierarchy 0.1.7
+      - name: Test Writing hierarchy migration to 0.1.18
         run: python tests/test_adapter_017_writing_hierarchy.py
       - name: Test Writing state and snapshot isolation 0.1.8
         run: python tests/test_adapter_018_writing_state.py
