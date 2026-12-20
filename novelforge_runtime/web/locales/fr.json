@@ -2390,5 +2390,43 @@
       "mode_cowriter": "Co-Writer Partner"
     },
     "button": "Préréglages"
+  },
+  "writerBlock": {
+    "questions": {
+      "start": "Qu'est-ce qui change dès le premier instant et rend cette scène nécessaire maintenant ?",
+      "transition": "Quelle cause, décision ou information nouvelle relie la séquence précédente à celle-ci ?",
+      "conflict": "Que veut chaque camp maintenant, et que coûte un refus ?",
+      "motivation": "Que pense le personnage pouvoir gagner ou perdre à cet instant ?",
+      "pacing": "Quelle séquence change la situation et laquelle répète seulement ce que le lecteur sait ?",
+      "description": "Quel détail sensoriel modifie la perception ou la décision du personnage ?",
+      "dialogue": "Que cherche à ne pas dire chaque interlocuteur, et que veut-il de l'autre ?",
+      "ending": "Qu'est-ce qui change ou devient impossible à ignorer à la dernière ligne ?",
+      "continuity": "Quel fait établi ou quelle limite de connaissance bloque l'action suivante ?",
+      "other": "Quelle est la plus petite question à résoudre pour écrire la phrase suivante ?"
+    },
+    "experiments": {
+      "start": "Écrivez trois débuts : action, décision, conséquence. Une phrase chacun.",
+      "transition": "Écrivez une action physique qui relie l'ancien beat à la nouvelle information.",
+      "conflict": "Donnez à chaque camp une demande concrète et le coût d'un refus.",
+      "motivation": "Formulez la raison intime du personnage en une phrase, puis cachez-la derrière une action.",
+      "pacing": "Coupez la routine, développez la décision et comparez le rythme.",
+      "description": "Choisissez un détail sensoriel qui change l'ambiance ou un choix ; retirez le reste.",
+      "dialogue": "Faites poursuivre un objectif différent à chaque interlocuteur ; laissez le sous-texte porter une réplique.",
+      "ending": "Essayez trois fins : un choix, un prix ou une nouvelle question.",
+      "continuity": "Listez ce que le POV sait, soupçonne et ignore ; utilisez seulement les deux premières catégories.",
+      "other": "Écrivez une version volontairement brute de trois phrases et marquez celle qui fait avancer la scène."
+    },
+    "alternatives": {
+      "start": "Commencez plus tard, au premier choix irréversible, puis ajoutez seulement le contexte nécessaire.",
+      "transition": "Sautez la transition et ouvrez sur la conséquence ; un détail bref expliquera l'écart.",
+      "conflict": "Changez le levier : délai, témoin, ressource ou vérité retenue.",
+      "motivation": "Donnez au personnage une croyance erronée plausible et observez son action.",
+      "pacing": "Déplacez la révélation plus tôt ou plus tard et comparez la tension.",
+      "description": "Ancrez la scène dans un objet qui reflète l'objectif immédiat du personnage.",
+      "dialogue": "Remplacez une réponse directe par une question, une esquive ou un geste révélateur.",
+      "ending": "Terminez sur la conséquence du choix plutôt que sur le choix lui-même.",
+      "continuity": "Utilisez un indice connu ou un événement établi comme pression vers l'action suivante.",
+      "other": "Ne changez qu'une variable — POV, lieu, moment ou objectif immédiat — et testez le résultat."
+    }
   }
 }
