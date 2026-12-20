@@ -399,6 +399,23 @@ class PresetSystemTests(unittest.TestCase):
         self.assertEqual(resolve(meta, role_id="writer", scene_tags=["combat"],
                                  auto_match_tags=True)[0], "builtin_action_combat")
 
+    def test_additional_styles_and_specialized_presets(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        core = json.loads((repo_root / "NovelForge_v2.2.4.json").read_text(encoding="utf-8"))
+        catalog = json.loads((repo_root / "novelforge_runtime" / "presets_catalog.json").read_text(encoding="utf-8"))
+        style_ids = {p["identifier"] for p in core["prompts"] if p["identifier"].startswith("style_")}
+        self.assertTrue({"style_cinematic", "style_lyrical_sensory",
+                         "style_naturalistic_dialogue"}.issubset(style_ids))
+        self.assertEqual(style_ids, {p["identifier"] for p in core["prompt_order"]
+                                     if p["identifier"].startswith("style_")})
+        self.assertTrue(all(core["novelforge_meta"]["groups"][s] == "style_module"
+                            for s in style_ids))
+        uids = {p["uid"] for p in catalog["presets"]}
+        self.assertTrue({"builtin_outliner_surgical", "builtin_scene_expansion",
+                         "builtin_show_dont_tell", "builtin_beta_reader",
+                         "builtin_screenplay", "builtin_out_rider_compact",
+                         "builtin_director_grounded"}.issubset(uids))
+
     def test_late_2026_featured_presets_and_module_contract(self) -> None:
         repo_root = Path(__file__).resolve().parents[1]
         base_path = repo_root / "NovelForge_v2.2.4.json"
