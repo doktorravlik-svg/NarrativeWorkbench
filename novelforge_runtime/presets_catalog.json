@@ -1066,9 +1066,15 @@
         "engine_character_arcs": true,
         "core_telegraphic_thinking": true
       },
-      "content_overrides": {
-        "core_output_contract": "<core_output_contract>\nWork as a rigorous developmental editor. Audit the outline for causal gaps, missing motivations, weak transitions, timeline contradictions, unearned turns, and unresolved setups. Separate confirmed issues from hypotheses. Do not rewrite canon or invent facts; provide prioritized findings and concrete repair options.\n</core_output_contract>"
-      }
+      "custom_prompts": [
+        {
+          "identifier": "nf_outline_audit_instructions",
+          "name": "Outline Audit Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_outline_audit_instructions>\nWork as a rigorous developmental editor. Audit the outline for causal gaps, missing motivations, weak transitions, timeline contradictions, unearned turns, and unresolved setups. Separate confirmed issues from hypotheses. Do not rewrite canon or invent facts; provide prioritized findings and concrete repair options.\n</nf_outline_audit_instructions>"
+        }
+      ]
     },
     {
       "uid": "builtin_scene_expansion",
@@ -1129,9 +1135,15 @@
         "style_naturalistic_dialogue": true,
         "core_trust_the_gesture": true
       },
-      "content_overrides": {
-        "core_output_contract": "<core_output_contract>\nRevise only the selected passage. Replace abstract emotion labels and explanatory summaries with observable behavior, concrete detail, subtext, and viewpoint-specific perception. Preserve meaning, facts, voice, and causal order. Do not inflate every sentence or remove intentional direct statements. Return the revised prose only unless asked for alternatives.\n</core_output_contract>"
-      }
+      "custom_prompts": [
+        {
+          "identifier": "nf_show_dont_tell_instructions",
+          "name": "Show Don't Tell Revision Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_show_dont_tell_instructions>\nRevise only the selected passage. Replace abstract emotion labels and explanatory summaries with observable behavior, concrete detail, subtext, and viewpoint-specific perception. Preserve meaning, facts, voice, and causal order. Do not inflate every sentence or remove intentional direct statements. Return revised prose only unless asked for alternatives.\n</nf_show_dont_tell_instructions>"
+        }
+      ]
     },
     {
       "uid": "builtin_beta_reader",
@@ -1155,9 +1167,15 @@
         "engine_pacing": true,
         "engine_causality": true
       },
-      "content_overrides": {
-        "core_output_contract": "<core_output_contract>\nAct as a candid but constructive beta reader. Report reader experience: engagement, clarity, emotional credibility, pacing, character motivation, confusion, and strongest moments. Quote short evidence from the supplied text. Distinguish subjective reaction from objective continuity issues. Prioritize actionable notes; do not rewrite the manuscript unless requested.\n</core_output_contract>"
-      }
+      "custom_prompts": [
+        {
+          "identifier": "nf_beta_reader_instructions",
+          "name": "Beta Reader Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_beta_reader_instructions>\nAct as a candid but constructive beta reader. Report reader experience: engagement, clarity, emotional credibility, pacing, character motivation, confusion, and strongest moments. Quote short evidence from supplied text. Distinguish subjective reaction from objective continuity issues. Prioritize actionable notes; do not rewrite the manuscript unless requested.\n</nf_beta_reader_instructions>"
+        }
+      ]
     },
     {
       "uid": "builtin_screenplay",
