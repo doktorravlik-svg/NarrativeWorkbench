@@ -331,6 +331,12 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 "audit-branch", "scene", "audit-scene",
                 {"text": "TODO: check the clue. TBD: confirm the date. NEEDS_RESEARCH: verify the source. [CHECK]"},
                 adapter.get_state_version("audit-branch"))
+            freeform = adapter.create_freeform_document(
+                "audit-branch", "Loose Notes", document_uid="audit-freeform")
+            adapter.create_freeform_draft(
+                "audit-branch", freeform["document_uid"],
+                "TODO: connect this fragment to the chapter.",
+                adapter.get_state_version("audit-branch"), source_type="manual")
             version_before_audit = adapter.get_state_version("audit-branch")
             server = create_server(adapter, _Runtime(), port=0)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -349,10 +355,15 @@ class NovelForgeVisualE2E(unittest.TestCase):
             }""")
             source_buttons = page.locator("#authorNotesAuditOutput").get_by_role(
                 "button", name="Open source")
-            self.assertEqual(source_buttons.count(), 4)
+            self.assertEqual(source_buttons.count(), 5)
             self.assertTrue(source_buttons.first.is_visible())
             source_buttons.first.click()
             page.wait_for_function("""() => document.querySelector('#metaTitle')?.value === 'Audit Scene'""")
+            freeform_source = page.locator(
+                '#authorNotesAuditOutput [data-author-audit-open="freeform"][data-author-audit-uid="audit-freeform"]'
+            ).first
+            freeform_source.click()
+            page.wait_for_function("""() => document.querySelector('#documents [data-doc="audit-freeform"]')?.classList.contains('active')""")
             self.assertEqual(adapter.get_state_version("audit-branch"), version_before_audit,
                              "Author Notes Audit must not mutate branch state")
             self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 4)
