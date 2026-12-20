@@ -631,7 +631,7 @@
 
 <!-- Tab list (WAI-ARIA) -->
 <div class="presets-tabs" role="tablist" aria-label="Preset editor sections">
-  <button id="tabModules" type="button" role="tab" aria-selected="true" aria-controls="panelModules" data-tab="modules" data-i18n="navigator.presets.tabs.modules">Модули</button>
+  <button id="presetTabModules" type="button" role="tab" aria-selected="true" aria-controls="panelModules" data-tab="modules" data-i18n="navigator.presets.tabs.modules">Модули</button>
   <button id="tabEditor" type="button" role="tab" aria-selected="false" aria-controls="panelEditor" tabindex="-1" data-tab="editor" data-i18n="navigator.presets.tabs.editor">Редактор</button>
   <button id="tabMixer" type="button" role="tab" aria-selected="false" aria-controls="panelMixer" tabindex="-1" data-tab="mixer" data-i18n="navigator.presets.tabs.mixer">Микшер</button>
   <button id="tabBindings" type="button" role="tab" aria-selected="false" aria-controls="panelBindings" tabindex="-1" data-tab="bindings" data-i18n="navigator.presets.tabs.bindings">Привязка</button>
@@ -641,7 +641,7 @@
 <div class="presets-body stack">
 
   <!-- Tab 1: Модули -->
-  <section id="panelModules" role="tabpanel" aria-labelledby="tabModules" data-tab-panel="modules">
+  <section id="panelModules" role="tabpanel" aria-labelledby="presetTabModules" data-tab-panel="modules">
     <p class="muted" data-i18n="navigator.presets.hint">Pick a built-in template or your own preset, tune modules and sampling, then save a delta or a full standalone file. Generation uses the preset bound below (project metadata, no schema change).</p>
     <div><label for="presetSearch" data-i18n="navigator.presets.searchLabel">Search modules</label><input id="presetSearch" type="search" autocomplete="off" spellcheck="false" placeholder="core_, tracker_, …" data-i18n="navigator.presets.searchPlaceholder" data-i18n-attr="placeholder"></div>
     <div class="toolbar">
@@ -669,8 +669,9 @@
     <div class="preset-editor-toolbar toolbar">
       <label for="presetModuleSelect" data-i18n="navigator.presets.editor.moduleSelect">Module</label>
       <select id="presetModuleSelect"></select>
-      <button type="button" class="secondary" id="presetPreviewBtn" data-i18n="navigator.presets.preview">Preview</button>
-      <button type="button" class="secondary" id="presetDiffBtn" data-i18n="navigator.presets.diff">Diff vs baseline</button>
+      <button type="button" class="secondary" id="presetPreviewEditorBtn" data-i18n="navigator.presets.preview">Preview</button>
+      <button type="button" class="secondary" id="presetDiffEditorBtn" data-i18n="navigator.presets.diff">Diff vs baseline</button>
+      <span id="presetEditorStatus" class="status" role="status" aria-live="polite"></span>
     </div>
     <div class="preset-editor-content">
       <label for="presetPromptContent" class="sr-only" data-i18n="navigator.presets.editor.promptContent">Prompt content</label>
@@ -753,7 +754,7 @@
           <div id="loreFieldOwner" style="display:none;">
             <label for="loreEntityOwner" data-i18n="navigator.lore.entityForm.owner">Owner</label>
             <input id="loreEntityOwner" type="text" list="uidCharacters" autocomplete="off" spellcheck="false" placeholder="Owner character E-id…">
-            <datalist id="uidCharacters"></datalist>
+            
           </div>
           <div id="loreFieldCondition" style="display:none;">
             <label for="loreEntityCondition" data-i18n="navigator.lore.entityForm.condition">Condition</label>
@@ -762,7 +763,7 @@
           <div id="loreFieldLocation" style="display:none;">
             <label for="loreEntityLocation" data-i18n="navigator.lore.entityForm.location">Location (E-id)</label>
             <input id="loreEntityLocation" type="text" list="uidLocations" autocomplete="off" spellcheck="false" placeholder="Location E-id…">
-            <datalist id="uidLocations"></datalist>
+            
           </div>
           <div id="loreFieldWhen" style="display:none;">
             <label for="loreEntityWhen" data-i18n="navigator.lore.entityForm.when">When</label>
