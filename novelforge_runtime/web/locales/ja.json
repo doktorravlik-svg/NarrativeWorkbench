@@ -425,7 +425,9 @@
         "aliasSaved": "保留中の Canon 提案を作成しました。Canon Review で確認してください。",
         "noAction": "最初にブランチと書き込み対象を選択してください。",
         "candidates": "確認すべきカノン候補:",
-        "incompleteCards": "不完全なカード（詳細はなし）:"
+        "incompleteCards": "不完全なカード（詳細はなし）:",
+        "similarCharacterNames": "似たキャラクター名（混同の可能性を確認）: {a} / {b}",
+        "similarCharacterNamesMore": "… 類似する名前の組み合わせがあと {count} 件"
       },
       "ooc": {
         "title": "世界アシスタント（OOC）",
