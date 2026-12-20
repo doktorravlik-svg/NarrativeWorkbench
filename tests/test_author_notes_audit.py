@@ -114,8 +114,31 @@ def test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy():
         cleanup(adapter, path)
 
 
+def test_author_notes_audit_includes_story_level_freeform_candidates():
+    adapter, path = setup()
+    try:
+        document = adapter.create_freeform_document("branch-a", "Loose Manuscript Notes")
+        version = adapter.get_state_version("branch-a")
+        draft = adapter.create_freeform_draft(
+            "branch-a", document["document_uid"],
+            "TODO: connect this fragment to the chapter.\nTBD: confirm the final image.",
+            version, source_type="manual")
+        before = adapter.get_state_version("branch-a")
+        result = adapter.audit_author_notes("branch-a")
+        findings = [item for item in result["findings"]
+                    if item["source_kind"] == "candidate" and item["source_uid"] == draft["draft_uid"]]
+        assert len(findings) == 2
+        assert all(item["target_type"] == "freeform" for item in findings)
+        assert all(item["target_uid"] == document["document_uid"] for item in findings)
+        assert all(item["status"] == "candidate" for item in findings)
+        assert adapter.get_state_version("branch-a") == before, "Freeform audit must remain read-only"
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_author_notes_audit_finds_notes_and_immutable_candidates_without_mutation()
     test_author_notes_audit_is_branch_scoped_and_validates_limit()
     test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy()
+    test_author_notes_audit_includes_story_level_freeform_candidates()
     print("All Author Notes Audit tests passed.")
