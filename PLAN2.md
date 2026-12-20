@@ -1,0 +1,155 @@
+# NovelForge — Plan 2: единый backlog и критерии выполнения
+
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. HEAD: `c07762272145fb7044e642ff68909fe50b9fa5da`. PR #3 открыт — не сливать. `main` не менять.
+> Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
+> Текущий CI run `50589292457` на HEAD `c077622...` завершился FAILURE: `tests/test_authoring_ui_js.py:55` ожидает прямой вызов `highlights.bind()`, но приложение переведено на Feature Registry. Следующие шаги workflow пропущены. Нельзя считать этот HEAD зелёным.
+
+## 0. Правила
+- [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
+- [ ] Перед изменением проверить код, тесты и документацию: не дублировать готовое.
+- [ ] Статус DONE ставить только после проверки текущего HEAD; старые CI результаты не засчитывать.
+- [ ] Core задаёт нарративные правила, Adapter — контекст/память/валидацию/хранение, модель пишет прозу.
+- [ ] Novel Writing — основной сценарий, RP — вторичный, Replay/Recovery — дополнительный.
+- [ ] Поддерживать KoboldCPP Standalone и KoboldCPP + SillyTavern, сохранять provider-neutral гибкость.
+- [ ] Не создавать вторую каноническую БД; SQLite Adapter остаётся источником истины.
+- [ ] Не вводить тяжёлый build pipeline и не ослаблять CSP.
+
+## 1. Уже имеющееся — не реализовывать повторно
+- [x] Core 2.2.4, Schema 0.1.17, Adapter 0.1.17.0-rc1 и SQLite.
+- [x] Standalone Runtime, KoboldCPP, OpenAI-compatible transport, streaming/cancellation.
+- [x] Authoring Desk: Navigator / Writing Surface / Inspector, branches, writing hierarchy, Freeform.
+- [x] Candidate workflow, immutable drafts, explicit acceptance; Draft ≠ Accepted Canon.
+- [x] Canon Proposal Review, Context Pack Inspector, Continuity/Editorial Review, Integrity Audit, Runtime Diagnostics.
+- [x] Provider catalog/direct connection, provider/model hot-swap, presets.
+- [x] Lore в Navigator, Entities, Mentions, Highlights, Find & Replace.
+- [x] Typewriter Scroll в Companion Lens; OLED theme; Levenshtein warning в Lore — проверить и улучшать, не дублировать.
+- [x] Scene/Chapter timeline, Event Linking, Branch Compare, command palette, keyboard shortcuts.
+- [x] Relationship Matrix, Tension Curve, Semantic Search, Export Readiness, Chronology, Branch Graph и другие уже подключённые модули.
+- [x] Help EN/RU/UK и live-locale E2E добавлены; подтверждать актуальным CI.
+- [x] UI locales (8 словарей) и i18n parity tests.
+- [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
+
+## 2. Feature Registry — PARTIAL
+Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Настоящий disable пока отсутствует; unloadable зависит от реального destroy().
+
+### Registry и зависимости
+- [ ] Реализовать настоящие enable/disable с безопасным жизненным циклом.
+- [ ] Различать required/core, optional, integration и experimental модули.
+- [ ] Required modules нельзя выключить из Settings.
+- [ ] Проверять DOM capabilities/required elements до bind; недоступность объяснять.
+- [ ] Обнаруживать неизвестные зависимости и циклы до активации.
+- [ ] Активировать зависимости раньше dependents; отключать в обратном порядке.
+- [ ] Не разрешать выключить dependency с активными dependents без безопасного каскадного отключения и подтверждения.
+- [ ] Повторные enable/disable должны быть идемпотентны, без дублирования listeners.
+- [ ] При ошибке bind делать cleanup частично подключённого модуля; ошибки destroy отражать в diagnostics.
+- [ ] Сохранять настройки optional modules и восстанавливать безопасные defaults при повреждении настроек.
+- [ ] Показывать причины blocked/unavailable/failed и зависимости в snapshot.
+
+### Cleanup
+- [ ] Help: удалить listeners, disconnect MutationObserver, повторное включение без дублей.
+- [ ] Scene HUD: очистить listeners, включая document-level nf-editor-content-replaced; отменять/игнорировать устаревшие async операции; корректно закрывать split pane.
+- [ ] Проверить каждый модуль на listeners/observers/timers/requests; добавлять destroy() только при реальном ресурсе.
+- [ ] Не делать фиктивный destroy() только ради unloadable=true.
+- [ ] Core/editor/storage/Candidate/Canon — обязательные функции, не должны отключаться.
+
+### Settings и тесты
+- [ ] Settings → Modules: назначение, статус, dependencies, enable/disable, причина недоступности.
+- [ ] Disabled modules должны быть доступны для повторного включения.
+- [ ] Локализовать все строки во всех 8 locales.
+- [ ] Unit tests: dependency order, reverse disable, cycles, missing deps/DOM, bind failure cleanup, required denial, dependency protection, repeated toggles, destroy failure, persisted preferences.
+- [ ] Playwright: выключение/включение optional module, проверка отсутствия/восстановления UI и отсутствия duplicate handlers.
+- [ ] Проверить все dependency declarations в app.js (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
+- [ ] Исправить устаревший тест tests/test_authoring_ui_js.py:55: вместо прямого highlights.bind() проверять Feature Registry registration/activation и событие nf-editor-content-replaced.
+
+## 3. Недостающие писательские функции
+Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
+
+- [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
+- [ ] **Scene / Sequel + Value Shift** — расширить Scene Blueprint: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision; начальное/конечное значение, направление и обоснование. Интеграция с Scene Notes/Beats и Chapter Board.
+- [ ] **Character Arc** — Ghost, Lie, Truth, Want, Need; связать с Lore/Character и Scene Blueprint, с provenance и scope; не принимать в Canon автоматически.
+- [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
+- [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
+- [ ] **Author Notes Audit** — аудит TODO/Fix Later/bracket tags и незакрытых маркеров с переходом к источнику. Не включать Author Notes в обычный Find & Replace scope и не считать Canon.
+
+## 4. Navigator, progress и статистика
+- [ ] Status dots для сцен/глав на основе реальных состояний: empty/draft/candidate/accepted/continuity warning; ARIA/text labels, не только цвет.
+- [ ] Word counts в Navigator для scene/chapter/book.
+- [ ] Book Progress и Today Progress с настраиваемой целью.
+- [ ] Проверить Companion Lens sess.written (positive additions) и sess.net (net change); исправить подписи/персистенцию, не создавать второй счётчик.
+- [ ] Однозначно показывать Added Words и Net Words; проверить замены/удаления, reset day и сохранение.
+
+## 5. UI/UX и визуальные проверки
+- [ ] Writing-toolbar: язык En… не обрезается справа; нет нижнего горизонтального scrollbar.
+- [ ] #editParentLabel не обрезается после Revision reason; проверить flex-wrap на узких окнах.
+- [ ] AutumnNote controls не сжаты; не возвращать nowrap/max-height:44px; проверить фон/рамку редактора.
+- [ ] Scene & Canon: Save details / Save outline / Save target не перекрывают текст.
+- [ ] Viewports: 1366×768, 1920×1080, 375px preview; Windows scaling 125% и 150%.
+- [ ] Modals: sticky actions, max-height, scrolling, focus, close behavior.
+- [ ] Zen Mode: сейчас скрывает Navigator/Inspector, но оставляет header; определить/реализовать настоящий fullscreen Zen без нарушения browser API.
+- [ ] Centered Book Page, Literata, Sheet Style, Typewriter Scroll — проверить, не дублировать.
+- [ ] Сохранить отдельные визуальные направления Book Page и Premium Dark Studio, не смешивать без необходимости.
+- [ ] Проверить Obsidian/Paper/Sepia/OLED Black, WCAG AA, keyboard focus, reduced motion, high contrast.
+- [ ] Help сверить с фактическими функциями; Mermaid single-file fallback остаётся открытым ограничением, пока upstream bundle chunked.
+
+## 6. Impact / Archive / Delete
+/api/impact сейчас read-only. Не добавлять фиктивные destructive controls.
+- [ ] Проверить Adapter lifecycle, record_deps, branch ownership и текущий API.
+- [ ] Определить безопасные archive/delete API для Scene/Chapter, tombstone/restore и audit trail.
+- [ ] Перед операцией показывать прямые зависимости, downstream Candidates/notes/references и последствия.
+- [ ] Различать direct source, explicit context reference, downstream Candidate source, unknown stale dependency, not-stale.
+- [ ] Branch-level staleness не считать доказательством прямой зависимости.
+- [ ] Malformed continuity metadata отображать как uncertain/incomplete, не как доказанное отсутствие зависимости.
+- [ ] Только после API/Adapter контракта добавлять UI, confirmation, i18n и integration tests.
+
+## 7. Runtime/API и устойчивость
+- [ ] Agent Role job admission: bounded concurrency/history и graceful shutdown cancellation.
+- [ ] Unknown saved Agent Report → HTTP 404, не generic validation error.
+- [ ] Валидировать malformed Agent Role requests до старта worker; детерминированные error mappings.
+- [ ] Проверить cancellation/retry/SSE и stale async callbacks после module disable.
+- [ ] Debug logging/diagnostics export: sanitise; не писать API keys, приватный manuscript text и секреты.
+- [ ] Проверить loopback-only server, CSP, static allowlist, backup/restore и integrity checks.
+- [ ] Не показывать remote provider как 100% local.
+- [ ] MCP write-lite ограничен pending Canon Proposals; review/apply остаётся explicit UI action.
+
+## 8. Windows / KoboldCPP / SillyTavern
+- [ ] KoboldCPP Standalone: setup, connect, generate, stream, cancel, retry, Candidate save/readback.
+- [ ] KoboldCPP + SillyTavern: hooks, swipes, branches, World Info/Author's Note, Candidate review/accept.
+- [ ] Provider-neutral OpenAI-compatible endpoints.
+- [ ] Повторить live generation на Windows 11 с KoboldCPP 1.126 и Gemma 4 26B-A4B (или фактической установленной версией).
+- [ ] Проверить SQLite Candidate readback, branch isolation, SSE cancellation, Standalone API.
+- [ ] Проверить BAT launcher/local test runner и Python 3.14 compatibility.
+- [ ] Исторический local report 2026-12-05: 31 passed, 5 failed, 1 skipped; были проблемы vendor integrity, runner self-tests, SSE/cancel, Standalone UI/API, live generation ModuleNotFoundError, Candidate SQLite readback. Это не текущий результат — требуется повторный локальный прогон.
+
+## 9. CI и тестовые критерии
+- [ ] Исправить failure run 50589292457 (test_authoring_ui_js.py:55).
+- [ ] Запустить полный CI на новом HEAD и зафиксировать run IDs.
+- [ ] Python compile, Node syntax, allowlist/CSP checks.
+- [ ] UI JS contract, i18n parity, Standalone API, Adapter regression, compat_check.
+- [ ] Playwright: Help EN/RU/UK, Find & Replace, Registry toggles, viewport overflow, modals, save rows, Zen, Navigator status.
+- [ ] Собирать screenshot artifacts, console errors и pageerrors.
+- [ ] Отдельно отметить LOCAL-VERIFY: CI не заменяет Windows/KoboldCPP live testing.
+
+## 10. Документация
+- [ ] README: точный HEAD, CI и фактические функции.
+- [ ] PROJECT_HANDOFF: точка продолжения, локальные шаги.
+- [ ] Архитектурная документация: Registry lifecycle, optional modules, dependency rules.
+- [ ] API docs обновлять только при фактическом изменении API.
+- [ ] Plan.md — журнал; PLAN2.md — полный backlog и статусы.
+- [ ] Help и все 8 locales синхронизировать с реальным UI.
+
+## 11. Единый порядок выполнения
+1. Стабилизировать текущий HEAD: исправить устаревший JS test и добиться CI pass.
+2. Завершить Registry lifecycle + cleanup Help/Scene HUD и остальных модулей по результатам аудита.
+3. Добавить Settings → Modules и Playwright coverage.
+4. Реализовать Scene/Sequel + Value Shift, Character Arc, Idea Inbox, Writer’s Block, Ghost Mode, Author Notes Audit.
+5. Добавить Navigator status dots, counts, Book/Today progress; проверить Added/Net Words.
+6. Определить и реализовать Impact-backed Archive/Delete через Adapter/API contract.
+7. Исправить все перечисленные UI overflow/overlap/modal/Zen/accessibility issues.
+8. Закрыть deferred Runtime/API gaps и compatibility checks.
+9. Обновить docs/Help/Plan.md; полный CI на точном итоговом HEAD.
+10. Подготовить Windows BAT/local checklist и оставить локальные проверки явно LOCAL-VERIFY.
+
+## 12. Definition of Done
+Пункт закрывается только если код находится в рабочей ветке, зависимости/allowlist/i18n/docs обновлены, поведение покрыто тестом, relevant CI прошёл на точном HEAD, нет CSP/security regressions и сохранены Candidate/Canon separation, provenance, branch isolation и единственная SQLite canonical store.
+
+**Ближайший шаг:** исправить устаревшее ожидание в tests/test_authoring_ui_js.py:55, затем повторить CI на новом HEAD.
