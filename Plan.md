@@ -932,3 +932,15 @@
 - 2026-12-20 — **Block B: prose styles and specialized presets:** added five new styles (Close Free Indirect, Camera-Eye Objective, Epistolary & Archival, Wry & Sardonic, Dynamic Adventure) while retaining the existing Lyrical Sensory style; added five specialist presets (Ultra-Micro Local, De-Slop Surgical, Wry Adventure, Cinematic Objective/Screenplay, Epistolary Lore). Added prompt-order/group parity and module-reference tests, eight-locale preset labels, and CI wiring. Details: [Preset Runtime / Styles / Catalog](docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md) and [PLAN2.md](PLAN2.md). Exact-head CI pending.
 
 - 2026-12-20 — **Block C: Lore, Backup and Author Voice utilities:** added offline name generation in the Lore entity dialog (five naming pools); extended Lore Audit with explicit-provenance Dormant Entities / Last Seen against the latest five ordered branch scenes; wired the two existing backup buttons to the verified SQLite online-backup download endpoint; added a report-only Author Voice Drift Check using the saved project voice sample and selected Candidate. New UI strings localized across EN/RU/UK/DE/FR/JA/KO/ZH. Added tests/test_block_c_lore_backup_voice.py to Adapter CI. No new DB or restore path. Exact-head CI and Visual E2E pending. Details: [Lore, Backup and Author Voice](docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md) and [PLAN2.md](PLAN2.md).
+
+
+## 2026-12-20 — Brand, About, Theme and Export Audit
+
+- Kept NovelForge as a working name; avoided a risky global rename. Public web checks show several products/projects already use the same name. Added the temporary descriptor “NovelForge — Structured Fiction Authoring Desk”; a final public name needs trademark/domain and package checks.
+- Added English About copy to Help, including the local SQLite runtime, explicit author approval boundaries, provider-neutral inference and remote-provider data handling.
+- Added a restrained semantic palette override for Obsidian, Paper, Sepia and OLED; served through the explicit static allowlist. Primary/muted/accent contrast spot-checks exceed 4.5:1, but full UI/forced-colors audit is still open.
+- Confirmed manuscript export is Markdown, TXT, standalone HTML and EPUB. Provenance ZIP, SQLite backup and World Info JSON are separate data workflows.
+- Corrected EPUB language, UTC modified timestamp and shared OPF/NCX identifier; added regression tests and a browser test for About/theme switching.
+- Next export priority: DOCX, then a properly paginated PDF. Keep portable project archive separate from manuscript output. DOCX/PDF are not implemented yet.
+- Current-head CI pending. Visual run 50645852557 was cancelled; local Windows/KoboldCpp validation remains separate.
+- Details: docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md.
