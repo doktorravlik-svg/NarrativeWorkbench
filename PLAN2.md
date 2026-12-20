@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний зафиксированный HEAD при этой записи: `306de8d9a4c5d4f5bb75a4f90941ee14fe34f34d`. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний зафиксированный HEAD при этой записи: `c181055a3d548a9b4a4786fc24966da5e99c80cf`. PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Актуальные CI runs на HEAD `306de8d` запущены: Adapter `50597425588`, visual E2E `50597429588` и `50597429627`; результаты ещё не подтверждены.
+> Adapter CI на этом HEAD прошёл (runs `50597824519`, `50597828117`). Visual E2E run `50597828108` ещё выполняется; до его завершения полный CI не считать закрытым.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -66,7 +66,7 @@
 Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
 
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
-- [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование. Сохраняется в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; включается в writing Context Pack. Не меняет accepted prose или Canon. API, UI, 8 locales и тесты добавлены; CI на актуальном HEAD ожидается.
+- [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование. Сохраняется в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; включается в writing Context Pack. Не меняет accepted prose или Canon. API, UI, 8 locales, Help и Adapter regression tests добавлены; Adapter CI прошёл на HEAD `c181055`, visual E2E ожидает завершения.
 - [ ] **Character Arc** — Ghost, Lie, Truth, Want, Need; связать с Lore/Character и Scene Blueprint, с provenance и scope; не принимать в Canon автоматически. Перед реализацией нужен branch-scoped storage и обновление fork snapshot capture/materialize; не размещать эти поля в story-shared `writing_arcs.metadata` и не переиспользовать INIT payload.
 - [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
 - [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
