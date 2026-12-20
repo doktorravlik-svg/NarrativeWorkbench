@@ -568,3 +568,35 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - Exact-head Adapter CI runs `50664133075` and `50664128579`, and Visual E2E `50664133095`, were in progress at the last status check. Do not mark this block verified until the latest run conclusions are inspected.
 - The earlier Adapter CI `50662547632` passed on `3800cca`, but it did not run the PDF regression file; it is not evidence that PDF export passes.
 - Remaining gates: inspect the new PDF test results; confirm Quick Idea Inbox and Author Notes Audit browser scenarios; run PDF visual-reader checks; open long DOCX/PDF samples in Windows Word/LibreOffice and PDF readers; perform local KoboldCPP + Gemma generation smoke tests; continue the remaining Feature Registry lifecycle/preflight and populated-project checks.
+
+
+
+## 2026-12-20 — Feature Registry and populated Block B/C audit (latest HEAD 8c94669)
+
+### Exact-head CI result
+- [x] Adapter CI run `50664341221` completed successfully on HEAD `8c94669396c51fe2ca56e4148eaffd1c561e9471`. It includes Registry loading, SQLite verified backup/restore, Lore/Backup/Author Voice wiring, Character Arc branch isolation, Author Notes Audit, Quick Idea Inbox, full regression, compatibility and contract smoke checks.
+- [ ] Visual E2E run `50664341222` failed 11/13 on the same HEAD. The two failures are Author Notes Audit's populated Freeform document and Quick Idea Inbox rendering. Both tests confirm that their direct API requests return populated fixtures, but the UI DOM remains in its “Select a branch” state. Browser diagnostics show no page errors or console errors and no UI-originated `/api/documents` or `/api/quick-ideas` request. The previous Lore-render guard did not resolve the failure. Do not increase timeouts or weaken assertions; instrument the branch-restore/select lifecycle to find why the post-hierarchy sequence stops.
+- [x] The remaining 11 browser scenarios passed, including responsive layout, About/theme, Writer Block local/non-mutating/unloadable behavior, and other UI checks.
+
+### Feature Registry audit — current behavior and gaps
+- [x] Reviewed `feature-registry.js`, `settings.js`, module registrations and `tests/test_feature_registry.mjs`.
+- [x] Registry enforces dependency activation order, rejects unknown dependencies/cycles when `validateGraph()` runs, blocks activation when declared DOM selectors are missing/invalid, retries a blocked feature after DOM repair, and preflights cascade disable before destroying any dependent.
+- [x] Live disable is real only for modules implementing `destroy()`; active dependents are destroyed in reverse dependency order. Required/core modules cannot be disabled.
+- [x] Settings correctly labels active modules without `destroy()` as “Disable after restart”; preference is persisted and startup skips their activation. This is deferred disable, not live unload, and must remain clearly communicated.
+- [x] Writer Block is a verified live-unload example: it exposes `destroy()`; the visual E2E test verifies that its local controls are inactive after disable and can be rebound after enable.
+- [ ] Lore, Agents/Author Voice, Workspace, Mentions and Settings currently bind listeners without exposing a corresponding `destroy()`. They therefore cannot be safely live-unloaded; they are restart-deferred. Their anonymous listeners and Lore debounce timer make simply adding a no-op destroy unsafe.
+- [ ] DOM preflight is opt-in via each registration's `requiredElements`; it is not a whole-application preflight. Several feature registrations currently omit selectors. Add required selector declarations for modules whose bind path assumes mandatory nodes, then add registration-level tests for invalid selectors, missing nodes and dependency readiness.
+- [ ] Lifecycle gap to resolve: module preference changes should be reconciled as a dependency-aware graph (including transitive dependents) and the UI should distinguish “live disabled”, “disabled next restart”, and “enable pending restart” without ambiguous toggles. Add integration tests for cascade preference persistence and restart activation.
+- [ ] Do not claim all modules are independently unloadable until each module either implements a tested idempotent `destroy()` that clears listeners/timers/observers, or is explicitly classified as restart-only.
+
+### Populated Block B/C coverage
+- [x] Character Arc adapter regression passes on latest Adapter CI, including branch isolation/context.
+- [x] Lore/Backup/Author Voice adapter wiring and locale regression passes on latest Adapter CI. Existing tests verify offline name pools, ordered-scene provenance logic, both backup button bindings, report-only Author Voice prompt/sample wiring, and all eight locale bundles.
+- [x] Verified SQLite backup/restore adapter regression passes on latest Adapter CI.
+- [ ] Existing Block C test is partly static/wiring-oriented. It does not by itself prove a populated Lore panel, dormant-entity output, backup download headers/content, or Author Voice report behavior in a real browser.
+- [ ] Add populated-project Playwright coverage for Lore entities + source refs + recent-scene/dormant window; backup download content-disposition, SQLite integrity and foreign-key validity; and Author Voice with a saved sample + selected Candidate, asserting report-only behavior and no Candidate/Canon mutation.
+- [ ] Existing populated Author Notes Audit and Quick Idea Inbox browser tests remain blocked by the branch restore/list-loading failure above; resolve this before accepting Block B/C UI validation.
+
+### Execution boundary
+- No changes to `main`; PR #3 remains open and unmerged.
+- No local Windows Word/LibreOffice, PDF-reader, or KoboldCPP + Gemma smoke test is claimed by this audit.
