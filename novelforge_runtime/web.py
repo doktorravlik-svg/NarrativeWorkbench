@@ -354,7 +354,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 if not isinstance(metadata, dict):
                     metadata = {}
                 mode = metadata.get("preset_mode", "semi_auto")
-                if mode == "manual" or reason == "manual_override":
+                if (mode == "manual" or reason == "manual_override"
+                        or not str(reason or "").startswith(("auto_tag:", "semi_auto_tag:", "auto_role:"))):
                     return False
                 journal = metadata.get("preset_change_journal")
                 journal = list(journal) if isinstance(journal, list) else []
@@ -367,6 +368,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "old_uid": previous_uid if isinstance(previous_uid, str) else "builtin_default",
                     "new_uid": str(preset_uid)[:80],
+                    "project_default_uid": str(metadata.get("preset_uid") or "")[:80],
                     "reason": str(reason or "automatic")[:120],
                     "mode": str(mode)[:20],
                     "scene_tags": [str(tag)[:80] for tag in (scene_tags or [])[:20]
@@ -1466,9 +1468,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if latest is None or latest.get("action") != "auto_switch":
                         raise ValueError("There is no automatic preset switch to undo")
                     expected_current = latest.get("new_uid")
-                    current_uid = journal[-1].get("new_uid") if journal and isinstance(journal[-1], dict) else metadata.get("preset_uid")
-                    if current_uid != expected_current:
-                        raise ValueError("Preset state changed after this journal entry; refresh before undo")
+                    if (metadata.get("preset_mode", "semi_auto") != latest.get("mode")
+                            or str(metadata.get("preset_uid") or "") != latest.get("project_default_uid", "")):
+                        raise ValueError("Project preset settings changed after this journal entry; refresh before undo")
                     previous_uid = latest.get("old_uid") or "builtin_default"
                     version = adapter.get_state_version(branch_uid)
                     undo_entry = {
@@ -1476,6 +1478,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                         "old_uid": expected_current,
                         "new_uid": previous_uid,
+                        "project_default_uid": str(metadata.get("preset_uid") or "")[:80],
                         "reason": "Undo automatic preset switch",
                         "mode": "manual",
                         "scene_tags": list(latest.get("scene_tags") or [])[:20],
@@ -1582,11 +1585,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         elif key == "preset_change_journal":
                             if (not isinstance(value, list) or len(value) > 100
                                     or any(not isinstance(item, dict)
-                                           or set(item) - {"event_id", "at", "old_uid", "new_uid",
+                                           or set(item) - {"event_id", "at", "old_uid", "new_uid", "project_default_uid",
                                                             "reason", "mode", "scene_tags", "action"}
-                                           or not all(isinstance(item.get(k), str) and item.get(k)
+                                           or not all(isinstance(item.get(k), str)
                                                       for k in ("event_id", "at", "old_uid", "new_uid",
-                                                                "reason", "mode", "action"))
+                                                                "project_default_uid", "reason", "mode", "action"))
+                                           or not all(item.get(k) for k in ("event_id", "at", "old_uid", "new_uid", "reason", "mode", "action"))
                                            or item.get("mode") not in ("manual", "semi_auto", "auto")
                                            or item.get("action") not in ("auto_switch", "undo")
                                            or not isinstance(item.get("scene_tags", []), list)
