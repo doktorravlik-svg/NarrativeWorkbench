@@ -32,7 +32,7 @@ export const state = {
   editorFixedVersion: null,
 };
 
-const THEMES = new Set(["obsidian", "paper", "sepia"]);
+const THEMES = new Set(["obsidian", "paper", "sepia", "oled"]);
 const INSPECTOR_TABS = new Set(["scene", "agents", "candidates", "checks", "generate"]);
 const NAV_TABS = new Set(["manuscript", "lore"]);
 const WRITING_VIEWS = new Set(["editor", "diff", "timeline", "corkboard", "plotgrid", "branchgraph"]);
