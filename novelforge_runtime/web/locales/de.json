@@ -1605,7 +1605,10 @@
         "binding": "Wird gestartet",
         "blocked": "Blockiert",
         "failed": "Fehler"
-      }
+      },
+      "restartRequired": "Dieses Modul kann derzeit nicht sicher entladen werden. Es wird beim nächsten Anwendungsstart deaktiviert.",
+      "disableAfterRestart": "Nach Neustart deaktivieren",
+      "pendingRestart": "Die Deaktivierung ist für den nächsten Anwendungsstart vorgemerkt."
     }
   },
   "_meta": {
