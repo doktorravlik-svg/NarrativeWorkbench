@@ -42,6 +42,8 @@ export function createHelpFeature(deps) {
   let rendered = false;
   let renderedLanguage = null;
   let languageObserver = null;
+  let bound = false;
+  const listeners = [];
 
   // Explicit literal keys (not prefix concatenation): the i18n coverage
   // test extracts t("…") literals from every module, so each section
@@ -128,11 +130,19 @@ export function createHelpFeature(deps) {
     if (first && typeof first.focus === "function") first.focus();
   }
 
+  function listen(target, type, handler) {
+    if (!target) return;
+    target.addEventListener(type, handler);
+    listeners.push([target, type, handler]);
+  }
+
   function bind() {
+    if (bound) return;
+    bound = true;
     const dialog = $("helpDialog");
     const btn = $("helpBtn");
     if (btn) {
-      btn.addEventListener("click", () => openHelp());
+      listen(btn, "click", () => openHelp());
     }
     if (!dialog) return;
     if (!languageObserver && typeof MutationObserver === "function") {
@@ -146,11 +156,11 @@ export function createHelpFeature(deps) {
     if (!dialog.hasAttribute("closedby")) {
       try { dialog.setAttribute("closedby", "any"); } catch { /* legacy engine */ }
     }
-    dialog.addEventListener("click", (event) => {
+    listen(dialog, "click", (event) => {
       // Backdrop click: the dialog itself is the click target.
       if (event.target === dialog) dialog.close();
     });
-    dialog.addEventListener("close", () => {
+    listen(dialog, "close", () => {
       const back = returnFocus && returnFocus.isConnected
         && !returnFocus.closest?.("[hidden]")
         ? returnFocus
@@ -158,8 +168,20 @@ export function createHelpFeature(deps) {
       if (back && typeof back.focus === "function") back.focus();
     });
     const closeBtn = $("helpClose");
-    if (closeBtn) closeBtn.addEventListener("click", () => dialog.close());
+    if (closeBtn) listen(closeBtn, "click", () => dialog.close());
   }
 
-  return { bind, openHelp, renderHelp };
+  function destroy() {
+    if (languageObserver) languageObserver.disconnect();
+    languageObserver = null;
+    for (const [target, type, handler] of listeners.splice(0)) target.removeEventListener(type, handler);
+    const dialog = $("helpDialog");
+    if (dialog?.open) dialog.close();
+    bound = false;
+    rendered = false;
+    renderedLanguage = null;
+    return true;
+  }
+
+  return { bind, destroy, openHelp, renderHelp };
 }
