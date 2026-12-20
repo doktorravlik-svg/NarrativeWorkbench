@@ -1368,7 +1368,22 @@
     "title": "Settings",
     "close": "Close settings",
     "tabs": {
-      "connection": "Connection",
+      "modules": {
+      "title": "Модулі функцій",
+      "hint": "Вимикайте додаткові функції, якими не користуєтеся. Основні модулі вимкнути не можна.",
+      "core": "Основний",
+      "optional": "Додатковий",
+      "dependencies": "Залежності: ",
+      "noDependencies": "Немає залежностей",
+      "blocked": "Залежності недоступні",
+      "enable": "Увімкнути",
+      "disable": "Вимкнути",
+      "cascadeConfirm": "Також буде вимкнено залежні модулі: ",
+      "saved": "Налаштування модулів оновлено",
+      "saveFailed": "Не вдалося зберегти налаштування модулів: ",
+      "status": {"active":"Активний","disabled":"Вимкнений","registered":"Не запущений","binding":"Запускається","blocked":"Заблокований","failed":"Помилка"}
+    },
+    "connection": "Connection",
       "modelParams": "Model Parameters",
       "systemStats": "System & Stats"
     },
