@@ -86,7 +86,16 @@ export function createSettingsFeature(deps) {
         }
       });
       actions.appendChild(toggle);
-      actions.appendChild(el("span", "feature-module-state", t("settings.modules.status." + item.status, item.status)));
+      const statusKey = ({
+        active: "settings.modules.status.active",
+        disabled: "settings.modules.status.disabled",
+        registered: "settings.modules.status.registered",
+        binding: "settings.modules.status.binding",
+        blocked: "settings.modules.status.blocked",
+        failed: "settings.modules.status.failed",
+      })[item.status];
+      actions.appendChild(el("span", "feature-module-state",
+        statusKey ? t(statusKey, item.status) : item.status));
       card.append(main, actions);
       host.appendChild(card);
     }
