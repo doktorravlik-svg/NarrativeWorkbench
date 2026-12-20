@@ -2463,6 +2463,13 @@
       "ending": "End on the decision's consequence rather than the decision itself.",
       "continuity": "Use a known clue or established event as the pressure that forces the next move.",
       "other": "Change one variable only—POV, location, timing, or immediate goal—and test the result."
-    }
+    },
+    "goalTitle": "Anchor the scene goal",
+    "goalPrompt": "Name one visible change the scene should cause before it ends.",
+    "stakesTitle": "Add pressure or stakes",
+    "stakesPrompt": "What can be lost, delayed, exposed, or made harder if the character does not act?",
+    "stakesLabel": "What is at stake or could complicate this? (optional)",
+    "stakesPlaceholder": "A cost, deadline, risk, reveal, or complication…",
+    "nextStepTitle": "Choose one small next step"
   }
 }
