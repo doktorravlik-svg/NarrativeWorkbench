@@ -1021,6 +1021,29 @@
         "copyPrompt": "Копировать промпт",
         "empty": "Блоки контекста не возвращены",
         "error": "Инспектор контекста недоступен"
+      },
+      "authorNotesAudit": {
+        "scan": "Сканировать заметки автора и черновики",
+        "scanning": "Проверка заметок ветки и Candidate…",
+        "noFindings": "Маркеры незавершённой работы не найдены.",
+        "selectBranch": "Сначала выберите ветку",
+        "line": "строка {line}",
+        "openSource": "Открыть источник",
+        "truncated": "достигнут лимит результатов",
+        "findings": "Найдено: {count}",
+        "sourceKinds": {
+          "author_note": "Заметка автора",
+          "scene_note": "Заметка сцены",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "Задача",
+          "fixme": "Исправить",
+          "placeholder": "Заполнитель",
+          "research": "Исследование",
+          "verify": "Проверить",
+          "later": "Позже"
+        }
       }
     }
   },
