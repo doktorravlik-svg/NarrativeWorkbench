@@ -318,3 +318,21 @@
 2. Implement Navigator status dots and scene/chapter/book word counts using existing branch-scoped data and explicit accessible labels.
 3. Audit remaining Scene & Canon save-row overflow, modal behavior and viewport/zoom scenarios.
 4. Keep local Windows/KoboldCPP/Gemma verification separate from GitHub CI.
+## 2026-12-20 — Writer's Block Helper implemented (CI rerun pending)
+
+- Added modules/writerblock.js and registered writer-block-helper as an optional Feature Registry module with a real bind/destroy lifecycle. Disabling the feature removes handlers and hides its panel; re-enabling restores it.
+- Added a Writer's Block panel in the Scene inspector with 10 obstacle types: start, transition, conflict, motivation, pacing, description, dialogue, ending, continuity and other.
+- The helper generates three deterministic, author-controlled outputs: a diagnostic question, a small writing experiment and an alternative direction. It can copy a worksheet and reset the inputs.
+- The worksheet includes current branch/target context, the author's immediate problem, optional scene goal and constraints. It does not call a model or backend, insert prose, create/accept Candidates, or write Canon.
+- Added complete UI translations for EN/RU/UK/DE/FR/JA/KO/ZH. Added static tests for module serving, locale coverage, safety boundary and lifecycle.
+- The module must be included in web.py's static allowlist; this was added after Help-dialog E2E exposed the missing static route. The Help dialog E2E now passes.
+- Writer's Block Helper Playwright test passed in visual run 50624624247; it checks deterministic output, no POST/API mutation, reset behavior and disable/re-enable lifecycle. That run's only failure was a test selector's missing Python re import, which was corrected.
+- Adapter/Strict Contract run 50624925599: PASS, including static UI syntax, locale checks, Author Notes Audit, Quick Idea Inbox, full regression, compatibility checker and contract smoke check.
+- Added a further Author Notes Audit Open Source navigation assertion in test run 50624929520, but GitHub cancelled that visual run before execution. A fresh visual run is required to verify that navigation assertion.
+- Latest branch PR remains open/unmerged; main was not intentionally changed by project work. No merge/rebase/force-push performed.
+
+### Remaining checks and next work
+
+1. Complete the latest populated-project Playwright run, including Author Notes Audit Open Source navigation and Writer's Block Helper lifecycle.
+2. Expand Author Notes Audit source navigation coverage for chapter and freeform sources and confirm archived Candidate findings are clearly identified.
+3. Continue remaining Plan2 audits and local Windows/KoboldCPP/Gemma testing; GitHub CI cannot validate the user's local model runtime.
