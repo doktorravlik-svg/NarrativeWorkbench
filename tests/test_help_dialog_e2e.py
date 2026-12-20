@@ -92,6 +92,18 @@ class HelpDialogE2ETest(unittest.TestCase):
                 self.assertEqual(names, {"helpSections"})
                 titles = [s.query_selector("summary").inner_text() for s in sections]
                 self.assertTrue(any("Overview" in t or "Обзор" in t for t in titles), titles)
+                # Language changes while the modal is already open must
+                # refresh the cached help copy without closing/reopening it.
+                page.select_option("#langSelect", "en")
+                page.wait_for_function("document.documentElement.lang === 'en'")
+                page.wait_for_function(
+                    "document.querySelector('#helpBody details.help-section summary')?.textContent === 'Overview'")
+                self.assertTrue(page.locator("#helpDialog").is_visible())
+                page.select_option("#langSelect", "ru")
+                page.wait_for_function("document.documentElement.lang === 'ru'")
+                page.wait_for_function(
+                    "document.querySelector('#helpBody details.help-section summary')?.textContent === 'Обзор'")
+                self.assertTrue(page.locator("#helpDialog").is_visible())
                 # Accordion: opening one section closes the others.
                 page.click("#helpBody details.help-section:first-of-type summary")
                 page.wait_for_timeout(50)
