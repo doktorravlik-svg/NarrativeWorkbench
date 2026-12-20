@@ -573,7 +573,10 @@ async function selectBranch(uid, opts = {}) {
   // core branch lists behind it: a slow or unavailable continuity endpoint
   // must not prevent Documents and Quick Idea Inbox from loading.
   void mentions.loadContinuityIndex();
-  loreFeature?.render();
+  // Lore is an optional view over the mention index. A rendering failure in
+  // that secondary panel must never abort the core branch navigation path.
+  try { loreFeature?.render(); }
+  catch (e) { console.warn("[lore] background render failed during branch navigation:", e?.message || e); }
   await loadDocuments();
   await canon.loadCanonProposals();
   await loadAgentReports();
