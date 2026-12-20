@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний проверенный code HEAD: `2326d851d6d379317eb1b7a23ec20cb8b495fa3c`; PR #3 открыт, не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний проверенный code HEAD: `0b80d98287c1bf934805cf14f20a7ecaefae705b`; PR #3 открыт, не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> На HEAD `2326d851` прошли Adapter push `50625159524`, Adapter PR `50625164135` и Visual E2E `50625164139` (9 browser tests). Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
+> На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -40,7 +40,7 @@
 - [~] Safe explicit handoff to the existing Canon Proposal review is implemented. Arc is not auto-converted: only validated Candidate `proposed_state` records can become proposals; automatic Arc field mapping remains intentionally unsupported.
 - Guardrails: keep Ghost/Lie/Truth/Want/Need in their own structured fields/table with author provenance; never place Arc content in `cause`, never write directly to INIT/Ledger/Canon, and never bypass explicit Proposal → Approve → Apply.
 
-## 2. Feature Registry — PARTIAL (lifecycle API + Settings UI implemented; CI/Playwright lifecycle verification pending)
+## 2. Feature Registry — PARTIAL (lifecycle + initial DOM preflight implemented and CI-verified)
 Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Lifecycle API и первые реальные teardown реализованы; Settings → Modules подключён, ожидает CI/runtime проверки.
 
 ### Registry и зависимости
@@ -50,7 +50,7 @@
 - [x] Подключено управление enable/disable в Settings → Modules; предпочтения сохраняются в localStorage и восстанавливаются при старте. Проверить CI и повторные циклы enable/disable.
 - [~] Registry поддерживает kind/required; в app.js размечены Core и часть Integration/Optional. Остальные модули требуют классификации.
 - [x] Required Core modules (Editor, Canon, Continuity, Details, Entities, Mentions, Workspace, Status Board, Settings) защищены от отключения.
-- [ ] Проверять DOM capabilities/required elements до bind; недоступность объяснять.
+- [~] Registry preflight проверяет declared `requiredElements` через `document.querySelector` до bind, переводит feature в `blocked` с точным списком отсутствующих селекторов и повторно проверяет при enable. Объявлены Editor, Workspace, Help, Scene HUD и Writer's Block Helper; остальные модули ещё требуют аудита/деклараций.
 - [x] Обнаружение неизвестных зависимостей и циклов до активации реализовано и покрыто runtime tests; актуальный CI ещё ожидается.
 - [~] Текущий порядок активации зависимостей исправлен (Entities → Mentions → Lore; Editor до зависимых функций); Registry умеет каскадно отключать dependents в обратном порядке. Требуется проверка CI.
 - [x] Registry блокирует отключение dependency при активных dependents без `cascade: true`; Settings UI требует подтверждение каскада и сохраняет все затронутые preference flags.
@@ -70,8 +70,8 @@
 - [x] Settings → Modules: список, статус, dependencies, описание, enable/disable, причины недоступности и ошибка; cascade требует подтверждения.
 - [x] Disabled modules доступны для повторного включения при активных зависимостях.
 - [x] Добавлены переводы модуля и статусов в 8 UI locales (EN/RU/UK/DE/FR/JA/KO/ZH); проверить parity CI.
-- [x] Node runtime suite для Registry (idempotence, dependency order, reverse cascade, preflight, required protection, bind cleanup) прошёл в Adapter CI `50607711235`; DOM capability checks и Playwright toggles остаются открытыми.
-- [x] Playwright: Help optional module выключается/включается; UI и обработчики корректно снимаются/восстанавливаются без дублей. Visual E2E `50608840293` PASS, 5 tests.
+- [x] Node runtime suite для Registry (idempotence, dependency order, reverse cascade, required protection, bind cleanup, DOM preflight/missing selector/retry) прошёл на code HEAD `0b80d982` в Adapter CI `50625856328` и `50625861718`.
+- [x] Playwright: Help optional module выключается/включается; UI и обработчики корректно снимаются/восстанавливаются без дублей. Visual E2E `50625861745` PASS; 9 browser tests, включая Writer's Block и populated Inbox/Audit scenarios.
 - [x] Проверены ключевые dependency declarations и порядок запуска (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
 - [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
 
@@ -314,8 +314,8 @@
 
 ### Next implementation block
 
-1. Complete Feature Registry DOM-capability preflight and remaining dependency/lifecycle diagnostics without inventing teardown methods.
-2. Implement Navigator status dots and scene/chapter/book word counts using existing branch-scoped data and explicit accessible labels.
+1. Extend Feature Registry DOM preflight declarations to the remaining modules only after auditing each module's actual DOM dependencies; add browser capability checks only where a module truly requires them. Do not invent teardown methods.
+2. Implement Navigator status dots and scene/chapter/book word counts using branch-scoped data, explicit accepted-vs-candidate semantics and accessible text labels.
 3. Audit remaining Scene & Canon save-row overflow, modal behavior and viewport/zoom scenarios.
 4. Keep local Windows/KoboldCPP/Gemma verification separate from GitHub CI.
 ## 2026-12-20 — Writer's Block Helper implemented (CI rerun pending)
@@ -369,3 +369,12 @@
 - Visual E2E run 50625861745: PASS, including the Freeform source navigation and Writer's Block Helper lifecycle. Adapter/Strict Contract run 50625861718: PASS, including the new Freeform audit test and full regression.
 - The final Author Notes Audit source set is now covered across standing chapter/scene notes, Scene Notes, scene/chapter Candidates and story-level Freeform Candidates. Archived Candidate statuses remain visible as source metadata; the audit does not mutate any source.
 - Latest verified code head for these runs: 0b80d98287c1bf934805cf14f20a7ecaefae705b.
+
+## CI verification — 2026-12-20 (Feature Registry DOM preflight + Author Notes source test)
+
+- Verified code HEAD: `0b80d98287c1bf934805cf14f20a7ecaefae705b`.
+- Adapter push `50625856328`: PASS.
+- Adapter PR `50625861718`: PASS.
+- Visual E2E `50625861745`: PASS.
+- The first Visual E2E run on the preceding head found an outdated test expectation (Author Notes Audit now returns five findings because the fixture includes a Freeform TODO). The fixture already expected five visible source buttons; corrected the remaining Adapter count assertion from 4 to 5. Current run passes.
+- PR #3 remains open/unmerged; GitHub reports mergeable=true at the last PR check. Compare reported branch ahead 1786 / behind 3. No rebase, merge, force-push or main modification.
