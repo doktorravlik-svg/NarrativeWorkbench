@@ -740,7 +740,13 @@
       "duplicate": "Цю ідею вже перенесено до цієї сцени.",
       "promoted": "Ідею скопійовано до нотаток сцени; Candidate у Inbox збережено.",
       "required": "Укажіть назву й текст ідеї.",
-      "captured": "Ідею збережено як незмінний Candidate."
+      "captured": "Ідею збережено як незмінний Candidate.",
+      "archive": "До архіву",
+      "restore": "Відновити",
+      "archived": "Ідею архівовано; Candidate та історію аудиту збережено.",
+      "restored": "Ідею відновлено як Candidate.",
+      "archiveDuplicate": "Ця ідея вже в архіві.",
+      "restoreDuplicate": "Цю ідею вже відновлено."
     }
   },
   "inspector": {
