@@ -448,17 +448,16 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
       };
       ["quickIdeaSearch", "quickIdeaCategoryFilter", "quickIdeaStatusFilter", "quickIdeaSort"].forEach(id => {
         const control = $(id);
-        if (control && !control.dataset.bound) {
-          control.addEventListener(control.tagName === "INPUT" ? "input" : "change", render);
-          control.dataset.bound = "1";
+        if (control) {
+          if (control.tagName === "INPUT") control.oninput = render;
+          else control.onchange = render;
         }
       });
       render();
     } catch (error) {
       output.textContent = error.message;
     }
-    if ($("captureQuickIdea") && !$("captureQuickIdea").dataset.bound) {
-      $("captureQuickIdea").dataset.bound = "1";
+    if ($("captureQuickIdea")) {
       $("captureQuickIdea").onclick = async () => {
         try {
           const title = ($("quickIdeaTitle")?.value || "").trim();
