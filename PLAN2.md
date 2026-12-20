@@ -171,3 +171,11 @@
 Пункт закрывается только если код находится в рабочей ветке, зависимости/allowlist/i18n/docs обновлены, поведение покрыто тестом, relevant CI прошёл на точном HEAD, нет CSP/security regressions и сохранены Candidate/Canon separation, provenance, branch isolation и единственная SQLite canonical store.
 
 **Ближайший шаг:** обновить встроенную Help и все 8 locale dictionaries для Character Arc, Companion Added/Net, Feature Registry и ограничений `/api/impact`; затем повторить CI.
+
+## 2026-12-20 — Character Arc 0.1.18 validation completed
+
+- The exact branch HEAD `527ae7d85d0c7c8a2cc04e8826e728a7046bac96` passed Adapter/Strict Contract CI run `50609016791` and Visual E2E run `50609016799`.
+- Adapter job completed successfully, including migration to 0.1.18, Character Arc branch isolation/context inclusion, provenance, Branch Manager snapshots, full regression, compatibility checker and contract smoke.
+- Visual E2E job completed successfully, including responsive layout regression.
+- Character Arc 0.1.18 is now code- and CI-verified. Browser-specific dedicated POV switch/empty POV/save/reload/branch-switch coverage is still not separately identified; local Windows/KoboldCPP/Gemma live verification remains pending.
+- PR #3 remains open and unmerged; `main` was not modified.
