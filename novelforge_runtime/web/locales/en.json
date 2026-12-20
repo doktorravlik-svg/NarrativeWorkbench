@@ -740,7 +740,13 @@
       "duplicate": "This idea was already promoted to that Scene.",
       "promoted": "Idea copied to Scene Notes; inbox Candidate retained.",
       "required": "Enter both an idea title and its content.",
-      "captured": "Idea captured as an immutable Candidate."
+      "captured": "Idea captured as an immutable Candidate.",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archived": "Idea archived; its Candidate and audit history are retained.",
+      "restored": "Idea restored as a Candidate.",
+      "archiveDuplicate": "This idea is already archived.",
+      "restoreDuplicate": "This idea is already restored."
     }
   },
   "inspector": {
