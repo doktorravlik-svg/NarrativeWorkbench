@@ -118,6 +118,42 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_scene_blueprint_pattern_toggle_and_same_value_warning(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.wait_for_selector("#sceneStructurePattern", state="attached")
+            state = page.evaluate("""() => {
+              const pattern = document.querySelector('#sceneStructurePattern');
+              const scene = document.querySelector('#sceneStructureSceneFields');
+              const sequel = document.querySelector('#sceneStructureSequelFields');
+              const from = document.querySelector('#valueShiftFrom');
+              const to = document.querySelector('#valueShiftTo');
+              const warning = document.querySelector('#sceneStructureValueWarning');
+              pattern.value = 'sequel';
+              pattern.dispatchEvent(new Event('change', { bubbles: true }));
+              const sequelMode = { sceneHidden: scene.hidden, sequelHidden: sequel.hidden };
+              from.value = 'Trust';
+              to.value = ' trust ';
+              to.dispatchEvent(new Event('input', { bubbles: true }));
+              const sameValueWarns = !warning.hidden;
+              to.value = 'Betrayal';
+              to.dispatchEvent(new Event('input', { bubbles: true }));
+              return {
+                ...sequelMode,
+                sameValueWarns,
+                warningClearsWhenDifferent: warning.hidden
+              };
+            }""")
+            self.assertEqual(state, {
+                "sceneHidden": True,
+                "sequelHidden": False,
+                "sameValueWarns": True,
+                "warningClearsWhenDifferent": True
+            })
+        finally:
+            page.close()
+
     def test_project_menu_opens_find_replace_in_checks(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
