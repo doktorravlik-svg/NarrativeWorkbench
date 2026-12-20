@@ -1033,6 +1033,9 @@ assert "export function createFeatureRegistry()" in _registry_js, "UI must expos
 assert 'status: "registered"' in _registry_js and 'entry.status = "binding"' in _registry_js and 'entry.status = "active"' in _registry_js, "Registry must track registration and activation states"
 assert 'entry.status = "failed"' in _registry_js and 'entry.status = "blocked"' in _registry_js, "Registry must expose failed and dependency-blocked states"
 assert 'entry.dependencies.filter(dep => entries.get(dep)?.status !== "active")' in _registry_js, "Dependencies must be checked before feature binding"
+assert "requiredElements" in _registry_js and "document.querySelector" in _registry_js and "Missing required DOM elements:" in _registry_js, "Feature Registry must preflight declared DOM requirements before binding"
+assert 'requiredElements: ["#helpBtn", "#helpDialog"]' in _app_js and '"#writerBlockStakes"' in _app_js, "Core/optional UI features must declare required DOM elements for preflight"
+
 assert 'if (entry.status === "active") return entry.feature' in _registry_js, "Repeated activation must be idempotent"
 assert 'unloadable: typeof feature.destroy === "function"' in _registry_js, "Registry must not claim unload support without a real destroy() method"
 assert "window.NF_FEATURE_REGISTRY = featureRegistry" in _app_js, "Feature status snapshot must be inspectable by diagnostics"
