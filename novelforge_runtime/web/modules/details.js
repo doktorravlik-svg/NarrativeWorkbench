@@ -490,7 +490,7 @@ export function createDetailsFeature(deps) {
               esc(auditText("inspector.checks.authorNotesAudit.openSource", "Open source")) +
               '</button></article>';
             }).join("");
-            $("[data-author-audit-open]", output).forEach(button => button.onclick = () => {
+            $$("[data-author-audit-open]", output).forEach(button => button.onclick = () => {
               window.dispatchEvent(new CustomEvent("novelforge:navigate-target", {
                 detail: { targetType: button.dataset.authorAuditOpen, targetUid: button.dataset.authorAuditUid },
               }));
