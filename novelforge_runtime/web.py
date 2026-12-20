@@ -300,6 +300,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 resolved = store.get_resolved_preset(uid)
             except PresetNotFoundError:
                 return uid, reason, None, None
+            # Scene rules alter only this generation's in-memory copy.
+            if isinstance(metadata, dict) and isinstance(scene_tags, list):
+                rules = metadata.get("preset_rules") or {}
+                if isinstance(rules, dict):
+                    for tag in scene_tags:
+                        rule = rules.get(tag)
+                        overrides = rule.get("enabled_overrides") if isinstance(rule, dict) else None
+                        if isinstance(overrides, dict):
+                            order = store._extract_flat_order(resolved.get("prompt_order", []))
+                            store.apply_toggles(resolved, order, overrides)
+                            resolved["prompt_order"] = order
             return uid, reason, resolved, PresetStore.preset_sampling_override(resolved)
 
         @staticmethod
