@@ -1021,6 +1021,29 @@
         "copyPrompt": "Copy prompt",
         "empty": "No context blocks returned",
         "error": "Context inspector unavailable"
+      },
+      "authorNotesAudit": {
+        "scan": "Analyser les notes et brouillons",
+        "scanning": "Analyse des notes de branche et des Candidates…",
+        "noFindings": "Aucun marqueur de travail inachevé trouvé.",
+        "selectBranch": "Sélectionnez d’abord une branche",
+        "line": "Ligne {line}",
+        "openSource": "Ouvrir la source",
+        "truncated": "limite de résultats atteinte",
+        "findings": "{count} résultat(s)",
+        "sourceKinds": {
+          "author_note": "Note d’auteur",
+          "scene_note": "Note de scène",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "À faire",
+          "fixme": "Correction",
+          "placeholder": "Espace réservé",
+          "research": "Recherche",
+          "verify": "Vérification",
+          "later": "Plus tard"
+        }
       }
     }
   },
