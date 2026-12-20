@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `f5a583a31703c298526e6799e4f9dd307f9a0c34`. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `a2c6e23eae9691a64cc13ede55f1e7a1e5ac9120`. PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > Последние CI runs для `c2437c6` выявили устаревшие прямые bind assertions для Settings, Export, Import, World Info, Presets, Receipts и Help. Они обновлены под Registry. Для commit `93bd9d8` Adapter queued, Visual E2E pending; pass пока не подтверждён. Дополнительно обновлён устаревший Editor core metadata assertion.
 
@@ -80,9 +80,9 @@
 - [ ] Однозначно показывать Added Words и Net Words; проверить замены/удаления, reset day и сохранение.
 
 ## 5. UI/UX и визуальные проверки
-- [ ] Writing-toolbar: язык En… не обрезается справа; нет нижнего горизонтального scrollbar.
-- [ ] #editParentLabel не обрезается после Revision reason; проверить flex-wrap на узких окнах.
-- [ ] AutumnNote controls не сжаты; не возвращать nowrap/max-height:44px; проверить фон/рамку редактора.
+- [~] Writing-toolbar controls перенесены на отдельную ограниченную строку и выровнены вправо; нужен Playwright screenshot/overflow check на 1366×768 и 125% scaling.
+- [~] #editParentLabel теперь переносит длинный текст и не удерживается в nowrap; нужен Playwright screenshot на узких окнах.
+- [~] AutumnNote button groups теперь могут переноситься; фон/рамка редактора уже оформлены CSS-переменными. Нужен Playwright screenshot для проверки реальной vendor-разметки.
 - [ ] Scene & Canon: Save details / Save outline / Save target не перекрывают текст.
 - [ ] Viewports: 1366×768, 1920×1080, 375px preview; Windows scaling 125% и 150%.
 - [ ] Modals: sticky actions, max-height, scrolling, focus, close behavior.
@@ -124,7 +124,7 @@
 ## 9. CI и тестовые критерии
 - [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry; последние CI runs ещё ожидают подтверждения.
 - [~] CI запущен на нескольких промежуточных HEAD; нужно дождаться полного результата для актуального HEAD и зафиксировать run IDs.
-- [ ] Python compile, Node syntax, allowlist/CSP checks.
+- [~] Python compile, Node syntax и UI contract checks запускаются в CI; подтверждение актуального HEAD ожидается.
 - [ ] UI JS contract, i18n parity, Standalone API, Adapter regression, compat_check.
 - [ ] Playwright: Help EN/RU/UK, Find & Replace, Registry toggles, viewport overflow, modals, save rows, Zen, Navigator status.
 - [ ] Собирать screenshot artifacts, console errors и pageerrors.
