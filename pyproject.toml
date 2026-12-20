@@ -1,7 +1,7 @@
 [project]
 name = "novelforge"
-version = "0.1.17.0rc1"
-description = "NovelForge Core 2.2.4 + Adapter 0.1.17.0-rc1 (Schema 0.1.17)"
+version = "0.1.18.0rc1"
+description = "NovelForge Core 2.2.4 + Adapter 0.1.18.0-rc1 (Schema 0.1.18)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
