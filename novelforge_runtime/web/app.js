@@ -194,7 +194,7 @@ window.NF_I18N=i18n;
 const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onDraftsLoaded:()=>sceneHudFeature?.renderSwipe?.(),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
 const {loadDrafts,draftAction,renderCandidateDiff,updateEditorWordCount,initEditorStyleCustomizer,attemptRestoreEditorBuffer,discardBufferForTarget}=editor;
 editorStyleApply = initEditorStyleCustomizer();
-featureRegistry.register("editor", editor); featureRegistry.activate("editor");
+featureRegistry.register("editor", editor, [], { required: true, kind: "core", description: "Main writing surface and Candidate editor" }); featureRegistry.activate("editor");
 function clearEditorSelection(){editor.clearSelection()}
 
 const uiKey=UI_STORAGE_KEY;
@@ -288,7 +288,7 @@ const sceneHudFeature = createSceneHudFeature({
   getMentionItems: () => mentions?.getItems?.() || [],
   captureNavigationContext, isNavigationContextCurrent,
 });
-featureRegistry.register("scene-hud", sceneHudFeature, ["editor"]); featureRegistry.activate("scene-hud");
+featureRegistry.register("scene-hud", sceneHudFeature, ["editor"], { kind: "optional", description: "Scene HUD, Candidate swipe picker and read-only split pane" }); featureRegistry.activate("scene-hud");
 const sceneBlueprintFeature = createSceneBlueprintFeature({
   $, api, state: uiState, status, saveWriting,
   captureNavigationContext, isNavigationContextCurrent, withLock,
@@ -312,15 +312,15 @@ featureRegistry.register("chronology", chronologyFeature); featureRegistry.activ
 featureRegistry.register("branch-graph", branchGraphFeature); featureRegistry.activate("branch-graph");
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.
-featureRegistry.register("help", helpFeature); featureRegistry.activate("help");
-featureRegistry.register("canon", canon, ["editor"]); featureRegistry.activate("canon");
+featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog" }); featureRegistry.activate("help");
+featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow" }); featureRegistry.activate("canon");
 featureRegistry.register("status-board", statusboard); featureRegistry.activate("status-board");
 featureRegistry.register("workspace", workspace); featureRegistry.activate("workspace");
 featureRegistry.register("corkboard", corkboardFeature); featureRegistry.activate("corkboard");
 featureRegistry.register("plot-grid", plotGridFeature); featureRegistry.activate("plot-grid");
 featureRegistry.register("palette", palette, ["editor"]); featureRegistry.activate("palette");
-featureRegistry.register("continuity", continuity); featureRegistry.activate("continuity");
-featureRegistry.register("details", details, ["continuity"]); featureRegistry.activate("details");
+featureRegistry.register("continuity", continuity, [], { required: true, kind: "core", description: "Continuity definitions and review state" }); featureRegistry.activate("continuity");
+featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details" }); featureRegistry.activate("details");
 featureRegistry.register("export", exportFeature); featureRegistry.activate("export");
 featureRegistry.register("import", importFeature); featureRegistry.activate("import");
 featureRegistry.register("world-info", worldInfoFeature); featureRegistry.activate("world-info");
@@ -1091,6 +1091,7 @@ $("presetsCloseHeader")?.addEventListener("click", () => {
   const d = $("presetsDialog");
   if (d) d.close?.();
 });
+featureRegistry.validateGraph();
 window.NF_FEATURE_REGISTRY = featureRegistry;
 workspace.loadUIPrefs();
 syncPaneToggleButtons();
