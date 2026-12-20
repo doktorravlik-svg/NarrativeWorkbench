@@ -1092,6 +1092,10 @@ assert 'id="sceneSequelPanel"' in html and 'id="saveSceneStructure"' in html, "S
 for _field in ("sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale"):
     assert f'id="{_field}"' in html and f'"{_field}"' in _details_js, f"Scene structure field {_field} must load and save"
 assert 'saveWriting("scene_structure"' in _details_js and 'meta.scene_structure' in _details_js, "Scene structure must round-trip through optimistic-locked save/load"
+assert "def save_character_arc(" in _scene_adapter and "writing_character_arcs" in _schema_py, "Character Arc must use branch-scoped SQLite storage"
+assert 'writing_character_arc' in (ROOT / "novelforge_adapter" / "context.py").read_text(encoding="utf-8"), "Only the selected POV Character Arc must enter writing context"
+assert '"/api/character-arc"' in _web_py and "adapter.save_character_arc(" in _web_py, "Character Arc API must use explicit GET/POST routes"
+assert 'saveCharacterArc' in _details_js and 'characterArcPanel' in (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8"), "Character Arc must be editable through the Details inspector"
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
     assert "sceneStructure" in _data and "valueShiftHeading" in _data["sceneStructure"], f"Scene structure translations missing in {_locale}"
