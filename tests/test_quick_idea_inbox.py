@@ -40,11 +40,14 @@ def test_quick_idea_capture_list_and_explicit_idempotent_scene_promotion():
     try:
         captured = adapter.capture_quick_idea(
             "branch-a", "A hidden letter", "The letter reveals a false alliance.",
-            category="plot", expected_version=adapter.get_state_version("branch-a"))
+            category="plot", target_type="scene", target_uid="sc1",
+            expected_version=adapter.get_state_version("branch-a"))
         draft_uid = captured["draft"]["draft_uid"]
         items = adapter.list_quick_ideas("branch-a")
         assert len(items) == 1 and items[0]["draft_uid"] == draft_uid
         assert items[0]["draft_metadata"]["category"] == "plot"
+        assert items[0]["draft_metadata"]["linked_target_type"] == "scene"
+        assert items[0]["draft_metadata"]["linked_target_uid"] == "sc1"
         assert adapter.db.query("SELECT COUNT(*) AS n FROM ledger")[0]["n"] == 0
         promoted = adapter.promote_quick_idea_to_scene_note(
             "branch-a", draft_uid, "sc1", adapter.get_state_version("branch-a"))
@@ -69,6 +72,12 @@ def test_quick_idea_validation_and_branch_isolation():
         try:
             adapter.capture_quick_idea("branch-a", "", "content")
             raise AssertionError("empty title must fail")
+        except StorageError:
+            pass
+        try:
+            adapter.capture_quick_idea("branch-a", "Foreign link", "Must reject.",
+                                       target_type="scene", target_uid="missing")
+            raise AssertionError("unknown linked target must fail")
         except StorageError:
             pass
         adapter.capture_quick_idea("branch-a", "A clue", "A clue appears.", category="research")
