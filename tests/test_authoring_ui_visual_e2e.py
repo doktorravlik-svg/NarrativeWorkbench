@@ -126,6 +126,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
 
             export_format = page.locator("#exportFormat")
             self.assertEqual(export_format.locator('option[value="docx"]').count(), 1)
+            self.assertEqual(export_format.locator('option[value="pdf"]').count(), 1)
 
             expected = {
                 "obsidian": "#7894b8",
