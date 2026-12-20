@@ -1605,7 +1605,10 @@
         "binding": "Starting",
         "blocked": "Blocked",
         "failed": "Failed"
-      }
+      },
+      "restartRequired": "This module cannot be unloaded safely right now. It will be disabled on the next application start.",
+      "disableAfterRestart": "Disable after restart",
+      "pendingRestart": "Disable scheduled for the next application start."
     }
   },
   "_meta": {
