@@ -423,6 +423,12 @@ class PresetSystemTests(unittest.TestCase):
                                      if p["identifier"].startswith("style_")})
         self.assertTrue(all(core["novelforge_meta"]["groups"][s] == "style_module"
                             for s in style_ids))
+        prompt_ids = {p["identifier"] for p in core["prompts"]}
+        for preset in catalog["presets"]:
+            self.assertTrue(set(preset.get("content_overrides", {})).issubset(prompt_ids), preset["uid"])
+            for custom in preset.get("custom_prompts", []):
+                self.assertTrue(custom["identifier"].startswith("nf_"), preset["uid"])
+                self.assertTrue(custom.get("enabled", False), preset["uid"])
         uids = {p["uid"] for p in catalog["presets"]}
         self.assertTrue({"builtin_outliner_surgical", "builtin_scene_expansion",
                          "builtin_show_dont_tell", "builtin_beta_reader",
