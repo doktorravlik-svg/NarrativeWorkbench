@@ -159,7 +159,7 @@
 
 /* ---------- 1c. Legacy color fallback (Windows 7 / Chrome 109 / Firefox 115 ESR) ----------
    Engines without OKLCH would drop every oklch() custom property and leave the
-   tokens unresolved. Re-declare the three themes with their equivalent HEX values
+   tokens unresolved. Re-declare all four themes with their equivalent HEX values
    inside a @supports-not guard so modern browsers skip the block entirely and
    keep the OKLCH paths. Hex values mirror the comments above; --good-text has no
    hex comment in the OKLCH blocks, so its legacy value is the equivalent dark
