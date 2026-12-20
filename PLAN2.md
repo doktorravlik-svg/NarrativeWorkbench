@@ -29,7 +29,7 @@
 - [x] UI locales (8 словарей) и i18n parity tests.
 - [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
 
-## 2. Feature Registry — PARTIAL (lifecycle API + first cleanup implemented; Settings UI and persisted preferences remain)
+## 2. Feature Registry — PARTIAL (lifecycle API + Settings UI implemented; CI/Playwright lifecycle verification pending)
 Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Lifecycle API и первые реальные teardown реализованы; Settings → Modules подключён, ожидает CI/runtime проверки.
 
 ### Registry и зависимости
@@ -38,9 +38,9 @@
 - [~] Registry поддерживает kind/required; в app.js размечены Core и часть Integration/Optional. Остальные модули требуют классификации.
 - [x] Required Core modules (Editor, Canon, Continuity, Details, Entities, Mentions, Workspace, Status Board, Settings) защищены от отключения.
 - [ ] Проверять DOM capabilities/required elements до bind; недоступность объяснять.
-- [ ] Обнаруживать неизвестные зависимости и циклы до активации.
+- [x] Обнаружение неизвестных зависимостей и циклов до активации реализовано и покрыто runtime tests; актуальный CI ещё ожидается.
 - [~] Текущий порядок активации зависимостей исправлен (Entities → Mentions → Lore; Editor до зависимых функций); Registry умеет каскадно отключать dependents в обратном порядке. Требуется проверка CI.
-- [~] Registry блокирует отключение dependency при активных dependents без `cascade: true`; UI-подтверждение каскада ещё не реализовано.
+- [x] Registry блокирует отключение dependency при активных dependents без `cascade: true`; Settings UI требует подтверждение каскада и сохраняет все затронутые preference flags.
 - [~] Registry сохраняет идемпотентную активацию; Help и Scene HUD имеют teardown/rebind. Нужны runtime toggle tests.
 - [~] При ошибке bind Registry пытается вызвать реальный `destroy()` и добавляет cleanup failure к диагностике; полноценная UI-диагностика остаётся открытой.
 - [~] Добавлено сохранение/восстановление предпочтений optional modules; повреждённое значение сбрасывается к пустым defaults. Нужны тесты повреждённых данных.
@@ -57,7 +57,7 @@
 - [x] Settings → Modules: список, статус, dependencies, описание, enable/disable, причины недоступности и ошибка; cascade требует подтверждения.
 - [x] Disabled modules доступны для повторного включения при активных зависимостях.
 - [x] Добавлены переводы модуля и статусов в 8 UI locales (EN/RU/UK/DE/FR/JA/KO/ZH); проверить parity CI.
-- [~] Статические contract assertions расширены для lifecycle/settings; полноценные runtime unit tests и DOM capability checks остаются открытыми.
+- [~] Добавлен Node runtime suite для Registry (idempotence, dependency order, reverse cascade, preflight, required protection, bind cleanup); тестовый runner переведён на временный ESM package для совместимости с Node 18. Ожидается CI на последнем HEAD; DOM capability checks остаются открытыми.
 - [ ] Playwright: выключение/включение optional module, проверка отсутствия/восстановления UI и отсутствия duplicate handlers.
 - [x] Проверены ключевые dependency declarations и порядок запуска (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
 - [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
@@ -66,7 +66,6 @@
 Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
 
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
-- [x] **Scene / Sequel + Value Shift** — расширение Scene Blueprint реализовано; см. журнал 2026-12-20 ниже и API/Context Builder contract tests.
 - [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование. Сохраняется в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; включается в writing Context Pack. Не меняет accepted prose или Canon. API, UI, 8 locales и тесты добавлены; CI на актуальном HEAD ожидается.
 - [ ] **Character Arc** — Ghost, Lie, Truth, Want, Need; связать с Lore/Character и Scene Blueprint, с provenance и scope; не принимать в Canon автоматически. Перед реализацией нужен branch-scoped storage и обновление fork snapshot capture/materialize; не размещать эти поля в story-shared `writing_arcs.metadata` и не переиспользовать INIT payload.
 - [ ] **Quick Idea Inbox** — быстрый сбор, triage, привязка к scene/chapter/character, архив/конвертация; без второй БД и без автоматического Canon.
