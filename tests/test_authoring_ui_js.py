@@ -1062,3 +1062,9 @@ _locale_root = ROOT / "novelforge_runtime" / "web" / "locales"
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
     assert "modules" in _data["settings"]["tabs"] and "modules" in _data["settings"], f"Settings → Modules translations missing in {_locale}"
+
+
+# Execute the lifecycle registry contract when Node is available (CI installs Node).
+if NODE is not None:
+    _registry_test = _node("--experimental-default-type=module", "--test", str(ROOT / "tests" / "test_feature_registry.mjs"))
+    assert _registry_test.returncode == 0, "Feature Registry runtime tests failed:\n" + _registry_test.stdout + _registry_test.stderr
