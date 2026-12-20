@@ -137,23 +137,33 @@
 
   /* Counted from real `input` in the editor only: switching Candidate
      or pasting a whole buffer just re-baselines, never inflates today. */
-  let baseWords = null;
+  let baseTokens = null;
   let composing = false;
   const onEditorInput = (e) => {
     if (e.isComposing || composing) return;
-    const n = wordCount(editorText());
-    if (baseWords === null) { baseWords = n; return; }
-    const d = n - baseWords;
-    if (d === 0) return;
-    baseWords = n;
-    /* A jump larger than what typing can produce (paste / candidate
-       switch replaces the whole buffer) is a re-baseline, not writing. */
-    if (Math.abs(d) > 200) return;
-    sess.net += d;
-    if (d > 0) {
-      sess.written += d;
+    const tokens = wordTokens(editorText());
+    if (baseTokens === null) { baseTokens = tokens; return; }
+    const previous = baseTokens;
+    let prefix = 0;
+    const sharedLimit = Math.min(previous.length, tokens.length);
+    while (prefix < sharedLimit && previous[prefix] === tokens[prefix]) prefix++;
+    let suffix = 0;
+    while (suffix < sharedLimit - prefix
+      && previous[previous.length - 1 - suffix] === tokens[tokens.length - 1 - suffix]) suffix++;
+    const added = tokens.length - prefix - suffix;
+    const removed = previous.length - prefix - suffix;
+    const netDelta = tokens.length - previous.length;
+    baseTokens = tokens;
+    if (added === 0 && removed === 0) return;
+    /* Whole-buffer replacements / large pastes re-baseline instead of
+       inflating session totals; ordinary insertions, deletions and word
+       replacements are measured as a local token diff. */
+    if (Math.max(added, removed) > 200) return;
+    sess.net += netDelta;
+    if (added > 0) {
+      sess.written += added;
       const rec = today();
-      rec.w += d;
+      rec.w += added;
       if (rec.w >= P.goal && !rec.g) { rec.g = true; toast(T('goalHit'), 'good'); }
       persistPulse();
     }
@@ -236,7 +246,8 @@
     const d = today();
     const set = (id, v) => { const n = byId(id); if (n) n.textContent = v; };
     set('nfCompanionToday', `${fmtInt(d.w)}/${fmtInt(P.goal)}`);
-    set('nfCompanionWritten', (sess.net >= 0 ? '+' : '') + fmtInt(sess.net));
+    set('nfCompanionAdded', fmtInt(sess.written));
+    set('nfCompanionNet', (sess.net >= 0 ? '+' : '') + fmtInt(sess.net));
     set('nfCompanionTime', timerText());
     set('nfCompanionPace', fmtInt(pace()));
     streakEl.textContent = `${T('streak')}: ${fmtInt(streak())}`;
@@ -403,7 +414,8 @@
   };
   tiles.append(
     tile('nfCompanionToday', 'goalToday'),
-    tile('nfCompanionWritten', 'sessionNet'),
+    tile('nfCompanionAdded', 'sessionAdded'),
+    tile('nfCompanionNet', 'sessionNet'),
     tile('nfCompanionTime', 'time'),
     tile('nfCompanionPace', 'pace'),
   );
@@ -1116,7 +1128,7 @@
   copySummaryBtn.addEventListener('click', async () => {
     const d = today();
     const mins = Math.round(sess.active / 60);
-    const msg = `${T('title')}: ${T('goalToday')} ${fmtInt(d.w)}/${fmtInt(P.goal)} ${T('unitWords')} · ${T('sessionNet')} ${fmtInt(sess.written)} ${T('unitWords')} · ${T('time')} ${fmtInt(mins)} ${T('unitMin')} · ${fmtInt(pace())} ${T('pace')}`;
+    const msg = `${T('title')}: ${T('goalToday')} ${fmtInt(d.w)}/${fmtInt(P.goal)} ${T('unitWords')} · ${T('sessionAdded')} ${fmtInt(sess.written)} ${T('unitWords')} · ${T('sessionNet')} ${(sess.net >= 0 ? '+' : '') + fmtInt(sess.net)} ${T('unitWords')} · ${T('time')} ${fmtInt(mins)} ${T('unitMin')} · ${fmtInt(pace())} ${T('pace')}`;
     try { await copyTextSafe(msg); toast(T('copied'), 'good'); }
     catch { toast(T('copyFail'), 'bad'); }
   });
@@ -1281,7 +1293,7 @@
     // this lifecycle event; relying on it alone leaves a short race window
     // after Candidate/target replacement where the next input can be counted
     // against the previous buffer.
-    baseWords = wordCount(editorText());
+    baseTokens = wordTokens(editorText());
   });
 
   const attachEditorObserver = () => {
@@ -1289,7 +1301,7 @@
     if (!ed) { setTimeout(attachEditorObserver, 2000); return; }
     let timer = 0;
     new MutationObserver(() => {
-      baseWords = wordCount(editorText());
+      baseTokens = wordTokens(editorText());
       if (lensBody.hidden) return;
       clearTimeout(timer);
       timer = setTimeout(renderLens, 900);
