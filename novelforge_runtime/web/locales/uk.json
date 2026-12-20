@@ -1982,7 +1982,7 @@
     "emptyBuffer": "Буфер редактора порожній.",
     "close": "Закрити компаньйона",
     "goalToday": "сьогодні",
-    "sessionNet": "сесія",
+    "sessionNet": "Чистий підсумок",
     "time": "час",
     "pace": "сл/хв",
     "goal": "Ціль дня (слів)",
@@ -2054,7 +2054,8 @@
     "rate": "Темп",
     "off": "Вимк",
     "on": "Увімк",
-    "readAlong": "Highlight sentence in editor"
+    "readAlong": "Highlight sentence in editor",
+    "sessionAdded": "Додано"
   },
   "toasts": {
     "region": "Сповіщення",
