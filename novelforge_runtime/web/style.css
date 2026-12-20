@@ -239,6 +239,22 @@
   }
 }
 
+:root[data-theme="oled"]{
+  color-scheme:dark;
+  --bg:#000000;--panel:#080808;--panel2:#111111;--line:#292929;--field-line:#555555;
+  --text:#f2f2f2;--muted:#b0b0b0;--accent:#a7c5ff;--accent-fg:#080d18;--accent-2:#91d9c4;
+  --info:#8ab4ff;--warn:#e4b45e;--danger:#ff9d9d;--good:#a1e3b6;--good-text:#102016;
+  --item-active-bg:#191f2a;--pre-bg:#050505;--btn-bg:#202a3a;--btn-border:#43536d;--btn-fg:#ffffff;
+  --shadow-2:0 12px 40px rgb(0 0 0 / .55);--scroll-track:#080808;--scroll-thumb:#454545;
+}  :root[data-theme="oled"]{
+    --bg:#000000;--panel:#080808;--panel2:#111111;--line:#292929;--field-line:#555555;
+    --text:#f2f2f2;--muted:#b0b0b0;--accent:#a7c5ff;--accent-fg:#080d18;--accent-2:#91d9c4;
+    --info:#8ab4ff;--warn:#e4b45e;--danger:#ff9d9d;--good:#a1e3b6;--good-text:#102016;
+    --item-active-bg:#191f2a;--pre-bg:#050505;--btn-bg:#202a3a;--btn-border:#43536d;--btn-fg:#ffffff;
+    --scroll-track:#080808;--scroll-thumb:#454545;
+  }
+
+
 /* ---------- 2. Base Reset & Typography ---------- */
 *,*::before,*::after{box-sizing:border-box}
 *{scrollbar-color:var(--line) transparent}
