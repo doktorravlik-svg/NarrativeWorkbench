@@ -1982,7 +1982,7 @@
     "emptyBuffer": "编辑器缓冲区为空。",
     "close": "关闭伙伴",
     "goalToday": "今天",
-    "sessionNet": "会话",
+    "sessionNet": "净增",
     "time": "时间",
     "pace": "词/分钟",
     "goal": "每日目标（词）",
@@ -2054,7 +2054,8 @@
     "rate": "语速",
     "off": "Off",
     "on": "On",
-    "readAlong": "Highlight sentence in editor"
+    "readAlong": "Highlight sentence in editor",
+    "sessionAdded": "新增"
   },
   "toasts": {
     "region": "Notifications",
