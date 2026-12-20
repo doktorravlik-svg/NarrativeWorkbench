@@ -425,6 +425,8 @@ class FreeformMixin:
     def promote_quick_idea_to_scene_note(self, branch_uid, draft_uid, scene_uid,
                                          expected_version):
         """Explicitly copy one idea Candidate into a Scene Note; retain its source."""
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
         rows = self.db.query(
             "SELECT f.*,d.title FROM writing_freeform_drafts f "
             "JOIN writing_freeform_documents d ON d.document_uid=f.document_uid "
