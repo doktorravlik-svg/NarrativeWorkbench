@@ -1725,7 +1725,11 @@
     "rationale": "가치가 변한 이유",
     "save": "장면 구조 저장",
     "saved": "장면 구조를 저장했습니다",
-    "selectScene": "먼저 장면을 선택하세요"
+    "selectScene": "먼저 장면을 선택하세요",
+    "pattern": "구조 유형",
+    "patternScene": "장면",
+    "patternSequel": "시퀄",
+    "sameValueWarning": "시작 값과 종료 값이 같습니다. 드러나는 가치 변화가 없습니다."
   },
   "characterArc": {
     "title": "캐릭터 아크",
