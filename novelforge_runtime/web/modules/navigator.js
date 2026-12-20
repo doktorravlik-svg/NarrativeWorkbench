@@ -437,7 +437,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
             (!promotable && item.status !== "archived" ? '<span class="muted">' + esc(t("navigator.quickIdeaInbox.notEligible", "Not eligible for promotion")) + '</span>' : '') +
             '</article>';
         }).join("") : '<div class="empty">' + esc(ideas.length ? t("navigator.quickIdeaInbox.emptyFiltered", "No ideas match these filters.") : t("navigator.quickIdeaInbox.emptyInbox", "Your Quick Idea Inbox is empty.")) + '</div>';
-        $("[data-promote-quick-idea]", output).forEach(button => {
+        $$("[data-promote-quick-idea]", output).forEach(button => {
           button.onclick = async () => {
             try {
               const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
