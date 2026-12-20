@@ -64,6 +64,7 @@ class SchemaMixin:
                 ("0.1.16", self._mig_0116),
                 ("0.1.17", self._mig_0117),
                 ("0.1.18", self._mig_0118),
+                ("0.1.19", self._mig_0119),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -426,6 +427,87 @@ class SchemaMixin:
         self.db.exec(
             "CREATE INDEX IF NOT EXISTS idx_writing_character_arcs_branch "
             "ON writing_character_arcs(branch_uid,lifecycle_state,character_uid)")
+
+    def _mig_0119(self):
+        """Audited Quick Idea archive/restore; preserve Freeform audit history.
+
+        SQLite cannot ALTER a CHECK constraint. Rebuild only the audit table
+        (it has no inbound foreign keys), copy every existing row, then restore
+        its index and append-only triggers. The draft status trigger is widened
+        so archive/restore requires the matching latest audit event.
+        """
+        audit_sql = self.db.query(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_freeform_audit'")
+        if not audit_sql:
+            raise StorageError("migration 0.1.19: writing_freeform_audit is missing")
+        definition = audit_sql[0]["sql"] or ""
+        if "'archived'" not in definition or "'restored'" not in definition:
+            self.db.exec("DROP INDEX IF EXISTS idx_freeform_audit_branch_document")
+            self.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_update")
+            self.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_delete")
+            self.db.exec(
+                "CREATE TABLE writing_freeform_audit_new ("
+                "audit_uid TEXT PRIMARY KEY,"
+                "branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+                "document_uid TEXT NOT NULL REFERENCES writing_freeform_documents(document_uid) ON DELETE RESTRICT,"
+                "draft_uid TEXT,"
+                "action TEXT NOT NULL CHECK(action IN "
+                "('document_created','candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline','archived','restored')),"
+                "before_hash TEXT, after_hash TEXT, reason TEXT NOT NULL DEFAULT '',"
+                "actor TEXT NOT NULL DEFAULT 'user',"
+                "source_message_uid TEXT, source_swipe_uid TEXT, source_revision INTEGER,"
+                "is_baseline INTEGER NOT NULL DEFAULT 0 CHECK(is_baseline IN (0,1)),"
+                "created_at INTEGER NOT NULL,"
+                "FOREIGN KEY(branch_uid,document_uid,draft_uid) "
+                "REFERENCES writing_freeform_drafts(branch_uid,document_uid,draft_uid) ON DELETE RESTRICT)")
+            self.db.exec(
+                "INSERT INTO writing_freeform_audit_new "
+                "(audit_uid,branch_uid,document_uid,draft_uid,action,before_hash,after_hash,reason,actor,"
+                "source_message_uid,source_swipe_uid,source_revision,is_baseline,created_at) "
+                "SELECT audit_uid,branch_uid,document_uid,draft_uid,action,before_hash,after_hash,reason,actor,"
+                "source_message_uid,source_swipe_uid,source_revision,is_baseline,created_at "
+                "FROM writing_freeform_audit")
+            self.db.exec("DROP TABLE writing_freeform_audit")
+            self.db.exec("ALTER TABLE writing_freeform_audit_new RENAME TO writing_freeform_audit")
+        self.db.exec(
+            "CREATE INDEX IF NOT EXISTS idx_freeform_audit_branch_document "
+            "ON writing_freeform_audit(branch_uid,document_uid,created_at)")
+        self.db.exec(
+            "CREATE TRIGGER IF NOT EXISTS trg_freeform_audit_immutable_update "
+            "BEFORE UPDATE ON writing_freeform_audit BEGIN "
+            "SELECT RAISE(ABORT,'freeform audit is append-only'); END")
+        self.db.exec(
+            "CREATE TRIGGER IF NOT EXISTS trg_freeform_audit_immutable_delete "
+            "BEFORE DELETE ON writing_freeform_audit BEGIN "
+            "SELECT RAISE(ABORT,'freeform audit is append-only'); END")
+        self.db.exec("DROP TRIGGER IF EXISTS trg_freeform_draft_status_transition")
+        self.db.exec(
+            "CREATE TRIGGER trg_freeform_draft_status_transition "
+            "BEFORE UPDATE OF status ON writing_freeform_drafts "
+            "WHEN NEW.status<>OLD.status BEGIN "
+            "SELECT CASE WHEN NOT ("
+            "(OLD.status='candidate' AND NEW.status IN ('review','accepted','rejected','archived')) "
+            "OR (OLD.status='review' AND NEW.status IN ('accepted','rejected','archived')) "
+            "OR (OLD.status='accepted' AND NEW.status='archived') "
+            "OR (OLD.status='archived' AND NEW.status='candidate')) "
+            "THEN RAISE(ABORT,'invalid freeform draft status transition') END; "
+            "SELECT CASE WHEN NEW.status='archived' AND EXISTS "
+            "(SELECT 1 FROM writing_freeform_state WHERE accepted_draft_uid=OLD.draft_uid) "
+            "THEN RAISE(ABORT,'cannot archive the currently accepted freeform draft') END; "
+            "SELECT CASE WHEN OLD.status IN ('candidate','review') AND NEW.status='archived' "
+            "AND COALESCE((SELECT action FROM writing_freeform_audit WHERE draft_uid=OLD.draft_uid "
+            "ORDER BY created_at DESC,audit_uid DESC LIMIT 1),'')<>'archived' "
+            "THEN RAISE(ABORT,'archive requires an append-only archive audit event') END; "
+            "SELECT CASE WHEN OLD.status='archived' AND NEW.status='candidate' "
+            "AND COALESCE((SELECT action FROM writing_freeform_audit WHERE draft_uid=OLD.draft_uid "
+            "ORDER BY created_at DESC,audit_uid DESC LIMIT 1),'')<>'restored' "
+            "THEN RAISE(ABORT,'restore requires an append-only restore audit event') END; "
+            "SELECT CASE WHEN NEW.status='accepted' AND NEW.accepted_at IS NULL "
+            "THEN RAISE(ABORT,'accepted freeform draft requires accepted_at') END; "
+            "END")
+        fk_errors = self.db.query("PRAGMA foreign_key_check")
+        if fk_errors:
+            raise StorageError("foreign_key_check failed after freeform audit migration: %d violation(s)" % len(fk_errors))
 
     def _verify_structure(self):
         """Проверяет наличие всех таблиц и ключевых колонок. Бросает StorageError."""
