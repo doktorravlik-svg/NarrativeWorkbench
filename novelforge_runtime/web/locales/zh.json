@@ -1368,7 +1368,22 @@
     "title": "Settings",
     "close": "Close settings",
     "tabs": {
-      "connection": "Connection",
+      "modules": {
+      "title": "功能模块",
+      "hint": "可以关闭不使用的可选功能。核心模块无法关闭。",
+      "core": "核心",
+      "optional": "可选",
+      "dependencies": "依赖项：",
+      "noDependencies": "无依赖项",
+      "blocked": "依赖项不可用",
+      "enable": "启用",
+      "disable": "禁用",
+      "cascadeConfirm": "以下依赖模块也将被禁用：",
+      "saved": "模块设置已更新",
+      "saveFailed": "无法保存模块设置：",
+      "status": {"active":"已启用","disabled":"已禁用","registered":"未启动","binding":"正在启动","blocked":"已阻止","failed":"失败"}
+    },
+    "connection": "Connection",
       "modelParams": "Model Parameters",
       "systemStats": "System & Stats"
     },
