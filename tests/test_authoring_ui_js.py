@@ -18,7 +18,7 @@ def _node(*args):
 html = (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8")
 css = (ROOT / "novelforge_runtime" / "web" / "style.css").read_text(encoding="utf-8")
 companion_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "companion.js").read_text(encoding="utf-8")
-scripts = [(ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "diff.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "api.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "dom.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "state.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "agents.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "markdown.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "diagnostics-bootstrap.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "shortcuts.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "mentions.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "workspace.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "palette.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "continuity.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "statusboard.js").read_text(encoding="utf-8")]
+scripts = [(ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "diff.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "api.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "dom.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "state.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "agents.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "markdown.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "diagnostics-bootstrap.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "shortcuts.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "mentions.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "workspace.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "palette.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "continuity.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "statusboard.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "writerblock.js").read_text(encoding="utf-8")]
 assert scripts[0], "authoring UI app.js is empty"
 ids = re.findall(r"""\bid=["']([^"']+)["']""", html)
 duplicates = sorted({item for item in ids if ids.count(item) > 1})
@@ -1191,3 +1191,34 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
 assert 'data-i18n="inspector.checks.authorNotesAudit.scan"' in html, "Author Notes Audit scan button must use i18n"
 assert '$$("[data-author-audit-open]", output)' in details_js, "Author Notes Audit must bind all Open Source buttons with query-all"
 assert 'item.marker_kind' in details_js and 'inspector.checks.authorNotesAudit.markerKinds.' in details_js, "Audit UI must expose marker categories"
+
+
+# Writer's Block Helper is deterministic, optional, localized and non-mutating.
+writerblock_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "writerblock.js").read_text(encoding="utf-8")
+assert 'createWriterBlockFeature' in (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), "Writer's Block Helper must be registered by app.js"
+assert 'featureRegistry.register("writer-block-helper"' in (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), "Writer's Block Helper must use Feature Registry lifecycle"
+assert "destroy()" in writerblock_js and "removeEventListener" in writerblock_js, "Optional Writer's Block Helper must have a real destroy lifecycle"
+assert "api(" not in writerblock_js and "fetch(" not in writerblock_js, "Writer's Block Helper must not call a model or backend"
+for _element_id in ("writerBlockPanel", "writerBlockObstacle", "writerBlockProblem", "writerBlockGoal",
+                    "writerBlockConstraints", "writerBlockGenerate", "writerBlockCopy", "writerBlockReset",
+                    "writerBlockOutput", "writerBlockStatus"):
+    assert f'id="{_element_id}"' in html, f"Writer's Block Helper control {_element_id} missing"
+_writerblock_common = (
+    "title", "localOnly", "hint", "obstacleLabel", "problemLabel", "problemPlaceholder",
+    "goalLabel", "goalPlaceholder", "constraintsLabel", "constraintsPlaceholder",
+    "generate", "copy", "resetButton", "generalContext", "questionTitle", "experimentTitle",
+    "alternativeTitle", "promptHeading", "notSpecified", "promptBoundary", "ready", "copied",
+    "copyFailed", "reset",
+)
+_writerblock_types = ("start", "transition", "conflict", "motivation", "pacing", "description",
+                      "dialogue", "ending", "continuity", "other")
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    _wb = _data["writerBlock"]
+    assert all(isinstance(_wb.get(key), str) and _wb[key] for key in _writerblock_common), (
+        f"Writer's Block common translations missing in {_locale}"
+    )
+    for _group in ("obstacles", "questions", "experiments", "alternatives"):
+        assert all(isinstance(_wb.get(_group, {}).get(key), str) and _wb[_group][key] for key in _writerblock_types), (
+            f"Writer's Block {_group} translations missing in {_locale}"
+        )
