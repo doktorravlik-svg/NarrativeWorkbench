@@ -379,3 +379,12 @@
 - Visual E2E `50625861745`: PASS.
 - The first Visual E2E run on the preceding head found an outdated test expectation (Author Notes Audit now returns five findings because the fixture includes a Freeform TODO). The fixture already expected five visible source buttons; corrected the remaining Adapter count assertion from 4 to 5. Current run passes.
 - PR #3 remains open/unmerged; GitHub reports mergeable=true at the last PR check. Compare reported branch ahead 1786 / behind 3. No rebase, merge, force-push or main modification.
+
+
+## 2026-12-20 — Navigator accepted-text statistics (implementation; CI pending)
+
+- Added a compact manuscript-volume summary directly below the Navigator hierarchy, using the existing read-only `/api/stats/manuscript?branch_uid=...` endpoint.
+- Displays branch word/sentence totals, accepted-scene count and compile gaps. It deliberately does not label Draft or Candidate text as accepted and does not modify manuscript, Candidate, or Canon data.
+- Async responses are checked against the active branch before rendering, preventing stale totals after a rapid branch switch. The live region is screen-reader announced; gap/complete/unavailable states have distinct border treatments in addition to text.
+- Uses the existing localized export-statistics message where available, with a readable fallback. No new database schema or API contract was introduced.
+- Added static UI contract assertions. Exact-HEAD CI, populated-branch browser verification, and local Windows/KoboldCPP checks remain pending. Next: extend Navigator tests to assert per-scene state only if the backend exposes an authoritative branch-scoped status map; finish Feature Registry selector/lifecycle audit and Scene & Canon modal viewport checks.
