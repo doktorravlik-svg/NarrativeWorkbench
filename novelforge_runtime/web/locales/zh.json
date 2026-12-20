@@ -1727,6 +1727,20 @@
     "saved": "场景结构已保存",
     "selectScene": "请先选择一个场景"
   },
+  "characterArc": {
+    "title": "角色弧光",
+    "subtitle": "创伤 · 谎言 · 真相 · 欲望 · 需求",
+    "hint": "当前分支中所选 POV 角色的作者备注，不会更改正典或已确认的角色事实。",
+    "character": "POV 角色：{uid}",
+    "selectPov": "请先选择 POV 角色。",
+    "ghost": "过往创伤 / 形成性伤痛",
+    "lie": "角色所相信的谎言",
+    "truth": "需要领悟的真相",
+    "want": "欲望 / 外在目标",
+    "need": "需求 / 内在转变",
+    "save": "保存角色弧光",
+    "saved": "角色弧光已保存"
+  },
   "sceneBlueprint": {
     "title": "Scene blueprint",
     "subtitle": "Beats · pace · critique checklists",
