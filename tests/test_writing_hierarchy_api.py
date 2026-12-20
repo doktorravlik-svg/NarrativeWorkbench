@@ -1,4 +1,5 @@
 """Tests for the Adapter's public manuscript hierarchy API."""
+import json
 import os
 import sys
 import tempfile
@@ -56,12 +57,12 @@ def test_writing_hierarchy_api():
         assert a.get_state_version("main") == v + 1
         assert saved["state"]["metadata"]["scene_structure"] == structure
         # A fork receives its own state row; changing the fork cannot mutate main.
-        a.ensure_branch("fork", "story-1", "fork-chat", parent="main")
-        fork_version = a.get_state_version("fork")
+        a.ensure_branch("scene-fork", "story-1", "scene-fork-chat", parent="main")
+        fork_version = a.get_state_version("scene-fork")
         fork_structure = {"scene": {"goal": "Protect the witness"}}
-        a.save_scene_structure("fork", scene["scene_uid"], fork_structure, fork_version)
-        assert a.get_writing_target("main", "scene", scene["scene_uid"])["state"]["metadata"]["scene_structure"] == structure
-        assert a.get_writing_target("fork", "scene", scene["scene_uid"])["state"]["metadata"]["scene_structure"] == fork_structure
+        a.save_scene_structure("scene-fork", scene["scene_uid"], fork_structure, fork_version)
+        assert json.loads(a.get_writing_target("main", "scene", scene["scene_uid"])["state"]["metadata"])["scene_structure"] == structure
+        assert json.loads(a.get_writing_target("scene-fork", "scene", scene["scene_uid"])["state"]["metadata"])["scene_structure"] == fork_structure
         # Invalid field names/types fail closed; explicit None clears only this branch.
         v = a.get_state_version("main")
         for bad in ({"scene": {"goal": 7}}, {"scene": {"unknown": "x"}},
@@ -72,7 +73,7 @@ def test_writing_hierarchy_api():
             except StorageError:
                 pass
         a.save_scene_structure("main", scene["scene_uid"], None, v)
-        assert "scene_structure" not in a.get_writing_target("main", "scene", scene["scene_uid"])["state"]["metadata"]
+        assert "scene_structure" not in json.loads(a.get_writing_target("main", "scene", scene["scene_uid"])["state"]["metadata"])
         v = a.get_state_version("main")
         note = a.add_scene_note("main", scene["scene_uid"], "continuity", "The key is in her coat.", v)
         assert a.get_state_version("main") == v + 1
