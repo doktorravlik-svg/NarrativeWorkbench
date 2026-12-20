@@ -1495,6 +1495,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                      "hierarchy": result,
                                      "state_version": adapter.get_state_version(branch_uid)})
                 elif self.path == "/api/presets/dry-run":
+                    store = _preset_store_for(self)
                     branch_uid = data.get("branch_uid")
                     prompt = data.get("prompt", "")
                     scene_tags = data.get("scene_tags", [])
