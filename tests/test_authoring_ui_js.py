@@ -824,7 +824,7 @@ assert 'function refresh()' in import_js, "Import feature must expose a refresh(
 worldinfo_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "worldinfo.js").read_text(encoding="utf-8")
 assert 'export function createWorldInfoFeature' in worldinfo_js and '"/api/world-info"' in worldinfo_js and 'askConfirm' in worldinfo_js, "World Info module must call /api/world-info behind an explicit confirmation"
 assert 'id="worldInfoFile"' in html and 'id="worldInfoReason"' in html and 'id="worldInfoPreview"' in html and 'id="worldInfoConfirm"' in html and 'id="worldInfoExport"' in html and 'id="worldInfoPreviewOutput"' in html, "Lore tab must expose the World Info panel with file/reason/preview/confirm/export controls"
-assert 'createWorldInfoFeature' in scripts[0] and 'featureRegistry.register("world-info", worldInfoFeature)' in scripts[0] and 'activateFeature("world-info")' in scripts[0], "App entry must wire the world info feature"
+assert 'createWorldInfoFeature' in scripts[0] and 'featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration"' in scripts[0] and 'activateFeature("world-info")' in scripts[0], "App entry must wire the world info feature"
 assert '"/modules/worldinfo.js": ("modules/worldinfo.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "World Info module must be registered in the static whitelist"
 assert 'function refresh()' in worldinfo_js, "World Info feature must expose a refresh() alias"
 assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id="authorNoteRole"' in html and 'id="saveAuthorNote"' in html and 'id="clearAuthorNote"' in html, "Details form must expose Author's Note text/depth/role fields with save/clear controls"
