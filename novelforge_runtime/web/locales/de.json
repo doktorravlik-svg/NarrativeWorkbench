@@ -2419,7 +2419,12 @@
       "hybrid_scifi_cosmic_horror": "Hybrid: Hard Sci-Fi + Cosmic Mystery",
       "mode_universal_hybrid": "Universal Hybrid (Default)",
       "mode_deep_roleplay": "Deep Roleplay & Simulation",
-      "mode_cowriter": "Co-Writer Partner"
+      "mode_cowriter": "Co-Writer Partner",
+      "ultra_micro_local": "Ultra-kompaktes lokales Schreiben",
+      "deslop_surgical": "Gezieltes Anti-Floskel-Lektorat",
+      "genre_wry_adventure": "Ironische Abenteuerprosa",
+      "cinematic_screenplay": "Kinematografische objektive Prosa / Drehbuch",
+      "epistolary_lore": "Epistolarische und archivische Erzählweise"
     },
     "button": "Voreinstellungen"
   },
