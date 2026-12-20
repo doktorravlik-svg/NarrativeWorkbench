@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний проверенный code HEAD: `0b80d98287c1bf934805cf14f20a7ecaefae705b`. PR #3 открыт и не слит; GitHub сейчас сообщает `mergeable=true`, ветка отстаёт от `main` на 3 коммита. Rebase/merge/force-push не выполнялись.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний обновлённый code HEAD: `20c81ed2aa2b5da755d51c44a65856b7194f99d0`. PR #3 открыт и не слит; GitHub сейчас сообщает `mergeable=true`, ветка отстаёт от `main` на 3 коммита. Rebase/merge/force-push не выполнялись.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -467,13 +467,14 @@
 - [x] Added validated project metadata fields `preset_mode` and `preset_rules` with optimistic state-version writes; no DB migration or second DB.
 - [x] Added Generate scene-tag input and Bindings editor for runtime mode + scene-rule JSON.
 - [x] Scene rules can select a preset and temporarily toggle optional modules on the resolved in-memory copy for one generation. Manual mode ignores rules; saved preset, project binding, Accepted Manuscript and Canon are not mutated.
+- [x] Auto mode supports opt-in `match_any` keyword triggers against the generation instruction; Semi-auto only uses author-supplied scene tags. No opaque LLM classifier is placed in the critical generation path.
 - [x] Added Core styles `style_cinematic`, `style_lyrical_sensory`, `style_naturalistic_dialogue`; style group now has 11 mutually exclusive options and Core prompt/prompt_order parity is tested.
 - [x] Added seven original specialist presets: Outline Surgical Squad, Full Scene Expansion, Show Don't Tell Revision, Uninhibited Beta Reader, Screenplay & Scene Blocking, Compact Local RP (Outrider-inspired), Grounded Director & Living World. Catalog now has 35 entries.
 - [x] Localized runtime controls and generation scene tags in EN/RU/UK/DE/FR/JA/KO/ZH; extended Generation help in all eight languages.
-- [x] Added tests for mode precedence, scene-tag rules, style parity, and new catalog entries.
+- [x] Added tests for mode precedence, scene-tag rules, HTTP metadata validation, style parity, custom prompt modules and new catalog entries.
 - [x] Added `docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md` with rule schema, safety boundaries, external research and local verification checklist.
 - [ ] Run current-head Adapter + Strict Contract and Visual E2E; do not count older runs.
 - [ ] Local Windows + KoboldCpp A/B tests for scene tag detection, module transitions, XTC/repetition behavior and actual Gemma 4 output.
-- [ ] Before production Auto: add UI dry-run/change journal/undo for automatic changes; current implementation has deterministic selection and request-local module toggles, but no persistent change journal or one-click undo UI yet.
+- [ ] Before production Auto: add a visual dry-run/change journal/undo UI for automatic changes; current implementation has deterministic selection, keyword/scene-tag matching and request-local module toggles, but no persistent change journal or one-click undo UI yet.
 
 External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 community preset suite; Pura's Director Preset 16.0; Novelcrafter Prompt Cookbook. NovelForge uses original prompts/configuration and does not copy third-party preset text. See the new documentation file.
