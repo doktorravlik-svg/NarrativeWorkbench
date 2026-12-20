@@ -746,7 +746,9 @@
       "archived": "아이디어를 보관했습니다. Candidate와 감사 기록은 유지됩니다.",
       "restored": "아이디어를 Candidate로 복원했습니다.",
       "archiveDuplicate": "이 아이디어는 이미 보관되어 있습니다.",
-      "restoreDuplicate": "이 아이디어는 이미 복원되었습니다."
+      "restoreDuplicate": "이 아이디어는 이미 복원되었습니다.",
+      "cat": "카테고리",
+      "status": "상태"
     }
   },
   "inspector": {
