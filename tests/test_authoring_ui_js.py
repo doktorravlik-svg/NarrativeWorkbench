@@ -1200,13 +1200,16 @@ assert 'featureRegistry.register("writer-block-helper"' in (ROOT / "novelforge_r
 assert '"/modules/writerblock.js": ("modules/writerblock.js", "text/javascript; charset=utf-8")' in _web_py, "Writer's Block Helper module must be served by the static allowlist"
 assert "destroy()" in writerblock_js and "removeEventListener" in writerblock_js, "Optional Writer's Block Helper must have a real destroy lifecycle"
 assert "api(" not in writerblock_js and "fetch(" not in writerblock_js, "Writer's Block Helper must not call a model or backend"
+assert writerblock_js.count("appendCard(output,") == 5, "Writer's Block Helper must present the five-step unblock workflow"
+assert "writerBlockStakes" in writerblock_js and "Stakes / complication:" in writerblock_js, "Writer's Block Helper must capture and preserve stakes context"
 for _element_id in ("writerBlockPanel", "writerBlockObstacle", "writerBlockProblem", "writerBlockGoal",
-                    "writerBlockConstraints", "writerBlockGenerate", "writerBlockCopy", "writerBlockReset",
+                    "writerBlockConstraints", "writerBlockStakes", "writerBlockGenerate", "writerBlockCopy", "writerBlockReset",
                     "writerBlockOutput", "writerBlockStatus"):
     assert f'id="{_element_id}"' in html, f"Writer's Block Helper control {_element_id} missing"
 _writerblock_common = (
     "title", "localOnly", "hint", "obstacleLabel", "problemLabel", "problemPlaceholder",
     "goalLabel", "goalPlaceholder", "constraintsLabel", "constraintsPlaceholder",
+    "goalTitle", "goalPrompt", "stakesTitle", "stakesPrompt", "stakesLabel", "stakesPlaceholder", "nextStepTitle",
     "generate", "copy", "resetButton", "generalContext", "questionTitle", "experimentTitle",
     "alternativeTitle", "promptHeading", "notSpecified", "promptBoundary", "ready", "copied",
     "copyFailed", "reset",
