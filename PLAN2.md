@@ -534,7 +534,7 @@ External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 
 - [x] Added tests/test_exporter_metadata.py and wired it into Adapter CI. Added Playwright test for About copy and all four theme token selections.
 - [ ] DOCX is the highest-priority missing manuscript format. python-docx is already an optional project extra but is not used by the export renderer; implement next with structured headings, lists, emphasis, blockquotes, scene breaks and Unicode tests.
 - [ ] PDF follows DOCX and needs real pagination, page numbers, headers/footers, chapter breaks and embedded Cyrillic/Unicode fonts. Do not ship a naive text-to-PDF conversion.
-- [ ] Exact-head Adapter CI and Visual E2E are pending; previous Visual E2E run 50645852557 was cancelled. Manual screenshots and local Windows verification remain pending.
+- [x] Exact-head Adapter CI `50649556480` passed, including the EPUB metadata test. [ ] Exact-head Visual E2E with About/theme test remains pending; previous run `50649476263` was cancelled. Manual screenshots and local Windows verification remain pending.
 - [ ] EPUB validation in independent readers / EPUBCheck remains pending.
 
 Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md).
