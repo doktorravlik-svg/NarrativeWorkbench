@@ -417,3 +417,16 @@
 - The test also checks the persisted `nf_feature_preferences_v1` value before and after restart. It uses a fresh browser page, so the test does not rely on or leak another scenario's localStorage.
 - This is test coverage only; no additional module `destroy()` method or unsafe live teardown was introduced.
 - New test commit: `48a2141c3fd07e5cb0364744b1aa577b7ebda24d`. Exact-HEAD Adapter and Visual E2E CI are pending. The earlier Visual E2E failure on `1813760153219ae22efe8f9cc3fdf832291fa824` still needs its actual traceback/report; this new scenario does not claim to diagnose that older failure.
+
+
+## 2026-12-20 — Visual E2E failure analysis and test corrections
+
+- Downloaded and inspected the Visual E2E artifact for run `50631262923` (HEAD `7d291463cad1ee535d47b2b63a9ae2a7c88cf99e`). The responsive geometry test itself **passed** at 1440, 1024, 768 and 390 px. No browser JS errors, failed requests, HTTP error responses, document horizontal overflow, toolbar overflow, or overlapping Scene save controls were recorded.
+- The job failed in three earlier browser scenarios:
+  1. Deferred module disable test asserted the old label `Disable`; the implemented UI correctly shows `Disable after restart` for a non-unloadable module. Updated the assertion to the actual contract.
+  2. Quick Idea Inbox test waited for a change-triggered API response even when startup had already selected the only branch. Selecting the already-selected option emits no change event. Updated the test to use the event wait only when selection changes, otherwise call the same read-only endpoint directly before continuing UI checks.
+  3. Author Notes Audit source-navigation test did not activate the Manuscript Navigator tab / wait for its freeform document card before invoking cross-panel navigation. Updated setup to load the Manuscript panel and verify the card is present, then wait for both active card and breadcrumb after navigation.
+- These are test synchronization/expectation corrections; no product behavior was changed in this commit. They must be re-run in Chromium before marking the Visual E2E suite green.
+- Corrective test commit: `4c0a9ae7763dd0ad1936113f2e215982d5a8db9d`.
+- Adapter CI on the prior HEAD completed successfully. Visual E2E on the prior HEAD failed for the three scenarios above; responsive geometry passed. New exact-HEAD CI is pending.
+- Local Windows / SillyTavern / KoboldCPP checks remain pending.
