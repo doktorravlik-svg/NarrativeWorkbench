@@ -429,6 +429,27 @@ class PresetSystemTests(unittest.TestCase):
                            "tracker_plot_threads", "tracker_foreshadowing"):
             self.assertTrue(showrunner["enabled_overrides"][identifier], identifier)
 
+        # Exercise the real resolver, including pick-one and requires
+        # auto-activation, rather than validating catalog JSON alone.
+        real_store = PresetStore(base_path, catalog_path, self.user_dir)
+        resolved_kindling = real_store.get_resolved_preset("builtin_kindling_warm")
+        kindling_preview = real_store.render_system_preview(resolved_kindling)
+        self.assertLess(kindling_preview["estimated_tokens"], 7500)
+        kindling_active = {item["identifier"] for item in resolved_kindling["prompt_order"]
+                           if item["enabled"]}
+        self.assertIn("engine_anti_therapy", kindling_active)
+        self.assertIn("core_trust_the_gesture", kindling_active)
+        self.assertNotIn("tracker_secrets", kindling_active)
+        self.assertNotIn("tracker_relationship", kindling_active)
+
+        resolved_showrunner = real_store.get_resolved_preset("builtin_showrunner_full")
+        showrunner_active = {item["identifier"] for item in resolved_showrunner["prompt_order"]
+                             if item["enabled"]}
+        for dependency in ("engine_character_core", "core_user_agency",
+                           "engine_world_core", "engine_knowledge",
+                           "engine_timeline", "engine_plot_threads"):
+            self.assertIn(dependency, showrunner_active, dependency)
+
 
 
 if __name__ == "__main__":
