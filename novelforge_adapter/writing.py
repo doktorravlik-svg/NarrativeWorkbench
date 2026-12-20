@@ -753,6 +753,74 @@ class WritingMixin:
             self.db.rollback()
             raise
 
+    def save_scene_structure(self, branch_uid, scene_uid, structure, expected_version):
+        """Save Scene/Sequel + Value Shift planning data in branch-scoped state metadata.
+
+        This is authoring scaffolding only: it never changes accepted prose,
+        Canon, ledger facts, or the scene's lifecycle state.
+        """
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("scene does not belong to branch story")
+        allowed = {
+            "scene": {"goal", "conflict", "disaster"},
+            "sequel": {"reaction", "dilemma", "decision"},
+            "value_shift": {"from_value", "to_value", "direction", "rationale"},
+        }
+        if structure is not None:
+            if not isinstance(structure, dict) or set(structure) - set(allowed):
+                raise StorageError("scene structure must contain only scene, sequel and value_shift")
+            normalized = {}
+            total = 0
+            for section, fields in allowed.items():
+                raw = structure.get(section, {})
+                if not isinstance(raw, dict) or set(raw) - fields:
+                    raise StorageError(section + " contains unsupported fields")
+                clean = {}
+                for key, value in raw.items():
+                    if value is None:
+                        value = ""
+                    if not isinstance(value, str):
+                        raise StorageError(section + "." + key + " must be text")
+                    value = value.strip()
+                    if len(value) > 2000:
+                        raise StorageError(section + "." + key + " exceeds 2000 characters")
+                    total += len(value)
+                    if value:
+                        clean[key] = value
+                if clean:
+                    normalized[section] = clean
+            if total > 8000:
+                raise StorageError("scene structure exceeds 8000 characters")
+            structure = normalized or None
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            rows = self.db.query(
+                "SELECT metadata FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type='scene' AND object_uid=? AND lifecycle_state='active'",
+                (branch_uid, scene_uid))
+            metadata = self._metadata_dict(rows[0]["metadata"]) if rows else {}
+            if structure is None:
+                metadata.pop("scene_structure", None)
+            else:
+                metadata["scene_structure"] = structure
+            self.db.exec(
+                "INSERT INTO writing_object_state "
+                "(branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+                "VALUES (?, 'scene', ?, 'drafting', '', ?, ?) "
+                "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
+                "metadata=excluded.metadata,updated_at=excluded.updated_at",
+                (branch_uid, scene_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while saving scene structure")
+            result = self.get_writing_target(branch_uid, "scene", scene_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
     def update_writing_metadata(self, branch_uid, object_type, object_uid, fields, expected_version):
         allowed = ({"title", "pov_uid", "story_time_start", "story_time_end"}
                    if object_type == "chapter" else
