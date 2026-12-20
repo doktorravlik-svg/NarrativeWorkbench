@@ -1368,7 +1368,22 @@
     "title": "Settings",
     "close": "Close settings",
     "tabs": {
-      "connection": "Connection",
+      "modules": {
+      "title": "Modules fonctionnels",
+      "hint": "Désactivez les fonctions facultatives inutilisées. Les modules essentiels ne peuvent pas être désactivés.",
+      "core": "Essentiel",
+      "optional": "Facultatif",
+      "dependencies": "Dépendances : ",
+      "noDependencies": "Aucune dépendance",
+      "blocked": "Dépendances indisponibles",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "cascadeConfirm": "Les modules dépendants suivants seront également désactivés : ",
+      "saved": "Paramètres des modules mis à jour",
+      "saveFailed": "Impossible d’enregistrer les préférences des modules : ",
+      "status": {"active":"Actif","disabled":"Désactivé","registered":"Non démarré","binding":"Démarrage","blocked":"Bloqué","failed":"Échec"}
+    },
+    "connection": "Connection",
       "modelParams": "Model Parameters",
       "systemStats": "System & Stats"
     },
