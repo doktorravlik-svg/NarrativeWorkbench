@@ -868,3 +868,11 @@
 - **CI checkpoint on HEAD `1813760153219ae22efe8f9cc3fdf832291fa824`:** Adapter/Strict Contract run `50629765586` PASS; Visual E2E run `50629765583` FAIL. The Actions job metadata identifies the failing step (`Run responsive UI visual regression`), but the available job response does not include the Python assertion traceback or uploaded geometry report. Do not infer the failure cause or mark the UI verified. A fresh Visual E2E run and inspection of its report are still required.
 - Local Windows, SillyTavern 1.19.1 and KoboldCPP/Gemma live-runtime checks remain pending; GitHub CI is not a substitute.
 - PR #3 remains open and unmerged; `main` was not modified.
+
+
+## 2026-12-20 — Deferred module disable browser coverage
+
+- Added a populated-browser lifecycle scenario for the non-unloadable `agents` module: request disable → verify the running module remains active and the preference is pending → reload the application → verify the module starts disabled → re-enable and verify it binds again.
+- The test also checks the persisted `nf_feature_preferences_v1` value before and after restart. It uses a fresh browser page, so the test does not rely on or leak another scenario's localStorage.
+- This is test coverage only; no additional module `destroy()` method or unsafe live teardown was introduced.
+- New test commit: `48a2141c3fd07e5cb0364744b1aa577b7ebda24d`. Exact-HEAD Adapter and Visual E2E CI are pending. The earlier Visual E2E failure on `1813760153219ae22efe8f9cc3fdf832291fa824` still needs its actual traceback/report; this new scenario does not claim to diagnose that older failure.
