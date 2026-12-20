@@ -134,6 +134,7 @@ export function createSceneHudFeature(deps) {
   }
 
   async function swipe(delta) {
+    const requestLifecycle = lifecycle;
     const drafts = orderedDrafts();
     const selectedUid = editor?.getSelected?.() || null;
     const index = drafts.findIndex(d => d.draft_uid === selectedUid);
@@ -144,12 +145,14 @@ export function createSceneHudFeature(deps) {
     countLoading();
     try {
       const opened = await editor.openDraft(target.draft_uid);
+      if (!bound || requestLifecycle !== lifecycle) return;
       if (!opened || !isNavigationContextCurrent(state, context)) {
         renderSwipe();
         return;
       }
       renderSwipe();
     } catch (e) {
+      if (!bound || requestLifecycle !== lifecycle) return;
       renderSwipe();
       status("appStatus", e.message, true);
     }
@@ -162,6 +165,15 @@ export function createSceneHudFeature(deps) {
   // ---- Split-Screen (read-only second pane) --------------------------------
   let splitOpen = false;
   let splitValue = "";
+  let bound = false;
+  let lifecycle = 0;
+  const listeners = [];
+
+  function listen(target, type, handler) {
+    if (!target) return;
+    target.addEventListener(type, handler);
+    listeners.push([target, type, handler]);
+  }
 
   function splitOptions() {
     const scenes = (state.hierarchyCache?.scenes || [])
@@ -229,6 +241,7 @@ export function createSceneHudFeature(deps) {
   }
 
   async function loadSplitPreview() {
+    const requestLifecycle = lifecycle;
     const body = $("editorSplitBody");
     if (!splitOpen || !splitValue || !body) return;
     const context = captureNavigationContext(state);
@@ -237,11 +250,11 @@ export function createSceneHudFeature(deps) {
       try {
         const d = await api("/api/drafts?branch_uid=" + encodeURIComponent(context.branch)
           + "&target_type=scene&target_uid=" + encodeURIComponent(sceneUid));
-        if (!isNavigationContextCurrent(state, context) || !splitOpen) return;
+        if (!bound || requestLifecycle !== lifecycle || !isNavigationContextCurrent(state, context) || !splitOpen) return;
         const accepted = (d.drafts || []).find(x => x.status === "accepted");
         renderSplitText(accepted ? String(accepted.content || "") : (t("editor.splitScreen.empty") || "Nothing to preview yet."));
       } catch (e) {
-        if (isNavigationContextCurrent(state, context)) renderSplitText(e.message);
+        if (bound && requestLifecycle === lifecycle && isNavigationContextCurrent(state, context)) renderSplitText(e.message);
       }
       return;
     }
@@ -272,15 +285,18 @@ export function createSceneHudFeature(deps) {
   }
 
   function bind() {
-    $("swipePrev")?.addEventListener("click", () => void swipe(-1));
-    $("swipeNext")?.addEventListener("click", () => void swipe(1));
-    $("editorSplitToggle")?.addEventListener("click", () => setSplitOpen(!splitOpen));
-    $("editorSplitClose")?.addEventListener("click", () => setSplitOpen(false));
-    $("editorSplitSelect")?.addEventListener("change", (event) => {
+    if (bound) return;
+    bound = true;
+    lifecycle += 1;
+    listen($("swipePrev"), "click", () => void swipe(-1));
+    listen($("swipeNext"), "click", () => void swipe(1));
+    listen($("editorSplitToggle"), "click", () => setSplitOpen(!splitOpen));
+    listen($("editorSplitClose"), "click", () => setSplitOpen(false));
+    listen($("editorSplitSelect"), "change", (event) => {
       splitValue = event.target.value;
       void loadSplitPreview();
     });
-    document.addEventListener("nf-editor-content-replaced", () => {
+    listen(document, "nf-editor-content-replaced", () => {
       renderHud();
       renderSwipe();
     });
@@ -288,8 +304,23 @@ export function createSceneHudFeature(deps) {
     renderSwipe();
   }
 
+  function destroy() {
+    if (!bound) return true;
+    bound = false;
+    lifecycle += 1;
+    for (const [target, type, handler] of listeners.splice(0)) target.removeEventListener(type, handler);
+    setSplitOpen(false);
+    const hud = $("sceneHud");
+    if (hud) hud.hidden = true;
+    const prev = $("swipePrev");
+    const next = $("swipeNext");
+    if (prev) prev.disabled = true;
+    if (next) next.disabled = true;
+    return true;
+  }
+
   return {
-    bind, renderHud, renderSwipe, hudValues, setSplitOpen,
+    bind, destroy, renderHud, renderSwipe, hudValues, setSplitOpen,
     _test: { orderedDrafts, splitOptions },
   };
 }
