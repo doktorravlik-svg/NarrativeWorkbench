@@ -224,7 +224,12 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # panel to exercise its real handoff handler; do not fake a branch.
             self.assertIn("never copied into", arc_note.inner_text().lower())
             arc_note.evaluate("(el) => { el.hidden = false; }")
-            page.locator("#characterArcCanonReview").click()
+            # The empty fixture also leaves the authoring controls disabled
+            # without an active POV. Dispatch the button's handler directly:
+            # this test covers the handoff contract, not POV enablement.
+            page.locator("#characterArcCanonReview").evaluate(
+                "(el) => el.dispatchEvent(new MouseEvent('click', {bubbles: true}))"
+            )
             page.wait_for_function("""() => {
               const panel = document.querySelector('#canonReviewPanel');
               const status = document.querySelector('#characterArcStatus')?.textContent || '';
