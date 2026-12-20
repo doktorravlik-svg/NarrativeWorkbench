@@ -397,10 +397,13 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
       const ideas = data.ideas || [];
       output.innerHTML = ideas.length ? ideas.map(item => {
         const meta = item.draft_metadata || {};
+        const linkedType = meta.linked_target_type || "";
+        const linkedUid = meta.linked_target_uid || "";
         return '<article class="item"><div class="topline"><b>' + esc(item.title) + '</b><span class="pill">' +
           esc(meta.category || "general") + '</span></div><p>' + esc(item.content) + '</p><p class="muted">' +
           esc(item.status || "candidate") + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
-          '</p><button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
+          '</p>' + (linkedType && linkedUid ? '<p class="muted">Linked ' + esc(linkedType) + ': ' + esc(linkedUid) + '</p>' : '') +
+          '<button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
           '">Promote to Scene Note</button></article>';
       }).join("") : '<div class="empty">Your Quick Idea Inbox is empty.</div>';
       $$("[data-promote-quick-idea]", output).forEach(button => {
@@ -433,6 +436,8 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
         await api("/api/quick-ideas", {
           branch_uid: branchSnapshot, action: "capture", title, content: idea,
           category: $("quickIdeaCategory")?.value || "general",
+          target_type: $("quickIdeaTargetType")?.value || null,
+          target_uid: ($("quickIdeaTargetUid")?.value || "").trim() || null,
         });
         if (state.branch !== branchSnapshot) return;
         $("quickIdeaTitle").value = "";
