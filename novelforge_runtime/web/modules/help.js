@@ -21,7 +21,6 @@ const SECTION_IDS = [
   "generation",
   "project",
   "shortcuts",
-  "remaining",
 ];
 
 export function createHelpFeature(deps) {
@@ -65,8 +64,6 @@ export function createHelpFeature(deps) {
         return { title: t("help.sections.project.title", "Project"), body: t("help.sections.project.body", "") };
       case "shortcuts":
         return { title: t("help.sections.shortcuts.title", "Keyboard shortcuts"), body: t("help.sections.shortcuts.body", "") };
-      case "remaining":
-        return { title: t("help.sections.remaining.title", "What is not there yet"), body: t("help.sections.remaining.body", "") };
       default:
         return { title: id, body: "" };
     }

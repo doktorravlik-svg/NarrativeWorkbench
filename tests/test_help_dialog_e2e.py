@@ -87,7 +87,7 @@ class HelpDialogE2ETest(unittest.TestCase):
                 page.click("#helpBtn")
                 page.wait_for_selector("#helpDialog[open]")
                 sections = page.query_selector_all("#helpBody details.help-section")
-                self.assertEqual(len(sections), 10)
+                self.assertEqual(len(sections), 9)
                 names = {s.get_attribute("name") for s in sections}
                 self.assertEqual(names, {"helpSections"})
                 titles = [s.query_selector("summary").inner_text() for s in sections]
