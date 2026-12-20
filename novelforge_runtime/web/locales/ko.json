@@ -1727,6 +1727,20 @@
     "saved": "장면 구조를 저장했습니다",
     "selectScene": "먼저 장면을 선택하세요"
   },
+  "characterArc": {
+    "title": "캐릭터 아크",
+    "subtitle": "과거의 상처 · 거짓 믿음 · 진실 · 욕망 · 필요",
+    "hint": "선택한 POV 캐릭터에 대한 브랜치별 작가 메모입니다. 정전이나 확정된 캐릭터 사실은 변경하지 않습니다.",
+    "character": "POV 캐릭터: {uid}",
+    "selectPov": "먼저 POV 캐릭터를 선택하세요.",
+    "ghost": "과거의 상처 / 형성적 상처",
+    "lie": "캐릭터가 믿는 거짓",
+    "truth": "깨달아야 할 진실",
+    "want": "욕망 / 외적 목표",
+    "need": "필요 / 내적 변화",
+    "save": "캐릭터 아크 저장",
+    "saved": "캐릭터 아크를 저장했습니다."
+  },
   "sceneBlueprint": {
     "title": "Scene blueprint",
     "subtitle": "Beats · pace · critique checklists",
