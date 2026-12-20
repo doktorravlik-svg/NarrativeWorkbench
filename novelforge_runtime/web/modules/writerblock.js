@@ -4,6 +4,7 @@ export function createWriterBlockFeature(deps) {
   const { $, state, i18n, status, copyTextSafe, captureNavigationContext, isNavigationContextCurrent } = deps;
   let bound = false;
   let promptText = "";
+  let promptContext = null;
   const listeners = [];
 
   const STRATEGIES = {
@@ -91,6 +92,7 @@ export function createWriterBlockFeature(deps) {
 
   function generate() {
     const context = captureNavigationContext(state);
+    promptContext = context;
     const kind = $("writerBlockObstacle")?.value || "other";
     const strategy = STRATEGIES[kind] || STRATEGIES.other;
     const problem = ($("writerBlockProblem")?.value || "").trim();
@@ -140,7 +142,14 @@ export function createWriterBlockFeature(deps) {
 
   async function copyPrompt() {
     if (!promptText) return;
-    const context = captureNavigationContext(state);
+    const context = promptContext;
+    if (!context || !isNavigationContextCurrent(state, context)) {
+      promptText = "";
+      promptContext = null;
+      if ($("writerBlockCopy")) $("writerBlockCopy").disabled = true;
+      status("writerBlockStatus", t("writerBlock.stale", "The selected branch or target changed. Generate a fresh worksheet before copying."), true);
+      return;
+    }
     try {
       await copyTextSafe(promptText);
       if (!isNavigationContextCurrent(state, context)) return;
@@ -164,6 +173,7 @@ export function createWriterBlockFeature(deps) {
     const context = $("writerBlockContext");
     if (context) context.textContent = currentTargetLabel();
     promptText = "";
+    promptContext = null;
     status("writerBlockStatus", t("writerBlock.reset", "Worksheet cleared. Nothing was changed."));
   }
 
@@ -186,6 +196,7 @@ export function createWriterBlockFeature(deps) {
     }
     bound = false;
     promptText = "";
+    promptContext = null;
     if ($("writerBlockPanel")) $("writerBlockPanel").hidden = true;
     $("writerBlockOutput")?.replaceChildren();
     if ($("writerBlockCopy")) $("writerBlockCopy").disabled = true;
