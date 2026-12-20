@@ -1,4 +1,4 @@
-name: Adapter 0.1.17 + Strict Contract tests (Schema 0.1.17)
+name: Adapter 0.1.18 + Strict Contract tests (Schema 0.1.18)
 
 on:
   push:
