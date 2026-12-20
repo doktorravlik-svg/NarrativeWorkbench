@@ -638,7 +638,8 @@ function effectiveGenerateValues(targetType){
   const outputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
   const presetUid=$("generatePreset")?.value?.trim()||null;
   const presetRole=$("presetRoleGenerate")?.value?.trim()||null;
-  return {pov,outputLang,presetUid,presetRole};
+  const sceneTags=($("generateSceneTags")?.value||"").split(",").map(x=>x.trim()).filter(Boolean);
+  return {pov,outputLang,presetUid,presetRole,sceneTags};
 }
 function updateGenerateEffectiveHint(targetType,pov,outputLang){
   const el=$("generateEffective"); if(!el) return;
@@ -669,7 +670,7 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
    const regexPostRules=regexPostFeature.getRulesForGenerate();
     if(regexPostRules===null){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
     const effectiveValues=effectiveGenerateValues(context.targetType);
-    const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,preset_role:effectiveValues.presetRole||null,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
+    const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,preset_role:effectiveValues.presetRole||null,scene_tags:effectiveValues.sceneTags,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
    if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
    const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
    status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
@@ -701,7 +702,7 @@ async function runOneVariant(prompt, context, requestUid, temperature, index) {
       ? ($("generatePov")?.value.trim() || $("metaPov")?.value.trim() || null) : null,
     output_lang: $("generateOutputLang")?.value.trim() || projectOutputLangDefault() || null,
     preset_uid: effectiveValues.presetUid || null, preset_role: effectiveValues.presetRole || null,
-    selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,
+    scene_tags: effectiveValues.sceneTags, selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,
   });
   return d;
 }
@@ -772,7 +773,7 @@ const continueGenerateBtn = $("continueGenerate"); if (continueGenerateBtn) cont
     continueGenerateBtn.disabled=true;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=false;
     status("genStatus", window.NF_I18N?.t("app.continuing") || "Continuing...");
     const requestUid="ui-"+Date.now()+"-"+Math.random().toString(16).slice(2);uiState.activeRequestUid=requestUid;
-    const d=await api("/api/generate",{branch_uid:uiState.branch,target_type:uiState.targetType,target_uid:uiState.targetUid,prompt:prompt.value.trim(),mode:$("mode").value,pov_char:$("generatePov")?.value.trim()||null,output_lang:$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null,preset_uid:effectiveGenerateValues(uiState.targetType).presetUid||null,preset_role:effectiveGenerateValues(uiState.targetType).presetRole||null,selected_draft_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),continue_from_draft_uid:lastGenDraftUid,continue_prefix:prefix});
+    const d=await api("/api/generate",{branch_uid:uiState.branch,target_type:uiState.targetType,target_uid:uiState.targetUid,prompt:prompt.value.trim(),mode:$("mode").value,pov_char:$("generatePov")?.value.trim()||null,output_lang:$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null,preset_uid:effectiveGenerateValues(uiState.targetType).presetUid||null,preset_role:effectiveGenerateValues(uiState.targetType).presetRole||null,scene_tags:effectiveGenerateValues(uiState.targetType).sceneTags,selected_draft_uid:null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),continue_from_draft_uid:lastGenDraftUid,continue_prefix:prefix});
     if(!isNavigationContextCurrent(uiState,{branch:uiState.branch,targetType:uiState.targetType,targetUid:uiState.targetUid})||uiState.activeRequestUid!==requestUid)return;
     const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
     status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
