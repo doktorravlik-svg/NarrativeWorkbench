@@ -2463,6 +2463,13 @@
       "ending": "场景结尾",
       "continuity": "连续性约束",
       "other": "其他"
-    }
+    },
+    "goalTitle": "明确场景目标",
+    "goalPrompt": "指出场景结束前应该发生的一项可见变化。",
+    "stakesTitle": "增加压力或利害关系",
+    "stakesPrompt": "如果角色不采取行动，什么可能失去、延误、暴露或变得更困难？",
+    "stakesLabel": "有什么利害关系，或什么因素可能让情况复杂化？（可选）",
+    "stakesPlaceholder": "代价、期限、风险、揭露或意外变量…",
+    "nextStepTitle": "选择一个小的下一步"
   }
 }
