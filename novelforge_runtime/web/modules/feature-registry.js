@@ -8,7 +8,11 @@ export function createFeatureRegistry() {
     if (!feature || typeof feature.bind !== "function") throw new TypeError(`Feature "${name}" must expose bind()`);
     if (entries.has(name)) throw new Error(`Feature "${name}" is already registered`);
     const deps = [...new Set(dependencies)];
-    const requiredElements = [...new Set(options.requiredElements || [])];
+    const declaredElements = options.requiredElements ?? [];
+    if (!Array.isArray(declaredElements)) {
+      throw new TypeError(`Feature "${name}" requiredElements must be an array`);
+    }
+    const requiredElements = [...new Set(declaredElements)];
     if (requiredElements.some(selector => typeof selector !== "string" || !selector.trim())) {
       throw new TypeError(`Feature "${name}" requiredElements must be non-empty CSS selectors`);
     }
