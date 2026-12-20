@@ -740,7 +740,13 @@
       "duplicate": "このアイデアはすでにそのシーンに昇格済みです。",
       "promoted": "シーンノートにコピーしました。Inbox Candidate は保持されています。",
       "required": "アイデアのタイトルと内容を入力してください。",
-      "captured": "不変の Candidate としてアイデアを保存しました。"
+      "captured": "不変の Candidate としてアイデアを保存しました。",
+      "archive": "アーカイブ",
+      "restore": "復元",
+      "archived": "アイデアをアーカイブしました。Candidate と監査履歴は保持されます。",
+      "restored": "アイデアを Candidate として復元しました。",
+      "archiveDuplicate": "このアイデアはすでにアーカイブされています。",
+      "restoreDuplicate": "このアイデアはすでに復元されています。"
     }
   },
   "inspector": {
