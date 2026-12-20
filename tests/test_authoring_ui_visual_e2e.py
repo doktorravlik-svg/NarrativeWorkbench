@@ -120,9 +120,12 @@ class NovelForgeVisualE2E(unittest.TestCase):
             about.locator("summary").click()
             copy = about.inner_text()
             for phrase in ("local-first authoring workspace", "Accepted Manuscript",
-                           "stored in SQLite", "KoboldCpp", "Markdown", "EPUB",
+                           "stored in SQLite", "KoboldCpp", "Markdown", "EPUB", "DOCX",
                            "remote provider"):
                 self.assertIn(phrase.lower(), copy.lower())
+
+            export_format = page.locator("#exportFormat")
+            self.assertEqual(export_format.locator('option[value="docx"]').count(), 1)
 
             expected = {
                 "obsidian": "#7894b8",
