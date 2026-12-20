@@ -225,8 +225,9 @@
     "backup": {
       "download": "Download project backup (.db)",
       "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
-      "downloaded": "Backup downloaded",
-      "failed": "Backup failed"
+      "downloaded": "Sauvegarde vérifiée téléchargée : ",
+      "failed": "Backup failed",
+      "creating": "Création et vérification de la sauvegarde…"
     },
     "projectMenu": {
       "label": "Project ▾",
@@ -501,7 +502,10 @@
         "subcategory": "Subcategory",
         "when": "When",
         "voiceMarkers": "Marqueurs de voix",
-        "voiceMarkersHint": "Enregistrés sur la fiche personnage ; utilisés pour la cohérence de voix entre les brouillons."
+        "voiceMarkersHint": "Enregistrés sur la fiche personnage ; utilisés pour la cohérence de voix entre les brouillons.",
+        "nameGenerated": "Généré localement — modifiable librement.",
+        "nameStyle": "Style de nom",
+        "generateName": "Générer un nom"
       },
       "statuses": {
         "active": "Actif",
@@ -1759,7 +1763,13 @@
     "rolePreparing": "Le rôle prépare son contexte et se connecte au fournisseur…",
     "providerModel": "Fournisseur : {provider} · Modèle : {model}",
     "candidateCreatedHint": "Le candidat a été créé. Ouvrez-le dans l'éditeur pour inspecter son texte.",
-    "contextBlocks": "Blocs de contexte : {blocks} · Jetons estimés : {tokens}"
+    "contextBlocks": "Blocs de contexte : {blocks} · Jetons estimés : {tokens}",
+    "voiceDrift": {
+      "button": "Vérifier l’écart de voix d’auteur",
+      "noSample": "Enregistrez d’abord un échantillon de voix dans les paramètres de génération.",
+      "noCandidate": "Sélectionnez d’abord un Candidate source.",
+      "ready": "Vérification préparée. Lancez Line Editor pour comparer le Candidate à l’échantillon."
+    }
   },
   "status": {
     "adapterReady": "Adaptateur prêt",
