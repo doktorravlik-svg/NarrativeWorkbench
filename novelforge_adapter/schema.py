@@ -63,6 +63,7 @@ class SchemaMixin:
                 ("0.1.15", self._mig_0115),
                 ("0.1.16", self._mig_0116),
                 ("0.1.17", self._mig_0117),
+                ("0.1.18", self._mig_0118),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -408,6 +409,24 @@ class SchemaMixin:
         for statement in statements:
             self.db.exec(statement)
 
+    def _mig_0118(self):
+        """Branch-local character arc planning, independent of shared Canon."""
+        self.db.exec(
+            "CREATE TABLE IF NOT EXISTS writing_character_arcs ("
+            "branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+            "character_uid TEXT NOT NULL CHECK(length(trim(character_uid)) BETWEEN 1 AND 200),"
+            "ghost TEXT NOT NULL DEFAULT '', lie TEXT NOT NULL DEFAULT '', truth TEXT NOT NULL DEFAULT '',"
+            "want TEXT NOT NULL DEFAULT '', need TEXT NOT NULL DEFAULT '',"
+            "scope TEXT NOT NULL DEFAULT 'mutable' CHECK(scope='mutable'),"
+            "provenance TEXT NOT NULL DEFAULT 'author' CHECK(provenance IN ('author','imported')),"
+            "version INTEGER NOT NULL DEFAULT 1 CHECK(version>=1),"
+            "lifecycle_state TEXT NOT NULL DEFAULT 'active' CHECK(lifecycle_state IN ('active','inactive')),"
+            "created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,"
+            "PRIMARY KEY(branch_uid,character_uid))")
+        self.db.exec(
+            "CREATE INDEX IF NOT EXISTS idx_writing_character_arcs_branch "
+            "ON writing_character_arcs(branch_uid,lifecycle_state,character_uid)")
+
     def _verify_structure(self):
         """Проверяет наличие всех таблиц и ключевых колонок. Бросает StorageError."""
         required_tables = {"meta","branches","messages","entities","events","ledger",
@@ -417,6 +436,7 @@ class SchemaMixin:
                             "writing_chapters","writing_scenes","writing_object_state","writing_scene_notes","writing_scene_beats",
                             "writing_scene_drafts","writing_chapter_drafts","writing_audit","writing_canon_proposals","writing_canon_proposal_audit","agent_reports",
                             "writing_freeform_documents","writing_freeform_drafts","writing_freeform_state","writing_freeform_audit",
+                            "writing_character_arcs",
                             "fts_narrative"}
         present = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='table'")}
         missing = required_tables - present
@@ -458,6 +478,7 @@ class SchemaMixin:
             "writing_freeform_drafts": {"draft_uid","branch_uid","document_uid","version_no","content","content_hash","status","source_type","source_message_uid","source_swipe_uid","source_revision","parent_draft_uid","reason","metadata","created_at","accepted_at"},
             "writing_freeform_state": {"branch_uid","document_uid","status","accepted_draft_uid","metadata","updated_at"},
             "writing_freeform_audit": {"audit_uid","branch_uid","document_uid","draft_uid","action","before_hash","after_hash","reason","actor","source_message_uid","source_swipe_uid","source_revision","is_baseline","created_at"},
+            "writing_character_arcs": {"branch_uid","character_uid","ghost","lie","truth","want","need","scope","provenance","version","lifecycle_state","created_at","updated_at"},
         }
         for table, need in required_cols.items():
             have = {r["name"] for r in self.db.query("PRAGMA table_info(%s)" % table)}
@@ -476,7 +497,8 @@ class SchemaMixin:
                              "idx_writing_beats_scene_order","idx_writing_beats_branch_scene","idx_writing_object_state_lookup",
                             "idx_scene_drafts_version","idx_scene_drafts_branch_object","idx_chapter_drafts_version",
                             "idx_chapter_drafts_branch_object","idx_writing_audit_branch_object","idx_canon_proposals_branch_status","idx_canon_proposals_source",
-                             "idx_agent_reports_branch_created","idx_agent_reports_branch_role_created"}
+                             "idx_agent_reports_branch_created","idx_agent_reports_branch_role_created",
+                            "idx_writing_character_arcs_branch"}
         indexes = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='index'")}
         missing_indexes = required_indexes - indexes
         if missing_indexes:
