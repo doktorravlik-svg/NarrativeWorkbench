@@ -74,3 +74,42 @@ test("bind failure attempts destroy and records failure", () => {
   assert.deepEqual(log, ["bind:broken", "destroy:broken"]);
   assert.equal(registry.snapshot()[0].status, "failed");
 });
+
+
+test("required DOM elements are preflighted before bind and can be retried after repair", () => {
+  const registry = createFeatureRegistry();
+  const log = [];
+  const previous = globalThis.document;
+  let available = false;
+  globalThis.document = {
+    querySelector(selector) {
+      assert.equal(selector, "#required-panel");
+      return available ? {} : null;
+    },
+  };
+  try {
+    registry.register("dom-feature", feature(log, "dom-feature"), [], {
+      requiredElements: ["#required-panel"],
+    });
+    assert.throws(() => registry.activate("dom-feature"), /Missing required DOM elements: #required-panel/);
+    assert.deepEqual(log, [], "preflight must fail before bind is called");
+    assert.equal(registry.snapshot()[0].status, "blocked");
+    assert.match(registry.snapshot()[0].error, /#required-panel/);
+    assert.deepEqual(registry.snapshot()[0].requiredElements, ["#required-panel"]);
+    available = true;
+    registry.activate("dom-feature");
+    assert.deepEqual(log, ["bind:dom-feature"]);
+    assert.equal(registry.snapshot()[0].status, "active");
+  } finally {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
+});
+
+test("required DOM selectors are validated at registration", () => {
+  const registry = createFeatureRegistry();
+  assert.throws(
+    () => registry.register("bad-dom", feature([], "bad-dom"), [], { requiredElements: ["", 7] }),
+    /requiredElements must be non-empty CSS selectors/
+  );
+});
