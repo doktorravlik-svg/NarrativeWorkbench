@@ -1982,7 +1982,7 @@
     "emptyBuffer": "편집기 버퍼가 비어 있습니다.",
     "close": "동반자 닫기",
     "goalToday": "오늘",
-    "sessionNet": "세션",
+    "sessionNet": "순증감",
     "time": "시간",
     "pace": "단어/분",
     "goal": "일일 목표 (단어)",
@@ -2054,7 +2054,8 @@
     "rate": "속도",
     "off": "Off",
     "on": "On",
-    "readAlong": "Highlight sentence in editor"
+    "readAlong": "Highlight sentence in editor",
+    "sessionAdded": "추가"
   },
   "toasts": {
     "region": "Notifications",
