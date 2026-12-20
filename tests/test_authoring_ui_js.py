@@ -1136,4 +1136,4 @@ for _control in ("quickIdeaSearch", "quickIdeaCategoryFilter", "quickIdeaStatusF
 assert 'text.includes(search)' in _inbox_js and 'meta.category' in _inbox_js and 'item.status === draftStatus' in _inbox_js, "Inbox filters must search title/content and filter category/status"
 assert 'sort === "title"' in _inbox_js and 'sort === "oldest"' in _inbox_js, "Inbox must support title and chronological sorting"
 assert 'Not eligible for promotion' in _inbox_js and '["rejected", "archived"]' in _inbox_js, "Rejected/archived ideas must not show a promotion action"
-assert 'data.bound' in _inbox_js and 'quickIdeaSearch' in _inbox_js, "Filter handlers must bind once across Inbox refreshes"
+assert 'control.oninput = render' in _inbox_js and 'control.onchange = render' in _inbox_js, "Filter handlers must be rebound to the current branch data on refresh"
