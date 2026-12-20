@@ -2470,6 +2470,7 @@
     "stakesPrompt": "Que risque-t-on de perdre, retarder, révéler ou compliquer si le personnage n’agit pas ?",
     "stakesLabel": "Quel enjeu ou quelle complication est possible ? (facultatif)",
     "stakesPlaceholder": "Coût, délai, risque, révélation ou complication…",
-    "nextStepTitle": "Choisir une petite prochaine étape"
+    "nextStepTitle": "Choisir une petite prochaine étape",
+    "stale": "La branche ou la cible sélectionnée a changé. Créez une nouvelle fiche avant de la copier."
   }
 }
