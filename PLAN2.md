@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Block B and initial Block C changes committed on the same work branch; latest exact-head Adapter CI is pending. PR #3 открыт и не слит. `main` не изменялся в ходе Block B.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Block B/C, branch-list lifecycle fix, DOCX long-manuscript stress test and initial PDF export implementation are committed on this work branch; exact-head Adapter CI and Visual E2E are pending. PR #3 открыт и не слит. `main` не изменялся.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -533,7 +533,11 @@ External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 
 - [x] Fixed EPUB package metadata: language is validated from language/output_lang (English fallback), modified timestamp is current UTC, and OPF identifier now matches NCX dtb:uid. Optional author metadata is used when supplied.
 - [x] Added tests/test_exporter_metadata.py and wired it into Adapter CI. Added Playwright test for About copy and all four theme token selections.
 - [x] DOCX export implemented in the existing read-only compile path. Uses standard python-docx dependency; supports heading hierarchy, paragraphs, emphasis, links, lists, blockquotes, tables, code blocks, scene separators, Unicode and title/author/language metadata. Provenance-enabled DOCX is packaged with provenance-summary.md in ZIP. Added direct exporter tests and UI format option.
-- [ ] PDF follows DOCX and needs real pagination, page numbers, headers/footers, chapter breaks and embedded Cyrillic/Unicode fonts. Do not ship a naive text-to-PDF conversion.
+- [x] PDF export implemented in the existing read-only compile path: A4 pagination, running title/header, page numbers, chapter page breaks, embedded Unicode TrueType font and explicit missing-glyph failure. Cyrillic, Latin and Greek are supported when covered by the selected font; CJK/RTL shaping is not guaranteed.
+- [x] Added `tests/test_pdf_export.py` for page count/chapter breaks, embedded font and ToUnicode map, unsupported glyph handling and provenance ZIP packaging; added PDF to the UI selector and MIME map; ReportLab added to standard and portable runtime dependencies.
+- [ ] Run exact-current-HEAD Adapter CI and Visual E2E for PDF + branch-list lifecycle changes; fix failures before marking verified.
+- [ ] Open generated PDFs in Acrobat/Edge/Chrome and verify page numbering, headers, chapter starts, tables, long code blocks and Cyrillic/Greek extraction. Test other scripts only with appropriate fonts/shaping.
+- [x] Long DOCX 50k-word stress regression has been added; exact-head CI is pending. [ ] Open 100–300+ page samples in MS Word and LibreOffice on Windows; check repair prompts, page flow, tables, styles and Unicode.
 - [x] Exact-head Adapter CI `50649556480` passed, including the EPUB metadata test. [ ] Exact-head Visual E2E with About/theme test remains pending; previous run `50649476263` was cancelled. Manual screenshots and local Windows verification remain pending.
 - [ ] EPUB validation in independent readers / EPUBCheck remains pending.
 
