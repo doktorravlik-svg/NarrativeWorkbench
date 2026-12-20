@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий code HEAD: `b02252c549ac56b5b461c18ca452a797f5abe050`; PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий проверенный code HEAD до нового Playwright test: `44aeafb3b0076ba07eeaa998ab18533ee5e41c59`; PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Adapter CI run `50608840342` и Visual E2E run `50608840293` прошли на code HEAD `b02252c`; Visual E2E включает Registry Help disable/re-enable lifecycle test. Последующие коммиты обновляют только документацию.
+> Adapter CI `50611175146` и Visual E2E `50611175153` прошли на `44aeafb3`; следующий коммит добавляет отдельный Character Arc handoff Playwright test, для него CI ожидается.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -36,8 +36,8 @@
 - [x] Added fork snapshot capture/materialization and row-count verification; stable continuity character UIDs are retained while branch_uid is remapped.
 - [x] Added Details inspector fields, explicit save, POV-change reload, and EN/RU/UK/DE/FR/JA/KO/ZH translations.
 - [x] Adapter tests cover round-trip validation, optimistic locking, branch fork/isolation, selected-POV Context Builder inclusion and migration; Adapter CI `50607711235` passed on code HEAD `976a002`.
-- [ ] Add browser-level Playwright coverage for POV switching, empty POV, save/reload, and branch switching.
-- [ ] Add explicit promotion from Character Arc to the existing Canon Proposal review/apply flow. Current `CanonProposalMixin` accepts Candidate-sourced proposals only; there is no Arc-to-Proposal path yet.
+- [~] Added browser-level Playwright coverage for the explicit Arc → Canon Review handoff. POV switching, empty POV, save/reload and branch-switch persistence still need populated-project coverage.
+- [~] Safe explicit handoff to the existing Canon Proposal review is implemented. Arc is not auto-converted: only validated Candidate `proposed_state` records can become proposals; automatic Arc field mapping remains intentionally unsupported.
 - Guardrails: keep Ghost/Lie/Truth/Want/Need in their own structured fields/table with author provenance; never place Arc content in `cause`, never write directly to INIT/Ledger/Canon, and never bypass explicit Proposal → Approve → Apply.
 
 ## 2. Feature Registry — PARTIAL (lifecycle API + Settings UI implemented; CI/Playwright lifecycle verification pending)
@@ -193,3 +193,11 @@
 
 - Adapter workflow `50610967161` on code/workflow HEAD `744eafed07311610394135e010f5ce4ede0d8500`: PASS. Explicit Author Notes Audit test, Quick Idea Inbox test, full regression, compatibility checker and contract smoke all passed.
 - Final follow-up commits add UI contract assertions and strict expected-version validation. Exact current branch HEAD `207cf416d2d12536fbde37b4d7b044440b7b596e` is under Adapter CI `50611032933` and Visual E2E `50611032930`; these are not yet claimed as PASS.
+
+
+## 2026-12-20 — Latest verification and Playwright handoff coverage
+
+- Exact HEAD `44aeafb3b0076ba07eeaa998ab18533ee5e41c59`: Adapter PR run `50611175146` PASS (46 named test/verification steps, including Character Arc, Author Notes Audit, Quick Idea Inbox, full regression, compatibility and contract smoke); Visual E2E `50611175153` PASS (responsive layout, screenshots/geometry report and existing browser scenarios).
+- Added `test_character_arc_canon_review_handoff_is_explicit` to `tests/test_authoring_ui_visual_e2e.py`. It checks the authoring-only warning and that the handoff opens the existing Canon Review panel. CI for this new test is pending.
+- Visual E2E artifact `novelforge-ui-visual-e2e` is available until 2027-01-03; it includes screenshots and `visual-report.json`.
+- Quick Idea Inbox expanded triage/archive and populated-project UI flows, Author Notes Audit broader marker/localization coverage, and full Character Arc POV/save/branch browser coverage remain open.
