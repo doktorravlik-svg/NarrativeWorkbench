@@ -92,3 +92,9 @@ Still required before marking the feature fully verified:
 - Current-head Visual E2E.
 - Local Windows/KoboldCpp generation tests for real scene tagging, sampling behavior and model-specific output quality.
 - Add an in-app rule preview/change journal and rule dry-run before enabling unattended Auto on a production project.
+
+## Automatic keyword triggers
+
+In Auto mode, each rule may include a bounded `match_any` string array. The runtime checks these literal phrases against the current generation instruction (case-insensitive substring match). This is deliberately deterministic and opt-in; it is not a semantic scene classifier. Use distinct phrases to reduce false positives. Semi-auto uses only tags explicitly entered by the author. Rules may also contain only `enabled_overrides` when they should toggle modules without changing the selected preset.
+
+Specialist task instructions are implemented as preset-local `custom_prompts`, not by replacing `core_output_contract`. This preserves the mandatory parser/output contract across all task presets.
