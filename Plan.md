@@ -739,3 +739,10 @@
 - [ ] Run migration, branch fork/isolation, context inclusion, API, UI and full regression suites on the resulting HEAD; fix all failures before marking complete.
 - [ ] Add browser-level Playwright coverage for POV switching, empty POV, save/reload, and branch switching.
 - Guardrails: this is planning metadata only; it does not write INIT, Ledger, Canon, accepted prose or shared `writing_arcs.metadata`.
+
+## 2026-12-20 — Character Arc 0.1.18 verification
+
+- Verified exact branch HEAD `527ae7d85d0c7c8a2cc04e8826e728a7046bac96`: Adapter CI `50609016791` PASS and Visual E2E `50609016799` PASS.
+- The Adapter job explicitly passed migration, Character Arc 0.1.18 branch isolation/context, provenance, Branch Manager snapshot isolation, full regression, compatibility and contract smoke steps.
+- Character Arc implementation is CI-verified. Dedicated UI scenario coverage for POV switching/empty POV/save-reload/branch switching and local Windows + KoboldCPP/Gemma verification remain follow-up gates.
+- PR #3 remains open; no changes to `main`.
