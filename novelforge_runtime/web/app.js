@@ -301,6 +301,43 @@ if (projectFindReplaceBtn) {
     if (field) field.focus();
   });
 }
+async function downloadVerifiedProjectBackup() {
+  const buttons = [$("projectMenuBackup"), $("downloadBackup")].filter(Boolean);
+  const statusEl = $("backupStatus");
+  if (buttons.some(button => button.disabled)) return;
+  buttons.forEach(button => { button.disabled = true; });
+  if (statusEl) statusEl.textContent = window.NF_I18N?.t("app.backup.creating") || "Creating and verifying backup…";
+  try {
+    const response = await fetch("/api/backup/download", { method: "GET", credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) {
+      let message = "Backup failed (HTTP " + response.status + ")";
+      try { const body = await response.json(); message = body?.error?.message || body?.error || message; } catch {}
+      throw new Error(String(message));
+    }
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("The backup response was empty.");
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+    const filename = match ? decodeURIComponent(match[1].replace(/"/g, "").trim()) : "novelforge-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".db";
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = filename; link.style.display = "none";
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    if (statusEl) statusEl.textContent = (window.NF_I18N?.t("app.backup.downloaded") || "Verified backup downloaded: ") + filename;
+    notify((window.NF_I18N?.t("app.backup.downloaded") || "Verified backup downloaded: ") + filename);
+  } catch (error) {
+    if (statusEl) statusEl.textContent = error.message;
+    notify(error.message, true);
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+$("projectMenuBackup")?.addEventListener("click", () => {
+  const menu = $("projectMenu"); if (menu) menu.open = false;
+  void downloadVerifiedProjectBackup();
+});
+$("downloadBackup")?.addEventListener("click", () => void downloadVerifiedProjectBackup());
 const branchGraphFeature = createBranchGraphFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,selectBranch:(uid)=>selectBranch(uid),showEntity:(entity,x,y)=>entities.show(entity,x,y)});
 const helpFeature = createHelpFeature({$});
 const sceneHudFeature = createSceneHudFeature({
