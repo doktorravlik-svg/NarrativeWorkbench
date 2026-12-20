@@ -63,7 +63,7 @@ class BranchMixin:
         for table in ("entities","events","ledger","init_cards","summaries","scene_state",
                       "writing_object_state","writing_scene_notes","writing_scene_beats",
                       "writing_scene_drafts","writing_chapter_drafts","writing_audit",
-                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit"):
+                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
             if table == "entities":
                 rows = self.db.query("SELECT * FROM entities WHERE branch_uid=? ORDER BY entity_uid",(branch_uid,))
             elif table == "writing_scene_drafts":
