@@ -81,9 +81,9 @@
 - [ ] **Ghost Mode** — отдельный режим фокуса, не путать с Paragraph Focus или текущим Zen; восстановление панелей/фокуса, shortcut, preference.
 - [x] **Scene / Sequel + Value Shift** — Goal / Conflict / Disaster, Reaction / Dilemma / Decision, начальное/конечное значение, направление и обоснование сохраняются в `writing_object_state.metadata.scene_structure`, branch-scoped, с optimistic locking; структура передаётся в Writing Context Pack. Явный переключатель Scene/Sequel и предупреждение при одинаковых Start/End Value реализованы и проверены Playwright (`test_scene_blueprint_pattern_toggle_and_same_value_warning`). `sceneblueprint.js` отдельно работает с существующими Scene Beats (шаблоны, pace, read-only checklist). Автоматическое преобразование Blueprint в Beats намеренно не выполняется без действия автора.
 - [~] **Character Arc → Canon Proposal** — Arc остаётся authoring-only (Ghost/Lie/Truth/Want/Need); добавлен явный переход из панели Arc к существующему Canon Review и предупреждение: не копировать Arc в `cause`. Факты предлагаются только из выбранного Candidate с валидными `proposed_state`, затем проходят Review/Apply. Автоматическое преобразование Arc в Canon запрещено, так как у Arc нет эквивалентной Canon field schema. Нужен Playwright тест handoff.
-- [~] **Quick Idea Inbox** — реализованы branch-scoped capture/list как immutable Freeform Candidates и явное Promote в Scene Note; исходный Candidate сохраняется, повторный Promote в ту же сцену идемпотентен. Используются существующие Freeform/SQLite таблицы, без второй БД и без автоматического Canon. Расширенный triage, archive и быстрые связи с Chapter/Character остаются открытыми.
-- [ ] **Writer’s Block Helper** — пять шагов: препятствие → цель сцены → варианты → осложнение/ставка → следующий небольшой шаг; один обычный запрос, без скрытой агентной цепочки; результат как заметка/черновик.
-- [~] **Author Notes Audit** — read-only branch-scoped API/UI сканирует Author's Note, активные Scene Notes и Scene/Chapter/Freeform Candidates по TODO/FIXME/XXX, `[Fix Later]`, `[TODO]`, `[FIXME]` и русским маркерам. Показывает источник, UID, Candidate version/status, строку и excerpt; не меняет исходники/Canon. Добавлены кнопки Open source для перехода к исходной Scene/Chapter/Freeform записи; расширение маркеров и locale parity ещё требуют проверки.
+- [x] **Quick Idea Inbox** — branch-scoped capture/list как immutable Freeform Candidates; поиск, category/status filters, сортировка, локализация 8 языков, явный Promote в Scene Note, audited Archive/Restore (Schema 0.1.19), append-only audit, branch-version locking, Candidate immutability и populated-project Playwright round trip. Архивированные/отклонённые элементы не продвигаются. Chapter/Scene links остаются только navigation hints; без второй БД и без автоматического Canon.
+- [x] **Writer’s Block Helper** — пять авторских шагов: препятствие → цель сцены → альтернативное направление → осложнение/ставка → небольшой следующий эксперимент. Детерминированный локальный workflow, без модели, сети, Candidate/Canon writes и автозаписи; worksheet копируется только по действию автора. Настоящий Registry destroy/rebind, 8 локалей и stale branch/target context guard. Populated Playwright проверяет пять карточек, отсутствие POST и lifecycle; актуальный CI для последнего HEAD ожидает завершения.
+- [x] **Author Notes Audit** — read-only branch-scoped API/UI сканирует Author's Note, активные Scene Notes и immutable Scene/Chapter/Freeform Candidates; multilingual marker taxonomy (TODO/FIXME/XXX/TBD/TBC/PLACEHOLDER/NEEDS_RESEARCH/CHECK/VERIFY и языковые эквиваленты), marker_kind, source UID, Candidate version/status, line/excerpt и Open Source. 8 локалей, multilingual marker tests и populated-project Playwright; не меняет исходники, Candidate или Canon.
 
 ## 4. Navigator, progress и статистика
 - [ ] Status dots для сцен/глав на основе реальных состояний: empty/draft/candidate/accepted/continuity warning; ARIA/text labels, не только цвет.
@@ -118,9 +118,9 @@
 
 ## 7. Runtime/API и устойчивость
 
-- [~] Author Notes Audit реализован как read-only branch-scoped API/UI для Author's Note, active Scene Notes и Scene/Chapter/Freeform Candidates. Не считать его глобальным аудитом всех веток/Lore/метаданных; расширить marker coverage и проверить локализации/Playwright.
-- [~] Quick Idea Inbox реализован на существующих Freeform Candidate/SQLite таблицах с branch-scoped capture/list, optional Scene/Chapter navigation hint и явным idempotent Promote в Scene Note. Расширить triage; archive требует отдельной audit CHECK migration и тестов, immutable Candidate нельзя редактировать/удалять.
-- [ ] Writer’s Block Helper отсутствует; проектировать как короткий author-controlled workflow, без agent chain и без автозаписи в Lore/Canon.
+- [x] Author Notes Audit реализован как read-only branch-scoped API/UI для Author's Note, active Scene Notes и immutable Scene/Chapter/Freeform Candidates. Multilingual marker coverage, 8 locale strings и populated-project Playwright проверены; не считать глобальным аудитом всех веток/Lore/metadata.
+- [x] Quick Idea Inbox реализован на существующих Freeform Candidate/SQLite таблицах: branch-scoped capture/list, triage, 8 locale translations, explicit idempotent Promote, audited Archive/Restore через Schema 0.1.19 migration, immutable Candidate, accepted-pointer protection и populated-project Playwright. Scene/Chapter links — только navigation hints.
+- [x] Writer’s Block Helper: five-step deterministic author-controlled workflow; local-only, no model/API call, no Candidate/Canon writes, explicit worksheet copy, optional Feature Registry lifecycle and stale-context protection. Current block extends the original three-card version to five steps and adds stakes input across all 8 locales.
 - [ ] Agent Role job admission: bounded concurrency/history и graceful shutdown cancellation.
 - [ ] Unknown saved Agent Report → HTTP 404, не generic validation error.
 - [ ] Валидировать malformed Agent Role requests до старта worker; детерминированные error mappings.
@@ -302,8 +302,19 @@
 - Added multilingual marker taxonomy tests and UI locale/static rendering assertions. Adapter/Strict Contract PR run 50623148936: PASS; Visual E2E PR run 50623148912: PASS.
 - The audit remains read-only and branch-scoped. It scans active standing Author Notes, active Scene Notes, and immutable scene/chapter/freeform drafts; archived draft status is still surfaced in findings rather than mutated or silently rewritten.
 
-### Next implementation block — Writer's Block Helper
+### 2026-12-20 — Writer's Block Helper five-step refinement
 
-- Keep the workflow author-controlled and lightweight: a small set of structured prompts (what is blocked, what the scene must achieve, known constraints, preferred kind of help), then produce a bounded set of options/questions/next steps.
-- No autonomous multi-agent pipeline, no automatic prose insertion, no automatic Candidate creation/acceptance, no Canon writes. Any chosen idea remains an author action and must go through the existing Draft/Proposal gates.
-- Preserve branch/target context and stale-response guards; make the helper available without requiring an active model if the deterministic prompt scaffold is sufficient.
+- Expanded the original three-card local worksheet into five explicit stages: identify the blockage, anchor the scene goal, test an alternative direction, add pressure/stakes, and choose one small next experiment.
+- Added an optional stakes/complication field; the worksheet includes problem, goal, constraints, stakes, target context and the five prompts.
+- Added EN/RU/UK/DE/FR/JA/KO/ZH translations for the new labels, prompts and stale-context warning.
+- Added a stale branch/target guard: a worksheet generated for an earlier navigation context cannot be copied after branch/target changes; user must regenerate it.
+- Extended static locale/contract checks and the populated Playwright test to require five cards, the stakes field, no POST/model calls, reset behavior and Registry disable/enable lifecycle.
+- Fixed a separate Visual E2E failure in the Help Registry test: added the missing `re` import used by the regex locator.
+- CI for the current HEAD is pending; do not mark this refinement CI-verified until Adapter and Visual E2E runs finish.
+
+### Next implementation block
+
+1. Complete Feature Registry DOM-capability preflight and remaining dependency/lifecycle diagnostics without inventing teardown methods.
+2. Implement Navigator status dots and scene/chapter/book word counts using existing branch-scoped data and explicit accessible labels.
+3. Audit remaining Scene & Canon save-row overflow, modal behavior and viewport/zoom scenarios.
+4. Keep local Windows/KoboldCPP/Gemma verification separate from GitHub CI.
