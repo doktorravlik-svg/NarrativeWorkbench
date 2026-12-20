@@ -429,7 +429,11 @@
         "candidates": "確認すべきカノン候補:",
         "incompleteCards": "不完全なカード（詳細はなし）:",
         "similarCharacterNames": "似たキャラクター名（混同の可能性を確認）: {a} / {b}",
-        "similarCharacterNamesMore": "… 類似する名前の組み合わせがあと {count} 件"
+        "similarCharacterNamesMore": "… 類似する名前の組み合わせがあと {count} 件",
+        "dormantHeader": "休眠エンティティ — 直近{count}シーンで参照なし:",
+        "dormantNone": "確認したシーン範囲に休眠エンティティはありません。",
+        "dormantItem": "· {name} — 最終登場: {scene}（{count}シーン前）",
+        "dormantUnavailable": "シーン順リストがないため休眠チェックをスキップしました。"
       },
       "ooc": {
         "title": "世界アシスタント（OOC）",
@@ -505,7 +509,12 @@
         "voiceMarkersHint": "キャラクターカードに保存され、下書き間で声の一貫性に使用されます。",
         "nameGenerated": "ローカルで生成しました。自由に編集できます。",
         "nameStyle": "名前のスタイル",
-        "generateName": "名前を生成"
+        "generateName": "名前を生成",
+        "nameNeutral": "中立",
+        "nameSlavic": "スラヴ／東欧風",
+        "nameNordic": "北欧／荒々しい",
+        "nameElvish": "旋律的／エルフ風",
+        "nameScifi": "SF／現代風"
       },
       "statuses": {
         "active": "アクティブ",
