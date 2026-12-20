@@ -1021,6 +1021,29 @@
         "copyPrompt": "Copy prompt",
         "empty": "No context blocks returned",
         "error": "Context inspector unavailable"
+      },
+      "authorNotesAudit": {
+        "scan": "Scan author notes & drafts",
+        "scanning": "Scanning branch notes and Candidates…",
+        "noFindings": "No unfinished author markers found.",
+        "selectBranch": "Select a branch first",
+        "line": "Line {line}",
+        "openSource": "Open source",
+        "truncated": "result limit reached",
+        "findings": "{count} finding(s)",
+        "sourceKinds": {
+          "author_note": "Author Note",
+          "scene_note": "Scene Note",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "To do",
+          "fixme": "Fix",
+          "placeholder": "Placeholder",
+          "research": "Research",
+          "verify": "Verify",
+          "later": "Later"
+        }
       }
     }
   },
