@@ -759,3 +759,12 @@
 
 - Adapter CI `50610967161` PASS on `744eafed07311610394135e010f5ce4ede0d8500`, including the new Author Notes Audit and Quick Idea Inbox tests, full regression, compatibility checker and contract smoke.
 - Current exact HEAD `207cf416d2d12536fbde37b4d7b044440b7b596e` has follow-up UI contract and input-validation commits; Adapter CI `50611032933` and Visual E2E `50611032930` are still running.
+
+
+## 2026-12-20 — Visual E2E follow-up for Character Arc handoff
+
+- Added a real-browser test in `tests/test_authoring_ui_visual_e2e.py` for the Character Arc → Canon Review handoff.
+- The test checks that the author-facing explanation preserves the boundary (Arc fields are not copied into Canon `cause`) and that the action opens the existing Canon Review panel.
+- Baseline at prior exact HEAD `44aeafb3b0076ba07eeaa998ab18533ee5e41c59`: Adapter PR run `50611175146` PASS; Visual E2E `50611175153` PASS. Adapter included 46 successful named steps, including the Author Notes Audit and Quick Idea Inbox tests. Visual E2E uploaded screenshots and geometry report.
+- New Playwright test and this documentation update require CI on the resulting HEAD; do not claim those follow-up checks passed until the new run completes.
+- PR #3 remains open and unmerged; `main` was not modified.
