@@ -2,8 +2,7 @@
 //
 // A single native <dialog> (#helpDialog in index.html) with grouped
 // <details name="helpSections"> accordions. All copy lives in the UI
-// dictionaries under `help.*` (EN/RU authored; other dictionaries carry
-// EN stubs by the established pattern) and is rendered exclusively via
+// dictionaries under `help.*` and is rendered exclusively via
 // textContent — no markup from dictionaries is ever parsed as HTML.
 // Opening/closing follows the shared dialog rules: showModal(),
 // closedby="any" for light-dismiss where supported, Escape, backdrop
