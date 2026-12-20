@@ -173,10 +173,12 @@
           "temperature": 0.85,
           "top_p": 0.92,
           "min_p": 0.05,
-          "repetition_penalty": 1.08,
+          "repetition_penalty": 1.02,
           "dry_multiplier": 0.8,
           "dry_base": 1.75,
-          "dry_allowed_length": 2
+          "dry_allowed_length": 2,
+          "xtc_threshold": 0.1,
+          "xtc_probability": 0.5
         }
       },
       "cloud_reasoning": {
@@ -184,9 +186,9 @@
         "settings_overrides": {
           "temperature": 0.95,
           "top_p": 0.95,
-          "min_p": 0.0,
-          "repetition_penalty": 1.0,
-          "dry_multiplier": 0.0
+          "min_p": 0,
+          "repetition_penalty": 1,
+          "dry_multiplier": 0
         }
       }
     }
@@ -269,8 +271,8 @@
         "engine_scene_continuity": true,
         "engine_timeline": true,
         "engine_causality": true,
-        "memory_context_awareness": true,
-        "memory_canon_validation": true
+        "memory_canon_validation": true,
+        "core_context_awareness": true
       }
     },
     {
@@ -392,7 +394,8 @@
         "tracker_resources": false,
         "tracker_clues": false,
         "tracker_factions": false,
-        "tracker_parallel": false
+        "tracker_parallel": false,
+        "core_telegraphic_thinking": true
       }
     },
     {
@@ -430,7 +433,8 @@
         "tracker_resources": false,
         "tracker_clues": false,
         "tracker_factions": false,
-        "tracker_parallel": false
+        "tracker_parallel": false,
+        "core_telegraphic_thinking": true
       }
     },
     {
@@ -905,6 +909,117 @@
         "autonomy_balanced": true,
         "engine_plot_threads": true,
         "engine_character_arcs": true
+      }
+    },
+    {
+      "uid": "builtin_kindling_warm",
+      "name": "Cozy & Character-Focused (Kindling Style)",
+      "category": "workflow",
+      "featured": true,
+      "tags": [
+        "cozy",
+        "warm",
+        "character-focused",
+        "close-pov",
+        "literary"
+      ],
+      "i18n_key": "presets.catalog.kindling_warm",
+      "settings_overrides": {
+        "temperature": 0.82,
+        "top_p": 0.92,
+        "min_p": 0.05,
+        "repetition_penalty": 1.02,
+        "dry_multiplier": 0.65
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "pov_3rd_limited_past": true,
+        "style_psychological_realism": true,
+        "style_restrained_literary": false,
+        "tonal_intimate": true,
+        "engine_character_core": true,
+        "engine_character_perception": true,
+        "engine_character_social": true,
+        "engine_anti_therapy": true,
+        "core_trust_the_gesture": true,
+        "core_telegraphic_thinking": false,
+        "engine_factions": false,
+        "engine_mystery_logic": false,
+        "engine_action_combat": false,
+        "tracker_secrets": false,
+        "tracker_relationship": false,
+        "tracker_items": false,
+        "tracker_promises": false,
+        "tracker_wounds": false,
+        "tracker_resources": false,
+        "tracker_clues": false,
+        "tracker_factions": false,
+        "tracker_parallel": false,
+        "tracker_timeline": false,
+        "tracker_plot_threads": false,
+        "tracker_foreshadowing": false,
+        "tracker_quests": false,
+        "tracker_knowledge": false
+      },
+      "content_overrides": {
+        "style_psychological_realism": "<style_psychological_realism>\\n# Cozy Character-Focused Realism\\n- Warm, unhurried close-POV storytelling; build intimacy through ordinary routines, concrete sensory detail, small choices, and relationship-specific subtext.\\n- Let tenderness coexist with irritation, embarrassment, fatigue, humor, and unresolved disagreement.\\n- Keep stakes human-scaled unless the established story demands otherwise. Avoid sentimentality, forced comfort, and explanatory emotional gloss.\\n</style_psychological_realism>"
+      }
+    },
+    {
+      "uid": "builtin_showrunner_full",
+      "name": "Full Showrunner & World Simulation",
+      "category": "workflow",
+      "featured": true,
+      "tags": [
+        "showrunner",
+        "world-simulation",
+        "multi-thread",
+        "continuity",
+        "causality"
+      ],
+      "i18n_key": "presets.catalog.showrunner_full",
+      "settings_overrides": {
+        "temperature": 0.82,
+        "top_p": 0.92,
+        "min_p": 0.05,
+        "repetition_penalty": 1.02,
+        "dry_multiplier": 0.8
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "autonomy_balanced": true,
+        "engine_npc_autonomy": true,
+        "engine_factions": true,
+        "engine_timeline": true,
+        "engine_causality": true,
+        "engine_world_core": true,
+        "engine_plot_threads": true,
+        "engine_foreshadow_payoff": true,
+        "engine_character_arcs": true,
+        "engine_character_core": true,
+        "engine_character_social": true,
+        "engine_scene_continuity": true,
+        "engine_anti_therapy": true,
+        "core_trust_the_gesture": true,
+        "tracker_scene": true,
+        "tracker_character": true,
+        "tracker_location": true,
+        "tracker_event_log": true,
+        "tracker_secrets": true,
+        "tracker_relationship": true,
+        "tracker_items": true,
+        "tracker_promises": true,
+        "tracker_resources": true,
+        "tracker_factions": true,
+        "tracker_parallel": true,
+        "tracker_timeline": true,
+        "tracker_plot_threads": true,
+        "tracker_foreshadowing": true,
+        "tracker_quests": true,
+        "tracker_knowledge": true,
+        "tracker_clues": true,
+        "tracker_wounds": true
       }
     }
   ]
