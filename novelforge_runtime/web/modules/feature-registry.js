@@ -8,9 +8,14 @@ export function createFeatureRegistry() {
     if (!feature || typeof feature.bind !== "function") throw new TypeError(`Feature "${name}" must expose bind()`);
     if (entries.has(name)) throw new Error(`Feature "${name}" is already registered`);
     const deps = [...new Set(dependencies)];
+    const requiredElements = [...new Set(options.requiredElements || [])];
+    if (requiredElements.some(selector => typeof selector !== "string" || !selector.trim())) {
+      throw new TypeError(`Feature "${name}" requiredElements must be non-empty CSS selectors`);
+    }
     entries.set(name, {
       name, feature, dependencies: deps, status: "registered",
       kind: options.kind || "optional", required: options.required === true,
+      requiredElements,
       description: options.description || "", unloadable: typeof feature.destroy === "function",
       error: null,
     });
@@ -46,6 +51,23 @@ export function createFeatureRegistry() {
       entry.status = "blocked";
       entry.error = `Dependencies not active: ${missing.join(", ")}`;
       throw new Error(`Feature "${name}" cannot bind. ${entry.error}`);
+    }
+    if (entry.requiredElements.length) {
+      if (typeof document === "undefined" || typeof document.querySelector !== "function") {
+        entry.status = "blocked";
+        entry.error = "DOM capability unavailable: document.querySelector is required";
+        throw new Error(`Feature "${name}" cannot bind. ${entry.error}`);
+      }
+      const missing = [];
+      for (const selector of entry.requiredElements) {
+        try { if (!document.querySelector(selector)) missing.push(selector); }
+        catch { missing.push(selector + " (invalid selector)"); }
+      }
+      if (missing.length) {
+        entry.status = "blocked";
+        entry.error = "Missing required DOM elements: " + missing.join(", ");
+        throw new Error(`Feature "${name}" cannot bind. ${entry.error}`);
+      }
     }
     entry.status = "binding";
     entry.error = null;
@@ -118,8 +140,9 @@ export function createFeatureRegistry() {
   }
 
   function snapshot() {
-    return [...entries.values()].map(({name, dependencies, status, kind, required, description, unloadable, error}) => ({
-      name, dependencies: [...dependencies], status, kind, required, description, unloadable, error,
+    return [...entries.values()].map(({name, dependencies, status, kind, required, requiredElements, description, unloadable, error}) => ({
+      name, dependencies: [...dependencies], status, kind, required,
+      requiredElements: [...requiredElements], description, unloadable, error,
     }));
   }
 
