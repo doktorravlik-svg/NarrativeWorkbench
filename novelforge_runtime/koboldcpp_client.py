@@ -107,7 +107,7 @@ class OpenAICompatibleClient:
                     endpoint=self.base_url, elapsed_ms=int((time.monotonic() - started_at) * 1000),
                     http_status=http_status, result_kind="models_available",
                     loaded_models=len(loaded))
-            return {"ok": True, "models": models}
+            return {"ok": True, "models": models, "loaded_models": loaded}
         except Exception as exc:
             if self.diagnostics is not None:
                 self.diagnostics.record("provider_health_failed", provider=self.provider_name,
@@ -160,36 +160,67 @@ class OpenAICompatibleClient:
 
     def _loaded_model_ids_from_native_status(self):
         """Fail-soft loopback probes returning model ids currently resident in
-        VRAM. LM Studio: GET {root}/api/v0/models -> {"data":[{"id":...,
-        "state":"loaded"|"not-loaded"}]}. Ollama: GET {root}/api/ps ->
-        {"models":[{"name":...,"size_vram":>0}]}. Servers that expose neither
-        endpoint contribute nothing; connection/HTTP errors are swallowed."""
+        VRAM, using provider-specific native endpoints per the official spec.
+
+        LM Studio (provider_name == "lmstudio" or port 1234):
+          GET {root}/api/v0/models -> items with "state" == "loaded", id from item["id"]
+          GET {root}/api/v1/models -> items with bool("loaded_instances"), id from item["key"] or item["id"]
+        Ollama (provider_name == "ollama" or port 11434):
+          GET {root}/api/ps -> model names listed as running
+
+        All other providers / remote hosts contribute nothing; errors are
+        swallowed.
+        """
         root = self._origin_root()
         if not root:
             return []
         timeout = min(self.connect_timeout, 15)
         loaded = []
+        is_lmstudio = self.provider_name == "lmstudio"
+        is_ollama = self.provider_name == "ollama"
         try:
-            data = self._get_json(root + "/api/v0/models", timeout)
-            for item in self._normalize_models_payload(data):
-                if not isinstance(item, dict):
-                    continue
-                state = str(item.get("state") or "").strip().lower()
-                mid = item.get("id") or item.get("name") or item.get("model")
-                if state == "loaded" and isinstance(mid, str) and mid.strip():
-                    loaded.append(mid.strip())
+            parts = urlsplit(self.base_url or "")
+            port = parts.port
+            if port == 1234:
+                is_lmstudio = True
+            if port == 11434:
+                is_ollama = True
         except Exception:
             pass
-        try:
-            data = self._get_json(root + "/api/ps", timeout)
-            for item in self._normalize_models_payload(data):
-                if not isinstance(item, dict):
-                    continue
-                mid = item.get("name") or item.get("model") or item.get("id")
-                if isinstance(mid, str) and mid.strip():
-                    loaded.append(mid.strip())
-        except Exception:
-            pass
+        if is_lmstudio:
+            try:
+                data = self._get_json(root + "/api/v0/models", timeout)
+                for item in self._normalize_models_payload(data):
+                    if not isinstance(item, dict):
+                        continue
+                    if str(item.get("state") or "").strip().lower() == "loaded":
+                        mid = item.get("id") or item.get("name") or item.get("model")
+                        if isinstance(mid, str) and mid.strip():
+                            loaded.append(mid.strip())
+            except Exception:
+                pass
+            try:
+                data = self._get_json(root + "/api/v1/models", timeout)
+                for item in self._normalize_models_payload(data):
+                    if not isinstance(item, dict):
+                        continue
+                    if bool(item.get("loaded_instances")):
+                        mid = item.get("key") or item.get("id") or item.get("name") or item.get("model")
+                        if isinstance(mid, str) and mid.strip():
+                            loaded.append(mid.strip())
+            except Exception:
+                pass
+        if is_ollama:
+            try:
+                data = self._get_json(root + "/api/ps", timeout)
+                for item in self._normalize_models_payload(data):
+                    if not isinstance(item, dict):
+                        continue
+                    mid = item.get("name") or item.get("model") or item.get("id")
+                    if isinstance(mid, str) and mid.strip():
+                        loaded.append(mid.strip())
+            except Exception:
+                pass
         seen = set()
         unique = []
         for mid in loaded:

@@ -295,7 +295,11 @@ textarea{resize:vertical;min-height:120px}
 button{
   cursor:pointer;
   width:auto;
-  min-height:28px;
+  height:30px;
+  min-height:30px;
+  padding:4px 10px;
+  font-size:12px;
+  border-radius:7px;
   background:var(--btn-bg);
   border-color:var(--btn-border);
   transition:background-color .15s ease,border-color .15s ease;
@@ -1427,7 +1431,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .editor-split-wrap{display:grid;grid-template-columns:1fr;gap:10px;flex:1 1 auto;min-height:0}
 .editor-split-wrap.split-open{grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr)}
 .editor-split-pane{border:1px solid var(--field-line);border-radius:10px;background:var(--panel2);padding:10px;display:grid;gap:8px;align-content:start;min-width:0;min-height:0}
-.editor-split-pane select{width:auto;max-width:100%}
+.editor-split-pane select{width:100%;min-width:0;max-width:100%}
 .editor-split-body{overflow-y:auto;overscroll-behavior:contain;min-height:120px;max-height:52vh;max-height:52dvh}
 .editor-split-text{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 var(--ed-font,ui-serif,Georgia,serif);margin:0}
 .swipe-picker{display:inline-flex;align-items:center;gap:4px;flex:none}
@@ -1577,6 +1581,10 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   padding:7px 10px;
   width:auto;
   white-space:nowrap;
+  list-style:none;
+}
+#settingsDialog details.settings-section > summary::-webkit-details-marker{
+  display:none;
 }
 #settingsProviderEffective,#settingsDirectEffective{
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;max-width:65%;

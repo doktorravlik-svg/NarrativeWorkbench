@@ -36,6 +36,38 @@ export function createSettingsFeature(deps) {
     return [];
   }
 
+  // VRAM-resident model ids reported by the provider health probe. The
+  // /api/providers/models response nests the fetch_provider_models dict
+  // under "models" when it is an object rather than a bare array.
+  function extractLoadedModels(result) {
+    const payload = result?.models;
+    if (payload && typeof payload === "object" && Array.isArray(payload.loaded_models)) {
+      return payload.loaded_models;
+    }
+    return [];
+  }
+
+  // Switch entry.model to the first VRAM-resident model when the current
+  // model is not resident (LM Studio loaded / Ollama loaded list non-empty).
+  // Returns true when a switch happened.
+  function switchToLoadedModel(entry, loadedModels, id) {
+    if (!entry || !Array.isArray(loadedModels) || loadedModels.length === 0) return false;
+    const cur = String(entry.model || "").trim();
+    if (cur && loadedModels.includes(cur)) return false;
+    const model = String(loadedModels[0] || "").trim();
+    if (!model) return false;
+    entry.model = model;
+    const input = $("settingsProviderModel");
+    if (input) input.value = model;
+    if (id === activeEntry?.id) {
+      void api("/api/providers/models", { provider_id: id, model: model })
+        .then(() => {})
+        .catch(() => {});
+      onProviderChanged?.({ provider: id, model: model, online: true });
+    }
+    return true;
+  }
+
   // Chat models only (excludes embedding/rerank/whisper/tts/dall-e/
   // moderation — these are non-chat providers).
   function isChatModel(m) {
@@ -319,7 +351,8 @@ export function createSettingsFeature(deps) {
           });
           if (fallbackEntry) {
             const liveModels = providerProbeCache.get(fallbackEntry.id).models;
-            const firstChatModel = liveModels.find(isChatModel) || liveModels[0];
+            const liveLoaded = providerProbeCache.get(fallbackEntry.id)?.loaded_models || [];
+            const firstChatModel = liveLoaded.length > 0 ? liveLoaded[0] : (liveModels.find(isChatModel) || liveModels[0]);
             const providerSel = $("settingsProviderActive");
             if (providerSel) {
               providerSel.value = fallbackEntry.id;
@@ -404,8 +437,16 @@ export function createSettingsFeature(deps) {
             }
           }
         }
+        // Prefer the VRAM-resident model: when the provider reports loaded
+        // models and the current pick is not among them, switch to the
+        // first loaded one and persist.
+        switchToLoadedModel(entry, extractLoadedModels(result), id);
       }
-      providerProbeCache.set(id, { models: chatModels, ts: Date.now() });
+      providerProbeCache.set(id, {
+        models: chatModels,
+        loaded_models: extractLoadedModels(result),
+        ts: Date.now(),
+      });
       fillModelSelect();
       if (activeEntry && activeEntry.id === id) setEffective(activeEntry);
       status("settingsProviderStatus",
@@ -435,6 +476,7 @@ export function createSettingsFeature(deps) {
       let models = extractModelsList(result);
       // Keep only chat models, excluding embed/rerank/whisper/tts/dall-e/moderation.
       models = models.filter(isChatModel);
+      const loadedModels = extractLoadedModels(result);
       const entry = catalog.find(e => e.id === id);
       if (entry && models.length > 0) {
         // Auto-replace placeholder "local-model" or a stale/invalid model
@@ -452,8 +494,12 @@ export function createSettingsFeature(deps) {
             onProviderChanged?.({ provider: id, model: entry.model, online: true });
           }
         }
+        // Prefer the VRAM-resident model: when the provider reports loaded
+        // models and the current pick is not among them, switch to the
+        // first loaded one and persist.
+        switchToLoadedModel(entry, loadedModels, id);
       }
-      providerProbeCache.set(id, { models, ts: Date.now() });
+      providerProbeCache.set(id, { models, loaded_models: loadedModels, ts: Date.now() });
       // Update the catalog status badge for this provider
       const badgeId = String(id || "").replace(/[^a-zA-Z0-9_-]/g, "_");
       const badge = document.querySelector(`[data-probe-id="${badgeId}"]`);
@@ -520,7 +566,11 @@ export function createSettingsFeature(deps) {
       try {
         const result = await api("/api/providers/models?provider_id=" + encodeURIComponent(id), undefined, { silent: true });
         const models = extractModelsList(result);
-        providerProbeCache.set(id, { models, ts: Date.now() });
+        providerProbeCache.set(id, {
+          models,
+          loaded_models: extractLoadedModels(result),
+          ts: Date.now(),
+        });
         const badge = document.querySelector(`[data-probe-id="${id.replace(/[^a-zA-Z0-9_-]/g, "_")}"]`);
         if (badge) {
           badge.textContent = t("settings.providerModel.onlineBadge", "● онлайн · {count}", { count: models.length });

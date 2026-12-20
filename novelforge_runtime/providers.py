@@ -476,6 +476,7 @@ def fetch_provider_models(provider_id, path=None, environ=None, diagnostics=None
         "configured_model": cfg["model"],
         "models_path": cfg.get("models_path", "/models"),
         "models": models,
+        "loaded_models": health.get("loaded_models", []),
         "truncated": len(models) >= _MODEL_LIST_MAX,
     }
 
@@ -580,7 +581,7 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
     entries, active_id, source_name, file_present = load_provider_catalog(path=path, environ=environ)
 
     def _probe(provider_id):
-        """Probe one provider; return (cfg, chat_models) or None."""
+        """Probe one provider; return (cfg, chat_models, loaded_models) or None."""
         try:
             cfg = load_provider_config(path, selected=provider_id, environ=environ)
             cfg = dict(cfg)
@@ -596,9 +597,10 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
                 return None
             models = _extract_model_ids(health.get("models") or [])
             chat_models = [m for m in models if _is_chat_model(m)]
+            loaded_models = health.get("loaded_models", [])
             if not chat_models:
                 return None
-            return cfg, chat_models
+            return cfg, chat_models, loaded_models
         except Exception:
             return None
 
@@ -606,9 +608,11 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
     if isinstance(active_id, str) and active_id:
         result = _probe(active_id)
         if result is not None:
-            cfg, chat_models = result
+            cfg, chat_models, loaded_models = result
             model = cfg.get("model", "")
-            if not model or model == "local-model" or model not in chat_models:
+            if loaded_models and model not in loaded_models:
+                model = loaded_models[0]
+            elif not model or model == "local-model" or model not in chat_models:
                 model = chat_models[0]
             else:
                 model = cfg["model"]
@@ -635,9 +639,11 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
     if chosen is None:
         return None
 
-    cfg, chat_models = chosen
+    cfg, chat_models, loaded_models = chosen
     cur_model = cfg.get("model", "")
-    if not cur_model or cur_model == "local-model" or cur_model not in chat_models:
+    if loaded_models and cur_model not in loaded_models:
+        model = loaded_models[0]
+    elif not cur_model or cur_model == "local-model" or cur_model not in chat_models:
         model = chat_models[0]
     else:
         model = cur_model
