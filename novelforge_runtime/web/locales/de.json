@@ -425,7 +425,9 @@
         "aliasSaved": "Ausstehender Canon-Vorschlag erstellt; prüfen Sie ihn in der Canon-Prüfung.",
         "noAction": "Wählen Sie zuerst einen Branch und ein Schreibziel aus.",
         "candidates": "Canon-Kandidaten zum Prüfen:",
-        "incompleteCards": "Unvollständige Karten ohne Details:"
+        "incompleteCards": "Unvollständige Karten ohne Details:",
+        "similarCharacterNames": "Ähnliche Charakternamen (mögliche Verwechslung prüfen): {a} / {b}",
+        "similarCharacterNamesMore": "… +{count} weitere Paare ähnlicher Charakternamen"
       },
       "ooc": {
         "title": "Weltassistent (OOC)",
