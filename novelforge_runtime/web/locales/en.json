@@ -1727,6 +1727,20 @@
     "saved": "Scene structure saved",
     "selectScene": "Select a scene first"
   },
+  "characterArc": {
+    "title": "Character Arc",
+    "subtitle": "Ghost · Lie · Truth · Want · Need",
+    "hint": "Branch-local authoring notes for the selected POV character. They do not change Canon or accepted character facts.",
+    "character": "POV character: {uid}",
+    "selectPov": "Select a POV character first.",
+    "ghost": "Ghost / formative wound",
+    "lie": "Lie the character believes",
+    "truth": "Truth to learn",
+    "want": "Want / external goal",
+    "need": "Need / internal change",
+    "save": "Save Character Arc",
+    "saved": "Character Arc saved"
+  },
   "sceneBlueprint": {
     "title": "Scene blueprint",
     "subtitle": "Beats · pace · critique checklists",
