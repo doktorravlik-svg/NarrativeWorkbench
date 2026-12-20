@@ -709,3 +709,18 @@
 - Existing Global Find & Replace is explicitly scoped to indexed accepted manuscript text (Scenes/Chapters; Freeform only when opted in). It flags unaccepted Candidates but does not search their contents, Author Notes, scratch buffers, or every Lore/Canon metadata field. Do not label this as a complete Author Notes Audit.
 - A full Author Notes Audit remains gated on identifying the canonical note storage/API and read-only coverage for accepted text, all Candidate states, project/branch notes, and relevant Lore metadata. No partial scanner should imply project-wide completeness or mutate Canon.
 - Typewriter Scroll is already implemented in Companion Lens with a configurable caret position; avoid adding a duplicate implementation. Ghost Mode is not equivalent to Paragraph Focus: the latter paints non-caret paragraphs without changing text color. A true Ghost Mode needs a separately specified, accessible text-dimming behavior and reliable handling of the vendor editor DOM.
+
+
+## 2026-12-20 — Scene / Sequel + Value Shift (implementation pass)
+
+- Added a Scene / Sequel planning editor to the scene details panel:
+  - Scene: Goal, Conflict, Disaster.
+  - Sequel: Reaction, Dilemma, Decision.
+  - Value Shift: from/to, direction (positive/negative/ambivalent/neutral), rationale.
+- Persistence uses the existing branch-scoped `writing_object_state.metadata.scene_structure`; no new database or migration. Writes are optimistic-locked against `branches.state_version`, validate supported keys/types/lengths, and can be explicitly cleared.
+- Added `POST /api/writing/save` action `scene_structure`; accepted prose, Candidates, INIT and Canon are not changed.
+- The Context Builder includes the active scene plan as a bounded `writing_scene_structure` block so the writer can use it during generation.
+- Added UI load/save/clear-on-navigation behavior and translations in EN/RU/UK/DE/FR/JA/KO/ZH.
+- Added Adapter hierarchy tests for save/readback, invalid values, explicit clear and branch isolation; added Context Builder coverage and UI/API/i18n contract assertions.
+- CI is being re-run after correcting the Feature Registry Node test harness for Node 18 (the previous harness used an unsupported `--experimental-default-type=module` flag). Do not mark this pass CI-green until the exact final HEAD completes.
+- Character Arc (Ghost/Lie/Truth/Want/Need) remains pending: correct branch isolation requires a dedicated branch-scoped storage contract included in fork snapshot capture/materialization. Do not store it in story-shared manuscript `writing_arcs.metadata` or Canon INIT payload.
