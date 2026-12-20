@@ -1402,6 +1402,7 @@ export function createSettingsFeature(deps) {
     // Initial load
     void loadCatalog();
     void loadProfilesData();
+    renderFeatureModules();
   }
 
   function esc(s) {
