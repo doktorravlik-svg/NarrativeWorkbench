@@ -40,6 +40,8 @@ export function createHelpFeature(deps) {
 
   let returnFocus = null;
   let rendered = false;
+  let renderedLanguage = null;
+  let languageObserver = null;
 
   // Explicit literal keys (not prefix concatenation): the i18n coverage
   // test extracts t("…") literals from every module, so each section
@@ -108,13 +110,15 @@ export function createHelpFeature(deps) {
       body.append(details);
     }
     rendered = true;
+    renderedLanguage = document.documentElement.lang || "en";
   }
 
   function openHelp() {
     const dialog = $("helpDialog");
     if (!dialog) return;
     returnFocus = document.activeElement;
-    if (!rendered) renderHelp();
+    const currentLanguage = document.documentElement.lang || "en";
+    if (!rendered || renderedLanguage !== currentLanguage) renderHelp();
     if (typeof dialog.showModal === "function") {
       if (!dialog.open) dialog.showModal();
     } else {
@@ -131,6 +135,14 @@ export function createHelpFeature(deps) {
       btn.addEventListener("click", () => openHelp());
     }
     if (!dialog) return;
+    if (!languageObserver && typeof MutationObserver === "function") {
+      languageObserver = new MutationObserver(() => {
+        if (!rendered) return;
+        const currentLanguage = document.documentElement.lang || "en";
+        if (currentLanguage !== renderedLanguage) renderHelp();
+      });
+      languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    }
     if (!dialog.hasAttribute("closedby")) {
       try { dialog.setAttribute("closedby", "any"); } catch { /* legacy engine */ }
     }
