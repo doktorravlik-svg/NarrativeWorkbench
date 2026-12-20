@@ -728,7 +728,19 @@
       "sortNewest": "최신순",
       "sortOldest": "오래된순",
       "sortTitle": "제목순",
-      "empty": "브랜치를 선택해 아이디어를 불러오세요."
+      "empty": "브랜치를 선택해 아이디어를 불러오세요.",
+      "count": "전체 {total}개 중 {shown}개",
+      "emptyFiltered": "필터와 일치하는 아이디어가 없습니다.",
+      "emptyInbox": "빠른 아이디어 보관함이 비어 있습니다.",
+      "linked": "연결됨: {type} · {uid}",
+      "promote": "장면 노트로 승격",
+      "notEligible": "이 상태에서는 승격할 수 없습니다.",
+      "enterSceneUid": "먼저 대상 장면 UID를 입력하세요.",
+      "branchGone": "브랜치가 더 이상 존재하지 않습니다.",
+      "duplicate": "이 아이디어는 이미 해당 장면으로 승격되었습니다.",
+      "promoted": "장면 노트에 복사했습니다. Inbox Candidate는 유지됩니다.",
+      "required": "아이디어 제목과 내용을 모두 입력하세요.",
+      "captured": "변경할 수 없는 Candidate로 아이디어를 기록했습니다."
     }
   },
   "inspector": {
