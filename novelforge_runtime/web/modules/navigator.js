@@ -129,9 +129,35 @@ export function createNavigator(deps) {
     $$("[data-node-select]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.nodeSelect, b.dataset.nodeSelectId));
     // Mouse convenience: clicking the node body (not a button) also selects
     // it; keyboard users tab to the title button — no fake button role.
-    $$("[data-node-target]", $("hierarchy")).forEach(n => {
+    $("[data-node-target]", $("hierarchy")).forEach(n => {
       n.onclick = (ev) => { if (!ev.target.closest("button")) selectHierarchyTarget(n.dataset.nodeTarget, n.dataset.nodeId); };
     });
+    // Branch-scoped manuscript volume is a read-only preview over accepted text.
+    // Guard the async response so a rapid branch switch cannot paint stale totals.
+    void loadNavigatorStats(branchSnapshot);
+  }
+
+  async function loadNavigatorStats(branchSnapshot) {
+    const host = $("navigatorStats");
+    if (!host) return;
+    if (!branchSnapshot) { host.textContent = ""; host.hidden = true; return; }
+    host.hidden = false;
+    host.textContent = mt("navigator.export.statsLoading", "Loading accepted-text statistics…");
+    try {
+      const response = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(branchSnapshot));
+      if (state.branch !== branchSnapshot || state.hierarchyCache == null) return;
+      const totals = response?.stats?.totals;
+      if (!totals) throw new Error("Statistics response is incomplete");
+      const line = mt("navigator.export.statsTotalsLine", "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps");
+      host.textContent = line.replace(/\{(words|sentences|accepted|scenes|gaps)\}/g, (_, key) => String(Number(totals[key === "accepted" ? "accepted_scenes" : key === "scenes" ? "scenes" : key === "gaps" ? "gap_scenes" : key]) || 0));
+      host.title = mt("navigator.export.statsSubtitle", "Accepted text · compile gaps");
+      host.dataset.status = Number(totals.gap_scenes) > 0 ? "gaps" : "complete";
+    } catch (error) {
+      if (state.branch !== branchSnapshot) return;
+      host.textContent = mt("navigator.export.statsUnavailable", "Accepted-text statistics unavailable");
+      host.title = String(error?.message || error);
+      host.dataset.status = "unavailable";
+    }
   }
 
   function moveDropAllowed(drag, target) {
