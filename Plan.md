@@ -910,3 +910,8 @@
 - File-history check: the default-branch GitHub history showed no `presets_catalog.json` commit in the queried history response; the Core JSON's latest returned default-branch commit was 2026-12-03. No evidence that either file was updated on 2026-12-10. The current working-branch edits are new commits, not a recovered 10 December update.
 - KoboldCpp documentation describes XTC as experimental and suggests `xtc_threshold=0.1` with `xtc_probability=0.5`; Qwen3 official model guidance generally uses `repetition_penalty=1.0` and task-specific temperature/top-p, so 1.02 is a conservative project default, not a universal Gemma/Qwen optimum. Local model-specific A/B tests remain required.
 - Changes committed on the existing work branch; CI and local Windows/KoboldCpp/SillyTavern validation pending. PR #3 remains open/unmerged; `main` untouched.
+
+
+### Preset sizing clarification
+
+- The built-in Kindling profile explicitly disables non-character/world-simulation engines and heavy optional trackers, while retaining the Core writing, memory, continuity/output-contract baseline. The current prompt-budget estimator puts this profile around 6.7k tokens, not 1.5k. The Core baseline itself is about 7.9k by the same rough character-based estimator; claiming 1.5k would require a separate truly reduced Core baseline or disabling required narrative/contract modules. No false `~1.5k` label or output-token cap was added.
