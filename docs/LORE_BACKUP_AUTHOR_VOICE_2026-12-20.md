@@ -23,3 +23,19 @@ New labels and messages are localized in EN/RU/UK/DE/FR/JA/KO/ZH. Regression tes
 ## Verification boundaries
 
 The changes are committed to the existing work branch. They are not release-verified until exact-HEAD Adapter CI and Visual E2E complete. A live browser test should also verify backup download headers/filename and the populated branch dormant-scene window. No local Windows/KoboldCPP/Gemma generation test is implied by this feature block.
+
+
+## Follow-up audit — populated project and Feature Registry
+
+Latest exact-head Adapter CI (`50664341221`, HEAD `8c94669396c51fe2ca56e4148eaffd1c561e9471`) passed the existing Block C wiring/locale tests and verified SQLite backup/restore regression. This confirms the tested adapter contracts, not the complete populated UI workflows.
+
+The current Block C regression test is primarily a source-level wiring guard. Additional browser coverage is still required for:
+- a populated Lore registry with entity source references and a real recent-scene/dormant-entity result;
+- downloading the backup from the UI and checking response filename/content, SQLite integrity and foreign keys;
+- running Author Voice Drift Check with a saved project voice sample and a selected Candidate, then proving the Candidate and Canon remain unchanged.
+
+The latest Visual E2E (`50664341222`) is 11/13. The Author Notes Audit and Quick Idea Inbox populated scenarios still fail before their UI list requests are issued. Both APIs return their fixtures when called directly, while the UI remains in its “Select a branch” empty state. A previous defensive Lore render guard did not fix this. Treat the populated UI validation as blocked until the branch restore/select lifecycle is instrumented and corrected.
+
+Feature Registry finding: Lore and Agents currently have bind-time listeners but no `destroy()`; Workspace and Mentions likewise lack safe live teardown. Settings therefore correctly offers restart-deferred disable for these modules. Writer Block is a live-unload example with a `destroy()` contract and browser coverage. Do not add empty destroy methods: listeners, timers and observers must actually be removed or aborted. The DOM preflight currently checks only selectors explicitly declared by a registration, so required selectors still need broader registration coverage.
+
+No manual Windows restore, Word/LibreOffice, PDF-reader or local KoboldCPP/Gemma test is implied by these CI results.
