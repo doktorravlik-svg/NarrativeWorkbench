@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый commit на момент обновления: `c4bcfdceb0a9dabcb0e9a139237b2b94cf9c068d`. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний зафиксированный HEAD при этой записи: `306de8d9a4c5d4f5bb75a4f90941ee14fe34f34d`. PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Последние CI runs для `c2437c6` выявили устаревшие прямые bind assertions для Settings, Export, Import, World Info, Presets, Receipts и Help. Они обновлены под Registry. Для commit `93bd9d8` Adapter queued, Visual E2E pending; pass пока не подтверждён. Дополнительно обновлён устаревший Editor core metadata assertion.
+> Актуальные CI runs на HEAD `306de8d` запущены: Adapter `50597425588`, visual E2E `50597429588` и `50597429627`; результаты ещё не подтверждены.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
