@@ -1982,7 +1982,7 @@
     "emptyBuffer": "Editor buffer is empty.",
     "close": "Close companion",
     "goalToday": "today",
-    "sessionNet": "session",
+    "sessionNet": "Net",
     "time": "time",
     "pace": "wpm",
     "goal": "Daily goal (words)",
@@ -2054,7 +2054,8 @@
     "rate": "Rate",
     "off": "Off",
     "on": "On",
-    "readAlong": "Highlight sentence in editor"
+    "readAlong": "Highlight sentence in editor",
+    "sessionAdded": "Added"
   },
   "toasts": {
     "region": "Notifications",
