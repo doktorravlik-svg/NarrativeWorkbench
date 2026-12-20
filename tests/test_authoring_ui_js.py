@@ -1050,7 +1050,7 @@ assert 'featureRegistry.disable(item.name' in pm_js and 'featureRegistry.enable(
 assert 'nf_feature_preferences_v1' in pm_js and 'localStorage.setItem(FEATURE_PREFS_KEY' in pm_js, "Module preferences must persist locally"
 assert 'featureRegistry' in pm_js and 'renderFeatureModules()' in pm_js, "Settings must render current registry states and dependencies"
 assert 'startupFeaturePreferences[name] === false' in _app_js and 'featureRegistry.disable(name)' in _app_js and 'activateFeature(name)' in _app_js, "Saved disabled module preferences must be restored before activation"
-assert 'settings.modules.status' in (ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"), "Module lifecycle status strings must be localized"
+assert "status" in json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"))["settings"]["tabs"]["modules"], "Module lifecycle status strings must be localized under Settings → Modules"
 assert '.feature-module-card' in css and '@media(max-width:560px)' in css, "Module list must have responsive styles"
 
 
