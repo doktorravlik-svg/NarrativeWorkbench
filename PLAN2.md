@@ -29,6 +29,16 @@
 - [x] UI locales (8 словарей) и i18n parity tests.
 - [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
 
+## Character Arc — IMPLEMENTED IN CODE; validation pending
+- [x] Added additive Adapter migration 0.1.18 and branch-scoped `writing_character_arcs` in the existing SQLite database.
+- [x] Persisted Ghost / Lie / Truth / Want / Need with mutable scope, author provenance, per-character version and branch state-version locking.
+- [x] Added GET/POST `/api/character-arc`; only the selected POV UID is eligible for Context Builder inclusion.
+- [x] Added fork snapshot capture/materialization and row-count verification; stable continuity character UIDs are retained while branch_uid is remapped.
+- [x] Added Details inspector fields, explicit save, POV-change reload, and EN/RU/UK/DE/FR/JA/KO/ZH translations.
+- [ ] Run migration, branch fork/isolation, context inclusion, API, UI and full regression suites on the resulting HEAD; fix all failures before marking complete.
+- [ ] Add browser-level Playwright coverage for POV switching, empty POV, save/reload, and branch switching.
+- Guardrails: this is planning metadata only; it does not write INIT, Ledger, Canon, accepted prose or shared `writing_arcs.metadata`.
+
 ## 2. Feature Registry — PARTIAL (lifecycle API + Settings UI implemented; CI/Playwright lifecycle verification pending)
 Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Lifecycle API и первые реальные teardown реализованы; Settings → Modules подключён, ожидает CI/runtime проверки.
 
