@@ -1019,7 +1019,9 @@
         "tracker_quests": true,
         "tracker_knowledge": true,
         "tracker_clues": true,
-        "tracker_wounds": true
+        "tracker_wounds": true,
+        "core_uncertainty": true,
+        "engine_knowledge": true
       }
     }
   ]
