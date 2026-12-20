@@ -1,6 +1,6 @@
 # NovelForge — живой план разработки
 
-> **Текущий HEAD при последней записи:** `306de8d9a4c5d4f5bb75a4f90941ee14fe34f34d` (рабочая ветка; PR #3 открыт, не слит). **CI:** Adapter run `50597425588` и visual E2E runs `50597429588` / `50597429627` ожидают завершения; pass не заявляется. `main` не изменялся. Изменения внесены отдельными GitHub commits в рабочую ветку.
+> **Текущий HEAD при последней записи:** `c181055a3d548a9b4a4786fc24966da5e99c80cf` (рабочая ветка; PR #3 открыт, не слит). **Adapter CI:** runs `50597824519` и `50597828117` прошли. **Visual E2E:** run `50597828108` ещё выполняется. `main` не изменялся. Изменения внесены отдельными GitHub commits в рабочую ветку.
 
 - 2026-12-20 — **Feature Registry runtime tests + UI overflow fixes:** добавлен Node runtime suite для зависимостей, идемпотентности, reverse cascade, preflight и cleanup; Python UI contract test запускает suite. Исправлены переносы Writing Toolbar, Parent label и AutumnNote toolbar groups; добавлены регрессионные assertions и проверка 8 locale dictionaries. Responsive UI visual E2E run `50592863460` прошёл на code-equivalent HEAD `0afb995f` (после CSS изменений, до тест-only assertion update); CI для текущего HEAD ожидает выполнения. См. [PLAN2.md](PLAN2.md), разделы 2, 5 и 9.
 - 2026-12-20 — **Settings → Modules + Feature Registry lifecycle:** добавлена вкладка управления модулями, статусы/зависимости/описания/причины ошибок, enable/disable и подтверждение каскада; предпочтения сохраняются в localStorage и восстанавливаются при старте. Core modules помечены required; Help и Scene HUD — первые optional modules с настоящим destroy(). Переводы добавлены в 8 locales. Cascade теперь preflight-проверяет destroy() у всей цепочки до первого teardown. CI для финального HEAD ещё ожидается. См. [PLAN2.md](PLAN2.md), раздел 2.
@@ -721,6 +721,7 @@
 - Added `POST /api/writing/save` action `scene_structure`; accepted prose, Candidates, INIT and Canon are not changed.
 - The Context Builder includes the active scene plan as a bounded `writing_scene_structure` block so the writer can use it during generation.
 - Added UI load/save/clear-on-navigation behavior and translations in EN/RU/UK/DE/FR/JA/KO/ZH.
+- Updated the built-in Help manuscript section in all 8 locales and extended the Help E2E check to verify the new planning guidance in EN/RU.
 - Added Adapter hierarchy tests for save/readback, invalid values, explicit clear and branch isolation; added Context Builder coverage and UI/API/i18n contract assertions.
 - CI is being re-run after correcting the Feature Registry Node test harness for Node 18 (the previous harness used an unsupported `--experimental-default-type=module` flag). Do not mark this pass CI-green until the exact final HEAD completes.
 - Character Arc (Ghost/Lie/Truth/Want/Need) remains pending: correct branch isolation requires a dedicated branch-scoped storage contract included in fork snapshot capture/materialization. Do not store it in story-shared manuscript `writing_arcs.metadata` or Canon INIT payload.
