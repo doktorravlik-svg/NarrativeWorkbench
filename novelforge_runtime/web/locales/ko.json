@@ -56,7 +56,8 @@
         "label": "테마",
         "obsidian": "옵시디언",
         "paper": "페이퍼",
-        "sepia": "세피아"
+        "sepia": "세피아",
+        "oled": "OLED 블랙"
       },
       "searchTrigger": {
         "label": "검색…",
