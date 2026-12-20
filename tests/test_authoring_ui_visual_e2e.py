@@ -346,8 +346,10 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 output.textContent.includes('TBD') &&
                 !!output.querySelector('[data-author-audit-open="scene"][data-author-audit-uid="audit-scene"]');
             }""")
-            self.assertTrue(page.locator("#authorNotesAuditOutput").get_by_role(
-                "button", name="Open source").is_visible())
+            source_buttons = page.locator("#authorNotesAuditOutput").get_by_role(
+                "button", name="Open source")
+            self.assertEqual(source_buttons.count(), 4)
+            self.assertTrue(source_buttons.first.is_visible())
             self.assertEqual(adapter.get_state_version("audit-branch"), version_before_audit,
                              "Author Notes Audit must not mutate branch state")
             self.assertEqual(adapter.audit_author_notes("audit-branch")["finding_count"], 4)
