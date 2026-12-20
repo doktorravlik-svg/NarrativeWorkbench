@@ -1238,3 +1238,13 @@ assert 'id="navigatorStats"' in html and 'role="status" aria-live="polite"' in h
 assert '/api/stats/manuscript?branch_uid=' in _navigator_js and "state.branch !== branchSnapshot" in _navigator_js, "Navigator stats must use the branch-scoped endpoint and reject stale branch responses"
 assert "accepted_scenes" in _navigator_js and "gap_scenes" in _navigator_js, "Navigator must label only accepted text and compile gaps, not imply Candidate/Draft acceptance"
 assert '.navigator-stats[data-status="gaps"]' in css, "Navigator compile-gap state must have a visible non-color-only status treatment"
+
+
+# Optional modules without destroy() can be disabled on next launch without
+# pretending that their live event listeners were safely unloaded.
+_settings_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "settings.js").read_text(encoding="utf-8")
+assert "disableAfterRestart" in _settings_js and "pendingRestart" in _settings_js, "Settings must expose deferred disable state for non-unloadable modules"
+assert "featurePreferences[name] = false" in _settings_js and "featurePreferences[item.name] = true" in _settings_js, "Deferred module preferences must persist and be reversible"
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _modules = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))["settings"]["modules"]
+    assert all(isinstance(_modules.get(key), str) and _modules[key] for key in ("restartRequired", "disableAfterRestart", "pendingRestart")), f"Deferred module lifecycle translations missing in {_locale}"
