@@ -828,6 +828,31 @@ function el(tag, className, text) {
     return parsed && typeof parsed === "object" ? parsed : {};
   }
 
+  async function savePresetRuntimeSettings() {
+    if (!state.branch) throw new Error(t("navigator.presets.binding.selectBranchFirst", "Select a branch first"));
+    let rules;
+    try { rules = JSON.parse(($("presetRulesJson")?.value || "{}").trim() || "{}"); }
+    catch { throw new Error(t("navigator.presets.runtime.invalidRules", "Scene rules must be valid JSON")); }
+    if (!rules || typeof rules !== "object" || Array.isArray(rules)) throw new Error("Scene rules must be a JSON object");
+    const mode = $("presetMode")?.value || "semi_auto";
+    if (!["manual", "semi_auto", "auto"].includes(mode)) throw new Error("Invalid preset runtime mode");
+    const current = await api("/api/hierarchy?branch_uid=" + encodeURIComponent(state.branch));
+    const version = current?.hierarchy?.state_version ?? current?.state_version;
+    if (!Number.isInteger(version)) throw new Error(t("navigator.presets.binding.versionUnavailable", "Branch state version unavailable"));
+    await api("/api/project/metadata", { branch_uid: state.branch, expected_version: version,
+      fields: { preset_mode: mode, preset_rules: Object.keys(rules).length ? rules : null } });
+    if (typeof loadHierarchy === "function") await loadHierarchy();
+    status("presetBindingStatus", t("navigator.presets.runtime.saved", "Preset runtime settings saved"));
+  }
+
+  function loadPresetRuntimeSettings() {
+    const metadata = projectMetadata();
+    const mode = $("presetMode");
+    const rules = $("presetRulesJson");
+    if (mode) mode.value = ["manual", "semi_auto", "auto"].includes(metadata.preset_mode) ? metadata.preset_mode : "semi_auto";
+    if (rules) rules.value = JSON.stringify(metadata.preset_rules || {}, null, 2);
+  }
+
   async function bindPreset(clear) {
     if (!state.branch) {
       notify(t("navigator.presets.binding.selectBranchFirst", "Select a branch first"), true);
@@ -869,6 +894,7 @@ function el(tag, className, text) {
 
   async function refresh() {
     try {
+      loadPresetRuntimeSettings();
       await loadCatalog();
     } catch (e) {
       status("presetStatus", e.message, true);
@@ -906,6 +932,7 @@ function el(tag, className, text) {
     wire("mixApply", guard("mixStatus", runMix));
     wire("presetStImport", guard("presetExchangeStatus", runStImport));
     wire("presetStExport", guard("presetExchangeStatus", runStExport));
+    wire("presetSaveRuntime", guard("presetBindingStatus", savePresetRuntimeSettings));
     wire("presetBind", guard("presetBindingStatus", () => bindPreset(false)));
     wire("presetUnbind", guard("presetBindingStatus", () => bindPreset(true)));
 
