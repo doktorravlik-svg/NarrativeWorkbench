@@ -2419,7 +2419,12 @@
       "hybrid_scifi_cosmic_horror": "Hybrid: Hard Sci-Fi + Cosmic Mystery",
       "mode_universal_hybrid": "Universal Hybrid (Default)",
       "mode_deep_roleplay": "Deep Roleplay & Simulation",
-      "mode_cowriter": "Co-Writer Partner"
+      "mode_cowriter": "Co-Writer Partner",
+      "ultra_micro_local": "超軽量ローカル執筆",
+      "deslop_surgical": "定型表現を除く精密改稿",
+      "genre_wry_adventure": "皮肉と機知の冒険小説",
+      "cinematic_screenplay": "客観的なシネマ調／脚本",
+      "epistolary_lore": "書簡体・記録資料による物語"
     },
     "button": "プリセット"
   },
