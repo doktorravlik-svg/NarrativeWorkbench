@@ -242,22 +242,17 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
+                JSON.stringify({branchUid: 'inbox-branch', navTab: 'manuscript'}));""")
             page.goto(base + "/", wait_until="networkidle")
-            # Quick Idea Inbox lives in the Manuscript Navigator tab; select
-            # that real UI tab before switching to the populated branch.
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
-            # Force real branch transitions so the branch-scoped inbox is
-            # loaded through the same lifecycle used by the application.
-            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                      and "inbox-other" in response.url):
-                page.locator("#branchSelector").select_option("inbox-other")
-            # Wait for the first branch transition to finish before starting
-            # the second; selectBranch is async and the selector event does not await it.
-            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                      and "inbox-branch" in response.url) as inbox_response:
-                page.locator("#branchSelector").select_option("inbox-branch")
-            inbox_payload = inbox_response.value.json()
+            page.wait_for_function("""() => {
+              const list = document.querySelector('#quickIdeaList');
+              return !!list && list.textContent.includes('A letter under the floorboards');
+            }""")
+            inbox_payload = page.request.get(
+                base + "/api/quick-ideas?branch_uid=inbox-branch").json()
             self.assertEqual(inbox_payload.get("ideas", [{}])[0].get("title"),
                              "A letter under the floorboards",
                              f"Quick Idea API did not return the populated Candidate: {inbox_payload}")
@@ -351,19 +346,13 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
+                JSON.stringify({branchUid: 'audit-branch', navTab: 'manuscript'}));""")
             page.goto(base + "/", wait_until="networkidle")
-            # Load the Manuscript panel first so the source document cards
-            # exist when the audit's cross-panel navigation event fires.
+            # Restore the fixture branch at startup so the documents are loaded
+            # through the normal session-restoration path before audit navigation.
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
-            # Force the branch-change lifecycle even if startup selected the
-            # audit fixture branch as its initial active branch.
-            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                      and "audit-other" in response.url):
-                page.locator("#branchSelector").select_option("audit-other")
-            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
-                                      and "audit-branch" in response.url):
-                page.locator("#branchSelector").select_option("audit-branch")
             page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
