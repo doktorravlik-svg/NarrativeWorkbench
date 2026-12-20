@@ -1121,3 +1121,7 @@ _freeform_adapter = (ROOT / "novelforge_adapter" / "freeform.py").read_text(enco
 assert "def capture_quick_idea(" in _freeform_adapter and "def list_quick_ideas(" in _freeform_adapter and "def promote_quick_idea_to_scene_note(" in _freeform_adapter, "Quick Idea Inbox must use Candidate-backed capture/list/explicit promotion"
 assert '"/api/quick-ideas"' in _web_py and 'id="captureQuickIdea"' in html and 'id="quickIdeaList"' in html, "Quick Idea Inbox API and UI controls must be present"
 assert "Quick Idea Candidate" in _freeform_adapter and "immutable Freeform Candidate" in _freeform_adapter, "Quick Idea Inbox must retain immutable Candidate provenance"
+
+assert 'id="quickIdeaTargetType"' in html and 'id="quickIdeaTargetUid"' in html, "Quick Idea Inbox must expose optional Scene/Chapter target linking"
+assert 'target_type: $("quickIdeaTargetType")?.value || null' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea capture must pass its optional target type"
+assert 'Linked ' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea cards must display their linked target"
