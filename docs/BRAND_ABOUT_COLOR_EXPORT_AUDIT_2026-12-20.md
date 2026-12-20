@@ -69,7 +69,8 @@ These are token-level spot checks, not a complete WCAG audit of every control, h
 | Plain text .txt | Lightweight text-only copy; Markdown syntax is stripped. |
 | Standalone HTML .html | Single styled, printable/readable HTML file. |
 | EPUB .epub | EPUB 3 package with chapter documents, navigation and table of contents. |
-| ZIP (companion) | When provenance is enabled for Markdown/TXT/HTML, packages the manuscript plus provenance-summary.md. EPUB remains a single EPUB; provenance kinds are represented in its creator metadata. |
+| DOCX .docx | Editable Word/LibreOffice manuscript with heading hierarchy, paragraphs, lists, quotations, tables, code and Unicode. |
+| ZIP (companion) | When provenance is enabled for Markdown/TXT/HTML/DOCX, packages the manuscript plus provenance-summary.md. EPUB remains a single EPUB; provenance kinds are represented in its creator metadata. |
 
 Separate data operations, not manuscript formats:
 
@@ -92,8 +93,8 @@ The implementation now uses a validated language / output_lang model value (Engl
 
 Priority order:
 
-1. **DOCX — add next.** This is the most useful missing authoring hand-off format for Microsoft Word, LibreOffice and editor workflows. The repository already declares python-docx as an optional extra, but the current export renderer does not yet generate DOCX. The next implementation should preserve chapter hierarchy, headings, paragraphs, emphasis, lists, blockquotes, scene breaks and Unicode; use a stable manuscript template; and test round-trip opening with python-docx. Decide whether to make the dependency part of the standard install or keep DOCX as an explicitly optional feature.
-2. **PDF — add after DOCX.** Useful for fixed-layout reading, printing and review. It needs deliberate page layout, page numbering, headers/footers, chapter page breaks, margins, Unicode/Cyrillic font embedding and long-document tests. Do not implement as a naive text dump or claim print-ready output before those tests pass.
+1. **DOCX — implemented.** The read-only export route now generates editable Word/LibreOffice files from the same compiled manuscript. The standard dependency is python-docx; headings, paragraphs, emphasis, safe external links, lists, blockquotes, tables, code blocks, scene separators and Unicode are supported. Provenance-enabled DOCX is packaged with provenance-summary.md in ZIP. Regression tests verify openability, metadata and content.
+2. **PDF — next.** Useful for fixed-layout reading, printing and review. It needs deliberate page layout, page numbering, headers/footers, chapter page breaks, margins, Unicode/Cyrillic font embedding and long-document tests. Do not implement as a naive text dump or claim print-ready output before those tests pass.
 3. **Portable project archive (JSON/ZIP) — separate from manuscript export.** A documented, versioned interchange bundle should include hierarchy, branch snapshots, Candidate/Accepted pointers, Canon records, provenance and relevant project metadata, with validation and import preview. Do not confuse this with the SQLite backup.
 4. **ODT / RTF — optional later.** Consider only if there is demonstrated user demand after DOCX; avoid expanding the format matrix before the main hand-off formats are reliable.
 
@@ -106,4 +107,18 @@ Do not add MOBI/AZW3 as a first-party target: EPUB is the appropriate reflowable
 - [ ] Manual screenshots at 1440, 1024, 768 and 390 px for all four themes.
 - [ ] Open generated EPUB in at least two independent readers/validators (for example, Thorium and EPUBCheck).
 - [ ] Windows local smoke test with the normal launcher and installed dependencies.
-- [ ] Future DOCX/PDF tests should include long manuscripts, Cyrillic, Japanese, tables/lists, quotes, scene separators and malformed/unusual Markdown.
+- [ ] DOCX needs Windows round-trip validation in Microsoft Word and LibreOffice, plus long-manuscript layout checks.
+- [ ] PDF remains unimplemented and needs pagination, page numbers, headers/footers, chapter breaks and embedded Cyrillic/Unicode fonts.
+
+
+## 7. DOCX implementation and Help refresh
+
+DOCX is now exposed in the Compile / Export format selector and accepted by the same /api/export route. The exporter uses python-docx and builds from build_markdown(model), keeping branch selection, Accepted / Latest Candidates / Freeform scope and read-only guarantees consistent with the existing formats.
+
+The document template uses Georgia 11 pt, 1.25 line spacing and one-inch side margins. Markdown headings become Word heading styles; inline emphasis and safe external hyperlinks, lists, blockquotes, tables, code blocks and thematic scene separators are rendered as editable Word content. Title, author and validated language are stored in core properties. The document does not embed source Candidate or Canon changes.
+
+With provenance enabled, DOCX is packaged in a ZIP with provenance-summary.md; the summary remains outside the manuscript body. python-docx is now a standard dependency so the advertised option is available in ordinary installations.
+
+Help was refreshed in EN/RU/UK/DE/FR/JA/KO/ZH. It now describes the offline Lore name generator, Dormant Entities audit, Character Arc → Canon Proposal review, report-only Author Voice Drift Check, style/preset catalog and DOCX behavior. The English About copy also lists DOCX and accurately distinguishes manuscript exports from project backup and SillyTavern World Info JSON workflows.
+
+New regression coverage: tests/test_docx_export.py; the visual E2E checks the DOCX selector option. Word/LibreOffice Windows verification remains pending.
