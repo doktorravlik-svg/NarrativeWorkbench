@@ -698,7 +698,24 @@
         "rulesHint": "将场景标签映射到 preset_uid 和可选的 enabled_overrides。模块更改仅对此次生成临时生效。",
         "save": "保存运行规则",
         "saved": "预设运行设置已保存",
-        "invalidRules": "场景规则必须是有效 JSON"
+        "invalidRules": "场景规则必须是有效 JSON",
+        "dryRunTitle": "自动规则试运行",
+        "dryRunHint": "预览解析后的预设、模块和采样设置，不启动生成，也不修改项目。",
+        "dryRunPrompt": "生成指令（可选）",
+        "dryRunTags": "场景标签（逗号分隔）",
+        "dryRun": "运行试运行",
+        "undo": "撤销上一次自动切换",
+        "journalTitle": "预设变更日志",
+        "dryRunDone": "试运行完成；项目未发生更改。",
+        "journalEmpty": "尚无自动预设切换记录。",
+        "journalAuto": "自动",
+        "journalUndo": "已撤销",
+        "resolved": "解析结果",
+        "activeModules": "已启用模块",
+        "inactiveModules": "未启用模块",
+        "sampler": "采样设置",
+        "dryRunSummary": "预计提示词 Token：{tokens} · 项目未更改 · 未启动生成",
+        "undoDone": "已恢复到 {uid}；运行模式已切换为手动，防止同一规则立即覆盖撤销操作。"
       }
     },
     "quickIdeaInbox": {
