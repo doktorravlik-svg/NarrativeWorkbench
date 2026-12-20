@@ -1982,7 +1982,7 @@
     "emptyBuffer": "エディタのバッファが空です。",
     "close": "コンパニオンを閉じる",
     "goalToday": "今日",
-    "sessionNet": "セッション",
+    "sessionNet": "差分",
     "time": "時間",
     "pace": "語/分",
     "goal": "1日の目標（語）",
@@ -2054,7 +2054,8 @@
     "rate": "速度",
     "off": "Off",
     "on": "On",
-    "readAlong": "Highlight sentence in editor"
+    "readAlong": "Highlight sentence in editor",
+    "sessionAdded": "追加"
   },
   "toasts": {
     "region": "Notifications",
