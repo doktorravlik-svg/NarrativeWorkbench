@@ -213,6 +213,24 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_character_arc_canon_review_handoff_is_explicit(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.wait_for_selector("#characterArcCanonReview", state="attached")
+            arc_note = page.locator("#characterArcPanel")
+            self.assertIn("never copied into", arc_note.inner_text().lower())
+            page.locator("#characterArcCanonReview").click()
+            page.wait_for_function("""() => {
+              const panel = document.querySelector('#canonReviewPanel');
+              if (!panel) return false;
+              const r = panel.getBoundingClientRect();
+              return r.height > 0 && r.top < window.innerHeight;
+            }""")
+            self.assertTrue(page.locator("#canonReviewPanel").is_visible())
+        finally:
+            page.close()
+
     def test_responsive_layout_and_key_controls(self):
         report = {
             "base_url": self.base,
