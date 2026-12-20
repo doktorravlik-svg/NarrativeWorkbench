@@ -1,10 +1,10 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.16.0-rc1 (Schema 0.1.15)
+# NovelForge Core 2.2.4 + Adapter 0.1.17.0-rc1 (Schema 0.1.17)
 
 NovelForge предназначен прежде всего для написания рассказов и романов. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
 KoboldCPP поддерживается напрямую, без обязательного SillyTavern; SillyTavern остаётся дополнительным интерфейсом.
 
-> **Актуальный статус на 2026-12-19:** ветка `work/novelforge-output-contract-e1-e8`, HEAD `12a0eda` синхронизирован с origin (универсальная поддержка провайдеров: auto_detect_live_provider, chat-модель-фильтр, max_tokens 256/16 при проверке провайдера, `//localhost` → `//127.0.0.1`, точное отображение статуса бейджа, CSS-компактность и grid-модели параметров). Живой журнал и следующий шаг — `Plan.md`; исторические handoff/audits ниже не переписаны.
+> **Актуальный статус на 2026-12-20:** Adapter `0.1.17.0-rc1`, Schema `0.1.17`; рабочая ветка `work/novelforge-output-contract-e1-e8`, PR #3 открыт. Реализованы универсальные провайдеры, direct connection, настройки и пресеты в отдельных диалогах, Lore в Navigator, reasoning spoilers, Clichés/Style Radar, synonym replacer, multi-variant generation, Relationship Matrix, Tension Curve и Semantic Search. Свежие CI: Playwright visual E2E PASS и Adapter/Strict Contract PASS на проверенном кодовом HEAD `7f4d739`. Живой журнал и следующий шаг — `Plan.md`; локальная Windows/KoboldCPP проверка остаётся отдельным gate.
 
 > Исторический статус на 2026-12-09: рабочая ветка work/novelforge-output-contract-e1-e8, PR #3 открыт, main не изменён. Исправлены local test runner PYTHONPATH и Windows SQLite/subprocess cleanup; Writer Candidate auto-open и компактный результат; Writer drafting prompt; переключение writing views, контраст тем, Inspector layout и короткие viewport; по результатам аудита скрытых UI-багов (2026-12-09, см. REPORT_AUDIT_FIXES.md §17) — baseline/offline редактора, навигационные guard-и в details, ручной язык тулбара (`cfg.langManual`), превью черновиков в истории. Локали интерфейса en/ru/uk синхронизированы по ключам (576 ключей в каждой, паритет полных множеств): в uk добавлены недостававшие ключи редактора/канона, исправлены русские хвосты и машинные переводы; строки отчётов агентов вынесены в i18n (`agents.openReport`/`readOnlyComparison`/`notAccepted`/`noStateChanged`), префикс ошибки в Canon собирается через `common.error` + `": "` в `modules/canon.js`. Подробный handoff с перечнем изменений, CI и локальных шагов: docs/PROJECT_HANDOFF_2026-12-05.md. Windows/KoboldCpp live-проверки после этих исправлений ещё нужно выполнить локально.
 
@@ -40,8 +40,11 @@ KoboldCPP поддерживается напрямую, без обязател
 ## 2. Установка
 
 ```bash
-# Python 3.14
-pip install transformers sentencepiece protobuf requests
+# Основные зависимости Runtime / Adapter
+pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0"
+
+# Необязательно: реальный Gemma-токенизатор для budget_measure.py
+pip install "transformers>=4.46.0" "sentencepiece>=0.2.0" "protobuf>=5.28.0"
 ```
 
 Для реального токенизатора Gemma репозиторий `google/gemma-4-26B-A4B-it` (Apache 2.0, без гейтинга).
