@@ -252,3 +252,12 @@
 - Added static UI contract assertions for all controls, filter predicates, sort modes, disabled promotion state, and one-time event binding.
 - Archive/restore remains intentionally NOT implemented: the Freeform audit action CHECK still lacks archive/restore events. Do not infer completion from the existing status enum.
 - Playwright browser coverage and CI for the exact current HEAD are pending. Local Windows/KoboldCPP and populated-project browser checks remain separate gates.
+
+
+## 2026-12-20 — Quick Idea Inbox triage CI verification
+
+- Verified code/test HEAD `e28926eb55097816c911fe893add86ce2ca5acd0`.
+- Adapter/Strict Contract PR run `50616791131`: PASS, including standalone UI/API, Quick Idea Inbox capture/promotion, full regression, compatibility and contract smoke checks. The static triage assertions were included in the standalone Authoring UI test step.
+- Visual E2E PR run `50616791087`: PASS, including the existing responsive browser suite. It does not yet include a populated Inbox-specific Playwright scenario.
+- The PR is open and unmerged. GitHub now reports `mergeable: true`; no rebase or merge was performed, and `main` was not modified.
+- Remaining work is explicit: localized Inbox control labels in all 8 dictionaries; populated-project Inbox Playwright interaction coverage; audited archive/restore migration; broader Author Notes marker coverage; Writer's Block Helper; and local Windows/KoboldCPP/Gemma live verification.
