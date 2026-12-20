@@ -639,6 +639,41 @@
       "role": "system",
       "enabled": false,
       "content": "<style_naturalistic_dialogue>\n# Naturalistic Dialogue\n- Give each speaker a distinct vocabulary, rhythm, attention pattern, and level of directness.\n- Allow interruptions, evasion, unfinished thoughts, practical talk, silence, and imperfect listening.\n- Avoid exposition disguised as conversation; let conflict and relationship history shape what is said and withheld.\n</style_naturalistic_dialogue>"
+    },
+    {
+      "identifier": "style_free_indirect",
+      "name": "🎭 Style: Close Free Indirect Discourse",
+      "role": "system",
+      "enabled": false,
+      "content": "<style_free_indirect>\n# Close Free Indirect Discourse\n- Let narration absorb the viewpoint character's vocabulary, judgments, biases, and emotional temperature without repeatedly tagging thoughts.\n- Move fluidly between external narration and character-colored interiority while keeping person, tense, and viewpoint stable.\n- Let syntax and word choice reveal what the character notices, avoids, misunderstands, or cannot admit.\n- Do not turn every sentence into interior monologue; retain clear scene geography and observable action.\n- Never reveal information unavailable to the focal character.\n</style_free_indirect>"
+    },
+    {
+      "identifier": "style_camera_objective",
+      "name": "🎭 Style: Camera-Eye / Objective",
+      "role": "system",
+      "enabled": false,
+      "content": "<style_camera_objective>\n# Camera-Eye / Objective Prose\n- Present only observable action, speech, objects, spatial relations, and sensory evidence available to an external observer.\n- Convey emotion through behavior, timing, gesture, omission, and dialogue rather than naming private states.\n- Keep blocking precise: who is where, what moves, what changes, and what can be seen or heard.\n- Do not imply access to unspoken thoughts or hidden motives; preserve ambiguity when evidence is ambiguous.\n- Use selective detail and controlled cuts; avoid screenplay formatting unless explicitly requested.\n</style_camera_objective>"
+    },
+    {
+      "identifier": "style_epistolary",
+      "name": "🎭 Style: Epistolary & Archival",
+      "role": "system",
+      "enabled": false,
+      "content": "<style_epistolary>\n# Epistolary & Archival Narrative\n- Build narrative through purposeful documents: letters, messages, reports, diaries, transcripts, marginalia, records, and artifacts.\n- Give each document a credible authorial voice, audience, purpose, date/context, and limits of knowledge.\n- Let omissions, revisions, contradictions, material condition, and gaps between documents carry story meaning.\n- Keep provenance and chronology legible; distinguish the document's claims from established canon.\n- Do not force every scene into a document. Use framing passages only when they add necessary context.\n</style_epistolary>"
+    },
+    {
+      "identifier": "style_wry_sardonic",
+      "name": "🎭 Style: Wry & Sardonic",
+      "role": "system",
+      "enabled": false,
+      "content": "<style_wry_sardonic>\n# Wry & Sardonic Prose\n- Use dry wit, irony, understatement, and sharp observation as a character- and situation-specific lens.\n- Aim humor at contradictions, vanity, institutions, self-deception, and practical absurdity; avoid constant quips.\n- Let humor coexist with danger, grief, tenderness, and consequence without deflating every serious beat.\n- Prefer precise punchlines and subtext over broad snark, meme phrasing, or authorial lecturing.\n- Keep each character's humor distinct; do not make the entire cast share one voice.\n</style_wry_sardonic>"
+    },
+    {
+      "identifier": "style_pulp_adventure",
+      "name": "🎭 Style: Dynamic Adventure",
+      "role": "system",
+      "enabled": false,
+      "content": "<style_pulp_adventure>\n# Dynamic Adventure Prose\n- Favor forward motion, clear objectives, consequential obstacles, reversals, discoveries, and decisive physical choices.\n- Keep action spatially legible and causally grounded; track distance, timing, fatigue, tools, injuries, and environment.\n- Alternate momentum with brief character beats and discovery; avoid nonstop escalation or breathless fragments.\n- Use vivid concrete verbs and memorable set pieces without sacrificing plausibility or continuity.\n- Let victories cost something and let complications arise from established conditions, not arbitrary interruption.\n</style_pulp_adventure>"
     }
   ],
   "prompt_order": [
@@ -997,6 +1032,26 @@
     {
       "identifier": "style_naturalistic_dialogue",
       "enabled": false
+    },
+    {
+      "identifier": "style_free_indirect",
+      "enabled": false
+    },
+    {
+      "identifier": "style_camera_objective",
+      "enabled": false
+    },
+    {
+      "identifier": "style_epistolary",
+      "enabled": false
+    },
+    {
+      "identifier": "style_wry_sardonic",
+      "enabled": false
+    },
+    {
+      "identifier": "style_pulp_adventure",
+      "enabled": false
     }
   ],
   "novelforge_meta": {
@@ -1035,7 +1090,12 @@
       "tonal_technoir": "tonal_range",
       "style_cinematic": "style_module",
       "style_lyrical_sensory": "style_module",
-      "style_naturalistic_dialogue": "style_module"
+      "style_naturalistic_dialogue": "style_module",
+      "style_free_indirect": "style_module",
+      "style_camera_objective": "style_module",
+      "style_epistolary": "style_module",
+      "style_wry_sardonic": "style_module",
+      "style_pulp_adventure": "style_module"
     },
     "requires": {
       "engine_character_perception": [
