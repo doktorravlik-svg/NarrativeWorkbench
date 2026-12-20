@@ -67,12 +67,12 @@ export function createSettingsFeature(deps) {
           if (item.status === "active") {
             const activeDependents = snapshot.filter(other => other.status === "active" && other.dependencies.includes(item.name));
             if (activeDependents.length && !window.confirm(t("settings.modules.cascadeConfirm", "This will also disable dependent modules: ") + activeDependents.map(x => x.name).join(", ") + ". Continue?")) return;
+            const beforeDisable = new Map(snapshot.map(other => [other.name, other.status]));
             featureRegistry.disable(item.name, { cascade: activeDependents.length > 0 });
-            featurePreferences[item.name] = false;
-            for (const other of featureRegistry.snapshot()) if (other.status === "disabled" && other.name !== item.name) {
-              const dependsOnDisabled = other.dependencies.includes(item.name);
-              if (dependsOnDisabled) featurePreferences[other.name] = false;
+            for (const other of featureRegistry.snapshot()) {
+              if (other.status === "disabled" && beforeDisable.get(other.name) === "active") featurePreferences[other.name] = false;
             }
+            featurePreferences[item.name] = false;
           } else {
             featureRegistry.enable(item.name);
             featurePreferences[item.name] = true;
