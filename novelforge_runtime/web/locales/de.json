@@ -1727,6 +1727,20 @@
     "saved": "Szenenstruktur gespeichert",
     "selectScene": "Bitte zuerst eine Szene auswählen"
   },
+  "characterArc": {
+    "title": "Charakterbogen",
+    "subtitle": "Geist · Lüge · Wahrheit · Wunsch · Bedürfnis",
+    "hint": "Zweigbezogene Notizen für die ausgewählte POV-Figur. Sie ändern weder den Kanon noch bestätigte Charakterfakten.",
+    "character": "POV-Figur: {uid}",
+    "selectPov": "Wähle zuerst eine POV-Figur aus.",
+    "ghost": "Vergangenheit / prägende Verletzung",
+    "lie": "Glaube, den die Figur für wahr hält",
+    "truth": "Zu erkennende Wahrheit",
+    "want": "Wunsch / äußeres Ziel",
+    "need": "Bedürfnis / innere Veränderung",
+    "save": "Charakterbogen speichern",
+    "saved": "Charakterbogen gespeichert"
+  },
   "sceneBlueprint": {
     "title": "Scene blueprint",
     "subtitle": "Beats · pace · critique checklists",
