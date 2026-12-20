@@ -78,6 +78,7 @@ jobs:
         run: PYTHONPATH=. python tests/test_extended_style_preset_catalog.py
       - name: Test Lore, verified backup and author voice drift UI wiring
         run: PYTHONPATH=. python tests/test_block_c_lore_backup_voice.py
+      - name: Test EPUB export metadata
         run: PYTHONPATH=. python tests/test_exporter_metadata.py
       - name: Test Adapter authoring list methods
         run: PYTHONPATH=. python tests/test_authoring_lists.py
