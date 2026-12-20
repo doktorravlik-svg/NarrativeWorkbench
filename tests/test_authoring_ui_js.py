@@ -1083,6 +1083,7 @@ if NODE is not None:
 
 # Scene / Sequel + Value Shift stays branch-scoped planning metadata, not Canon or accepted prose.
 _scene_adapter = (ROOT / "novelforge_adapter" / "writing.py").read_text(encoding="utf-8")
+_schema_py = (ROOT / "novelforge_adapter" / "schema.py").read_text(encoding="utf-8")
 _web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
 _details_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8")
 assert "def save_scene_structure(" in _scene_adapter and '"scene_structure"' in _scene_adapter, "Scene structure must persist through the existing writing_object_state metadata"
