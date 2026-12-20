@@ -261,7 +261,7 @@
 - Adapter/Strict Contract PR run `50616791131`: PASS, including standalone UI/API, Quick Idea Inbox capture/promotion, full regression, compatibility and contract smoke checks. The static triage assertions were included in the standalone Authoring UI test step.
 - Visual E2E PR run `50616791087`: PASS, including the existing responsive browser suite. It does not yet include a populated Inbox-specific Playwright scenario.
 - The PR is open and unmerged. GitHub now reports `mergeable: true`; no rebase or merge was performed, and `main` was not modified.
-- Remaining work is explicit: localized Inbox control labels in all 8 dictionaries; populated-project Inbox Playwright interaction coverage; audited archive/restore migration; broader Author Notes marker coverage; Writer's Block Helper; and local Windows/KoboldCPP/Gemma live verification.
+- Historical remaining-work snapshot. Superseded by the subsequent entries in this file: Inbox localization, populated Playwright, Schema 0.1.19 Archive/Restore, Author Notes marker/source coverage, and Writer's Block Helper have since been implemented and CI-verified. Local Windows/KoboldCPP/Gemma live verification remains a user-side gate.
 
 
 ## 2026-12-20 — Quick Idea Inbox localization implementation (CI pending)
@@ -270,8 +270,7 @@
 - Wired the static Inbox controls in `index.html` to `data-i18n` / `data-i18n-attr`; category/status option values remain stable machine values.
 - Updated `modules/navigator.js` to resolve Inbox card categories/statuses and dynamic messages through the locale dictionary. Search/filter/sort behavior remains client-side and read-only; Candidate content and Canon are unchanged.
 - Added static contract checks requiring the Inbox translation keys in all eight locales and checking that dynamic results/actions use i18n.
-- Exact branch HEAD: `5afa4a66559d95b26a44fd2b7544d0fb4c31f62f`. Adapter CI push run `50618975707` is in progress; no PASS claim until it completes. A populated-project Inbox Playwright interaction test has not yet been added.
-- Archive/restore remains NOT implemented; its append-only SQLite audit migration and lifecycle invariants are still required before any archive UI.
+- Historical snapshot at code HEAD `5afa4a66`: Adapter run was pending and populated Inbox Playwright/Archive/Restore were not yet implemented at that point. Superseded by the Schema 0.1.19 and populated-project test entries below.
 - PR #3 remains open/unmerged. `main` was not changed. The branch is 1 commit behind `main`; the only intervening main commit is a standalone `SKILL.md` upload. No rebase, merge or force-push was performed.
 
 ## 2026-12-20 — Quick Idea Inbox Archive/Restore completed (Schema 0.1.19)
@@ -319,24 +318,25 @@
 2. Implement Navigator status dots and scene/chapter/book word counts using branch-scoped data, explicit accepted-vs-candidate semantics and accessible text labels.
 3. Audit remaining Scene & Canon save-row overflow, modal behavior and viewport/zoom scenarios.
 4. Keep local Windows/KoboldCPP/Gemma verification separate from GitHub CI.
-## 2026-12-20 — Writer's Block Helper implemented (CI rerun pending)
+## 2026-12-20 — Writer's Block Helper implementation (historical three-card baseline; superseded by five-step refinement)
 
 - Added modules/writerblock.js and registered writer-block-helper as an optional Feature Registry module with a real bind/destroy lifecycle. Disabling the feature removes handlers and hides its panel; re-enabling restores it.
 - Added a Writer's Block panel in the Scene inspector with 10 obstacle types: start, transition, conflict, motivation, pacing, description, dialogue, ending, continuity and other.
-- The helper generates three deterministic, author-controlled outputs: a diagnostic question, a small writing experiment and an alternative direction. It can copy a worksheet and reset the inputs.
+- Initial baseline generated three deterministic author-controlled outputs. This was later expanded to five steps (goal and stakes included); see the final verification entry below.
 - The worksheet includes current branch/target context, the author's immediate problem, optional scene goal and constraints. It does not call a model or backend, insert prose, create/accept Candidates, or write Canon.
 - Added complete UI translations for EN/RU/UK/DE/FR/JA/KO/ZH. Added static tests for module serving, locale coverage, safety boundary and lifecycle.
 - The module must be included in web.py's static allowlist; this was added after Help-dialog E2E exposed the missing static route. The Help dialog E2E now passes.
-- Writer's Block Helper Playwright test passed in visual run 50624624247; it checks deterministic output, no POST/API mutation, reset behavior and disable/re-enable lifecycle. That run's only failure was a test selector's missing Python re import, which was corrected.
+- Initial Writer's Block browser test covered deterministic output, no POST/API mutation, reset behavior and disable/re-enable. The run had an unrelated missing Python `re` import; fixed and later five-step test passed in Visual E2E `50625164139`.
 - Adapter/Strict Contract run 50624925599: PASS, including static UI syntax, locale checks, Author Notes Audit, Quick Idea Inbox, full regression, compatibility checker and contract smoke check.
 - Added a further Author Notes Audit Open Source navigation assertion in test run 50624929520, but GitHub cancelled that visual run before execution. A fresh visual run is required to verify that navigation assertion.
 - Latest branch PR remains open/unmerged; main was not intentionally changed by project work. No merge/rebase/force-push performed.
 
 ### Remaining checks and next work
 
-1. Complete the latest populated-project Playwright run, including Author Notes Audit Open Source navigation and Writer's Block Helper lifecycle.
-2. Expand Author Notes Audit source navigation coverage for chapter and freeform sources and confirm archived Candidate findings are clearly identified.
-3. Continue remaining Plan2 audits and local Windows/KoboldCPP/Gemma testing; GitHub CI cannot validate the user's local model runtime.
+1. Remaining Feature Registry work is to audit and declare required DOM selectors for the other modules where genuinely needed; do not invent destroy() methods.
+2. Implement Navigator status dots and scene/chapter/book word counts with branch-aware, accessible semantics.
+3. Audit remaining Scene & Canon save-row overflow, modal behavior and viewport/zoom scenarios.
+4. Complete local Windows/KoboldCPP/Gemma verification separately; GitHub CI cannot validate the user's local model runtime.
 
 ## CI verification — 2026-12-20 (Writer's Block five-step refinement)
 
