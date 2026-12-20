@@ -1141,7 +1141,7 @@ assert 'control.oninput = render' in _inbox_js and 'control.onchange = render' i
 
 # Quick Idea Inbox controls and dynamic states must be localized in every UI locale.
 _inbox_locale_keys = (
-    "title", "scope", "hint", "ideaTitle", "ideaTitlePlaceholder", "category",
+    "title", "scope", "hint", "cat", "status", "ideaTitle", "ideaTitlePlaceholder", "category",
     "catGeneral", "catPlot", "catCharacter", "catWorld", "catDialogue", "catResearch",
     "idea", "ideaPlaceholder", "linkLabel", "linkNone", "targetScene", "targetChapter",
     "targetUid", "targetUidPlaceholder", "linkHint", "capture", "promoteSceneUid",
