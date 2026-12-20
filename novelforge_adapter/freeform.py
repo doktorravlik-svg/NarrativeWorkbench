@@ -422,6 +422,115 @@ class FreeformMixin:
             result.append(item)
         return result
 
+    def _quick_idea_lifecycle_row(self, branch_uid, draft_uid):
+        rows = self.db.query(
+            "SELECT f.*,d.title,d.metadata AS document_metadata FROM writing_freeform_drafts f "
+            "JOIN writing_freeform_documents d ON d.document_uid=f.document_uid "
+            "WHERE f.branch_uid=? AND f.draft_uid=? "
+            "AND json_extract(CASE WHEN json_valid(d.metadata) THEN d.metadata ELSE '{}' END,'$.novelforge_kind')='quick_idea'",
+            (branch_uid, draft_uid))
+        if not rows:
+            raise StorageError("Quick Idea Candidate not found in this branch")
+        item = dict(rows[0])
+        events = self.db.query(
+            "SELECT action FROM writing_freeform_audit WHERE branch_uid=? AND document_uid=? AND draft_uid=? "
+            "ORDER BY created_at DESC,audit_uid DESC LIMIT 1",
+            (branch_uid, item["document_uid"], draft_uid))
+        item["last_lifecycle_action"] = events[0]["action"] if events else None
+        return item
+
+    def archive_quick_idea(self, branch_uid, draft_uid, expected_version,
+                           reason="Quick Idea Inbox archive", actor="quick_idea_inbox"):
+        """Archive a non-accepted Inbox Candidate with an append-only audit event."""
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(reason, str) or not isinstance(actor, str) or not actor.strip():
+            raise StorageError("archive reason and actor must be text")
+        self.db.begin()
+        try:
+            current = self.get_state_version(branch_uid)
+            if current != expected_version:
+                raise VersionConflict("branch state changed: expected %d, got %d" % (expected_version, current))
+            item = self._quick_idea_lifecycle_row(branch_uid, draft_uid)
+            if item["status"] == "archived" and item["last_lifecycle_action"] == "archived":
+                self.db.commit()
+                return {"archived": True, "duplicate": True, "draft": item,
+                        "state_version": current}
+            if item["status"] not in ("candidate", "review"):
+                raise StorageError("only candidate or review Quick Ideas can be archived")
+            timestamp = self._freeform_audit_timestamp(branch_uid, item["document_uid"])
+            self.db.exec(
+                "INSERT INTO writing_freeform_audit "
+                "(audit_uid,branch_uid,document_uid,draft_uid,action,before_hash,after_hash,reason,actor,created_at) "
+                "VALUES (?,?,?,?, 'archived',?,?,?,?,?)",
+                ("faudit-" + uuid.uuid4().hex, branch_uid, item["document_uid"], draft_uid,
+                 item["content_hash"], item["content_hash"], reason, actor, timestamp))
+            self.db.exec("UPDATE writing_freeform_drafts SET status='archived' WHERE branch_uid=? AND draft_uid=?",
+                         (branch_uid, draft_uid))
+            self.db.exec(
+                "UPDATE writing_freeform_state SET status=CASE "
+                "WHEN accepted_draft_uid IS NOT NULL THEN 'accepted' "
+                "WHEN EXISTS (SELECT 1 FROM writing_freeform_drafts WHERE branch_uid=? AND document_uid=? "
+                "AND status='review') THEN 'review' ELSE 'drafting' END,updated_at=? "
+                "WHERE branch_uid=? AND document_uid=?",
+                (branch_uid, item["document_uid"], now_ts(), branch_uid, item["document_uid"]))
+            if self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed during Quick Idea archive")
+            result = self._quick_idea_lifecycle_row(branch_uid, draft_uid)
+            self.db.commit()
+            return {"archived": True, "duplicate": False, "draft": result,
+                    "state_version": expected_version + 1}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def restore_quick_idea(self, branch_uid, draft_uid, expected_version,
+                           reason="Quick Idea Inbox restore", actor="quick_idea_inbox"):
+        """Restore only an Inbox Candidate archived by this audited lifecycle."""
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(reason, str) or not isinstance(actor, str) or not actor.strip():
+            raise StorageError("restore reason and actor must be text")
+        self.db.begin()
+        try:
+            current = self.get_state_version(branch_uid)
+            if current != expected_version:
+                raise VersionConflict("branch state changed: expected %d, got %d" % (expected_version, current))
+            item = self._quick_idea_lifecycle_row(branch_uid, draft_uid)
+            if item["status"] == "candidate" and item["last_lifecycle_action"] == "restored":
+                self.db.commit()
+                return {"restored": True, "duplicate": True, "draft": item,
+                        "state_version": current}
+            if item["status"] != "archived" or item["last_lifecycle_action"] != "archived":
+                raise StorageError("only a Quick Idea archived through Inbox can be restored")
+            timestamp = self._freeform_audit_timestamp(branch_uid, item["document_uid"])
+            self.db.exec(
+                "INSERT INTO writing_freeform_audit "
+                "(audit_uid,branch_uid,document_uid,draft_uid,action,before_hash,after_hash,reason,actor,created_at) "
+                "VALUES (?,?,?,?, 'restored',?,?,?,?,?)",
+                ("faudit-" + uuid.uuid4().hex, branch_uid, item["document_uid"], draft_uid,
+                 item["content_hash"], item["content_hash"], reason, actor, timestamp))
+            self.db.exec("UPDATE writing_freeform_drafts SET status='candidate' WHERE branch_uid=? AND draft_uid=?",
+                         (branch_uid, draft_uid))
+            self.db.exec(
+                "UPDATE writing_freeform_state SET status=CASE "
+                "WHEN accepted_draft_uid IS NOT NULL THEN 'accepted' ELSE 'drafting' END,updated_at=? "
+                "WHERE branch_uid=? AND document_uid=?",
+                (now_ts(), branch_uid, item["document_uid"]))
+            if self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed during Quick Idea restore")
+            result = self._quick_idea_lifecycle_row(branch_uid, draft_uid)
+            self.db.commit()
+            return {"restored": True, "duplicate": False, "draft": result,
+                    "state_version": expected_version + 1}
+        except Exception:
+            self.db.rollback()
+            raise
+
     def promote_quick_idea_to_scene_note(self, branch_uid, draft_uid, scene_uid,
                                          expected_version):
         """Explicitly copy one idea Candidate into a Scene Note; retain its source."""
