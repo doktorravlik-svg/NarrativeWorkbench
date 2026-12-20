@@ -1605,7 +1605,10 @@
         "binding": "起動中",
         "blocked": "ブロック",
         "failed": "失敗"
-      }
+      },
+      "restartRequired": "このモジュールは実行中に安全にアンロードできません。次回のアプリ起動時に無効になります。",
+      "disableAfterRestart": "再起動後に無効化",
+      "pendingRestart": "次回のアプリ起動時に無効化するよう設定されています。"
     }
   },
   "_meta": {
