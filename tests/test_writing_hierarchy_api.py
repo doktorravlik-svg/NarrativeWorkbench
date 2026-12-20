@@ -66,6 +66,7 @@ def test_writing_hierarchy_api():
         # Invalid field names/types fail closed; explicit None clears only this branch.
         v = a.get_state_version("main")
         for bad in ({"scene": {"goal": 7}}, {"scene": {"unknown": "x"}},
+                    {"value_shift": {"direction": "sideways"}},
                     {"value_shift": {"direction": "x" * 2001}}):
             try:
                 a.save_scene_structure("main", scene["scene_uid"], bad, v)
