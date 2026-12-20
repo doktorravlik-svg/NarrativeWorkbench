@@ -318,24 +318,27 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
                 JSON.stringify({branchUid: 'inbox-branch', navTab: 'manuscript'}));""")
             page.goto(base + "/", wait_until="networkidle")
-            page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
-            page.wait_for_function("""() => {
-              const list = document.querySelector('#quickIdeaList');
-              return !!list && list.textContent.includes('A letter under the floorboards');
-            }""")
-            inbox_payload = page.request.get(
-                base + "/api/quick-ideas?branch_uid=inbox-branch").json()
+            # The initial option is rendered before asynchronous session restore
+            # has necessarily completed. Assert the selected branch itself,
+            # not merely the existence of its option, before trusting its lists.
+            page.wait_for_function("""() =>
+              document.querySelector('#branchSelector')?.value === 'inbox-branch'
+            """)
+            inbox_response = page.request.get(
+                base + "/api/quick-ideas?branch_uid=inbox-branch")
+            self.assertEqual(inbox_response.status, 200)
+            inbox_payload = inbox_response.json()
             self.assertEqual(inbox_payload.get("ideas", [{}])[0].get("title"),
                              "A letter under the floorboards",
                              f"Quick Idea API did not return the populated Candidate: {inbox_payload}")
-            # Re-activate the Manuscript panel after branch loading; the
-            # branch lifecycle can refresh Navigator sub-panels asynchronously.
-            page.locator("#navTabManuscript").click()
             page.wait_for_function("""() => {
               const list = document.querySelector('#quickIdeaList');
               return !!list && list.textContent.includes('A letter under the floorboards');
             }""")
+            # Re-activating the panel is unnecessary once branch restoration and
+            # the API payload have both been observed; the DOM wait above now
+            # verifies the actual render rather than masking a lifecycle race.
             card = page.locator("#quickIdeaList .item").filter(has_text="A letter under the floorboards")
             card.wait_for(state="visible")
             self.assertTrue(card.get_by_role("button", name="Archive").is_visible())
@@ -424,8 +427,17 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # Seed the session before the first application load so the normal
             # startup restoration path is exercised without a second reload.
             page.goto(base + "/", wait_until="networkidle")
-            page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
+            page.wait_for_function("""() =>
+              document.querySelector('#branchSelector')?.value === 'audit-branch'
+            """)
+            documents_response = page.request.get(
+                base + "/api/documents?branch_uid=audit-branch")
+            self.assertEqual(documents_response.status, 200)
+            documents_payload = documents_response.json()
+            self.assertIn("audit-freeform",
+                          [item.get("document_uid") for item in documents_payload.get("documents", [])],
+                          f"Freeform Documents API did not return the fixture: {documents_payload}")
             page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
