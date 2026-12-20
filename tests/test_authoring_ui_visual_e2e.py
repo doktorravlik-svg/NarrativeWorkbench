@@ -315,10 +315,9 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
-            page.goto(base + "/", wait_until="networkidle")
-            page.evaluate("""localStorage.setItem('novelforge.ui.v1',
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
                 JSON.stringify({branchUid: 'inbox-branch', navTab: 'manuscript'}));""")
-            page.reload(wait_until="networkidle")
+            page.goto(base + "/", wait_until="networkidle")
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
             page.wait_for_function("""() => {
@@ -420,12 +419,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
-            page.goto(base + "/", wait_until="networkidle")
-            page.evaluate("""localStorage.setItem('novelforge.ui.v1',
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
                 JSON.stringify({branchUid: 'audit-branch', navTab: 'manuscript'}));""")
-            page.reload(wait_until="networkidle")
-            # Restore the fixture branch at startup so the documents are loaded
-            # through the normal session-restoration path before audit navigation.
+            # Seed the session before the first application load so the normal
+            # startup restoration path is exercised without a second reload.
+            page.goto(base + "/", wait_until="networkidle")
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
             page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
