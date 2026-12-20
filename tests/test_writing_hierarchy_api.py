@@ -113,6 +113,14 @@ def test_writing_hierarchy_api():
         a.archive_scene_item("main", scene["scene_uid"], "note", note["note_uid"], v)
         assert a.get_state_version("main") == v + 1
         assert not a.get_writing_target("main", "scene", scene["scene_uid"])["notes"]
+        failed_version = a.get_state_version("main")
+        try:
+            a.archive_scene_item("main", scene["scene_uid"], "note", "missing-note", failed_version)
+        except StorageError as exc:
+            assert "active scene item not found" in str(exc)
+        else:
+            raise AssertionError("archiving a missing scene note must surface StorageError")
+        assert a.get_state_version("main") == failed_version
         # Optional levels: standalone Book and Chapter without Arc.
         standalone = a.create_writing_object("main", "book", "Standalone Book", project["project_uid"])
         ch2 = a.create_writing_object("main", "chapter", "Chapter without Arc", standalone["book_uid"])
