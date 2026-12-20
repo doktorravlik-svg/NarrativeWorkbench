@@ -162,7 +162,7 @@ def test_016_to_018_migration_and_idempotency():
 if __name__ == "__main__":
     test_fresh_hierarchy_and_optional_levels()
     test_parent_ownership_and_order_constraints()
-    test_016_to_017_migration_and_idempotency()
-    print("All Adapter 0.1.16 hierarchy tests passed.")
+    test_016_to_018_migration_and_idempotency()
+    print("All Adapter 0.1.18 hierarchy tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
