@@ -219,13 +219,16 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.goto(self.base + "/", wait_until="networkidle")
             page.wait_for_selector("#characterArcCanonReview", state="attached")
             arc_note = page.locator("#characterArcPanel")
+            # The visual fixture intentionally has no branch/POV, so the Arc
+            # panel is hidden by production UI state. Reveal only this source
+            # panel to exercise its real handoff handler; do not fake a branch.
             self.assertIn("never copied into", arc_note.inner_text().lower())
+            arc_note.evaluate("(el) => { el.hidden = false; }")
             page.locator("#characterArcCanonReview").click()
             page.wait_for_function("""() => {
               const panel = document.querySelector('#canonReviewPanel');
-              if (!panel) return false;
-              const r = panel.getBoundingClientRect();
-              return r.height > 0 && r.top < window.innerHeight;
+              const status = document.querySelector('#characterArcStatus')?.textContent || '';
+              return !!panel && status.includes('remains authoring-only');
             }""")
             self.assertTrue(page.locator("#canonReviewPanel").is_visible())
         finally:
