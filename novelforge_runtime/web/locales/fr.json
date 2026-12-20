@@ -1727,6 +1727,20 @@
     "saved": "Structure de scène enregistrée",
     "selectScene": "Sélectionnez d’abord une scène"
   },
+  "characterArc": {
+    "title": "Arc du personnage",
+    "subtitle": "Fantôme · Mensonge · Vérité · Désir · Besoin",
+    "hint": "Notes d’auteur propres à la branche pour le personnage POV sélectionné. Elles ne modifient ni le Canon ni les faits acceptés du personnage.",
+    "character": "Personnage POV : {uid}",
+    "selectPov": "Sélectionnez d’abord un personnage POV.",
+    "ghost": "Fantôme / blessure fondatrice",
+    "lie": "Mensonge auquel le personnage croit",
+    "truth": "Vérité à découvrir",
+    "want": "Désir / objectif externe",
+    "need": "Besoin / changement intérieur",
+    "save": "Enregistrer l’arc du personnage",
+    "saved": "Arc du personnage enregistré"
+  },
   "sceneBlueprint": {
     "title": "Scene blueprint",
     "subtitle": "Beats · pace · critique checklists",
