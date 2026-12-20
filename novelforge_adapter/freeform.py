@@ -369,11 +369,13 @@ class FreeformMixin:
             raise StorageError("idea content must contain 1-10000 characters")
         if category not in ("general", "plot", "character", "world", "dialogue", "research"):
             raise StorageError("unsupported idea category")
-        if target_type not in (None, "scene", "chapter", "character") or (
+        if target_type not in (None, "scene", "chapter") or (
                 target_type is None and target_uid):
-            raise StorageError("target_type must be scene, chapter, character or null")
+            raise StorageError("target_type must be scene, chapter or null")
         if target_type and (not isinstance(target_uid, str) or not target_uid.strip()):
             raise StorageError("target_uid is required when target_type is set")
+        if target_type and not self._writing_object_belongs(branch_uid, target_type, target_uid.strip()):
+            raise StorageError("linked manuscript target does not belong to branch story")
         if expected_version is None:
             expected_version = self.get_state_version(branch_uid)
         if self.get_state_version(branch_uid) != expected_version:
