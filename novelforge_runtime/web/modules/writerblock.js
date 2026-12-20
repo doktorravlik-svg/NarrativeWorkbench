@@ -161,7 +161,9 @@ export function createWriterBlockFeature(deps) {
 
   function bind() {
     if (bound) return;
-    if (!$("writerBlockPanel")) return;
+    const panel = $("writerBlockPanel");
+    if (!panel) return;
+    panel.hidden = false;
     bound = true;
     addListener($("writerBlockGenerate"), "click", generate);
     addListener($("writerBlockCopy"), "click", copyPrompt);
@@ -176,6 +178,7 @@ export function createWriterBlockFeature(deps) {
     }
     bound = false;
     promptText = "";
+    if ($("writerBlockPanel")) $("writerBlockPanel").hidden = true;
     $("writerBlockOutput")?.replaceChildren();
     if ($("writerBlockCopy")) $("writerBlockCopy").disabled = true;
   }
