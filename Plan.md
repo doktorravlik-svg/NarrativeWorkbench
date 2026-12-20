@@ -783,3 +783,9 @@
 - Visual E2E PR run `50614264367` FAILED because the empty test fixture keeps the Character Arc handoff button disabled without an active POV. Five other browser tests passed.
 - Corrected the test at `c12f772f03548d9221d4d9470e9e07d180eee3e5` to dispatch the actual click handler programmatically after revealing the panel. This validates the handoff handler only, not real POV/button enablement.
 - Rerun pending. Production UI code was not changed for this correction.
+
+## Character Arc handoff test refinement — 2026-12-20
+
+- Visual E2E `50615618248` failed in the handoff test after the handler status assertion passed: Canon Review exists but is inside an inactive inspector section in the empty fixture, so visibility was not a valid assertion.
+- Test-only correction committed as `54e65b8a9d9d058ea59952829389af9b617b3b81`: verify destination existence and authoring-only status, not visibility. Actual inspector navigation/POV activation still needs dedicated browser coverage.
+- Adapter run `50615618242` was still running when recorded; the next Visual E2E run is pending.
