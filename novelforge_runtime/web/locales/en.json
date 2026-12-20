@@ -425,7 +425,9 @@
         "aliasSaved": "Pending Canon Proposal created; review it in Canon Review.",
         "noAction": "Select a branch and writing target first.",
         "candidates": "Potential new entities from editor text:",
-        "incompleteCards": "Incomplete cards missing kind/specific fields:"
+        "incompleteCards": "Incomplete cards missing kind/specific fields:",
+        "similarCharacterNames": "Similar character names (review for possible confusion): {a} / {b}",
+        "similarCharacterNamesMore": "… +{count} more similar character-name pairs"
       },
       "ooc": {
         "title": "World assistant (OOC)",
