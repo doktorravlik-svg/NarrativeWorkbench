@@ -960,7 +960,21 @@
         "tracker_plot_threads": false,
         "tracker_foreshadowing": false,
         "tracker_quests": false,
-        "tracker_knowledge": false
+        "tracker_knowledge": false,
+        "engine_world_core": false,
+        "engine_timeline": false,
+        "engine_causality": false,
+        "engine_scene_continuity": false,
+        "engine_knowledge": false,
+        "engine_plot_threads": false,
+        "engine_foreshadow_payoff": false,
+        "engine_theme_consistency": false,
+        "engine_chapter_structure": false,
+        "engine_narrative_relevance": false,
+        "engine_pacing": false,
+        "engine_scene_director": false,
+        "engine_failure_resolution": false,
+        "engine_dialogue_social": false
       },
       "content_overrides": {
         "style_psychological_realism": "<style_psychological_realism>\\n# Cozy Character-Focused Realism\\n- Warm, unhurried close-POV storytelling; build intimacy through ordinary routines, concrete sensory detail, small choices, and relationship-specific subtext.\\n- Let tenderness coexist with irritation, embarrassment, fatigue, humor, and unresolved disagreement.\\n- Keep stakes human-scaled unless the established story demands otherwise. Avoid sentimentality, forced comfort, and explanatory emotional gloss.\\n</style_psychological_realism>"
