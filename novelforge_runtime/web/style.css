@@ -1933,3 +1933,15 @@ header.header-compact #providerTestStatus.bad{
 .chronology-verdict{margin-top:8px;padding:6px 10px;border-radius:8px;font-weight:700;font-size:.9rem;display:inline-block;}
 .chronology-verdict.ok{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);}
 .chronology-verdict.bad{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);}
+
+/* Settings → Modules lifecycle list */
+.feature-module-list{display:grid;gap:8px;}
+.feature-module-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);min-width:0;}
+.feature-module-main{display:grid;gap:4px;min-width:0;}
+.feature-module-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.feature-module-main p{margin:0;overflow-wrap:anywhere;}
+.feature-module-main small{color:var(--muted);overflow-wrap:anywhere;}
+.feature-module-error{color:var(--danger,var(--text));font-size:.8rem;}
+.feature-module-actions{display:flex;align-items:center;gap:8px;flex:none;}
+.feature-module-state{font-size:.75rem;color:var(--muted);min-width:4.5rem;text-align:right;}
+@media(max-width:560px){.feature-module-card{align-items:flex-start;flex-direction:column}.feature-module-actions{width:100%;justify-content:space-between}}
