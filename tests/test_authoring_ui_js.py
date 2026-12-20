@@ -1008,7 +1008,7 @@ assert "navigator.lore.audit.similarCharacterNames" in _lore_js and "Canon" in _
 # cannot silently work in tests but fail with 404 in the standalone UI.
 web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
 app_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
-module_imports = re.findall(r'(?:from\\s+|import\\s*)["\\'](\\./[^"\\']+)["\\']', app_js)
+module_imports = re.findall(r'(?:from\s+|import\s*)["\'](\./[^"\']+)["\']', app_js)
 assert module_imports, "App entry must expose its relative ES-module imports"
 for module_path in module_imports:
     asset_url = "/" + str((Path("novelforge_runtime") / "web" / module_path[2:]).as_posix())
