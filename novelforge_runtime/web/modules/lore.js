@@ -231,6 +231,28 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }
   }
 
+  // Bounded Levenshtein distance for conservative character-name warnings.
+  // This is a heuristic only: it never creates aliases or changes Canon.
+  function editDistanceAtMostTwo(left, right) {
+    const a = Array.from(String(left || ""));
+    const b = Array.from(String(right || ""));
+    if (Math.abs(a.length - b.length) > 2) return 3;
+    let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const current = [i];
+      let rowMin = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        const value = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + cost);
+        current[j] = value;
+        rowMin = Math.min(rowMin, value);
+      }
+      if (rowMin > 2) return 3;
+      previous = current;
+    }
+    return previous[b.length] <= 2 ? previous[b.length] : 3;
+  }
+
   function auditLore() {
     const host = $("loreAuditOutput");
     if (!host) return;
@@ -265,6 +287,40 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
         }
         const names = all.map(x => ({ id: fold(x.id), label: fold(x.label || x.id), raw: x.id }))
           .filter(x => x.id.length >= 4 || x.label.length >= 4);
+        // Similar character names (including explicit aliases) are warnings,
+        // not errors. Only compare names >=4 characters across distinct cards.
+        const characterNames = all.filter(x => String(x.kind || x.type || "").toLowerCase().includes("character"))
+          .map(x => {
+            const rawNames = [x.label || x.id, ...(Array.isArray(x.aliases) ? x.aliases : [])];
+            return { id: String(x.id || ""), names: [...new Set(rawNames.map(fold).filter(n => n.length >= 4))] };
+          }).filter(x => x.names.length);
+        const similarPairs = [];
+        const seenSimilar = new Set();
+        for (let i = 0; i < characterNames.length; i++) {
+          for (let j = i + 1; j < characterNames.length; j++) {
+            const a = characterNames[i], b = characterNames[j];
+            if (!a.id || !b.id || a.id === b.id) continue;
+            let best = 3;
+            for (const left of a.names) for (const right of b.names) {
+              if (left === right) continue;
+              best = Math.min(best, editDistanceAtMostTwo(left, right));
+            }
+            const pairKey = [a.id, b.id].sort().join("|");
+            if (best <= 2 && !seenSimilar.has(pairKey)) {
+              seenSimilar.add(pairKey);
+              similarPairs.push({ a: a.id, b: b.id, distance: best });
+            }
+          }
+        }
+        for (const pair of similarPairs.slice(0, 20)) {
+          lines.push(t("navigator.lore.audit.similarCharacterNames",
+            "Similar character names (review for possible confusion): {a} / {b}",
+            { a: pair.a, b: pair.b }));
+        }
+        if (similarPairs.length > 20) {
+          lines.push(t("navigator.lore.audit.similarCharacterNamesMore",
+            "… +{count} more similar character-name pairs", { count: similarPairs.length - 20 }));
+        }
         const seenOverlap = new Set();
         for (let i = 0; i < names.length; i++) {
           for (let j = 0; j < names.length; j++) {
