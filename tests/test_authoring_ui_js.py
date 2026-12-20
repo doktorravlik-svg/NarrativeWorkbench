@@ -1200,7 +1200,7 @@ assert 'featureRegistry.register("writer-block-helper"' in (ROOT / "novelforge_r
 assert '"/modules/writerblock.js": ("modules/writerblock.js", "text/javascript; charset=utf-8")' in _web_py, "Writer's Block Helper module must be served by the static allowlist"
 assert "destroy()" in writerblock_js and "removeEventListener" in writerblock_js, "Optional Writer's Block Helper must have a real destroy lifecycle"
 assert "api(" not in writerblock_js and "fetch(" not in writerblock_js, "Writer's Block Helper must not call a model or backend"
-assert writerblock_js.count("appendCard(output,") == 5, "Writer's Block Helper must present the five-step unblock workflow"
+assert writerblock_js.count('appendCard(output, t("writerBlock.') == 5, "Writer's Block Helper must present the five-step unblock workflow"
 assert "writerBlockStakes" in writerblock_js and "Stakes / complication:" in writerblock_js, "Writer's Block Helper must capture and preserve stakes context"
 assert "promptContext" in writerblock_js and "writerBlock.stale" in writerblock_js, "Writer's Block Helper must reject stale worksheet copies after navigation"
 for _element_id in ("writerBlockPanel", "writerBlockObstacle", "writerBlockProblem", "writerBlockGoal",
