@@ -220,6 +220,17 @@
 <p class="muted" data-i18n="sceneBlueprint.checklistHint">Checklists run existing report roles only; results are reports, never Candidates, and never rewrite prose.</p>
 </div>
 </div>
+<section id="characterArcPanel" class="panel stack" hidden>
+<div class="topline"><h3 data-i18n="characterArc.title">Character Arc</h3><span class="pill" data-i18n="characterArc.subtitle">Ghost · Lie · Truth · Want · Need</span></div>
+<p class="muted" data-i18n="characterArc.hint">Branch-local authoring notes for the selected POV character. They do not change Canon or accepted character facts.</p>
+<p class="muted" id="characterArcHint"></p>
+<div><label for="characterArcGhost" data-i18n="characterArc.ghost">Ghost / formative wound</label><textarea id="characterArcGhost" rows="2"></textarea></div>
+<div><label for="characterArcLie" data-i18n="characterArc.lie">Lie the character believes</label><textarea id="characterArcLie" rows="2"></textarea></div>
+<div><label for="characterArcTruth" data-i18n="characterArc.truth">Truth to learn</label><textarea id="characterArcTruth" rows="2"></textarea></div>
+<div><label for="characterArcWant" data-i18n="characterArc.want">Want / external goal</label><textarea id="characterArcWant" rows="2"></textarea></div>
+<div><label for="characterArcNeed" data-i18n="characterArc.need">Need / internal change</label><textarea id="characterArcNeed" rows="2"></textarea></div>
+<div class="toolbar"><button type="button" class="secondary" id="saveCharacterArc" data-i18n="characterArc.save">Save Character Arc</button><span id="characterArcStatus" class="status" role="status" aria-live="polite"></span></div>
+</section>
 <section id="sceneSequelPanel" class="panel stack">
 <div class="topline"><h3 data-i18n="sceneStructure.title">Scene / Sequel</h3><span class="pill" data-i18n="sceneStructure.subtitle">Goal · Conflict · Disaster / Reaction · Dilemma · Decision</span></div>
 <p class="muted" data-i18n="sceneStructure.hint">Planning notes only. These fields do not alter accepted prose or Canon.</p>
