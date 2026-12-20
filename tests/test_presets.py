@@ -375,6 +375,19 @@ class PresetSystemTests(unittest.TestCase):
         self.assertIn("temperature", override)
         self.assertNotIn("max_context", override)
 
+    def test_auto_mode_keyword_rule_inference(self) -> None:
+        from novelforge_runtime.presets import PresetStore
+        metadata = {"preset_mode": "auto", "preset_uid": "builtin_default",
+                    "preset_rules": {"combat": {"preset_uid": "builtin_action_combat",
+                                                  "match_any": ["draws a sword", "ambush"]}}}
+        prompt = "The guard draws a sword and blocks the doorway."
+        matched = [tag for tag, rule in metadata["preset_rules"].items()
+                   if any(term.casefold() in prompt.casefold() for term in rule["match_any"])]
+        uid, reason = PresetStore.resolve_active_preset(
+            metadata, scene_tags=matched, mode="auto")
+        self.assertEqual(uid, "builtin_action_combat")
+        self.assertEqual(reason, "auto_tag:combat")
+
     def test_preset_runtime_modes_and_rule_precedence(self) -> None:
         from novelforge_runtime.presets import PresetStore
         meta = {
