@@ -293,3 +293,17 @@
 1. Expand Author Notes Audit marker/source coverage while keeping it read-only, branch-scoped, provenance-backed and non-mutating.
 2. Implement Writer's Block Helper as a small author-controlled workflow: diagnose the immediate writing obstacle, present limited actionable prompts/options, and let the author choose; no autonomous agent chain, no automatic Candidate acceptance or Canon write.
 3. Keep local Windows/KoboldCPP/Gemma verification separate from GitHub CI.
+## 2026-12-20 — Author Notes Audit coverage and UI expansion
+
+- Expanded marker detection beyond TODO/FIXME/XXX to include TBD/TBC/PLACEHOLDER, NEEDS_RESEARCH, CHECK/VERIFY, English follow-up markers, Russian/Ukrainian follow-up phrases, and German/French/Japanese/Korean/Chinese equivalents.
+- Each finding now includes a stable marker_kind classification (todo, fixme, placeholder, research, verify, later) while retaining the original marker text, source identity, target, line, excerpt, Candidate version and status.
+- Localized the scan button, progress/no-results messages, source-kind labels, marker-kind labels, line labels, result count and Open Source action in all eight UI locale dictionaries.
+- Fixed the Author Notes Audit Open Source action binding: it now uses the multi-element query helper ($$), not the single-element ID helper ($). The populated-project Playwright scenario verifies four findings and visible source links without changing branch state.
+- Added multilingual marker taxonomy tests and UI locale/static rendering assertions. Adapter/Strict Contract PR run 50623148936: PASS; Visual E2E PR run 50623148912: PASS.
+- The audit remains read-only and branch-scoped. It scans active standing Author Notes, active Scene Notes, and immutable scene/chapter/freeform drafts; archived draft status is still surfaced in findings rather than mutated or silently rewritten.
+
+### Next implementation block — Writer's Block Helper
+
+- Keep the workflow author-controlled and lightweight: a small set of structured prompts (what is blocked, what the scene must achieve, known constraints, preferred kind of help), then produce a bounded set of options/questions/next steps.
+- No autonomous multi-agent pipeline, no automatic prose insertion, no automatic Candidate creation/acceptance, no Canon writes. Any chosen idea remains an author action and must go through the existing Draft/Proposal gates.
+- Preserve branch/target context and stale-response guards; make the helper available without requiring an active model if the deterministic prompt scaffold is sufficient.
