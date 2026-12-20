@@ -5,6 +5,7 @@ import re
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse, urlsplit
@@ -1458,9 +1459,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         metadata = {}
                     journal = metadata.get("preset_change_journal")
                     journal = list(journal) if isinstance(journal, list) else []
-                    latest = next((item for item in reversed(journal)
-                                   if isinstance(item, dict) and item.get("action") == "auto_switch"), None)
-                    if latest is None:
+                    latest = journal[-1] if journal and isinstance(journal[-1], dict) else None
+                    if latest is None or latest.get("action") != "auto_switch":
                         raise ValueError("There is no automatic preset switch to undo")
                     expected_current = latest.get("new_uid")
                     current_uid = journal[-1].get("new_uid") if journal and isinstance(journal[-1], dict) else metadata.get("preset_uid")
@@ -1521,8 +1521,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         "mode": (metadata or {}).get("preset_mode", "semi_auto") if isinstance(metadata, dict) else "semi_auto",
                         "scene_tags": scene_tags, "active_modules": active,
                         "inactive_modules": inactive, "sampling": sampling or {},
-                        "estimated_tokens": store.estimate_tokens(resolved)
-                            if hasattr(store, "estimate_tokens") else None,
+                        "estimated_tokens": store.render_system_preview(resolved).get("estimated_tokens")
+                            if hasattr(store, "render_system_preview") else None,
                         "journal_entries": len((metadata or {}).get("preset_change_journal", []))
                             if isinstance(metadata, dict) else 0,
                         "mutated_project": False, "generation_started": False,
