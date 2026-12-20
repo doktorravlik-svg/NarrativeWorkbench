@@ -234,13 +234,14 @@
 <section id="sceneSequelPanel" class="panel stack">
 <div class="topline"><h3 data-i18n="sceneStructure.title">Scene / Sequel</h3><span class="pill" data-i18n="sceneStructure.subtitle">Goal · Conflict · Disaster / Reaction · Dilemma · Decision</span></div>
 <p class="muted" data-i18n="sceneStructure.hint">Planning notes only. These fields do not alter accepted prose or Canon.</p>
-<div class="stack">
+<div><label for="sceneStructurePattern" data-i18n="sceneStructure.pattern">Structure pattern</label><select id="sceneStructurePattern"><option value="scene" data-i18n="sceneStructure.patternScene">Scene</option><option value="sequel" data-i18n="sceneStructure.patternSequel">Sequel</option></select></div>
+<div id="sceneStructureSceneFields" class="stack">
 <h4 data-i18n="sceneStructure.sceneHeading">Scene</h4>
 <div><label for="sceneGoal" data-i18n="sceneStructure.goal">Goal</label><textarea id="sceneGoal" rows="2"></textarea></div>
 <div><label for="sceneConflict" data-i18n="sceneStructure.conflict">Conflict</label><textarea id="sceneConflict" rows="2"></textarea></div>
 <div><label for="sceneDisaster" data-i18n="sceneStructure.disaster">Disaster</label><textarea id="sceneDisaster" rows="2"></textarea></div>
 </div>
-<div class="stack">
+<div id="sceneStructureSequelFields" class="stack" hidden>
 <h4 data-i18n="sceneStructure.sequelHeading">Sequel</h4>
 <div><label for="sequelReaction" data-i18n="sceneStructure.reaction">Reaction</label><textarea id="sequelReaction" rows="2"></textarea></div>
 <div><label for="sequelDilemma" data-i18n="sceneStructure.dilemma">Dilemma</label><textarea id="sequelDilemma" rows="2"></textarea></div>
@@ -252,6 +253,7 @@
 <div><label for="valueShiftFrom" data-i18n="sceneStructure.from">From</label><input id="valueShiftFrom"></div>
 <div><label for="valueShiftTo" data-i18n="sceneStructure.to">To</label><input id="valueShiftTo"></div>
 </div>
+<p id="sceneStructureValueWarning" class="status" role="status" aria-live="polite" hidden data-i18n="sceneStructure.sameValueWarning">Start and end values are identical. This scene has no visible value shift.</p>
 <div><label for="valueShiftDirection" data-i18n="sceneStructure.direction">Direction</label><select id="valueShiftDirection"><option value="" data-i18n="sceneStructure.directionUnset">Not set</option><option value="positive" data-i18n="sceneStructure.positive">Positive</option><option value="negative" data-i18n="sceneStructure.negative">Negative</option><option value="ambivalent" data-i18n="sceneStructure.ambivalent">Ambivalent</option><option value="neutral" data-i18n="sceneStructure.neutral">Neutral</option></select></div>
 <div><label for="valueShiftRationale" data-i18n="sceneStructure.rationale">Why does the value change?</label><textarea id="valueShiftRationale" rows="2"></textarea></div>
 </div>
