@@ -83,6 +83,25 @@ class NovelForgeVisualE2E(unittest.TestCase):
         if hasattr(cls, "pw"):
             cls.pw.stop()
 
+    def test_project_menu_opens_find_replace_in_checks(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            button = page.locator("#projectMenuFindReplace")
+            self.assertTrue(button.is_enabled(), "Project menu Find & Replace must be available")
+            page.locator("#projectMenuButton").click()
+            button.click()
+            page.wait_for_function("""() => {
+              const panel = document.querySelector('[data-inspector-panel="checks"]');
+              return !!panel && !panel.hidden;
+            }""")
+            self.assertTrue(page.locator("#findReplacePanel").is_visible())
+            self.assertTrue(page.locator("#findReplaceFind").evaluate(
+                "(el) => document.activeElement === el"))
+            self.assertFalse(page.locator("#projectMenu").evaluate("(el) => el.open"))
+        finally:
+            page.close()
+
     def test_responsive_layout_and_key_controls(self):
         report = {
             "base_url": self.base,
