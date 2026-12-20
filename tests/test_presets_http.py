@@ -134,6 +134,35 @@ class PresetsHttpTests(unittest.TestCase):
         status, body = self._get("/api/presets?branch_uid=b1")
         self.assertEqual(body["bound_preset_uid"], "builtin_genre_mystery")
 
+    def test_runtime_mode_and_scene_rule_metadata_validation(self):
+        status, body = self._post("/api/project/metadata", {
+            "branch_uid": "b1", "expected_version": 3,
+            "fields": {
+                "preset_mode": "auto",
+                "preset_rules": {
+                    "combat": {
+                        "preset_uid": "builtin_action_combat",
+                        "match_any": ["draws a sword", "ambush"],
+                        "enabled_overrides": {"engine_action_combat": True}
+                    },
+                    "secrets": {"enabled_overrides": {"tracker_secrets": True}}
+                }
+            }
+        })
+        self.assertEqual(status, 200, body)
+        self.assertEqual(self.adapter.metadata["preset_mode"], "auto")
+        self.assertIn("secrets", self.adapter.metadata["preset_rules"])
+        status, body = self._post("/api/project/metadata", {
+            "branch_uid": "b1", "expected_version": 4,
+            "fields": {"preset_mode": "automatic"}
+        })
+        self.assertEqual(status, 400, body)
+        status, body = self._post("/api/project/metadata", {
+            "branch_uid": "b1", "expected_version": 4,
+            "fields": {"preset_rules": {"bad": {"enabled_overrides": {"not_a_core_module": "yes"}}}}
+        })
+        self.assertEqual(status, 400, body)
+
     def test_save_delete_and_readonly_guards(self):
         resolved = self.store.get_resolved_preset("builtin_default")
         status, body = self._post("/api/presets/save", {
