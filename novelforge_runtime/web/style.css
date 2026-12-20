@@ -1954,3 +1954,7 @@ header.header-compact #providerTestStatus.bad{
 .navigator-stats[data-status="gaps"]{border-left:3px solid var(--warn)}
 .navigator-stats[data-status="complete"]{border-left:3px solid var(--good)}
 .navigator-stats[data-status="unavailable"]{border-left:3px solid var(--muted)}
+
+
+/* Settings: explain deferred module shutdown without implying live unload. */
+.feature-module-note{display:block;color:var(--muted);font-size:.72rem;line-height:1.4;max-width:58ch;overflow-wrap:anywhere}
