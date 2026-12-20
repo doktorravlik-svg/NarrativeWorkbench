@@ -248,9 +248,9 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
   }
 },loadCanonProposals:()=>canon.loadCanonProposals?.()});
 canon.setOnApply(async () => { await mentions.loadContinuityIndex(); loreFeature?.render(); });
-featureRegistry.register("lore", loreFeature, ["mentions", "entities"]); featureRegistry.activate("lore");
 featureRegistry.register("entities", entities); featureRegistry.activate("entities");
 featureRegistry.register("mentions", mentions, ["entities"]); featureRegistry.activate("mentions");
+featureRegistry.register("lore", loreFeature, ["mentions", "entities"]); featureRegistry.activate("lore");
 featureRegistry.register("highlights", highlights, ["mentions", "editor"]); featureRegistry.activate("highlights");
 editor.bindParagraphFocus();
 const rewriteFeature = createRewriteFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,withLock});
