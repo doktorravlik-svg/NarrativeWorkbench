@@ -10,7 +10,7 @@ NovelForge is a local-first authoring workspace for long-form fiction. It combin
 
 Project data is managed by the local runtime and stored in SQLite. NovelForge supports local KoboldCpp and other compatible inference providers; when a remote provider is selected, prompts and context sent for inference are subject to that provider's data-handling policies.
 
-Current manuscript exports are Markdown, plain text, standalone HTML and EPUB. Project backup (.db) and SillyTavern World Info JSON are separate workflows.
+Current manuscript exports are Markdown, plain text, standalone HTML, EPUB and editable DOCX. Provenance-enabled Markdown, TXT, HTML and DOCX exports are packaged with a provenance summary in ZIP; EPUB remains a single file. Project backup (.db) and SillyTavern World Info JSON are separate workflows.
 
 > **Актуальный статус на 2026-12-20:** рабочая ветка `work/novelforge-output-contract-e1-e8`, branch HEAD `93c7260803a7e1994c44dbffe6376023bc985c06` (последние коммиты после code HEAD `2e216585bd436632c0f39fa4d6ad0bbf485f6015` — документационные), PR #3 открыт и не объединён. Adapter CI `50649556480` прошёл на текущем HEAD, включая новый EPUB metadata regression. Help → About (English), restrained theme tokens and export audit are added. Visual E2E with the new About/theme test still needs an exact-HEAD run; previous run `50649476263` was cancelled. Windows/KoboldCPP live checks remain local-only. `main` не изменён; текущий журнал — `Plan.md` / `PLAN2.md`.
 
