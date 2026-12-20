@@ -725,5 +725,16 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     }
   }
 
+  // Cross-panel navigation used by read-only audits and source receipts.
+  if (!window.__nfAuditNavigationBound) {
+    window.__nfAuditNavigationBound = true;
+    window.addEventListener("novelforge:navigate-target", async (event) => {
+      const target = event?.detail || {};
+      if (!target.targetUid || !["scene", "chapter", "freeform"].includes(target.targetType)) return;
+      if (target.targetType === "freeform") await selectDocument(target.targetUid);
+      else await selectHierarchyTarget(target.targetType, target.targetUid);
+    });
+  }
+
   return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, selectSiblingScene, findSiblingSceneUid, siblingSceneBoundary, loadDocuments, loadQuickIdeas, selectDocument, renderTarget, renderBreadcrumb, requestMove, moveLoc };
 }
