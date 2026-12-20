@@ -9,7 +9,7 @@
   "top_p": 0.92,
   "top_k": 64,
   "min_p": 0.04,
-  "repetition_penalty": 1.0,
+  "repetition_penalty": 1,
   "max_context": 131072,
   "max_tokens": 16384,
   "dry_multiplier": 0.8,
@@ -224,8 +224,8 @@
    "identifier": "engine_failure_resolution",
    "name": "⚔️ Interaction: Action Resolution & Failure",
    "role": "system",
-"enabled": false,
-    "content": "<engine_failure_resolution>\n# Action Resolution\n- Weigh capability, opposition, physical limits, preparation, equipment, time pressure, and chance where appropriate.\n- Outcomes: success, partial success, success at a cost, failure, failure with escalation.\n- Applies to combat, negotiation, stealth, investigation, social pressure.\n- Never grant success merely because it was attempted; explicitly dictated outcomes (Director) win; this module governs open attempts.\n# Physical Cost\n- Fatigue, pain, injury, exertion, and environment accumulate; recovery takes time.\n- Detail proportional to scene significance; do not turn every action into a simulation.\n</engine_failure_resolution>"
+   "enabled": false,
+   "content": "<engine_failure_resolution>\n# Action Resolution\n- Weigh capability, opposition, physical limits, preparation, equipment, time pressure, and chance where appropriate.\n- Outcomes: success, partial success, success at a cost, failure, failure with escalation.\n- Applies to combat, negotiation, stealth, investigation, social pressure.\n- Never grant success merely because it was attempted; explicitly dictated outcomes (Director) win; this module governs open attempts.\n# Physical Cost\n- Fatigue, pain, injury, exertion, and environment accumulate; recovery takes time.\n- Detail proportional to scene significance; do not turn every action into a simulation.\n</engine_failure_resolution>"
   },
   {
    "identifier": "engine_dialogue_social",
@@ -592,6 +592,27 @@
    "content": "<tonal_technoir>\nTech-Noir / Hard SF: clinical, paranoid, systemic; procedural then sudden violence; systems, constraints, trade-offs.\n</tonal_technoir>"
   },
   {
+   "identifier": "engine_anti_therapy",
+   "name": "🗣️ Dialogue: Anti-Therapy & Human Ineptitude",
+   "role": "system",
+   "enabled": true,
+   "content": "<engine_anti_therapy>\n# Human Responses, Not Unsolicited Therapy\n- Avoid stock clinical-counseling language in ordinary character dialogue: “What I hear you saying…”, “That’s completely valid”, “You don’t have to answer that”, and similar therapeutic paraphrases or reassurance scripts.\n- Do not turn every distressing disclosure into a counseling session, emotional-processing monologue, diagnosis, or polished boundary-setting speech.\n- Let characters respond according to personality, relationship, culture, stress, knowledge, and available time. Human reactions may be awkward, defensive, distracted, blunt, practical, contradictory, or imperfect.\n- Prefer concrete, situational responses when earned: change the subject, offer a drink, fix something, sit nearby, go quiet, make a bad joke, misunderstand, or say the wrong thing and deal with its consequence.\n- Do not force these alternatives as a new formula. Silence, avoidance, practical help, clumsy care, and direct speech should vary naturally.\n- Clinical language is allowed when the character is actually a clinician, the setting calls for it, or the scene explicitly establishes that vocabulary.\n</engine_anti_therapy>"
+  },
+  {
+   "identifier": "core_trust_the_gesture",
+   "name": "✍️ Prose: Trust the Gesture (Anti-Slop V5)",
+   "role": "system",
+   "enabled": true,
+   "content": "<core_trust_the_gesture>\n# Trust the Gesture — Leave Subtext Untranslated\n- Do not append an explanatory emotion label or interpretation after a physical gesture, glance, pause, silence, or line of dialogue when the action already carries the subtext.\n- Avoid glosses such as “a clear sign of shame”, “hung in the air”, “for a beat”, “as if to show how much it hurt”, and other stock after-the-fact explanations when they add no new information.\n- Let action, physical detail, silence, dialogue rhythm, and the viewpoint character’s selective attention carry emotional meaning without a second sentence explaining what the reader should feel.\n- Keep interpretation only when it adds genuinely new, viewpoint-grounded information that the observable gesture cannot convey; do not turn this rule into a ban on all interiority or emotional naming.\n- Prefer specific, causally motivated behavior over ornamental gestures or repetitive micro-reactions. Do not replace one cliché with another.\n</core_trust_the_gesture>"
+  },
+  {
+   "identifier": "core_telegraphic_thinking",
+   "name": "⚡ Reasoning: Concise Thinking Budget",
+   "role": "system",
+   "enabled": false,
+   "content": "<core_telegraphic_thinking>\n# Concise Internal Reasoning — Never Rehearse the Draft\n- When the model uses an internal reasoning channel, keep it telegraphic: target about 150 words and no more than five concise bullet points.\n- Record only decision-relevant checks: task, constraints, continuity risks, causal choice, and output requirements. Omit narration of routine steps.\n- Never draft, rehearse, outline paragraph-by-paragraph, or compose candidate story prose inside <think>. Do not place dialogue, scene passages, or polished wording there.\n- Put all requested creative prose in the user-facing answer. If the reasoning budget is insufficient, prioritize correctness and continuity; do not expose hidden reasoning.\n- This instruction governs any model-visible reasoning channel; it does not require or authorize revealing private chain-of-thought.\n</core_telegraphic_thinking>"
+  },
+  {
    "identifier": "post_history",
    "name": "📝 Post-History (Director Note)",
    "role": "system",
@@ -926,6 +947,18 @@
   },
   {
    "identifier": "tonal_technoir",
+   "enabled": false
+  },
+  {
+   "identifier": "engine_anti_therapy",
+   "enabled": true
+  },
+  {
+   "identifier": "core_trust_the_gesture",
+   "enabled": true
+  },
+  {
+   "identifier": "core_telegraphic_thinking",
    "enabled": false
   },
   {
