@@ -1124,7 +1124,7 @@ assert "Quick Idea Candidate" in _freeform_adapter and "immutable Freeform Candi
 
 assert 'id="quickIdeaTargetType"' in html and 'id="quickIdeaTargetUid"' in html, "Quick Idea Inbox must expose optional Scene/Chapter target linking"
 assert 'target_type: $("quickIdeaTargetType")?.value || null' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea capture must pass its optional target type"
-assert 'Linked ' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea cards must display their linked target"
+assert 'navigator.quickIdeaInbox.linked' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea cards must display their linked target through i18n"
 
 
 # Quick Idea Inbox triage is client-side and read-only: filtering/sorting must
@@ -1137,3 +1137,29 @@ assert 'text.includes(search)' in _inbox_js and 'meta.category' in _inbox_js and
 assert 'sort === "title"' in _inbox_js and 'sort === "oldest"' in _inbox_js, "Inbox must support title and chronological sorting"
 assert 'Not eligible for promotion' in _inbox_js and '["rejected", "archived"]' in _inbox_js, "Rejected/archived ideas must not show a promotion action"
 assert 'control.oninput = render' in _inbox_js and 'control.onchange = render' in _inbox_js, "Filter handlers must be rebound to the current branch data on refresh"
+
+
+# Quick Idea Inbox controls and dynamic states must be localized in every UI locale.
+_inbox_locale_keys = (
+    "title", "scope", "hint", "ideaTitle", "ideaTitlePlaceholder", "category",
+    "catGeneral", "catPlot", "catCharacter", "catWorld", "catDialogue", "catResearch",
+    "idea", "ideaPlaceholder", "linkLabel", "linkNone", "targetScene", "targetChapter",
+    "targetUid", "targetUidPlaceholder", "linkHint", "capture", "promoteSceneUid",
+    "searchLabel", "searchPlaceholder", "allCategories", "statusLabel", "allStatuses",
+    "statusCandidate", "statusReview", "statusAccepted", "statusRejected", "statusArchived",
+    "sortLabel", "sortNewest", "sortOldest", "sortTitle", "empty", "count", "emptyFiltered",
+    "emptyInbox", "linked", "promote", "notEligible", "enterSceneUid", "branchGone",
+    "duplicate", "promoted", "required", "captured",
+)
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    _inbox = _data["navigator"]["quickIdeaInbox"]
+    _missing = [key for key in _inbox_locale_keys if not isinstance(_inbox.get(key), str) or not _inbox[key]]
+    assert not _missing, f"Quick Idea Inbox translations missing in {_locale}: {_missing}"
+for _element_id in ("quickIdeaTitle", "quickIdeaCategory", "quickIdeaContent",
+                    "quickIdeaTargetType", "quickIdeaTargetUid", "captureQuickIdea",
+                    "quickIdeaSceneUid", "quickIdeaSearch", "quickIdeaCategoryFilter",
+                    "quickIdeaStatusFilter", "quickIdeaSort"):
+    assert f'id="{_element_id}"' in _inbox_html, f"Quick Idea Inbox control {_element_id} missing"
+assert 'data-i18n="navigator.quickIdeaInbox.title"' in _inbox_html, "Quick Idea Inbox heading must use the locale dictionary"
+assert 'navigator.quickIdeaInbox.count' in _inbox_js and 'navigator.quickIdeaInbox.promoted' in _inbox_js, "Dynamic Inbox result and action messages must be localized"
