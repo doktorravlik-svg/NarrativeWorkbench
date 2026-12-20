@@ -367,6 +367,48 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_writer_block_helper_is_local_non_mutating_and_unloadable(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        post_requests = []
+        page.on("request", lambda request: post_requests.append(request.url)
+                if request.method == "POST" else None)
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            panel = page.locator("#writerBlockPanel")
+            self.assertTrue(panel.is_visible(), "Writer's Block Helper should be active by default")
+            page.locator("#writerBlockObstacle").select_option("transition")
+            page.locator("#writerBlockProblem").fill("The protagonist leaves the archive, but the next beat feels unearned.")
+            page.locator("#writerBlockGoal").fill("Move the protagonist toward the witness.")
+            page.locator("#writerBlockConstraints").fill("POV has not learned the witness's identity yet.")
+            before_posts = len(post_requests)
+            page.locator("#writerBlockGenerate").click()
+            page.wait_for_function("""() => document.querySelectorAll('#writerBlockOutput article.item').length === 3""")
+            self.assertIn("What cause", page.locator("#writerBlockOutput").inner_text())
+            self.assertTrue(page.locator("#writerBlockCopy").is_enabled())
+            self.assertEqual(len(post_requests), before_posts,
+                             "Writer's Block Helper must not call a model or mutate backend state")
+            page.locator("#writerBlockReset").click()
+            self.assertEqual(page.locator("#writerBlockOutput").inner_text().strip(), "")
+            self.assertFalse(page.locator("#writerBlockCopy").is_enabled())
+
+            page.locator("#settingsBtn").click()
+            page.locator("#tabModules").click()
+            page.wait_for_selector("#settingsFeatureModules .feature-module-card")
+            card = page.locator("#settingsFeatureModules .feature-module-card").filter(
+                has=page.locator("strong").filter(has_text="writer-block-helper")
+            )
+            self.assertEqual(card.count(), 1, "Writer's Block Helper must have one registry entry")
+            toggle = card.locator("button")
+            self.assertEqual(toggle.inner_text().strip().lower(), "disable")
+            toggle.click()
+            page.wait_for_function("() => document.querySelector('#writerBlockPanel')?.hidden === true")
+            page.locator("#settingsFeatureModules .feature-module-card").filter(
+                has=page.locator("strong").filter(has_text="writer-block-helper")
+            ).locator("button").click()
+            page.wait_for_function("() => document.querySelector('#writerBlockPanel')?.hidden === false")
+        finally:
+            page.close()
+
     def test_character_arc_canon_review_handoff_is_explicit(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
