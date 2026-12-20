@@ -2470,6 +2470,7 @@
     "stakesPrompt": "What can be lost, delayed, exposed, or made harder if the character does not act?",
     "stakesLabel": "What is at stake or could complicate this? (optional)",
     "stakesPlaceholder": "A cost, deadline, risk, reveal, or complication…",
-    "nextStepTitle": "Choose one small next step"
+    "nextStepTitle": "Choose one small next step",
+    "stale": "The selected branch or target changed. Generate a fresh worksheet before copying."
   }
 }
