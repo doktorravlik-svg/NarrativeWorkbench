@@ -1065,10 +1065,20 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     assert "modules" in _data["settings"]["tabs"] and "status" in _data["settings"]["tabs"]["modules"], f"Settings → Modules translations missing in {_locale}"
 
 
-# Execute the lifecycle registry contract when Node is available (CI installs Node).
+# Execute the lifecycle registry contract when Node is available. Use an
+# isolated temporary ESM package instead of a Node-version-specific flag:
+# Node 18 runners do not recognize --experimental-default-type=module.
 if NODE is not None:
-    _registry_test = _node("--experimental-default-type=module", "--test", str(ROOT / "tests" / "test_feature_registry.mjs"))
-    assert _registry_test.returncode == 0, "Feature Registry runtime tests failed:\n" + _registry_test.stdout + _registry_test.stderr
+    with tempfile.TemporaryDirectory(prefix="nf-feature-registry-") as _tmp:
+        _tmp_root = Path(_tmp)
+        (_tmp_root / "tests").mkdir()
+        (_tmp_root / "novelforge_runtime" / "web" / "modules").mkdir(parents=True)
+        shutil.copy2(ROOT / "tests" / "test_feature_registry.mjs", _tmp_root / "tests" / "test_feature_registry.mjs")
+        shutil.copy2(ROOT / "novelforge_runtime" / "web" / "modules" / "feature-registry.js",
+                     _tmp_root / "novelforge_runtime" / "web" / "modules" / "feature-registry.js")
+        (_tmp_root / "package.json").write_text('{"type":"module"}', encoding="utf-8")
+        _registry_test = _node("--test", str(_tmp_root / "tests" / "test_feature_registry.mjs"))
+        assert _registry_test.returncode == 0, "Feature Registry runtime tests failed:\n" + _registry_test.stdout + _registry_test.stderr
 
 
 # Scene / Sequel + Value Shift stays branch-scoped planning metadata, not Canon or accepted prose.
