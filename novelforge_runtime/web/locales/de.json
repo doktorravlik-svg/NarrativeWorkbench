@@ -2470,6 +2470,7 @@
     "stakesPrompt": "Was kann verloren gehen, verzögert, aufgedeckt oder erschwert werden, wenn die Figur nicht handelt?",
     "stakesLabel": "Was steht auf dem Spiel oder könnte die Lage erschweren? (optional)",
     "stakesPlaceholder": "Kosten, Frist, Risiko, Enthüllung oder Komplikation…",
-    "nextStepTitle": "Einen kleinen nächsten Schritt wählen"
+    "nextStepTitle": "Einen kleinen nächsten Schritt wählen",
+    "stale": "Der ausgewählte Branch oder das Ziel wurde geändert. Erstellen Sie vor dem Kopieren ein neues Arbeitsblatt."
   }
 }
