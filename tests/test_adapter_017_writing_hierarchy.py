@@ -52,9 +52,9 @@ def test_fresh_hierarchy_and_optional_levels():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.17", "adapter schema version is 0.1.16")
-            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.17",
-                  "fresh database version marker is 0.1.16")
+            check(SCHEMA_VERSION == "0.1.18", "adapter schema version is current")
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.18",
+                  "fresh database version marker is current")
             adapter._verify_structure()
             conn = adapter.db.conn
             conn.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
@@ -149,10 +149,10 @@ def test_016_to_017_migration_and_idempotency():
         adapter = Adapter(path, REGISTRY)
         try:
             check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.17",
-                  "0.1.6 database upgrades to 0.1.16")
+                  "0.1.6 database upgrades to current schema")
             adapter._migrate()
             adapter._verify_structure()
-            check(True, "0.1.16 migration is idempotent and structurally verified")
+            check(True, "migration chain is idempotent and structurally verified")
         finally:
             adapter.close()
     finally:
