@@ -1,4 +1,4 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.18.0-rc1 (Schema 0.1.18)
+# NovelForge Core 2.2.4 + Adapter 0.1.19 (Schema 0.1.19)
 
 NovelForge предназначен прежде всего для написания рассказов и романов. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
@@ -393,3 +393,8 @@ Agent Roles доступны через standalone CLI и Authoring Desk: Planne
 ### Agent Reports (Adapter Schema 0.1.12)
 
 Review-role reports (Planner, Continuity Editor, Line Editor, Reader) can be explicitly saved to the separate immutable `agent_reports` table. Saving does not change manuscript, Candidate status, Canon, or branch state_version. Reports remain attached to their source branch and are not copied into forks; SQLite backup/restore includes them. See `docs/AGENT_REPORT_PERSISTENCE_DESIGN.md`.
+
+
+## Preset runtime and specialized styles (2026-12-20)
+
+Preset management now includes project-level Manual, Semi-auto and Automatic modes, scene-tag rules, temporary per-generation module overrides, 11 mutually exclusive Core style modules, and seven new specialized writing/RP presets. Runtime controls and Generation help are localized in eight languages. See [Preset Runtime, Styles & Specialized Catalog](docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md). Current-head CI and local Windows/KoboldCpp checks remain required before declaring the feature production-verified.
