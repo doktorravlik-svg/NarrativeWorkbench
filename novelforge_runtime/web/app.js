@@ -187,6 +187,17 @@ async function cancelActiveRoleForNavigation() {
   status("agentRoleStatus", window.NF_I18N?.t("app.agentRoleStatus.cleared") || "Agent output cleared for the new writing context");
 }
 const featureRegistry = createFeatureRegistry();
+const FEATURE_PREFS_KEY = "nf_feature_preferences_v1";
+function readFeaturePreferences() {
+  try { const value = JSON.parse(localStorage.getItem(FEATURE_PREFS_KEY) || "{}"); return value && typeof value === "object" && !Array.isArray(value) ? value : {}; }
+  catch { return {}; }
+}
+const startupFeaturePreferences = readFeaturePreferences();
+function activateFeature(name) {
+  if (startupFeaturePreferences[name] === false) { featureRegistry.disable(name); return null; }
+  try { return featureRegistry.activate(name); }
+  catch (error) { console.warn("[Feature Registry] activation blocked:", name, error.message); return null; }
+}
 const i18n=createI18n({$,state:uiState});
 try { await i18n.init(); } catch (e) { console.warn("[i18n] init failed:", e.message); }
 window.NF_I18N=i18n;
@@ -194,7 +205,7 @@ window.NF_I18N=i18n;
 const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onDraftsLoaded:()=>sceneHudFeature?.renderSwipe?.(),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
 const {loadDrafts,draftAction,renderCandidateDiff,updateEditorWordCount,initEditorStyleCustomizer,attemptRestoreEditorBuffer,discardBufferForTarget}=editor;
 editorStyleApply = initEditorStyleCustomizer();
-featureRegistry.register("editor", editor, [], { required: true, kind: "core", description: "Main writing surface and Candidate editor" }); featureRegistry.activate("editor");
+featureRegistry.register("editor", editor, [], { required: true, kind: "core", description: "Main writing surface and Candidate editor" }); activateFeature("editor");
 function clearEditorSelection(){editor.clearSelection()}
 
 const uiKey=UI_STORAGE_KEY;
@@ -217,7 +228,7 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 // §6.4 Stage B: provider/model settings moved out of the Generate panel
 // into the settings dialog. Prompt presets live in their own settings
 // window (#presetsDialog) via modules/presets.js.
-const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
+const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,featureRegistry,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
 let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 const _selectHierarchyTarget=selectHierarchyTarget;
 const _selectDocument=selectDocument;
@@ -227,7 +238,7 @@ details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
 const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues});
 const {loadAgentReports}=agents;
-featureRegistry.register("agents", agents); featureRegistry.activate("agents");
+featureRegistry.register("agents", agents); activateFeature("agents");
 
 // Lore (left Navigator tab) and the entity popover reference each other:
 // lore cards reuse entities.show(), the popover's "Open in Lore" calls back
@@ -248,29 +259,29 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
   }
 },loadCanonProposals:()=>canon.loadCanonProposals?.()});
 canon.setOnApply(async () => { await mentions.loadContinuityIndex(); loreFeature?.render(); });
-featureRegistry.register("entities", entities); featureRegistry.activate("entities");
-featureRegistry.register("mentions", mentions, ["entities"]); featureRegistry.activate("mentions");
-featureRegistry.register("lore", loreFeature, ["mentions", "entities"]); featureRegistry.activate("lore");
-featureRegistry.register("highlights", highlights, ["mentions", "editor"]); featureRegistry.activate("highlights");
+featureRegistry.register("entities", entities); activateFeature("entities");
+featureRegistry.register("mentions", mentions, ["entities"]); activateFeature("mentions");
+featureRegistry.register("lore", loreFeature, ["mentions", "entities"]); activateFeature("lore");
+featureRegistry.register("highlights", highlights, ["mentions", "editor"]); activateFeature("highlights");
 editor.bindParagraphFocus();
 const rewriteFeature = createRewriteFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,withLock});
-featureRegistry.register("rewrite", rewriteFeature, ["editor"]); featureRegistry.activate("rewrite");
+featureRegistry.register("rewrite", rewriteFeature, ["editor"]); activateFeature("rewrite");
 const sceneSplitMergeFeature = createSceneSplitMergeFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,loadHierarchy,loadDetails,loadBranches,selectSceneFromBoard:selectHierarchyTarget,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock});
-featureRegistry.register("scene-split-merge", sceneSplitMergeFeature, ["editor"]); featureRegistry.activate("scene-split-merge");
+featureRegistry.register("scene-split-merge", sceneSplitMergeFeature, ["editor"]); activateFeature("scene-split-merge");
 const branchCompareFeature = createBranchCompareFeature({$,api,state:uiState,status,notify,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock});
-featureRegistry.register("branch-compare", branchCompareFeature, ["editor"]); featureRegistry.activate("branch-compare");
+featureRegistry.register("branch-compare", branchCompareFeature, ["editor"]); activateFeature("branch-compare");
 const corkboardFeature = createCorkboardFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,requestMove,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 const plotGridFeature = createPlotGridFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 // Phase 8.4: contradiction receipts + Pinned Reference. `receipts` is
 // declared before entities (onPinEntity late-binds), so details.js — created
 // earlier — receives the decorate hook through this same late binding.
 const receipts = createReceiptFeature({$,api,state:uiState,editor,mentions,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid),openDraft:(uid)=>editor.openDraft(uid),captureNavigationContext,isNavigationContextCurrent});
-featureRegistry.register("receipts", receipts, ["mentions", "editor"]); featureRegistry.activate("receipts");
+featureRegistry.register("receipts", receipts, ["mentions", "editor"]); activateFeature("receipts");
 // Phase 8.5: Global Find & Replace (Checks) + Branch/Knowledge graphs.
 // `branchGraphFeature` is referenced by the Navigator deps above through a
 // late-bound arrow, so creation order here is safe.
 const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectHierarchyTarget,selectDocument,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
-featureRegistry.register("find-replace", findReplaceFeature, ["editor"]); featureRegistry.activate("find-replace");
+featureRegistry.register("find-replace", findReplaceFeature, ["editor"]); activateFeature("find-replace");
 const projectFindReplaceBtn = $("projectMenuFindReplace");
 if (projectFindReplaceBtn) {
   projectFindReplaceBtn.addEventListener("click", () => {
@@ -288,44 +299,44 @@ const sceneHudFeature = createSceneHudFeature({
   getMentionItems: () => mentions?.getItems?.() || [],
   captureNavigationContext, isNavigationContextCurrent,
 });
-featureRegistry.register("scene-hud", sceneHudFeature, ["editor"], { kind: "optional", description: "Scene HUD, Candidate swipe picker and read-only split pane" }); featureRegistry.activate("scene-hud");
+featureRegistry.register("scene-hud", sceneHudFeature, ["editor"], { kind: "optional", description: "Scene HUD, Candidate swipe picker and read-only split pane" }); activateFeature("scene-hud");
 const sceneBlueprintFeature = createSceneBlueprintFeature({
   $, api, state: uiState, status, saveWriting,
   captureNavigationContext, isNavigationContextCurrent, withLock,
 });
-featureRegistry.register("scene-blueprint", sceneBlueprintFeature, ["editor"]); featureRegistry.activate("scene-blueprint");
+featureRegistry.register("scene-blueprint", sceneBlueprintFeature, ["editor"]); activateFeature("scene-blueprint");
 const regexPostFeature = createRegexPostFeature({ $, status });
-featureRegistry.register("regex-post", regexPostFeature); featureRegistry.activate("regex-post");
+featureRegistry.register("regex-post", regexPostFeature); activateFeature("regex-post");
 // Phase 4: Relationship Matrix, Tension Curve, Semantic Search (read-only).
 const relationshipMatrixFeature = createRelationshipMatrixFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("relationship-matrix", relationshipMatrixFeature); featureRegistry.activate("relationship-matrix");
+featureRegistry.register("relationship-matrix", relationshipMatrixFeature); activateFeature("relationship-matrix");
 const tensionCurveFeature = createTensionCurveFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("tension-curve", tensionCurveFeature); featureRegistry.activate("tension-curve");
+featureRegistry.register("tension-curve", tensionCurveFeature); activateFeature("tension-curve");
 const semanticSearchFeature = createSemanticSearchFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("semantic-search", semanticSearchFeature); featureRegistry.activate("semantic-search");
+featureRegistry.register("semantic-search", semanticSearchFeature); activateFeature("semantic-search");
 // Phase 5: pre-export readiness checklist (read-only).
 const exportReadinessFeature = createExportReadinessFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("export-readiness", exportReadinessFeature); featureRegistry.activate("export-readiness");
+featureRegistry.register("export-readiness", exportReadinessFeature); activateFeature("export-readiness");
 // Phase 5: chronology jump warning (read-only).
 const chronologyFeature = createChronologyFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("chronology", chronologyFeature); featureRegistry.activate("chronology");
-featureRegistry.register("branch-graph", branchGraphFeature); featureRegistry.activate("branch-graph");
+featureRegistry.register("chronology", chronologyFeature); activateFeature("chronology");
+featureRegistry.register("branch-graph", branchGraphFeature); activateFeature("branch-graph");
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.
-featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog" }); featureRegistry.activate("help");
-featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow" }); featureRegistry.activate("canon");
-featureRegistry.register("status-board", statusboard); featureRegistry.activate("status-board");
-featureRegistry.register("workspace", workspace); featureRegistry.activate("workspace");
-featureRegistry.register("corkboard", corkboardFeature); featureRegistry.activate("corkboard");
-featureRegistry.register("plot-grid", plotGridFeature); featureRegistry.activate("plot-grid");
-featureRegistry.register("palette", palette, ["editor"]); featureRegistry.activate("palette");
-featureRegistry.register("continuity", continuity, [], { required: true, kind: "core", description: "Continuity definitions and review state" }); featureRegistry.activate("continuity");
-featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details" }); featureRegistry.activate("details");
-featureRegistry.register("export", exportFeature); featureRegistry.activate("export");
-featureRegistry.register("import", importFeature); featureRegistry.activate("import");
-featureRegistry.register("world-info", worldInfoFeature); featureRegistry.activate("world-info");
-featureRegistry.register("presets", presetsFeature); featureRegistry.activate("presets");
-featureRegistry.register("settings", settingsFeature); featureRegistry.activate("settings");
+featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog" }); activateFeature("help");
+featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow" }); activateFeature("canon");
+featureRegistry.register("status-board", statusboard); activateFeature("status-board");
+featureRegistry.register("workspace", workspace); activateFeature("workspace");
+featureRegistry.register("corkboard", corkboardFeature); activateFeature("corkboard");
+featureRegistry.register("plot-grid", plotGridFeature); activateFeature("plot-grid");
+featureRegistry.register("palette", palette, ["editor"]); activateFeature("palette");
+featureRegistry.register("continuity", continuity, [], { required: true, kind: "core", description: "Continuity definitions and review state" }); activateFeature("continuity");
+featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details" }); activateFeature("details");
+featureRegistry.register("export", exportFeature); activateFeature("export");
+featureRegistry.register("import", importFeature); activateFeature("import");
+featureRegistry.register("world-info", worldInfoFeature); activateFeature("world-info");
+featureRegistry.register("presets", presetsFeature); activateFeature("presets");
+featureRegistry.register("settings", settingsFeature); activateFeature("settings");
 document.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; handleWorkspaceShortcut(e, {
   openCommandPalette: () => palette.openCommandPalette(),
   closeCommandPalette: () => palette.closeCommandPalette(),
