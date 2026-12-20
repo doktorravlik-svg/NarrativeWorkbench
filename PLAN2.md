@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий проверенный code HEAD до нового Playwright test: `44aeafb3b0076ba07eeaa998ab18533ee5e41c59`; PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний проверенный code HEAD: `2326d851d6d379317eb1b7a23ec20cb8b495fa3c`; PR #3 открыт, не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Adapter CI `50611175146` и Visual E2E `50611175153` прошли на `44aeafb3`; следующий коммит добавляет отдельный Character Arc handoff Playwright test, для него CI ожидается.
+> На HEAD `2326d851` прошли Adapter push `50625159524`, Adapter PR `50625164135` и Visual E2E `50625164139` (9 browser tests). Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -15,7 +15,7 @@
 - [ ] Не вводить тяжёлый build pipeline и не ослаблять CSP.
 
 ## 1. Уже имеющееся — не реализовывать повторно
-- [x] Core 2.2.4, Schema 0.1.18, Adapter 0.1.18.0-rc1 и SQLite.
+- [x] Core 2.2.4, Schema 0.1.19, Adapter 0.1.19.0-rc1 и SQLite.
 - [x] Standalone Runtime, KoboldCPP, OpenAI-compatible transport, streaming/cancellation.
 - [x] Authoring Desk: Navigator / Writing Surface / Inspector, branches, writing hierarchy, Freeform.
 - [x] Candidate workflow, immutable drafts, explicit acceptance; Draft ≠ Accepted Canon.
@@ -310,7 +310,7 @@
 - Added a stale branch/target guard: a worksheet generated for an earlier navigation context cannot be copied after branch/target changes; user must regenerate it.
 - Extended static locale/contract checks and the populated Playwright test to require five cards, the stakes field, no POST/model calls, reset behavior and Registry disable/enable lifecycle.
 - Fixed a separate Visual E2E failure in the Help Registry test: added the missing `re` import used by the regex locator.
-- CI for the current HEAD is pending; do not mark this refinement CI-verified until Adapter and Visual E2E runs finish.
+- Verified on code HEAD `2326d851d6d379317eb1b7a23ec20cb8b495fa3c`: Adapter push `50625159524` PASS, Adapter PR `50625164135` PASS, Visual E2E `50625164139` PASS (9 tests).
 
 ### Next implementation block
 
@@ -336,3 +336,12 @@
 1. Complete the latest populated-project Playwright run, including Author Notes Audit Open Source navigation and Writer's Block Helper lifecycle.
 2. Expand Author Notes Audit source navigation coverage for chapter and freeform sources and confirm archived Candidate findings are clearly identified.
 3. Continue remaining Plan2 audits and local Windows/KoboldCPP/Gemma testing; GitHub CI cannot validate the user's local model runtime.
+
+## CI verification — 2026-12-20 (Writer's Block five-step refinement)
+
+- Code HEAD: `2326d851d6d379317eb1b7a23ec20cb8b495fa3c`.
+- Adapter push run `50625159524`: PASS.
+- Adapter PR run `50625164135`: PASS.
+- Visual E2E PR run `50625164139`: PASS; 9 tests, including populated Quick Idea Archive → Restore, multilingual Author Notes Audit, Feature Registry Help disable/enable, Writer's Block five-step output/non-mutating behavior/disable-enable, and responsive layout.
+- Previous Visual E2E failure `50624624247` was a test-only `NameError` from a missing `re` import; import was added and the current run passed.
+- PR #3 remains open/unmerged. GitHub reports mergeable=true. Compare reports branch ahead 1772 / behind 3; no rebase, merge, force-push or main modification was performed.
