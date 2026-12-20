@@ -4,7 +4,7 @@ export function createDetailsFeature(deps) {
 
   function clearTargetDetails() {
     state.details = null;
-    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText", "summaryText"].forEach(id => { if ($(id)) $(id).value = ""; });
+    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText", "summaryText", "sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale"].forEach(id => { if ($(id)) $(id).value = ""; });
     ["notesList", "beatsList", "continuity-requires", "continuity-establishes", "continuity-requires_presence", "continuity-establishes_presence", "continuity-arrivals", "continuity-departures", "continuity-requires_events", "continuity-establishes_events", "continuity-event_links"].forEach(id => { if ($(id)) $(id).innerHTML = ""; });
     ["detailsStatus", "sceneTimeline", "locationTimelineOutput", "eventLinksOutput", "impactOutput", "contextOutput", "editorialOutput", "auditOutput"].forEach(id => { if ($(id)) $(id).textContent = ""; });
   }
