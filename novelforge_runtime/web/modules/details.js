@@ -445,6 +445,35 @@ export function createDetailsFeature(deps) {
       } catch (e) { if (isNavigationContextCurrent(state, context)) $("editorialOutput").textContent = e.message; }
     });
     };
+    if ($("runAuthorNotesAudit")) $("runAuthorNotesAudit").onclick = async () => {
+      await withButtonBusy("runAuthorNotesAudit", async () => {
+        const context = captureNavigationContext(state);
+        try {
+          if (!context.branch) throw new Error("Select a branch first");
+          status("authorNotesAuditStatus", "Scanning branch notes and Candidates…");
+          const result = await api("/api/author-notes-audit?branch_uid=" + encodeURIComponent(context.branch));
+          if (!isNavigationContextCurrent(state, context)) return;
+          const audit = result.audit || {};
+          const output = $("authorNotesAuditOutput");
+          if (!output) return;
+          if (!audit.findings?.length) {
+            output.innerHTML = '<div class="empty">No unfinished author markers found.</div>';
+          } else {
+            output.innerHTML = audit.findings.map(item =>
+              '<article class="item"><div class="topline"><b>' + esc(item.marker) + ' · ' + esc(item.title) +
+              '</b><span class="pill">' + esc(item.source_kind) + '</span></div><p class="muted">' +
+              esc(item.target_type + ':' + item.target_uid) + (item.source_uid ? ' · ' + esc(item.source_uid) : '') +
+              (item.version_no ? ' · v' + esc(item.version_no) : '') + ' · line ' + esc(item.line) +
+              (item.status ? ' · ' + esc(item.status) : '') + '</p><p>' + esc(item.excerpt) + '</p></article>'
+            ).join("");
+          }
+          status("authorNotesAuditStatus", String(audit.finding_count || 0) +
+            " finding(s)" + (audit.truncated ? " · result limit reached" : ""));
+        } catch (e) {
+          if (isNavigationContextCurrent(state, context)) status("authorNotesAuditStatus", e.message, true);
+        }
+      });
+    };
     $("runAudit").onclick = async () => {
     await withButtonBusy("runAudit", async () => {
       const context = captureNavigationContext(state);
