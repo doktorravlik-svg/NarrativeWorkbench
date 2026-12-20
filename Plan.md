@@ -939,8 +939,11 @@
 - Kept NovelForge as a working name; avoided a risky global rename. Public web checks show several products/projects already use the same name. Added the temporary descriptor “NovelForge — Structured Fiction Authoring Desk”; a final public name needs trademark/domain and package checks.
 - Added English About copy to Help, including the local SQLite runtime, explicit author approval boundaries, provider-neutral inference and remote-provider data handling.
 - Added a restrained semantic palette override for Obsidian, Paper, Sepia and OLED; served through the explicit static allowlist. Primary/muted/accent contrast spot-checks exceed 4.5:1, but full UI/forced-colors audit is still open.
-- Confirmed manuscript export is Markdown, TXT, standalone HTML and EPUB. Provenance ZIP, SQLite backup and World Info JSON are separate data workflows.
+- Confirmed manuscript export is Markdown, TXT, standalone HTML, EPUB and DOCX. Provenance ZIP, SQLite backup and World Info JSON are separate workflows.
 - Corrected EPUB language, UTC modified timestamp and shared OPF/NCX identifier; added regression tests and a browser test for About/theme switching.
-- Next export priority: DOCX, then a properly paginated PDF. Keep portable project archive separate from manuscript output. DOCX/PDF are not implemented yet.
+- DOCX is now implemented in the read-only compile route with Unicode, headings, lists, quotes, tables, code and provenance ZIP support. Next export priority is a properly paginated PDF; keep portable project archive separate from manuscript output.
 - Exact-head Adapter CI `50649556480` passed, including EPUB metadata regression. Visual E2E with About/theme test remains pending (previous run `50649476263` cancelled); local Windows/KoboldCpp validation remains separate.
 - Details: docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md.
+
+
+- 2026-12-20 — **DOCX Export + Help Refresh:** added editable DOCX through the existing server compile route, using python-docx as a standard dependency. DOCX supports structured headings, paragraphs, emphasis, links, lists, blockquotes, tables, code, scene separators and Unicode. Provenance-enabled DOCX is packaged with provenance-summary.md in ZIP. Updated About and Help in eight locales with current features and corrected obsolete Character Arc → Canon Proposal wording. Added DOCX exporter regressions and Playwright selector coverage; exact-head CI pending. Details: docs/DOCX_EXPORT_AND_HELP_REFRESH_2026-12-20.md.
