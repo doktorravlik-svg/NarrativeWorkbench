@@ -43,8 +43,8 @@ The English About section now lists Markdown, TXT, standalone HTML, EPUB and DOC
 
 ## Remaining verification
 
-- [ ] Exact-head Adapter CI.
-- [ ] Exact-head Playwright Visual E2E, including DOCX selector and refreshed About.
+- [x] Adapter CI `50652094862` passed, including the DOCX exporter suite.
+- [ ] Visual E2E `50652094894`: the About/theme/DOCX selector test passed, but two other pre-existing fixture scenarios still time out waiting for Freeform document / Quick Idea Inbox DOM data.
 - [ ] Open representative files in Microsoft Word and LibreOffice on Windows.
 - [ ] Test a long DOCX for pagination, headings across pages, table width and scene separators.
 - [ ] PDF remains the next export format; implement only with deliberate pagination, page numbering, headers/footers and embedded multilingual fonts.
