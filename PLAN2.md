@@ -459,3 +459,21 @@
 
 
 - Follow-up test coverage: `tests/test_presets.py` now exercises the actual resolver for Kindling and Showrunner, checks dependency auto-activation, verifies heavy trackers remain off in Kindling, and caps its measured prompt budget below 7.5k. Commit `c8ee62e6beb2474924192c672600210167e3daea`; exact-HEAD CI status must be checked before treating the preset work as verified.
+
+
+## Preset Runtime Controller + Style Expansion — IMPLEMENTED IN BRANCH / CI PENDING (2026-12-20)
+
+- [x] Added explicit project modes `manual`, `semi_auto`, `auto` to the existing metadata resolver. Explicit Generate preset remains highest priority; Manual suppresses scene/role automation; Semi-auto uses supplied scene tags; Auto evaluates scene tags, role binding, project default, then system fallback.
+- [x] Added validated project metadata fields `preset_mode` and `preset_rules` with optimistic state-version writes; no DB migration or second DB.
+- [x] Added Generate scene-tag input and Bindings editor for runtime mode + scene-rule JSON.
+- [x] Scene rules can select a preset and temporarily toggle optional modules on the resolved in-memory copy for one generation. Manual mode ignores rules; saved preset, project binding, Accepted Manuscript and Canon are not mutated.
+- [x] Added Core styles `style_cinematic`, `style_lyrical_sensory`, `style_naturalistic_dialogue`; style group now has 11 mutually exclusive options and Core prompt/prompt_order parity is tested.
+- [x] Added seven original specialist presets: Outline Surgical Squad, Full Scene Expansion, Show Don't Tell Revision, Uninhibited Beta Reader, Screenplay & Scene Blocking, Compact Local RP (Outrider-inspired), Grounded Director & Living World. Catalog now has 35 entries.
+- [x] Localized runtime controls and generation scene tags in EN/RU/UK/DE/FR/JA/KO/ZH; extended Generation help in all eight languages.
+- [x] Added tests for mode precedence, scene-tag rules, style parity, and new catalog entries.
+- [x] Added `docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md` with rule schema, safety boundaries, external research and local verification checklist.
+- [ ] Run current-head Adapter + Strict Contract and Visual E2E; do not count older runs.
+- [ ] Local Windows + KoboldCpp A/B tests for scene tag detection, module transitions, XTC/repetition behavior and actual Gemma 4 output.
+- [ ] Before production Auto: add UI dry-run/change journal/undo for automatic changes; current implementation has deterministic selection and request-local module toggles, but no persistent change journal or one-click undo UI yet.
+
+External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 community preset suite; Pura's Director Preset 16.0; Novelcrafter Prompt Cookbook. NovelForge uses original prompts/configuration and does not copy third-party preset text. See the new documentation file.
