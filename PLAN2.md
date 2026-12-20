@@ -216,3 +216,9 @@
 - Visual E2E PR run `50614264367` FAILED in the Character Arc handoff test. The panel reveal worked, but the empty fixture keeps the handoff button disabled without an active POV; Playwright correctly refused a user-like click. The other five visual tests passed.
 - Updated the test again at commit `c12f772f03548d9221d4d9470e9e07d180eee3e5`: dispatch the real button's click handler programmatically after revealing the panel. This deliberately tests handler behavior only; it does not claim POV/button enablement coverage.
 - New Visual E2E rerun is pending. Production UI code is unchanged by this test-only correction.
+
+## Character Arc handoff test refinement — 2026-12-20
+
+- Visual E2E run `50615618248` still failed only in the new handoff test. The handler's status assertion passed, but the Canon Review section was not visible because it is inside an inactive inspector section in the empty fixture. This is a fixture/navigation-state mismatch, not an Adapter regression.
+- Updated test at `54e65b8a9d9d058ea59952829389af9b617b3b81`: assert that the destination exists and the explicit authoring-only status is emitted; do not claim the hidden inspector section became visible. Real navigation/POV activation remains a separate UI coverage item.
+- Adapter run `50615618242` was still in progress at the time of this note; latest Visual E2E rerun is pending.
