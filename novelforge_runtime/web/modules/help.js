@@ -110,6 +110,29 @@ export function createHelpFeature(deps) {
       }
       body.append(details);
     }
+
+    // Product About copy is intentionally authored in English, as requested.
+    // Keep it in the same textContent-only help renderer (no HTML from data).
+    const about = el("details", "advanced-details help-section help-about");
+    about.name = "helpSections";
+    about.addEventListener("toggle", () => {
+      if (!about.open) return;
+      body.querySelectorAll("details.help-section[open]").forEach(item => {
+        if (item !== about) item.open = false;
+      });
+    });
+    about.append(el("summary", null, "About NovelForge"));
+    about.append(el("p", null,
+      "NovelForge is a local-first authoring workspace for long-form fiction. It brings manuscript structure, branch-aware drafting, candidate review, continuity tools, story planning, and configurable AI-assisted writing into one focused desk."));
+    about.append(el("p", null,
+      "The model proposes text; the author remains in control. Drafts and Candidates stay separate from the Accepted Manuscript and Canon until the author explicitly reviews and accepts or applies a change."));
+    about.append(el("p", null,
+      "Project data is managed by the local runtime and stored in SQLite. NovelForge can connect to a local KoboldCpp server or another compatible inference provider. If a remote provider is selected, the prompts and context sent for inference are subject to that provider's data-handling policies."));
+    about.append(el("p", null,
+      "Current manuscript exports: Markdown, plain text, standalone HTML, and EPUB. Exports that include a provenance summary are packaged as ZIP files. A full project backup is a separate SQLite database file; SillyTavern World Info is handled as a separate JSON import/export."));
+    about.append(el("p", null,
+      "NovelForge is actively developed. Some integrations and workflows may require additional local verification before production use."));
+    body.append(about);
     rendered = true;
     renderedLanguage = document.documentElement.lang || "en";
   }
