@@ -17,6 +17,7 @@ const EXPORT_MIME = {
   html: "text/html; charset=utf-8",
   epub: "application/epub+zip",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pdf: "application/pdf",
   zip: "application/zip",
 };
 
