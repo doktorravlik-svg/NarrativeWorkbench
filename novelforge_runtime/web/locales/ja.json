@@ -746,7 +746,9 @@
       "archived": "アイデアをアーカイブしました。Candidate と監査履歴は保持されます。",
       "restored": "アイデアを Candidate として復元しました。",
       "archiveDuplicate": "このアイデアはすでにアーカイブされています。",
-      "restoreDuplicate": "このアイデアはすでに復元されています。"
+      "restoreDuplicate": "このアイデアはすでに復元されています。",
+      "cat": "カテゴリ",
+      "status": "ステータス"
     }
   },
   "inspector": {
