@@ -942,5 +942,5 @@
 - Confirmed manuscript export is Markdown, TXT, standalone HTML and EPUB. Provenance ZIP, SQLite backup and World Info JSON are separate data workflows.
 - Corrected EPUB language, UTC modified timestamp and shared OPF/NCX identifier; added regression tests and a browser test for About/theme switching.
 - Next export priority: DOCX, then a properly paginated PDF. Keep portable project archive separate from manuscript output. DOCX/PDF are not implemented yet.
-- Current-head CI pending. Visual run 50645852557 was cancelled; local Windows/KoboldCpp validation remains separate.
+- Exact-head Adapter CI `50649556480` passed, including EPUB metadata regression. Visual E2E with About/theme test remains pending (previous run `50649476263` cancelled); local Windows/KoboldCpp validation remains separate.
 - Details: docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md.
