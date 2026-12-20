@@ -746,7 +746,9 @@
       "archived": "Ідею архівовано; Candidate та історію аудиту збережено.",
       "restored": "Ідею відновлено як Candidate.",
       "archiveDuplicate": "Ця ідея вже в архіві.",
-      "restoreDuplicate": "Цю ідею вже відновлено."
+      "restoreDuplicate": "Цю ідею вже відновлено.",
+      "cat": "Категорія",
+      "status": "Статус"
     }
   },
   "inspector": {
