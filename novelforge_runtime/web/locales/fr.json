@@ -740,7 +740,13 @@
       "duplicate": "Cette idée a déjà été promue dans cette scène.",
       "promoted": "Idée copiée dans les notes de scène ; le Candidate Inbox est conservé.",
       "required": "Saisissez le titre et le contenu de l’idée.",
-      "captured": "Idée enregistrée comme Candidate immuable."
+      "captured": "Idée enregistrée comme Candidate immuable.",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "archived": "Idée archivée ; le Candidate et l’historique d’audit sont conservés.",
+      "restored": "Idée restaurée comme Candidate.",
+      "archiveDuplicate": "Cette idée est déjà archivée.",
+      "restoreDuplicate": "Cette idée est déjà restaurée."
     }
   },
   "inspector": {
