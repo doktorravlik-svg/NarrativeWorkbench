@@ -72,7 +72,7 @@ class BranchMixin:
                 rows = self.db.query("SELECT * FROM writing_chapter_drafts WHERE branch_uid=? ORDER BY chapter_uid,version_no",(branch_uid,))
             elif table == "writing_audit":
                 rows = self.db.query("SELECT * FROM writing_audit WHERE branch_uid=? ORDER BY created_at,audit_uid",(branch_uid,))
-            elif table in ("writing_freeform_state","writing_freeform_drafts","writing_freeform_audit"):
+            elif table in ("writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
                 order = {"writing_freeform_state":"document_uid", "writing_freeform_drafts":"document_uid,version_no", "writing_freeform_audit":"created_at,audit_uid"}[table]
                 rows = self.db.query("SELECT * FROM %s WHERE branch_uid=? ORDER BY %s" % (table,order),(branch_uid,))
             else:
@@ -168,6 +168,9 @@ class BranchMixin:
             self._insert_copied_row("writing_freeform_state",row,{
                 "branch_uid":child_uid,"accepted_draft_uid":freeform_draft_map.get(old_accepted)})
 
+        for row in tables.get("writing_character_arcs",[]):
+            self._insert_copied_row("writing_character_arcs",row,{"branch_uid":child_uid})
+
         for row in tables.get("writing_freeform_audit",[]):
             old_draft = row.get("draft_uid")
             if old_draft is not None and old_draft not in freeform_draft_map:
@@ -197,7 +200,7 @@ class BranchMixin:
         expected = snapshot["tables"]
         for table in ("entities","events","ledger","init_cards","summaries","scene_state",
                       "writing_object_state","writing_scene_notes","writing_scene_beats","writing_scene_drafts","writing_chapter_drafts","writing_audit",
-                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit"):
+                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
             count = self.db.query("SELECT COUNT(*) AS n FROM %s WHERE branch_uid=?" % table,(child_uid,))[0]["n"]
             if count != len(expected.get(table,[])):
                 raise StorageError("fork materialization row-count mismatch: "+table)
