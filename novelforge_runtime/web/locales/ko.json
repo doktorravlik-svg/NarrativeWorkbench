@@ -2463,6 +2463,13 @@
       "ending": "장면 마무리",
       "continuity": "연속성 제약",
       "other": "기타"
-    }
+    },
+    "goalTitle": "장면 목표 정하기",
+    "goalPrompt": "장면이 끝나기 전에 일어나야 할 눈에 보이는 변화를 하나 정하세요.",
+    "stakesTitle": "압박이나 이해관계 더하기",
+    "stakesPrompt": "인물이 행동하지 않으면 무엇을 잃거나 늦추거나 드러내거나 더 어렵게 만들 수 있나요?",
+    "stakesLabel": "무엇이 걸려 있거나 상황을 복잡하게 만들 수 있나요? (선택)",
+    "stakesPlaceholder": "대가, 기한, 위험, 폭로 또는 변수…",
+    "nextStepTitle": "작은 다음 단계 하나 선택"
   }
 }
