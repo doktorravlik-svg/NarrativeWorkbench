@@ -304,7 +304,46 @@
 <button type="button" class="secondary" id="saveContinuity" data-i18n="inspector.scene.details.continuity.save">Save continuity declarations</button>
 </div>
 </div></fieldset>
-</section></section><section id="panelAgents" class="inspector-panel" role="tabpanel" aria-labelledby="tabAgents" data-inspector-panel="agents" hidden><section class="panel stack" id="agentRolesPanel">
+</section></section><section id="writerBlockPanel" class="panel stack" aria-labelledby="writerBlockTitle">
+<div class="topline"><h3 id="writerBlockTitle" data-i18n="writerBlock.title">Writer's Block Helper</h3><span class="pill" data-i18n="writerBlock.localOnly">Author-controlled · local only</span></div>
+<p class="muted" data-i18n="writerBlock.hint">Use a focused question and a small writing experiment to get unstuck. This helper makes no model calls and never changes your manuscript or Canon.</p>
+<div class="split">
+  <div><label for="writerBlockObstacle" data-i18n="writerBlock.obstacleLabel">What feels blocked?</label>
+    <select id="writerBlockObstacle">
+      <option value="start" data-i18n="writerBlock.obstacles.start">Getting started</option>
+      <option value="transition" data-i18n="writerBlock.obstacles.transition">Transition between beats</option>
+      <option value="conflict" data-i18n="writerBlock.obstacles.conflict">Conflict or tension</option>
+      <option value="motivation" data-i18n="writerBlock.obstacles.motivation">Character motivation</option>
+      <option value="pacing" data-i18n="writerBlock.obstacles.pacing">Pacing</option>
+      <option value="description" data-i18n="writerBlock.obstacles.description">Description / sensory detail</option>
+      <option value="dialogue" data-i18n="writerBlock.obstacles.dialogue">Dialogue / subtext</option>
+      <option value="ending" data-i18n="writerBlock.obstacles.ending">Scene ending</option>
+      <option value="continuity" data-i18n="writerBlock.obstacles.continuity">Continuity constraint</option>
+      <option value="other" data-i18n="writerBlock.obstacles.other">Something else</option>
+    </select>
+  </div>
+  <div><label for="writerBlockProblem" data-i18n="writerBlock.problemLabel">What is not working?</label>
+    <textarea id="writerBlockProblem" rows="2" maxlength="2000" data-i18n="writerBlock.problemPlaceholder" data-i18n-attr="placeholder" placeholder="Describe the immediate sticking point…"></textarea>
+  </div>
+</div>
+<div class="split">
+  <div><label for="writerBlockGoal" data-i18n="writerBlock.goalLabel">What should the scene achieve? (optional)</label>
+    <textarea id="writerBlockGoal" rows="2" maxlength="2000" data-i18n="writerBlock.goalPlaceholder" data-i18n-attr="placeholder" placeholder="A goal for this scene or chapter…"></textarea>
+  </div>
+  <div><label for="writerBlockConstraints" data-i18n="writerBlock.constraintsLabel">What must remain true? (optional)</label>
+    <textarea id="writerBlockConstraints" rows="2" maxlength="2000" data-i18n="writerBlock.constraintsPlaceholder" data-i18n-attr="placeholder" placeholder="POV knowledge, timeline, canon facts, tone…"></textarea>
+  </div>
+</div>
+<div class="toolbar">
+  <button type="button" id="writerBlockGenerate" data-i18n="writerBlock.generate">Suggest next steps</button>
+  <button type="button" class="secondary" id="writerBlockCopy" data-i18n="writerBlock.copy" disabled>Copy worksheet</button>
+  <button type="button" class="secondary" id="writerBlockReset" data-i18n="writerBlock.resetButton">Clear</button>
+</div>
+<p id="writerBlockContext" class="muted" aria-live="polite"></p>
+<div id="writerBlockOutput" class="stack" aria-live="polite"></div>
+<span id="writerBlockStatus" class="status" role="status" aria-live="polite"></span>
+</section>
+<section id="panelAgents" class="inspector-panel" role="tabpanel" aria-labelledby="tabAgents" data-inspector-panel="agents" hidden><section class="panel stack" id="agentRolesPanel">
 <div class="topline"><h2 data-i18n="inspector.agents.roles.title">Agent Roles</h2><span class="pill" data-i18n="inspector.agents.roles.subtitle">Explicit · provider-neutral</span></div><div class="section" id="pipelinePanel"><div class="topline"><h3 data-i18n="inspector.agents.roles.pipelines.title">Agent Pipelines</h3><span class="pill" data-i18n="inspector.agents.roles.pipelines.subtitle">Sequential · explicit</span></div><label for="pipelinePreset" data-i18n="inspector.agents.roles.pipelines.preset">Pipeline preset</label><select id="pipelinePreset" data-i18n-title="inspector.agents.roles.pipelines.hint" title="Sequential explicit pipeline: roles run in order and results surface in the progress list."><option value="scene" data-i18n="inspector.agents.roles.pipelines.scene">Scene draft (Planner → Writer → Continuity)</option><option value="review" data-i18n="inspector.agents.roles.pipelines.review">Deep review (Line Editor → Reader)</option></select><div class="toolbar"><button type="button" id="runPipeline" class="primary" data-i18n="inspector.agents.roles.pipelines.run">Run pipeline</button><button type="button" id="cancelPipeline" class="secondary danger" disabled data-i18n="inspector.agents.roles.pipelines.cancel">Cancel pipeline</button><span id="pipelineStatus" class="status"></span></div><div id="pipelineProgress" class="stack"><div class="empty" data-i18n="inspector.agents.roles.pipelines.empty">Pipeline does not start automatically. Check the selected scene, Candidate, and instruction before launching.</div></div></div>
 <p class="muted" data-i18n="inspector.agents.roles.hint">Run one specialist at a time. Writer creates a Candidate; review roles return reports only and never modify the manuscript or Canon.</p>
 <div class="split"><div><label for="agentRole" data-i18n="inspector.agents.roles.run.role">Role</label><select id="agentRole"><option value="planner" data-i18n="inspector.agents.roles.run.planner">Planner</option><option value="writer" data-i18n="inspector.agents.roles.run.writer">Writer</option><option value="continuity_editor" data-i18n="inspector.agents.roles.run.continuityEditor">Continuity Editor</option><option value="line_editor" data-i18n="inspector.agents.roles.run.lineEditor">Line Editor</option><option value="reader" data-i18n="inspector.agents.roles.run.reader">Reader</option></select></div><div><label for="agentSourceDraft" data-i18n="inspector.agents.roles.run.sourceCandidate">Source Candidate (review roles)</label><select id="agentSourceDraft"><option value="" data-i18n="inspector.agents.roles.run.selectSource">Select source Candidate…</option></select></div></div>
