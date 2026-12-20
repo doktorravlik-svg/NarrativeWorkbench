@@ -456,7 +456,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
             } catch (error) { status("quickIdeaStatus", error.message, true); }
           };
         });
-        $("[data-quick-idea-lifecycle]", output).forEach(button => {
+        $$("[data-quick-idea-lifecycle]", output).forEach(button => {
           button.onclick = async () => {
             try {
               const branches = await api("/api/branches");
