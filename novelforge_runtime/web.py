@@ -1454,8 +1454,19 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         result = adapter.promote_quick_idea_to_scene_note(
                             branch_uid, draft_uid, scene_uid, expected)
                         self._send(200, {"ok": True, "result": result})
+                    elif action in ("archive", "restore"):
+                        draft_uid = data.get("draft_uid")
+                        if not isinstance(draft_uid, str) or not draft_uid.strip():
+                            raise ValueError("draft_uid is required")
+                        if isinstance(expected, bool) or not isinstance(expected, int):
+                            raise ValueError("expected_version is required")
+                        method = adapter.archive_quick_idea if action == "archive" else adapter.restore_quick_idea
+                        result = method(branch_uid, draft_uid, expected,
+                                        reason=data.get("reason") or ("Quick Idea Inbox " + action),
+                                        actor="standalone_ui")
+                        self._send(200, {"ok": True, "result": result})
                     else:
-                        raise ValueError("action must be capture or promote")
+                        raise ValueError("action must be capture, promote, archive or restore")
                 elif self.path == "/api/documents":
                     branch_uid = data.get("branch_uid")
                     title = data.get("title") or ""
