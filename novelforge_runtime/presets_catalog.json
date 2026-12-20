@@ -1377,7 +1377,6 @@
       "enabled_overrides": {
         "mode_novel_pure": true,
         "autonomy_balanced": true,
-        "style_wry_sardonic": true,
         "style_pulp_adventure": true,
         "tonal_gritty": true,
         "engine_action_combat": true,
@@ -1412,7 +1411,6 @@
         "autonomy_balanced": true,
         "style_camera_objective": true,
         "style_cinematic": false,
-        "style_naturalistic_dialogue": true,
         "engine_scene_continuity": true,
         "engine_pacing": true,
         "engine_character_social": true
