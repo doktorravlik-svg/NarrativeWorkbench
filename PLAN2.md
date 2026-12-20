@@ -261,3 +261,14 @@
 - Visual E2E PR run `50616791087`: PASS, including the existing responsive browser suite. It does not yet include a populated Inbox-specific Playwright scenario.
 - The PR is open and unmerged. GitHub now reports `mergeable: true`; no rebase or merge was performed, and `main` was not modified.
 - Remaining work is explicit: localized Inbox control labels in all 8 dictionaries; populated-project Inbox Playwright interaction coverage; audited archive/restore migration; broader Author Notes marker coverage; Writer's Block Helper; and local Windows/KoboldCPP/Gemma live verification.
+
+
+## 2026-12-20 — Quick Idea Inbox localization implementation (CI pending)
+
+- Added a dedicated `navigator.quickIdeaInbox` translation section to all eight UI dictionaries: EN/RU/UK/DE/FR/JA/KO/ZH. It covers the Inbox heading/help, capture form, category/status/sort controls, placeholders, empty states, count, linked-target label, promotion action and user-facing action/error messages.
+- Wired the static Inbox controls in `index.html` to `data-i18n` / `data-i18n-attr`; category/status option values remain stable machine values.
+- Updated `modules/navigator.js` to resolve Inbox card categories/statuses and dynamic messages through the locale dictionary. Search/filter/sort behavior remains client-side and read-only; Candidate content and Canon are unchanged.
+- Added static contract checks requiring the Inbox translation keys in all eight locales and checking that dynamic results/actions use i18n.
+- Exact branch HEAD: `5afa4a66559d95b26a44fd2b7544d0fb4c31f62f`. Adapter CI push run `50618975707` is in progress; no PASS claim until it completes. A populated-project Inbox Playwright interaction test has not yet been added.
+- Archive/restore remains NOT implemented; its append-only SQLite audit migration and lifecycle invariants are still required before any archive UI.
+- PR #3 remains open/unmerged. `main` was not changed. The branch is 1 commit behind `main`; the only intervening main commit is a standalone `SKILL.md` upload. No rebase, merge or force-push was performed.
