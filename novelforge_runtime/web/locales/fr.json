@@ -1982,7 +1982,7 @@
     "emptyBuffer": "Le tampon de l’éditeur est vide.",
     "close": "Fermer le compagnon",
     "goalToday": "aujourd’hui",
-    "sessionNet": "session",
+    "sessionNet": "Net",
     "time": "temps",
     "pace": "mots/min",
     "goal": "Objectif du jour (mots)",
@@ -2054,7 +2054,8 @@
     "rate": "Débit",
     "off": "Off",
     "on": "On",
-    "readAlong": "Highlight sentence in editor"
+    "readAlong": "Highlight sentence in editor",
+    "sessionAdded": "Ajoutés"
   },
   "toasts": {
     "region": "Notifications",
