@@ -753,4 +753,4 @@
 - Added a safe Character Arc → Canon Review handoff. Arc remains authoring context; only validated records from an immutable Candidate can become Canon Proposals. No Arc text is written to `cause` and no automatic Apply occurs.
 - Implemented a read-only Author Notes Audit API/UI for branch Author's Notes, active Scene Notes and immutable Scene/Chapter/Freeform Candidates. It reports marker, source UID, line and excerpt without modifying Canon or source material.
 - Implemented Quick Idea Inbox capture/list using existing Freeform Candidate storage and explicit idempotent promotion to Scene Note. The original Candidate is retained.
-- Added dedicated Adapter tests for both Author Notes Audit and Quick Idea Inbox. CI is pending. Remaining follow-up: clickable source navigation in audit results, broader Inbox triage/archive/linking, i18n parity and Playwright coverage.
+- Added dedicated Adapter tests for both Author Notes Audit and Quick Idea Inbox. CI is pending. Remaining follow-up: broader Inbox triage/archive/linking, i18n parity and Playwright coverage.
