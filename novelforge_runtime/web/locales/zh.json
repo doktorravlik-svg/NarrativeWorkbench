@@ -425,7 +425,9 @@
         "aliasSaved": "已创建待处理的 Canon 提案；请在 Canon Review 中查看。",
         "noAction": "请先选择分支和写作目标。",
         "candidates": "待审查的 Canon 候选:",
-        "incompleteCards": "缺少详细信息的卡片:"
+        "incompleteCards": "缺少详细信息的卡片:",
+        "similarCharacterNames": "相似的角色名称（请检查是否可能混淆）：{a} / {b}",
+        "similarCharacterNamesMore": "… 另有 {count} 组相似角色名称"
       },
       "ooc": {
         "title": "世界助手（OOC）",
