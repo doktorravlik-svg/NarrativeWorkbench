@@ -1033,7 +1033,7 @@ assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"])'
 # --- Feature Registry lifecycle: safe optional-module teardown and rebinding. ---
 assert 'function disable(name, options = {})' in _registry_js and 'enable: activate' in _registry_js, "Registry must expose enable/disable lifecycle operations"
 assert 'entry.required' in _registry_js and 'cannot be disabled' in _registry_js, "Required/core modules must be protected from user disable"
-assert 'options.cascade !== true' in _registry_js and 'dependents.reverse()' in _registry_js, "Dependencies must prevent unsafe disable and cascade in reverse dependency order"
+assert 'options.cascade !== true' in _registry_js and 'dependentNames.sort((a, b) => depth(b) - depth(a))' in _registry_js and 'lack destroy()' in _registry_js, "Dependencies must prevent unsafe disable, preflight teardown and cascade in reverse dependency order"
 assert 'function validateGraph()' in _registry_js and 'Feature dependency cycle:' in _registry_js and 'unknown dependencies:' in _registry_js, "Registry must reject dependency cycles and unknown dependencies"
 assert 'entry.feature.destroy()' in _registry_js and 'cleanup failed:' in _registry_js, "Bind failure must attempt cleanup and report cleanup errors"
 assert 'status: "registered"' in _registry_js and 'entry.status = "disabled"' in _registry_js, "Registry must expose disabled state"
