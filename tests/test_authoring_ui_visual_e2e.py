@@ -249,7 +249,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
             # Force real branch transitions so the branch-scoped inbox is
             # loaded through the same lifecycle used by the application.
-            page.locator("#branchSelector").select_option("inbox-other")
+            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
+                                      and "inbox-other" in response.url):
+                page.locator("#branchSelector").select_option("inbox-other")
+            # Wait for the first branch transition to finish before starting
+            # the second; selectBranch is async and the selector event does not await it.
             with page.expect_response(lambda response: "/api/quick-ideas" in response.url
                                       and "inbox-branch" in response.url) as inbox_response:
                 page.locator("#branchSelector").select_option("inbox-branch")
@@ -354,8 +358,12 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
             # Force the branch-change lifecycle even if startup selected the
             # audit fixture branch as its initial active branch.
-            page.locator("#branchSelector").select_option("audit-other")
-            page.locator("#branchSelector").select_option("audit-branch")
+            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
+                                      and "audit-other" in response.url):
+                page.locator("#branchSelector").select_option("audit-other")
+            with page.expect_response(lambda response: "/api/quick-ideas" in response.url
+                                      and "audit-branch" in response.url):
+                page.locator("#branchSelector").select_option("audit-branch")
             page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
