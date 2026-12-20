@@ -746,7 +746,9 @@
       "archived": "Идея архивирована; Candidate и история аудита сохранены.",
       "restored": "Идея восстановлена как Candidate.",
       "archiveDuplicate": "Эта идея уже в архиве.",
-      "restoreDuplicate": "Эта идея уже восстановлена."
+      "restoreDuplicate": "Эта идея уже восстановлена.",
+      "cat": "Категория",
+      "status": "Статус"
     }
   },
   "inspector": {
