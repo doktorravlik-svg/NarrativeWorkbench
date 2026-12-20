@@ -106,6 +106,24 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_block_c_lore_backup_and_voice_controls_are_present(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            for selector in (
+                "#loreEntityFormDialog", "#loreNameStyle", "#loreGenerateName",
+                "#projectMenuBackup", "#downloadBackup", "#backupStatus",
+                "#checkAuthorVoiceDrift",
+            ):
+                self.assertGreater(page.locator(selector).count(), 0, selector)
+            options = page.locator("#loreNameStyle option").evaluate_all(
+                "(els) => els.map(el => el.value)"
+            )
+            self.assertEqual(options, ["neutral", "slavic", "nordic", "elvish", "scifi"])
+            self.assertIn("Check author voice drift", page.locator("#checkAuthorVoiceDrift").inner_text())
+        finally:
+            page.close()
+
     def test_companion_counts_added_and_net_words_separately(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
