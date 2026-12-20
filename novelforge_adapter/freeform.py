@@ -439,7 +439,7 @@ class FreeformMixin:
         # Idempotency: an identical idea promoted to the same scene returns the
         # existing active note instead of creating duplicates.
         note_type = "quick_idea"
-        note_content = "[%s]\\n%s" % (draft["title"], draft["content"])
+        note_content = "[%s]\n%s" % (draft["title"], draft["content"])
         existing = self.db.query(
             "SELECT * FROM writing_scene_notes WHERE branch_uid=? AND scene_uid=? "
             "AND note_type=? AND content=? AND lifecycle_state='active' "
