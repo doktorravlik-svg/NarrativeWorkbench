@@ -41,6 +41,38 @@ def test_writing_hierarchy_api():
         a.update_writing_metadata("main", "chapter", chapter["chapter_uid"],
                                   {"pov_uid": "detective", "story_time_start": "Day 1"}, v)
         assert a.get_state_version("main") == v + 1
+        # Scene / Sequel + Value Shift are branch-scoped planning metadata,
+        # separate from accepted text and Canon.
+        v = a.get_state_version("main")
+        structure = {
+            "scene": {"goal": "Get the ledger", "conflict": "Guard refuses entry",
+                      "disaster": "The ledger is burned"},
+            "sequel": {"reaction": "Shock", "dilemma": "Expose the ally or stay silent",
+                       "decision": "Confront the ally"},
+            "value_shift": {"from_value": "Trust", "to_value": "Betrayal",
+                            "direction": "negative", "rationale": "The ally destroyed the evidence"},
+        }
+        saved = a.save_scene_structure("main", scene["scene_uid"], structure, v)
+        assert a.get_state_version("main") == v + 1
+        assert saved["state"]["metadata"]["scene_structure"] == structure
+        # A fork receives its own state row; changing the fork cannot mutate main.
+        a.ensure_branch("fork", "story-1", "fork-chat", parent="main")
+        fork_version = a.get_state_version("fork")
+        fork_structure = {"scene": {"goal": "Protect the witness"}}
+        a.save_scene_structure("fork", scene["scene_uid"], fork_structure, fork_version)
+        assert a.get_writing_target("main", "scene", scene["scene_uid"])["state"]["metadata"]["scene_structure"] == structure
+        assert a.get_writing_target("fork", "scene", scene["scene_uid"])["state"]["metadata"]["scene_structure"] == fork_structure
+        # Invalid field names/types fail closed; explicit None clears only this branch.
+        v = a.get_state_version("main")
+        for bad in ({"scene": {"goal": 7}}, {"scene": {"unknown": "x"}},
+                    {"value_shift": {"direction": "x" * 2001}}):
+            try:
+                a.save_scene_structure("main", scene["scene_uid"], bad, v)
+                raise AssertionError("invalid scene structure accepted")
+            except StorageError:
+                pass
+        a.save_scene_structure("main", scene["scene_uid"], None, v)
+        assert "scene_structure" not in a.get_writing_target("main", "scene", scene["scene_uid"])["state"]["metadata"]
         v = a.get_state_version("main")
         note = a.add_scene_note("main", scene["scene_uid"], "continuity", "The key is in her coat.", v)
         assert a.get_state_version("main") == v + 1
