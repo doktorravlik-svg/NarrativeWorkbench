@@ -75,5 +75,35 @@ class DOCXExportTests(unittest.TestCase):
             self.assertIn("Початок", archive.read("provenance-summary.md").decode("utf-8"))
 
 
+    def test_long_manuscript_export_preserves_all_chapters_and_text(self):
+        paragraph = "word " * 1000
+        model = {
+            "title": "Long manuscript",
+            "mode": "accepted",
+            "include_titles": True,
+            "books": [{
+                "title": "Book One",
+                "chapters": [{
+                    "title": "Chapter %03d" % index,
+                    "scenes": [{
+                        "title": "Scene %03d" % index,
+                        "content": paragraph,
+                    }],
+                } for index in range(1, 51)],
+            }],
+        }
+        payload, filename, content_type, _meta = render_export(model, "docx")
+        self.assertTrue(filename.endswith(".docx"))
+        self.assertEqual(
+            content_type,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        document = Document(io.BytesIO(payload))
+        text = "\\n".join(paragraph.text for paragraph in document.paragraphs)
+        self.assertEqual(text.count("word"), 50000)
+        self.assertIn("Chapter 001", text)
+        self.assertIn("Chapter 050", text)
+
+
 if __name__ == "__main__":
     unittest.main()
