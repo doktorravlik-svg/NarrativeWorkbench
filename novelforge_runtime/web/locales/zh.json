@@ -2419,7 +2419,12 @@
       "hybrid_scifi_cosmic_horror": "Hybrid: Hard Sci-Fi + Cosmic Mystery",
       "mode_universal_hybrid": "Universal Hybrid (Default)",
       "mode_deep_roleplay": "Deep Roleplay & Simulation",
-      "mode_cowriter": "Co-Writer Partner"
+      "mode_cowriter": "Co-Writer Partner",
+      "ultra_micro_local": "超轻量本地写作",
+      "deslop_surgical": "去套路的精细修订",
+      "genre_wry_adventure": "机智讽刺冒险小说",
+      "cinematic_screenplay": "客观电影化叙事／剧本",
+      "epistolary_lore": "书信体与档案叙事"
     },
     "button": "预设"
   },
