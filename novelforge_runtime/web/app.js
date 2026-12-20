@@ -266,6 +266,16 @@ receipts.bind();
 // late-bound arrow, so creation order here is safe.
 const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectHierarchyTarget,selectDocument,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
 findReplaceFeature.bind();
+const projectFindReplaceBtn = $("projectMenuFindReplace");
+if (projectFindReplaceBtn) {
+  projectFindReplaceBtn.addEventListener("click", () => {
+    const menu = $("projectMenu");
+    if (menu) menu.open = false;
+    workspace.setInspectorTab("checks");
+    const field = $("findReplaceFind");
+    if (field) field.focus();
+  });
+}
 const branchGraphFeature = createBranchGraphFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,selectBranch:(uid)=>selectBranch(uid),showEntity:(entity,x,y)=>entities.show(entity,x,y)});
 const helpFeature = createHelpFeature({$});
 const sceneHudFeature = createSceneHudFeature({
