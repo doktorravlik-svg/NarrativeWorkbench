@@ -704,6 +704,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if not branch_uid or not chapter_uid:
                         raise ValueError("branch_uid and chapter_uid are required")
                     self._send(200, {"ok": True, "timeline": adapter.get_scene_timeline(branch_uid, chapter_uid)})
+                elif parsed.path == "/api/author-notes-audit":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    limit = self._query_int(query, "limit", 1000, 1, 5000)
+                    self._send(200, {"ok": True, "audit": adapter.audit_author_notes(branch_uid, limit)})
                 elif parsed.path == "/api/character-arc":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     character_uid = (query.get("character_uid") or [""])[0]
