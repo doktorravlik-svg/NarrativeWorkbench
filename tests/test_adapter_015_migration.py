@@ -136,6 +136,6 @@ if __name__ == "__main__":
     test_fresh_schema()
     test_upgrade_014_preserves_rows()
     test_structure_fails_closed()
-    print("All Adapter 0.1.12 migration tests passed.")
+    print("All Adapter 0.1.18 migration tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
