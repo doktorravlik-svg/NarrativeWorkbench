@@ -740,7 +740,13 @@
       "duplicate": "此想法已提升到该场景。",
       "promoted": "已复制到场景笔记；收件箱 Candidate 仍保留。",
       "required": "请输入想法标题和内容。",
-      "captured": "想法已保存为不可变 Candidate。"
+      "captured": "想法已保存为不可变 Candidate。",
+      "archive": "归档",
+      "restore": "恢复",
+      "archived": "想法已归档；Candidate 和审计历史均已保留。",
+      "restored": "想法已恢复为 Candidate。",
+      "archiveDuplicate": "此想法已归档。",
+      "restoreDuplicate": "此想法已恢复。"
     }
   },
   "inspector": {
