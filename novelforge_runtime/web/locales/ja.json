@@ -225,8 +225,9 @@
     "backup": {
       "download": "Download project backup (.db)",
       "restoreHint": "To restore: close NovelForge, then run the CLI restore command with the backup file (the current database is kept as .pre-restore). Restore never runs under the live server.",
-      "downloaded": "Backup downloaded",
-      "failed": "Backup failed"
+      "downloaded": "検証済みバックアップをダウンロードしました: ",
+      "failed": "Backup failed",
+      "creating": "バックアップを作成・検証中…"
     },
     "projectMenu": {
       "label": "Project ▾",
@@ -501,7 +502,10 @@
         "subcategory": "Subcategory",
         "when": "When",
         "voiceMarkers": "声のマーカー",
-        "voiceMarkersHint": "キャラクターカードに保存され、下書き間で声の一貫性に使用されます。"
+        "voiceMarkersHint": "キャラクターカードに保存され、下書き間で声の一貫性に使用されます。",
+        "nameGenerated": "ローカルで生成しました。自由に編集できます。",
+        "nameStyle": "名前のスタイル",
+        "generateName": "名前を生成"
       },
       "statuses": {
         "active": "アクティブ",
@@ -1759,7 +1763,13 @@
     "rolePreparing": "ロールがコンテキストを準備し、プロバイダーに接続しています…",
     "providerModel": "プロバイダー: {provider} · モデル: {model}",
     "candidateCreatedHint": "候補が作成されました。エディターで開いてテキストを確認してください。",
-    "contextBlocks": "コンテキストブロック: {blocks} · 推定トークン数: {tokens}"
+    "contextBlocks": "コンテキストブロック: {blocks} · 推定トークン数: {tokens}",
+    "voiceDrift": {
+      "button": "作者の文体のずれを確認",
+      "noSample": "先に生成設定で作者の文体サンプルを保存してください。",
+      "noCandidate": "先に比較するCandidateを選択してください。",
+      "ready": "文体チェックを準備しました。Line Editorを実行して比較してください。"
+    }
   },
   "status": {
     "adapterReady": "アダプター準備完了",
