@@ -30,6 +30,22 @@ export function createDetailsFeature(deps) {
       const meta = (() => {
         try { const parsed = typeof st.metadata === "string" ? JSON.parse(st.metadata || "{}") : (st.metadata || {}); return (parsed && typeof parsed === "object") ? parsed : {}; } catch { return {} }
       })();
+      const sceneStructure = meta.scene_structure && typeof meta.scene_structure === "object" ? meta.scene_structure : {};
+      const scenePlan = sceneStructure.scene && typeof sceneStructure.scene === "object" ? sceneStructure.scene : {};
+      const sequelPlan = sceneStructure.sequel && typeof sceneStructure.sequel === "object" ? sceneStructure.sequel : {};
+      const valueShift = sceneStructure.value_shift && typeof sceneStructure.value_shift === "object" ? sceneStructure.value_shift : {};
+      const setField = (id, value) => { const field = $(id); if (field) field.value = typeof value === "string" ? value : ""; };
+      setField("sceneGoal", scenePlan.goal);
+      setField("sceneConflict", scenePlan.conflict);
+      setField("sceneDisaster", scenePlan.disaster);
+      setField("sequelReaction", sequelPlan.reaction);
+      setField("sequelDilemma", sequelPlan.dilemma);
+      setField("sequelDecision", sequelPlan.decision);
+      setField("valueShiftFrom", valueShift.from_value);
+      setField("valueShiftTo", valueShift.to_value);
+      setField("valueShiftDirection", valueShift.direction);
+      setField("valueShiftRationale", valueShift.rationale);
+      if ($("sceneSequelPanel")) $("sceneSequelPanel").hidden = state.targetType !== "scene";
       $("metaTargetWords").value = meta.target_word_count != null ? String(meta.target_word_count) : "";
       $("metaTargetChars").value = meta.target_char_count != null ? String(meta.target_char_count) : "";
       const authorNote = (meta && typeof meta.author_note === "object" && meta.author_note) || null;
@@ -163,6 +179,22 @@ export function createDetailsFeature(deps) {
     const boardButton = $("refreshBoard");
     if (boardButton) boardButton.onclick = () => loadChapterBoard();
     $("loadDetails").onclick = loadDetails;
+    if ($("saveSceneStructure")) $("saveSceneStructure").onclick = () => withLock("saveSceneStructure", async () => {
+      try {
+        if (state.targetType !== "scene") throw new Error(window.NF_I18N?.t("sceneStructure.selectScene") || "Select a scene first");
+        const read = id => ($(id)?.value || "").trim();
+        const scene_structure = {
+          scene: { goal: read("sceneGoal"), conflict: read("sceneConflict"), disaster: read("sceneDisaster") },
+          sequel: { reaction: read("sequelReaction"), dilemma: read("sequelDilemma"), decision: read("sequelDecision") },
+          value_shift: { from_value: read("valueShiftFrom"), to_value: read("valueShiftTo"),
+            direction: read("valueShiftDirection"), rationale: read("valueShiftRationale") },
+        };
+        await saveWriting("scene_structure", { scene_structure });
+        status("sceneStructureStatus", window.NF_I18N?.t("sceneStructure.saved") || "Scene structure saved");
+      } catch (e) {
+        status("sceneStructureStatus", e.message, true);
+      }
+    });
     $("saveMetadata").onclick = async () => {
       try {
         /** @type {Record<string, any>} */
