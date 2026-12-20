@@ -378,6 +378,8 @@ class FreeformMixin:
             raise StorageError("linked manuscript target does not belong to branch story")
         if expected_version is None:
             expected_version = self.get_state_version(branch_uid)
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
         if self.get_state_version(branch_uid) != expected_version:
             raise VersionConflict("branch state changed")
         metadata = {"novelforge_kind": "quick_idea", "category": category,
@@ -405,7 +407,7 @@ class FreeformMixin:
             "f.created_at FROM writing_freeform_documents d "
             "JOIN writing_freeform_state s ON s.document_uid=d.document_uid "
             "JOIN writing_freeform_drafts f ON f.document_uid=d.document_uid AND f.branch_uid=s.branch_uid "
-            "WHERE s.branch_uid=? AND json_extract(d.metadata,'$.novelforge_kind')='quick_idea' "
+            "WHERE s.branch_uid=? AND json_extract(CASE WHEN json_valid(d.metadata) THEN d.metadata ELSE '{}' END,'$.novelforge_kind')='quick_idea' "
             "AND f.version_no=(SELECT MAX(f2.version_no) FROM writing_freeform_drafts f2 "
             "WHERE f2.branch_uid=f.branch_uid AND f2.document_uid=f.document_uid) "
             "ORDER BY f.created_at DESC,f.draft_uid DESC LIMIT ?", (branch_uid, limit))
@@ -427,7 +429,7 @@ class FreeformMixin:
             "SELECT f.*,d.title FROM writing_freeform_drafts f "
             "JOIN writing_freeform_documents d ON d.document_uid=f.document_uid "
             "WHERE f.branch_uid=? AND f.draft_uid=? "
-            "AND json_extract(d.metadata,'$.novelforge_kind')='quick_idea'",
+            "AND json_extract(CASE WHEN json_valid(d.metadata) THEN d.metadata ELSE '{}' END,'$.novelforge_kind')='quick_idea'",
             (branch_uid, draft_uid))
         if not rows:
             raise StorageError("Quick Idea Candidate not found in this branch")
