@@ -2419,7 +2419,12 @@
       "hybrid_scifi_cosmic_horror": "Hybrid: Hard Sci-Fi + Cosmic Mystery",
       "mode_universal_hybrid": "Universal Hybrid (Default)",
       "mode_deep_roleplay": "Deep Roleplay & Simulation",
-      "mode_cowriter": "Co-Writer Partner"
+      "mode_cowriter": "Co-Writer Partner",
+      "ultra_micro_local": "초경량 로컬 작가",
+      "deslop_surgical": "상투 표현 제거 정밀 수정",
+      "genre_wry_adventure": "풍자와 재치가 있는 모험 소설",
+      "cinematic_screenplay": "객관적 시네마틱 문체 / 각본",
+      "epistolary_lore": "서간체 및 기록물 서사"
     },
     "button": "사전 설정"
   },
