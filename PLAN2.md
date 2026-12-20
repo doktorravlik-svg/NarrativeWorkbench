@@ -1,8 +1,8 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний кодовый HEAD, проверенный CI: `c181055a3d548a9b4a4786fc24966da5e99c80cf`; все последующие коммиты этой записи — только документация. PR #3 открыт — не сливать. `main` не менять.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Текущий code HEAD: `d29aa8bea0a38b959abb8f4c148f86bbfeaef4eb`; PR #3 открыт — не сливать. `main` не менять.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
-> Adapter CI и Visual E2E прошли на кодовом HEAD `c181055` (runs `50597824519`, `50597828117`, `50597828108`). После этого внесены только docs commits; кодовое дерево не менялось.
+> Visual E2E run `50607470564` прошёл на текущем HEAD. Adapter CI run `50607470573` выполняется; до его завершения не отмечать полную регрессию как PASS. Последующие коммиты обновляют только документацию.
 
 ## 0. Правила
 - [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
@@ -15,7 +15,7 @@
 - [ ] Не вводить тяжёлый build pipeline и не ослаблять CSP.
 
 ## 1. Уже имеющееся — не реализовывать повторно
-- [x] Core 2.2.4, Schema 0.1.17, Adapter 0.1.17.0-rc1 и SQLite.
+- [x] Core 2.2.4, Schema 0.1.18, Adapter 0.1.18.0-rc1 и SQLite.
 - [x] Standalone Runtime, KoboldCPP, OpenAI-compatible transport, streaming/cancellation.
 - [x] Authoring Desk: Navigator / Writing Surface / Inspector, branches, writing hierarchy, Freeform.
 - [x] Candidate workflow, immutable drafts, explicit acceptance; Draft ≠ Accepted Canon.
@@ -29,15 +29,16 @@
 - [x] UI locales (8 словарей) и i18n parity tests.
 - [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
 
-## Character Arc — IMPLEMENTED IN CODE; validation pending
+## Character Arc — PARTIAL (storage/UI/context implemented; Canon Proposal promotion pending)
 - [x] Added additive Adapter migration 0.1.18 and branch-scoped `writing_character_arcs` in the existing SQLite database.
 - [x] Persisted Ghost / Lie / Truth / Want / Need with mutable scope, author provenance, per-character version and branch state-version locking.
 - [x] Added GET/POST `/api/character-arc`; only the selected POV UID is eligible for Context Builder inclusion.
 - [x] Added fork snapshot capture/materialization and row-count verification; stable continuity character UIDs are retained while branch_uid is remapped.
 - [x] Added Details inspector fields, explicit save, POV-change reload, and EN/RU/UK/DE/FR/JA/KO/ZH translations.
-- [ ] Run migration, branch fork/isolation, context inclusion, API, UI and full regression suites on the resulting HEAD; fix all failures before marking complete.
+- [~] Adapter tests cover round-trip validation, optimistic locking, branch fork/isolation, selected-POV Context Builder inclusion and migration; current PR CI run `50607470573` is still in progress.
 - [ ] Add browser-level Playwright coverage for POV switching, empty POV, save/reload, and branch switching.
-- Guardrails: this is planning metadata only; it does not write INIT, Ledger, Canon, accepted prose or shared `writing_arcs.metadata`.
+- [ ] Add explicit promotion from Character Arc to the existing Canon Proposal review/apply flow. Current `CanonProposalMixin` accepts Candidate-sourced proposals only; there is no Arc-to-Proposal path yet.
+- Guardrails: keep Ghost/Lie/Truth/Want/Need in their own structured fields/table with author provenance; never place Arc content in `cause`, never write directly to INIT/Ledger/Canon, and never bypass explicit Proposal → Approve → Apply.
 
 ## 2. Feature Registry — PARTIAL (lifecycle API + Settings UI implemented; CI/Playwright lifecycle verification pending)
 Реализованы registry, register/activate, dependency checks, statuses/snapshot и wiring в app.js. Lifecycle API и первые реальные teardown реализованы; Settings → Modules подключён, ожидает CI/runtime проверки.
