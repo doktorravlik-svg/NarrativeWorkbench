@@ -1605,7 +1605,10 @@
         "binding": "시작 중",
         "blocked": "차단됨",
         "failed": "실패"
-      }
+      },
+      "restartRequired": "이 모듈은 실행 중 안전하게 언로드할 수 없습니다. 다음 앱 시작 시 비활성화됩니다.",
+      "disableAfterRestart": "재시작 후 끄기",
+      "pendingRestart": "다음 앱 시작 시 비활성화하도록 예약되었습니다."
     }
   },
   "_meta": {
