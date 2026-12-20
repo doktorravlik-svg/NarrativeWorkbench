@@ -1113,8 +1113,8 @@ export function createEditor(deps) {
         // Vendor theme class affects dialogs/menus/bubble (not the sheet, which
         // is painted by --ed-* vars + themeVars below). Derive it from the
         // effective sheet darkness: dark presets always dark; the "theme"
-        // preset follows data-theme="obsidian", the only dark app theme.
-        const vendorTheme = (cfg.bg === "slate" || cfg.bg === "oled" || (cfg.bg === "theme" && document.documentElement.dataset.theme === "obsidian")) ? "dark" : "light";
+        // preset follows the dark Obsidian and OLED app themes.
+        const vendorTheme = (cfg.bg === "slate" || cfg.bg === "oled" || (cfg.bg === "theme" && ["obsidian", "oled"].includes(document.documentElement.dataset.theme))) ? "dark" : "light";
         if (inst?.updateOptions) inst.updateOptions({ theme: vendorTheme, themeVars: {
           bg: p.bg,
           text: p.fg,
