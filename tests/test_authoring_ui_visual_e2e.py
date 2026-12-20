@@ -385,8 +385,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.locator("#writerBlockConstraints").fill("POV has not learned the witness's identity yet.")
             before_posts = len(post_requests)
             page.locator("#writerBlockGenerate").click()
-            page.wait_for_function("""() => document.querySelectorAll('#writerBlockOutput article.item').length === 3""")
+            page.wait_for_function("""() => document.querySelectorAll('#writerBlockOutput article.item').length === 5""")
             self.assertIn("What cause", page.locator("#writerBlockOutput").inner_text())
+            self.assertIn("Anchor the scene goal", page.locator("#writerBlockOutput").inner_text())
+            self.assertIn("Add pressure or stakes", page.locator("#writerBlockOutput").inner_text())
+            self.assertIn("Choose one small next step", page.locator("#writerBlockOutput").inner_text())
             self.assertTrue(page.locator("#writerBlockCopy").is_enabled())
             self.assertEqual(len(post_requests), before_posts,
                              "Writer's Block Helper must not call a model or mutate backend state")
