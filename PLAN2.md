@@ -345,3 +345,20 @@
 - Visual E2E PR run `50625164139`: PASS; 9 tests, including populated Quick Idea Archive → Restore, multilingual Author Notes Audit, Feature Registry Help disable/enable, Writer's Block five-step output/non-mutating behavior/disable-enable, and responsive layout.
 - Previous Visual E2E failure `50624624247` was a test-only `NameError` from a missing `re` import; import was added and the current run passed.
 - PR #3 remains open/unmerged. GitHub reports mergeable=true. Compare reports branch ahead 1772 / behind 3; no rebase, merge, force-push or main modification was performed.
+
+## 2026-12-20 — Writer's Block Helper final verification
+
+- Final helper workflow is a five-part scaffold: identify the blockage, anchor the scene goal, test an alternative direction, add stakes/complication, and choose one small next step. Inputs include problem, goal, constraints and optional stakes.
+- Copy is guarded by a captured navigation context. If branch/target changes after generation, the worksheet is invalidated and must be regenerated before copying; stale content is not copied into another scene context.
+- Helper is an optional Feature Registry module with a real destroy/rebind lifecycle and an explicit static allowlist entry in web.py. No model/backend calls, no manuscript insertion, no Candidate creation/acceptance, no Canon writes.
+- EN/RU/UK/DE/FR/JA/KO/ZH dictionaries contain all five-step prompts, labels and stale-context messages.
+- **Verified code HEAD:** 3ab708784844996b01a6bcbf9e26cb579321560c.
+  - Adapter/Strict Contract PR run 50625396090: PASS.
+  - Visual E2E PR run 50625396068: PASS, including populated Quick Idea Archive → Restore, populated Author Notes Audit → Open Source navigation, and Writer's Block generate/copy/reset/disable-enable behavior.
+- PR #3 remains open/unmerged and mergeable; main was not merged or rebased. Local Windows/KoboldCPP/Gemma runtime verification remains pending on the user's machine.
+
+### Next
+
+1. Finish any remaining Plan2 source-coverage and audit-navigation cases, especially chapter and freeform Author Notes Audit targets and archived Candidate visibility.
+2. Continue remaining UI/accessibility/responsive checks and documentation reconciliation.
+3. Keep local KoboldCPP standalone and SillyTavern integration tests separate; do not claim live model compatibility from GitHub CI alone.
