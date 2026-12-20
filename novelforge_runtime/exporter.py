@@ -712,7 +712,7 @@ def build_docx(model):
     """Build an editable DOCX manuscript from the same read-only Markdown compile."""
     try:
         from docx import Document
-                from docx.shared import Inches, Pt
+        from docx.shared import Inches, Pt
     except ImportError as exc:
         raise RuntimeError(
             "DOCX export requires python-docx; install NovelForge's standard dependencies."
