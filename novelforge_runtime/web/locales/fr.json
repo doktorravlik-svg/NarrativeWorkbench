@@ -429,7 +429,11 @@
         "candidates": "Candidats Canon à vérifier:",
         "incompleteCards": "Cartes incomplètes sans détails:",
         "similarCharacterNames": "Noms de personnages similaires (vérifier un risque de confusion) : {a} / {b}",
-        "similarCharacterNamesMore": "… +{count} autres paires de noms similaires"
+        "similarCharacterNamesMore": "… +{count} autres paires de noms similaires",
+        "dormantHeader": "Entités dormantes — absentes des {count} dernières scènes :",
+        "dormantNone": "Aucune entité dormante dans la fenêtre de scènes vérifiée.",
+        "dormantItem": "· {name} — dernière apparition : {scene} (il y a {count} scènes)",
+        "dormantUnavailable": "Vérification ignorée : aucune liste de scènes ordonnée disponible."
       },
       "ooc": {
         "title": "Assistant monde (OOC)",
@@ -505,7 +509,12 @@
         "voiceMarkersHint": "Enregistrés sur la fiche personnage ; utilisés pour la cohérence de voix entre les brouillons.",
         "nameGenerated": "Généré localement — modifiable librement.",
         "nameStyle": "Style de nom",
-        "generateName": "Générer un nom"
+        "generateName": "Générer un nom",
+        "nameNeutral": "Neutre",
+        "nameSlavic": "Slave / Europe de l’Est",
+        "nameNordic": "Nordique / rude",
+        "nameElvish": "Mélodique / elfique",
+        "nameScifi": "SF / moderne"
       },
       "statuses": {
         "active": "Actif",
