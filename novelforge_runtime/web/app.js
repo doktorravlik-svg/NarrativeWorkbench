@@ -245,7 +245,7 @@ selectHierarchyTarget=(t,u)=>{ _selectHierarchyTarget(t,u); plannerVectorsClear(
 selectDocument=(u)=>{ _selectDocument(u); plannerVectorsClear(); };
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
-const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues});
+const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues,getAuthorVoiceSample:projectAuthorVoiceSample});
 const {loadAgentReports}=agents;
 featureRegistry.register("agents", agents, [], { kind: "integration", description: "Optional Agent Role workflows" }); activateFeature("agents");
 
