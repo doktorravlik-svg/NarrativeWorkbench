@@ -1167,6 +1167,27 @@ assert 'navigator.quickIdeaInbox.count' in _inbox_js and 'navigator.quickIdeaInb
 assert "def archive_quick_idea(" in _freeform_adapter and "def restore_quick_idea(" in _freeform_adapter, "Quick Idea Archive/Restore must use audited Adapter lifecycle methods"
 assert 'action in ("archive", "restore")' in _web_py, "Quick Idea Archive/Restore must be exposed through the explicit API"
 assert 'data-quick-idea-lifecycle="archive"' in _inbox_js and 'data-quick-idea-lifecycle="restore"' in _inbox_js, "Inbox cards must expose explicit Archive and Restore controls"
-assert '$("[data-promote-quick-idea]", output)' in _inbox_js and '$("[data-quick-idea-lifecycle]", output)' in _inbox_js, "Quick Idea action handlers must bind every matching card button"
+assert '$$("[data-promote-quick-idea]", output)' in _inbox_js and '$$("[data-quick-idea-lifecycle]", output)' in _inbox_js, "Quick Idea action handlers must bind every matching card button"
 assert 'last_lifecycle_action' in _freeform_adapter and 'ORDER BY a.created_at DESC,a.audit_uid DESC' in _freeform_adapter, "Restore eligibility must be tied to the latest append-only lifecycle event"
 assert "_mig_0119" in _schema_py and '"0.1.19"' in _schema_py, "Schema 0.1.19 must migrate the audit action CHECK forward"
+
+
+# Author Notes Audit marker coverage and rendering must remain localized and read-only.
+_author_audit_keys = (
+    "scan", "scanning", "noFindings", "selectBranch", "line", "openSource",
+    "truncated", "findings",
+)
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    _audit = _data["inspector"]["checks"]["authorNotesAudit"]
+    _missing = [key for key in _author_audit_keys if not isinstance(_audit.get(key), str) or not _audit[key]]
+    assert not _missing, f"Author Notes Audit translations missing in {_locale}: {_missing}"
+    for _group, _keys in (("sourceKinds", ("author_note", "scene_note", "candidate")),
+                          ("markerKinds", ("todo", "fixme", "placeholder", "research", "verify", "later"))):
+        _group_values = _audit.get(_group, {})
+        assert all(isinstance(_group_values.get(key), str) and _group_values[key] for key in _keys), (
+            f"Author Notes Audit {_group} translations missing in {_locale}"
+        )
+assert 'data-i18n="inspector.checks.authorNotesAudit.scan"' in html, "Author Notes Audit scan button must use i18n"
+assert '$$("[data-author-audit-open]", output)' in details_js, "Author Notes Audit must bind all Open Source buttons with query-all"
+assert 'item.marker_kind' in details_js and 'inspector.checks.authorNotesAudit.markerKinds.' in details_js, "Audit UI must expose marker categories"
