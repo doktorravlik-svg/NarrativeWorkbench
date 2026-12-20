@@ -93,6 +93,16 @@ Still required before marking the feature fully verified:
 - Local Windows/KoboldCpp generation tests for real scene tagging, sampling behavior and model-specific output quality.
 - Add an in-app rule preview/change journal and rule dry-run before enabling unattended Auto on a production project.
 
+## Preset Change Journal, Undo and Dry-run
+
+The runtime dry-run calls the same deterministic resolver as `/api/generate` and returns the resolved preset, reason, active/inactive module IDs and sampling overrides. It does not start generation, create a Candidate, write Canon, or update project metadata.
+
+Actual automatic preset UID transitions are appended to `preset_change_journal` in the existing project metadata row (maximum 100 entries). Each entry records timestamp, old/new UID, reason, runtime mode and supplied scene tags. A concurrent metadata update can cause an advisory journal append to be skipped; generation is not blocked by journal failure.
+
+Undo is guarded: it is accepted only while the latest journal entry is still the latest automatic switch. It restores the prior preset UID, appends an `undo` event and switches the project to Manual mode so the same automatic rule cannot immediately override the restored preset. This is an intentional safety behavior; the author can re-enable Semi-auto or Auto afterward. A stale or repeated Undo is rejected.
+
+The Presets → Bindings panel exposes the dry-run instruction/tags, resolved module and sampler preview, recent journal entries and Undo action.
+
 ## Automatic keyword triggers
 
 In Auto mode, each rule may include a bounded `match_any` string array. The runtime checks these literal phrases against the current generation instruction (case-insensitive substring match). This is deliberately deterministic and opt-in; it is not a semantic scene classifier. Use distinct phrases to reduce false positives. Semi-auto uses only tags explicitly entered by the author. Rules may also contain only `enabled_overrides` when they should toggle modules without changing the selected preset.
