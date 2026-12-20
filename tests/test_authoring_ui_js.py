@@ -1014,3 +1014,17 @@ for module_path in module_imports:
     asset_url = "/" + str((Path("novelforge_runtime") / "web" / module_path[2:]).as_posix())
     asset_url = asset_url.removeprefix("/novelforge_runtime/web/")
     assert f'"/{asset_url}"' in web_py, f"Imported UI asset {asset_url} must be present in web.py static allowlist"
+
+# --- UI feature registry: honest startup/dependency diagnostics, no fake unload. ---
+_registry_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "feature-registry.js").read_text(encoding="utf-8")
+_app_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+assert "export function createFeatureRegistry()" in _registry_js, "UI must expose a single lightweight feature registry"
+assert 'status: "registered"' in _registry_js and 'entry.status = "binding"' in _registry_js and 'entry.status = "active"' in _registry_js, "Registry must track registration and activation states"
+assert 'entry.status = "failed"' in _registry_js and 'entry.status = "blocked"' in _registry_js, "Registry must expose failed and dependency-blocked states"
+assert 'entry.dependencies.filter(dep => entries.get(dep)?.status !== "active")' in _registry_js, "Dependencies must be checked before feature binding"
+assert 'if (entry.status === "active") return entry.feature' in _registry_js, "Repeated activation must be idempotent"
+assert 'unloadable: typeof feature.destroy === "function"' in _registry_js, "Registry must not claim unload support without a real destroy() method"
+assert "window.NF_FEATURE_REGISTRY = featureRegistry" in _app_js, "Feature status snapshot must be inspectable by diagnostics"
+assert 'featureRegistry.register("editor", editor)' in _app_js and 'featureRegistry.activate("editor")' in _app_js, "Editor startup must be registered"
+assert 'featureRegistry.register("details", details, ["continuity"])' in _app_js, "Details must declare its continuity dependency"
+assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"])' in _app_js, "Lore must declare its entity/mention dependencies"
