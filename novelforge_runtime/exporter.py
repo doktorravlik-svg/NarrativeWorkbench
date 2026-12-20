@@ -10,6 +10,7 @@ Export is read-only: it never mutates manuscript, Canon or branch state.
 """
 import io
 import re
+from datetime import datetime, timezone
 import uuid
 import zipfile
 from html import escape as _html_escape
@@ -440,9 +441,15 @@ def _epub_chapters(model, include_titles):
 
 def _epub_meta(model, chapters):
     title = model.get("title") or "Untitled manuscript"
-    book_id = "urn:novelforge:export:" + uuid.uuid4().hex
-    identifier = "novelforge-export-" + uuid.uuid4().hex
-    creator = "NovelForge"
+    identifier = "urn:novelforge:export:" + uuid.uuid4().hex
+    language = model.get("language") or model.get("output_lang") or "en"
+    if not isinstance(language, str) or not re.fullmatch(
+            r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", language.strip()):
+        language = "en"
+    else:
+        language = language.strip()
+    modified = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    creator = str(model.get("author") or "NovelForge").strip() or "NovelForge"
     if model.get("include_provenance"):
         provenance = model.get("provenance") or {}
         kinds = sorted({entry.get("kind", "unknown")
@@ -479,8 +486,8 @@ def _epub_meta(model, chapters):
         '<dc:identifier id="BookID">' + _html_escape(identifier) + "</dc:identifier>"
         '<dc:title>' + _html_escape(title) + "</dc:title>"
         '<dc:creator>' + _html_escape(creator) + "</dc:creator>"
-        '<dc:language>en</dc:language>'
-        "<meta property=\"dcterms:modified\">2024-01-01T00:00:00Z</meta>"
+        '<dc:language>' + _html_escape(language) + '</dc:language>'
+        "<meta property=\"dcterms:modified\">" + modified + "</meta>"
         "</metadata>"
         "<manifest>" + "".join(manifest) + "</manifest>"
         "<spine toc=\"ncx\">" + "".join(spine) + "</spine>"
@@ -496,7 +503,7 @@ def _epub_meta(model, chapters):
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">'
         "<head>"
-        '<meta name="dtb:uid" content="' + _html_escape(book_id) + '"/>'
+        '<meta name="dtb:uid" content="' + _html_escape(identifier) + '"/>'
         '<meta name="dtb:depth" content="1"/>'
         '<meta name="dtb:totalPageCount" content="0"/>'
         '<meta name="dtb:maxPageNumber" content="0"/>'
