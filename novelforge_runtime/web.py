@@ -704,6 +704,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     if not branch_uid or not chapter_uid:
                         raise ValueError("branch_uid and chapter_uid are required")
                     self._send(200, {"ok": True, "timeline": adapter.get_scene_timeline(branch_uid, chapter_uid)})
+                elif parsed.path == "/api/character-arc":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    character_uid = (query.get("character_uid") or [""])[0]
+                    if not branch_uid or not character_uid:
+                        raise ValueError("branch_uid and character_uid are required")
+                    self._send(200, {"ok": True, "character_arc": adapter.get_character_arc(
+                        branch_uid, character_uid)})
                 elif parsed.path == "/api/writing/details":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     object_type = (query.get("target_type") or [""])[0]
@@ -1419,6 +1426,19 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     result = adapter.create_freeform_document(
                         branch_uid, title=title, actor="standalone_ui")
                     self._send(201, {"ok": True, "document": result})
+                elif self.path == "/api/character-arc":
+                    branch_uid = data.get("branch_uid")
+                    character_uid = data.get("character_uid")
+                    expected = data.get("expected_version")
+                    arc = data.get("character_arc")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if not isinstance(character_uid, str) or not character_uid.strip():
+                        raise ValueError("character_uid is required")
+                    if isinstance(expected, bool) or not isinstance(expected, int):
+                        raise ValueError("expected_version must be an integer")
+                    result = adapter.save_character_arc(branch_uid, character_uid, arc, expected)
+                    self._send(200, {"ok": True, "character_arc": result})
                 elif self.path == "/api/writing/save":
                     branch_uid = data.get("branch_uid")
                     target_type = data.get("target_type")
