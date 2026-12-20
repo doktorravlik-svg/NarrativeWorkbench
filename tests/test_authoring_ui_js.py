@@ -1167,5 +1167,6 @@ assert 'navigator.quickIdeaInbox.count' in _inbox_js and 'navigator.quickIdeaInb
 assert "def archive_quick_idea(" in _freeform_adapter and "def restore_quick_idea(" in _freeform_adapter, "Quick Idea Archive/Restore must use audited Adapter lifecycle methods"
 assert 'action in ("archive", "restore")' in _web_py, "Quick Idea Archive/Restore must be exposed through the explicit API"
 assert 'data-quick-idea-lifecycle="archive"' in _inbox_js and 'data-quick-idea-lifecycle="restore"' in _inbox_js, "Inbox cards must expose explicit Archive and Restore controls"
+assert '$("[data-promote-quick-idea]", output)' in _inbox_js and '$("[data-quick-idea-lifecycle]", output)' in _inbox_js, "Quick Idea action handlers must bind every matching card button"
 assert 'last_lifecycle_action' in _freeform_adapter and 'ORDER BY a.created_at DESC,a.audit_uid DESC' in _freeform_adapter, "Restore eligibility must be tied to the latest append-only lifecycle event"
 assert "_mig_0119" in _schema_py and '"0.1.19"' in _schema_py, "Schema 0.1.19 must migrate the audit action CHECK forward"
