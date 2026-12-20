@@ -4,10 +4,51 @@ export function createDetailsFeature(deps) {
 
   function clearTargetDetails() {
     state.details = null;
-    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText", "summaryText", "sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale"].forEach(id => { if ($(id)) $(id).value = ""; });
+    ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText", "summaryText", "sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale", "characterArcGhost", "characterArcLie", "characterArcTruth", "characterArcWant", "characterArcNeed"].forEach(id => { if ($(id)) $(id).value = ""; });
     ["notesList", "beatsList", "continuity-requires", "continuity-establishes", "continuity-requires_presence", "continuity-establishes_presence", "continuity-arrivals", "continuity-departures", "continuity-requires_events", "continuity-establishes_events", "continuity-event_links"].forEach(id => { if ($(id)) $(id).innerHTML = ""; });
     ["detailsStatus", "sceneStructureStatus", "sceneTimeline", "locationTimelineOutput", "eventLinksOutput", "impactOutput", "contextOutput", "editorialOutput", "auditOutput"].forEach(id => { if ($(id)) $(id).textContent = ""; });
     if ($("sceneSequelPanel")) $("sceneSequelPanel").hidden = true;
+    if ($("characterArcPanel")) $("characterArcPanel").hidden = true;
+  }
+
+  async function loadCharacterArc(context, characterUid) {
+    const panel = $("characterArcPanel");
+    if (panel) panel.hidden = !characterUid;
+    for (const key of ["ghost", "lie", "truth", "want", "need"]) {
+      const field = $("characterArc" + key[0].toUpperCase() + key.slice(1));
+      if (field) field.value = "";
+    }
+    if (!characterUid || !context?.branch) return;
+    const result = await api("/api/character-arc?branch_uid=" + encodeURIComponent(context.branch)
+      + "&character_uid=" + encodeURIComponent(characterUid));
+    if (!isNavigationContextCurrent(state, context)) return;
+    const arc = result.character_arc || {};
+    for (const key of ["ghost", "lie", "truth", "want", "need"]) {
+      const field = $("characterArc" + key[0].toUpperCase() + key.slice(1));
+      if (field) field.value = arc[key] || "";
+    }
+    if ($("characterArcHint")) $("characterArcHint").textContent =
+      (window.NF_I18N?.t("characterArc.character", { uid: characterUid }) || ("POV character: " + characterUid));
+  }
+
+  async function saveCharacterArc() {
+    const context = captureNavigationContext(state);
+    const characterUid = ($("metaPov")?.value || "").trim();
+    if (!context.branch || !characterUid) throw new Error(window.NF_I18N?.t("characterArc.selectPov") || "Select a POV character first.");
+    const branchRecord = ((await api("/api/branches")).branches || []).find(b => b.branch_uid === context.branch);
+    if (!branchRecord) throw new Error(window.NF_I18N?.t("forms.branchNoLongerExists") || "Branch no longer exists");
+    const character_arc = {};
+    for (const key of ["ghost", "lie", "truth", "want", "need"]) {
+      const id = "characterArc" + key[0].toUpperCase() + key.slice(1);
+      character_arc[key] = ($(id)?.value || "").trim();
+    }
+    const result = await api("/api/character-arc", { branch_uid: context.branch, character_uid: characterUid,
+      expected_version: branchRecord.state_version, character_arc });
+    if (!isNavigationContextCurrent(state, context)) return result;
+    status("characterArcStatus", window.NF_I18N?.t("characterArc.saved") || "Character Arc saved");
+    await loadDetails();
+    await loadBranches();
+    return result;
   }
 
   async function loadDetails() {
@@ -59,6 +100,7 @@ export function createDetailsFeature(deps) {
       if ($("summaryRole")) $("summaryRole").value = summary?.role === "line_editor" ? "line_editor" : "planner";
       const continuityValue = meta.continuity_review || {};
       continuity.renderContinuityForm(continuityValue);
+      await loadCharacterArc(context, (o.pov_uid || "").trim());
       $("continuityJson").value = JSON.stringify(continuityValue, null, 2);
       $("continuityEditor").classList.toggle("hidden", state.targetType !== "scene");
       // #sceneExtras visibility is owned solely by renderTarget() in
@@ -177,6 +219,14 @@ export function createDetailsFeature(deps) {
   }
 
   function bind() {
+    if ($("saveCharacterArc")) $("saveCharacterArc").onclick = () => withLock("saveCharacterArc", async () => {
+      try { await saveCharacterArc(); }
+      catch (e) { status("characterArcStatus", e.message, true); }
+    });
+    if ($("metaPov")) $("metaPov").addEventListener("change", async () => {
+      try { await loadCharacterArc(captureNavigationContext(state), $("metaPov").value.trim()); }
+      catch (e) { status("characterArcStatus", e.message, true); }
+    });
     const boardButton = $("refreshBoard");
     if (boardButton) boardButton.onclick = () => loadChapterBoard();
     $("loadDetails").onclick = loadDetails;
