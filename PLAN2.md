@@ -272,3 +272,24 @@
 - Exact branch HEAD: `5afa4a66559d95b26a44fd2b7544d0fb4c31f62f`. Adapter CI push run `50618975707` is in progress; no PASS claim until it completes. A populated-project Inbox Playwright interaction test has not yet been added.
 - Archive/restore remains NOT implemented; its append-only SQLite audit migration and lifecycle invariants are still required before any archive UI.
 - PR #3 remains open/unmerged. `main` was not changed. The branch is 1 commit behind `main`; the only intervening main commit is a standalone `SKILL.md` upload. No rebase, merge or force-push was performed.
+
+## 2026-12-20 — Quick Idea Inbox Archive/Restore completed (Schema 0.1.19)
+
+- Added forward migration _mig_0119: rebuilds writing_freeform_audit with archived / restored actions in its CHECK constraint, preserves all historical rows, restores its index and append-only update/delete triggers, and recreates trg_freeform_draft_status_transition.
+- Important migration ordering: drop the draft status trigger before swapping the audit table because that trigger now queries the audit ledger. The migration performs PRAGMA foreign_key_check and fails on violations.
+- Bumped Adapter SCHEMA_VERSION to 0.1.19 and release to 0.1.19.0-rc1; updated the historical 0.1.10 compatibility shim and worker/version tests to accept the current release.
+- Added Adapter operations archive_quick_idea / restore_quick_idea, with expected branch-version locking, duplicate-safe behavior, append-only events, and immutable Candidate body/hash. Archive is limited to Candidate/Review; restore is allowed only for an Inbox archive event. Accepted pointers cannot be archived.
+- Added archive / restore API actions and explicit Inbox buttons; all eight locale dictionaries include their labels and messages.
+- Added tests for fresh and upgraded DB migration, history preservation, audit immutability, Candidate immutability, Accepted pointer safety, branch version conflicts, idempotence, and FTS/foreign-key consistency.
+- Fixed a real Inbox rendering bug exposed by populated-project Playwright: card action binding used the single-element $ helper with .forEach; it now uses $$ for both Promote and lifecycle action buttons. Static regression checks guard this.
+- Verified code HEAD: c6bc874be7ae933bdcfeffc73bbddf877a719bd8.
+  - Adapter/Strict Contract PR run 50622307484: PASS, including migration, Quick Idea Inbox tests, full regression, compatibility checker and contract smoke check.
+  - Visual E2E PR run 50622307673: PASS, including the populated Quick Idea Inbox Archive → Restore round trip.
+- Workflow display names were then updated to Schema/Adapter 0.1.19 in commit d547270668574dab54974ca5b909e9198b10fc2c; that metadata-only workflow update has new CI runs pending. Do not report those new runs as passed until complete.
+- PR #3 remains open and unmerged; main is untouched. At the last PR check it was mergeable; no rebase, merge or force-push was performed.
+
+### Next implementation block
+
+1. Expand Author Notes Audit marker/source coverage while keeping it read-only, branch-scoped, provenance-backed and non-mutating.
+2. Implement Writer's Block Helper as a small author-controlled workflow: diagnose the immediate writing obstacle, present limited actionable prompts/options, and let the author choose; no autonomous agent chain, no automatic Candidate acceptance or Canon write.
+3. Keep local Windows/KoboldCPP/Gemma verification separate from GitHub CI.
