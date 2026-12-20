@@ -999,6 +999,7 @@ class WritingMixin:
             return {"archived": True, "item_uid": item_uid, "item_type": item_type}
         except Exception:
             self.db.rollback()
+            raise
 
     # ---------- Phase 7 slice 5: Split / Merge Scene ----------
     # Split: the head stays on the original scene, the tail becomes a NEW
