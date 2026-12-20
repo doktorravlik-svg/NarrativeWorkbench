@@ -203,6 +203,57 @@ class PresetsHttpTests(unittest.TestCase):
         self.assertTrue(order["lang_ru"])
         self.assertFalse(order["lang_en"])
 
+    def test_runtime_dry_run_is_read_only_and_auto_switch_can_be_undone(self):
+        self.adapter.metadata.update({
+            "preset_mode": "auto",
+            "preset_uid": "builtin_default",
+            "preset_rules": {
+                "combat": {
+                    "preset_uid": "builtin_action_combat",
+                    "match_any": ["draws a sword"],
+                    "enabled_overrides": {"engine_action_combat": True},
+                }
+            },
+        })
+        before_version = self.adapter.version
+        status, body = self._post("/api/presets/dry-run", {
+            "branch_uid": "b1",
+            "prompt": "The guard draws a sword and blocks the doorway.",
+        })
+        self.assertEqual(status, 200, body)
+        preview = body["dry_run"]
+        self.assertEqual(preview["preset_uid"], "builtin_action_combat")
+        self.assertEqual(preview["reason"], "auto_tag:combat")
+        self.assertIn("engine_action_combat", preview["active_modules"])
+        self.assertFalse(preview["mutated_project"])
+        self.assertFalse(preview["generation_started"])
+        self.assertEqual(self.adapter.version, before_version)
+        self.assertNotIn("preset_change_journal", self.adapter.metadata)
+        self.assertEqual(self.runtime.calls, [])
+
+        status, body = self._post("/api/generate", {
+            "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
+            "prompt": "The guard draws a sword and blocks the doorway.", "mode": "Novel",
+        })
+        self.assertEqual(status, 200, body)
+        self.assertEqual(self.runtime.calls[-1][2].get("preset_uid"), "builtin_action_combat")
+        journal = self.adapter.metadata.get("preset_change_journal") or []
+        self.assertEqual(len(journal), 1)
+        self.assertEqual(journal[0]["old_uid"], "builtin_default")
+        self.assertEqual(journal[0]["new_uid"], "builtin_action_combat")
+        self.assertEqual(journal[0]["action"], "auto_switch")
+
+        status, body = self._post("/api/presets/undo", {"branch_uid": "b1"})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["preset_uid"], "builtin_default")
+        self.assertEqual(body["preset_mode"], "manual")
+        self.assertEqual(self.adapter.metadata["preset_uid"], "builtin_default")
+        self.assertEqual(self.adapter.metadata["preset_mode"], "manual")
+        self.assertEqual(self.adapter.metadata["preset_change_journal"][-1]["action"], "undo")
+
+        status, body = self._post("/api/presets/undo", {"branch_uid": "b1"})
+        self.assertEqual(status, 400, body)
+
     def test_generate_binds_preset_and_override_wins(self):
         status, body = self._post("/api/generate", {
             "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
