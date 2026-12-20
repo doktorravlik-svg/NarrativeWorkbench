@@ -1125,3 +1125,15 @@ assert "Quick Idea Candidate" in _freeform_adapter and "immutable Freeform Candi
 assert 'id="quickIdeaTargetType"' in html and 'id="quickIdeaTargetUid"' in html, "Quick Idea Inbox must expose optional Scene/Chapter target linking"
 assert 'target_type: $("quickIdeaTargetType")?.value || null' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea capture must pass its optional target type"
 assert 'Linked ' in (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), "Quick Idea cards must display their linked target"
+
+
+// Quick Idea Inbox triage is client-side and read-only: filtering/sorting must
+// not mutate Candidate content, branch version, promotion state or Canon.
+_inbox_html = (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8")
+_inbox_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+for _control in ("quickIdeaSearch", "quickIdeaCategoryFilter", "quickIdeaStatusFilter", "quickIdeaSort", "quickIdeaResultCount"):
+    assert f'id="{_control}"' in _inbox_html, f"Quick Idea Inbox triage control {_control} is missing"
+assert 'text.includes(search)' in _inbox_js and 'meta.category' in _inbox_js and 'item.status === draftStatus' in _inbox_js, "Inbox filters must search title/content and filter category/status"
+assert 'sort === "title"' in _inbox_js and 'sort === "oldest"' in _inbox_js, "Inbox must support title and chronological sorting"
+assert 'Not eligible for promotion' in _inbox_js and '["rejected", "archived"]' in _inbox_js, "Rejected/archived ideas must not show a promotion action"
+assert 'data.bound' in _inbox_js and 'quickIdeaSearch' in _inbox_js, "Filter handlers must bind once across Inbox refreshes"
