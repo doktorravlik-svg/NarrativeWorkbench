@@ -712,8 +712,7 @@ def build_docx(model):
     """Build an editable DOCX manuscript from the same read-only Markdown compile."""
     try:
         from docx import Document
-        from docx.enum.text import WD_ALIGN_PARAGRAPH
-        from docx.shared import Inches, Pt
+                from docx.shared import Inches, Pt
     except ImportError as exc:
         raise RuntimeError(
             "DOCX export requires python-docx; install NovelForge's standard dependencies."
@@ -773,8 +772,8 @@ def render_export(model, fmt, include_provenance=False):
     """Render ``model`` to ``(payload_bytes, filename, content_type, meta)``.
 
     ``include_provenance`` (companion ``provenance-summary.md``) is delivered
-    as a ZIP package with the manuscript file; for EPUB single-file requests
-    the counts are folded into ``dc:creator`` instead (see ``build_epub``).
+    as a ZIP package with Markdown, TXT, HTML or DOCX; EPUB remains a single
+    file and folds provenance kinds into ``dc:creator`` (see ``build_epub``).
     """
     if fmt not in EXPORT_FORMATS:
         raise ValueError("format must be one of: " + ", ".join(EXPORT_FORMATS))
