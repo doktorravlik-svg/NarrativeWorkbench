@@ -184,7 +184,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.locator("#tabModules").click()
             page.wait_for_selector("#settingsFeatureModules .feature-module-card")
             card = page.locator("#settingsFeatureModules .feature-module-card").filter(
-                has=page.locator("strong").filter(has_text="help")
+                has=page.locator("strong").filter(has_text=re.compile(r"^help$", re.IGNORECASE))
             )
             self.assertEqual(card.count(), 1, "Help must have one registry entry")
             toggle = card.locator("button")
@@ -203,7 +203,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.locator("#settingsBtn").click()
             page.locator("#tabModules").click()
             card = page.locator("#settingsFeatureModules .feature-module-card").filter(
-                has=page.locator("strong").filter(has_text="help")
+                has=page.locator("strong").filter(has_text=re.compile(r"^help$", re.IGNORECASE))
             )
             card.locator("button").click()
             page.wait_for_function("""() => {
