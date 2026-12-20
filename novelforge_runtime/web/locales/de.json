@@ -2463,6 +2463,13 @@
       "ending": "Szenenende",
       "continuity": "Kontinuitätsbedingung",
       "other": "Sonstiges"
-    }
+    },
+    "goalTitle": "Das Szenenziel festlegen",
+    "goalPrompt": "Benennen Sie eine sichtbare Veränderung, die bis zum Ende der Szene eintreten soll.",
+    "stakesTitle": "Druck oder Einsatz erhöhen",
+    "stakesPrompt": "Was kann verloren gehen, verzögert, aufgedeckt oder erschwert werden, wenn die Figur nicht handelt?",
+    "stakesLabel": "Was steht auf dem Spiel oder könnte die Lage erschweren? (optional)",
+    "stakesPlaceholder": "Kosten, Frist, Risiko, Enthüllung oder Komplikation…",
+    "nextStepTitle": "Einen kleinen nächsten Schritt wählen"
   }
 }
