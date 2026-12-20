@@ -457,34 +457,49 @@ export function createDetailsFeature(deps) {
     if ($("runAuthorNotesAudit")) $("runAuthorNotesAudit").onclick = async () => {
       await withButtonBusy("runAuthorNotesAudit", async () => {
         const context = captureNavigationContext(state);
+        const auditText = (key, fallback, params) => {
+          const value = i18n?.t?.(key, params);
+          return value && value !== key ? value : fallback;
+        };
         try {
-          if (!context.branch) throw new Error("Select a branch first");
-          status("authorNotesAuditStatus", "Scanning branch notes and Candidates…");
+          if (!context.branch) throw new Error(auditText("inspector.checks.authorNotesAudit.selectBranch", "Select a branch first"));
+          status("authorNotesAuditStatus", auditText("inspector.checks.authorNotesAudit.scanning", "Scanning branch notes and Candidates…"));
           const result = await api("/api/author-notes-audit?branch_uid=" + encodeURIComponent(context.branch));
           if (!isNavigationContextCurrent(state, context)) return;
           const audit = result.audit || {};
           const output = $("authorNotesAuditOutput");
           if (!output) return;
           if (!audit.findings?.length) {
-            output.innerHTML = '<div class="empty">No unfinished author markers found.</div>';
+            output.innerHTML = '<div class="empty">' + esc(auditText("inspector.checks.authorNotesAudit.noFindings", "No unfinished author markers found.")) + '</div>';
           } else {
-            output.innerHTML = audit.findings.map(item =>
-              '<article class="item"><div class="topline"><b>' + esc(item.marker) + ' · ' + esc(item.title) +
-              '</b><span class="pill">' + esc(item.source_kind) + '</span></div><p class="muted">' +
+            output.innerHTML = audit.findings.map(item => {
+              const sourceLabel = auditText("inspector.checks.authorNotesAudit.sourceKinds." + item.source_kind, item.source_kind);
+              const markerLabel = item.marker_kind
+                ? auditText("inspector.checks.authorNotesAudit.markerKinds." + item.marker_kind, item.marker_kind)
+                : "";
+              return '<article class="item"><div class="topline"><b>' + esc(item.marker) + ' · ' + esc(item.title) +
+              '</b><span class="pill">' + esc(sourceLabel) + '</span>' +
+              (markerLabel ? '<span class="pill">' + esc(markerLabel) + '</span>' : '') +
+              '</div><p class="muted">' +
               esc(item.target_type + ':' + item.target_uid) + (item.source_uid ? ' · ' + esc(item.source_uid) : '') +
-              (item.version_no ? ' · v' + esc(item.version_no) : '') + ' · line ' + esc(item.line) +
+              (item.version_no ? ' · v' + esc(item.version_no) : '') + ' · ' +
+              esc(auditText("inspector.checks.authorNotesAudit.line", "line {line}", {line: item.line})) +
               (item.status ? ' · ' + esc(item.status) : '') + '</p><p>' + esc(item.excerpt) +
               '</p><button type="button" class="secondary" data-author-audit-open="' + esc(item.target_type) +
-              '" data-author-audit-uid="' + esc(item.target_uid) + '">Open source</button></article>'
-            ).join("");
+              '" data-author-audit-uid="' + esc(item.target_uid) + '">' +
+              esc(auditText("inspector.checks.authorNotesAudit.openSource", "Open source")) +
+              '</button></article>';
+            }).join("");
             $("[data-author-audit-open]", output).forEach(button => button.onclick = () => {
               window.dispatchEvent(new CustomEvent("novelforge:navigate-target", {
                 detail: { targetType: button.dataset.authorAuditOpen, targetUid: button.dataset.authorAuditUid },
               }));
             });
           }
-          status("authorNotesAuditStatus", String(audit.finding_count || 0) +
-            " finding(s)" + (audit.truncated ? " · result limit reached" : ""));
+          const count = Number(audit.finding_count || 0);
+          status("authorNotesAuditStatus",
+            auditText("inspector.checks.authorNotesAudit.findings", count + " finding(s)", {count}) +
+            (audit.truncated ? " · " + auditText("inspector.checks.authorNotesAudit.truncated", "result limit reached") : ""));
         } catch (e) {
           if (isNavigationContextCurrent(state, context)) status("authorNotesAuditStatus", e.message, true);
         }
