@@ -1725,7 +1725,11 @@
     "rationale": "Warum ändert sich der Wert?",
     "save": "Szenenstruktur speichern",
     "saved": "Szenenstruktur gespeichert",
-    "selectScene": "Bitte zuerst eine Szene auswählen"
+    "selectScene": "Bitte zuerst eine Szene auswählen",
+    "pattern": "Strukturmuster",
+    "patternScene": "Szene",
+    "patternSequel": "Sequel",
+    "sameValueWarning": "Start- und Endwert sind identisch. Es gibt keine sichtbare Wertänderung."
   },
   "characterArc": {
     "title": "Charakterbogen",
