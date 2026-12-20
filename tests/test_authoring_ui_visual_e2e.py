@@ -170,6 +170,46 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_feature_registry_help_disable_enable_rebinds_without_duplicate_handlers(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.locator("#settingsBtn").click()
+            page.locator("#tabModules").click()
+            page.wait_for_selector("#settingsFeatureModules .feature-module-card")
+            card = page.locator("#settingsFeatureModules .feature-module-card").filter(
+                has=page.locator("strong").filter(has_text="help")
+            )
+            self.assertEqual(card.count(), 1, "Help must have one registry entry")
+            toggle = card.locator("button")
+            self.assertTrue(toggle.is_enabled(), "Help has a real destroy() lifecycle and must be unloadable")
+            self.assertEqual(toggle.inner_text().strip().lower(), "disable")
+            toggle.click()
+            page.wait_for_function("""() => {
+              const card = [...document.querySelectorAll('#settingsFeatureModules .feature-module-card')]
+                .find(node => node.querySelector('strong')?.textContent.trim() === 'help');
+              return card?.querySelector('.feature-module-state')?.textContent.trim().toLowerCase() === 'disabled';
+            }""")
+            page.locator("#helpBtn").click()
+            self.assertFalse(page.locator("#helpDialog").evaluate("(el) => el.open"),
+                             "Disabled Help must not retain its click handler")
+            card = page.locator("#settingsFeatureModules .feature-module-card").filter(
+                has=page.locator("strong").filter(has_text="help")
+            )
+            card.locator("button").click()
+            page.wait_for_function("""() => {
+              const card = [...document.querySelectorAll('#settingsFeatureModules .feature-module-card')]
+                .find(node => node.querySelector('strong')?.textContent.trim() === 'help');
+              return card?.querySelector('.feature-module-state')?.textContent.trim().toLowerCase() === 'active';
+            }""")
+            page.locator("#settingsClose").click()
+            page.locator("#helpBtn").click()
+            page.wait_for_function("() => document.querySelector('#helpDialog')?.open === true")
+            self.assertTrue(page.locator("#helpDialog").is_visible())
+            page.locator("#helpDialog button[aria-label]").first.click()
+        finally:
+            page.close()
+
     def test_responsive_layout_and_key_controls(self):
         report = {
             "base_url": self.base,
