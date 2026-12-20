@@ -336,10 +336,19 @@ class NovelForgeVisualE2E(unittest.TestCase):
             self.assertEqual(inbox_payload.get("ideas", [{}])[0].get("title"),
                              "A letter under the floorboards",
                              f"Quick Idea API did not return the populated Candidate: {inbox_payload}")
-            page.wait_for_function("""() => {
-              const list = document.querySelector('#quickIdeaList');
-              return !!list && list.textContent.includes('A letter under the floorboards');
-            }""")
+            try:
+                page.wait_for_function("""() => {
+                  const list = document.querySelector('#quickIdeaList');
+                  return !!list && list.textContent.includes('A letter under the floorboards');
+                }""", timeout=6000)
+            except Exception as exc:
+                self.fail(
+                    "Quick Idea API returned the fixture but the UI did not render it. "
+                    f"branches={page.locator('#branches').inner_text()!r}; "
+                    f"documents={page.locator('#documents').inner_html()!r}; "
+                    f"quickIdeas={page.locator('#quickIdeaList').inner_html()!r}; "
+                    f"diagnostics={diagnostics!r}; wait={exc}"
+                )
             # Re-activating the panel is unnecessary once branch restoration and
             # the API payload have both been observed; the DOM wait above now
             # verifies the actual render rather than masking a lifecycle race.
@@ -446,7 +455,16 @@ class NovelForgeVisualE2E(unittest.TestCase):
             self.assertIn("audit-freeform",
                           [item.get("document_uid") for item in documents_payload.get("documents", [])],
                           f"Freeform Documents API did not return the fixture: {documents_payload}")
-            page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
+            try:
+                page.wait_for_selector('#documents [data-doc="audit-freeform"]',
+                                       state="attached", timeout=6000)
+            except Exception as exc:
+                self.fail(
+                    "Documents API returned the fixture but the UI did not render it. "
+                    f"branches={page.locator('#branches').inner_text()!r}; "
+                    f"documents={page.locator('#documents').inner_html()!r}; "
+                    f"diagnostics={diagnostics!r}; wait={exc}"
+                )
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
             page.wait_for_function("""() => {
