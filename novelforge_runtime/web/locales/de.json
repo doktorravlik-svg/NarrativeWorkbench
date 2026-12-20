@@ -698,7 +698,24 @@
         "rulesHint": "Szenen-Tags mit preset_uid und optionalen enabled_overrides verknüpfen. Moduländerungen gelten nur für diese Generierung.",
         "save": "Laufzeitregeln speichern",
         "saved": "Preset-Laufzeiteinstellungen gespeichert",
-        "invalidRules": "Szenenregeln müssen gültiges JSON sein"
+        "invalidRules": "Szenenregeln müssen gültiges JSON sein",
+        "dryRunTitle": "Trockenlauf der Automatikregeln",
+        "dryRunHint": "Zeigt aufgelöstes Preset, Module und Sampling, ohne Generierung oder Projektänderung.",
+        "dryRunPrompt": "Generierungsanweisung (optional)",
+        "dryRunTags": "Szenen-Tags (kommagetrennt)",
+        "dryRun": "Trockenlauf starten",
+        "undo": "Letzten automatischen Wechsel rückgängig",
+        "journalTitle": "Preset-Änderungsprotokoll",
+        "dryRunDone": "Trockenlauf abgeschlossen; das Projekt wurde nicht geändert.",
+        "journalEmpty": "Keine automatischen Preset-Wechsel gespeichert.",
+        "journalAuto": "AUTO",
+        "journalUndo": "RÜCKGÄNGIG",
+        "resolved": "Aufgelöst",
+        "activeModules": "Aktive Module",
+        "inactiveModules": "Inaktive Module",
+        "sampler": "Sampler",
+        "dryRunSummary": "Geschätzte Prompt-Tokens: {tokens} · Projekt unverändert · Generierung nicht gestartet",
+        "undoDone": "{uid} wiederhergestellt; Modus auf Manuell gesetzt, damit dieselbe Regel Undo nicht sofort überschreibt."
       }
     },
     "quickIdeaInbox": {
