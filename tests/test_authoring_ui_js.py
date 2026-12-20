@@ -1049,6 +1049,7 @@ assert 'id="tabModules"' in html and 'id="panelFeatureModules"' in html and 'id=
 assert 'featureRegistry.disable(item.name' in pm_js and 'featureRegistry.enable(item.name)' in pm_js, "Settings must call Feature Registry enable/disable rather than only changing visual state"
 assert 'nf_feature_preferences_v1' in pm_js and 'localStorage.setItem(FEATURE_PREFS_KEY' in pm_js, "Module preferences must persist locally"
 assert 'featureRegistry' in pm_js and 'renderFeatureModules()' in pm_js, "Settings must render current registry states and dependencies"
+assert 'item.status === "failed"' in pm_js and 'item.status === "binding" || item.status === "failed"' in pm_js, "A failed module must not offer a misleading Enable action when the registry cannot safely retry it"
 assert 'startupFeaturePreferences[name] === false' in _app_js and 'featureRegistry.disable(name)' in _app_js and 'activateFeature(name)' in _app_js, "Saved disabled module preferences must be restored before activation"
 assert "status" in json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"))["settings"]["tabs"]["modules"], "Module lifecycle status strings must be localized under Settings → Modules"
 assert '.feature-module-card' in css and '@media(max-width:560px)' in css, "Module list must have responsive styles"
