@@ -918,3 +918,6 @@
 
 
 - Follow-up test coverage: `tests/test_presets.py` now exercises the actual resolver for Kindling and Showrunner, checks dependency auto-activation, verifies heavy trackers remain off in Kindling, and caps its measured prompt budget below 7.5k. Commit `c8ee62e6beb2474924192c672600210167e3daea`; exact-HEAD CI status must be checked before treating the preset work as verified.
+
+
+- 2026-12-20 — **Preset runtime / styles / specialist catalog:** added Manual/Semi-auto/Auto mode resolution, project metadata validation, scene-tag UI and temporary per-generation module overrides; added three Core style modules and seven original specialist presets; localized runtime UI and Generation help in eight languages. Tests added; current-head CI and local Windows/KoboldCpp verification pending. Details: [Preset Runtime, Styles & Specialized Catalog](docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md) and [PLAN2.md](PLAN2.md).
