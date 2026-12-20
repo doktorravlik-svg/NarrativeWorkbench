@@ -42,7 +42,7 @@ The Generate panel exposes comma-separated scene tags. The project Bindings pane
 
 ## Style modules
 
-Core style group expanded from 8 to 11 modules:
+Core style group currently contains 16 modules (the original styles plus the following additions):
 - Psychological Realism
 - Restrained Literary
 - Grim Realism
@@ -52,8 +52,13 @@ Core style group expanded from 8 to 11 modules:
 - Minimal
 - Custom
 - Cinematic Prose (new)
-- Lyrical Sensory Prose (new)
-- Naturalistic Dialogue (new)
+- Lyrical Sensory Prose
+- Naturalistic Dialogue
+- Close Free Indirect Discourse (new)
+- Camera-Eye / Objective (new)
+- Epistolary & Archival (new)
+- Wry & Sardonic (new)
+- Dynamic Adventure (new)
 
 The modules remain mutually exclusive through the existing `style_module` pick-one group. Tone (`tonal_range`), POV/tense, genre and task preset remain separate dimensions; do not collapse them into one giant style selector.
 
@@ -67,6 +72,11 @@ New original NovelForge presets:
 - `builtin_screenplay`: screenplay-oriented blocking and dialogue.
 - `builtin_out_rider_compact`: compact local-model RP with NPC autonomy and user agency.
 - `builtin_director_grounded`: grounded director / living-world RP with a clear user handoff.
+- `builtin_ultra_micro_local`: compact local-model novel-writing configuration with nonessential simulation/tracker modules disabled.
+- `builtin_deslop_surgical`: low-temperature, scope-limited revision for cliché and generic emotional shorthand reduction.
+- `builtin_genre_wry_adventure`: adventure-oriented prose with physical continuity, tactical consequences and a dynamic adventure style.
+- `builtin_cinematic_screenplay`: objective camera-eye prose with explicit spatial blocking; screenplay formatting remains opt-in.
+- `builtin_epistolary_lore`: document-led storytelling with chronology, provenance and information-flow support.
 
 These are original NovelForge configurations, not copies of third-party prompt text. Existing Kindling Warm and Full Showrunner remain.
 
@@ -108,3 +118,12 @@ The Presets → Bindings panel exposes the dry-run instruction/tags, resolved mo
 In Auto mode, each rule may include a bounded `match_any` string array. The runtime checks these literal phrases against the current generation instruction (case-insensitive substring match). This is deliberately deterministic and opt-in; it is not a semantic scene classifier. Use distinct phrases to reduce false positives. Semi-auto uses only tags explicitly entered by the author. Rules may also contain only `enabled_overrides` when they should toggle modules without changing the selected preset.
 
 Specialist task instructions are implemented as preset-local `custom_prompts`, not by replacing `core_output_contract`. This preserves the mandatory parser/output contract across all task presets.
+
+
+## Extended prose styles and specialist presets — 2026-12-20
+
+Five new Core modules were added: `style_free_indirect`, `style_camera_objective`, `style_epistolary`, `style_wry_sardonic`, and `style_pulp_adventure`. `style_lyrical_sensory` already existed and was retained; all six requested styles are exposed through Genre Mixer. Each new module is disabled by default and included in prompt_order and the existing style_module pick-one group.
+
+Five new catalog entries were added: `builtin_ultra_micro_local`, `builtin_deslop_surgical`, `builtin_genre_wry_adventure`, `builtin_cinematic_screenplay`, and `builtin_epistolary_lore`. All enabled override identifiers were checked against Core prompts. Presets that select a style activate at most one member of the mutually exclusive style group. Catalog labels are translated in EN/RU/UK/DE/FR/JA/KO/ZH.
+
+Regression test: `tests/test_extended_style_preset_catalog.py` verifies style/prompt_order/group parity, catalog membership, valid module references, style exclusivity, and eight-locale label coverage. The test is wired into `.github/workflows/adapter-tests.yml`. CI for the new branch HEAD is pending; this is not yet a verified release.
