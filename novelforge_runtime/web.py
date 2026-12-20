@@ -286,12 +286,26 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 except Exception:
                     metadata = None
             mode = metadata.get("preset_mode", "semi_auto") if isinstance(metadata, dict) else None
+            effective_tags = list(scene_tags or [])
+            if mode == "auto" and isinstance(metadata, dict):
+                # Conservative keyword triggers are opt-in per rule; no LLM classifier
+                # is inserted into the critical generation path.
+                prompt_text = str(data.get("prompt") or "").casefold()
+                for tag, rule in (metadata.get("preset_rules") or {}).items():
+                    if not isinstance(rule, dict):
+                        continue
+                    terms = rule.get("match_any") or []
+                    if isinstance(terms, list) and terms and any(
+                            isinstance(term, str) and term.strip()
+                            and term.casefold() in prompt_text for term in terms):
+                        if tag not in effective_tags:
+                            effective_tags.append(tag)
             uid, reason = store.resolve_active_preset(
                 metadata,
                 manual_uid=explicit,
                 role_id=role_id,
-                scene_tags=scene_tags,
-                auto_match_tags=(auto_match_tags or (mode == "semi_auto" and bool(scene_tags))),
+                scene_tags=effective_tags,
+                auto_match_tags=(auto_match_tags or (mode == "semi_auto" and bool(effective_tags))),
                 mode=mode,
             )
             if not uid:
@@ -1434,11 +1448,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                            or not isinstance(v, (str, dict))
                                            or (isinstance(v, str) and len(v) > 80)
                                            or (isinstance(v, dict) and (
-                                               set(v) - {"preset_uid", "enabled_overrides"}
+                                               set(v) - {"preset_uid", "enabled_overrides", "match_any"}
                                                or not isinstance(v.get("preset_uid"), str)
                                                or len(v.get("preset_uid", "")) > 80
                                                or not isinstance(v.get("enabled_overrides", {}), dict)
                                                or len(v.get("enabled_overrides", {})) > 120
+                                               or not isinstance(v.get("match_any", []), list)
+                                               or len(v.get("match_any", [])) > 20
+                                               or any(not isinstance(term, str) or not term.strip() or len(term) > 120
+                                                      for term in v.get("match_any", []))
                                                or any(not isinstance(mid, str) or not isinstance(flag, bool)
                                                       for mid, flag in v.get("enabled_overrides", {}).items())))
                                            for k, v in value.items())):
