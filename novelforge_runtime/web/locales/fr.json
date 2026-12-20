@@ -56,7 +56,8 @@
         "label": "Thème",
         "obsidian": "Obsidienne",
         "paper": "Papier",
-        "sepia": "Sépia"
+        "sepia": "Sépia",
+        "oled": "Noir OLED"
       },
       "searchTrigger": {
         "label": "Rechercher…",
