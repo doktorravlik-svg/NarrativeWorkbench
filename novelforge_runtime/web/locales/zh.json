@@ -746,7 +746,9 @@
       "archived": "想法已归档；Candidate 和审计历史均已保留。",
       "restored": "想法已恢复为 Candidate。",
       "archiveDuplicate": "此想法已归档。",
-      "restoreDuplicate": "此想法已恢复。"
+      "restoreDuplicate": "此想法已恢复。",
+      "cat": "类别",
+      "status": "状态"
     }
   },
   "inspector": {
