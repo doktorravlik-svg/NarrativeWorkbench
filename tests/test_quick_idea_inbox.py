@@ -186,6 +186,7 @@ def test_schema_0119_migrates_existing_freeform_audit_rows():
         adapter.db.exec("DROP INDEX IF EXISTS idx_freeform_audit_branch_document")
         adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_update")
         adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_delete")
+        adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_draft_status_transition")
         adapter.db.exec(
             "CREATE TABLE writing_freeform_audit_legacy ("
             "audit_uid TEXT PRIMARY KEY,branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
