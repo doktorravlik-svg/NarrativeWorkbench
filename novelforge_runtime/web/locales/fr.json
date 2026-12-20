@@ -1605,7 +1605,10 @@
         "binding": "Démarrage",
         "blocked": "Bloqué",
         "failed": "Échec"
-      }
+      },
+      "restartRequired": "Ce module ne peut pas être déchargé en toute sécurité pendant l’exécution. Il sera désactivé au prochain démarrage de l’application.",
+      "disableAfterRestart": "Désactiver après redémarrage",
+      "pendingRestart": "La désactivation est prévue au prochain démarrage de l’application."
     }
   },
   "_meta": {
