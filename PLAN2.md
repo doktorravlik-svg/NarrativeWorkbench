@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Block B changes committed through `e86f07a1aa537892d02018286df3269a294e4e29`; CI for this exact head is pending. PR #3 открыт и не слит. `main` не изменялся в ходе Block B.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Block B and initial Block C changes committed on the same work branch; latest exact-head Adapter CI is pending. PR #3 открыт и не слит. `main` не изменялся в ходе Block B.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -43,6 +43,22 @@
 - [ ] Wait for Adapter CI on the current branch HEAD; fix any failures and rerun.
 - [ ] Run Visual E2E against the current branch HEAD (not yet confirmed for this block).
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests; verify prompt budget and actual output quality. The “Ultra-Micro” preset is a lean module selection, not a verified 900-token guarantee.
+
+## Block C — Lore, Backup and Author Voice utilities (implemented; exact-HEAD CI pending)
+
+- [x] Add offline Lore name generation in the existing entity dialog: Neutral, Slavic/Eastern, Nordic/Harsh, Melodic/Elvish, Sci-Fi/Modern. Generation is local, editable, and does not create Canon by itself.
+- [x] Extend Lore Audit with Dormant Entities / Last Seen. It uses the branch's ordered hierarchy scenes and explicit continuity-index `source_refs`; entities not referenced in the latest five scenes are reported with their last seen scene and scene gap. No semantic inference or Canon mutation.
+- [x] Wire both existing backup buttons to the existing verified SQLite backup endpoint. The endpoint already used SQLite online backup plus integrity/foreign-key validation; the UI now downloads the attachment, reports the filename and errors, and prevents duplicate clicks. Restore remains CLI-only.
+- [x] Add Author Voice Drift Check. Existing project metadata already stores an author voice sample (max 4,000 chars); the new action prepares a report-only Line Editor review against the selected Candidate and explicitly forbids rewriting or Canon changes.
+- [x] Localize new controls and messages in EN/RU/UK/DE/FR/JA/KO/ZH.
+- [x] Add `tests/test_block_c_lore_backup_voice.py` and wire it into Adapter CI.
+- [x] Add `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md`.
+- [ ] Wait for exact-current-HEAD Adapter CI; fix failures and rerun.
+- [ ] Run current-head Visual E2E, including Lore form, dormant scene-window, author voice button, and backup download filename.
+- [ ] Verify on a populated project that the latest-five-scene window and last-seen distance match branch hierarchy order.
+- [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests (separate pending gate).
+
+Implementation notes: no new database or backup format was introduced. Name generation is offline. Dormant status is an advisory derived from explicit scene provenance only. Author Voice Drift Check creates a report request only; it does not modify Candidate or Canon. Backup endpoint remains read-only GET and creates a validated temporary snapshot before streaming.
 
 ## Character Arc — PARTIAL (storage/UI/context implemented; Canon Proposal promotion pending)
 - [x] Added additive Adapter migration 0.1.18 and branch-scoped `writing_character_arcs` in the existing SQLite database.
