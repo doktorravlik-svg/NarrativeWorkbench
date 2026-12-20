@@ -1202,6 +1202,7 @@ assert "destroy()" in writerblock_js and "removeEventListener" in writerblock_js
 assert "api(" not in writerblock_js and "fetch(" not in writerblock_js, "Writer's Block Helper must not call a model or backend"
 assert writerblock_js.count("appendCard(output,") == 5, "Writer's Block Helper must present the five-step unblock workflow"
 assert "writerBlockStakes" in writerblock_js and "Stakes / complication:" in writerblock_js, "Writer's Block Helper must capture and preserve stakes context"
+assert "promptContext" in writerblock_js and "writerBlock.stale" in writerblock_js, "Writer's Block Helper must reject stale worksheet copies after navigation"
 for _element_id in ("writerBlockPanel", "writerBlockObstacle", "writerBlockProblem", "writerBlockGoal",
                     "writerBlockConstraints", "writerBlockStakes", "writerBlockGenerate", "writerBlockCopy", "writerBlockReset",
                     "writerBlockOutput", "writerBlockStatus"):
@@ -1212,7 +1213,7 @@ _writerblock_common = (
     "goalTitle", "goalPrompt", "stakesTitle", "stakesPrompt", "stakesLabel", "stakesPlaceholder", "nextStepTitle",
     "generate", "copy", "resetButton", "generalContext", "questionTitle", "experimentTitle",
     "alternativeTitle", "promptHeading", "notSpecified", "promptBoundary", "ready", "copied",
-    "copyFailed", "reset",
+    "copyFailed", "reset", "stale",
 )
 _writerblock_types = ("start", "transition", "conflict", "motivation", "pacing", "description",
                       "dialogue", "ending", "continuity", "other")
