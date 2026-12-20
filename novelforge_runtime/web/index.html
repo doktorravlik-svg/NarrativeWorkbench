@@ -304,7 +304,7 @@
 <button type="button" class="secondary" id="saveContinuity" data-i18n="inspector.scene.details.continuity.save">Save continuity declarations</button>
 </div>
 </div></fieldset>
-</section></section><section id="writerBlockPanel" class="panel stack" aria-labelledby="writerBlockTitle">
+</section><section id="writerBlockPanel" class="panel stack" aria-labelledby="writerBlockTitle">
 <div class="topline"><h3 id="writerBlockTitle" data-i18n="writerBlock.title">Writer's Block Helper</h3><span class="pill" data-i18n="writerBlock.localOnly">Author-controlled · local only</span></div>
 <p class="muted" data-i18n="writerBlock.hint">Use a focused question and a small writing experiment to get unstuck. This helper makes no model calls and never changes your manuscript or Canon.</p>
 <div class="split">
@@ -342,7 +342,7 @@
 <p id="writerBlockContext" class="muted" aria-live="polite"></p>
 <div id="writerBlockOutput" class="stack" aria-live="polite"></div>
 <span id="writerBlockStatus" class="status" role="status" aria-live="polite"></span>
-</section>
+</section></section>
 <section id="panelAgents" class="inspector-panel" role="tabpanel" aria-labelledby="tabAgents" data-inspector-panel="agents" hidden><section class="panel stack" id="agentRolesPanel">
 <div class="topline"><h2 data-i18n="inspector.agents.roles.title">Agent Roles</h2><span class="pill" data-i18n="inspector.agents.roles.subtitle">Explicit · provider-neutral</span></div><div class="section" id="pipelinePanel"><div class="topline"><h3 data-i18n="inspector.agents.roles.pipelines.title">Agent Pipelines</h3><span class="pill" data-i18n="inspector.agents.roles.pipelines.subtitle">Sequential · explicit</span></div><label for="pipelinePreset" data-i18n="inspector.agents.roles.pipelines.preset">Pipeline preset</label><select id="pipelinePreset" data-i18n-title="inspector.agents.roles.pipelines.hint" title="Sequential explicit pipeline: roles run in order and results surface in the progress list."><option value="scene" data-i18n="inspector.agents.roles.pipelines.scene">Scene draft (Planner → Writer → Continuity)</option><option value="review" data-i18n="inspector.agents.roles.pipelines.review">Deep review (Line Editor → Reader)</option></select><div class="toolbar"><button type="button" id="runPipeline" class="primary" data-i18n="inspector.agents.roles.pipelines.run">Run pipeline</button><button type="button" id="cancelPipeline" class="secondary danger" disabled data-i18n="inspector.agents.roles.pipelines.cancel">Cancel pipeline</button><span id="pipelineStatus" class="status"></span></div><div id="pipelineProgress" class="stack"><div class="empty" data-i18n="inspector.agents.roles.pipelines.empty">Pipeline does not start automatically. Check the selected scene, Candidate, and instruction before launching.</div></div></div>
 <p class="muted" data-i18n="inspector.agents.roles.hint">Run one specialist at a time. Writer creates a Candidate; review roles return reports only and never modify the manuscript or Canon.</p>
