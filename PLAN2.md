@@ -118,8 +118,9 @@
 
 ## 7. Runtime/API и устойчивость
 
-- [ ] Author Notes Audit отсутствует: Find & Replace работает по тексту редактора и не заменяет аудит `[Fix Later]`, TODO/FIXME и русскоязычных пометок по всем веткам, Candidate и drafts.
-- [ ] Quick Idea Inbox и Writer’s Block Helper пока не найдены в коде; проектировать как временную очередь, без автозаписи в Lore/Canon и только с явным Promote.
+- [~] Author Notes Audit реализован как read-only branch-scoped API/UI для Author's Note, active Scene Notes и Scene/Chapter/Freeform Candidates. Не считать его глобальным аудитом всех веток/Lore/метаданных; расширить marker coverage и проверить локализации/Playwright.
+- [~] Quick Idea Inbox реализован на существующих Freeform Candidate/SQLite таблицах с branch-scoped capture/list, optional Scene/Chapter navigation hint и явным idempotent Promote в Scene Note. Расширить triage; archive требует отдельной audit CHECK migration и тестов, immutable Candidate нельзя редактировать/удалять.
+- [ ] Writer’s Block Helper отсутствует; проектировать как короткий author-controlled workflow, без agent chain и без автозаписи в Lore/Canon.
 - [ ] Agent Role job admission: bounded concurrency/history и graceful shutdown cancellation.
 - [ ] Unknown saved Agent Report → HTTP 404, не generic validation error.
 - [ ] Валидировать malformed Agent Role requests до старта worker; детерминированные error mappings.
@@ -170,7 +171,7 @@
 ## 12. Definition of Done
 Пункт закрывается только если код находится в рабочей ветке, зависимости/allowlist/i18n/docs обновлены, поведение покрыто тестом, relevant CI прошёл на точном HEAD, нет CSP/security regressions и сохранены Candidate/Canon separation, provenance, branch isolation и единственная SQLite canonical store.
 
-**Ближайший шаг:** обновить встроенную Help и все 8 locale dictionaries для Character Arc, Companion Added/Net, Feature Registry и ограничений `/api/impact`; затем повторить CI.
+**Ближайший шаг:** расширить Quick Idea Inbox triage без изменения Candidate/Canon (поиск, категория, статус, сортировка); отдельно спроектировать archive/restore migration для append-only Freeform audit, затем покрыть API/UI/Playwright и locale parity. После этого расширить Author Notes marker coverage.
 
 ## 2026-12-20 — Character Arc 0.1.18 validation completed
 
@@ -229,3 +230,15 @@
 - Visual E2E PR run `50615771298`: PASS on the documented branch state. Six browser tests passed, including the revised Character Arc handoff contract test and responsive layout checks.
 - The test verifies the real handoff handler's explicit authoring-only status and existence of the Canon Review destination. It does not assert that an inactive inspector section becomes visible or cover active-POV navigation.
 - Latest docs-only commits may have their own workflow runs; they do not change application code. PR #3 remains open and unmerged; `main` remains untouched.
+
+
+## 2026-12-20 — Current branch checkpoint and next safe slice
+
+- PR #3 head is `34c0c1447c35fa3bf4ecbb1a44a41527597af8c7`; PR remains open, unmerged, base `main`. Work must remain on `work/novelforge-output-contract-e1-e8`.
+- Adapter push run `50615954243`: PASS. Adapter PR run `50615958134`: PASS. Visual E2E PR run `50615958130`: PASS. These runs correspond to the current docs-updated branch head.
+- Reconciled stale Runtime/API checklist statements: Author Notes Audit and Quick Idea Inbox are implemented; they are no longer described as absent. Their remaining coverage limits are explicitly retained.
+- Quick Idea Inbox archive is NOT implemented. `writing_freeform_state.status` and `writing_freeform_drafts.status` already include `archived`, but `writing_freeform_audit.action` has a closed CHECK list that does not include an archive action. Do not add an archive UI that silently updates status without an append-only audit event.
+- Safe next implementation slice: add Inbox client-side triage (search/category/status/sort) using the existing list response, without changing Candidate content/status, branch state or Canon. Then implement archive/restore only with a forward SQLite migration that safely widens the audit action CHECK, append-only audit events, expected-version locking, branch isolation, and explicit restore semantics.
+- Archive acceptance criteria: original Candidate content/hash/metadata remain immutable; archive/restore is audited and idempotent; accepted pointer cannot point to an archived draft; branch state version is checked atomically; FTS accepted-text index remains consistent; old databases migrate transactionally and pass `foreign_key_check`.
+- Do not mark the archive task complete until migration-upgrade tests, audit immutability tests, API validation tests, UI/i18n tests, and exact-HEAD Adapter + Visual E2E CI all pass.
+- `main` remains untouched; PR #3 must not be merged.
