@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Последний обновлённый code HEAD: `20c81ed2aa2b5da755d51c44a65856b7194f99d0`. PR #3 открыт и не слит; GitHub сейчас сообщает `mergeable=true`, ветка отстаёт от `main` на 3 коммита. Rebase/merge/force-push не выполнялись.
+> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Block B changes committed through `e86f07a1aa537892d02018286df3269a294e4e29`; CI for this exact head is pending. PR #3 открыт и не слит. `main` не изменялся в ходе Block B.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -29,6 +29,20 @@
 - [x] Help EN/RU/UK и live-locale E2E добавлены; подтверждать актуальным CI.
 - [x] UI locales (8 словарей) и i18n parity tests.
 - [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
+
+## Block B — prose styles and specialized presets (implemented; CI pending)
+
+- [x] Add five new Core styles: Close Free Indirect Discourse, Camera-Eye / Objective, Epistolary & Archival, Wry & Sardonic, Dynamic Adventure.
+- [x] Reuse existing Lyrical Sensory style; do not duplicate its prompt.
+- [x] Add all five new style IDs to Core prompts, prompt_order and the existing `style_module` group; default disabled.
+- [x] Add five built-in presets: Ultra-Micro Local Writer, De-Slop Surgical Revision, Wry Adventure, Cinematic Objective / Screenplay, Epistolary & Archival Lore.
+- [x] Validate every new preset module reference against Core; zero unknown IDs. Keep each preset's enabled style selection mutually exclusive (max one active style module).
+- [x] Add catalog labels in EN/RU/UK/DE/FR/JA/KO/ZH.
+- [x] Add `tests/test_extended_style_preset_catalog.py` and wire it into Adapter CI.
+- [x] Update `docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md`, `Plan.md` and this backlog.
+- [ ] Wait for Adapter CI on the current branch HEAD; fix any failures and rerun.
+- [ ] Run Visual E2E against the current branch HEAD (not yet confirmed for this block).
+- [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests; verify prompt budget and actual output quality. The “Ultra-Micro” preset is a lean module selection, not a verified 900-token guarantee.
 
 ## Character Arc — PARTIAL (storage/UI/context implemented; Canon Proposal promotion pending)
 - [x] Added additive Adapter migration 0.1.18 and branch-scoped `writing_character_arcs` in the existing SQLite database.
