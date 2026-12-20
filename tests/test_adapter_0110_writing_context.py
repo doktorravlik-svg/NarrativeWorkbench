@@ -206,7 +206,7 @@ def test_kv_cache_deterministic_block_order():
     finally: close(a,p)
 
 if __name__=="__main__":
-    assert SCHEMA_VERSION=="0.1.18" and ADAPTER_RELEASE=="0.1.18.0-rc1"
+    assert SCHEMA_VERSION=="0.1.19" and ADAPTER_RELEASE=="0.1.19.0-rc1"
     test_novel_context_selects_relevant_manuscript_data()
     test_revision_injects_only_explicit_selected_draft()
     test_freeform_revision_injects_only_explicit_same_branch_draft()
