@@ -1021,6 +1021,29 @@
         "copyPrompt": "Copy prompt",
         "empty": "No context blocks returned",
         "error": "Context inspector unavailable"
+      },
+      "authorNotesAudit": {
+        "scan": "作者メモと草稿をスキャン",
+        "scanning": "ブランチのメモと Candidate を確認中…",
+        "noFindings": "未完了マーカーは見つかりませんでした。",
+        "selectBranch": "先にブランチを選択してください",
+        "line": "{line} 行目",
+        "openSource": "ソースを開く",
+        "truncated": "結果の上限に達しました",
+        "findings": "{count} 件の検出",
+        "sourceKinds": {
+          "author_note": "作者メモ",
+          "scene_note": "シーンメモ",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "要対応",
+          "fixme": "修正",
+          "placeholder": "プレースホルダー",
+          "research": "調査",
+          "verify": "確認",
+          "later": "後で"
+        }
       }
     }
   },
