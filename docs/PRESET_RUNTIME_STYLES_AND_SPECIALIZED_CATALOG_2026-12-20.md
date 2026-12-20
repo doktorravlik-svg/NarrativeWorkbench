@@ -36,7 +36,7 @@ Priority is deterministic and explicit Generate selection always wins. The runti
 }
 ```
 
-A rule may be a plain preset UID string or an object containing `preset_uid` and/or `enabled_overrides`. Module overrides are applied after preset resolution to a request-local copy, with existing pick-one and requires rules enforced by `PresetStore.apply_toggles`. In Manual mode they are ignored. Required output/parser modules remain protected by the existing toggle contract. Canon changes still require Proposal → Approve → Apply.
+A rule may be a plain preset UID string or an object containing `preset_uid`, `enabled_overrides`, and optional `match_any` keywords. In Auto mode, `match_any` performs conservative case-insensitive substring matching against the generation instruction; Semi-auto relies on author-supplied scene tags. Module overrides are applied after preset resolution to a request-local copy, with existing pick-one and requires rules enforced by `PresetStore.apply_toggles`. In Manual mode they are ignored. Required output/parser modules remain protected by the existing toggle contract. Canon changes still require Proposal → Approve → Apply.
 
 The Generate panel exposes comma-separated scene tags. The project Bindings panel stores mode and rules using optimistic branch state-version checks.
 
