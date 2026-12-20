@@ -56,7 +56,8 @@
         "label": "Тема",
         "obsidian": "Обсидіан",
         "paper": "Папір",
-        "sepia": "Сепія"
+        "sepia": "Сепія",
+        "oled": "Чорний OLED"
       },
       "searchTrigger": {
         "label": "Пошук…",
