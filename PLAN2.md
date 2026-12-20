@@ -222,3 +222,10 @@
 - Visual E2E run `50615618248` still failed only in the new handoff test. The handler's status assertion passed, but the Canon Review section was not visible because it is inside an inactive inspector section in the empty fixture. This is a fixture/navigation-state mismatch, not an Adapter regression.
 - Updated test at `54e65b8a9d9d058ea59952829389af9b617b3b81`: assert that the destination exists and the explicit authoring-only status is emitted; do not claim the hidden inspector section became visible. Real navigation/POV activation remains a separate UI coverage item.
 - Adapter run `50615618242` was still in progress at the time of this note; latest Visual E2E rerun is pending.
+
+## Latest CI checkpoint — 2026-12-20
+
+- Adapter PR run `50615771255`: PASS on code commit `54e65b8a9d9d058ea59952829389af9b617b3b81`; complete Adapter/Strict Contract workflow, including Quick Idea Inbox and Author Notes Audit.
+- Visual E2E PR run `50615771298`: PASS on the documented branch state. Six browser tests passed, including the revised Character Arc handoff contract test and responsive layout checks.
+- The test verifies the real handoff handler's explicit authoring-only status and existence of the Canon Review destination. It does not assert that an inactive inspector section becomes visible or cover active-POV navigation.
+- Latest docs-only commits may have their own workflow runs; they do not change application code. PR #3 remains open and unmerged; `main` remains untouched.
