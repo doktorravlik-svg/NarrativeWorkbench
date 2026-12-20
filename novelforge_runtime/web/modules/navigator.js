@@ -383,6 +383,64 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     renderTarget();
     if (state.documentUid) await loadDrafts();
     else if (!state.targetUid) $("drafts").innerHTML = '<div class="empty">' + (window.NF_I18N?.t("navigator.selectDocument") || "Select a document.") + '</div>';
+    await loadQuickIdeas();
+  }
+
+  async function loadQuickIdeas() {
+    const output = $("quickIdeaList");
+    if (!output) return;
+    if (!state.branch) { output.innerHTML = '<div class="empty">Select a branch to load ideas.</div>'; return; }
+    const branchSnapshot = state.branch;
+    try {
+      const data = await api("/api/quick-ideas?branch_uid=" + encodeURIComponent(branchSnapshot));
+      if (state.branch !== branchSnapshot) return;
+      const ideas = data.ideas || [];
+      output.innerHTML = ideas.length ? ideas.map(item => {
+        const meta = item.draft_metadata || {};
+        return '<article class="item"><div class="topline"><b>' + esc(item.title) + '</b><span class="pill">' +
+          esc(meta.category || "general") + '</span></div><p>' + esc(item.content) + '</p><p class="muted">' +
+          esc(item.status || "candidate") + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
+          '</p><button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
+          '">Promote to Scene Note</button></article>';
+      }).join("") : '<div class="empty">Your Quick Idea Inbox is empty.</div>';
+      $$("[data-promote-quick-idea]", output).forEach(button => {
+        button.onclick = async () => {
+          try {
+            const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
+            if (!sceneUid) throw new Error("Enter the target Scene UID first.");
+            const branches = await api("/api/branches");
+            const branch = (branches.branches || []).find(x => x.branch_uid === branchSnapshot);
+            if (!branch) throw new Error("Branch no longer exists.");
+            const result = await api("/api/quick-ideas", {
+              branch_uid: branchSnapshot, action: "promote",
+              draft_uid: button.dataset.promoteQuickIdea, scene_uid: sceneUid,
+              expected_version: branch.state_version,
+            });
+            status("quickIdeaStatus", result.result?.duplicate
+              ? "This idea was already promoted to that Scene."
+              : "Idea copied to Scene Notes; inbox Candidate retained.");
+          } catch (error) { status("quickIdeaStatus", error.message, true); }
+        };
+      });
+    } catch (error) {
+      output.textContent = error.message;
+    }
+    if ($("captureQuickIdea")) $("captureQuickIdea").onclick = async () => {
+      try {
+        const title = ($("quickIdeaTitle")?.value || "").trim();
+        const idea = ($("quickIdeaContent")?.value || "").trim();
+        if (!title || !idea) throw new Error("Enter both an idea title and its content.");
+        await api("/api/quick-ideas", {
+          branch_uid: branchSnapshot, action: "capture", title, content: idea,
+          category: $("quickIdeaCategory")?.value || "general",
+        });
+        if (state.branch !== branchSnapshot) return;
+        $("quickIdeaTitle").value = "";
+        $("quickIdeaContent").value = "";
+        status("quickIdeaStatus", "Idea captured as an immutable Candidate.");
+        await loadQuickIdeas();
+      } catch (error) { status("quickIdeaStatus", error.message, true); }
+    };
   }
 
   async function selectDocument(uid) {
@@ -667,5 +725,5 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     }
   }
 
-  return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, selectSiblingScene, findSiblingSceneUid, siblingSceneBoundary, loadDocuments, selectDocument, renderTarget, renderBreadcrumb, requestMove, moveLoc };
+  return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, selectSiblingScene, findSiblingSceneUid, siblingSceneBoundary, loadDocuments, loadQuickIdeas, selectDocument, renderTarget, renderBreadcrumb, requestMove, moveLoc };
 }
