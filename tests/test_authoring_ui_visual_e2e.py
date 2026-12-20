@@ -321,9 +321,6 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.reload(wait_until="networkidle")
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='inbox-branch']", state="attached")
-            # Explicitly select the fixture branch through the real Navigator control.
-            # This avoids relying only on persisted-session restoration in a fresh DB.
-            page.locator("#branchSelector").select_option("inbox-branch")
             page.wait_for_function("""() => {
               const list = document.querySelector('#quickIdeaList');
               return !!list && list.textContent.includes('A letter under the floorboards');
@@ -431,9 +428,6 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # through the normal session-restoration path before audit navigation.
             page.locator("#navTabManuscript").click()
             page.wait_for_selector("#branchSelector option[value='audit-branch']", state="attached")
-            # Explicit branch selection exercises the supported UI path and ensures
-            # the document list is loaded before the audit navigates to its source.
-            page.locator("#branchSelector").select_option("audit-branch")
             page.wait_for_selector('#documents [data-doc="audit-freeform"]', state="attached")
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
