@@ -728,7 +728,19 @@
       "sortNewest": "Neueste zuerst",
       "sortOldest": "Älteste zuerst",
       "sortTitle": "Titel A–Z",
-      "empty": "Wählen Sie einen Branch, um Ideen zu laden."
+      "empty": "Wählen Sie einen Branch, um Ideen zu laden.",
+      "count": "{shown} von {total} Ideen",
+      "emptyFiltered": "Keine Ideen entsprechen diesen Filtern.",
+      "emptyInbox": "Ihr Quick Idea Inbox ist leer.",
+      "linked": "Verknüpft: {type} · {uid}",
+      "promote": "Als Szenennotiz übernehmen",
+      "notEligible": "Für diesen Status nicht verfügbar",
+      "enterSceneUid": "Geben Sie zuerst die Ziel-Szenen-UID ein.",
+      "branchGone": "Branch nicht mehr vorhanden.",
+      "duplicate": "Diese Idee wurde bereits in diese Szene übernommen.",
+      "promoted": "Idee in Szenennotizen kopiert; Inbox-Candidate bleibt erhalten.",
+      "required": "Geben Sie Titel und Inhalt der Idee ein.",
+      "captured": "Idee als unveränderlichen Candidate erfasst."
     }
   },
   "inspector": {
