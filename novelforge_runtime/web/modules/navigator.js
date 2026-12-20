@@ -429,10 +429,15 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
             esc(statusLabel) + ' · v' + esc(item.version_no) + ' · ' + esc(item.draft_uid) +
             '</p>' + (linkedType && linkedUid ? '<p class="muted">' + esc(t("navigator.quickIdeaInbox.linked", "Linked {type}: {uid}", {type: linkedType, uid: linkedUid})) + '</p>' : '') +
             (promotable ? '<button type="button" class="secondary" data-promote-quick-idea="' + esc(item.draft_uid) +
-            '">' + esc(t("navigator.quickIdeaInbox.promote", "Promote to Scene Note")) + '</button>' : '<span class="muted">' + esc(t("navigator.quickIdeaInbox.notEligible", "Not eligible for promotion")) + '</span>') +
+            '">' + esc(t("navigator.quickIdeaInbox.promote", "Promote to Scene Note")) + '</button>' : '') +
+            (["candidate", "review"].includes(item.status) ? ' <button type="button" class="secondary" data-quick-idea-lifecycle="archive" data-quick-idea-draft="' + esc(item.draft_uid) +
+            '">' + esc(t("navigator.quickIdeaInbox.archive", "Archive")) + '</button>' : '') +
+            (item.status === "archived" && item.last_lifecycle_action === "archived" ? ' <button type="button" class="secondary" data-quick-idea-lifecycle="restore" data-quick-idea-draft="' + esc(item.draft_uid) +
+            '">' + esc(t("navigator.quickIdeaInbox.restore", "Restore")) + '</button>' : '') +
+            (!promotable && item.status !== "archived" ? '<span class="muted">' + esc(t("navigator.quickIdeaInbox.notEligible", "Not eligible for promotion")) + '</span>' : '') +
             '</article>';
         }).join("") : '<div class="empty">' + esc(ideas.length ? t("navigator.quickIdeaInbox.emptyFiltered", "No ideas match these filters.") : t("navigator.quickIdeaInbox.emptyInbox", "Your Quick Idea Inbox is empty.")) + '</div>';
-        $$("[data-promote-quick-idea]", output).forEach(button => {
+        $("[data-promote-quick-idea]", output).forEach(button => {
           button.onclick = async () => {
             try {
               const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
@@ -448,6 +453,28 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
               status("quickIdeaStatus", result.result?.duplicate
                 ? t("navigator.quickIdeaInbox.duplicate", "This idea was already promoted to that Scene.")
                 : t("navigator.quickIdeaInbox.promoted", "Idea copied to Scene Notes; inbox Candidate retained."));
+            } catch (error) { status("quickIdeaStatus", error.message, true); }
+          };
+        });
+        $("[data-quick-idea-lifecycle]", output).forEach(button => {
+          button.onclick = async () => {
+            try {
+              const branches = await api("/api/branches");
+              const branch = (branches.branches || []).find(x => x.branch_uid === branchSnapshot);
+              if (!branch) throw new Error(t("navigator.quickIdeaInbox.branchGone", "Branch no longer exists."));
+              const action = button.dataset.quickIdeaLifecycle;
+              const result = await api("/api/quick-ideas", {
+                branch_uid: branchSnapshot, action,
+                draft_uid: button.dataset.quickIdeaDraft,
+                expected_version: branch.state_version,
+              });
+              const duplicate = !!result.result?.duplicate;
+              status("quickIdeaStatus", action === "archive"
+                ? t(duplicate ? "navigator.quickIdeaInbox.archiveDuplicate" : "navigator.quickIdeaInbox.archived",
+                    duplicate ? "This idea is already archived." : "Idea archived; its Candidate and audit history are retained.")
+                : t(duplicate ? "navigator.quickIdeaInbox.restoreDuplicate" : "navigator.quickIdeaInbox.restored",
+                    duplicate ? "This idea is already restored." : "Idea restored as a Candidate."));
+              if (state.branch === branchSnapshot) await loadQuickIdeas();
             } catch (error) { status("quickIdeaStatus", error.message, true); }
           };
         });
