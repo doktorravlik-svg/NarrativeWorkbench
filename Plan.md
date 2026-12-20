@@ -820,3 +820,6 @@
 - Adapter run includes the new static Inbox triage assertions and existing Inbox capture/promotion tests. Visual run passes the existing responsive UI browser suite; a populated Inbox-specific Playwright interaction is still outstanding.
 - PR #3 remains open/unmerged and GitHub reports `mergeable: true`. `main` was not changed.
 - Remaining: Inbox i18n parity, populated Inbox Playwright, safe audited archive/restore migration, expanded Author Notes coverage, Writer's Block Helper, and local Windows/KoboldCPP/Gemma live test.
+
+
+- 2026-12-20 — **Quick Idea Inbox localization:** added Inbox translations for all 8 UI locales and wired static controls plus dynamic card/status/action messages to the locale dictionaries. Added locale-coverage assertions to `tests/test_authoring_ui_js.py`. Exact branch HEAD `5afa4a66559d95b26a44fd2b7544d0fb4c31f62f`; Adapter push CI `50618975707` is still running, so this block is not yet CI-verified. Populated-project Inbox Playwright coverage and safe audited Archive/Restore remain open. PR #3 stays open/unmerged; `main` untouched. Main is one commit ahead only due to a separate `SKILL.md` upload; no rebase/merge was performed. See `PLAN2.md`.
