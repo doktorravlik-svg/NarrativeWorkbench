@@ -5,10 +5,28 @@ export function createDetailsFeature(deps) {
   function clearTargetDetails() {
     state.details = null;
     ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline", "continuityJson", "noteContent", "beatContent", "authorNoteText", "summaryText", "sceneGoal", "sceneConflict", "sceneDisaster", "sequelReaction", "sequelDilemma", "sequelDecision", "valueShiftFrom", "valueShiftTo", "valueShiftDirection", "valueShiftRationale", "characterArcGhost", "characterArcLie", "characterArcTruth", "characterArcWant", "characterArcNeed"].forEach(id => { if ($(id)) $(id).value = ""; });
+    if ($("sceneStructurePattern")) $("sceneStructurePattern").value = "scene";
+    syncSceneStructurePattern();
+    syncSceneStructureValueWarning();
     ["notesList", "beatsList", "continuity-requires", "continuity-establishes", "continuity-requires_presence", "continuity-establishes_presence", "continuity-arrivals", "continuity-departures", "continuity-requires_events", "continuity-establishes_events", "continuity-event_links"].forEach(id => { if ($(id)) $(id).innerHTML = ""; });
     ["detailsStatus", "sceneStructureStatus", "sceneTimeline", "locationTimelineOutput", "eventLinksOutput", "impactOutput", "contextOutput", "editorialOutput", "auditOutput"].forEach(id => { if ($(id)) $(id).textContent = ""; });
     if ($("sceneSequelPanel")) $("sceneSequelPanel").hidden = true;
     if ($("characterArcPanel")) $("characterArcPanel").hidden = true;
+  }
+
+  function syncSceneStructurePattern() {
+    const pattern = $("sceneStructurePattern")?.value === "sequel" ? "sequel" : "scene";
+    const sceneFields = $("sceneStructureSceneFields");
+    const sequelFields = $("sceneStructureSequelFields");
+    if (sceneFields) sceneFields.hidden = pattern !== "scene";
+    if (sequelFields) sequelFields.hidden = pattern !== "sequel";
+  }
+
+  function syncSceneStructureValueWarning() {
+    const from = ($("valueShiftFrom")?.value || "").trim().toLowerCase();
+    const to = ($("valueShiftTo")?.value || "").trim().toLowerCase();
+    const warning = $("sceneStructureValueWarning");
+    if (warning) warning.hidden = !from || !to || from !== to;
   }
 
   async function loadCharacterArc(context, characterUid) {
@@ -87,6 +105,9 @@ export function createDetailsFeature(deps) {
       setField("valueShiftTo", valueShift.to_value);
       setField("valueShiftDirection", valueShift.direction);
       setField("valueShiftRationale", valueShift.rationale);
+      if ($("sceneStructurePattern")) $("sceneStructurePattern").value = sceneStructure.pattern === "sequel" ? "sequel" : "scene";
+      syncSceneStructurePattern();
+      syncSceneStructureValueWarning();
       if ($("sceneSequelPanel")) $("sceneSequelPanel").hidden = state.targetType !== "scene";
       $("metaTargetWords").value = meta.target_word_count != null ? String(meta.target_word_count) : "";
       $("metaTargetChars").value = meta.target_char_count != null ? String(meta.target_char_count) : "";
@@ -230,11 +251,16 @@ export function createDetailsFeature(deps) {
     const boardButton = $("refreshBoard");
     if (boardButton) boardButton.onclick = () => loadChapterBoard();
     $("loadDetails").onclick = loadDetails;
+    if ($("sceneStructurePattern")) $("sceneStructurePattern").addEventListener("change", syncSceneStructurePattern);
+    ["valueShiftFrom", "valueShiftTo"].forEach(id => {
+      if ($(id)) $(id).addEventListener("input", syncSceneStructureValueWarning);
+    });
     if ($("saveSceneStructure")) $("saveSceneStructure").onclick = () => withLock("saveSceneStructure", async () => {
       try {
         if (state.targetType !== "scene") throw new Error(window.NF_I18N?.t("sceneStructure.selectScene") || "Select a scene first");
         const read = id => ($(id)?.value || "").trim();
         const scene_structure = {
+          pattern: read("sceneStructurePattern") === "sequel" ? "sequel" : "scene",
           scene: { goal: read("sceneGoal"), conflict: read("sceneConflict"), disaster: read("sceneDisaster") },
           sequel: { reaction: read("sequelReaction"), dilemma: read("sequelDilemma"), decision: read("sequelDecision") },
           value_shift: { from_value: read("valueShiftFrom"), to_value: read("valueShiftTo"),
