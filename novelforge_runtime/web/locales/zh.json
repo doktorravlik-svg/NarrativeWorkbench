@@ -1021,6 +1021,29 @@
         "copyPrompt": "Copy prompt",
         "empty": "No context blocks returned",
         "error": "Context inspector unavailable"
+      },
+      "authorNotesAudit": {
+        "scan": "扫描作者备注和草稿",
+        "scanning": "正在扫描分支备注和 Candidate…",
+        "noFindings": "未发现未完成事项标记。",
+        "selectBranch": "请先选择分支",
+        "line": "第 {line} 行",
+        "openSource": "打开来源",
+        "truncated": "已达到结果数量上限",
+        "findings": "发现 {count} 项",
+        "sourceKinds": {
+          "author_note": "作者备注",
+          "scene_note": "场景备注",
+          "candidate": "Candidate"
+        },
+        "markerKinds": {
+          "todo": "待办",
+          "fixme": "修复",
+          "placeholder": "占位符",
+          "research": "研究",
+          "verify": "核实",
+          "later": "稍后"
+        }
       }
     }
   },
