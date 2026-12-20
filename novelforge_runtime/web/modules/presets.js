@@ -845,12 +845,81 @@ function el(tag, className, text) {
     status("presetBindingStatus", t("navigator.presets.runtime.saved", "Preset runtime settings saved"));
   }
 
+  function renderPresetJournal() {
+    const host = $("presetChangeJournal");
+    if (!host) return;
+    const entries = projectMetadata().preset_change_journal;
+    host.replaceChildren();
+    if (!Array.isArray(entries) || !entries.length) {
+      host.appendChild(el("li", "muted", "No automatic preset changes recorded."));
+      return;
+    }
+    for (const item of entries.slice(-20).reverse()) {
+      if (!item || typeof item !== "object") continue;
+      const stamp = typeof item.at === "string" ? item.at.replace("T", " ").replace(/\\+00:00$/, " UTC") : "";
+      const action = item.action === "undo" ? "UNDO" : "AUTO";
+      const line = el("li", "preset-journal-entry",
+        action + " · " + (item.old_uid || "—") + " → " + (item.new_uid || "—")
+        + " · " + (item.reason || "") + (stamp ? " · " + stamp : ""));
+      if (Array.isArray(item.scene_tags) && item.scene_tags.length) {
+        line.appendChild(el("div", "muted", "Tags: " + item.scene_tags.join(", ")));
+      }
+      host.appendChild(line);
+    }
+  }
+
+  async function runRuntimeDryRun() {
+    if (!state.branch) throw new Error(t("navigator.presets.binding.selectBranchFirst", "Select a branch first"));
+    const context = captureNavigationContext(state);
+    const prompt = $("presetDryRunPrompt")?.value || "";
+    const tags = ($("presetDryRunTags")?.value || "").split(",")
+      .map(value => value.trim()).filter(Boolean).slice(0, 20);
+    const result = await api("/api/presets/dry-run", {
+      branch_uid: state.branch, prompt, scene_tags: tags,
+      role_id: $("presetRole")?.value || null,
+    });
+    if (!isNavigationContextCurrent(state, context)) return;
+    const preview = result.dry_run || {};
+    const host = $("presetDryRunOutput");
+    if (!host) return;
+    host.replaceChildren();
+    host.appendChild(el("div", "preset-dry-run-summary",
+      "Resolved: " + (preview.preset_uid || "—") + " · " + (preview.reason || "—")
+      + " · mode: " + (preview.mode || "—")));
+    host.appendChild(el("div", "muted",
+      "Active modules (" + (preview.active_modules || []).length + "): "
+      + (preview.active_modules || []).join(", ")));
+    host.appendChild(el("div", "muted",
+      "Inactive modules (" + (preview.inactive_modules || []).length + "): "
+      + (preview.inactive_modules || []).join(", ")));
+    host.appendChild(el("div", "muted",
+      "Sampler: " + JSON.stringify(preview.sampling || {})));
+    host.appendChild(el("div", "muted",
+      "Estimated prompt tokens: " + (preview.estimated_tokens ?? "unavailable")
+      + " · project changed: no · generation started: no"));
+    renderPresetJournal();
+    status("presetBindingStatus", t("navigator.presets.runtime.dryRunDone", "Dry-run completed; no project changes were made."));
+  }
+
+  async function undoRuntimePresetChange() {
+    if (!state.branch) throw new Error(t("navigator.presets.binding.selectBranchFirst", "Select a branch first"));
+    const context = captureNavigationContext(state);
+    const result = await api("/api/presets/undo", { branch_uid: state.branch });
+    if (!isNavigationContextCurrent(state, context)) return;
+    if (typeof loadHierarchy === "function") await loadHierarchy();
+    loadPresetRuntimeSettings();
+    status("presetBindingStatus",
+      "Restored " + (result.preset_uid || "builtin_default")
+      + " and switched runtime mode to Manual to prevent the same rule immediately overriding Undo.");
+  }
+
   function loadPresetRuntimeSettings() {
     const metadata = projectMetadata();
     const mode = $("presetMode");
     const rules = $("presetRulesJson");
     if (mode) mode.value = ["manual", "semi_auto", "auto"].includes(metadata.preset_mode) ? metadata.preset_mode : "semi_auto";
     if (rules) rules.value = JSON.stringify(metadata.preset_rules || {}, null, 2);
+    renderPresetJournal();
   }
 
   async function bindPreset(clear) {
@@ -933,6 +1002,8 @@ function el(tag, className, text) {
     wire("presetStImport", guard("presetExchangeStatus", runStImport));
     wire("presetStExport", guard("presetExchangeStatus", runStExport));
     wire("presetSaveRuntime", guard("presetBindingStatus", savePresetRuntimeSettings));
+    wire("presetDryRunBtn", guard("presetBindingStatus", runRuntimeDryRun));
+    wire("presetUndoBtn", guard("presetBindingStatus", undoRuntimePresetChange));
     wire("presetBind", guard("presetBindingStatus", () => bindPreset(false)));
     wire("presetUnbind", guard("presetBindingStatus", () => bindPreset(true)));
 
