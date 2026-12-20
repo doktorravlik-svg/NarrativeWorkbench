@@ -2,7 +2,7 @@
 import os
 import tempfile
 
-from novelforge_adapter import Adapter, StorageError
+from novelforge_adapter import Adapter, StorageError, VersionConflict
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
             "fields": {"item.owner": "mutable"}}
@@ -87,7 +87,142 @@ def test_quick_idea_validation_and_branch_isolation():
         cleanup(adapter, path)
 
 
+def test_quick_idea_archive_restore_is_audited_idempotent_and_version_locked():
+    adapter, path = setup()
+    try:
+        captured = adapter.capture_quick_idea(
+            "branch-a", "An old signal", "A signal returns after many years.",
+            category="plot", expected_version=adapter.get_state_version("branch-a"))
+        draft_uid = captured["draft"]["draft_uid"]
+        before = adapter.db.query(
+            "SELECT content,content_hash FROM writing_freeform_drafts WHERE draft_uid=?",
+            (draft_uid,))[0]
+        version = adapter.get_state_version("branch-a")
+        archived = adapter.archive_quick_idea("branch-a", draft_uid, version)
+        assert archived["archived"] and not archived["duplicate"]
+        assert archived["draft"]["status"] == "archived"
+        assert archived["state_version"] == version + 1
+        after_archive_version = adapter.get_state_version("branch-a")
+        duplicate_archive = adapter.archive_quick_idea("branch-a", draft_uid, after_archive_version)
+        assert duplicate_archive["duplicate"]
+        assert adapter.get_state_version("branch-a") == after_archive_version
+        assert adapter.list_quick_ideas("branch-a")[0]["status"] == "archived"
+        unchanged = adapter.db.query(
+            "SELECT content,content_hash FROM writing_freeform_drafts WHERE draft_uid=?",
+            (draft_uid,))[0]
+        assert dict(unchanged) == dict(before), "archive must not mutate immutable Candidate content"
+        actions = [row["action"] for row in adapter.db.query(
+            "SELECT action FROM writing_freeform_audit WHERE draft_uid=? ORDER BY created_at,audit_uid",
+            (draft_uid,))]
+        assert actions[-1] == "archived"
+        restored = adapter.restore_quick_idea("branch-a", draft_uid, after_archive_version)
+        assert restored["restored"] and not restored["duplicate"]
+        assert restored["draft"]["status"] == "candidate"
+        restored_version = adapter.get_state_version("branch-a")
+        duplicate_restore = adapter.restore_quick_idea("branch-a", draft_uid, restored_version)
+        assert duplicate_restore["duplicate"]
+        assert adapter.get_state_version("branch-a") == restored_version
+        assert adapter.list_quick_ideas("branch-a")[0]["status"] == "candidate"
+        actions = [row["action"] for row in adapter.db.query(
+            "SELECT action FROM writing_freeform_audit WHERE draft_uid=? ORDER BY created_at,audit_uid",
+            (draft_uid,))]
+        assert actions[-2:] == ["archived", "restored"]
+        assert adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative WHERE source_kind='freeform_draft' AND source_uid=?",
+            (draft_uid,))[0]["n"] == 0
+        try:
+            adapter.archive_quick_idea("branch-a", draft_uid, restored_version - 1)
+            raise AssertionError("stale branch version must fail")
+        except VersionConflict:
+            pass
+        try:
+            adapter.db.exec("UPDATE writing_freeform_audit SET reason='tampered' WHERE draft_uid=?", (draft_uid,))
+            raise AssertionError("append-only audit must reject updates")
+        except Exception as exc:
+            assert "append-only" in str(exc).lower()
+    finally:
+        cleanup(adapter, path)
+
+
+def test_quick_idea_archive_cannot_archive_accepted_pointer():
+    adapter, path = setup()
+    try:
+        captured = adapter.capture_quick_idea(
+            "branch-a", "Accepted thought", "This is an accepted draft.",
+            expected_version=adapter.get_state_version("branch-a"))
+        draft_uid = captured["draft"]["draft_uid"]
+        document_uid = captured["document"]["document_uid"]
+        accepted = adapter.accept_freeform_draft(
+            "branch-a", document_uid, draft_uid, adapter.get_state_version("branch-a"))
+        assert accepted["status"] == "accepted"
+        pointer = adapter.db.query(
+            "SELECT accepted_draft_uid FROM writing_freeform_state WHERE branch_uid='branch-a' AND document_uid=?",
+            (document_uid,))[0]["accepted_draft_uid"]
+        try:
+            adapter.archive_quick_idea("branch-a", draft_uid, adapter.get_state_version("branch-a"))
+            raise AssertionError("accepted Quick Idea pointer must not be archived")
+        except StorageError:
+            pass
+        assert adapter.db.query(
+            "SELECT accepted_draft_uid FROM writing_freeform_state WHERE branch_uid='branch-a' AND document_uid=?",
+            (document_uid,))[0]["accepted_draft_uid"] == pointer == draft_uid
+        assert adapter.db.query(
+            "SELECT status FROM writing_freeform_drafts WHERE draft_uid=?", (draft_uid,))[0]["status"] == "accepted"
+    finally:
+        cleanup(adapter, path)
+
+
+def test_schema_0119_migrates_existing_freeform_audit_rows():
+    adapter, path = setup()
+    try:
+        captured = adapter.capture_quick_idea(
+            "branch-a", "Migration marker", "Keep the historical audit rows.",
+            expected_version=adapter.get_state_version("branch-a"))
+        draft_uid = captured["draft"]["draft_uid"]
+        old_count = adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"]
+        # Recreate the pre-0.1.19 audit CHECK exactly, then let Adapter startup
+        # perform the real forward migration against an existing database.
+        adapter.db.exec("DROP INDEX IF EXISTS idx_freeform_audit_branch_document")
+        adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_update")
+        adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_delete")
+        adapter.db.exec(
+            "CREATE TABLE writing_freeform_audit_legacy ("
+            "audit_uid TEXT PRIMARY KEY,branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+            "document_uid TEXT NOT NULL REFERENCES writing_freeform_documents(document_uid) ON DELETE RESTRICT,"
+            "draft_uid TEXT,action TEXT NOT NULL CHECK(action IN "
+            "('document_created','candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline')),"
+            "before_hash TEXT,after_hash TEXT,reason TEXT NOT NULL DEFAULT '',actor TEXT NOT NULL DEFAULT 'user',"
+            "source_message_uid TEXT,source_swipe_uid TEXT,source_revision INTEGER,"
+            "is_baseline INTEGER NOT NULL DEFAULT 0 CHECK(is_baseline IN (0,1)),created_at INTEGER NOT NULL,"
+            "FOREIGN KEY(branch_uid,document_uid,draft_uid) REFERENCES "
+            "writing_freeform_drafts(branch_uid,document_uid,draft_uid) ON DELETE RESTRICT)")
+        adapter.db.exec(
+            "INSERT INTO writing_freeform_audit_legacy SELECT * FROM writing_freeform_audit")
+        adapter.db.exec("DROP TABLE writing_freeform_audit")
+        adapter.db.exec("ALTER TABLE writing_freeform_audit_legacy RENAME TO writing_freeform_audit")
+        adapter.db.exec("UPDATE meta SET value='0.1.18' WHERE key='schema_version'")
+        adapter.close()
+        adapter = Adapter(path, REGISTRY)
+        assert adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.19"
+        assert adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"] == old_count
+        assert adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_freeform_audit WHERE draft_uid=? AND action='candidate_created'",
+            (draft_uid,))[0]["n"] == 1
+        migrated = adapter.archive_quick_idea(
+            "branch-a", draft_uid, adapter.get_state_version("branch-a"))
+        assert migrated["archived"] and migrated["draft"]["status"] == "archived"
+        assert not adapter.db.query("PRAGMA foreign_key_check")
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_quick_idea_capture_list_and_explicit_idempotent_scene_promotion()
     test_quick_idea_validation_and_branch_isolation()
+    test_quick_idea_archive_restore_is_audited_idempotent_and_version_locked()
+    test_quick_idea_archive_cannot_archive_accepted_pointer()
+    test_schema_0119_migrates_existing_freeform_audit_rows()
     print("All Quick Idea Inbox tests passed.")
