@@ -50,6 +50,8 @@ jobs:
         run: PYTHONPATH=. python tests/test_markdown_html_safe.py
       - name: Test Markdown preview E2E (Playwright, real browser)
         run: PYTHONPATH=. python tests/test_markdown_preview_e2e.py
+      - name: Test Help dialog live localization (Playwright)
+        run: PYTHONPATH=. python tests/test_help_dialog_e2e.py
       # Legacy extra only (AGENTS.md §6): runs after the two-layer gate and
       # must never block it — a failure here does not fail the job.
       - name: Install isolated Markdown DOM test dependency (legacy extra)
