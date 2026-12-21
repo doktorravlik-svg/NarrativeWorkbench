@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `2814328` прошёл полностью (55 шагов); он включал recursive context privacy, search pagination, strict analytics bounds, SQL LIKE escaping, SQLite transaction pinning и Navigator selector fixes. Visual E2E на том HEAD выполняется повторно, включая populated Book Progress accepted-only / fork-isolation test. Последующий code-only change `b33d242` добавил deterministic tie-break (`source_kind`, `source_uid`) при равных BM25 scores; exact-HEAD Adapter CI для него ожидается. Последний docs HEAD `c61cda7`. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `2814328` прошёл полностью (55 шагов); он включал recursive context privacy, search pagination, strict analytics bounds, SQL LIKE escaping, SQLite transaction pinning и Navigator selector fixes. Visual E2E на том HEAD выполняется повторно, включая populated Book Progress accepted-only / fork-isolation test. Последующий code-only change `b33d242` добавил deterministic tie-break (`source_kind`, `source_uid`) при равных BM25 scores; exact-HEAD Adapter CI для него ожидается. Последний code HEAD `b33d242`, docs HEAD `c767909`. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -194,7 +194,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 2. Завершить Registry lifecycle + cleanup Help/Scene HUD и остальных модулей по результатам аудита.
 3. Добавить Settings → Modules и Playwright coverage.
 4. Завершить Scene Blueprint pattern selector + same-value warning; затем Canon Proposal promotion для Character Arc, Author Notes Audit, Quick Idea Inbox/Writer’s Block и Ghost Mode.
-5. Navigator status dots/counts, Today Progress и код Book Progress реализованы; Book Progress ожидает точного CI + интерактивного браузерного теста. Затем локально проверить Companion reset/history.
+5. Navigator status dots/counts, Today Progress и код Book Progress реализованы; Book Progress populated Playwright test добавлен, ожидаются exact CI results. Затем локально проверить Companion reset/history.
 6. Определить и реализовать Impact-backed Archive/Delete через Adapter/API contract.
 7. Исправить все перечисленные UI overflow/overlap/modal/Zen/accessibility issues.
 8. Закрыть deferred Runtime/API gaps и compatibility checks.
@@ -832,7 +832,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Перепроверен Scene & Canon save-row: тест намеренно помещает длинный status feedback и проверяет, что Save details / Save outline / Save target и status не пересекаются на четырёх CI viewport размерах. Пункт закрыт; дополнительные desktop/mobile размеры и Windows DPI остаются отдельной задачей.
 - [x] Сверены статусы Feature Registry: реальный teardown есть у Help, Scene HUD и Writer's Block Helper (3 модуля); остальные не объявлены live-unloadable. Исправлена устаревшая сводка о количестве destroy-capable модулей.
 - [x] Переведены в DONE только пункты с актуальным тестовым подтверждением: Registry enable/disable API, dependency ordering/cascade, tested lifecycle/rebind и obsolete bind assertions; explicit Arc → Canon handoff.
-- [ ] Открыты Ghost Mode, Book Progress goal, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks. Navigator status dots/per-node word counts и Today Progress уже реализованы; не возвращать их в backlog.
+- [ ] Открыты Ghost Mode, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks. Navigator status dots/per-node word counts и Today Progress реализованы; Book Progress реализован в коде и ожидает exact CI, не считать его незапланированной задачей.
 - [x] Navigator Scene / Chapter / Book accepted-text counts и coverage dots реализованы поверх существующего stats API; добавлены статические regression assertions и документация. Continuity warnings и Candidate/Draft status dots не заявляются завершёнными.
 
 
@@ -845,7 +845,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Stale responses are ignored after branch changes; metrics remain blank for missing partial stats rather than inventing values.
 - [x] Added static UI regression assertions in `tests/test_authoring_ui_js.py` and documented data semantics in `docs/ADAPTER_MODULE_MAP.md`.
 - [ ] Full status taxonomy including Continuity warnings and Candidate/Draft lifecycle indicators remains open; current dots intentionally describe accepted-text coverage only.
-- [ ] Book Progress goal remains open; Today Progress is already implemented in Companion Pulse and is tracked separately from accepted manuscript volume.
+- [~] Book Progress goal implemented in Navigator: per-book, branch/book-scoped, accepted-text-only; dedicated populated Playwright coverage added and awaits CI. Today Progress remains separately implemented in Companion Pulse.
 - [x] Exact-HEAD Adapter CI and Visual E2E passed on `62e663583231736786ed32a0befbbf41cd609d40` (Adapter run `50755626508`; Visual E2E run `50755626689`, including responsive UI and provider catalog / VRAM-selection steps).
 
 
@@ -854,7 +854,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Adapter CI run `50755626508` passed on exact HEAD `62e663583231736786ed32a0befbbf41cd609d40`.
 - [x] Visual E2E run `50755626689` passed on the same HEAD: Playwright install, responsive UI visual regression, provider catalog / VRAM-selection E2E, and screenshot/geometry artifact upload.
 - [x] Corrected the progress backlog: Today Progress already exists in Companion Pulse with a configurable daily goal, daily Added Words count, goal ring, seven-day sparkline, and selectable-range chart. Only local day-boundary/history/restart verification remains.
-- [ ] Book Progress remains a distinct implementation task: configurable per-book goal measured against accepted manuscript words, branch/book scoped; must not reuse or inflate Companion's local typing counters.
+- [~] Book Progress code is implemented: configurable per-book goal measured against accepted manuscript words, branch/book scoped; must not reuse or inflate Companion's local typing counters. Dedicated browser test added; exact CI pending.
 - [x] PR #3 remains open and unmerged; `main` was not modified.
 
 
@@ -865,7 +865,8 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Derived accepted word volume from the existing branch-scoped manuscript statistics response; Candidate/Draft and Companion Pulse typing counters are excluded.
 - [x] Added accessible native progress indicator, goal validation, clear-goal action, and eight locale translations.
 - [x] Added regression assertions for scope, accepted-only source, accessibility, and locale parity.
-- [ ] Exact-HEAD Adapter CI and browser interaction coverage pending; do not mark feature complete until verified.
+- [x] Added populated browser coverage for accepted-only word count and branch/fork goal isolation.
+- [ ] Exact-HEAD Adapter CI and Visual E2E pending; do not mark feature complete until both pass.
 
 
 ## 2026-12-21 — Adapter deep audit and Navigator E2E correction
@@ -880,7 +881,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Updated Adapter module map, README, Plan journal, PLAN2 and built-in Help instructions for Book Progress in all eight locales.
 - [x] Added populated Playwright coverage for Book Progress: accepted words only despite a longer Candidate, and branch-specific goal does not carry into a fork.
 - [ ] Exact-HEAD Adapter CI for final FTS tie-break commit `b33d242` pending. Visual E2E on code HEAD `2814328` pending completion; docs-only commits do not alter the tested UI code. Do not close the audit block until both workflows pass.
-- [ ] Recheck PR mergeability/base drift before any future merge decision; do not merge or rebase into `main` without explicit direction.
+- [x] Checked PR mergeability/base status via GitHub REST: `mergeable=true`, `mergeable_state=unstable` while checks run. No merge/rebase performed; any integration into `main` still requires explicit direction.
 
 
 ## 2026-12-21 — Visual E2E follow-up
