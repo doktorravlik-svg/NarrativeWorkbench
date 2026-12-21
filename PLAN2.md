@@ -1292,7 +1292,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Kept provider endpoint URLs, API keys, raw health error text and other secrets out of the capability snapshot.
 - [x] Added tests for native evidence, explicit config declarations, unavailable probes, unknown states, invalid declarations and the HTTP endpoint.
 - [x] Documented capability semantics and LM Studio's documented tool/structured-output API declarations in the example provider config.
-- [ ] Run exact-HEAD Adapter CI and Visual E2E; review any failures before marking Stage 1 verified.
+- [x] Adapter CI and Visual E2E passed on exact code/test HEAD `d7ca610668e29afe299d459d838e7b97b6ad9214`: Adapter push run `50903446794` and PR run `50903456464` both completed successfully (60/60 steps); Visual E2E run `50903456520` completed successfully (11/11 steps). An earlier intermediate run failed only because the missing-query HTTP 400 test did not catch `urllib.error.HTTPError`; corrected the test and reran the final exact-head workflows successfully.
 - [ ] Stage 2: add safe, opt-in behavioral probes for selected-model tool calls and structured output (no hidden generation during startup/health checks); persist results only with model identity + server version + probe timestamp.
 - [ ] Stage 3: wire capability-aware request filtering so unsupported parameters/features are omitted or explicitly rejected before generation; retain unknown as a conservative non-assumption.
 - [ ] Live Windows verification remains required for LM Studio 0.4.32 and KoboldCPP 1.126.2; hosted tests do not verify local server/model behavior.
