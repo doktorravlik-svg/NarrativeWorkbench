@@ -88,6 +88,41 @@ export function createNavigator(deps) {
     }
   }
 
+  async function changeWritingLifecycle(targetType, targetUid, action) {
+    if (!state.branch || !["scene", "chapter"].includes(targetType) || !targetUid) return;
+    const branchUid = state.branch;
+    const selected = state.targetUid === targetUid && state.targetType === targetType;
+    const selectedChild = targetType === "chapter" && state.targetType === "scene"
+      && (state.hierarchyCache?.scenes || []).some(scene => scene.scene_uid === state.targetUid && scene.chapter_uid === targetUid);
+    if ((selected || selectedChild) && !(await confirmDiscardUnsaved())) return;
+    try {
+      const query = new URLSearchParams({ branch_uid: branchUid, target_type: targetType, target_uid: targetUid, action });
+      const response = await api("/api/writing/lifecycle-preview?" + query.toString());
+      const preview = response?.preview;
+      if (!preview?.preview_digest || state.branch !== branchUid) return;
+      const archive = action === "archive";
+      const title = archive ? mt("navigator.lifecycle.archiveTitle", "Archive manuscript item?") : mt("navigator.lifecycle.restoreTitle", "Restore manuscript item?");
+      const summary = [
+        archive ? mt("navigator.lifecycle.archiveImpact", "This item will be hidden only in the current branch.") : mt("navigator.lifecycle.restoreImpact", "This item will become visible again in the current branch."),
+        mt("navigator.lifecycle.scenes", "Scenes affected: {count}", { count: preview.affected_scene_count }),
+        mt("navigator.lifecycle.accepted", "Scenes with accepted text: {count}", { count: preview.accepted_scene_count }),
+        mt("navigator.lifecycle.candidates", "Candidate history entries preserved: {count}", { count: preview.candidate_history_count }),
+        mt("navigator.lifecycle.notes", "Active scene notes: {count}", { count: preview.active_note_count }),
+        mt("navigator.lifecycle.beats", "Active scene beats: {count}", { count: preview.active_beat_count }),
+        mt("navigator.lifecycle.reports", "Agent Reports referencing this scope: {count}", { count: preview.agent_report_count }),
+        mt("navigator.lifecycle.safety", "Accepted text, Candidates, notes, beats and Agent Reports are retained. No physical deletion occurs."),
+      ].join("\n");
+      if (!(await askConfirm({ title, message: summary, confirmText: archive ? mt("navigator.lifecycle.archive", "Archive") : mt("navigator.lifecycle.restore", "Restore") }))) return;
+      const reasonRaw = await askText({ title: mt("navigator.lifecycle.reasonTitle", "Lifecycle audit reason"), label: mt("navigator.lifecycle.reasonLabel", "Reason (required)"), message: mt("navigator.lifecycle.reasonMessage", "Record why this item is being archived or restored."), confirmText: archive ? mt("navigator.lifecycle.archive", "Archive") : mt("navigator.lifecycle.restore", "Restore") });
+      if (reasonRaw == null || state.branch !== branchUid) return;
+      const reason = String(reasonRaw).trim();
+      if (!reason) { notify(mt("navigator.lifecycle.reasonRequired", "An audit reason is required."), true); return; }
+      await api("/api/writing/lifecycle", { branch_uid: branchUid, target_type: targetType, target_uid: targetUid, action, expected_version: preview.expected_version, preview_digest: preview.preview_digest, reason });
+      if (selected || selectedChild) { clearTargetDetails(); clearEditorSelection(); }
+      await loadHierarchy(); await loadBranches();
+      notify(archive ? mt("navigator.lifecycle.archived", "Archived in this branch. History was preserved.") : mt("navigator.lifecycle.restored", "Restored in this branch."));
+    } catch (error) { notify(error?.message || String(error), true); try { await loadHierarchy(); await loadBranches(); } catch (_) { /* keep the lifecycle error visible */ } }
+  }
   async function loadHierarchy() {
     if (!state.branch) {
       $("hierarchy").innerHTML = "";
@@ -108,6 +143,7 @@ export function createNavigator(deps) {
       arcs: Array.isArray(rawHierarchy.arcs) ? rawHierarchy.arcs : [],
       chapters: Array.isArray(rawHierarchy.chapters) ? rawHierarchy.chapters : [],
       scenes: Array.isArray(rawHierarchy.scenes) ? rawHierarchy.scenes : [],
+      archived: Array.isArray(rawHierarchy.archived) ? rawHierarchy.archived : [],
     };
     state.hierarchyCache = h;
     const add = (type, id) => '<button class="secondary icon-btn" data-add="' + type + '" data-parent="' + esc(id) + '" title="' + esc(window.NF_I18N?.t('navigator.addNodeHint', {type: type}) || ('Add a ' + type + ' under this parent')) + '" aria-label="' + esc(window.NF_I18N?.t('navigator.addNodeHint', {type: type}) || ('Add a ' + type + ' under this parent')) + '"><span aria-hidden="true">+</span></button>';
@@ -144,6 +180,7 @@ export function createNavigator(deps) {
     };
     const node = (type, title, actions, uid, parentUid = "", moveIndex = null) => {
       const movable = type === "chapter" || type === "scene";
+      if (movable) actions += '<button type="button" class="secondary" data-lifecycle-action="archive" data-lifecycle-type="' + esc(type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.archive", "Archive")) + '</button>';
       return '<div class="item hierarchy-node' + (state.targetType === type && state.targetUid === uid ? " active" : "")
         + '" role="treeitem" aria-level="' + (treeLevel[type] || 1) + '" aria-selected="' + String(state.targetType === type && state.targetUid === uid) + '"'
         + ' data-node-target="' + esc(type) + '" data-node-id="' + esc(uid) + '"'
@@ -161,6 +198,17 @@ export function createNavigator(deps) {
       for (const c of h.chapters) out += node("chapter", (window.NF_I18N?.t("navigator.chapterLabel") || "Chapter") + " " + c.chapter_number + " · " + c.title, moveBtns("chapter", c.chapter_uid, chapterIndexByUid[c.chapter_uid], (chaptersByBook.get(c.book_uid) || []).length) + '<button class="secondary" data-target="chapter" data-id="' + esc(c.chapter_uid) + '">' + (window.NF_I18N?.t("navigator.writeInChapter") || "Write in chapter") + '</button>' + add("scene", c.chapter_uid), c.chapter_uid, c.book_uid, chapterIndexByUid[c.chapter_uid]);
       for (const s of h.scenes) out += node("scene", (window.NF_I18N?.t("navigator.sceneLabel") || "Scene") + " " + s.scene_number + " · " + s.title, moveBtns("scene", s.scene_uid, sceneIndexByUid[s.scene_uid], (scenesByChapter.get(s.chapter_uid) || []).length) + '<button class="secondary" data-target="scene" data-id="' + esc(s.scene_uid) + '">' + (window.NF_I18N?.t("navigator.writeInScene") || "Write in scene") + '</button>', s.scene_uid, s.chapter_uid, sceneIndexByUid[s.scene_uid]);
     }
+    if (h.archived.length) {
+      out += '<section class="navigator-archived" aria-label="' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '"><strong>' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '</strong>';
+      for (const item of h.archived) {
+        const uid = item.object_type === "chapter" ? item.chapter_uid : item.scene_uid;
+        const label = item.object_type === "chapter"
+          ? mt("navigator.chapterLabel", "Chapter") + " " + item.chapter_number + " · " + item.title
+          : mt("navigator.sceneLabel", "Scene") + " " + item.scene_number + " · " + item.title;
+        out += '<div class="navigator-archived-item"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
+      }
+      out += '</section>';
+    }
     $("hierarchy").innerHTML = out;
     $("hierarchy").setAttribute("role", "tree");
     $("hierarchy").setAttribute("aria-label", window.NF_I18N?.t("navigator.hierarchy.title") || "Manuscript hierarchy");
@@ -168,6 +216,7 @@ export function createNavigator(deps) {
     bindMoveControls($("hierarchy"));
     $("hierarchy").querySelectorAll("[data-add]").forEach(b => b.onclick = () => addHierarchy(b.dataset.add, b.dataset.parent));
     $("hierarchy").querySelectorAll("[data-book-goal]").forEach(b => b.onclick = () => setBookGoal(branchSnapshot, b.dataset.bookGoal));
+    $("hierarchy").querySelectorAll("[data-lifecycle-action]").forEach(b => { b.onclick = () => changeWritingLifecycle(b.dataset.lifecycleType, b.dataset.lifecycleId, b.dataset.lifecycleAction); });
     $$("[data-target]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.target, b.dataset.id));
     $$("[data-node-select]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.nodeSelect, b.dataset.nodeSelectId));
     // Mouse convenience: clicking the node body (not a button) also selects
