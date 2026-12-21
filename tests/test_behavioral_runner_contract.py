@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from run_behavioral_tests import load_registry, load_scenarios, ADAPTER_VERSION, build_report, build_system_prompt
+from run_behavioral_tests import load_registry, load_scenarios, ADAPTER_VERSION, build_report, build_system_prompt, scenario_verdict, PROFILES
 
 class BehavioralRunnerRegistryTests(unittest.TestCase):
     def test_loads_full_repository_registry(self):
@@ -63,6 +63,26 @@ class BehavioralRunnerRegistryTests(unittest.TestCase):
                 payload = json.load(handle)
             self.assertEqual(payload["scenarios"]["B01"][0]["raw_response"], "Сцена написана.")
             self.assertEqual(payload["scenarios"]["B01"][0]["contract_status"], "valid_no_state_change")
+
+    def test_scenario_verdict_ignores_blocked_runs_for_contract_gate(self):
+        runs = [
+            {"verdict": "PASS", "contract_ok": True},
+            {"verdict": "PASS", "contract_ok": True},
+            {"verdict": "BLOCKED", "contract_ok": False},
+        ]
+        self.assertEqual(scenario_verdict(runs), "PASS")
+
+    def test_scenario_verdict_still_fails_a_prose_run_with_bad_contract(self):
+        runs = [
+            {"verdict": "PASS", "contract_ok": True},
+            {"verdict": "PASS", "contract_ok": False},
+            {"verdict": "BLOCKED", "contract_ok": False},
+        ]
+        self.assertEqual(scenario_verdict(runs), "FAIL")
+
+    def test_behavioral_profiles_match_gemma_repetition_penalty(self):
+        self.assertEqual(PROFILES["stable"]["repetition_penalty"], 1.02)
+        self.assertEqual(PROFILES["balanced"]["repetition_penalty"], 1.02)
 
 if __name__ == "__main__":
     unittest.main()
