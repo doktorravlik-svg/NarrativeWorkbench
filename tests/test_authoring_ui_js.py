@@ -1289,4 +1289,4 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
                        "notes", "beats", "reports", "safety", "reasonTitle", "reasonLabel",
                        "reasonMessage", "reasonRequired", "archived", "restored")
     assert all(isinstance(_lifecycle.get(k), str) and _lifecycle[k] for k in _lifecycle_keys), f"Archive/Restore translations missing in {_locale}"
-    assert "Archive and Restore" in _lifecycle_locale["help"]["sections"]["manuscript"]["body"] or _locale != "en", f"Built-in Help archive instructions missing in {_locale}"
+    assert _lifecycle in _lifecycle_locale["help"]["sections"]["manuscript"]["body"], f"Built-in Help archive instructions missing in {_locale}"
