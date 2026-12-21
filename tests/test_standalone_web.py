@@ -312,17 +312,25 @@ class AuthoringWebTests(unittest.TestCase):
 
     def test_provider_capability_probe_is_explicit_post_and_returns_report(self):
         expected = {"schema_version": 1, "provider_id": "koboldcpp",
-                    "model": "fixture-model", "results": {
-                        "tool_calls": {"status": "supported"}}}
+                    "provider_type": "koboldcpp", "model": "fixture-model",
+                    "provider_version": "1.126.2", "server_fingerprint": "f" * 24,
+                    "results": {"tool_calls": {"status": "supported"}}}
+        snapshot = {"model": "fixture-model", "provider_version": "1.126.2",
+                    "server_fingerprint": "f" * 24}
+        self.runtime.register_model_capability_report = lambda report: True
         with patch("novelforge_runtime.web.probe_provider_capabilities",
-                   return_value=expected) as probe:
+                   return_value=dict(expected)), patch(
+                   "novelforge_runtime.web.fetch_provider_capabilities",
+                   return_value=snapshot) as snapshot_probe:
             status, payload = self.request("/api/providers/capabilities/probe", {
                 "provider_id": "koboldcpp", "probes": ["tool_calls"], "confirm": True})
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["report"], expected)
+        self.assertTrue(payload["report"]["applied_to_runtime"])
+        self.assertEqual(payload["report"]["model"], "fixture-model")
         self.assertEqual(probe.call_args.args[:2], ("koboldcpp", ["tool_calls"]))
         self.assertTrue(probe.call_args.kwargs["confirmed"])
+        self.assertEqual(snapshot_probe.call_args.args[0], "koboldcpp")
 
     def test_provider_capabilities_endpoint_returns_read_only_snapshot(self):
         expected = {
