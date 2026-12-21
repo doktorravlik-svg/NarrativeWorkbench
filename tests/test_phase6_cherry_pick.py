@@ -311,6 +311,12 @@ class CherryPickLedgerTests(unittest.TestCase):
         # stable references match exactly.
         self._ledger_row("main","rec-existing","main|cherrypick|rec-reuse",
                          "ent-main","evt-main")
+        # Make the imported target row genuinely equivalent to the source
+        # record. The technical record_uid differs by design, but content
+        # fields and remapped references must match exactly for safe reuse.
+        a.db.exec(
+            "UPDATE ledger SET cause='cause-rec-reuse',content_hash='hash-rec-reuse' "
+            "WHERE record_uid='rec-existing' AND branch_uid='main'")
         sv,tv=self.fx.versions()
         result=a.cherry_pick_ledger_record("exp","main","rec-reuse",sv,tv,
                                             reason="reuse verified target")
