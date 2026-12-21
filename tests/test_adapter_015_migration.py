@@ -132,10 +132,42 @@ def test_structure_fails_closed():
         cleanup(path)
 
 
+def test_migration_failure_rolls_back_ddl_and_version():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            adapter.db.exec("UPDATE meta SET value='0.1.18' WHERE key='schema_version'")
+            adapter.db.commit()
+
+            def fail_after_ddl():
+                adapter.db.exec("CREATE TABLE migration_failure_probe(id INTEGER PRIMARY KEY)")
+                raise StorageError("injected migration failure")
+
+            adapter._mig_0119 = fail_after_ddl
+            failed = False
+            try:
+                adapter._migrate()
+            except StorageError as exc:
+                failed = "injected migration failure" in str(exc)
+            tables = {r["name"] for r in adapter.db.query(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            version = adapter.db.query(
+                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+            check(failed and "migration_failure_probe" not in tables,
+                  "failed migration rolls back its DDL")
+            check(version == "0.1.18", "failed migration preserves prior schema version")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_schema()
     test_upgrade_014_preserves_rows()
     test_structure_fails_closed()
+    test_migration_failure_rolls_back_ddl_and_version()
     print("All Adapter 0.1.19 migration tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
