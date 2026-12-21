@@ -96,6 +96,27 @@ def test_identical_fact_across_swipes_survives_switch():
         cleanup(adapter, path)
 
 
+def test_same_content_with_underscore_swipe_uid_does_not_cross_dedupe():
+    adapter, path = new_adapter()
+    try:
+        base = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "m0", "swipe-base", 0, base)["commit"] == "committed"
+        update = (
+            "[TRACKER_UPDATE]\n"
+            "type: item\nid: key_1\nfield: owner\nscope: mutable\n"
+            "ref: E1\nwas: none\nnow: chr_a\ncause: found\n"
+            "when: Day 1, 10:00\ncertainty: confirmed\nstatus: active\n"
+            "[/TRACKER_UPDATE]"
+        )
+        assert adapter.orchestrate("b1", "m1", "swipeXa", 1, update)["commit"] == "committed"
+        assert adapter.orchestrate("b1", "m1", "swipe_a", 2, update)["commit"] == "committed"
+        rows = adapter.db.query(
+            "SELECT source_swipe_uid FROM ledger WHERE source_message_uid='m1' ORDER BY source_swipe_uid")
+        assert [row["source_swipe_uid"] for row in rows] == ["swipeXa", "swipe_a"], rows
+    finally:
+        cleanup(adapter, path)
+
+
 load_tests = make_load_tests()
 
 
