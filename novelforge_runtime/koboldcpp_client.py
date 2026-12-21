@@ -48,6 +48,7 @@ class OpenAICompatibleClient:
         self.direct_mode = bool(direct_mode)
         self.respect_model_defaults = bool(respect_model_defaults)
         self.sampling_overrides = dict(sampling_overrides or {})
+        self.model_capabilities = {}
         self.chat_path = "/" + str(chat_path).lstrip("/")
         self.models_path = "/" + str(models_path).lstrip("/")
         self.timeout = float(timeout)
@@ -391,6 +392,12 @@ class OpenAICompatibleClient:
             "temperature", "top_p", "max_tokens", "presence_penalty",
             "frequency_penalty", "stop", "seed",
         }
+        # Optional structured/tool request fields are forwarded only after an
+        # exact-model behavioral probe has verified the corresponding feature.
+        if self.model_capabilities.get("tool_calls") == "supported":
+            allowed.update({"tools", "tool_choice", "functions", "function_call"})
+        if self.model_capabilities.get("structured_output") == "supported":
+            allowed.add("response_format")
         if self.native_parameters or self.direct_mode:
             allowed.update({"top_k", "min_p", "repetition_penalty", "rep_pen", "rep_pen_range",
                 "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "reasoning_effort",
