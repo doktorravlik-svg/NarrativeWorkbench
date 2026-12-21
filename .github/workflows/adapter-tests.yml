@@ -17,6 +17,10 @@ jobs:
         run: python --version
       - name: Install NovelForge runtime dependencies
         run: python -m pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" "python-docx>=1.1.2" "reportlab>=4.2.0"
+      - name: Verify editable package installation and release metadata
+        run: |
+          python -m pip install --no-deps -e .
+          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; assert version('novelforge') == '0.1.20.0rc1'; assert SCHEMA_VERSION == '0.1.20'; assert ADAPTER_RELEASE == '0.1.20.0-rc1'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
       - name: Install optional JSON performance codecs
         run: python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
       - name: Smoke-test serializer benchmark
