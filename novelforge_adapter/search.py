@@ -54,6 +54,8 @@ class SearchMixin:
         Ledger results are filtered through the ACL for the current POV character,
         so secrets the POV does not know are dropped even when their text matched.
         """
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
         safe = self._fts_query(query, lang=lang)
         if not safe:
             return []
