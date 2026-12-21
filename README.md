@@ -421,3 +421,8 @@ rows may be reused after strict field/reference comparison; conflicting or
 cross-branch dependencies fail closed. Retry validation prevents duplicate
 writes and repeated branch-version increments. The dedicated cherry-pick
 regression suite is an explicit Adapter CI step.
+
+
+### SQLite WAL and failed-transaction quarantine
+
+The Adapter keeps SQLite in WAL mode with `synchronous=NORMAL`. This preserves database consistency after a process crash; after sudden power loss the most recent committed transaction may be lost, so this is not equivalent to `FULL` durability. The setting is intentional and is not silently changed. `SQLiteStore` holds its re-entrant lock for the complete explicit transaction. If COMMIT fails, it attempts ROLLBACK before releasing the lock. If that rollback also fails—or an explicit rollback fails—the store is marked quarantined and all subsequent reads/writes/transaction starts fail with `StorageError`. The lock is still released, and `close()` remains available. Recovery requires closing/reopening the store and letting SQLite plus the Ledger startup recovery path inspect persisted WAL records; a quarantined in-process connection is never reused.
