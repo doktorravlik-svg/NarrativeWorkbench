@@ -1009,3 +1009,11 @@
 - Await exact-HEAD Adapter CI and Visual E2E before marking this block CI-verified.
 
 | 2026-12-21 | Navigator metrics CI + Today Progress backlog correction | Exact HEAD `62e663583231736786ed32a0befbbf41cd609d40`: Adapter CI `50755626508` and Visual E2E `50755626689` passed. Corrected PLAN2: Today Progress already implemented in Companion Pulse (configurable daily goal and daily/period metrics); Book Progress remains open as accepted-text per-book goal. PR #3 remains open/unmerged. |
+
+
+## 2026-12-21 — Book Progress
+
+- Implemented a per-book accepted-manuscript word goal in Navigator, scoped to branch UID + book UID in browser-local preferences.
+- Reused the existing branch-scoped manuscript stats payload; no second word-count algorithm or database state.
+- Added goal validation/clear behavior, accessible progress markup, eight locale translations, CSS, docs, and static regression assertions.
+- CI and browser interaction coverage are pending; do not treat this feature as verified until exact-HEAD workflows pass.
