@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `2814328` прошёл полностью (55 шагов); он включал recursive context privacy, search pagination, strict analytics bounds, SQL LIKE escaping, SQLite transaction pinning и Navigator selector fixes. Visual E2E на том HEAD выполняется повторно, включая populated Book Progress accepted-only / fork-isolation test. Последующий code-only change `b33d242` добавил deterministic tie-break (`source_kind`, `source_uid`) при равных BM25 scores; exact-HEAD Adapter CI для него ожидается. Последний code HEAD `b33d242`, docs HEAD `c767909`. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `2814328` прошёл полностью (55 шагов); он включал recursive context privacy, search pagination, strict analytics bounds, SQL LIKE escaping, SQLite transaction pinning и Navigator selector fixes. Visual E2E на том HEAD выполняется повторно, включая populated Book Progress accepted-only / fork-isolation test. Последующие code changes `b33d242` (deterministic BM25 tie-break) и `e91b355` (wildcard-safe swipe deduplication) вошли в новый exact-HEAD Adapter CI; результат ожидается. Последний code HEAD `e91b355`, docs HEAD `c767909`. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -872,6 +872,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 ## 2026-12-21 — Adapter deep audit and Navigator E2E correction
 
 - [x] Rechecked PR #3 current branch, adapter package inventory, schema/release constants, shim compatibility, migrations and current test wiring.
+- [x] Fixed swipe-scoped content deduplication in `ledger.py`: replaced a wildcard-sensitive SQL `LIKE` match with exact prefix + segment-boundary comparison. Added regression for `swipeXa` followed by `swipe_a` with identical message content; both swipe records must survive.
 - [x] Fixed branch navigation failure: Navigator `data-add`, `data-book-goal` and per-node metrics now use `querySelectorAll()` before `.forEach()`; regression assertion added. The failing Visual E2E on HEAD `42e1d9a` showed the exact `null.forEach` root cause and four dependent test failures.
 - [x] Hardened non-POV INIT privacy filtering recursively, including nested objects and arrays; added a regression fixture that preserves public nested fields while removing private/knowledge/agenda/motive keys.
 - [x] Fixed FTS ACL result starvation: search now pages through ranked results until enough POV-visible hits are found; limit capped at 100 and branch/query inputs validated. Expanded regression from 5 to 9 hidden matches with a visible hit after them.
@@ -880,7 +881,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Corrected contract smoke output to report actual `ADAPTER_RELEASE` / DB `SCHEMA_VERSION`; clarified raw-output parser schema 0.1.9 is independent from SQLite schema 0.1.19.
 - [x] Updated Adapter module map, README, Plan journal, PLAN2 and built-in Help instructions for Book Progress in all eight locales.
 - [x] Added populated Playwright coverage for Book Progress: accepted words only despite a longer Candidate, and branch-specific goal does not carry into a fork.
-- [ ] Exact-HEAD Adapter CI for final FTS tie-break commit `b33d242` pending. Visual E2E on code HEAD `2814328` pending completion; docs-only commits do not alter the tested UI code. Do not close the audit block until both workflows pass.
+- [ ] Exact-HEAD Adapter CI for final FTS tie-break + swipe-dedupe commits pending. Visual E2E on code HEAD `2814328` pending completion; docs-only commits do not alter the tested UI code. Do not close the audit block until both workflows pass.
 - [x] Checked PR mergeability/base status via GitHub REST: `mergeable=true`, `mergeable_state=unstable` while checks run. No merge/rebase performed; any integration into `main` still requires explicit direction.
 
 
