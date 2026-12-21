@@ -1982,3 +1982,105 @@ header.header-compact #providerTestStatus.bad{
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+
+
+/* Responsive geometry hardening: side panes must never enlarge the workspace. */
+#navigatorPane,
+#inspectorPane,
+.nav-pane,
+.inspector-pane {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+#navigatorPane > *,
+#inspectorPane > *,
+.inspector-pane > *,
+.inspector-pane > section,
+.inspector-pane > .inspector-panel,
+.inspector-panel,
+.inspector-tabs,
+.scene-save-row {
+  min-width: 0;
+  max-width: 100%;
+}
+.inspector-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inspector-tabs button {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.scene-save-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+#inspectorPane select,
+#inspectorPane input,
+.inspector-pane select,
+.inspector-pane input {
+  min-width: 0;
+  max-width: 100%;
+}
+#navigatorPane .topline,
+#navigatorPane .toolbar,
+#navigatorPane .nav-heading,
+#navigatorPane .nav-tabs {
+  min-width: 0;
+  max-width: 100%;
+}
+#navigatorPane .nav-heading,
+#navigatorPane .topline,
+#navigatorPane .toolbar {
+  flex-wrap: wrap;
+}
+#navigatorPane #hierarchy,
+#navigatorPane #hierarchy > *,
+#navigatorPane #hierarchy [class*="tree"],
+#navigatorPane #hierarchy [class*="node"],
+#navigatorPane #hierarchy [class*="row"] {
+  min-width: 0;
+  max-width: 100%;
+}
+#navigatorPane #hierarchy button,
+#navigatorPane #hierarchy [role="button"],
+#navigatorPane #hierarchy .tree-label,
+#navigatorPane #hierarchy .node-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* AutumnNote stays a single compact strip on tablet and mobile. */
+@media (max-width: 1024px) {
+  #editor + .an-container .an-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-height: 40px;
+    min-height: 38px;
+    height: 40px;
+    align-content: center;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #editor + .an-container .an-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  #editor + .an-container .an-toolbar .an-btn-group {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+}
