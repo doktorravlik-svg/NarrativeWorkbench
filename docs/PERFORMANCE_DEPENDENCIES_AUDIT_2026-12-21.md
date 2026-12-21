@@ -28,6 +28,7 @@ CI/shared hosts are not a reliable acceptance threshold.
 | `rapidfuzz` | Fast fuzzy string matching. | Not justified by the current Adapter search implementation; reconsider only if profiling identifies Python fuzzy matching as a hotspot. |
 | `cachetools` | Bounded TTL/LRU caches. | Do not add generic caching yet. Branch/state-version invalidation and canon freshness make incorrect cache keys a correctness risk. |
 | `uvloop` | Alternative asyncio event loop. | Not applicable to the current threaded HTTP server; also not a Windows-first optimization. |
+| `pyinstrument` | Low-overhead sampling profiler for locating slow Python call paths. | Useful as a developer-only tool after baseline `cProfile`; never a runtime dependency. |
 | `zstandard` | Faster/higher-ratio compression for large archives. | Separate future benchmark only if backup/export size or time is a measured bottleneck. |
 | `xxhash` | Very fast non-cryptographic hashes. | Never replace SHA-256 for content integrity, fingerprints, or idempotency contracts. |
 
