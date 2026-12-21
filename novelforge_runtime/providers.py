@@ -532,6 +532,10 @@ def provider_server_fingerprint(base_url, chat_path="/chat/completions", provide
     try:
         parts = urlsplit(str(base_url))
         host = (parts.hostname or "").lower()
+        # Match OpenAICompatibleClient normalization so localhost and its
+        # loopback transport address identify the same configured endpoint.
+        if host == "localhost":
+            host = "127.0.0.1"
         port = parts.port
         netloc = host + ((":" + str(port)) if port else "")
         endpoint = "%s://%s%s" % (parts.scheme.lower(), netloc, parts.path.rstrip("/"))
