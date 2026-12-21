@@ -29,6 +29,8 @@ class LedgerMixin:
 
     def _tx_payload(self, txid):
         rows = self.db.query("SELECT payload FROM wal WHERE txid=? ORDER BY seq DESC", (txid,))
+        fallback = {}
+        has_fallback = False
         for row in rows:
             try:
                 payload = json.loads(row["payload"]) if row["payload"] else {}
@@ -36,9 +38,12 @@ class LedgerMixin:
                 raise StorageError("malformed WAL JSON payload for transaction " + str(txid)) from exc
             if not isinstance(payload, dict):
                 raise StorageError("WAL payload must be a JSON object for transaction " + str(txid))
+            if not has_fallback:
+                fallback = payload
+                has_fallback = True
             if payload.get("staged") or payload.get("pre_image"):
                 return payload
-        return {}
+        return fallback
 
     # ---------- EventManager ----------
     def ingest_events(self, branch_uid, events, message_uid, swipe_uid=None,
