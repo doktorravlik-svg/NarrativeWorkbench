@@ -182,7 +182,7 @@ class DeclaredContinuityMixin:
             "AND ts.lifecycle_state='tombstoned') "
             "WHERE b.book_uid=(SELECT c2.book_uid FROM writing_scenes s2 "
             "JOIN writing_chapters c2 ON c2.chapter_uid=s2.chapter_uid WHERE s2.scene_uid=?) "
-            "ORDER BY c.order_index,c.chapter_number,s.order_index,s.scene_uid",
+            "ORDER BY c.order_index,c.chapter_number,c.chapter_uid,s.order_index,s.scene_uid",
             (branch_uid, branch_uid, scene_uid))
         current_index = next((i for i, row in enumerate(rows) if row["scene_uid"] == scene_uid), None)
         if current_index is None:
