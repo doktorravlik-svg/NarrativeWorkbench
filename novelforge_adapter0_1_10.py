@@ -8,7 +8,7 @@ working across the whole process).
 from novelforge_adapter import *  # noqa: F401,F403
 from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE
 
-if SCHEMA_VERSION not in ("0.1.10","0.1.11","0.1.12","0.1.13","0.1.14","0.1.15","0.1.16","0.1.17","0.1.18","0.1.19"):
+if SCHEMA_VERSION not in ("0.1.10","0.1.11","0.1.12","0.1.13","0.1.14","0.1.15","0.1.16","0.1.17","0.1.18","0.1.19","0.1.20"):
     raise ImportError("0_1_10 shim loaded incompatible adapter SCHEMA_VERSION=%r" % SCHEMA_VERSION)
-if ADAPTER_RELEASE not in ("0.1.11.0-rc1","0.1.12.0-rc1","0.1.13.0-rc1","0.1.14.0-rc1","0.1.15.0-rc1","0.1.16.0-rc1","0.1.17.0-rc1","0.1.18.0-rc1","0.1.19.0-rc1"):
+if ADAPTER_RELEASE not in ("0.1.11.0-rc1","0.1.12.0-rc1","0.1.13.0-rc1","0.1.14.0-rc1","0.1.15.0-rc1","0.1.16.0-rc1","0.1.17.0-rc1","0.1.18.0-rc1","0.1.19.0-rc1","0.1.20.0-rc1"):
     raise ImportError("0_1_10 shim loaded unexpected adapter release %r" % ADAPTER_RELEASE)
