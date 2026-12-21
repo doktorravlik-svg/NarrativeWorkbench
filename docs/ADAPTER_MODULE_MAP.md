@@ -132,3 +132,16 @@ A source-level inventory was run across all 46 JavaScript files under `novelforg
 The inventory found real cleanup obligations in multiple modules, including document/global listeners and debounce timers in Lore, Agents, Mentions, Workspace and Settings; observers and timers in Companion, Modern Layer and Receipts; and event listeners/timers across Navigator, Presets, Editor, Entities, Highlights and other features. A text-level inventory is not a proof that every callback or async request has been released. No placeholder/no-op `destroy()` methods were added. Further live-unload work must be module-specific, retain references to every registered callback, cancel owned timers/observers/requests, and add a browser lifecycle regression before setting the feature unloadable.
 
 The DOM preflight audit remains deliberately separate: only `editor`, `workspace`, `help`, `writer-block-helper`, `agents`, `canon`, `continuity` and `details` currently declare mandatory selectors. Guarded optional controls should not be promoted to mandatory selectors. Remaining registrations require individual bind-path review before adding declarations.
+
+
+## Navigator manuscript metrics and status indicators
+
+The Navigator reuses the existing read-only `GET /api/stats/manuscript?branch_uid=...` response; it does not introduce a second word-count implementation or persist UI-only status. The API's `stats.chapters[]` contains per-chapter totals and nested `scenes[]` entries with accepted-text word counts and `has_accepted`.
+
+- Scene nodes show accepted-text word count and an accepted / no-accepted-text state.
+- Chapter and Book nodes aggregate word counts and scene acceptance from the same branch-scoped response.
+- Status indicators are semantic: complete (all scenes have accepted text), partial (some accepted), or empty (none accepted). Each indicator has an accessible text label and a tooltip; color is supplemental only.
+- Candidate/Draft content is not counted as accepted text. A scene with a Candidate but no accepted pointer remains an unaccepted scene; the UI does not infer Candidate status from a word count.
+- Responses are ignored if the selected branch changed while the request was in flight. Missing or partial statistics leave the node metric blank and preserve the existing branch-level unavailable message.
+
+The current dot semantics describe accepted-text coverage only. They do not claim to represent Continuity warnings or every lifecycle state; those require a separate authoritative branch-scoped status payload.
