@@ -30,6 +30,12 @@ export function createNavigator(deps) {
   let moveDrag = null;
   async function loadBranches() {
     const d = await api("/api/branches");
+    // A refresh can be in flight while the user (or startup session restore)
+    // selects a branch. Preserve the live control value captured after the
+    // request completes; reading it before the await would miss a selection
+    // made while the network request was pending.
+    const selectedBranch = $("branchSelector")?.value || "";
+    const preferredBranch = selectedBranch || state.branch || "";
     // Human label: project/book title when the hierarchy cache knows it,
     // otherwise the branch UID tail. Full UID stays in the option title so
     // diagnostics can still copy it; version is shown separately.
@@ -49,16 +55,30 @@ export function createNavigator(deps) {
         if (b) o.title = String(b.branch_uid) + " · v" + String(b.state_version);
       });
     }
-    if ($("branchSelector")) $("branchSelector").value = state.branch || "";
-    if ($("branchSelector")) $("branchSelector").onchange = async () => {
-      const nextBranch = $("branchSelector").value;
-      if (!nextBranch) return;
-      if (!(await confirmDiscardUnsaved())) {
-        $("branchSelector").value = state.branch || "";
-        return;
-      }
-      selectBranch(nextBranch, { assumeDirtyConfirmed: true });
-    };
+    if (branchSelect) {
+      // Prefer an in-progress user selection, then the canonical app state.
+      // Assigning a value absent from the refreshed options would silently
+      // reset the native select to the placeholder, so validate first.
+      const available = new Set([...branchSelect.options].map(option => option.value));
+      const nextValue = available.has(preferredBranch)
+        ? preferredBranch
+        : (available.has(state.branch || "") ? (state.branch || "") : "");
+      branchSelect.value = nextValue;
+      branchSelect.onchange = async () => {
+        const nextBranch = branchSelect.value;
+        if (!nextBranch) return;
+        if (!(await confirmDiscardUnsaved())) {
+          branchSelect.value = state.branch || "";
+          return;
+        }
+        try {
+          await selectBranch(nextBranch, { assumeDirtyConfirmed: true });
+        } catch (error) {
+          branchSelect.value = state.branch || "";
+          notify(error?.message || String(error), true);
+        }
+      };
+    }
   }
 
   async function loadHierarchy() {
