@@ -52,8 +52,8 @@ export function createRelationshipMatrixFeature(deps) {
     hrow.appendChild(th0);
     for (const id of ids) {
       const th = document.createElement("th");
-      th.textContent = esc(labels[id] || id);
-      th.title = esc(labels[id] || id);
+      th.textContent = labels[id] || id;
+      th.title = labels[id] || id;
       hrow.appendChild(th);
     }
     thead.appendChild(hrow);
@@ -62,7 +62,7 @@ export function createRelationshipMatrixFeature(deps) {
     for (const a of ids) {
       const row = document.createElement("tr");
       const th = document.createElement("th");
-      th.textContent = esc(labels[a] || a);
+      th.textContent = labels[a] || a;
       th.scope = "row";
       row.appendChild(th);
       for (const b of ids) {
