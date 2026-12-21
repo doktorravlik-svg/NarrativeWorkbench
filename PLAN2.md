@@ -1268,3 +1268,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added tests for model-default payload filtering and invalid mode rejection.
 - [ ] Verify exact-head Adapter CI; perform live Windows smoke on LM Studio 0.4.32 with Gemma 4 GGUF and a reasoning/tool-call model.
 - [ ] Live check LM Studio Require Authentication with `LMSTUDIO_API_KEY`, loaded-model listing, stream/non-stream, cancellation, context reporting, and Hot Swap between two loaded models.
+
+
+## 2026-12-21 — Provider sampling precedence hardening
+
+- [x] Confirmed the previous LM Studio `model_defaults` mode suppresses generic profile sampler/reasoning values but had no narrow way to express a deliberate exception; a global switch was too coarse for model-specific tuning.
+- [x] Added optional provider-level `sampling_overrides` as the highest-precedence explicit layer. Precedence is: profile values (when `sampling_mode=profile`) → model/server defaults (when `sampling_mode=model_defaults`) → explicit provider overrides. The existing `max_tokens`, `stop` and `seed` profile controls remain available in model-default mode.
+- [x] Added strict allowlist/type validation, finite-number checks, supported reasoning-effort validation and native-field gating. Provider-native overrides such as `top_k`/`min_p` require `native_parameters: true`; unknown or incompatible keys fail closed. Explicit `reasoning_effort` is accepted as an intentional OpenAI-compatible override and is emitted only when explicitly configured.
+- [x] Wired the override layer through both OpenAI-compatible and KoboldCPP clients without changing legacy defaults.
+- [x] Added regression coverage for selective overrides in model-default mode, invalid keys, transport-incompatible native fields, wrong types, non-finite values and unsupported reasoning values.
+- [x] Corrected the LM Studio upstream compatibility note's escaped newline formatting in `docs/MODEL_PROVIDERS.md`.
+- [ ] Verify Adapter CI on the exact code/test HEAD and inspect any compatibility failures before marking this block complete.
+- [ ] Live Windows verification remains required: LM Studio 0.4.32 with GGUF model defaults, explicit per-provider overrides, tool/reasoning model, auth, SSE and cancellation; KoboldCPP 1.126.2 native profile behavior.
