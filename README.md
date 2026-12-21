@@ -129,7 +129,9 @@ record_deps, wal, quarantine, summaries, init_cards, scene_state, writing_projec
 
 ### 5.3. Восстановление при запуске
 Незавершённые WAL-транзакции: `prepared` → откат; `applied/verified` → сверка данных и
-дозапись версии или откат. Идемпотентно, без дублей.
+дозапись версии или откат. Идемпотентно, без дублей. Повреждённый JSON или payload не-объект
+не используется для автоматического отката: транзакция переводится в `needs_manual`, а причина
+попадает в payload-free Recovery Diagnostics. База остаётся fail-closed до ручной проверки.
 
 ### 5.4. Трёхосевой ACL (`KnowledgeAccessController`)
 `can_inject` (контекст), `can_act_on` (действия персонажа), `can_narrate` (POV-повествование).

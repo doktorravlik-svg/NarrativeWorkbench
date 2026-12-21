@@ -1099,3 +1099,16 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] All three runs target branch HEAD `51d17c041d8a2a3c5a40f2df85cbe8842ae96edf`; no failed or cancelled job in these runs.
 - [ ] Run the same focused crash-recovery test on the target Windows/Python 3.14.3 environment; hosted CI success does not replace this local platform gate.
 - [ ] Continue with domain-level concurrent Ledger commit/cherry-pick tests and malformed WAL payload recovery; these remain open and are not covered by the current CAS-only race.
+
+
+## 2026-12-21 — Malformed Ledger WAL payload handling
+
+- [x] Exact-HEAD Pass 1 CI for the previous HEAD `51d17c041d8a2a3c5a40f2df85cbe8842ae96edf`: Adapter push `50806057962`, Adapter PR `50806068242`, Visual E2E `50806068430` all succeeded.
+- [x] Hardened `_tx_payload()`: malformed JSON and non-object JSON payloads now raise a controlled `StorageError` instead of escaping as raw decode/attribute errors.
+- [x] Startup recovery detects malformed `staged` / `pre_image` shapes and appends `needs_manual` without attempting an unsafe rollback.
+- [x] Recovery diagnostics tolerate malformed/non-object payloads and report a bounded `malformed WAL payload` reason without exposing payload content.
+- [x] Added regressions for invalid JSON, JSON arrays, and invalid pre-image type.
+- [x] Updated README and Adapter Module Map with the fail-closed behavior.
+- [ ] Verify Adapter CI on code commit `31699b41a9129a0d581baed4df46e8f82931e425`; do not mark the new regression verified until both push and PR runs succeed.
+- [ ] Run the malformed-payload test on Windows / Python 3.14.3.
+- [ ] Visual E2E is still required on the final docs/code HEAD; the previous Visual E2E success predates this code change.

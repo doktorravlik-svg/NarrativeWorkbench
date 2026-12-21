@@ -234,7 +234,7 @@ inside a transaction and checks FK enforcement and referential integrity.
 
 ### Ledger WAL recovery diagnostics
 
-`LedgerMixin.get_recovery_status(limit=20)` is a read-only, payload-free summary of the latest state of each WAL transaction. It reports state counts, unresolved count, and bounded entries for `needs_manual` / other unresolved transactions. Only the small reason string is exposed; `pre_image` and `staged` content is never returned. The Runtime `GET /api/status` response includes this as `adapter_recovery`, so manual recovery conditions are visible to the UI/status consumer rather than silently remaining in SQLite. `needs_manual` remains terminal for automatic recovery.
+`LedgerMixin.get_recovery_status(limit=20)` is a read-only, payload-free summary of the latest state of each WAL transaction. It reports state counts, unresolved count, and bounded entries for `needs_manual` / other unresolved transactions. Only the small reason string is exposed; `pre_image` and `staged` content is never returned. The Runtime `GET /api/status` response includes this as `adapter_recovery`, so manual recovery conditions are visible to the UI/status consumer rather than silently remaining in SQLite. `needs_manual` remains terminal for automatic recovery. Invalid JSON, a non-object payload, or non-object `staged` / `pre_image` fields are not passed to rollback. Startup appends `needs_manual` with the reason `malformed WAL payload`; the recovery status remains unhealthy and exposes only that reason, never the payload itself. Regression coverage is in `tests/test_ledger_crash_recovery.py`.
 
 ### Optional recovery diagnostics in health responses
 
