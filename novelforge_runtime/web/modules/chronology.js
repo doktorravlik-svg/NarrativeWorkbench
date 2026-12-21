@@ -82,7 +82,7 @@ export function createChronologyFeature(deps) {
     }
     try {
       const data = await api("/api/writing/timeline?branch_uid=" + encodeURIComponent(branchUid) + "&chapter_uid=" + encodeURIComponent(chapterUid));
-      const scenes = Array.isArray(data && data.timeline) ? data.timeline : [];
+      const scenes = Array.isArray(data?.timeline?.scenes) ? data.timeline.scenes : (Array.isArray(data?.timeline) ? data.timeline : []);
       let issues = 0;
       for (let i = 1; i < scenes.length; i++) {
         const prev = scenes[i - 1];
@@ -124,10 +124,28 @@ export function createChronologyFeature(deps) {
     verdictEl.className = "chronology-verdict " + (bad ? "bad" : "ok");
   }
 
+  function populateChapterOptions() {
+    if (!chapterSel) return;
+    const chapters = Array.isArray(state?.hierarchyCache?.chapters) ? state.hierarchyCache.chapters : [];
+    const activeUid = state?.targetType === "chapter" ? state?.targetUid : "";
+    const selected = activeUid || chapterSel.value || "";
+    const options = [new Option(t("chronology.chooseChapter", "Choose a chapter…"), "")];
+    for (const chapter of chapters) {
+      const uid = chapter?.chapter_uid || chapter?.uid;
+      if (!uid) continue;
+      const label = chapter.title || chapter.name || (chapter.chapter_number != null
+        ? t("chronology.chapterNumber", "Chapter {n}", { n: chapter.chapter_number }) : uid);
+      options.push(new Option(String(label), String(uid)));
+    }
+    chapterSel.replaceChildren(...options);
+    chapterSel.value = selected && [...chapterSel.options].some(option => option.value === String(selected)) ? String(selected) : "";
+  }
+
   function bind() {
     container = $("chronologyPanel");
     if (!container) return;
     chapterSel = $("chronologyChapter");
+    populateChapterOptions();
     listEl = $("chronologyList");
     verdictEl = $("chronologyVerdict");
     statusEl = $("chronologyStatus");
