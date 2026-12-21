@@ -22,7 +22,9 @@ export function createSettingsFeature(deps) {
   let saveSeq = 0;
   let providerProbeCache = new Map();
   const FEATURE_PREFS_KEY = "nf_feature_preferences_v1";
+  const FEATURE_CASCADE_RESTORE_KEY = "nf_feature_cascade_restore_v1";
   let featurePreferences = readFeaturePreferences();
+  let featureCascadeRestore = readFeatureCascadeRestore();
 
   function readFeaturePreferences() {
     try {
@@ -31,9 +33,32 @@ export function createSettingsFeature(deps) {
     } catch { return {}; }
   }
 
+  function readFeatureCascadeRestore() {
+    try {
+      const value = JSON.parse(localStorage.getItem(FEATURE_CASCADE_RESTORE_KEY) || "{}");
+      if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+      return Object.fromEntries(Object.entries(value).filter(([name, dependents]) =>
+        typeof name === "string" && Array.isArray(dependents)
+        && dependents.every(dependent => typeof dependent === "string")));
+    } catch { return {}; }
+  }
+
+  function forgetCascadeRestoreFor(name) {
+    for (const [parent, dependents] of Object.entries(featureCascadeRestore)) {
+      if (parent === name || !Array.isArray(dependents)) continue;
+      const remaining = dependents.filter(dependent => dependent !== name);
+      if (remaining.length) featureCascadeRestore[parent] = remaining;
+      else delete featureCascadeRestore[parent];
+    }
+  }
+
   function saveFeaturePreferences() {
-    try { localStorage.setItem(FEATURE_PREFS_KEY, JSON.stringify(featurePreferences)); }
-    catch (error) { status("settingsModulesStatus", t("settings.modules.saveFailed", "Could not save module preferences: ") + error.message, true); }
+    try {
+      localStorage.setItem(FEATURE_PREFS_KEY, JSON.stringify(featurePreferences));
+      localStorage.setItem(FEATURE_CASCADE_RESTORE_KEY, JSON.stringify(featureCascadeRestore));
+    } catch (error) {
+      status("settingsModulesStatus", t("settings.modules.saveFailed", "Could not save module preferences: ") + error.message, true);
+    }
   }
 
   function renderFeatureModules() {
@@ -99,19 +124,29 @@ export function createSettingsFeature(deps) {
       toggle.addEventListener("click", () => {
         try {
           if (item.status === "active" && featurePreferences[item.name] === false) {
-            // Re-enabling a restart-deferred module must also clear every
-            // dependency preference that was deferred with it.
+            // Re-enable only dependents that were active and enabled before
+            // this cascade. A child the user had already scheduled off stays off.
+            const restoreNames = new Set(featureCascadeRestore[item.name] || []);
+            forgetCascadeRestoreFor(item.name);
             for (const dependency of collectDependencies(item.name)) {
               featurePreferences[dependency] = true;
             }
             for (const dependent of collectActiveDependents(item.name)) {
-              featurePreferences[dependent.name] = true;
+              if (restoreNames.has(dependent.name)) featurePreferences[dependent.name] = true;
+              forgetCascadeRestoreFor(dependent.name);
             }
+            delete featureCascadeRestore[item.name];
             featurePreferences[item.name] = true;
           } else if (item.status === "active") {
             const activeDependents = collectActiveDependents(item.name);
             if (activeDependents.length && !window.confirm(t("settings.modules.cascadeConfirm", "This will also disable dependent modules: ") + activeDependents.map(x => x.name).join(", ") + ". Continue?")) return;
             const deferred = !item.unloadable || activeDependents.some(other => !other.unloadable);
+            // Remember only dependents that were not already explicitly
+            // disabled by the author before this parent cascade.
+            featureCascadeRestore[item.name] = activeDependents
+              .filter(other => featurePreferences[other.name] !== false)
+              .map(other => other.name);
+            forgetCascadeRestoreFor(item.name);
             if (deferred) {
               const pending = new Set([item.name, ...activeDependents.map(other => other.name)]);
               for (const name of pending) featurePreferences[name] = false;
@@ -127,6 +162,8 @@ export function createSettingsFeature(deps) {
             // Dependencies are enabled in topological order before their
             // dependent. A saved preference must never leave an enabled
             // feature permanently blocked by a disabled prerequisite.
+            const restoreNames = [...(featureCascadeRestore[item.name] || [])];
+            forgetCascadeRestoreFor(item.name);
             for (const dependency of collectDependencies(item.name)) {
               const current = featureRegistry.snapshot().find(other => other.name === dependency);
               if (current?.status !== "active") featureRegistry.enable(dependency);
@@ -134,6 +171,20 @@ export function createSettingsFeature(deps) {
             }
             featureRegistry.enable(item.name);
             featurePreferences[item.name] = true;
+            // If this module was the parent of a previous live cascade,
+            // restore its previously active dependents in dependency order.
+            for (const dependentName of restoreNames) {
+              for (const dependency of collectDependencies(dependentName)) {
+                const current = featureRegistry.snapshot().find(other => other.name === dependency);
+                if (current?.status !== "active") featureRegistry.enable(dependency);
+                featurePreferences[dependency] = true;
+              }
+              const current = featureRegistry.snapshot().find(other => other.name === dependentName);
+              if (current?.status !== "active") featureRegistry.enable(dependentName);
+              featurePreferences[dependentName] = true;
+              forgetCascadeRestoreFor(dependentName);
+            }
+            delete featureCascadeRestore[item.name];
           }
           saveFeaturePreferences();
           status("settingsModulesStatus", t("settings.modules.saved", "Module settings updated"));
