@@ -318,6 +318,8 @@
       "statsWords": "words",
       "statsGaps": "Compile gaps"
     },
+    "chooseChapter": "Choose a chapter…",
+    "chapterNumber": "Chapter {n}",
     "chapterLabel": "Chapter",
     "sceneLabel": "Scene",
     "selectBranchFirst": "Select a branch first",
