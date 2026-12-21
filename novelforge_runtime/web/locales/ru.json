@@ -2402,8 +2402,6 @@
     "gap": "Большой разрыв во времени",
     "backwardDetail": "{prev} → {cur}",
     "gapDetail": "{n} дн(ей) между сценами",
-    "chooseChapter": "Выберите главу…",
-    "chapterNumber": "Глава {n}",
     "chapterLabel": "Глава",
     "run": "Проверить хронологию",
     "emptyDetail": "В этой главе нет сцен.",
