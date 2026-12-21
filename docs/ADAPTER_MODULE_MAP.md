@@ -111,11 +111,12 @@ The browser UI has a separate lightweight registry in `novelforge_runtime/web/mo
 - Dependencies must be registered and active before a dependent can bind. Call `validateGraph()` to reject unknown dependencies and cycles.
 - Live disable is allowed only when the feature has a real `destroy()`. A cascade is preflighted across active transitive dependents before any teardown; destruction proceeds from dependents toward prerequisites. A failed preflight must not partially unload the graph.
 - If the requested feature or any active transitive dependent has no `destroy()`, the Settings UI persists a restart-deferred disable for the complete active dependent chain. The current page keeps those modules active; the next startup skips the persisted disabled set.
-- Re-enabling a restart-deferred feature restores the preference state for the dependent chain. Enabling a disabled dependent activates its prerequisite closure in dependency order and persists the reconciled preferences.
+- A cascade restore record captures only dependents that were not already explicitly scheduled off by the author. Re-enabling the parent restores those prior preferences without silently opting a previously disabled child back in.
+- Enabling a disabled dependent activates its prerequisite closure in dependency order and persists the reconciled preferences.
 - Core/required features cannot be disabled. Do not add a no-op `destroy()` to make a module appear unloadable: a valid teardown must remove every listener, timer, observer and in-flight callback owned by that module.
 - `requiredElements` is an explicit per-feature preflight, not an automatic whole-application DOM audit. Declare only selectors that are truly mandatory for the module's bind path; optional controls should remain guarded in the module.
 
-The persisted UI preference key is `nf_feature_preferences_v1`. The registry itself is runtime-only; module preference changes do not alter Adapter SQLite state or manuscript Canon.
+The persisted UI preference keys are `nf_feature_preferences_v1` (enabled/disabled state) and `nf_feature_cascade_restore_v1` (author-intent-preserving cascade restore metadata). The registry itself is runtime-only; module preference changes do not alter Adapter SQLite state or manuscript Canon.
 
 Verification:
 - `node --test tests/test_feature_registry.mjs` — registry dependency, preflight, cascade and failure-state unit tests.
