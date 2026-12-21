@@ -271,6 +271,7 @@ def main(argv=None):
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "serve":
             pcfg, client = make_client()
+            diagnostics = getattr(client, "diagnostics", None)
             # Phase 6 slice 7: auto-detect live local provider when --provider
             # is not explicitly forced, so startup doesn't stall on an offline
             # KoboldCpp endpoint.
