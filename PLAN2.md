@@ -1183,3 +1183,24 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Verify editable installation and wheel/sdist contents in CI on the new packaging HEAD. In particular, verify that an installed wheel has access to the canonical root SQL bootstrap and Runtime web assets before claiming standalone wheel support.
 - [ ] Review PR mergeability after CI settles; no merge performed and `main` remains untouched.
 - [ ] Continue Windows Python 3.14.3 editable-install/benchmark checks and live KoboldCPP/Gemma 4 26B-A4B + LM Studio behavioral checks.
+
+
+## 2026-12-21 — UI, Canon, writing lifecycle and behavioral-runner regression pass
+
+- [x] Corrected Canon Proposal fallback resolution to match normalized Ledger now_value (not a SHA-256 of the raw proposal dictionary); the lookup remains branch/type/field/event scoped and active-only.
+- [x] Markdown export and manuscript compilation now omit chapters tombstoned in the current branch; explicit compilation of a tombstoned chapter is rejected by the branch-scoped ownership lookup.
+- [x] Quick Idea capture now holds the SQLite store lock across validation, expected-version check, document creation and Candidate creation, preventing interleaving between its two nested transactions.
+- [x] Declared continuity ordering now includes chapter_uid as a deterministic tie-breaker, matching Analytics chapter ordering.
+- [x] orchestrate() now writes known-branch parser errors to quarantine only after the transaction begins and expected_version passes; stale calls do not mutate quarantine. Unknown-branch payloads retain their explicit quarantine path.
+- [x] save_writing_outline() now performs a branch-version compare-and-swap and verifies the exact expected_version + 1 delta before commit.
+- [x] Author Notes Audit excludes tombstoned chapters, their child-scene Author Notes/Scene Notes, and chapter/scene Candidates below those chapters.
+- [x] Updated the actual SillyTavern worker path (sillytavern-server-plugin/worker.py) to import the current novelforge_adapter package rather than the removed legacy shim name.
+- [x] Behavioral runner now excludes BLOCKED/ERROR/NOT_RUN executions from the prose-run contract gate; stable and balanced Gemma 4 profiles use repetition penalty 1.02.
+- [x] Added regression tests for blocked-run verdict aggregation, Gemma profile values, tombstoned chapter export and Author Notes Audit exclusion.
+- [x] Added settings dialog centering/backdrop/overflow guards, responsive sampler grid, vertically stacked Inspector warning callouts, and static Lore count badges.
+- [x] Added specificity-safe 30px standard controls, 30px square icon controls and 24px compact chips/inline profile actions in both base and modern CSS layers.
+- [x] Idle provider health now renders a neutral Offline · koboldcpp state; explicit failed provider probes continue to surface a failure state. An empty response remains neutral rather than being mislabeled as a transport error.
+- [ ] Run full Adapter CI and Visual E2E on the exact final HEAD; do not mark the UI screenshot fixes visually verified until a fresh browser screenshot/E2E confirms them.
+- [ ] Recheck sampler layout and exact 3-tier heights at narrow desktop/tablet widths, including settings profile actions and all icon controls.
+- [ ] Verify stale-version quarantine regression and Quick Idea concurrent capture under two independent Adapter connections; the in-process store lock serializes operations sharing one SQLiteStore instance but is not a substitute for cross-process CAS coverage.
+- [ ] Inspect final PR checks and keep PR #3 open/unmerged; main must remain unchanged.
