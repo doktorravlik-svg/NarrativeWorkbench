@@ -244,11 +244,11 @@ class WritingMixin:
             "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
             "AND ts.lifecycle_state='tombstoned') "
             "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
-            "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
+            "AND tc.object_type='chapter' AND tc.object_uid=s.chapter_uid AND tc.lifecycle_state='tombstoned') "
             "ORDER BY s.order_index,s.scene_uid",
             # 7 branch-uid placeholders (2 new Corkboard subqueries + hook +
-            # note/beat/draft counts + join), then chapter, then the tombstone
-            # guard's branch_uid — 9 placeholders in total.
+            # note/beat/draft counts + join), then chapter and both tombstone guards
+            # — 10 placeholders in total.
             (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid, branch_uid))
         scenes = []
         for row in rows:
