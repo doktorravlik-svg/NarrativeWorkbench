@@ -141,31 +141,33 @@ def test_audit_narrative_threads_ignores_inactive_and_cross_branch_dependents():
 
         commit_promise("m-parent", "p-parent")
         commit_promise("m-inactive-child", "p-inactive-child")
-        records = a.db.query(
-            "SELECT record_uid,field_path FROM ledger WHERE branch_uid='b1' "
-            "AND rec_type='promise' ORDER BY record_uid")
-        parent = next(r["record_uid"] for r in records if r["field_path"] == "p-parent")
-        inactive = next(r["record_uid"] for r in records if r["field_path"] == "p-inactive-child")
-        a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
-                  (parent, inactive))
-        a.db.exec("UPDATE ledger SET lifecycle_state='inactive' WHERE record_uid=?", (inactive,))
+        parent_rows = a.db.query(
+            "SELECT record_uid FROM ledger WHERE branch_uid='b1' "
+            "AND rec_type='promise' AND source_message_uid='m-parent'")
+        child_rows = a.db.query(
+            "SELECT record_uid FROM ledger WHERE branch_uid='b1' "
+            "AND rec_type='promise' AND source_message_uid='m-inactive-child'")
+        assert len(parent_rows) == len(child_rows) == 1
+        parent, inactive = parent_rows[0]["record_uid"], child_rows[0]["record_uid"]
 
-        # A copied counterpart in another branch must not count as a payoff
-        # for a parent-branch promise, even if a malformed edge is present.
+        # Fork while both records are active so the child has an independently
+        # remapped counterpart for the malformed cross-branch edge check.
         a.ensure_branch("b2", "story-1", "chat-2", parent="b1")
         copied = a.db.query(
-            "SELECT record_uid FROM ledger WHERE branch_uid='b2' AND rec_type='promise' "
-            "AND field_path='p-inactive-child'")
+            "SELECT record_uid FROM ledger WHERE branch_uid='b2' "
+            "AND rec_type='promise' AND source_message_uid='m-inactive-child'")
         assert len(copied) == 1
         a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
                   (parent, copied[0]["record_uid"]))
+        a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                  (parent, inactive))
+        a.db.exec("UPDATE ledger SET lifecycle_state='inactive' WHERE record_uid=?", (inactive,))
 
         report = a.audit_narrative_threads("b1")
         unpaid = {row["record_uid"] for row in report["unpaid"]}
         assert parent in unpaid
     finally:
         cleanup(a, p)
-
 
 def test_find_repeated_phrases():
     a, p = new_adapter()
