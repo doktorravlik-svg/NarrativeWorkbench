@@ -182,6 +182,19 @@ class ProviderRuntimeTests(unittest.TestCase):
                              "Bearer secret")
 
 
+    def test_fetch_provider_models_exposes_native_loaded_models(self):
+        class _HealthyClient:
+            def health(self):
+                return {"ok": True,
+                        "models": [{"id": "disk-model"}, {"id": "vram-model"}],
+                        "loaded_models": ["vram-model"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._catalog_fixture(tmp)
+            with patch("novelforge_runtime.providers.create_provider",
+                       return_value=_HealthyClient()):
+                fetched = fetch_provider_models("openrouter", path=path, environ={})
+        self.assertEqual(fetched["loaded_models"], ["vram-model"])
+
     def test_lmstudio_native_probe_never_calls_ollama_api_ps(self):
         client = OpenAICompatibleClient(
             "http://127.0.0.1:1234/v1", provider_name="lmstudio")
