@@ -40,6 +40,27 @@ export function createSettingsFeature(deps) {
     const host = $("settingsFeatureModules");
     if (!host || !featureRegistry) return;
     const snapshot = featureRegistry.snapshot();
+    const byName = new Map(snapshot.map(item => [item.name, item]));
+    const collectActiveDependents = (name, seen = new Set()) => {
+      for (const other of snapshot) {
+        if (other.status === "active" && other.dependencies.includes(name) && !seen.has(other.name)) {
+          seen.add(other.name);
+          collectActiveDependents(other.name, seen);
+        }
+      }
+      return [...seen].map(dependentName => byName.get(dependentName)).filter(Boolean);
+    };
+    const collectDependencies = (name, seen = new Set(), ordered = []) => {
+      const item = byName.get(name);
+      if (!item) return ordered;
+      for (const dependency of item.dependencies) {
+        if (seen.has(dependency)) continue;
+        seen.add(dependency);
+        collectDependencies(dependency, seen, ordered);
+        ordered.push(dependency);
+      }
+      return ordered;
+    };
     host.replaceChildren();
     for (const item of snapshot) {
       const card = el("article", "feature-module-card");
@@ -78,22 +99,18 @@ export function createSettingsFeature(deps) {
       toggle.addEventListener("click", () => {
         try {
           if (item.status === "active" && featurePreferences[item.name] === false) {
+            // Re-enabling a restart-deferred module must also clear every
+            // dependency preference that was deferred with it.
+            for (const dependency of collectDependencies(item.name)) {
+              featurePreferences[dependency] = true;
+            }
             featurePreferences[item.name] = true;
           } else if (item.status === "active") {
-            const activeDependents = snapshot.filter(other => other.status === "active" && other.dependencies.includes(item.name));
+            const activeDependents = collectActiveDependents(item.name);
             if (activeDependents.length && !window.confirm(t("settings.modules.cascadeConfirm", "This will also disable dependent modules: ") + activeDependents.map(x => x.name).join(", ") + ". Continue?")) return;
             const deferred = !item.unloadable || activeDependents.some(other => !other.unloadable);
             if (deferred) {
-              const pending = new Set([item.name]);
-              const visit = name => {
-                for (const other of snapshot) {
-                  if (other.status === "active" && other.dependencies.includes(name) && !pending.has(other.name)) {
-                    pending.add(other.name);
-                    visit(other.name);
-                  }
-                }
-              };
-              visit(item.name);
+              const pending = new Set([item.name, ...activeDependents.map(other => other.name)]);
               for (const name of pending) featurePreferences[name] = false;
             } else {
               const beforeDisable = new Map(snapshot.map(other => [other.name, other.status]));
@@ -104,6 +121,14 @@ export function createSettingsFeature(deps) {
               featurePreferences[item.name] = false;
             }
           } else {
+            // Dependencies are enabled in topological order before their
+            // dependent. A saved preference must never leave an enabled
+            // feature permanently blocked by a disabled prerequisite.
+            for (const dependency of collectDependencies(item.name)) {
+              const current = featureRegistry.snapshot().find(other => other.name === dependency);
+              if (current?.status !== "active") featureRegistry.enable(dependency);
+              featurePreferences[dependency] = true;
+            }
             featureRegistry.enable(item.name);
             featurePreferences[item.name] = true;
           }
