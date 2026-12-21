@@ -30,7 +30,10 @@ class LifecycleMixin:
             "WHERE branch_uid=? AND lifecycle_state IN ('active','inactive') "
             "AND record_uid IN (SELECT record_uid FROM descendants)"
         )
-        return self.db.exec(sql, tuple(params)).rowcount
+        self.db.exec(sql, tuple(params))
+        # sqlite3.Cursor.rowcount is -1 for a WITH ... UPDATE statement;
+        # changes() returns the actual direct UPDATE count on this connection.
+        return self.db.query("SELECT changes() AS n")[0]["n"]
 
     def on_swipe(self, message_uid, active_swipe_uid):
         """Switch only projections owned by the message's branch."""
