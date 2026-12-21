@@ -1171,3 +1171,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Run Adapter CI on the exact code HEAD after the analytics/test changes; do not mark this slice CI-verified until the exact HEAD run completes.
 - [ ] Add database-level same-branch edge guards in a versioned migration only after reviewing legacy DB compatibility and the migration test matrix. Keep cycles permitted unless the product contract explicitly forbids them; do not invent a self-edge prohibition.
 - [ ] Continue the whole-repository dependency reference scan across runtime, legacy shims, SQL fixtures, tests, and generated/import paths; this pass covered all current `novelforge_adapter/*.py` modules but not every non-package file.
+
+
+## 2026-12-21 — Pass 2 verification and packaging metadata alignment
+
+- [x] Adapter CI run `50829005425` completed successfully on exact code HEAD `0e3b01e21bbee70063d55581dcd00109c39e7746`: 59/59 workflow steps successful, including the dependency analytics regression, full regression suite, migration checks, Compatibility Checker 52/52 and Contract Smoke Check.
+- [x] Reconciled package metadata with the actual runtime contract: `pyproject.toml` now declares PEP 440 version `0.1.20.0rc1`, matching runtime Adapter release `0.1.20.0-rc1` and SQLite Schema `0.1.20`.
+- [x] Added explicit setuptools build backend and package discovery for the two intended Python packages only (`novelforge_adapter`, `novelforge_runtime`), avoiding flat-layout auto-discovery across unrelated repository directories.
+- [x] Declared Runtime web assets as package data; editable source install remains the documented supported path for this repository checkout because the Adapter's canonical SQL bootstrap file is still repository-root located.
+- [x] README installation/version text and Adapter module map corrected to current 0.1.20 release; preserved the historical 0.1.18 release note rather than overwriting it.
+- [ ] Verify editable installation and wheel/sdist contents in CI on the new packaging HEAD. In particular, verify that an installed wheel has access to the canonical root SQL bootstrap and Runtime web assets before claiming standalone wheel support.
+- [ ] Review PR mergeability after CI settles; no merge performed and `main` remains untouched.
+- [ ] Continue Windows Python 3.14.3 editable-install/benchmark checks and live KoboldCPP/Gemma 4 26B-A4B + LM Studio behavioral checks.
