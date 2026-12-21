@@ -2122,8 +2122,8 @@ header.header-compact #providerTestStatus.bad{
 /* 2026-12-21 UI consistency pass: dialog, callouts, chips and control tiers. */
 #settingsDialog{box-sizing:border-box;margin:auto;width:100%;max-width:min(92vw,760px);overflow-x:hidden}
 #settingsDialog::backdrop{background:rgba(5,9,18,.72)}
-#settingsDialog .sampler-grid,#settingsDialog .sampler-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;min-width:0}
-#settingsDialog .sampler-grid>*,#settingsDialog .sampler-row>*{min-width:0}
+#settingsDialog .sampler-grid,#settingsDialog .sampler-row,#settingsBasicParams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;min-width:0}
+#settingsDialog .sampler-grid>*,#settingsDialog .sampler-row>*,#settingsBasicParams>*{min-width:0}
 #inspector .callout,#inspector .warning,#inspector .alert,#inspector [role="alert"],#inspectorPane .callout,#inspectorPane .warning,#inspectorPane .alert,#inspectorPane [role="alert"],.inspector-pane .callout,.inspector-pane .warning,.inspector-pane .alert{display:flex;flex-direction:column;gap:4px}
 #loreKindFilters button,#loreKindFilters .lore-kind-chip,.lore-kind-chip{display:inline-flex;align-items:center;gap:6px}
 #loreKindFilters button .count,#loreKindFilters button .counter,#loreKindFilters .count,#loreKindFilters .counter,.lore-kind-chip .count,.lore-kind-chip .counter,#loreKindFilters button [class*="count"],#loreKindFilters button [class*="badge"]{position:static;inset:auto;transform:none;margin:0}
@@ -2148,7 +2148,7 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 }
 #loreKindFilters button,#loreKindFilters .lore-kind-chip,.lore-kind-chip,
 #settingsDialog .settings-section button.compact,#settingsDialog button.inline-secondary,
-#settingsDialog .profile-actions button,#settingsDialog .settings-profile-actions button{
+#settingsDialog .profile-actions button,#settingsDialog .settings-profile-actions button,#settingsProfileSave,#settingsProfileDelete{
   box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;
   height:24px;min-height:24px;max-height:24px;padding:0 9px;
   font-size:11px;line-height:1;border-radius:6px;
