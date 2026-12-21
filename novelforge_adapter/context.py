@@ -3,6 +3,19 @@ from .common import *
 
 class ContextMixin:
     @staticmethod
+    def _strip_non_pov_private_fields(value):
+        """Recursively remove private/knowledge-bearing INIT keys from non-POV cards."""
+        if isinstance(value, dict):
+            return {
+                key: ContextMixin._strip_non_pov_private_fields(item)
+                for key, item in value.items()
+                if not re.search(r"secret|private|hidden|agenda|motive|knowledge", str(key), re.I)
+            }
+        if isinstance(value, list):
+            return [ContextMixin._strip_non_pov_private_fields(item) for item in value]
+        return value
+
+    @staticmethod
     def _ledger_fact_key(rec):
         """Stable ``type:id:field`` key for one ledger row (pinned-facts match)."""
         parts = str(rec.get("idempotency_key") or "").split("|")
@@ -107,10 +120,7 @@ class ContextMixin:
             if self.acl.pov_mode != "omniscient" and card["card_type"] == "character":
                 owns_card = bool(identity_values.intersection({str(pov_char)} if pov_char else set()))
                 if not owns_card:
-                    fields.pop("knowledge", None)
-                    for key in list(fields):
-                        if re.search(r"secret|private|hidden|agenda|motive", key, re.I):
-                            fields.pop(key, None)
+                    fields = self._strip_non_pov_private_fields(fields)
             block = {"rec_type": "init", "field_path": "%s:%s" % (card["card_type"], card["entity_id"]),
                      "branch_uid": branch_uid, "scope": "immutable", "assertion_status": "active",
                      "now_value": json.dumps(fields, ensure_ascii=False)}
