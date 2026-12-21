@@ -12,6 +12,8 @@ The original `novelforge_adapter0.1.4.py` implementation was 3,471 lines. Its im
 | `drafts.py` | Scene/Chapter draft versions, review/reject/accept, audit | Freeform documents |
 | `ledger.py` | Event ingestion, Ledger writes, transaction journal and recovery | UI or model API calls |
 | `lifecycle.py` | Message/swipe/edit/delete projection lifecycle; INIT/SUMMARY/Scene persistence | Manuscript acceptance |
+
+`lifecycle.py` dependency invalidation contract: deleting a message or swipe recursively invalidates all Ledger descendants in `record_deps`. The recursive CTE joins both dependency endpoints to `ledger` and enforces the owning `branch_uid` at each step; `UNION` deduplicates paths and terminates cycles. The invalidation row count contributes to the owning branch's single `state_version` increment. Regression coverage includes a three-level chain, a cross-branch edge, and both message-delete and swipe-delete entry points.
 | `orchestration.py` | Strict validation entry point, parser parity, atomic state orchestration | Model generation or prose rewriting |
 | `freeform.py` | Freeform document, draft, review/reject/accept and audit | Chapter/Scene hierarchy |
 | `candidates.py` | Raw response → validation → immutable prose Candidate | Direct model transport |
