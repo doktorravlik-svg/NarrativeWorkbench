@@ -173,7 +173,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [ ] Исторический local report 2026-12-05: 31 passed, 5 failed, 1 skipped; были проблемы vendor integrity, runner self-tests, SSE/cancel, Standalone UI/API, live generation ModuleNotFoundError, Candidate SQLite readback. Это не текущий результат — требуется повторный локальный прогон.
 
 ## 9. CI и тестовые критерии
-- [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry. Отдельный свежий Visual E2E на HEAD `7bc9337` выявил 4 branch-navigation failures; исправлены два selector helper вызова и добавлена регрессия, exact-HEAD повторный прогон ожидается.
+- [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry. Visual E2E выявил 4 branch-navigation failures; аудит нашёл все три selector-collection вызова, заменил их на `querySelectorAll()` и добавил регрессию. Exact-HEAD Visual E2E теперь PASS (19 UI + 6 provider tests).
 - [x] Adapter CI `50607711235` и Visual E2E `50607711156` прошли на code HEAD `976a002`.
 - [x] Python compile, Node syntax, UI contract, i18n parity, Standalone API, Adapter regression, migrations, Character Arc, full regression, compat_check и contract smoke check прошли.
 - [~] Playwright Registry toggles, модальные окна и новые UI состояния требуют отдельного сценарного покрытия; текущий Visual E2E проверил Companion Added/Net и основные responsive сценарии.
@@ -858,7 +858,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] PR #3 remains open and unmerged; `main` was not modified.
 
 
-## 2026-12-21 — Book Progress implementation (CI pending)
+## 2026-12-21 — Book Progress implementation and verification
 
 - [x] Added per-book goal control to Navigator Book nodes.
 - [x] Persisted goals locally with branch UID + book UID isolation; no new API, schema, or canonical storage.
@@ -882,7 +882,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Updated Adapter module map, README, Plan journal, PLAN2 and built-in Help instructions for Book Progress in all eight locales.
 - [x] Added populated Playwright coverage for Book Progress: accepted words only despite a longer Candidate, and branch-specific goal does not carry into a fork.
 - [x] Exact-HEAD Adapter CI `50768054910` and Visual E2E `50768055000` passed on HEAD `9e876674`; includes final FTS tie-break, swipe dedupe, Book Progress and Navigator fixes.
-- [x] Checked PR mergeability/base status via GitHub REST: `mergeable=true`, `mergeable_state=unstable` while checks run. No merge/rebase performed; any integration into `main` still requires explicit direction.
+- [x] Checked PR mergeability/base status via GitHub REST after CI: `mergeable=true`; PR #3 remains open and unmerged. No merge/rebase performed; any integration into `main` still requires explicit direction.
 
 
 ## 2026-12-21 — Visual E2E follow-up
