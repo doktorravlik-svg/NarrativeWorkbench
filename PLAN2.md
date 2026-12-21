@@ -1192,7 +1192,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Quick Idea capture now holds the SQLite store lock across validation, expected-version check, document creation and Candidate creation, preventing interleaving between its two nested transactions.
 - [x] Declared continuity ordering now includes chapter_uid as a deterministic tie-breaker, matching Analytics chapter ordering.
 - [x] orchestrate() now writes known-branch parser errors to quarantine only after the transaction begins and expected_version passes; stale calls do not mutate quarantine. Unknown-branch payloads retain their explicit quarantine path.
-- [x] save_writing_outline() now performs a branch-version compare-and-swap and verifies the exact expected_version + 1 delta before commit.
+- [x] save_writing_outline() now verifies the exact expected_version + 1 branch-version delta before commit, relying on the existing writing_object_state version trigger rather than double-incrementing the branch.
 - [x] Author Notes Audit excludes tombstoned chapters, their child-scene Author Notes/Scene Notes, and chapter/scene Candidates below those chapters.
 - [x] Updated the actual SillyTavern worker path (sillytavern-server-plugin/worker.py) to import the current novelforge_adapter package rather than the removed legacy shim name.
 - [x] Behavioral runner now excludes BLOCKED/ERROR/NOT_RUN executions from the prose-run contract gate; stable and balanced Gemma 4 profiles use repetition penalty 1.02.
