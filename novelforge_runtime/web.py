@@ -539,7 +539,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                             provider_version=version_info.get("version"),
                                             provider_capabilities=",".join(enabled))
                     diagnostic_state = diagnostics.snapshot(12) if diagnostics else {"events": []}
-                    recovery_status = adapter.get_recovery_status(limit=20)
+                    recovery_reader = getattr(adapter, "get_recovery_status", None)
+                    if callable(recovery_reader):
+                        recovery_status = recovery_reader(limit=20)
+                    else:
+                        # Lightweight/legacy adapters may not expose Ledger WAL diagnostics.
+                        # Health must remain available; absence is explicit, never reported as clean.
+                        recovery_status = {"available": False, "ok": None,
+                                           "reason": "recovery_diagnostics_unavailable"}
                     payload = {"ok": True, "adapter": "ready", "branches": len(adapter.list_branches()),
                         "provider": {"id": provider_name, **provider_status}, "model": runtime.model,
                         "profile": getattr(runtime, "profile_name", "custom"), "diagnostics": diagnostic_state,

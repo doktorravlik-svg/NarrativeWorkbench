@@ -314,6 +314,8 @@ class AuthoringWebTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(payload["provider"]["version_info"]["version"], "1.126")
             self.assertEqual(payload["koboldcpp"]["version_info"]["version"], "1.126")
+            self.assertEqual(payload["adapter_recovery"]["available"], False)
+            self.assertIsNone(payload["adapter_recovery"]["ok"])
             event = diagnostics.snapshot()["events"][-1]
             self.assertEqual(event["event"], "provider_version_detected")
             self.assertEqual(event["provider_version"], "1.126")

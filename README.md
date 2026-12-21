@@ -431,3 +431,7 @@ The Adapter keeps SQLite in WAL mode with `synchronous=NORMAL`. This preserves d
 ### Ledger recovery visibility
 
 The Runtime status endpoint now includes a bounded, payload-free `adapter_recovery` summary. It reports counts by latest WAL transaction state and exposes a bounded list of unresolved transactions, including `needs_manual` reason, branch, transaction UID and timestamp. It never returns pre-image or staged manuscript payloads. `needs_manual` is not automatically retried: it remains visible for operator review. A healthy status requires no unresolved WAL transactions.
+
+### Health endpoint compatibility
+
+The health endpoint treats Ledger recovery diagnostics as an optional capability for lightweight and legacy Adapter implementations. When unavailable, it returns adapter_recovery.available=false and ok=null; it does not fail the health request and does not misrepresent an unknown recovery state as healthy. The full Adapter exposes the normal bounded WAL recovery summary.

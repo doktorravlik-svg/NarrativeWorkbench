@@ -985,3 +985,6 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] **Ledger recovery visibility:** added read-only `get_recovery_status()` with bounded, payload-free `needs_manual` details; surfaced it in `GET /api/status` as `adapter_recovery`. Regression tests cover manual-state visibility, payload redaction, completed-state exclusion and bounded results.
 - [x] **Legacy full-suite migration assertions:** updated the old `test_novelforge_complete.py` migration checks to compare against `SCHEMA_VERSION` rather than stale hard-coded `0.1.19`.
 - [ ] **CI revalidation:** exact-head Adapter full regression, Compatibility and Contract Smoke must pass after these corrections; Visual E2E passed on the previous pre-diagnostics HEAD, and must be rechecked on the final head.
+
+- [x] Health endpoint compatibility: /api/health feature-detects optional Ledger recovery diagnostics. Lightweight/legacy adapters return explicit available=false and ok=null rather than HTTP 500 or a false healthy state. Regression coverage added.
+- [ ] Exact-HEAD Adapter CI and Visual E2E revalidation after the health compatibility correction.
