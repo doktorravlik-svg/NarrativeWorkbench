@@ -1157,3 +1157,17 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Add a read-only dependency-impact preview for destructive lifecycle operations only if derived from the same canonical graph and version-bound; do not add a second graph store or enable physical purge.
 - [ ] Audit schema/contract consistency across SCHEMA_VERSION, ADAPTER_RELEASE, pyproject.toml, worker shims, schema JSON, field registry, migration tests and docs. Resolve stale package version/description and package-discovery issue before release packaging.
 - [ ] Keep local-only verification open: Windows 11 / Python 3.14.3, live KoboldCPP + Gemma 4 26B-A4B, LM Studio transport, prompt-budget/output quality, Word/LibreOffice and independent PDF/EPUB reader checks. Hosted CI does not satisfy these gates.
+
+
+## 2026-12-21 — Pass 2: dependency consumer hardening
+
+- [x] Repository-wide Adapter package scan confirms the current `record_deps` consumers are BranchMixin (fork snapshot/materialization/verification and cherry-pick closure/copy), LifecycleMixin (recursive descendant invalidation), and AnalyticsMixin (narrative-thread payoff count). No direct dependency-edge consumer was found in Ledger, Search, Writing, Context, or Canon Proposal modules.
+- [x] Confirmed canonical edge columns and constraints from the shipped SQLite fixture: `parent_record_uid` and `child_record_uid` are foreign keys to Ledger records, with a composite primary key preventing duplicate directed edges. The table has no branch column and no database-level same-branch constraint; branch ownership must therefore be enforced by consumers/writers.
+- [x] Fork snapshot captures only active Ledger records and only edges whose two endpoints are active and owned by the same source branch; materialization remaps both endpoint UIDs; read-back verifies copied edge count and child-branch ownership.
+- [x] Cherry-pick discovers the complete undirected connected component, then fails closed if any endpoint is missing, belongs to another source branch, or is not active. It copies all component edges through the remapped target UIDs and validates idempotent retry mappings.
+- [x] Lifecycle invalidation traverses directed parent-to-child descendants, joins both endpoints to Ledger, and constrains traversed children to the owning branch; cycle and diamond termination is provided by recursive `UNION`.
+- [x] Fixed AnalyticsMixin payoff counting so only active, assertion-active child records in the same branch count as dependents. This prevents inactive/tombstoned or malformed cross-branch edges from falsely marking a narrative promise/thread/seed as paid off.
+- [x] Added a regression covering an inactive same-branch dependent and a malformed cross-branch edge to a forked child record.
+- [ ] Run Adapter CI on the exact code HEAD after the analytics/test changes; do not mark this slice CI-verified until the exact HEAD run completes.
+- [ ] Add database-level same-branch edge guards in a versioned migration only after reviewing legacy DB compatibility and the migration test matrix. Keep cycles permitted unless the product contract explicitly forbids them; do not invent a self-edge prohibition.
+- [ ] Continue the whole-repository dependency reference scan across runtime, legacy shims, SQL fixtures, tests, and generated/import paths; this pass covered all current `novelforge_adapter/*.py` modules but not every non-package file.
