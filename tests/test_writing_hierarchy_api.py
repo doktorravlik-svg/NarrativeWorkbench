@@ -187,6 +187,11 @@ def test_branch_local_scene_and_chapter_archive_restore_with_stale_preview_guard
 
         # A chapter tombstone hides all child scenes from this branch's tree and
         # continuity index, while the fork retains its own active view.
+        version = a.get_state_version("main")
+        a.save_continuity_metadata("main", scene2["scene_uid"], {
+            "establishes": [{"character_uid": "char_archive_test", "fact_id": "archive_fact"}]
+        }, version)
+        assert any(item["id"] == "char_archive_test" for item in a.get_continuity_index("main")["characters"])
         chapter_preview = a.preview_writing_lifecycle("main", "chapter", chapter["chapter_uid"], "archive")
         assert chapter_preview["affected_scene_count"] == 2
         a.set_writing_lifecycle(
