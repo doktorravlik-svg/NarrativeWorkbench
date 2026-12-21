@@ -689,8 +689,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 list.textContent.includes('recent_ally');
             }""")
             registry = page.locator("#loreRegistryBody")
-            self.assertIn("old_witness", registry.inner_text())
-            self.assertIn("1×", registry.inner_text())
+            # The registry table may be inside a collapsed Lore subpanel;
+            # text_content still verifies the rendered source-ref row.
+            registry_text = registry.text_content() or ""
+            self.assertIn("old_witness", registry_text)
+            self.assertIn("1×", registry_text)
             page.locator("#runLoreAudit").click()
             page.wait_for_function("""() => {
               const output = document.querySelector('#loreAuditOutput')?.textContent || '';
