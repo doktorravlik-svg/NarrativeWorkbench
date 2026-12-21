@@ -1224,6 +1224,6 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Run Python regression suite and full Adapter CI on the final HEAD, including the new provider-path and catalog-mtime tests.
 - [ ] Run UI unit/E2E tests and responsive visual regression; verify chronology selector against a real hierarchy response and all listed DOM/API field paths.
 - [ ] Keep PR #3 open and unmerged; verify `main` remains unchanged.
-- [x] Added English and Russian translations for the new chronology chapter selector labels after CI's locale-coverage test identified the missing keys.
+- [x] Reused existing localized chronology labels for the chapter selector, avoiding new locale keys and preserving cross-locale key parity.
 - [x] Updated the existing AutumnNote theme assertion to reflect the corrected dark-theme initialization; the first CI failure was a stale test expectation, not a runtime syntax failure.
-- [ ] Re-run locale coverage and full CI on the final branch HEAD after the translation additions.
+- [ ] Re-run locale coverage and full CI on the final branch HEAD after the localization-key parity correction.
