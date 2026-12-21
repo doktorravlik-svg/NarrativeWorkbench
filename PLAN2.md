@@ -664,3 +664,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Latest exact-head Adapter CI runs `50743995780` and `50743989148` are still running; the latest run has passed the earlier steps and has not yet reached the final regression suite.
 - [ ] Latest exact-head Visual E2E run `50743995763` is still running. The earlier visual run on the prior merge ref was cancelled, so do not count it as a pass.
 - [ ] Await exact-head CI results, especially Author Notes Audit, Quick Idea Inbox, branch restore and the single-download UI path. Add targeted browser/API regression coverage if those scenarios remain unverified.
+
+## 2026-12-21 — Regression results confirmed
+
+- [x] Adapter CI run `50743989148` completed successfully (55/55 steps). This includes standalone Authoring UI/API, backup wiring, Author Notes Audit, Quick Idea Inbox, full regression suite, compatibility checker and contract smoke check. The corrected Backup ownership assertion passed.
+- [x] Visual E2E responsive suite log completed with `OK`; its tests included:
+  - `test_author_notes_audit_renders_multilingual_markers_and_source_link` — passed.
+  - `test_populated_quick_idea_inbox_archive_restore_round_trip` — passed.
+  - `test_responsive_layout_and_key_controls` — passed.
+  - Backup control presence, feature enable/disable lifecycle, and related UI checks — passed.
+- [x] Provider catalog and VRAM-selection E2E step passed in run `50743995763`.
+- [!] Visual workflow run `50743995763` was ultimately marked `cancelled` after the responsive suite had logged `OK`; therefore the complete Visual E2E workflow is not marked green. Obtain a clean uncancelled exact-head run before calling the full visual workflow passed.
+- [ ] Latest Adapter CI run `50743995780` is still in progress; run `50743989148` is the completed successful verification for code head `903db617`.
