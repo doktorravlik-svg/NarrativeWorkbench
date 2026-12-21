@@ -318,8 +318,6 @@
       "statsWords": "words",
       "statsGaps": "Compile gaps"
     },
-    "chooseChapter": "Choose a chapter…",
-    "chapterNumber": "Chapter {n}",
     "chapterLabel": "Chapter",
     "sceneLabel": "Scene",
     "selectBranchFirst": "Select a branch first",
@@ -2404,6 +2402,8 @@
     "gap": "Large time gap",
     "backwardDetail": "{prev} → {cur}",
     "gapDetail": "{n} day(s) between scenes",
+    "chooseChapter": "Choose a chapter…",
+    "chapterNumber": "Chapter {n}",
     "chapterLabel": "Chapter",
     "run": "Check chronology",
     "emptyDetail": "This chapter has no scenes.",
