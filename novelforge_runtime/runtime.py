@@ -306,12 +306,22 @@ class NovelForgeRuntime:
         if not isinstance(report, dict):
             return None
         client = self.client
-        if (report.get("model") != self.model or
-                report.get("provider_id") != getattr(client, "provider_name", "") or
-                report.get("server_fingerprint") != provider_server_fingerprint(
-                    getattr(client, "base_url", ""),
-                    getattr(client, "chat_path", "/chat/completions"),
-                    report.get("provider_type"))):
+        stale = (report.get("model") != self.model or
+                 report.get("provider_id") != getattr(client, "provider_name", "") or
+                 report.get("server_fingerprint") != provider_server_fingerprint(
+                     getattr(client, "base_url", ""),
+                     getattr(client, "chat_path", "/chat/completions"),
+                     report.get("provider_type")))
+        version = report.get("provider_version")
+        version_info = getattr(client, "version_info", None)
+        if not stale and version is not None and callable(version_info):
+            try:
+                live = version_info()
+            except Exception:
+                live = {}
+            live_version = live.get("version") if isinstance(live, dict) and live.get("available") else None
+            stale = live_version != version
+        if stale:
             self._model_capability_report = None
             if hasattr(client, "model_capabilities"):
                 client.model_capabilities = {}
@@ -704,6 +714,10 @@ class NovelForgeRuntime:
                          "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
                          "dynatemp_range", "dynatemp_exponent"):
                 effective_profile.pop(_key, None)
+        # Revalidate the process-local probe before every generation. Native
+        # version checks are cached by the provider client; a changed server
+        # version clears optional capability gates before constructing payload.
+        self.current_model_capability_report()
         self._generation_active = True
         try:
             try:
