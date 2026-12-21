@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-20. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Block B/C, branch-list lifecycle fix, DOCX long-manuscript stress test and initial PDF export implementation are committed on this work branch; exact-head Adapter CI and Visual E2E are pending. PR #3 открыт и не слит. `main` не изменялся.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. На HEAD `9710c5d8c8a739be334cb57a800b99007572569f` Adapter CI прошёл; Visual E2E был отменён до запуска job (пустой список jobs), поэтому полный UI E2E остаётся непроверенным. PR #3 открыт и не слит. `main` не изменялся.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -40,8 +40,8 @@
 - [x] Add catalog labels in EN/RU/UK/DE/FR/JA/KO/ZH.
 - [x] Add `tests/test_extended_style_preset_catalog.py` and wire it into Adapter CI.
 - [x] Update `docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md`, `Plan.md` and this backlog.
-- [ ] Wait for Adapter CI on the current branch HEAD; fix any failures and rerun.
-- [ ] Run Visual E2E against the current branch HEAD (not yet confirmed for this block).
+- [x] Exact-head Adapter CI passed on HEAD `9710c5d8c8a739be334cb57a800b99007572569f` (run `50744201033` push / `50744206613` PR).
+- [ ] Run a clean, uncancelled Visual E2E against the current branch HEAD; run `50744206456` was cancelled before any job started.
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests; verify prompt budget and actual output quality. The “Ultra-Micro” preset is a lean module selection, not a verified 900-token guarantee.
 
 ## Block C — Lore, Backup and Author Voice utilities (implemented; exact-HEAD CI pending)
@@ -53,8 +53,8 @@
 - [x] Localize new controls and messages in EN/RU/UK/DE/FR/JA/KO/ZH.
 - [x] Add `tests/test_block_c_lore_backup_voice.py` and wire it into Adapter CI.
 - [x] Add `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md`.
-- [ ] Wait for exact-current-HEAD Adapter CI; fix failures and rerun.
-- [ ] Run current-head Visual E2E, including Lore form, dormant scene-window, author voice button, and backup download filename. A first control-presence test is now added; behavior-level populated-project and actual download checks remain.
+- [x] Exact-current-HEAD Adapter CI passed on HEAD `9710c5d8c8a739be334cb57a800b99007572569f` (run `50744201033` / `50744206613`).
+- [ ] Run uncancelled current-head Visual E2E, including Lore form, dormant scene-window, Author Voice button and backup download filename. Behavior-level populated-project and actual download checks remain.
 - [ ] Verify on a populated project that the latest-five-scene window and last-seen distance match branch hierarchy order.
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests (separate pending gate).
 
@@ -661,9 +661,9 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Corrected `tests/test_authoring_ui_js.py`: the verified backup implementation belongs to `app.js`, not `statusboard.js`. The regression now checks the single app-level `downloadVerifiedProjectBackup()` implementation and asserts that `statusboard.js` has no Backup handler references. Commit: `903db61742f715e3eaa7d60c181ee68449ddc5ae`.
 - [x] Confirmed current source: `loadBranches()` normalizes nullable/missing `branches`; the hierarchy target collection uses `$$`; `statusboard.js` contains neither `projectMenuBackup` nor `downloadBackup`; the two Backup controls are wired once each in `app.js` to the shared verified-download function.
 - [x] Diagnosed earlier Adapter CI failure: the old test still required the backup endpoint and `createObjectURL` in `scripts[18]` (statusboard). That assertion became obsolete after the intentional ownership move to `app.js`; the source implementation was not the failure.
-- [ ] Latest exact-head Adapter CI runs `50743995780` and `50743989148` are still running; the latest run has passed the earlier steps and has not yet reached the final regression suite.
-- [ ] Latest exact-head Visual E2E run `50743995763` is still running. The earlier visual run on the prior merge ref was cancelled, so do not count it as a pass.
-- [ ] Await exact-head CI results, especially Author Notes Audit, Quick Idea Inbox, branch restore and the single-download UI path. Add targeted browser/API regression coverage if those scenarios remain unverified.
+- [x] Latest exact-head Adapter CI run `50744201033` (push) and `50744206613` (PR) completed successfully on HEAD `9710c5d8`.
+- [ ] Latest exact-head Visual E2E run `50744206456` was cancelled before any job started (GitHub returned an empty jobs list); do not count it as a pass.
+- [ ] Obtain an uncancelled Visual E2E run and verify Author Notes Audit, Quick Idea Inbox, branch restore and the single-download UI path. Adapter-side checks are green, but they do not replace browser verification.
 
 ## 2026-12-21 — Regression results confirmed
 
@@ -676,3 +676,14 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Provider catalog and VRAM-selection E2E step passed in run `50743995763`.
 - [!] Visual workflow run `50743995763` was ultimately marked `cancelled` after the responsive suite had logged `OK`; therefore the complete Visual E2E workflow is not marked green. Obtain a clean uncancelled exact-head run before calling the full visual workflow passed.
 - [ ] Latest Adapter CI run `50743995780` is still in progress; run `50743989148` is the completed successful verification for code head `903db617`.
+
+
+## 2026-12-21 — Plan2 audit and exact-head CI refresh
+
+- [x] Re-read the complete 679-line PLAN2 backlog on branch `work/novelforge-output-contract-e1-e8`; checked PR #3 metadata. PR remains open, unmerged and mergeable; base is `main`.
+- [x] Refreshed the top-level status and Block B/C CI gates to the actual branch HEAD `9710c5d8c8a739be334cb57a800b99007572569f`.
+- [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
+- [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
+- [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
+- [ ] Next technical priorities remain: populated-project browser verification for branch restore + Author Notes Audit + Quick Idea Inbox; Backup download behavior/content; Lore dormant-scene window and Author Voice report-only behavior; remaining Registry teardown/preflight; stale provider health response race; Scene & Canon save-row overflow and modal/Zen/accessibility checks; dependency-aware module preference reconciliation.
+- [ ] Do not mark the broad visual, module-unloadability or local runtime gates complete based on Adapter CI alone.
