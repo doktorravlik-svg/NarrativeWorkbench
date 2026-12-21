@@ -170,7 +170,7 @@ export function createNavigator(deps) {
     $$("[data-node-select]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.nodeSelect, b.dataset.nodeSelectId));
     // Mouse convenience: clicking the node body (not a button) also selects
     // it; keyboard users tab to the title button — no fake button role.
-    $("[data-node-target]", $("hierarchy")).forEach(n => {
+    $$("[data-node-target]", $("hierarchy")).forEach(n => {
       n.onclick = (ev) => { if (!ev.target.closest("button")) selectHierarchyTarget(n.dataset.nodeTarget, n.dataset.nodeId); };
     });
     // Branch-scoped manuscript volume is a read-only preview over accepted text.
