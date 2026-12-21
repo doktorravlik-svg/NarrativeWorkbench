@@ -28,7 +28,7 @@
       "api_key_env": "OPENROUTER_API_KEY",
       "headers": {"HTTP-Referer": "http://127.0.0.1:8765", "X-Title": "NovelForge"}
     },
-    "lmstudio": {"type":"openai_compatible","base_url":"http://127.0.0.1:1234/v1","model":"local-model"},
+    "lmstudio": {"type":"openai_compatible","base_url":"http://127.0.0.1:1234/v1","model":"local-model","sampling_mode":"model_defaults"},
     "llamacpp": {"type":"openai_compatible","base_url":"http://127.0.0.1:8080/v1","model":"local-model"},
     "vllm": {"type":"openai_compatible","base_url":"http://127.0.0.1:8000/v1","model":"local-model"},
     "ollama": {"type":"openai_compatible","base_url":"http://127.0.0.1:11434/v1","model":"llama3.1"}
