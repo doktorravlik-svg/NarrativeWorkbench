@@ -362,40 +362,98 @@ class FreeformMixin:
 
     def capture_quick_idea(self, branch_uid, title, content, category="general",
                            target_type=None, target_uid=None, expected_version=None):
-        """Capture an idea as an immutable Freeform Candidate, not Canon."""
-        with self.db.lock:
-            if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
-                raise StorageError("idea title must contain 1-200 characters")
-            if not isinstance(content, str) or not content.strip() or len(content) > 10000:
-                raise StorageError("idea content must contain 1-10000 characters")
-            if category not in ("general", "plot", "character", "world", "dialogue", "research"):
-                raise StorageError("unsupported idea category")
-            if target_type not in (None, "scene", "chapter") or (
-                    target_type is None and target_uid):
-                raise StorageError("target_type must be scene, chapter or null")
-            if target_type and (not isinstance(target_uid, str) or not target_uid.strip()):
-                raise StorageError("target_uid is required when target_type is set")
-            if target_type and not self._writing_object_belongs(branch_uid, target_type, target_uid.strip()):
-                raise StorageError("linked manuscript target does not belong to branch story")
+        """Capture an idea as an immutable Freeform Candidate, not Canon.
+
+        The document, branch-local state, Candidate, audit rows and branch version
+        are committed atomically. This prevents two independent SQLite connections
+        from both consuming the same expected branch version.
+        """
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+            raise StorageError("idea title must contain 1-200 characters")
+        if not isinstance(content, str) or not content.strip() or len(content) > 10000:
+            raise StorageError("idea content must contain 1-10000 characters")
+        if category not in ("general", "plot", "character", "world", "dialogue", "research"):
+            raise StorageError("unsupported idea category")
+        if target_type not in (None, "scene", "chapter") or (
+                target_type is None and target_uid):
+            raise StorageError("target_type must be scene, chapter or null")
+        if target_type and (not isinstance(target_uid, str) or not target_uid.strip()):
+            raise StorageError("target_uid is required when target_type is set")
+        if expected_version is not None and (
+                isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0):
+            raise StorageError("expected_version must be a non-negative integer")
+
+        title = title.strip()
+        content = content.strip()
+        document_uid = "fdoc-" + uuid.uuid4().hex
+        draft_uid = "fdraft-" + uuid.uuid4().hex
+        metadata = {"novelforge_kind": "quick_idea", "category": category,
+                    "linked_target_type": target_type, "linked_target_uid": target_uid}
+        metadata_json = json.dumps(metadata, ensure_ascii=False, sort_keys=True)
+        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+        self.db.begin()
+        try:
+            branch = self.db.query(
+                "SELECT story_uid,state_version FROM branches WHERE branch_uid=?", (branch_uid,))
+            if not branch:
+                raise StorageError("unknown branch")
+            current = int(branch[0]["state_version"])
             if expected_version is None:
-                expected_version = self.get_state_version(branch_uid)
-            if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
-                raise StorageError("expected_version must be a non-negative integer")
-            if self.get_state_version(branch_uid) != expected_version:
-                raise VersionConflict("branch state changed")
-            metadata = {"novelforge_kind": "quick_idea", "category": category,
-                        "linked_target_type": target_type, "linked_target_uid": target_uid}
-            document = self.create_freeform_document(
-                branch_uid, title=title.strip(),
-                metadata={"novelforge_kind": "quick_idea", "category": category,
-                          "linked_target_type": target_type, "linked_target_uid": target_uid},
-                actor="quick_idea_inbox")
-            version = self.get_state_version(branch_uid)
-            draft = self.create_freeform_draft(
-                branch_uid, document["document_uid"], content.strip(), version,
-                source_type="manual", reason="Quick Idea Inbox capture",
-                actor="quick_idea_inbox", metadata=metadata)
+                expected_version = current
+            if current != expected_version:
+                raise VersionConflict(
+                    "branch state changed: expected %d, got %d" % (expected_version, current))
+            if target_type and not self._writing_object_belongs(
+                    branch_uid, target_type, target_uid.strip()):
+                raise StorageError("linked manuscript target does not belong to branch story")
+
+            created_at = now_ts()
+            self.db.exec(
+                "INSERT INTO writing_freeform_documents "
+                "(document_uid,story_uid,title,metadata,created_at,updated_at) VALUES (?,?,?,?,?,?)",
+                (document_uid, branch[0]["story_uid"], title, metadata_json, created_at, created_at))
+            self.db.exec(
+                "INSERT INTO writing_freeform_state "
+                "(branch_uid,document_uid,status,accepted_draft_uid,metadata,updated_at) "
+                "VALUES (?,?,'drafting',NULL,'{}',?)",
+                (branch_uid, document_uid, created_at))
+            self.db.exec(
+                "INSERT INTO writing_freeform_audit "
+                "(audit_uid,branch_uid,document_uid,action,reason,actor,created_at) "
+                "VALUES (?,?,?,'document_created','',?,?)",
+                ("faudit-" + uuid.uuid4().hex, branch_uid, document_uid,
+                 "quick_idea_inbox", self._freeform_audit_timestamp(branch_uid, document_uid)))
+
+            self.db.exec(
+                "INSERT INTO writing_freeform_drafts "
+                "(draft_uid,branch_uid,document_uid,version_no,content,content_hash,status,source_type,"
+                "source_message_uid,source_swipe_uid,source_revision,parent_draft_uid,reason,metadata,created_at,accepted_at) "
+                "VALUES (?,?,?,?,?,?,'candidate','manual',NULL,NULL,NULL,NULL,?,?,?,NULL)",
+                (draft_uid, branch_uid, document_uid, 1, content, content_hash,
+                 "Quick Idea Inbox capture", json.dumps(metadata, ensure_ascii=False, sort_keys=True), created_at))
+            self.db.exec(
+                "INSERT INTO writing_freeform_audit "
+                "(audit_uid,branch_uid,document_uid,draft_uid,action,after_hash,reason,actor,created_at) "
+                "VALUES (?,?,?,?,'candidate_created',?,?,?,?)",
+                ("faudit-" + uuid.uuid4().hex, branch_uid, document_uid, draft_uid,
+                 content_hash, "Quick Idea Inbox capture", "quick_idea_inbox",
+                 self._freeform_audit_timestamp(branch_uid, document_uid)))
+
+            if self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed during Quick Idea capture")
+
+            document = dict(self.db.query(
+                "SELECT * FROM writing_freeform_documents WHERE document_uid=?", (document_uid,))[0])
+            draft = dict(self.db.query(
+                "SELECT * FROM writing_freeform_drafts WHERE draft_uid=?", (draft_uid,))[0])
+            self.db.commit()
             return {"document": document, "draft": draft}
+        except Exception:
+            self.db.rollback()
+            raise
 
     def list_quick_ideas(self, branch_uid, limit=200):
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
