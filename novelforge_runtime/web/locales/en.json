@@ -1288,7 +1288,21 @@
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save",
-        "autoConnect": "Auto-connected provider {provider} · {model}"
+        "autoConnect": "Auto-connected provider {provider} · {model}",
+        "applyBeforeCapabilities": "Apply the selected model before viewing its capability status.",
+        "applyBeforeProbe": "Apply the selected model before probing.",
+        "capabilitiesLoading": "Checking provider capability metadata…",
+        "capabilitiesUnavailable": "Capability information is unavailable.",
+        "capabilitiesUnknown": "Capabilities have not been checked for this model.",
+        "directCapabilities": "Direct connection capabilities are not yet probed.",
+        "modelMismatch": "Capability data belongs to a different model; apply the current selection.",
+        "probeApplied": "Probe complete; results applied to the active Runtime model.",
+        "probeConfirm": "This sends two short test generations (up to 64 tokens each) to the selected model. The synthetic tool is never executed. Continue?",
+        "probeFailed": "Capability probe failed.",
+        "probeRequiresCatalog": "Select a configured provider first.",
+        "probeSavedNotActive": "Probe complete; this provider/model is not the active Runtime model.",
+        "probing": "Running model capability probes…",
+        "versionUnknown": "version unknown"
       },
       "history": {
         "label": "Instruction history",
