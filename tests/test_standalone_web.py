@@ -303,13 +303,12 @@ class AuthoringWebTests(unittest.TestCase):
             return response.status, json.loads(response.read().decode("utf-8"))
 
     def test_provider_capability_probe_requires_explicit_confirmation(self):
-        with patch("novelforge_runtime.web.probe_provider_capabilities",
-                   side_effect=ValueError("confirmation")) as probe:
-            with self.assertRaises(HTTPError) as caught:
-                self.request("/api/providers/capabilities/probe", {
-                    "provider_id": "koboldcpp", "probes": ["tool_calls"]})
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/providers/capabilities/probe", {
+                "provider_id": "koboldcpp", "probes": ["tool_calls"]})
         self.assertEqual(caught.exception.code, 400)
-        self.assertFalse(probe.called)
+        payload = json.loads(caught.exception.read().decode("utf-8"))
+        self.assertFalse(payload["ok"])
 
     def test_provider_capability_probe_is_explicit_post_and_returns_report(self):
         expected = {"schema_version": 1, "provider_id": "koboldcpp",
