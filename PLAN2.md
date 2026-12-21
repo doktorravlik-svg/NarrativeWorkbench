@@ -1133,3 +1133,27 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Test asserts exactly one successful copy and one `VersionConflict`, one target Ledger row, one append-only audit row, and exactly one target `state_version` increment.
 - [ ] Run Adapter CI on the exact code HEAD and inspect failures before marking this concurrency case verified.
 - [ ] Run Windows / Python 3.14.3 locally; hosted CI does not validate the user's local platform.
+
+## 2026-12-21 — SQLite failure matrix and Ledger WAL boundary verification
+
+- [x] Added `test_begin_failure_releases_lock_and_can_be_retried`: failed `BEGIN IMMEDIATE` releases the transaction lock and a later transaction succeeds.
+- [x] Added `test_explicit_rollback_failure_quarantines_and_releases_lock`: failed explicit rollback quarantines the connection, releases the lock, and rejects later query/begin operations.
+- [x] Added `test_closed_store_rejects_all_database_operations_but_close_is_idempotent`: repeated close is safe and every database operation fails explicitly after close.
+- [x] Rechecked failed-COMMIT + failed-ROLLBACK coverage: the uncertain connection is quarantined; successful rollback after failed commit remains reusable.
+- [x] Added child-process crash injection after each Ledger WAL state (`prepared`, `applied`, `verified`, `committed`). Reopen assertions require no partial Ledger rows, no retained WAL rows, no crash-message side effect, and no branch-version increment.
+- [x] Added two-independent-Adapter concurrent Ledger cherry-pick test: one winner, one VersionConflict, exactly one target record, one immutable audit row and one target version increment.
+- [x] Adapter CI run `50822821199` on exact PR HEAD `6b69765a9c1254254335be38cb6ec7061686f77b` completed successfully. All workflow steps passed, including SQLite recovery, Ledger WAL crash/concurrency, full regression suite, Compatibility Checker and Contract Smoke.
+- [x] Visual E2E run `50822821331` on the same exact HEAD completed successfully: responsive UI visual regression and provider catalog / VRAM-selection E2E both passed.
+- [x] PR #3 rechecked at exact HEAD: open, unmerged, mergeable; main unchanged. No merge/rebase/reset/force-push.
+- [x] SQLite failure-matrix and WAL-boundary slice is verified by exact-HEAD CI; no schema migration was required.
+
+## Pass 2 — Branch / contract / dependency-graph audit (next implementation block)
+
+- [x] Rechecked LifecycleMixin._invalidate_dependents(): recursive descendant traversal joins both endpoints to ledger, constrains every traversed child to the owning branch, uses UNION (not UNION ALL) to terminate cycles and deduplicate diamond paths, and returns the actual update count via same-connection SELECT changes().
+- [x] Rechecked on_delete() and on_swipe_delete(): both route descendant invalidation through the shared helper and include descendant changes in the single branch state_version increment.
+- [x] Rechecked Ledger cherry-pick test coverage: transitive undirected component, cycle, diamond, branch-crossing edge rejection, stable Entity/Event remapping, missing-reference fail-closed behavior, exact reuse vs conflict, idempotent retry, append-only audit, atomicity and concurrent version race are covered.
+- [ ] Audit every record_deps writer and reader, not only deletion invalidation: validate endpoint existence, same-branch ownership, lifecycle eligibility, duplicate/self-edge policy, and whether dependency edges are immutable or explicitly versioned. Add tests for each public mutation path.
+- [ ] Audit all dependency consumers (context assembly, search, recovery, branch fork, cherry-pick, lifecycle invalidation and integrity diagnostics) against one documented edge-direction/closure contract. Prove a record is not injected when a required ancestor is tombstoned/invalidated or belongs to another branch.
+- [ ] Add a read-only dependency-impact preview for destructive lifecycle operations only if derived from the same canonical graph and version-bound; do not add a second graph store or enable physical purge.
+- [ ] Audit schema/contract consistency across SCHEMA_VERSION, ADAPTER_RELEASE, pyproject.toml, worker shims, schema JSON, field registry, migration tests and docs. Resolve stale package version/description and package-discovery issue before release packaging.
+- [ ] Keep local-only verification open: Windows 11 / Python 3.14.3, live KoboldCPP + Gemma 4 26B-A4B, LM Studio transport, prompt-budget/output quality, Word/LibreOffice and independent PDF/EPUB reader checks. Hosted CI does not satisfy these gates.
