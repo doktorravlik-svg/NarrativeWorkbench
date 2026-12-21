@@ -121,6 +121,7 @@ class ProviderRuntimeTests(unittest.TestCase):
                 snapshot=fetch_provider_capabilities("koboldcpp",path=path,environ={})
         self.assertEqual(snapshot["schema_version"],1)
         self.assertEqual(snapshot["transport"]["id"],"koboldcpp_chat_completions")
+        self.assertEqual(snapshot["transport"]["endpoint_path"],"/v1/chat/completions")
         self.assertTrue(snapshot["available"])
         self.assertEqual(snapshot["provider_version"],"1.126.2")
         self.assertEqual(snapshot["capabilities"]["streaming"]["client"],"supported")
