@@ -285,7 +285,7 @@ class NovelForgeRuntime:
             except Exception:
                 live = {}
             live_version = live.get("version") if isinstance(live, dict) and live.get("available") else None
-            if version is not None and live_version != version:
+            if live_version != version:
                 return False
         results = report.get("results")
         if not isinstance(results, dict):
@@ -314,7 +314,7 @@ class NovelForgeRuntime:
                      report.get("provider_type")))
         version = report.get("provider_version")
         version_info = getattr(client, "version_info", None)
-        if not stale and version is not None and callable(version_info):
+        if not stale and callable(version_info):
             try:
                 live = version_info()
             except Exception:
