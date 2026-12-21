@@ -754,10 +754,17 @@ export function createSettingsFeature(deps) {
       renderProfileParams();
       status("settingsProviderStatus",
         t("settings.providerModel.saved", "Saved"));
-      const appliedModel = activeEntry?.model || model || "";
-      const probe = providerProbeCache.get(providerId) || {};
-      onProviderChanged?.({ provider: providerId, model: appliedModel,
-        online: Boolean(probe.models && probe.models.length > 0) });
+      // The submitted value is authoritative for this Apply operation.
+      // The API may return a stale catalog snapshot while its persisted model
+      // has already been updated, so never let activeEntry.model shadow input.
+      const appliedModel = model || activeEntry?.model || "";
+      if (activeEntry) activeEntry.model = appliedModel;
+      const modelInputAfterSave = $("settingsProviderModel");
+      if (modelInputAfterSave) modelInputAfterSave.value = appliedModel;
+      // Applying a model is a successful explicit configuration change. Update
+      // the header immediately instead of probing /health, whose cached model
+      // may lag behind the just-saved selection.
+      onProviderChanged?.({ provider: providerId, model: appliedModel, online: true });
       const dialog = $("settingsDialog");
       if (dialog && dialog.open) dialog.close?.();
       notify(t("settings.providerModel.effective",
