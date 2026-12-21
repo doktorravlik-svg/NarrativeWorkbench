@@ -1239,6 +1239,10 @@ _navigator_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js
 assert 'id="navigatorStats"' in html and 'role="status" aria-live="polite"' in html, "Navigator stats must have an accessible live status region"
 assert '/api/stats/manuscript?branch_uid=' in _navigator_js and "state.branch !== branchSnapshot" in _navigator_js, "Navigator stats must use the branch-scoped endpoint and reject stale branch responses"
 assert "accepted_scenes" in _navigator_js and "gap_scenes" in _navigator_js, "Navigator must label only accepted text and compile gaps, not imply Candidate/Draft acceptance"
+assert 'data-node-metrics-type="' in _navigator_js and 'data-node-metrics-uid="' in _navigator_js, "Navigator Chapter/Scene/Book nodes need stable metric slots"
+assert 'sceneStats' in _navigator_js and 'chapterStats' in _navigator_js and 'bookStats' in _navigator_js, "Per-node metrics must reuse the existing accepted-text stats payload"
+assert 'All scenes accepted' in _navigator_js and 'Some scenes accepted' in _navigator_js and 'No accepted scene text' in _navigator_js, "Navigator status dots need explicit accessible state labels"
+assert '.node-metrics[data-status="complete"] .node-status-dot' in css and '.node-metrics[data-status="partial"] .node-status-dot' in css, "Navigator node status dots need semantic visual states"
 assert '.navigator-stats[data-status="gaps"]' in css, "Navigator compile-gap state must have a visible non-color-only status treatment"
 
 
