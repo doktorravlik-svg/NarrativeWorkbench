@@ -90,7 +90,7 @@ class SearchMixin:
             "SELECT branch_uid, source_kind, source_uid, parent_uid, title, "
             "snippet(fts_narrative, 5, '«', '»', '…', 24) AS snippet "
             "FROM fts_narrative WHERE " + " AND ".join(clauses) +
-            " ORDER BY bm25(fts_narrative, 0, 0, 0, 0, 2.0, 1.0) LIMIT ? OFFSET ?"
+            " ORDER BY bm25(fts_narrative, 0, 0, 0, 0, 2.0, 1.0), source_kind, source_uid LIMIT ? OFFSET ?"
         )
         results = []
         offset = 0
