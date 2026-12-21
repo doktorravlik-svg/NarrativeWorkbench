@@ -207,7 +207,7 @@ class CanonProposalMixin:
             ledger = self.db.query("SELECT record_uid FROM ledger WHERE branch_uid=? AND rec_type=? "
                                    "AND field_path=? AND ref_event_uid=? AND now_value=? "
                                    "AND lifecycle_state='active' ORDER BY record_version DESC LIMIT 1",
-                                   (branch_uid, record["type"], record["field"], event_uid, record["value"]))
+                                   (branch_uid, record["type"], record["field"], event_uid, record["now"]))
         if not ledger:
             raise StorageError("Canon commit succeeded but its ledger record could not be resolved")
         after_version = self.get_state_version(branch_uid)
