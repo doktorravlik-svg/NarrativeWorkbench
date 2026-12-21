@@ -1243,18 +1243,23 @@ stylePop.style.setProperty('--pop-y', Math.max(8, top) + "px");
     promptHistoryLoad();
     promptQuickRender();
     const saved = uiState.restoredSession || {};
+    let branchRestored = false;
     if (saved.branchUid) {
       try {
         // deferPrefsSave: don't clobber the saved target with null during restore
         // (selectHierarchyTarget/selectDocument save prefs again once re-selected).
         await selectBranch(saved.branchUid, { deferPrefsSave: true });
+        branchRestored = true;
         if (saved.targetUid) {
           if (saved.targetType === "freeform") await selectDocument(saved.targetUid);
           else await selectHierarchyTarget(saved.targetType, saved.targetUid);
         }
       } catch (e) { console.warn("[restore] session restore failed:", e.message); }
     }
-    await canon.loadCanonProposals();
+    // selectBranch() already loads branch-scoped Canon proposals. Only load
+    // here when no saved branch was successfully restored (including restore
+    // failures), avoiding a duplicate request on the normal startup path.
+    if (!branchRestored) await canon.loadCanonProposals();
   } catch (e) {
     $("branches").innerHTML = '<div class="empty">' + esc(e.message) + "</div>";
   }
