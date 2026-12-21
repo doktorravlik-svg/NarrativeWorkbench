@@ -511,6 +511,18 @@ class PresetSystemTests(unittest.TestCase):
             self.assertIn(dependency, showrunner_active, dependency)
 
 
+    def test_catalog_cache_reloads_when_file_mtime_changes(self) -> None:
+        catalog_path = Path(self.tmp.name) / "catalog.json"
+        catalog_path.write_text(json.dumps({"presets": [{"uid": "first"}]}), encoding="utf-8")
+        store = PresetStore(self.base_path, catalog_path, self.user_dir)
+        self.assertEqual(store.load_catalog()["presets"][0]["uid"], "first")
+        catalog_path.write_text(json.dumps({"presets": [{"uid": "second"}]}), encoding="utf-8")
+        import os
+        stamp = catalog_path.stat().st_mtime_ns + 2_000_000_000
+        os.utime(catalog_path, ns=(stamp, stamp))
+        self.assertEqual(store.load_catalog()["presets"][0]["uid"], "second")
+
+
 
 if __name__ == "__main__":
     unittest.main()
