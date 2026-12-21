@@ -319,7 +319,7 @@ class NovelForgeRuntime:
                     "cannot hot-swap provider/model during active generation")
             # Resolve the full provider config (secrets from env) for the target.
             try:
-                cfg = load_provider_config(selected=provider_id)
+                cfg = load_provider_config(path=getattr(self, "providers_path", None), selected=provider_id)
             except ProviderConfigError:
                 raise
             except Exception as exc:
