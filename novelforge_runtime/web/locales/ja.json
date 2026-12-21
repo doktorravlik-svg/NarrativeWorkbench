@@ -803,6 +803,29 @@
       "saved": "書籍の目標を保存しました。",
       "cleared": "書籍の目標を解除しました。",
       "storageError": "このブラウザーに書籍の目標を保存できませんでした。"
+    },
+    "lifecycle": {
+      "archive": "アーカイブ",
+      "restore": "復元",
+      "archivedSection": "このブランチでアーカイブ済み",
+      "archiveTitle": "原稿項目をアーカイブしますか？",
+      "restoreTitle": "原稿項目を復元しますか？",
+      "archiveImpact": "この項目は現在のブランチでのみ非表示になります。",
+      "restoreImpact": "この項目は現在のブランチで再び表示されます。",
+      "scenes": "影響を受けるシーン: {count}",
+      "accepted": "採用済みテキストがあるシーン: {count}",
+      "candidates": "保持されるCandidate履歴: {count}",
+      "notes": "有効なシーンノート: {count}",
+      "beats": "有効なシーンビート: {count}",
+      "reports": "関連するAgent Roleレポート: {count}",
+      "safety": "採用済みテキスト、Candidates、ノート、ビート、レポートは保持されます。物理削除は行いません。",
+      "reasonTitle": "アーカイブ/復元の理由",
+      "reasonLabel": "理由（必須）",
+      "reasonMessage": "この項目をアーカイブまたは復元する理由を記録してください。",
+      "reasonRequired": "理由の入力が必要です。",
+      "archived": "このブランチでアーカイブしました。履歴は保持されています。",
+      "restored": "このブランチで復元しました。",
+      "help": "アーカイブと復元: Chapter または Scene の「アーカイブ」操作は、現在のブランチでのみ項目を非表示にします。影響プレビュー（対象シーン、採用済みテキスト、Candidate履歴、ノート、ビート、Agent Roleレポート）を確認し、確定して理由を入力してください。アーカイブ済み項目は専用セクションに表示され、復元できます。構造、採用済みテキスト、履歴は保持され、他のブランチには影響しません。共有原稿構造の物理削除は意図的に提供していません。"
     }
   },
   "inspector": {
@@ -2087,7 +2110,7 @@
       },
       "manuscript": {
         "title": "Manuscript — Navigator & branches",
-        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\nScene planning is available on a selected Scene: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision. Value Shift records the starting value, ending value, direction and rationale. These are branch-scoped planning notes supplied to the writing context; saving them never changes accepted prose or Canon.\nCharacter Arc は、選択した POV キャラクターの Ghost、Lie、Truth、Want、Need をブランチ単位の執筆メモとして保存します。Canon ではなく、\nCharacter Arc の各項目は計画用コンテキストであり、Canon の事実ではありません。選択中の Candidate について Character Arc パネルから Canon Proposal の確認画面を開けます。確認と適用は作者が明示的に行います。\nQuick Idea Inbox はブランチ単位で Candidate としてアイデアを保存します。Scene/Chapter への任意リンクを付けて記録し、検索、カテゴリ/状態の絞り込み、並べ替えができます。Scene Note への昇格時も元の Inbox Candidate は保持されます。アーカイブ/復元は Inbox の状態だけを変更し、不変 Candidate と履歴は残ります。\n書籍の進捗：Book ノードの「目標」ボタンで任意の単語数目標を設定できます。集計対象は承認済み原稿のみで、Candidate と Draft は含まれません。目標はこのブラウザー内でブランチと書籍ごとに保存されます。0 を入力すると目標を解除します。"
+        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\nScene planning is available on a selected Scene: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision. Value Shift records the starting value, ending value, direction and rationale. These are branch-scoped planning notes supplied to the writing context; saving them never changes accepted prose or Canon.\nCharacter Arc は、選択した POV キャラクターの Ghost、Lie、Truth、Want、Need をブランチ単位の執筆メモとして保存します。Canon ではなく、\nCharacter Arc の各項目は計画用コンテキストであり、Canon の事実ではありません。選択中の Candidate について Character Arc パネルから Canon Proposal の確認画面を開けます。確認と適用は作者が明示的に行います。\nQuick Idea Inbox はブランチ単位で Candidate としてアイデアを保存します。Scene/Chapter への任意リンクを付けて記録し、検索、カテゴリ/状態の絞り込み、並べ替えができます。Scene Note への昇格時も元の Inbox Candidate は保持されます。アーカイブ/復元は Inbox の状態だけを変更し、不変 Candidate と履歴は残ります。\n書籍の進捗：Book ノードの「目標」ボタンで任意の単語数目標を設定できます。集計対象は承認済み原稿のみで、Candidate と Draft は含まれません。目標はこのブラウザー内でブランチと書籍ごとに保存されます。0 を入力すると目標を解除します。\nアーカイブと復元: Chapter または Scene の「アーカイブ」操作は、現在のブランチでのみ項目を非表示にします。影響プレビュー（対象シーン、採用済みテキスト、Candidate履歴、ノート、ビート、Agent Roleレポート）を確認し、確定して理由を入力してください。アーカイブ済み項目は専用セクションに表示され、復元できます。構造、採用済みテキスト、履歴は保持され、他のブランチには影響しません。共有原稿構造の物理削除は意図的に提供していません。"
       },
       "editor": {
         "title": "Editor — sheet, focus and rewrite",
