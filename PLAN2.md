@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `42e1d9a` прошёл полностью (55 шагов). Visual E2E на том HEAD выявил 4 связанных падения branch navigation: три места в `navigator.js` использовали одиночный `$()` перед `.forEach()` (включая статистические metric slots). Все три исправлены через `querySelectorAll()`; regression assertion и отдельный populated Playwright test Book Progress добавлены. Последний code HEAD `2814328`, актуальный docs HEAD `584e51c`; exact-HEAD Adapter/Visual CI ещё ожидается. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `2814328` прошёл полностью (55 шагов); он включал recursive context privacy, search pagination, strict analytics bounds, SQL LIKE escaping, SQLite transaction pinning и Navigator selector fixes. Visual E2E на том HEAD выполняется повторно, включая populated Book Progress accepted-only / fork-isolation test. Последующий code-only change `b33d242` добавил deterministic tie-break (`source_kind`, `source_uid`) при равных BM25 scores; exact-HEAD Adapter CI для него ожидается. Последний docs HEAD `c61cda7`. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -879,7 +879,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Corrected contract smoke output to report actual `ADAPTER_RELEASE` / DB `SCHEMA_VERSION`; clarified raw-output parser schema 0.1.9 is independent from SQLite schema 0.1.19.
 - [x] Updated Adapter module map, README, Plan journal, PLAN2 and built-in Help instructions for Book Progress in all eight locales.
 - [x] Added populated Playwright coverage for Book Progress: accepted words only despite a longer Candidate, and branch-specific goal does not carry into a fork.
-- [ ] Exact-HEAD Adapter CI and Visual E2E pending on current docs/code HEAD. Do not close the audit block until both workflows pass.
+- [ ] Exact-HEAD Adapter CI for final FTS tie-break commit `b33d242` pending. Visual E2E on code HEAD `2814328` pending completion; docs-only commits do not alter the tested UI code. Do not close the audit block until both workflows pass.
 - [ ] Recheck PR mergeability/base drift before any future merge decision; do not merge or rebase into `main` without explicit direction.
 
 
