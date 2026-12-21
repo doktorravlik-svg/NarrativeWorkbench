@@ -600,3 +600,23 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 ### Execution boundary
 - No changes to `main`; PR #3 remains open and unmerged.
 - No local Windows Word/LibreOffice, PDF-reader, or KoboldCPP + Gemma smoke test is claimed by this audit.
+
+
+## 2026-12-21 — LM Studio VRAM selection and responsive workspace geometry
+
+### Provider / VRAM model selection
+- [x] Native status probes are now provider-specific: LM Studio uses only `/api/v0/models` and `/api/v1/models`; Ollama uses only `/api/ps`. LM Studio v0 accepts only `state == "loaded"` and reads `id`; v1 requires non-empty `loaded_instances` and reads `key` then `id`.
+- [x] `health()` exposes `loaded_models`; `fetch_provider_models()` passes that field through to the UI.
+- [x] Settings model selection gives the first currently VRAM-loaded model priority over typed/saved disk-model values, updates the visible input and persists the selected model for the active provider. The silent single-model path also respects the loaded model.
+- [x] Added regression tests for LM Studio endpoint isolation, Ollama endpoint isolation, provider-name detection on a non-default port, health payload and API propagation of loaded model ids.
+- [x] Added a Playwright scenario asserting that a VRAM-loaded model replaces and persists over the stale configured model.
+- [ ] Exact-current-HEAD Adapter CI and Visual E2E results are pending. Local LM Studio smoke test with the user's active VRAM model is still required to verify the real server's response schema and generation request model id.
+
+### Responsive geometry
+- [x] Constrained actual side-pane elements `#navigatorPane` and `#inspectorPane` (plus requested `#navigator`/`#inspector` selectors) with min-width/max-width and horizontal overflow guards; constrained direct children, inspector controls, tabs, scene-save controls and navigator tree content.
+- [x] Inspector tabs and scene-save buttons wrap; navigator header action rows wrap and tree labels clip with ellipsis.
+- [x] AutumnNote toolbar is a single horizontal scroll strip at widths <=1024px, 38px high, with hidden scrollbar and no multi-row wrapping.
+- [x] Tablet workspace (761–1100px) reserves a `minmax(440px, 1.4fr)` upper writing row before the inspector row.
+- [ ] Verify geometry using Playwright at 1440x900, 1024x768, 768x900 and 390x844. Do not claim the reported scrollWidth/height targets pass until the new run records actual DOM measurements.
+
+Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `89da32d`, `11b8358`, `df13568`, `9635188`.
