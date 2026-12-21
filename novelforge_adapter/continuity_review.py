@@ -553,6 +553,7 @@ class DeclaredContinuityMixin:
         if target_type == "scene":
             scene_rows = self.db.query(
                 "SELECT s.scene_uid,s.title,s.chapter_uid,st.accepted_draft_uid,"
+                "st.lifecycle_state AS scene_lifecycle_state,st.metadata AS scene_metadata,"
                 "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count,"
                 "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid AND n.lifecycle_state='active') AS note_count,"
                 "(SELECT COUNT(*) FROM writing_scene_beats b WHERE b.branch_uid=? AND b.scene_uid=s.scene_uid AND b.lifecycle_state='active') AS beat_count "
@@ -570,6 +571,20 @@ class DeclaredContinuityMixin:
                 "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
                 (branch_uid, branch_uid, branch_uid, branch_uid, target_uid))
         scenes = [dict(row) for row in scene_rows]
+        child_scene_transition_count = 0
+        if target_type == "chapter":
+            for scene in scenes:
+                if action == "archive":
+                    if scene.get("scene_lifecycle_state") != "tombstoned":
+                        child_scene_transition_count += 1
+                else:
+                    try:
+                        scene_metadata = json.loads(scene.get("scene_metadata") or "{}")
+                    except (TypeError, ValueError):
+                        scene_metadata = {}
+                    lifecycle = scene_metadata.get("lifecycle", {}) if isinstance(scene_metadata, dict) else {}
+                    if isinstance(lifecycle, dict) and lifecycle.get("archived_by_chapter_uid") == target_uid:
+                        child_scene_transition_count += 1
         reports = self.list_agent_reports(branch_uid, limit=200)
         scene_ids = {row["scene_uid"] for row in scenes}
         report_refs = []
@@ -588,6 +603,7 @@ class DeclaredContinuityMixin:
             "branch_uid": branch_uid, "target_type": target_type, "target_uid": target_uid,
             "action": action, "state_version": state_version, "current_lifecycle_state": current,
             "scenes": scenes, "reports": report_refs,
+            "child_scene_transition_count": child_scene_transition_count,
         }
         digest = hashlib.sha256(json.dumps(
             payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -598,6 +614,7 @@ class DeclaredContinuityMixin:
             "current_lifecycle_state": current, "affected_scene_count": len(scenes),
             "accepted_scene_count": sum(1 for row in scenes if row.get("accepted_draft_uid")),
             "candidate_history_count": sum(int(row.get("draft_count") or 0) for row in scenes),
+            "child_scene_transition_count": child_scene_transition_count,
             "active_note_count": sum(int(row.get("note_count") or 0) for row in scenes),
             "active_beat_count": sum(int(row.get("beat_count") or 0) for row in scenes),
             "agent_report_count": len(report_refs), "agent_reports": report_refs,
@@ -630,6 +647,64 @@ class DeclaredContinuityMixin:
             if fresh["expected_version"] != expected_version or fresh["preview_digest"] != preview_digest:
                 raise VersionConflict("lifecycle impact preview is stale; refresh before confirming")
             target_state = "tombstoned" if action == "archive" else "active"
+            changed_children = 0
+            # Chapter archive cascades to branch-local scene states. Independently
+            # archived scenes are not restored when their parent is restored.
+            if target_type == "chapter":
+                for scene in fresh["scene_refs"]:
+                    scene_uid = scene["scene_uid"]
+                    child_rows = self.db.query(
+                        "SELECT lifecycle_state,metadata FROM writing_object_state "
+                        "WHERE branch_uid=? AND object_type='scene' AND object_uid=?",
+                        (branch_uid, scene_uid))
+                    child_metadata = {}
+                    child_state = child_rows[0]["lifecycle_state"] if child_rows else "active"
+                    if child_rows:
+                        try:
+                            child_metadata = json.loads(child_rows[0]["metadata"] or "{}")
+                        except (TypeError, ValueError):
+                            child_metadata = {}
+                    if not isinstance(child_metadata, dict):
+                        child_metadata = {}
+                    child_lifecycle = child_metadata.get("lifecycle", {})
+                    if not isinstance(child_lifecycle, dict):
+                        child_lifecycle = {}
+                    if action == "archive":
+                        if child_state == "tombstoned":
+                            continue
+                        child_lifecycle.update({
+                            "archived_by_chapter_uid": target_uid,
+                            "previous_lifecycle_state": child_state,
+                        })
+                        child_metadata["lifecycle"] = child_lifecycle
+                        encoded = json.dumps(child_metadata, ensure_ascii=False, sort_keys=True)
+                        if child_rows:
+                            changed_children += self.db.exec(
+                                "UPDATE writing_object_state SET lifecycle_state='tombstoned',metadata=?,updated_at=? "
+                                "WHERE branch_uid=? AND object_type='scene' AND object_uid=? AND lifecycle_state=?",
+                                (encoded, now_ts(), branch_uid, scene_uid, child_state)).rowcount
+                        else:
+                            self.db.exec(
+                                "INSERT INTO writing_object_state "
+                                "(branch_uid,object_type,object_uid,status,outline_text,metadata,lifecycle_state,updated_at) "
+                                "VALUES (?,'scene',?,'planned','',?,'tombstoned',?)",
+                                (branch_uid, scene_uid, encoded, now_ts()))
+                            changed_children += 1
+                    else:
+                        if child_state != "tombstoned" or child_lifecycle.get("archived_by_chapter_uid") != target_uid:
+                            continue
+                        previous = child_lifecycle.get("previous_lifecycle_state", "active")
+                        if previous not in ("active", "inactive"):
+                            previous = "active"
+                        child_lifecycle.pop("archived_by_chapter_uid", None)
+                        child_lifecycle.pop("previous_lifecycle_state", None)
+                        child_lifecycle["restored_by_chapter_uid"] = target_uid
+                        child_metadata["lifecycle"] = child_lifecycle
+                        changed_children += self.db.exec(
+                            "UPDATE writing_object_state SET lifecycle_state=?,metadata=?,updated_at=? "
+                            "WHERE branch_uid=? AND object_type='scene' AND object_uid=? AND lifecycle_state='tombstoned'",
+                            (previous, json.dumps(child_metadata, ensure_ascii=False, sort_keys=True),
+                             now_ts(), branch_uid, scene_uid)).rowcount
             existing = self.db.query(
                 "SELECT metadata FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?",
                 (branch_uid, target_type, target_uid))
@@ -650,8 +725,7 @@ class DeclaredContinuityMixin:
                     "UPDATE writing_object_state SET lifecycle_state=?,metadata=?,updated_at=? "
                     "WHERE branch_uid=? AND object_type=? AND object_uid=? AND lifecycle_state=?",
                     (target_state, json.dumps(metadata, ensure_ascii=False, sort_keys=True), now_ts(),
-                     branch_uid, target_type, target_uid,
-                     fresh["current_lifecycle_state"])).rowcount
+                     branch_uid, target_type, target_uid, fresh["current_lifecycle_state"])).rowcount
                 if changed != 1:
                     raise VersionConflict("writing object lifecycle changed during confirmation")
             else:
@@ -661,13 +735,15 @@ class DeclaredContinuityMixin:
                     "VALUES (?,?,?,'planned','',?,?,?)",
                     (branch_uid, target_type, target_uid,
                      json.dumps(metadata, ensure_ascii=False, sort_keys=True), target_state, now_ts()))
-            if self.get_state_version(branch_uid) != expected_version + 1:
-                raise VersionConflict("branch version did not advance exactly once")
+            expected_delta = 1 + changed_children
+            if self.get_state_version(branch_uid) != expected_version + expected_delta:
+                raise VersionConflict("branch version did not advance by the expected lifecycle delta")
             result = {
                 "branch_uid": branch_uid, "target_type": target_type, "target_uid": target_uid,
                 "action": action, "lifecycle_state": target_state,
                 "state_version": self.get_state_version(branch_uid),
                 "preserved_scene_count": fresh["affected_scene_count"],
+                "child_scene_transitions": changed_children,
                 "preserved_candidate_history_count": fresh["candidate_history_count"],
                 "preserved_agent_report_count": fresh["agent_report_count"],
                 "branch_local_only": True, "physical_delete_performed": False,
