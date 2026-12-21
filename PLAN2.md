@@ -627,3 +627,11 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [x] Added per-viewport assertions that Navigator and Inspector do not report horizontal scroll overflow, and that the writing editor view is at least 440px high at tablet widths 761–1100px.
 - [x] Added Playwright coverage that changes the native loaded-model list at fetch time and verifies the model input and persisted active-provider model switch away from the stale saved value.
 - [ ] The new exact-head workflows were triggered after the latest code/test commits. Record only completed results; pending runs are not a pass.
+
+
+### 2026-12-21 — exact-head CI observations
+- [x] Adapter CI run `50736041892` passed on HEAD `84b1a5542dff063a429a40b4482e6e0566c196d3`. `tests/test_provider_runtime.py` passed 16/16, including the new LM Studio/Ollama endpoint isolation, loaded-model propagation and health tests. Full Adapter workflow completed successfully.
+- [x] The responsive layout test `test_responsive_layout_and_key_controls` passed on the same code HEAD. Thus the new 4-viewport assertions for pane overflow, 38px compact tablet/mobile AutumnNote strip and 440px tablet editor height passed.
+- [ ] The full Visual E2E workflow still reports 11/13: the same two branch-restore lifecycle cases (Author Notes Audit document and Quick Idea Inbox list) fail before UI-originated Documents/Quick-Idea requests. These are independent of the new geometry assertions; no page JS errors were reported.
+- [x] Added `tests/test_provider_catalog_e2e.py` to the Visual E2E workflow so the VRAM-preference UI persistence scenario is actually executed by CI, not merely present as an unrun test.
+- [ ] New Visual E2E run after wiring the provider catalog suite is pending. The previous run did not execute this newly wired provider E2E.
