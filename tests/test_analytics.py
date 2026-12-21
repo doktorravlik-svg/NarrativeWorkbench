@@ -250,8 +250,8 @@ def test_knowledge_graph_supports_point_in_time_event_filter():
                 "\n[/TRACKER_UPDATE]"
             )
             assert a.orchestrate("b1", "m" + event_id, "swipe-" + event_id, 0, body)["commit"] == "committed"
-        commit_event("E1", "chr_a", "chr_a", 1)
-        commit_event("E2", "chr_b", "chr_b", 2)
+        commit_event("E1", "chr_a", "chr_x", 1)
+        commit_event("E2", "chr_b", "chr_y", 2)
         first = a.get_knowledge_graph("b1", max_seq=1)
         latest = a.get_knowledge_graph("b1", max_seq=2)
         assert first["edges"], first
