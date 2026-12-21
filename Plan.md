@@ -998,3 +998,12 @@
 - Reconciled stale PLAN2 statuses: Registry enable/disable and dependency cascade, tested lifecycle/rebind, obsolete bind assertions, explicit Arc → Canon handoff, and Scene & Canon save-row are now marked complete with current evidence. Corrected module teardown inventory to three real destroy-capable modules: Help, Scene HUD and Writer's Block Helper.
 - Kept genuinely unverified work open: Ghost Mode, Navigator per-node status/word counts, Book/Today goals, archive/delete impact contract, remaining modal/Zen/accessibility, broader DOM preflight, Agent Role concurrency/cancellation, live LM Studio/KoboldCPP, Windows export-reader and independent EPUB validation.
 - No runtime source change was made in this audit pass; `PLAN2.md` was updated in commit `cf3dc09fe06907fb2d9f33a062f3d7a98fb9a4e5`. Next implementation block: Navigator status dots + per-node word counts, after tracing existing hierarchy/stats payloads.
+
+
+## 2026-12-21 — Navigator accepted-text metrics
+
+- Added per-Scene, per-Chapter and per-Book word counts to Navigator using the existing branch-scoped accepted-manuscript stats endpoint.
+- Added semantic coverage dots (complete / partial / empty) with accessible labels and tooltips. The dots explicitly describe accepted-text coverage only; they do not infer Candidate/Draft acceptance or Continuity warnings.
+- Added regression source assertions and updated `docs/ADAPTER_MODULE_MAP.md` with payload semantics, aggregation rules and branch-switch stale-response behavior.
+- Updated `PLAN2.md`: per-node word counts and accepted-text coverage indicators are checked complete; Continuity warning taxonomy and Book/Today Progress remain open.
+- Await exact-HEAD Adapter CI and Visual E2E before marking this block CI-verified.
