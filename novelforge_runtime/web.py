@@ -788,6 +788,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
                     self._send(200, {"ok": True, "impact": adapter.analyze_writing_impact(
                         branch_uid, target_type, target_uid)})
+                elif parsed.path == "/api/writing/lifecycle-preview":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    target_type = (query.get("target_type") or [""])[0]
+                    target_uid = (query.get("target_uid") or [""])[0]
+                    action = (query.get("action") or ["archive"])[0]
+                    if not branch_uid or not target_uid or target_type not in ("scene", "chapter"):
+                        raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
+                    if action not in ("archive", "restore"):
+                        raise ValueError("action must be archive or restore")
+                    self._send(200, {"ok": True, "preview": adapter.preview_writing_lifecycle(
+                        branch_uid, target_type, target_uid, action)})
                 elif parsed.path == "/api/writing/timeline":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     chapter_uid = (query.get("chapter_uid") or [""])[0]
@@ -1240,6 +1251,31 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     self._send(200, {"ok": True, "result": result,
                                      "source_version": adapter.get_state_version(source_uid),
                                      "target_version": adapter.get_state_version(target_uid)})
+                elif self.path == "/api/writing/lifecycle":
+                    branch_uid = data.get("branch_uid")
+                    target_type = data.get("target_type")
+                    target_uid = data.get("target_uid")
+                    action = data.get("action")
+                    expected = data.get("expected_version")
+                    digest = data.get("preview_digest")
+                    reason = data.get("reason")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if target_type not in ("scene", "chapter"):
+                        raise ValueError("target_type must be scene or chapter")
+                    if not isinstance(target_uid, str) or not target_uid.strip():
+                        raise ValueError("target_uid is required")
+                    if action not in ("archive", "restore"):
+                        raise ValueError("action must be archive or restore")
+                    if isinstance(expected, bool) or not isinstance(expected, int):
+                        raise ValueError("expected_version must be an integer")
+                    if not isinstance(digest, str) or len(digest) != 64:
+                        raise ValueError("preview_digest must be a SHA-256 digest")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
+                    result = adapter.set_writing_lifecycle(
+                        branch_uid, target_type, target_uid, action, expected, digest, reason)
+                    self._send(200, {"ok": True, "result": result})
                 elif self.path == "/api/canon-proposals":
                     branch_uid = data.get("branch_uid")
                     action = data.get("action")
