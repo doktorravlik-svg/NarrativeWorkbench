@@ -150,10 +150,9 @@ class DeclaredContinuityMixin:
                 "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
                 "metadata=excluded.metadata,updated_at=excluded.updated_at",
                 (branch_uid, scene_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
-            self.db.exec("UPDATE branches SET state_version=state_version+1 "
-                         "WHERE branch_uid=? AND state_version=?",
-                         (branch_uid, expected_version))
-            if self.get_state_version(branch_uid) != expected_version + 1:
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                            "WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
                 raise VersionConflict("branch state changed while saving continuity metadata")
             result = self.get_writing_target(branch_uid, "scene", scene_uid)
             self.db.commit()
