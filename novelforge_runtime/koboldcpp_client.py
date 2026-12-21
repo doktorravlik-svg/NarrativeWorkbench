@@ -34,7 +34,7 @@ class OpenAICompatibleClient:
     def __init__(self, base_url, timeout=600, connect_timeout=10, read_timeout=180,
                  diagnostics=None, provider_name="openai_compatible", api_key=None,
                  extra_headers=None, native_parameters=False, chat_path="/chat/completions",
-                 models_path="/models", direct_mode=False):
+                 models_path="/models", direct_mode=False, respect_model_defaults=False):
         if not isinstance(base_url, str) or not base_url.startswith(("http://", "https://")):
             raise ValueError("provider base_url must be an HTTP(S) URL")
         # Windows IPv6 stall: urllib may try ::1 first for "localhost" and wait
@@ -46,6 +46,7 @@ class OpenAICompatibleClient:
         self.extra_headers = dict(extra_headers or {})
         self.native_parameters = bool(native_parameters)
         self.direct_mode = bool(direct_mode)
+        self.respect_model_defaults = bool(respect_model_defaults)
         self.chat_path = "/" + str(chat_path).lstrip("/")
         self.models_path = "/" + str(models_path).lstrip("/")
         self.timeout = float(timeout)
@@ -360,6 +361,11 @@ class OpenAICompatibleClient:
                 "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "reasoning_effort",
                 "xtc_threshold", "xtc_probability", "dynatemp_range", "dynatemp_exponent", "ignore_eos",
                 "top_nsigma", "adaptive_target", "thinking_budget", "cache_prompt", "chat_template_kwargs"})
+        if self.respect_model_defaults:
+            # LM Studio 0.4.32+ can apply model-provided GGUF sampling defaults.
+            # Keep the hard output cap and explicit stop/seed constraints, but
+            # do not override model-owned sampler or reasoning defaults.
+            allowed.intersection_update({"max_tokens", "stop", "seed"})
         payload.update({key: value for key, value in profile.items()
                         if key in allowed and value is not None})
         # KoboldCpp-only: tag the request so POST /api/extra/abort can stop
