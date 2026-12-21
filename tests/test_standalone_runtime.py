@@ -584,8 +584,7 @@ class StandaloneRuntimeTests(unittest.TestCase):
         custom_path = Path("custom/providers.json")
         runtime.providers_path = custom_path
         cfg = {"id": "custom", "model": "custom-model", "reasoning": False}
-        with patch("novelforge_runtime.runtime.load_provider_config", return_value=cfg) as load_cfg, \\
-             patch("novelforge_runtime.runtime.create_provider", return_value=_FakeClient("new")):
+        with patch("novelforge_runtime.runtime.load_provider_config", return_value=cfg) as load_cfg, patch("novelforge_runtime.runtime.create_provider", return_value=_FakeClient("new")):
             result = runtime.hot_swap_provider("custom")
         load_cfg.assert_called_once_with(path=custom_path, selected="custom")
         self.assertEqual(result[0:2], ("custom", "custom-model"))
