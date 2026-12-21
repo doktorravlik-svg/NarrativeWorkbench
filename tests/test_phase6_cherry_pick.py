@@ -63,6 +63,55 @@ class _Fixture:
                 pass
 
 
+class LedgerRecoveryStatusTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_needs_manual_is_visible_without_exposing_payload(self):
+        a = self.fx.adapter
+        a.db.exec(
+            "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) "
+            "VALUES (?,?,?,?,?,?)",
+            ("tx-manual", 1, "prepared", "main",
+             '{"pre_image":{"secret":"do not expose"}}', 100))
+        a.db.exec(
+            "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) "
+            "VALUES (?,?,?,?,?,?)",
+            ("tx-manual", 2, "needs_manual", "main",
+             '{"reason":"rollback failed","pre_image":{"secret":"do not expose"}}', 101))
+        a.db.exec(
+            "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) "
+            "VALUES (?,?,?,?,?,?)",
+            ("tx-done", 1, "committed", "main", "{}", 99))
+
+        status = a.get_recovery_status()
+        self.assertFalse(status["ok"])
+        self.assertEqual(status["needs_manual_count"], 1)
+        self.assertEqual(status["unresolved_count"], 1)
+        self.assertEqual(status["needs_manual"][0]["txid"], "tx-manual")
+        self.assertEqual(status["needs_manual"][0]["reason"], "rollback failed")
+        self.assertNotIn("secret", repr(status))
+        self.assertEqual(status["counts"]["needs_manual"], 1)
+        self.assertNotIn("tx-done", repr(status))
+
+    def test_recovery_status_limit_is_bounded_and_invalid_input_is_safe(self):
+        a = self.fx.adapter
+        for i in range(3):
+            a.db.exec(
+                "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) "
+                "VALUES (?,?,?,?,?,?)",
+                ("tx-%d" % i, 1, "needs_manual", "main",
+                 '{"reason":"manual review"}', 100 + i))
+        status = a.get_recovery_status(limit=1)
+        self.assertEqual(status["needs_manual_count"], 3)
+        self.assertEqual(len(status["needs_manual"]), 1)
+        self.assertTrue(status["truncated"])
+        self.assertEqual(len(a.get_recovery_status(limit="bad")["needs_manual"]), 3)
+
+
 class CherryPickDraftTests(unittest.TestCase):
     def setUp(self):
         self.fx = _Fixture()
