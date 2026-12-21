@@ -251,7 +251,9 @@ export function createSettingsFeature(deps) {
     // inactive catalog entry. The endpoint updates only that provider's
     // configured model; it does not switch the active provider.
     void api("/api/providers/models", { provider_id: id, model: model })
-      .then(() => {})
+      .then(() => {
+        if (id === activeEntry?.id) void refreshProviderCapabilities(id, model);
+      })
       .catch(() => {});
     if (id === activeEntry?.id) {
       onProviderChanged?.({ provider: id, model: model, online: true });
@@ -646,6 +648,7 @@ export function createSettingsFeature(deps) {
       if (activeEntry && activeEntry.id === id) setEffective(activeEntry);
       status("settingsProviderStatus",
         t("settings.providerModel.fetched", "Models fetched"));
+      if (id === activeEntry?.id) void refreshProviderCapabilities(id, entry?.model);
     } catch (e) {
       if (seq !== modelsSeq) return;
       status("settingsProviderStatus",
@@ -1025,6 +1028,7 @@ export function createSettingsFeature(deps) {
       renderProfileParams();
       status("settingsDirectStatus",
         t("settings.directConnection.connected", "Connected"));
+      void refreshProviderCapabilities("direct", directEntry.model);
     } catch (e) {
       if (seq !== saveSeq) return;
       status("settingsDirectStatus",
@@ -1042,6 +1046,7 @@ export function createSettingsFeature(deps) {
     activeEntry = catalog.find(e => e.id === fallbackId) || catalog[0] || null;
     setEffective(activeEntry);
     onProviderChanged?.({ provider: activeEntry?.id || "", model: activeEntry?.model || "" });
+    if (activeEntry) void refreshProviderCapabilities(activeEntry.id, activeEntry.model);
     renderProfileParams();
     for (const id of ["settingsDirectBaseUrl", "settingsDirectModel", "settingsDirectApiKeyEnv"]) {
       const input = $(id);
