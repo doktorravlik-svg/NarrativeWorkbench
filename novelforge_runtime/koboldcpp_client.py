@@ -407,7 +407,12 @@ class OpenAICompatibleClient:
             # LM Studio 0.4.32+ can apply model-provided GGUF sampling defaults.
             # Keep the hard output cap and explicit stop/seed constraints, but
             # do not override model-owned sampler or reasoning defaults.
+            # Independently verified feature fields are not sampling overrides.
+            verified_feature_fields = {
+                key for key in ("tools", "tool_choice", "functions", "function_call",
+                                "response_format") if key in allowed}
             allowed.intersection_update({"max_tokens", "stop", "seed"})
+            allowed.update(verified_feature_fields)
         payload.update({key: value for key, value in profile.items()
                         if key in allowed and value is not None})
         # Explicit provider overrides are the highest-precedence sampling layer.
