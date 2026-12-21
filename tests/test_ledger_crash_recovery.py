@@ -35,7 +35,7 @@ db_path, mode = sys.argv[1], sys.argv[2]
 adapter = Adapter(db_path, {
     "default_scope_policy": "quarantine",
     "dynamic_path_rules": [],
-    "fields": {"character.name": "mutable", "location.name": "mutable"},
+    "fields": {"character.name": "mutable", "location.name": "mutable", "item.owner": "mutable"},
 })
 if mode == "uncommitted":
     adapter.db.begin()
@@ -47,6 +47,23 @@ elif mode == "durable-prepared":
         "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
         ("crash-prepared", 1, "prepared", "main",
          '{"pre_image":{},"staged":{},"expected_version":0}', time.time()))
+elif mode.startswith("commit-after-"):
+    target_state = mode[len("commit-after-"):]
+    original_wal = adapter._wal
+
+    def crash_after_wal(txid, state, branch_uid, payload):
+        original_wal(txid, state, branch_uid, payload)
+        if state == target_state:
+            os._exit(74)
+
+    adapter._wal = crash_after_wal
+    record = {
+        "type": "item", "id": "crash-key", "field": "owner", "scope": "mutable",
+        "ref": "E0001", "was": "none", "now": "a", "cause": "crash test",
+        "when": "Day 1, 10:00", "certainty": "confirmed", "status": "active"
+    }
+    adapter.commit("main", [record], "crash-message", "swipe-a",
+                   expected_version=0, source_revision=1)
 else:
     raise SystemExit("unknown crash mode")
 os._exit(73)
@@ -79,6 +96,41 @@ class LedgerCrashRecoveryTests(unittest.TestCase):
             self.assertTrue(adapter.get_recovery_status()["ok"])
         finally:
             adapter.close()
+
+    def test_crash_at_each_ledger_wal_boundary_rolls_back_the_entire_commit(self):
+        for state in ("prepared", "applied", "verified", "committed"):
+            with self.subTest(wal_state=state):
+                path = str(Path(self.tmp.name) / ("boundary-" + state + ".db"))
+                seed = Adapter(path, REGISTRY)
+                seed.ensure_branch("main", "story", "chat")
+                seed.ingest_events("main", [{
+                    "seq": 1, "when": "Day 1, 10:00", "actors": "a",
+                    "action": "arrived", "outcome": "met",
+                    "consequence": "new lead", "priority": "P2"
+                }], "seed-message")
+                seed.close()
+
+                env = os.environ.copy()
+                env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+                result = subprocess.run(
+                    [sys.executable, "-c", _CRASH_SCRIPT, path,
+                     "commit-after-" + state],
+                    cwd=str(ROOT), env=env, capture_output=True,
+                    text=True, timeout=20)
+                self.assertEqual(result.returncode, 74, result.stdout + result.stderr)
+
+                recovered = Adapter(path, REGISTRY)
+                try:
+                    self.assertEqual(recovered.get_state_version("main"), 0)
+                    self.assertEqual(recovered.db.query(
+                        "SELECT * FROM ledger WHERE branch_uid='main'"), [])
+                    self.assertEqual(recovered.db.query(
+                        "SELECT * FROM wal"), [])
+                    self.assertEqual(recovered.db.query(
+                        "SELECT * FROM messages WHERE message_uid='crash-message'"), [])
+                    self.assertTrue(recovered.get_recovery_status()["ok"])
+                finally:
+                    recovered.close()
 
     def test_malformed_or_non_object_wal_payload_is_quarantined_for_manual_recovery(self):
         for suffix, raw_payload in (("invalid-json", "{not-json"),
