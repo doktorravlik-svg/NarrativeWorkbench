@@ -525,6 +525,156 @@ class DeclaredContinuityMixin:
                 "link_count": len(links), "links": links,
                 "metadata_issues": metadata_issues}
 
+    def _writing_lifecycle_snapshot(self, branch_uid, target_type, target_uid, action):
+        """Build a branch-local, content-free archive/restore preview and digest."""
+        if target_type not in ("scene", "chapter"):
+            raise StorageError("lifecycle target_type must be scene or chapter")
+        if action not in ("archive", "restore"):
+            raise StorageError("lifecycle action must be archive or restore")
+        if not self._writing_object_belongs(branch_uid, target_type, target_uid):
+            raise StorageError("lifecycle target does not belong to branch story")
+        table, key = (("writing_scenes", "scene_uid") if target_type == "scene"
+                      else ("writing_chapters", "chapter_uid"))
+        objects = self.db.query("SELECT * FROM %s WHERE %s=?" % (table, key), (target_uid,))
+        if not objects:
+            raise StorageError("lifecycle target not found")
+        state_rows = self.db.query(
+            "SELECT lifecycle_state,status,accepted_draft_uid,content_hash,outline_text,metadata "
+            "FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?",
+            (branch_uid, target_type, target_uid))
+        current = state_rows[0]["lifecycle_state"] if state_rows else "active"
+        if action == "archive" and current == "tombstoned":
+            raise StorageError("writing object is already archived in this branch")
+        if action == "restore" and current != "tombstoned":
+            raise StorageError("writing object is not archived in this branch")
+        if target_type == "scene":
+            scene_rows = self.db.query(
+                "SELECT s.scene_uid,s.title,s.chapter_uid,st.accepted_draft_uid,"
+                "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count,"
+                "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid AND n.lifecycle_state='active') AS note_count,"
+                "(SELECT COUNT(*) FROM writing_scene_beats b WHERE b.branch_uid=? AND b.scene_uid=s.scene_uid AND b.lifecycle_state='active') AS beat_count "
+                "FROM writing_scenes s LEFT JOIN writing_object_state st ON st.branch_uid=? "
+                "AND st.object_type='scene' AND st.object_uid=s.scene_uid WHERE s.scene_uid=?",
+                (branch_uid, branch_uid, branch_uid, branch_uid, target_uid))
+        else:
+            scene_rows = self.db.query(
+                "SELECT s.scene_uid,s.title,s.chapter_uid,st.accepted_draft_uid,"
+                "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count,"
+                "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid AND n.lifecycle_state='active') AS note_count,"
+                "(SELECT COUNT(*) FROM writing_scene_beats b WHERE b.branch_uid=? AND b.scene_uid=s.scene_uid AND b.lifecycle_state='active') AS beat_count "
+                "FROM writing_scenes s LEFT JOIN writing_object_state st ON st.branch_uid=? "
+                "AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+                "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
+                (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, target_uid))
+        scenes = [dict(row) for row in scene_rows]
+        reports = self.list_agent_reports(branch_uid, limit=200)
+        scene_ids = {row["scene_uid"] for row in scenes}
+        report_refs = []
+        for report in reports:
+            source_uid = report.get("target_uid")
+            source_type = report.get("target_type")
+            if ((source_type == target_type and source_uid == target_uid)
+                    or (source_type == "scene" and source_uid in scene_ids)):
+                report_refs.append({
+                    "report_uid": report.get("report_uid"),
+                    "target_type": source_type, "target_uid": source_uid,
+                    "stale": bool(report.get("stale")),
+                })
+        state_version = self.get_state_version(branch_uid)
+        payload = {
+            "branch_uid": branch_uid, "target_type": target_type, "target_uid": target_uid,
+            "action": action, "state_version": state_version, "current_lifecycle_state": current,
+            "scenes": scenes, "reports": report_refs,
+        }
+        digest = hashlib.sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")).hexdigest()
+        return {
+            "branch_uid": branch_uid, "target_type": target_type, "target_uid": target_uid,
+            "action": action, "expected_version": state_version, "preview_digest": digest,
+            "current_lifecycle_state": current, "affected_scene_count": len(scenes),
+            "accepted_scene_count": sum(1 for row in scenes if row.get("accepted_draft_uid")),
+            "candidate_history_count": sum(int(row.get("draft_count") or 0) for row in scenes),
+            "active_note_count": sum(int(row.get("note_count") or 0) for row in scenes),
+            "active_beat_count": sum(int(row.get("beat_count") or 0) for row in scenes),
+            "agent_report_count": len(report_refs), "agent_reports": report_refs,
+            "scene_refs": [{"scene_uid": row["scene_uid"], "title": row["title"],
+                            "chapter_uid": row["chapter_uid"]} for row in scenes],
+            "preserves_candidates_and_accepted_text": True,
+            "branch_local_only": True, "hard_delete_allowed": False,
+            "hard_delete_reason": "Writing structure is shared by branches; use archive/restore to preserve history.",
+        }
+
+    def preview_writing_lifecycle(self, branch_uid, target_type, target_uid, action="archive"):
+        """Read-only archive/restore impact preview. No prose or Canon is changed."""
+        with self.db.lock:
+            return self._writing_lifecycle_snapshot(branch_uid, target_type, target_uid, action)
+
+    def set_writing_lifecycle(self, branch_uid, target_type, target_uid, action,
+                              expected_version, preview_digest, reason):
+        """Apply a branch-local tombstone/restore after a fresh, versioned preview."""
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(preview_digest, str) or len(preview_digest) != 64:
+            raise StorageError("preview_digest must be a SHA-256 digest")
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 2000:
+            raise StorageError("a reason of 1-2000 characters is required")
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch changed after lifecycle preview; refresh the preview")
+            fresh = self._writing_lifecycle_snapshot(branch_uid, target_type, target_uid, action)
+            if fresh["expected_version"] != expected_version or fresh["preview_digest"] != preview_digest:
+                raise VersionConflict("lifecycle impact preview is stale; refresh before confirming")
+            target_state = "tombstoned" if action == "archive" else "active"
+            existing = self.db.query(
+                "SELECT metadata FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?",
+                (branch_uid, target_type, target_uid))
+            metadata = {}
+            if existing:
+                try:
+                    metadata = json.loads(existing[0]["metadata"] or "{}")
+                except (TypeError, ValueError):
+                    metadata = {}
+            if not isinstance(metadata, dict):
+                metadata = {}
+            metadata["lifecycle"] = {
+                "action": action, "reason": reason.strip(), "updated_at": now_ts(),
+                "preview_digest": preview_digest,
+            }
+            if existing:
+                changed = self.db.exec(
+                    "UPDATE writing_object_state SET lifecycle_state=?,metadata=?,updated_at=? "
+                    "WHERE branch_uid=? AND object_type=? AND object_uid=? AND lifecycle_state=?",
+                    (target_state, json.dumps(metadata, ensure_ascii=False, sort_keys=True), now_ts(),
+                     branch_uid, target_type, target_uid,
+                     "tombstoned" if action == "restore" else "active")).rowcount
+                if changed != 1:
+                    raise VersionConflict("writing object lifecycle changed during confirmation")
+            else:
+                self.db.exec(
+                    "INSERT INTO writing_object_state "
+                    "(branch_uid,object_type,object_uid,status,outline_text,metadata,lifecycle_state,updated_at) "
+                    "VALUES (?,?,?,'planned','',?,?,?)",
+                    (branch_uid, target_type, target_uid,
+                     json.dumps(metadata, ensure_ascii=False, sort_keys=True), target_state, now_ts()))
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch version did not advance exactly once")
+            result = {
+                "branch_uid": branch_uid, "target_type": target_type, "target_uid": target_uid,
+                "action": action, "lifecycle_state": target_state,
+                "state_version": self.get_state_version(branch_uid),
+                "preserved_scene_count": fresh["affected_scene_count"],
+                "preserved_candidate_history_count": fresh["candidate_history_count"],
+                "preserved_agent_report_count": fresh["agent_report_count"],
+                "branch_local_only": True, "physical_delete_performed": False,
+            }
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
     def analyze_writing_impact(self, branch_uid, target_type, target_uid):
         # Reviews and report classification must observe the same branch snapshot.
         with self.db.lock:
