@@ -28,14 +28,20 @@ export function createNavigator(deps) {
   const moveParentType = (type) => (type === "chapter" ? "book" : "chapter");
   let moveInFlight = false;
   let moveDrag = null;
+  let branchLoadSeq = 0;
   async function loadBranches() {
+    const seq = ++branchLoadSeq;
     const d = await api("/api/branches");
-    // A refresh can be in flight while the user (or startup session restore)
-    // selects a branch. Preserve the live control value captured after the
-    // request completes; reading it before the await would miss a selection
-    // made while the network request was pending.
+    // Ignore an older response: overlapping startup/refresh requests must not
+    // replace a newer branch list or reset the user's current selection.
+    if (seq !== branchLoadSeq) return;
     const selectedBranch = $("branchSelector")?.value || "";
-    const preferredBranch = selectedBranch || state.branch || "";
+    const availableBranches = new Set((d.branches || []).map(branch => branch.branch_uid));
+    // The application state is authoritative once a branch has been activated.
+    // Fall back to the live control only before state restoration/selection.
+    const preferredBranch = state.branch && availableBranches.has(state.branch)
+      ? state.branch
+      : (availableBranches.has(selectedBranch) ? selectedBranch : "");
     // Human label: project/book title when the hierarchy cache knows it,
     // otherwise the branch UID tail. Full UID stays in the option title so
     // diagnostics can still copy it; version is shown separately.
@@ -60,9 +66,9 @@ export function createNavigator(deps) {
       // Assigning a value absent from the refreshed options would silently
       // reset the native select to the placeholder, so validate first.
       const available = new Set([...branchSelect.options].map(option => option.value));
-      const nextValue = available.has(preferredBranch)
-        ? preferredBranch
-        : (available.has(state.branch || "") ? (state.branch || "") : "");
+      const nextValue = state.branch && available.has(state.branch)
+        ? state.branch
+        : (available.has(preferredBranch) ? preferredBranch : "");
       branchSelect.value = nextValue;
       branchSelect.onchange = async () => {
         const nextBranch = branchSelect.value;
