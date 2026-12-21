@@ -115,3 +115,88 @@ class SQLiteStoreRecoveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_begin_failure_releases_lock_and_can_be_retried(self):
+        store = self._store("begin-failure.db")
+        self.addCleanup(store.close)
+        store.script("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)")
+
+        real_conn = store.conn
+
+        class _FailBeginProxy:
+            def __init__(self, inner):
+                self._inner = inner
+
+            def __getattr__(self, name):
+                return getattr(self._inner, name)
+
+            def execute(self, sql, params=()):
+                if sql == "BEGIN IMMEDIATE":
+                    raise sqlite3.OperationalError("simulated begin failure")
+                return self._inner.execute(sql, params)
+
+        store.conn = _FailBeginProxy(real_conn)
+        try:
+            with self.assertRaisesRegex(sqlite3.OperationalError, "begin failure"):
+                store.begin()
+        finally:
+            store.conn = real_conn
+
+        self.assertTrue(store.lock.acquire(timeout=1), "lock leaked after failed BEGIN")
+        store.lock.release()
+        store.begin()
+        store.exec("INSERT INTO t (v) VALUES ('retry')")
+        store.commit()
+        self.assertEqual([r["v"] for r in store.query("SELECT v FROM t")], ["retry"])
+
+    def test_explicit_rollback_failure_quarantines_and_releases_lock(self):
+        store = self._store("rollback-failure.db")
+        self.addCleanup(store.close)
+        store.script("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)")
+        store.begin()
+        store.exec("INSERT INTO t (v) VALUES ('uncertain')")
+
+        real_conn = store.conn
+
+        class _FailRollbackProxy:
+            def __init__(self, inner):
+                self._inner = inner
+
+            def __getattr__(self, name):
+                return getattr(self._inner, name)
+
+            def rollback(self):
+                raise sqlite3.OperationalError("simulated rollback failure")
+
+        store.conn = _FailRollbackProxy(real_conn)
+        try:
+            with self.assertRaisesRegex(StorageError, "quarantined"):
+                store.rollback()
+        finally:
+            store.conn = real_conn
+
+        self.assertTrue(store.lock.acquire(timeout=1), "lock leaked after failed ROLLBACK")
+        store.lock.release()
+        with self.assertRaisesRegex(StorageError, "quarantined"):
+            store.query("SELECT 1")
+        with self.assertRaisesRegex(StorageError, "quarantined"):
+            store.begin()
+
+    def test_closed_store_rejects_all_database_operations_but_close_is_idempotent(self):
+        store = self._store("closed.db")
+        store.close()
+        store.close()
+
+        operations = (
+            lambda: store.exec("SELECT 1"),
+            lambda: store.query("SELECT 1"),
+            lambda: store.script("SELECT 1"),
+            store.begin,
+            store.commit,
+            store.rollback,
+        )
+        for operation in operations:
+            with self.subTest(operation=operation):
+                with self.assertRaisesRegex(StorageError, "closed"):
+                    operation()
+
