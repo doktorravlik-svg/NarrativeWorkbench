@@ -76,7 +76,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const p = h.provider || h.koboldcpp || {};
       const providerId = p.id || info?.provider || "unknown";
       const model = info?.model || p.model || "";
-      renderProviderBadge(p.ok ? true : null, providerId,
+      renderProviderBadge(Boolean(p.ok), providerId,
         providerId + (model ? " · " + model : "") + (p.ok ? "" : " · Offline"));
       return !!p.ok;
     } catch (e) {
