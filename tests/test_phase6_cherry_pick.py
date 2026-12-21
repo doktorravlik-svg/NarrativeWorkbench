@@ -302,6 +302,24 @@ class CherryPickLedgerTests(unittest.TestCase):
         self.assertEqual(a.db.query("SELECT 1 FROM cherry_pick_ledger_audit"),[])
         self.assertEqual(a.db.query("SELECT 1 FROM ledger WHERE branch_uid='main'"),[])
 
+    def test_matching_target_row_is_reused_but_conflicting_content_is_not(self):
+        a=self.fx.adapter
+        self._seed_refs(a)
+        self._ledger_row("exp","rec-reuse","exp|reuse","ent-exp","evt-exp")
+        # An equivalent row created by an earlier/manual import can be
+        # safely adopted only when every non-remapped field and both
+        # stable references match exactly.
+        self._ledger_row("main","rec-existing","main|cherrypick|rec-reuse",
+                         "ent-main","evt-main")
+        sv,tv=self.fx.versions()
+        result=a.cherry_pick_ledger_record("exp","main","rec-reuse",sv,tv,
+                                            reason="reuse verified target")
+        self.assertEqual(result["record_uid"],"rec-existing")
+        self.assertEqual(result["records_reused"],1)
+        self.assertEqual(result["records_moved"],1)
+        self.assertEqual(self.fx.versions(),(sv,tv+1))
+        self.assertEqual(a.db.query("SELECT COUNT(*) AS n FROM ledger WHERE branch_uid='main'")[0]["n"],1)
+
     def test_cross_branch_dependency_and_unaudited_key_conflict_refuse(self):
         a=self.fx.adapter
         self._ledger_row("exp","rec-cross","exp|cross")

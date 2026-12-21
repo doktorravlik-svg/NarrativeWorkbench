@@ -215,7 +215,7 @@ inside a transaction and checks FK enforcement and referential integrity.
 - `cherry_pick_ledger_record()` now discovers the full undirected dependency component with a recursive CTE using `UNION`, so cycles terminate and diamond graphs are deduplicated.
 - The complete component must belong to the source branch and every record must be active. Cross-branch edges fail closed.
 - Entity references map by `(entity_type, normalized_name)`; Event references map by `(seq, content_hash)` and must be active in both branches.
-- All records and dependency edges are copied in one transaction. Each copied record gets a new globally unique UID and deterministic target idempotency key.
+- All records and dependency edges are copied in one transaction. Each new record gets a globally unique UID and deterministic target idempotency key. A pre-existing target row is reused only after an exact non-remapped-field and mapped-reference comparison; conflicting content refuses the operation.
 - `cherry_pick_ledger_audit` persists the source-to-target UID map, component fingerprint, timestamp and required reason. Immutable triggers protect the audit trail.
 - Repeated requests reuse the recorded mapping only when the source component fingerprint and all target rows/edges still match; no second write or version bump occurs.
 - The source branch is never modified. Missing/ambiguous references, foreign branch members, inactive records, key conflicts or incomplete retries abort without partial writes.

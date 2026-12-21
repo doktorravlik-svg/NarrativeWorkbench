@@ -963,7 +963,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Replaced one-hop dependency handling with recursive undirected connected-component discovery; `UNION` covers cycles and diamond graphs.
 - [x] Enforced branch ownership and active lifecycle for every component member; cross-branch dependency edges fail closed.
 - [x] Added Entity counterpart mapping by `(entity_type, normalized_name)` and Event mapping by `(seq, content_hash)`, requiring active, unambiguous target references.
-- [x] Copied the entire component and all internal dependency edges atomically with remapped global record UIDs and deterministic target idempotency keys.
+- [x] Copied the entire component and all internal dependency edges atomically with remapped global record UIDs and deterministic target idempotency keys. Exact pre-existing target rows are reused only when every non-remapped field and mapped Entity/Event reference matches; conflicting rows fail closed.
 - [x] Added schema migration 0.1.20 and append-only `cherry_pick_ledger_audit` with persisted reason, source component fingerprint and source→target UID mapping.
 - [x] Added retry verification: the same request reuses the original mapping only while source fingerprint and target records/edges remain intact; it does not bump the branch version again.
 - [x] Replaced obsolete one-hop tests with cycle/diamond, branch-crossing, missing Entity/Event, conflict, idempotency, audit immutability and no-partial-write tests.

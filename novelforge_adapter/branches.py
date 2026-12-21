@@ -371,14 +371,46 @@ class BranchMixin:
                         "source Ledger component changed since its previous cherry-pick")
                 saved_map = json.loads(audit["target_record_map"])
                 for old_uid in component_uids:
-                    target_record = self.db.query(
-                        "SELECT content_hash,lifecycle_state FROM ledger "
-                        "WHERE branch_uid=? AND record_uid=?",
+                    source_row = by_uid[old_uid]
+                    target_rows = self.db.query(
+                        "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?",
                         (target_uid, saved_map.get(old_uid)))
-                    if (not target_record or
-                            target_record[0]["content_hash"] != by_uid[old_uid]["content_hash"] or
-                            target_record[0]["lifecycle_state"] != "active"):
+                    if not target_rows:
                         raise StorageError("previous cherry-pick target component is incomplete")
+                    target_row = dict(target_rows[0])
+                    for column, value in source_row.items():
+                        if column in ("record_uid", "branch_uid", "idempotency_key",
+                                      "entity_uid", "ref_event_uid"):
+                            continue
+                        if target_row.get(column) != value:
+                            raise StorageError("previous cherry-pick target record was modified")
+                    if source_row.get("entity_uid") is not None:
+                        source_entity = self.db.query(
+                            "SELECT entity_type,normalized_name FROM entities "
+                            "WHERE branch_uid=? AND entity_uid=?",
+                            (source_uid, source_row["entity_uid"]))
+                        target_entity = self.db.query(
+                            "SELECT entity_type,normalized_name FROM entities "
+                            "WHERE branch_uid=? AND entity_uid=?",
+                            (target_uid, target_row.get("entity_uid")))
+                        if (not source_entity or not target_entity or
+                                dict(source_entity[0]) != dict(target_entity[0])):
+                            raise StorageError("previous cherry-pick Entity mapping changed")
+                    if source_row.get("ref_event_uid") is not None:
+                        source_event = self.db.query(
+                            "SELECT seq,content_hash,lifecycle_state FROM events "
+                            "WHERE branch_uid=? AND event_uid=?",
+                            (source_uid, source_row["ref_event_uid"]))
+                        target_event = self.db.query(
+                            "SELECT seq,content_hash,lifecycle_state FROM events "
+                            "WHERE branch_uid=? AND event_uid=?",
+                            (target_uid, target_row.get("ref_event_uid")))
+                        if (not source_event or not target_event or
+                                dict(source_event[0]) != dict(target_event[0]) or
+                                target_event[0]["lifecycle_state"] != "active"):
+                            raise StorageError("previous cherry-pick Event mapping changed")
+                    if target_row["lifecycle_state"] != "active":
+                        raise StorageError("previous cherry-pick target record is inactive")
                 for dep in deps:
                     edge = self.db.query(
                         "SELECT 1 FROM record_deps WHERE parent_record_uid=? AND child_record_uid=?",
@@ -393,6 +425,8 @@ class BranchMixin:
                     "target_branch_uid": target_uid,
                     "records_moved": len(component_uids),
                     "dependencies_moved": len(deps),
+                "dependencies_inserted": dependencies_inserted,
+                "records_reused": len(component_uids) - len(rows_to_insert),
                     "idempotency_key": target_uid + "|cherrypick|" + record_uid,
                     "reused": True,
                     "audit_reason": audit["reason"],
@@ -443,18 +477,36 @@ class BranchMixin:
                     event_map[event_uid] = matches[0]["event_uid"]
 
             record_map = {}
-            for old_uid in component_uids:
-                record_map[old_uid] = "rec-" + uuid.uuid4().hex
+            rows_to_insert = []
             for old_uid in component_uids:
                 row = by_uid[old_uid]
                 new_key = target_uid + "|cherrypick|" + old_uid
+                expected_entity = entity_map.get(row.get("entity_uid")) if row.get("entity_uid") is not None else None
+                expected_event = event_map.get(row.get("ref_event_uid")) if row.get("ref_event_uid") is not None else None
                 clash = self.db.query(
-                    "SELECT record_uid,content_hash FROM ledger "
-                    "WHERE branch_uid=? AND idempotency_key=?",
+                    "SELECT * FROM ledger WHERE branch_uid=? AND idempotency_key=?",
                     (target_uid, new_key))
                 if clash:
-                    raise StorageError(
-                        "target Ledger idempotency key conflicts with an unaudited row")
+                    existing = dict(clash[0])
+                    for column, value in row.items():
+                        if column in ("record_uid", "branch_uid", "idempotency_key",
+                                      "entity_uid", "ref_event_uid"):
+                            continue
+                        if existing.get(column) != value:
+                            raise StorageError(
+                                "target Ledger idempotency key conflicts with different content")
+                    if (existing.get("entity_uid") != expected_entity or
+                            existing.get("ref_event_uid") != expected_event):
+                        raise StorageError(
+                            "target Ledger idempotency key conflicts with different references")
+                    record_map[old_uid] = existing["record_uid"]
+                else:
+                    record_map[old_uid] = "rec-" + uuid.uuid4().hex
+                    rows_to_insert.append(old_uid)
+
+            for old_uid in rows_to_insert:
+                row = by_uid[old_uid]
+                new_key = target_uid + "|cherrypick|" + old_uid
                 overrides = {
                     "record_uid": record_map[old_uid],
                     "branch_uid": target_uid,
@@ -466,11 +518,18 @@ class BranchMixin:
                 }
                 self._cp_insert("ledger", row, overrides)
 
+            dependencies_inserted = 0
             for dep in deps:
-                self.db.exec(
-                    "INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
-                    (record_map[dep["parent_record_uid"]],
-                     record_map[dep["child_record_uid"]]))
+                parent_uid = record_map[dep["parent_record_uid"]]
+                child_uid = record_map[dep["child_record_uid"]]
+                existing_edge = self.db.query(
+                    "SELECT 1 FROM record_deps WHERE parent_record_uid=? AND child_record_uid=?",
+                    (parent_uid, child_uid))
+                if not existing_edge:
+                    self.db.exec(
+                        "INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                        (parent_uid, child_uid))
+                    dependencies_inserted += 1
 
             self.db.exec(
                 "INSERT INTO cherry_pick_ledger_audit "
