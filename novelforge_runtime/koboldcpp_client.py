@@ -362,8 +362,6 @@ class OpenAICompatibleClient:
                 "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "reasoning_effort",
                 "xtc_threshold", "xtc_probability", "dynatemp_range", "dynatemp_exponent", "ignore_eos",
                 "top_nsigma", "adaptive_target", "thinking_budget", "cache_prompt", "chat_template_kwargs"})
-        if "reasoning_effort" in self.sampling_overrides:
-            allowed.add("reasoning_effort")
         if self.respect_model_defaults:
             # LM Studio 0.4.32+ can apply model-provided GGUF sampling defaults.
             # Keep the hard output cap and explicit stop/seed constraints, but
@@ -373,8 +371,19 @@ class OpenAICompatibleClient:
                         if key in allowed and value is not None})
         # Explicit provider overrides are the highest-precedence sampling layer.
         # In model_defaults mode they are the only sampler/reasoning values sent.
+        override_allowed = {
+            "temperature", "top_p", "presence_penalty", "frequency_penalty",
+            "stop", "seed", "reasoning_effort",
+        }
+        if self.native_parameters or self.direct_mode:
+            override_allowed.update({
+                "top_k", "min_p", "repetition_penalty", "rep_pen", "rep_pen_range",
+                "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n",
+                "xtc_threshold", "xtc_probability", "dynatemp_range", "dynatemp_exponent",
+                "ignore_eos", "top_nsigma", "adaptive_target", "thinking_budget", "cache_prompt",
+            })
         payload.update({key: value for key, value in self.sampling_overrides.items()
-                        if key in allowed and value is not None})
+                        if key in override_allowed and value is not None})
         # KoboldCpp-only: tag the request so POST /api/extra/abort can stop
         # exactly this generation (multiuser-safe) instead of the current one.
         if self.native_parameters and request_uid:
