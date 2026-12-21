@@ -88,6 +88,11 @@ class ProviderRuntimeTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertNotEqual(first, changed)
         self.assertEqual(len(first), 24)
+        localhost = provider_server_fingerprint(
+            "http://localhost:1234/v1", "/chat/completions", "openai_compatible")
+        loopback = provider_server_fingerprint(
+            "http://127.0.0.1:1234/v1", "/chat/completions", "openai_compatible")
+        self.assertEqual(localhost, loopback)
 
     def test_runtime_accepts_only_matching_capability_report_and_hot_swap_clears_it(self):
         client = OpenAICompatibleClient("http://127.0.0.1:1234/v1",
