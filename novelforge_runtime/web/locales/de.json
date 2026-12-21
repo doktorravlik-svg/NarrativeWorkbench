@@ -803,6 +803,29 @@
       "saved": "Buchziel gespeichert.",
       "cleared": "Buchziel gelöscht.",
       "storageError": "Das Buchziel konnte in diesem Browser nicht gespeichert werden."
+    },
+    "lifecycle": {
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen",
+      "archivedSection": "In diesem Zweig archiviert",
+      "archiveTitle": "Manuskriptelement archivieren?",
+      "restoreTitle": "Manuskriptelement wiederherstellen?",
+      "archiveImpact": "Dieses Element wird nur im aktuellen Zweig ausgeblendet.",
+      "restoreImpact": "Dieses Element wird im aktuellen Zweig wieder sichtbar.",
+      "scenes": "Betroffene Szenen: {count}",
+      "accepted": "Szenen mit akzeptiertem Text: {count}",
+      "candidates": "Erhaltene Candidate-Verlaufseinträge: {count}",
+      "notes": "Aktive Szenennotizen: {count}",
+      "beats": "Aktive Szenenbeats: {count}",
+      "reports": "Agent-Berichte in diesem Bereich: {count}",
+      "safety": "Akzeptierter Text, Candidates, Notizen, Beats und Agent-Berichte bleiben erhalten. Es erfolgt keine physische Löschung.",
+      "reasonTitle": "Begründung für Archivierung/Wiederherstellung",
+      "reasonLabel": "Begründung (erforderlich)",
+      "reasonMessage": "Geben Sie an, warum dieses Element archiviert oder wiederhergestellt wird.",
+      "reasonRequired": "Eine Begründung ist erforderlich.",
+      "archived": "In diesem Zweig archiviert. Der Verlauf bleibt erhalten.",
+      "restored": "In diesem Zweig wiederhergestellt.",
+      "help": "Archivieren und Wiederherstellen: Die Aktion „Archivieren“ bei Kapitel oder Szene blendet das Element nur im aktuellen Zweig aus. Prüfen Sie die Auswirkungsübersicht (betroffene Szenen, akzeptierter Text, Candidate-Verlauf, Notizen, Beats und Agent-Berichte), bestätigen Sie und geben Sie einen Grund an. Archivierte Elemente erscheinen im Abschnitt „In diesem Zweig archiviert“ und können wiederhergestellt werden. Struktur, akzeptierter Text und Verlauf bleiben erhalten; andere Zweige bleiben unverändert. Die physische Löschung gemeinsam genutzter Manuskriptstruktur ist absichtlich nicht verfügbar."
     }
   },
   "inspector": {
@@ -2087,7 +2110,7 @@
       },
       "manuscript": {
         "title": "Manuscript — Navigator & branches",
-        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\nScene planning is available on a selected Scene: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision. Value Shift records the starting value, ending value, direction and rationale. These are branch-scoped planning notes supplied to the writing context; saving them never changes accepted prose or Canon.\nCharacter Arc speichert Ghost, Lie, Truth, Want und Need als zweigspezifische Planungsnotizen für die ausgewählte POV-Figur. Es ist kein Kanon;\nCharacter-Arc-Felder sind Planungskontext, keine Canon-Fakten. Die Canon-Proposal-Prüfung kann im Character-Arc-Bereich für den ausgewählten Candidate geöffnet werden; Prüfung und Übernahme bleiben ausdrückliche Autorenaktionen.\nQuick Idea Inbox ist branchlokal und Candidate-basiert: Ideen können mit einem optionalen Scene/Chapter-Link erfasst, gesucht, nach Kategorie/Status gefiltert und sortiert werden. Die Übernahme als Scene Note erstellt eine Notiz; der ursprüngliche Inbox-Candidate bleibt erhalten. Archivieren/Wiederherstellen ändert nur den Inbox-Status, nicht den unveränderlichen Candidate oder seine Historie.\nBuchfortschritt: Mit der Schaltfläche „Ziel“ am Buchknoten legen Sie ein optionales Wortziel fest. Gezählt wird nur akzeptierter Manuskripttext; Candidates und Drafts zählen nicht. Ziele werden lokal in diesem Browser getrennt nach Branch und Buch gespeichert. Geben Sie 0 ein, um das Ziel zu löschen."
+        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\nScene planning is available on a selected Scene: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision. Value Shift records the starting value, ending value, direction and rationale. These are branch-scoped planning notes supplied to the writing context; saving them never changes accepted prose or Canon.\nCharacter Arc speichert Ghost, Lie, Truth, Want und Need als zweigspezifische Planungsnotizen für die ausgewählte POV-Figur. Es ist kein Kanon;\nCharacter-Arc-Felder sind Planungskontext, keine Canon-Fakten. Die Canon-Proposal-Prüfung kann im Character-Arc-Bereich für den ausgewählten Candidate geöffnet werden; Prüfung und Übernahme bleiben ausdrückliche Autorenaktionen.\nQuick Idea Inbox ist branchlokal und Candidate-basiert: Ideen können mit einem optionalen Scene/Chapter-Link erfasst, gesucht, nach Kategorie/Status gefiltert und sortiert werden. Die Übernahme als Scene Note erstellt eine Notiz; der ursprüngliche Inbox-Candidate bleibt erhalten. Archivieren/Wiederherstellen ändert nur den Inbox-Status, nicht den unveränderlichen Candidate oder seine Historie.\nBuchfortschritt: Mit der Schaltfläche „Ziel“ am Buchknoten legen Sie ein optionales Wortziel fest. Gezählt wird nur akzeptierter Manuskripttext; Candidates und Drafts zählen nicht. Ziele werden lokal in diesem Browser getrennt nach Branch und Buch gespeichert. Geben Sie 0 ein, um das Ziel zu löschen.\nArchivieren und Wiederherstellen: Die Aktion „Archivieren“ bei Kapitel oder Szene blendet das Element nur im aktuellen Zweig aus. Prüfen Sie die Auswirkungsübersicht (betroffene Szenen, akzeptierter Text, Candidate-Verlauf, Notizen, Beats und Agent-Berichte), bestätigen Sie und geben Sie einen Grund an. Archivierte Elemente erscheinen im Abschnitt „In diesem Zweig archiviert“ und können wiederhergestellt werden. Struktur, akzeptierter Text und Verlauf bleiben erhalten; andere Zweige bleiben unverändert. Die physische Löschung gemeinsam genutzter Manuskriptstruktur ist absichtlich nicht verfügbar."
       },
       "editor": {
         "title": "Editor — sheet, focus and rewrite",
