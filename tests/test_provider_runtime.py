@@ -9,8 +9,10 @@ from novelforge_runtime.providers import (fetch_provider_models,
                                           load_provider_catalog,
                                           load_provider_config, create_provider,
                                           fetch_provider_capabilities,
+                                          provider_server_fingerprint,
                                           ProviderConfigError)
 from novelforge_runtime.koboldcpp_client import OpenAICompatibleClient, KoboldCPPClient
+from novelforge_runtime.runtime import NovelForgeRuntime
 
 
 class _Response:
@@ -20,6 +22,70 @@ class _Response:
 
 
 class ProviderRuntimeTests(unittest.TestCase):
+    def test_optional_request_fields_require_verified_model_capability(self):
+        client = OpenAICompatibleClient("http://127.0.0.1:1234/v1",
+                                        provider_name="lmstudio")
+        profile = {
+            "max_tokens": 64,
+            "tools": [{"type": "function", "function": {"name": "probe"}}],
+            "tool_choice": "auto",
+            "response_format": {"type": "json_object"},
+        }
+        response = _Response(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+        with patch("urllib.request.urlopen", return_value=response) as opened:
+            client.chat([], "model-a", profile)
+        sent = json.loads(opened.call_args.args[0].data.decode())
+        self.assertNotIn("tools", sent)
+        self.assertNotIn("tool_choice", sent)
+        self.assertNotIn("response_format", sent)
+
+        client.model_capabilities = {
+            "tool_calls": "supported", "structured_output": "supported"}
+        response = _Response(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+        with patch("urllib.request.urlopen", return_value=response) as opened:
+            client.chat([], "model-a", profile)
+        sent = json.loads(opened.call_args.args[0].data.decode())
+        self.assertEqual(sent["tools"], profile["tools"])
+        self.assertEqual(sent["tool_choice"], "auto")
+        self.assertEqual(sent["response_format"], profile["response_format"])
+
+    def test_provider_server_fingerprint_excludes_credentials_and_query(self):
+        first = provider_server_fingerprint(
+            "https://user:secret@example.test:8443/v1?token=one",
+            "/chat/completions", "openai_compatible")
+        second = provider_server_fingerprint(
+            "https://other:secret2@example.test:8443/v1?token=two",
+            "/chat/completions", "openai_compatible")
+        changed = provider_server_fingerprint(
+            "https://example.test:8443/other",
+            "/chat/completions", "openai_compatible")
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, changed)
+        self.assertEqual(len(first), 24)
+
+    def test_runtime_accepts_only_matching_capability_report_and_hot_swap_clears_it(self):
+        client = OpenAICompatibleClient("http://127.0.0.1:1234/v1",
+                                        provider_name="lmstudio")
+        runtime = NovelForgeRuntime(object(), client, "", "model-a")
+        report = {
+            "provider_id": "lmstudio", "provider_type": "openai_compatible",
+            "model": "model-a", "provider_version": None,
+            "server_fingerprint": provider_server_fingerprint(
+                client.base_url, client.chat_path, "openai_compatible"),
+            "results": {"tool_calls": {"status": "supported", "evidence": "valid_tool_call"}},
+        }
+        self.assertTrue(runtime.register_model_capability_report(report))
+        self.assertEqual(client.model_capabilities["tool_calls"], "supported")
+        stale = dict(report, model="model-b")
+        self.assertFalse(runtime.register_model_capability_report(stale))
+        replacement = OpenAICompatibleClient("http://127.0.0.1:9000/v1",
+                                             provider_name="direct", direct_mode=True)
+        with patch("novelforge_runtime.runtime.create_direct_provider",
+                   return_value=(replacement, "model-b")):
+            runtime.hot_swap_direct("http://127.0.0.1:9000/v1", "model-b", reasoning=False)
+        self.assertIsNone(runtime.current_model_capability_report())
+        self.assertEqual(replacement.model_capabilities, {})
+
     def test_lm_studio_model_defaults_mode_omits_sampler_overrides(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"providers.json"
