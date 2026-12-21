@@ -40,7 +40,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     $("connection").classList.add("status", p.ok ? "good" : "bad");
     // An idle, unreachable local endpoint is a neutral Offline state. Reserve the
     // red/error state for an explicit provider test or failed generation.
-    renderProviderBadge(p.ok ? true : null, p.id, p.ok ? (window.NF_I18N?.t("app.status.providerOnline") || "Provider online") : (window.NF_I18N?.t("app.status.providerOffline") || "Provider offline"));
+    renderProviderBadge(p.ok ? true : null, p.id, p.ok ? (window.NF_I18N?.t("app.status.providerOnline") || "Online · " + p.id) : "Offline · " + p.id);
     $("diagnosticsOutput").textContent = (h.diagnostics?.events || []).slice(-100).map(x => JSON.stringify(x)).join("\n") || (window.NF_I18N?.t("status.noRuntimeRequests") || "No Runtime requests recorded yet.");
   }
 
@@ -100,7 +100,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       $("connection").textContent = e.message;
       $("connection").classList.remove("good");
       $("connection").classList.add("status", "bad");
-      renderProviderBadge(null, "koboldcpp", window.NF_I18N?.t("app.status.providerOffline") || "Offline · koboldcpp");
+      renderProviderBadge(null, "koboldcpp", "Offline · koboldcpp");
       $("workspaceStatus").textContent = "Database: local SQLite · Runtime status unavailable";
     }
   }
