@@ -491,7 +491,8 @@ def build_report(all_results, profile_name, output_path, json_output_path=None):
         for r in runs[:3]:
             v = r["verdict"][:8]
             row += f" {v:<8} │"
-        prose_runs = [r for r in runs if r["verdict"] not in ("BLOCKED", "ERROR", "NOT_RUN")]\n        contract = "OK " if prose_runs and all(r.get("contract_ok", False) for r in prose_runs) else "FAIL"
+        prose_runs = [r for r in runs if r["verdict"] not in ("BLOCKED", "ERROR", "NOT_RUN")]
+        contract = "OK " if prose_runs and all(r.get("contract_ok", False) for r in prose_runs) else "FAIL"
         row += f" {contract:<7} │"
         row += f" {scenario_verdict(runs):<11} │"
         lines.append(row)
