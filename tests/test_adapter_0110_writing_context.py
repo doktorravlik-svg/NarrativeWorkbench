@@ -89,13 +89,13 @@ def test_non_pov_init_cards_filter_agenda_and_motive_fields():
             "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,content_hash,payload,lifecycle_state) "
             "VALUES(?,?,?,?,?,?, 'active')",
             ("card-private","parent","character","pov-a","hash",
-             '{"identity":"pov-a","agenda":"secret plan","motive":"revenge","secret":"hidden","private_note":"private","public":"visible"}'))
+             '{"identity":"pov-a","agenda":"secret plan","motive":"revenge","secret":"hidden","private_note":"private","public":"visible","profile":{"public_detail":"kept","secret_motive":"nested secret","notes":[{"public":"kept too","hidden_agenda":"not for POV"}]}}'))
         a.db.commit()
         pack=a.build_writing_context("parent","pov-b",["pov-a","pov-b"],
             object_type="scene",object_uid="sc1",budget=3000)
         card=next(x for x in pack["blocks"] if x["rec_type"]=="init" and x["field_path"]=="character:pov-a")
         fields=__import__("json").loads(card["now_value"])
-        assert fields=={"identity":"pov-a","public":"visible"}, fields
+        assert fields=={"identity":"pov-a","public":"visible","profile":{"public_detail":"kept","notes":[{"public":"kept too"}]}}, fields
     finally: close(a,p)
 
 
