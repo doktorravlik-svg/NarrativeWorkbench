@@ -78,7 +78,7 @@ export function createExportReadinessFeature(deps) {
             accepted = Array.isArray(drafts.drafts) && drafts.drafts.some(function (d) { return d && d.status === "accepted"; });
           } else {
             const details = await api("/api/writing/details?branch_uid=" + encodeURIComponent(branchUid) + "&target_type=" + encodeURIComponent(targetType) + "&target_uid=" + encodeURIComponent(targetUid));
-            accepted = details && details.state && details.state.accepted_draft_uid ? true : false;
+            accepted = Boolean(details?.state?.accepted_scene_draft_uid || details?.state?.accepted_chapter_draft_uid || details?.state?.accepted_draft_uid);
           }
           checks.push({
             ok: accepted,
@@ -92,7 +92,7 @@ export function createExportReadinessFeature(deps) {
       // 3. Compile gaps (scenes without accepted text)
       try {
         const stats = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(branchUid));
-        const gaps = (stats && stats.stats && stats.stats.compile_gaps) != null ? Number(stats.stats.compile_gaps) : 0;
+        const gaps = Number(stats?.stats?.totals?.gap_scenes ?? stats?.stats?.compile_gaps ?? 0);
         checks.push({
           ok: gaps === 0,
           label: t("exportReadiness.gaps", "No compile gaps"),
