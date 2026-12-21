@@ -319,7 +319,8 @@ def test_point_in_time_entity_lookup_escapes_like_wildcards():
             assert a.orchestrate("b1", "m-" + event_id, "swipe-a", a.get_state_version("b1"), body)["commit"] == "committed"
         commit_item("E1", "item_a", "owner", "chr_a")
         commit_item("E2", "itemXa", "location", "loc_x")
-        state = a.get_entity_state_at_event("b1", "item_a", 2)
+        commit_item("E3", "ITEM_A", "condition", "damaged")
+        state = a.get_entity_state_at_event("b1", "item_a", 3)
         fields = {item["field"] for item in state["fields"]}
         assert "owner" in fields and "location" not in fields, state
     finally:
