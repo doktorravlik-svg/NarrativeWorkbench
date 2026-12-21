@@ -242,12 +242,12 @@ def test_knowledge_graph_supports_point_in_time_event_filter():
     try:
         def commit_event(event_id, character, known_by, seq):
             body = (
-                f"[EVENT|{event_id}|Day 1, 10:0{seq}|{character}|learns|secret|none|P1]\\n"
-                "[TRACKER_UPDATE]\\ntype: secret\\nid: " + event_id + "\\nfield: known_by\\n"
-                "scope: mutable\\nref: " + event_id + "\\nwas: none\\nnow: known\\n"
-                "cause: learned\\nwhen: Day 1\\ncertainty: confirmed\\nstatus: active\\n"
-                "source: " + character + "\\nreveal_condition: none\\nknown_by: " + known_by +
-                "\\n[/TRACKER_UPDATE]"
+                f"[EVENT|{event_id}|Day 1, 10:0{seq}|{character}|learns|secret|none|P1]\n"
+                "[TRACKER_UPDATE]\ntype: secret\nid: " + event_id + "\nfield: known_by\n"
+                "scope: mutable\nref: " + event_id + "\nwas: none\nnow: known\n"
+                "cause: learned\nwhen: Day 1\ncertainty: confirmed\nstatus: active\n"
+                "source: " + character + "\nreveal_condition: none\nknown_by: " + known_by +
+                "\n[/TRACKER_UPDATE]"
             )
             assert a.orchestrate("b1", "m" + event_id, "swipe-" + event_id, 0, body)["commit"] == "committed"
         commit_event("E1", "chr_a", "chr_a", 1)
