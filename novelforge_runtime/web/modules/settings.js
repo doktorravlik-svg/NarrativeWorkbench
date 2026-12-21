@@ -575,6 +575,7 @@ export function createSettingsFeature(deps) {
       syncProviderOptionLabels();
       renderProfileParams();
       status("settingsProviderStatus", "");
+      if (activeEntry && !directEntry) void refreshProviderCapabilities(activeEntry.id, activeEntry.model);
     } catch (e) {
       if (seq !== catalogSeq) return;
       catalog = [];
@@ -803,6 +804,138 @@ export function createSettingsFeature(deps) {
     setEffective(activeEntry);
   }
 
+  let capabilityViewSeq = 0;
+  let capabilitySnapshot = null;
+
+  function renderCapabilitySnapshot(snapshot, note = "") {
+    const host = $("settingsProviderCapabilities");
+    const summary = $("settingsProviderCapabilitySummary");
+    const list = $("settingsProviderCapabilityList");
+    if (!host || !summary || !list) return;
+    list.replaceChildren();
+    if (!snapshot) {
+      summary.textContent = note || t("settings.providerModel.capabilitiesUnknown",
+        "Capabilities have not been checked for this model.");
+      return;
+    }
+    const version = snapshot.provider_version || t("settings.providerModel.versionUnknown", "version unknown");
+    summary.textContent = (snapshot.provider_id || "") + " · " + (snapshot.model || "")
+      + " · server " + version;
+    const labels = {
+      tool_calls: "Tool calls", structured_output: "Structured output",
+      reasoning: "Reasoning", vision: "Vision", audio: "Audio",
+      transcription: "Transcription", embeddings: "Embeddings",
+      image_generation: "Image generation", websearch: "Web search", mcp: "MCP"
+    };
+    for (const [key, label] of Object.entries(labels)) {
+      const item = snapshot.capabilities?.[key];
+      if (!item) continue;
+      const row = el("div", "settings-capability-row");
+      row.appendChild(el("span", "settings-capability-name", label));
+      const modelState = item.model || "unknown";
+      const serverState = item.server || "unknown";
+      const clientState = item.client || "unknown";
+      let detail = "model " + modelState;
+      if (serverState !== "unknown") detail += " · server " + serverState;
+      if (clientState !== "unknown") detail += " · client " + clientState;
+      const stateClass = modelState === "supported" ? "check-good"
+        : modelState === "unsupported" ? "check-neutral" : "check-neutral";
+      row.appendChild(el("span", "pill " + stateClass, detail));
+      list.appendChild(row);
+    }
+    if (snapshot.model_probe?.probed_at) {
+      list.appendChild(el("small", "muted",
+        "Behavioral probe: " + snapshot.model_probe.probed_at
+        + (snapshot.model_probe.provider_version ? " · " + snapshot.model_probe.provider_version : "")));
+    }
+    if (note) list.appendChild(el("small", "muted", note));
+  }
+
+  async function refreshProviderCapabilities(providerId, expectedModel) {
+    const id = String(providerId || "").trim();
+    if (!id || id === "direct") {
+      capabilitySnapshot = null;
+      renderCapabilitySnapshot(null, t("settings.providerModel.directCapabilities",
+        "Direct connection capabilities are not yet probed."));
+      return;
+    }
+    const seq = ++capabilityViewSeq;
+    renderCapabilitySnapshot(null, t("settings.providerModel.capabilitiesLoading",
+      "Checking provider capability metadata…"));
+    try {
+      const result = await api("/api/providers/capabilities?provider_id=" + encodeURIComponent(id));
+      if (seq !== capabilityViewSeq) return;
+      const snapshot = result.capabilities;
+      const currentId = $("settingsProviderActive")?.value?.trim();
+      const typedModel = $("settingsProviderModel")?.value?.trim();
+      if (currentId !== id) return;
+      if (expectedModel && typedModel && typedModel !== expectedModel) {
+        capabilitySnapshot = null;
+        renderCapabilitySnapshot(null, t("settings.providerModel.applyBeforeCapabilities",
+          "Apply the selected model before viewing its capability status."));
+        return;
+      }
+      if (!snapshot || (expectedModel && snapshot.model !== expectedModel)) {
+        capabilitySnapshot = null;
+        renderCapabilitySnapshot(null, t("settings.providerModel.modelMismatch",
+          "Capability data belongs to a different model; apply the current selection."));
+        return;
+      }
+      capabilitySnapshot = snapshot;
+      renderCapabilitySnapshot(snapshot);
+    } catch (error) {
+      if (seq !== capabilityViewSeq) return;
+      capabilitySnapshot = null;
+      renderCapabilitySnapshot(null, t("settings.providerModel.capabilitiesUnavailable",
+        "Capability information is unavailable."));
+    }
+  }
+
+  async function runModelCapabilityProbe() {
+    const providerId = $("settingsProviderActive")?.value?.trim();
+    const entry = catalog.find(item => item.id === providerId);
+    const configuredModel = String(entry?.model || "").trim();
+    const typedModel = String($("settingsProviderModel")?.value || "").trim();
+    if (!providerId || providerId === "direct") {
+      status("settingsProviderCapabilityStatus",
+        t("settings.providerModel.probeRequiresCatalog", "Select a configured provider first."), true);
+      return;
+    }
+    if (!configuredModel || (typedModel && typedModel !== configuredModel)) {
+      status("settingsProviderCapabilityStatus",
+        t("settings.providerModel.applyBeforeProbe", "Apply the selected model before probing."), true);
+      return;
+    }
+    const accepted = window.confirm(t("settings.providerModel.probeConfirm",
+      "This sends two short test generations (up to 64 tokens each) to the selected model. The synthetic tool is never executed. Continue?"));
+    if (!accepted) return;
+    const button = $("settingsProviderCapabilityProbe");
+    if (button) button.disabled = true;
+    status("settingsProviderCapabilityStatus",
+      t("settings.providerModel.probing", "Running model capability probes…"));
+    try {
+      const result = await api("/api/providers/capabilities/probe", {
+        provider_id: providerId,
+        probes: ["tool_calls", "structured_output"],
+        confirm: true
+      });
+      if (result.report?.model !== configuredModel) {
+        throw new Error("Probe report model identity mismatch");
+      }
+      await refreshProviderCapabilities(providerId, configuredModel);
+      status("settingsProviderCapabilityStatus",
+        result.report.applied_to_runtime
+          ? t("settings.providerModel.probeApplied", "Probe complete; results applied to the active Runtime model.")
+          : t("settings.providerModel.probeSavedNotActive", "Probe complete; this provider/model is not the active Runtime model."));
+    } catch (error) {
+      status("settingsProviderCapabilityStatus",
+        t("settings.providerModel.probeFailed", "Capability probe failed.")
+          + " · " + error.message, true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
   async function applySettings() {
     const sel = $("settingsProviderActive");
     const providerId = sel?.value?.trim();
@@ -840,6 +973,7 @@ export function createSettingsFeature(deps) {
       if (activeEntry) activeEntry.model = appliedModel;
       const modelInputAfterSave = $("settingsProviderModel");
       if (modelInputAfterSave) modelInputAfterSave.value = appliedModel;
+      void refreshProviderCapabilities(providerId, appliedModel);
       // Applying a model is a successful explicit configuration change. Update
       // the header immediately instead of probing /health, whose cached model
       // may lag behind the just-saved selection.
@@ -1431,9 +1565,25 @@ export function createSettingsFeature(deps) {
         }
         fillModelSelect();
         updateMeta();
-        if (providerId) void probeProviderModels(providerId, { silent: true });
+        if (providerId) {
+          void probeProviderModels(providerId, { silent: true });
+          const selectedEntry = catalog.find(item => item.id === providerId);
+          void refreshProviderCapabilities(providerId, selectedEntry?.model);
+        }
       });
     }
+    const capabilityBtn = $("settingsProviderCapabilityProbe");
+    if (capabilityBtn) capabilityBtn.addEventListener("click", () => { void runModelCapabilityProbe(); });
+    const modelCapabilityInput = $("settingsProviderModel");
+    if (modelCapabilityInput) modelCapabilityInput.addEventListener("change", () => {
+      const providerId = $("settingsProviderActive")?.value?.trim();
+      const entry = catalog.find(item => item.id === providerId);
+      if (entry && modelCapabilityInput.value.trim() !== String(entry.model || "").trim()) {
+        capabilitySnapshot = null;
+        renderCapabilitySnapshot(null, t("settings.providerModel.applyBeforeCapabilities",
+          "Apply the selected model before viewing its capability status."));
+      }
+    });
     const connectBtn = $("settingsDirectConnect");
     if (connectBtn) {
       connectBtn.addEventListener("click", () => { void connectDirect(); });
