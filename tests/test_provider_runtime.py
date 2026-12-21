@@ -62,6 +62,22 @@ class ProviderRuntimeTests(unittest.TestCase):
         self.assertEqual(sent["max_tokens"],512)
         self.assertNotIn("top_p",sent)
 
+    def test_koboldcpp_explicit_sampling_overrides_win_over_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"koboldcpp","providers":{
+                "koboldcpp":{"type":"koboldcpp","base_url":"http://127.0.0.1:5001/v1",
+                    "model":"local-model","sampling_overrides":{"temperature":0.2,"top_k":48}}}}),
+                encoding="utf-8")
+            client=create_provider(load_provider_config(path,environ={}))
+        response=_Response(json.dumps({"choices":[{"message":{"content":"ok"}}]}).encode())
+        with patch("urllib.request.urlopen",return_value=response) as opened:
+            client.chat([], "local-model", {"temperature":0.9,"top_k":20,"max_tokens":256})
+        sent=json.loads(opened.call_args.args[0].data.decode())
+        self.assertEqual(sent["temperature"],0.2)
+        self.assertEqual(sent["top_k"],48)
+        self.assertEqual(sent["max_tokens"],256)
+
     def test_sampling_overrides_reject_unknown_and_transport_incompatible_fields(self):
         for overrides, native in (({"unknown_parameter":1},False), ({"top_k":40},False)):
             with self.subTest(overrides=overrides), tempfile.TemporaryDirectory() as tmp:
