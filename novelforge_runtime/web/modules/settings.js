@@ -293,11 +293,14 @@ export function createSettingsFeature(deps) {
     const providerSel = $("settingsProviderActive");
     const providerId = (providerSel?.value || activeEntry?.id || "").trim();
     const entry = catalog.find(e => e.id === providerId);
-    const cachedModels = providerProbeCache.get(providerId)?.models || [];
+    const cachedProbe = providerProbeCache.get(providerId);
+    const cachedModels = cachedProbe?.models || [];
+    const loadedModels = cachedProbe?.loaded_models || [];
     const models = cachedModels.length ? cachedModels : (entry?.models || []);
     // Chat models only (non-embedding/rerank/whisper/tts/dall-e/moderation).
     const chatModels = models.filter(isChatModel);
     const configured = entry?.model || "";
+    const configuredIsLoaded = loadedModels.includes(configured);
     if (input && list) {
       list.replaceChildren();
       const userTyped = input.value || "";
@@ -313,7 +316,7 @@ export function createSettingsFeature(deps) {
         }
       }
       let chosen = configured;
-      if (!chosen || (models.length > 0 && !models.includes(chosen))) {
+      if (!chosen || (models.length > 0 && !models.includes(chosen) && !configuredIsLoaded)) {
         if (!hasCustomOverride && chatModels.length) chosen = chatModels[0];
       }
       input.value = chosen || (isPlaceholder ? "" : userTyped || "");
