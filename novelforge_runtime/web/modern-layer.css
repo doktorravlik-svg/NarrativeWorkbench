@@ -228,3 +228,15 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 #inspector [class*="warning"],#inspectorPane [class*="warning"],.inspector-pane [class*="warning"]{
   display:flex;flex-direction:column;gap:4px;
 }
+
+/* Provider capability summary */
+.settings-capability-panel { display: grid; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border, #8884); border-radius: 10px; }
+.settings-capability-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.settings-capability-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 12px; }
+.settings-capability-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.settings-capability-name { color: var(--text, inherit); }
+.settings-capability-row .pill { max-width: 68%; overflow-wrap: anywhere; text-align: right; }
+@media (max-width: 640px) {
+  .settings-capability-row { align-items: flex-start; flex-direction: column; }
+  .settings-capability-row .pill { max-width: 100%; text-align: left; }
+}
