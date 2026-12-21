@@ -14,6 +14,7 @@ import threading
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import urlparse
 
 try:
     from playwright.sync_api import sync_playwright
