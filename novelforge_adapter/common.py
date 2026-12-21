@@ -480,6 +480,7 @@ class SQLiteStore:
             # Preserve compatibility with callers that commit an autocommit
             # statement without having opened an explicit transaction.
             with self.lock:
+                self._ensure_usable()
                 self.conn.commit()
 
     def rollback(self):
@@ -495,6 +496,7 @@ class SQLiteStore:
                 self.lock.release()
         else:
             with self.lock:
+                self._ensure_usable()
                 self.conn.rollback()
 
     def close(self):
