@@ -1,7 +1,8 @@
-"""Лёгкий smoke-check контракта: Core 2.2.4 <-> Adapter 0.1.6.
-Полная проверка — compat_check.py (Compatibility Checker 0.2)."""
+"""Lightweight Core 2.2.4 / current Adapter vocabulary smoke check.
+The release and database schema versions are read from the public Adapter package."""
 import json, sys
 from pathlib import Path
+from novelforge_adapter import ADAPTER_RELEASE, SCHEMA_VERSION
 
 BASE_DIR = Path(__file__).resolve().parent
 with open(BASE_DIR / "NovelForge_v2.2.4.json", encoding="utf-8") as fh:
@@ -11,7 +12,7 @@ with open(BASE_DIR / "novelforge_contract.schema.json", encoding="utf-8") as fh:
 with open(BASE_DIR / "novelforge_fields.registry.json", encoding="utf-8") as fh:
     registry = json.load(fh)
 
-# Adapter 0.1.6 expected vocabularies (single source of truth for the check)
+# Adapter-only vocabulary (kept out of the Core model-output schema).
 ADAPTER = {
     "scope": {"immutable", "mutable", "transient"},
     "certainty": {"confirmed", "inferred", "rumor", "unknown", "disputed", "disproved"},
@@ -41,4 +42,4 @@ if registry["default_scope_policy"] != "quarantine": errors.append("registry mus
 
 if errors:
     print("COMPAT FAIL:"); [print(" -", e) for e in errors]; sys.exit(1)
-print("COMPAT OK: Core 2.2.4 <-> Adapter 0.1.4 vocabularies and required fields aligned")
+print("COMPAT OK: Core 2.2.4 <-> Adapter %s / Schema %s vocabularies and required fields aligned" % (ADAPTER_RELEASE, SCHEMA_VERSION))
