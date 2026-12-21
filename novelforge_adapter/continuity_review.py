@@ -342,7 +342,7 @@ class DeclaredContinuityMixin:
         """Read ordered scene declarations for one branch; no prose or cross-branch inference."""
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch")
-        params = [branch_uid, branch_uid, branch_uid]
+        params = [branch_uid, branch_uid, branch_uid, branch_uid]
         book_filter = ""
         if book_uid:
             belongs = self.db.query(
@@ -370,6 +370,9 @@ class DeclaredContinuityMixin:
             "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
             "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
             "AND ts.lifecycle_state='tombstoned') "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
+            "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid "
+            "AND tc.lifecycle_state='tombstoned') "
             "WHERE br.branch_uid=?" + book_filter +
             " ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid", tuple(params))]
 
@@ -565,7 +568,7 @@ class DeclaredContinuityMixin:
                 "FROM writing_scenes s LEFT JOIN writing_object_state st ON st.branch_uid=? "
                 "AND st.object_type='scene' AND st.object_uid=s.scene_uid "
                 "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
-                (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, target_uid))
+                (branch_uid, branch_uid, branch_uid, branch_uid, target_uid))
         scenes = [dict(row) for row in scene_rows]
         reports = self.list_agent_reports(branch_uid, limit=200)
         scene_ids = {row["scene_uid"] for row in scenes}
@@ -648,7 +651,7 @@ class DeclaredContinuityMixin:
                     "WHERE branch_uid=? AND object_type=? AND object_uid=? AND lifecycle_state=?",
                     (target_state, json.dumps(metadata, ensure_ascii=False, sort_keys=True), now_ts(),
                      branch_uid, target_type, target_uid,
-                     "tombstoned" if action == "restore" else "active")).rowcount
+                     fresh["current_lifecycle_state"]).rowcount
                 if changed != 1:
                     raise VersionConflict("writing object lifecycle changed during confirmation")
             else:
