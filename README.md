@@ -113,7 +113,7 @@ UI работает без SillyTavern и использует выбранны�
 
 ---
 
-## 5. Архитектура адаптера (Schema 0.1.18 / Adapter 0.1.18.0-rc1)
+## 5. Архитектура адаптера (Schema 0.1.19 / Adapter 0.1.19.0-rc1)
 
 ### 5.1. Хранилище (SQLite, WAL)
 Таблицы: `meta, branches, branch_snapshots, messages, message_revisions, entities, events, ledger,
@@ -136,8 +136,7 @@ record_deps, wal, quarantine, summaries, init_cards, scene_state, writing_projec
 `known_by` — массив. Секрет без `known_by` отклоняется валидатором.
 
 ### 5.5. Жизненный цикл
-`on_swipe` (обратимо, не трогает `tombstoned/invalidated`), `on_delete` (tombstone + каскад по
-`record_deps`), `on_edit` (invalidates по ревизии). Все lifecycle updates проекций ограничены owning branch_uid.
+`on_swipe` (обратимо, не трогает `tombstoned/invalidated`), `on_delete` и `on_swipe_delete` (tombstone + рекурсивная инвалидация всех потомков через `record_deps`), `on_edit` (invalidates по ревизии). Рекурсивный обход использует `WITH RECURSIVE ... UNION`, поэтому циклы и diamond-графы завершаются без повторов; каждый endpoint зависимости повторно проверяется по owning `branch_uid`, исключая межветочный каскад. Все изменения выполняются в одной транзакции, а `state_version` увеличивается при изменении исходных проекций или зависимых Ledger-записей.
 
 ### 5.6. EventManager / INIT / SCENE / SUMMARY
 `ingest_events`: `E# → event_uid`, уникальность `seq`, запись в `events`.
