@@ -310,10 +310,8 @@ class WritingMixin:
                          "VALUES (?,?,?,'drafting',?,'{}',?) ON CONFLICT(branch_uid,object_type,object_uid) "
                          "DO UPDATE SET outline_text=excluded.outline_text,updated_at=excluded.updated_at",
                          (branch_uid, object_type, object_uid, outline_text, now_ts()))
-            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
-                            "WHERE branch_uid=? AND state_version=?",
-                            (branch_uid, expected_version)).rowcount != 1:
-                raise VersionConflict("branch state changed while saving outline")
+            # writing_object_state triggers own the version bump for this mutation;
+            # verify the exact delta rather than incrementing the branch a second time.
             if self.get_state_version(branch_uid) != expected_version + 1:
                 raise VersionConflict("branch state changed while saving outline")
             result = self.get_writing_target(branch_uid, object_type, object_uid)
