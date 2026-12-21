@@ -397,6 +397,8 @@ def run_integration():
     add_dep('dep-child','b1'); add_dep('dep-grandchild','b1'); add_dep('dep-other-branch','b2')
     a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-child'))
     a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('dep-child','dep-grandchild'))
+    # A dependency cycle must not make the recursive traversal loop forever.
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('dep-grandchild','dep-child'))
     a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-other-branch'))
     # Force the message pointer to NULL so the only mutations are the source
     # tombstone and transitive descendants; this catches CTE cursor.rowcount=-1.
