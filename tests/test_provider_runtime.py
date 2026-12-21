@@ -22,6 +22,16 @@ class _Response:
 
 
 class ProviderRuntimeTests(unittest.TestCase):
+    def test_custom_kobold_provider_id_is_preserved_for_capability_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "providers.json"
+            path.write_text(json.dumps({"version": 1, "active": "kobold-local",
+                "providers": {"kobold-local": {"type": "koboldcpp",
+                    "base_url": "http://127.0.0.1:5001/v1", "model": "model-a"}}}),
+                encoding="utf-8")
+            client = create_provider(load_provider_config(path, environ={}))
+        self.assertEqual(client.provider_name, "kobold-local")
+
     def test_optional_request_fields_require_verified_model_capability(self):
         client = OpenAICompatibleClient("http://127.0.0.1:1234/v1",
                                         provider_name="lmstudio")
