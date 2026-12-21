@@ -28,7 +28,7 @@ Current manuscript exports are Markdown, plain text, standalone HTML, EPUB, edit
 | `novelforge_adapter.sql` | Схема SQLite (WAL, FK, provenance, branch snapshots, manuscript hierarchy, branch-scoped notes/beats, immutable scene/chapter draft versions, accepted pointers и append-only audit). |
 | `novelforge_adapter/` | Каноническая модульная реализация Adapter: schema, branches, drafts, ledger, lifecycle, orchestration, Freeform, Candidates, Context, Writing hierarchy и common infrastructure. |
 | `novelforge_adapter0.1.4.py` | Совместимый фасад исторического имени; основная реализация находится в `novelforge_adapter/`. |
-| `novelforge_adapter0_1_10.py` | Рекомендуемый совместимый shim для импорта текущего Adapter 0.1.18.0-rc1; Schema 0.1.18. Старые import aliases сохранены. |
+| `novelforge_adapter0_1_10.py` | Рекомендуемый совместимый shim для импорта текущего Adapter 0.1.20.0-rc1; Schema 0.1.20. Старые import aliases сохранены. |
 | `novelforge_runtime/` | Provider-neutral Standalone Runtime: KoboldCPP и OpenAI-compatible Chat Completions, Core Prompt Builder, streaming/cancellation, Candidate/RP orchestration, CLI, Diagnostics и loopback-only Authoring UI/API. Включает `mcp_server.py` — тонкий MCP stdio-адаптер (JSON-RPC 2.0, 12 инструментов) поверх loopback REST API: `python -m novelforge_runtime.mcp_server --api-base http://127.0.0.1:8765`. Write-lite ограничен pending Canon Proposals: `list_canon_proposals` (read-only) и `propose_canon_records` (только `extract_records` с `expected_version`+`reason`); review/apply через MCP недоступны — `approve → apply` остаётся в UI. UI: полнотекстовый поиск по рукописи/канону в палитре Ctrl+K (`/api/search`) и быстрая карточка сущности по клику в редакторе. |
 | `sillytavern-extension/` | Необязательное browser extension: выбор target, Candidate list, Review/Reject/Accept и lifecycle hooks. |
 | `sillytavern-server-plugin/` | Необязательный локальный RPC bridge с постоянным Python worker. |
@@ -48,7 +48,10 @@ Current manuscript exports are Markdown, plain text, standalone HTML, EPUB, edit
 ## 2. Установка
 
 ```bash
-# Основные зависимости Runtime / Adapter
+# Установка из исходного checkout (editable, включая локальные SQL/Runtime assets)
+pip install -e .
+
+# Основные зависимости Runtime / Adapter (если не используете editable install)
 pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0"
 
 # Необязательно: реальный Gemma-токенизатор для budget_measure.py
@@ -168,7 +171,7 @@ Fork выполняется атомарно: фиксирует parent state_ve
 - Candidate creation, review и rejection не меняют accepted manuscript pointer. Acceptance не создаёт Canon/Events/INIT/SUMMARY и не вызывает LLM.
 - Fork snapshot format 3 включает всю историю drafts и audit, remaps draft/audit UIDs, parent-draft links и accepted pointers; исходная provenance остаётся ссылкой на источник. Child получает собственные копии и базовый state_version=0.
 - API детерминированный: create_draft, list_drafts, review_draft, reject_draft, accept_draft. Для каждой мутации обязателен expected_version.
-### 5.10 Writing Context Builder (0.1.10 / P1.7-D; текущий Adapter 0.1.18.0-rc1)
+### 5.10 Writing Context Builder (0.1.10 / P1.7-D; текущий Adapter 0.1.20.0-rc1)
 
 `build_writing_context()` формирует ограниченный manuscript-aware Context Pack для Novel / Co-writer:
 - текущая Chapter/Scene identity и доступный outline;
@@ -182,9 +185,9 @@ Fork выполняется атомарно: фиксирует parent state_ve
 
 RP возвращает обычный L1-L5 context и не получает непрошенный manuscript context. Отсутствие outline/notes/beats не блокирует генерацию. Если обязательный target или выбранный revision draft не помещается в бюджет, операция fail-closed, без молчаливого усечения. Никаких LLM-вызовов и автоматических изменений Canon.
 
-Schema 0.1.18; Adapter release — 0.1.18.0-rc1. Для Freeform/Scene/Chapter можно явно выбрать исходный Candidate в задаче Revision; исходная версия включается в bounded context, новая Candidate связывается с родителем и остаётся отдельной неизменяемой версией.
+Schema 0.1.20; Adapter release — 0.1.20.0-rc1. Для Freeform/Scene/Chapter можно явно выбрать исходный Candidate в задаче Revision; исходная версия включается в bounded context, новая Candidate связывается с родителем и остаётся отдельной неизменяемой версией.
 
-### 5.11 Multilingual full-text search, morphology and analytics (введено в Schema 0.1.14–0.1.15; текущий Adapter 0.1.18.0-rc1)
+### 5.11 Multilingual full-text search, morphology and analytics (введено в Schema 0.1.14–0.1.15; текущий Adapter 0.1.20.0-rc1)
 
 - **FTS5 `fts_narrative`** (virtual table, `prefix='2 3 4'`, `unicode61 remove_diacritics 2`) синхронизируется `AFTER INSERT/UPDATE/DELETE` триггерами на принятых черновиках, активных Scene Notes и активном ledger (`_mig_0114`/`_mig_0115`). Это производное состояние: не хэшируется, не форкается, не участвует в integrity-проверках.
 - **`SearchMixin.search_narrative(branch_uid, query, pov_char, participants, kinds, limit, lang)`** — ранжирование `bm25(fts_narrative, 0,0,0,0, 2.0, 1.0)` (title 2× body), нативный `snippet()`, over-fetch `limit*4` до ACL-фильтрации (секреты не вытесняют видимые строки), story-alias расширение (`story_aliases`: короткое имя → канонический id, напр. «artem» → «chr_artem»).
@@ -254,7 +257,7 @@ Schema 0.1.18; Adapter release — 0.1.18.0-rc1. Для Freeform/Scene/Chapter �
 - [x] `test_novelforge_complete.py` → 63/63 PASS
 - [x] `budget_measure.py` → 5874 < 6000 (REAL Gemma)
 - [x] `st_roundtrip.py` → ROUND-TRIP OK (структура)
-- [ ] Live KoboldCPP behavioral gate на текущем Adapter 0.1.18.0-rc1: проза и Output Contract должны быть проверены отдельно; старый 0/12 результат не считается текущим
+- [ ] Live KoboldCPP behavioral gate на текущем Adapter 0.1.20.0-rc1: проза и Output Contract должны быть проверены отдельно; старый 0/12 результат не считается текущим
 - [ ] В SillyTavern после импорта отключить `engine_theme_consistency` и `engine_chapter_structure`
       (ST возвращает `enabled:true`), иначе бюджет в ST ~6009.
 - [ ] Отключить конфликтующие расширения ST: Stepped Thinking, Guided Generations, Prose Polisher,
@@ -280,7 +283,7 @@ Schema 0.1.18; Adapter release — 0.1.18.0-rc1. Для Freeform/Scene/Chapter �
 
 ## 9. Версии
 
-- **Adapter 0.1.18.0-rc1** — Schema 0.1.18: расширена append-only `writing_audit` (новые действия `chapter_moved`/`scene_moved` для структурных перемещений в Phase 8.1); миграция `_mig_0117` пересоздаёт CHECK-constraint и восстанавливает owner/immutability triggers с `foreign_key_check`. Совместимый shim `novelforge_adapter0_1_10.py` принимает Schema/Adapter 0.1.17.
+- **Adapter 0.1.20.0-rc1** — Schema 0.1.20: добавлены audited Ledger cherry-pick mappings и append-only audit (миграция `_mig_0120`); расширена append-only `writing_audit` (новые действия `chapter_moved`/`scene_moved` для структурных перемещений в Phase 8.1); миграция `_mig_0117` пересоздаёт CHECK-constraint и восстанавливает owner/immutability triggers с `foreign_key_check`. Совместимый shim `novelforge_adapter0_1_10.py` принимает Schema/Adapter 0.1.10–0.1.20;
 - **Adapter 0.1.16.0-rc1** — Schema 0.1.15: multilingual FTS5 search (`search_narrative`, `morphology.py`), `AnalyticsMixin` (Markdown export, sentence diff, metrics, point-in-time state, thread audit, repetition), story aliases, auto-RAG for continuity_editor/planner, freeform draft integrity triggers (`_mig_0113`–`_mig_0115`). Пакет 2026-12-13 (`a318e1a`, без изменения Schema/Adapter release): Tier-0 fold, pinned facts, extractor `target_lang`, Lore audit-alias proposal, editor `Intl.Segmenter` fallback, MCP write-lite. Дополнительно пакет 2026-12-19 (`12a0eda`, без изменения Schema/Adapter release): универсальная поддержка провайдеров (auto-detect при serve, chat-модель-фильтр, max_tokens probe, `//localhost` нормализация) и CSS-компактность в Authoring Desk.
 - **Adapter 0.1.13.0-rc1** — Schema 0.1.12: modular Adapter, Freeform documents/Candidates, explicit revision ancestry, strict raw Output Contract validation, Standalone KoboldCPP Runtime and optional SillyTavern bridge.
 - **Adapter 0.1.10** — P1.7-D: bounded manuscript-aware Context Builder, Novel/Co-writer target context, optional Beats, explicit revision draft selection, RP isolation, source map and token budget.
