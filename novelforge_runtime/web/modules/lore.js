@@ -398,15 +398,19 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
               candidates.push({ name, kindGuess: "characters" });
             }
           }
-          const capitalizedRegex = /[A-ZА-ЯЁ][a-zа-яё]+(?:\s+[A-ZА-ЯЁ][a-zа-яё]+){0,2}/g;
-          let c;
-          while ((c = capitalizedRegex.exec(rawText)) !== null) {
-            const phrase = c[0];
+          const addCapitalizedCandidate = (phrase) => {
             if (phrase.length >= 3 && !itemLabelsLower.has(phrase.toLowerCase())
               && !candidates.some(x => x.name === phrase)) {
               candidates.push({ name: phrase, kindGuess: phrase[0] >= "A" ? "characters" : "items" });
             }
-          }
+          };
+          // Multi-word proper names may begin a sentence; single-word candidates
+          // are restricted to mid-sentence capitals to avoid ordinary sentence starters.
+          const phraseRegex = /[A-ZА-ЯЁ][a-zа-яё]+(?:\s+[A-ZА-ЯЁ][a-zа-яё]+){1,2}/g;
+          let c;
+          while ((c = phraseRegex.exec(rawText)) !== null) addCapitalizedCandidate(c[0]);
+          const singleRegex = /([^\n.!?…])\s+([A-ZА-ЯЁ][a-zа-яё]+)/g;
+          while ((c = singleRegex.exec(rawText)) !== null) addCapitalizedCandidate(c[2]);
           if (candidates.length) {
             lines.push(t("navigator.lore.audit.candidates", "Potential new entities from editor text:"));
             const maxShow = 10;
@@ -964,7 +968,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     const lines = [];
     lines.push("# Story Bible");
     lines.push("");
-    lines.push("*Branch: " + esc(String(state.branch || "")) + "*");
+    lines.push("*Branch: " + String(String(state.branch || "")) + "*");
     lines.push("");
     // Group by kind, then subcategory.
     const byKind = new Map();
@@ -979,7 +983,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       const kindItems = byKind.get(kind).slice().sort((a, b) =>
         String(a.label || a.id).localeCompare(String(b.label || b.id)));
       const kindLabel = t(KIND_LABEL_KEY[kind] || "", kind);
-      lines.push("## " + esc(kindLabel));
+      lines.push("## " + String(kindLabel));
       lines.push("");
       // Sub-group by subcategory.
       const bySub = new Map();
@@ -995,14 +999,14 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
       }
       const renderGroup = (title, items) => {
         if (!items.length) return;
-        lines.push("### " + esc(title));
+        lines.push("### " + String(title));
         lines.push("");
         for (const x of items) {
-          lines.push("#### " + esc(String(x.label || x.id)));
+          lines.push("#### " + String(String(x.label || x.id)));
           lines.push("");
-          lines.push("- **ID:** " + esc(String(x.id)));
-          lines.push("- **Kind:** " + esc(kindLabel));
-          if (x.subcategory) lines.push("- **Subcategory:** " + esc(x.subcategory));
+          lines.push("- **ID:** " + String(String(x.id)));
+          lines.push("- **Kind:** " + String(kindLabel));
+          if (x.subcategory) lines.push("- **Subcategory:** " + String(x.subcategory));
           const refs = x.source_refs || [];
           if (refs.length) lines.push("- **References:** " + String(refs.length) + " declaration(s)");
           lines.push("");
@@ -1027,10 +1031,10 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
         const payload = await api(q);
         const fields = payload?.entity_state?.fields || [];
         if (fields.length) {
-          lines.push("### " + esc(String(x.label || x.id)) + " (`" + esc(String(x.id)) + "`)");
+          lines.push("### " + String(String(x.label || x.id)) + " (`" + String(String(x.id)) + "`)");
           lines.push("");
           for (const f of fields) {
-            lines.push("- **" + esc(String(f.rec_type || "")) + " · " + esc(String(f.field || "")) + ":** " + esc(String(f.value ?? "")) + " (seq " + String(f.at_seq ?? "") + ")");
+            lines.push("- **" + String(String(f.rec_type || "")) + " · " + String(String(f.field || "")) + ":** " + String(String(f.value ?? "")) + " (seq " + String(f.at_seq ?? "") + ")");
           }
           lines.push("");
         }
