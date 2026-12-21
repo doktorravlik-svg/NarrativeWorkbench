@@ -1286,7 +1286,7 @@
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save",
-        "autoConnect": "Auto-connected provider {provider} · {model}"
+        "autoConnect": "Auto-connected provider {provider} · {model}",
         "applyBeforeCapabilities": "Wende das ausgewählte Modell an, bevor du den Fähigkeitsstatus ansiehst.",
         "applyBeforeProbe": "Wende das ausgewählte Modell vor dem Test an.",
         "capabilitiesLoading": "Provider-Fähigkeitsdaten werden geprüft…",
