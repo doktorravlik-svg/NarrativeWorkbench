@@ -407,10 +407,19 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           // Multi-word proper names may begin a sentence; single-word candidates
           // are restricted to mid-sentence capitals to avoid ordinary sentence starters.
           const phraseRegex = /[A-ZА-ЯЁ][a-zа-яё]+(?:\s+[A-ZА-ЯЁ][a-zа-яё]+){1,2}/g;
+          const phraseSpans = [];
           let c;
-          while ((c = phraseRegex.exec(rawText)) !== null) addCapitalizedCandidate(c[0]);
+          while ((c = phraseRegex.exec(rawText)) !== null) {
+            phraseSpans.push([c.index, c.index + c[0].length]);
+            addCapitalizedCandidate(c[0]);
+          }
           const singleRegex = /([^\n.!?…])\s+([A-ZА-ЯЁ][a-zа-яё]+)/g;
-          while ((c = singleRegex.exec(rawText)) !== null) addCapitalizedCandidate(c[2]);
+          while ((c = singleRegex.exec(rawText)) !== null) {
+            const wordStart = c.index + c[0].lastIndexOf(c[2]);
+            if (!phraseSpans.some(([start, end]) => wordStart >= start && wordStart < end)) {
+              addCapitalizedCandidate(c[2]);
+            }
+          }
           if (candidates.length) {
             lines.push(t("navigator.lore.audit.candidates", "Potential new entities from editor text:"));
             const maxShow = 10;
