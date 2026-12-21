@@ -117,6 +117,21 @@ class ProviderRuntimeTests(unittest.TestCase):
         self.assertIsNone(runtime.current_model_capability_report())
         self.assertEqual(replacement.model_capabilities, {})
 
+    def test_runtime_rejects_unversioned_report_when_server_version_is_observed(self):
+        client = OpenAICompatibleClient("http://127.0.0.1:1234/v1",
+                                        provider_name="koboldcpp")
+        client.version_info = lambda: {"available": True, "version": "1.126.2"}
+        runtime = NovelForgeRuntime(object(), client, "", "model-a")
+        report = {
+            "provider_id": "koboldcpp", "provider_type": "koboldcpp",
+            "model": "model-a", "provider_version": None,
+            "server_fingerprint": provider_server_fingerprint(
+                client.base_url, client.chat_path, "koboldcpp"),
+            "results": {"tool_calls": {"status": "supported"}},
+        }
+        self.assertFalse(runtime.register_model_capability_report(report))
+        self.assertIsNone(runtime.current_model_capability_report())
+
     def test_runtime_invalidates_capabilities_when_native_server_version_changes(self):
         client = OpenAICompatibleClient("http://127.0.0.1:1234/v1",
                                         provider_name="koboldcpp")
