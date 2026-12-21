@@ -1315,7 +1315,7 @@
           "imageGeneration": "画像生成",
           "websearch": "ウェブ検索",
           "mcp": "MCP"
-        },
+        }
       },
       "history": {
         "label": "Instruction history",
