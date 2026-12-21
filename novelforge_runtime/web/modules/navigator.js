@@ -97,7 +97,17 @@ export function createNavigator(deps) {
     const branchSnapshot = state.branch;
     const d = await api("/api/hierarchy?branch_uid=" + encodeURIComponent(branchSnapshot));
     if (state.branch !== branchSnapshot) return;
-    const h = d.hierarchy;
+    const rawHierarchy = d?.hierarchy && typeof d.hierarchy === "object" ? d.hierarchy : {};
+    // API fixtures and older/partial databases may omit collections or return
+    // null. Keep the renderer's internal hierarchy shape iterable at all times.
+    const h = {
+      ...rawHierarchy,
+      series: Array.isArray(rawHierarchy.series) ? rawHierarchy.series : [],
+      books: Array.isArray(rawHierarchy.books) ? rawHierarchy.books : [],
+      arcs: Array.isArray(rawHierarchy.arcs) ? rawHierarchy.arcs : [],
+      chapters: Array.isArray(rawHierarchy.chapters) ? rawHierarchy.chapters : [],
+      scenes: Array.isArray(rawHierarchy.scenes) ? rawHierarchy.scenes : [],
+    };
     state.hierarchyCache = h;
     const add = (type, id) => '<button class="secondary icon-btn" data-add="' + type + '" data-parent="' + esc(id) + '" title="' + esc(window.NF_I18N?.t('navigator.addNodeHint', {type: type}) || ('Add a ' + type + ' under this parent')) + '" aria-label="' + esc(window.NF_I18N?.t('navigator.addNodeHint', {type: type}) || ('Add a ' + type + ' under this parent')) + '"><span aria-hidden="true">+</span></button>';
     const nodeTypeLabel = (type) => {
@@ -416,8 +426,9 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
       if (tail) bits.push("…" + tail);
       return bits.join(" · ");
     };
-    $("documents").innerHTML = d.documents.length
-      ? d.documents.map(x => '<div class="item doc-card' + (state.documentUid === x.document_uid ? " active" : "") + '" data-doc="' + esc(x.document_uid) + '" title="' + esc(x.document_uid) + '"><div class="topline"><b title="' + esc(x.document_uid) + '">' + esc(x.title || (window.NF_I18N?.t("app.untitledManuscript") || "Untitled manuscript")) + '</b></div><p class="muted doc-status">' + esc([(x.status || "").trim(), docMeta(x)].filter(Boolean).join(" · ")) + '</p><button class="secondary doc-copy" type="button" data-copy-doc="' + esc(x.document_uid) + '">' + esc(window.NF_I18N?.t("navigator.copyId") || "Copy ID") + '</button></div>').join("")
+    const docs = Array.isArray(d?.documents) ? d.documents : [];
+    $("documents").innerHTML = docs.length
+      ? docs.map(x => '<div class="item doc-card' + (state.documentUid === x.document_uid ? " active" : "") + '" data-doc="' + esc(x.document_uid) + '" title="' + esc(x.document_uid) + '"><div class="topline"><b title="' + esc(x.document_uid) + '">' + esc(x.title || (window.NF_I18N?.t("app.untitledManuscript") || "Untitled manuscript")) + '</b></div><p class="muted doc-status">' + esc([(x.status || "").trim(), docMeta(x)].filter(Boolean).join(" · ")) + '</p><button class="secondary doc-copy" type="button" data-copy-doc="' + esc(x.document_uid) + '">' + esc(window.NF_I18N?.t("navigator.copyId") || "Copy ID") + '</button></div>').join("")
       : '<div class="empty">' + (window.NF_I18N?.t("navigator.noFreeformDocuments") || "No Freeform documents in this branch.") + '</div>';
     $$("[data-doc]", $("documents")).forEach(n => n.onclick = () => selectDocument(n.dataset.doc));
     $$("[data-copy-doc]", $("documents")).forEach(n => n.onclick = async (ev) => {
@@ -428,7 +439,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
         notify((window.NF_I18N?.t("navigator.copiedId") || "ID copied") + ": " + uid);
       } catch (e) { notify(e.message, true); }
     });
-    if (state.documentUid && !d.documents.some(x => x.document_uid === state.documentUid)) {
+    if (state.documentUid && !docs.some(x => x.document_uid === state.documentUid)) {
       state.documentUid = null;
       state.targetUid = null;
       state.editorDirty = false;
@@ -455,7 +466,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     try {
       const data = await api("/api/quick-ideas?branch_uid=" + encodeURIComponent(branchSnapshot));
       if (state.branch !== branchSnapshot) return;
-      const ideas = data.ideas || [];
+      const ideas = Array.isArray(data?.ideas) ? data.ideas : [];
       const render = () => {
         const search = ($("quickIdeaSearch")?.value || "").trim().toLocaleLowerCase();
         const category = $("quickIdeaCategoryFilter")?.value || "";
