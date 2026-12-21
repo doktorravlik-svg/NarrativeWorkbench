@@ -35,8 +35,9 @@ export function createNavigator(deps) {
     // Ignore an older response: overlapping startup/refresh requests must not
     // replace a newer branch list or reset the user's current selection.
     if (seq !== branchLoadSeq) return;
+    const branches = Array.isArray(d?.branches) ? d.branches : [];
     const selectedBranch = $("branchSelector")?.value || "";
-    const availableBranches = new Set((d.branches || []).map(branch => branch.branch_uid));
+    const availableBranches = new Set(branches.map(branch => branch.branch_uid));
     // The application state is authoritative once a branch has been activated.
     // Fall back to the live control only before state restoration/selection.
     const preferredBranch = state.branch && availableBranches.has(state.branch)
@@ -51,13 +52,13 @@ export function createNavigator(deps) {
       const tail = String(b.branch_uid || "").replace(/[^A-Za-z0-9]/g, "").slice(-6);
       return bookTitle && tail ? label + " · …" + tail : label;
     };
-    $("branches").innerHTML = d.branches.length
-      ? '<label for="branchSelector">' + (window.NF_I18N?.t("navigator.activeBranch") || "Active branch") + '</label><select id="branchSelector"><option value="">' + (window.NF_I18N?.t("navigator.chooseBranch") || "Choose a branch…") + '</option>' + d.branches.map(b => '<option value="' + esc(b.branch_uid) + '">' + esc(branchLabel(b)) + '</option>').join("") + '</select>'
+    $("branches").innerHTML = branches.length
+      ? '<label for="branchSelector">' + (window.NF_I18N?.t("navigator.activeBranch") || "Active branch") + '</label><select id="branchSelector"><option value="">' + (window.NF_I18N?.t("navigator.chooseBranch") || "Choose a branch…") + '</option>' + branches.map(b => '<option value="' + esc(b.branch_uid) + '">' + esc(branchLabel(b)) + '</option>').join("") + '</select>'
       : '<div class="empty">' + (window.NF_I18N?.t("navigator.noBranchesYet") || "No branches yet. Create one to begin.") + '</div>';
     const branchSelect = $("branchSelector");
     if (branchSelect) {
       branchSelect.querySelectorAll("option").forEach(o => {
-        const b = d.branches.find(x => x.branch_uid === o.value);
+        const b = branches.find(x => x.branch_uid === o.value);
         if (b) o.title = String(b.branch_uid) + " · v" + String(b.state_version);
       });
     }
