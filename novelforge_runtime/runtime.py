@@ -262,7 +262,6 @@ class NovelForgeRuntime:
         # provider/model/endpoint identity. Hot swaps always invalidate them.
         self._model_capability_report = None
 
-    @staticmethod
     def register_model_capability_report(self, report):
         """Attach a verified report only when it matches the live transport/model."""
         if not isinstance(report, dict):
@@ -306,12 +305,20 @@ class NovelForgeRuntime:
         report = self._model_capability_report
         if not isinstance(report, dict):
             return None
+        client = self.client
         if (report.get("model") != self.model or
-                report.get("provider_id") != getattr(self.client, "provider_name", "")):
+                report.get("provider_id") != getattr(client, "provider_name", "") or
+                report.get("server_fingerprint") != provider_server_fingerprint(
+                    getattr(client, "base_url", ""),
+                    getattr(client, "chat_path", "/chat/completions"),
+                    report.get("provider_type"))):
             self._model_capability_report = None
+            if hasattr(client, "model_capabilities"):
+                client.model_capabilities = {}
             return None
         return dict(report)
 
+    @staticmethod
     def _context_text(pack):
         blocks = pack.get("blocks", [])
         if not blocks:
