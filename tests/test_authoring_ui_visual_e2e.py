@@ -554,10 +554,48 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
-    def test_author_voice_drift_preparation_is_report_only_and_does_not_mutate_candidate(self):
+    def test_author_voice_drift_report_is_ephemeral_and_does_not_mutate_candidate(self):
+        class _VoiceClient:
+            provider_name = "voice-test"
+
+            def __init__(self):
+                self.calls = []
+
+            def chat(self, messages, model, profile, stream=False, on_update=None,
+                     cancel_event=None, request_uid=None):
+                self.calls.append(messages)
+                if on_update:
+                    on_update("Voice drift report prepared.")
+                return (
+                    "# Author Voice Drift Report\\n\\n"
+                    "- The Candidate follows the saved voice sample's restrained imagery.\\n"
+                    "- No rewrite or Canon proposal is recommended."
+                )
+
+        class _VoiceRuntime:
+            def __init__(self, adapter):
+                self.adapter = adapter
+                self.client = _VoiceClient()
+                self.model = "voice-test-model"
+                self.profile = {"temperature": 0.2, "max_tokens": 512}
+                self.profile_name = "voice-test"
+                self.profiles = {}
+                self.context_budget = 2000
+                self.system_prompt_lang = "en"
+
+            def _context_text(self, context):
+                return ""
+
+            def health(self):
+                return {"ok": True, "provider": "voice-test"}
+
+            def cancel_generation(self, request_uid):
+                return False
+
         handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         handle.close()
         adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        runtime = _VoiceRuntime(adapter)
         server = None
         thread = None
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
@@ -589,7 +627,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 (draft_uid,))[0]
             before_version = adapter.get_state_version("voice-branch")
 
-            server = create_server(adapter, _Runtime(), port=0)
+            server = create_server(adapter, runtime, port=0)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
@@ -611,21 +649,36 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 "() => [...document.querySelector('#agentSourceDraft').options].some(o => o.value === %s)"
                 % json.dumps(draft_uid))
             page.locator("#agentSourceDraft").select_option(draft_uid)
-            posts_before = len(post_api)
             page.locator("#checkAuthorVoiceDrift").click()
             self.assertEqual(page.locator("#agentRole").input_value(), "line_editor")
             self.assertEqual(page.locator("#agentSourceDraft").input_value(), draft_uid)
-            prompt = page.locator("#agentPrompt").input_value()
-            self.assertIn("AUTHOR VOICE DRIFT CHECK", prompt)
-            self.assertIn(voice_sample, prompt)
-            self.assertEqual(len(post_api), posts_before,
-                             "Preparing the voice-drift prompt must not call the model or write to the API")
+            prepared_prompt = page.locator("#agentPrompt").input_value()
+            self.assertIn("AUTHOR VOICE DRIFT CHECK", prepared_prompt)
+            self.assertIn(voice_sample, prepared_prompt)
+
+            page.locator("#runAgentRole").click()
+            page.wait_for_function("""() =>
+              document.querySelector('#saveAgentReport') &&
+              !document.querySelector('#saveAgentReport').hidden &&
+              (document.querySelector('#agentRoleOutput')?.textContent || '').includes('No rewrite or Canon proposal')
+            """)
+            report_output = page.locator("#agentRoleOutput").inner_text()
+            self.assertIn("Author Voice Drift Report", report_output)
+            self.assertIn("Manuscript changed: no", report_output)
+            self.assertIn("Candidate changed: no", report_output)
+            self.assertIn("Canon changed: no", report_output)
+            self.assertEqual(len(runtime.client.calls), 1,
+                             "The report role should run once against the selected Candidate")
+            self.assertIn(voice_sample, prepared_prompt)
+            post_paths = [urlparse(url).path for url in post_api]
+            self.assertEqual(post_paths, ["/api/agent-roles/run"],
+                             "The report must not save an Agent Report or mutate Candidate/Canon")
             after_draft = adapter.db.query(
                 "SELECT status,content,content_hash FROM writing_scene_drafts WHERE draft_uid=?",
                 (draft_uid,))[0]
             self.assertEqual(dict(after_draft), dict(before_draft))
             self.assertEqual(adapter.get_state_version("voice-branch"), before_version,
-                             "Report-only preparation must not change branch Canon/state version")
+                             "The report role must not change Candidate or branch Canon/state")
         finally:
             page.close()
             if server:
