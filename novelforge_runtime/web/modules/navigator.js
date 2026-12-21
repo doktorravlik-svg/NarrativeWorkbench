@@ -148,7 +148,7 @@ export function createNavigator(deps) {
         + '" role="treeitem" aria-level="' + (treeLevel[type] || 1) + '" aria-selected="' + String(state.targetType === type && state.targetUid === uid) + '"'
         + ' data-node-target="' + esc(type) + '" data-node-id="' + esc(uid) + '"'
         + (movable ? ' draggable="true" data-move-type="' + esc(type) + '" data-move-uid="' + esc(uid) + '" data-move-parent="' + esc(parentUid) + '" data-move-index="' + String(moveIndex ?? "") + '" aria-label="' + esc(mt("navigator.move.dragHint", "Drag to reorder, or use the move buttons") + " · " + title) + '"' : "")
-        + '><div class="topline"><button type="button" class="node-title" data-node-select="' + esc(type) + '" data-node-select-id="' + esc(uid) + '">' + esc(title) + '</button><span class="pill">' + esc(nodeTypeLabel(type)) + '</span>' + unsavedMarker(type, uid) + '</div><div class="toolbar">' + actions + '</div></div>';
+        + '><div class="topline"><button type="button" class="node-title" data-node-select="' + esc(type) + '" data-node-select-id="' + esc(uid) + '">' + esc(title) + '</button><span class="pill">' + esc(nodeTypeLabel(type)) + '</span>' + unsavedMarker(type, uid) + (["book", "chapter", "scene"].includes(type) ? '<span class="node-metrics" data-node-metrics-type="' + esc(type) + '" data-node-metrics-uid="' + esc(uid) + '" aria-live="off"></span>' : '') + '</div><div class="toolbar">' + actions + '</div></div>';
     };
     let out = "";
     if (!h.project) {
@@ -188,8 +188,51 @@ export function createNavigator(deps) {
     try {
       const response = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(branchSnapshot));
       if (state.branch !== branchSnapshot || state.hierarchyCache == null) return;
-      const totals = response?.stats?.totals;
-      if (!totals) throw new Error("Statistics response is incomplete");
+      const stats = response?.stats;
+      const totals = stats?.totals;
+      if (!totals || !Array.isArray(stats.chapters)) throw new Error("Statistics response is incomplete");
+      const chapterStats = new Map(stats.chapters.map(chapter => [String(chapter.chapter_uid), chapter]));
+      const sceneStats = new Map();
+      const bookStats = new Map();
+      for (const chapter of stats.chapters) {
+        const bookUid = String(chapter.book_uid || "");
+        if (!bookStats.has(bookUid)) bookStats.set(bookUid, { words: 0, scenes: 0, accepted: 0 });
+        const book = bookStats.get(bookUid);
+        book.words += Number(chapter.words) || 0;
+        for (const scene of Array.isArray(chapter.scenes) ? chapter.scenes : []) {
+          const item = { words: Number(scene.words) || 0, accepted: !!scene.has_accepted };
+          sceneStats.set(String(scene.scene_uid), item);
+          book.scenes += 1;
+          if (item.accepted) book.accepted += 1;
+        }
+      }
+      const renderNodeMetric = (slot, words, scenes, accepted) => {
+        const count = Number(scenes) || 0;
+        const done = Number(accepted) || 0;
+        const statusKey = count > 0 && done === count ? "complete" : done > 0 ? "partial" : "empty";
+        const statusLabel = statusKey === "complete" ? "All scenes accepted" : statusKey === "partial" ? "Some scenes accepted" : "No accepted scene text";
+        const wordsLabel = mt("navigator.nodeMetrics.words", "{words} words").replace("{words}", String(Number(words) || 0));
+        const label = statusLabel + " · " + wordsLabel + (count ? " · " + done + "/" + count : "");
+        slot.dataset.status = statusKey;
+        slot.title = label;
+        slot.setAttribute("aria-label", label);
+        slot.innerHTML = '<span class="node-status-dot" aria-hidden="true"></span><span class="node-metrics-text">' + esc(wordsLabel) + (count > 0 ? ' · ' + done + '/' + count : '') + '</span>';
+      };
+      $(".node-metrics[data-node-metrics-type]", $("hierarchy")).forEach(slot => {
+        const type = slot.dataset.nodeMetricsType;
+        const uid = slot.dataset.nodeMetricsUid;
+        if (type === "scene") {
+          const item = sceneStats.get(String(uid));
+          if (item) renderNodeMetric(slot, item.words, 1, item.accepted ? 1 : 0);
+        } else if (type === "chapter") {
+          const item = chapterStats.get(String(uid));
+          if (item) renderNodeMetric(slot, item.words, (item.scenes || []).length,
+            (item.scenes || []).filter(scene => scene.has_accepted).length);
+        } else if (type === "book") {
+          const item = bookStats.get(String(uid));
+          if (item) renderNodeMetric(slot, item.words, item.scenes, item.accepted);
+        }
+      });
       const line = mt("navigator.export.statsTotalsLine", "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps");
       host.textContent = line.replace(/\{(words|sentences|accepted|scenes|gaps)\}/g, (_, key) => String(Number(totals[key === "accepted" ? "accepted_scenes" : key === "scenes" ? "scenes" : key === "gaps" ? "gap_scenes" : key]) || 0));
       host.title = mt("navigator.export.statsSubtitle", "Accepted text · compile gaps");
