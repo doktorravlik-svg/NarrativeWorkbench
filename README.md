@@ -426,3 +426,8 @@ regression suite is an explicit Adapter CI step.
 ### SQLite WAL and failed-transaction quarantine
 
 The Adapter keeps SQLite in WAL mode with `synchronous=NORMAL`. This preserves database consistency after a process crash; after sudden power loss the most recent committed transaction may be lost, so this is not equivalent to `FULL` durability. The setting is intentional and is not silently changed. `SQLiteStore` holds its re-entrant lock for the complete explicit transaction. If COMMIT fails, it attempts ROLLBACK before releasing the lock. If that rollback also fails—or an explicit rollback fails—the store is marked quarantined and all subsequent reads/writes/transaction starts fail with `StorageError`. The lock is still released, and `close()` remains available. Recovery requires closing/reopening the store and letting SQLite plus the Ledger startup recovery path inspect persisted WAL records; a quarantined in-process connection is never reused.
+
+
+### Ledger recovery visibility
+
+The Runtime status endpoint now includes a bounded, payload-free `adapter_recovery` summary. It reports counts by latest WAL transaction state and exposes a bounded list of unresolved transactions, including `needs_manual` reason, branch, transaction UID and timestamp. It never returns pre-image or staged manuscript payloads. `needs_manual` is not automatically retried: it remains visible for operator review. A healthy status requires no unresolved WAL transactions.
