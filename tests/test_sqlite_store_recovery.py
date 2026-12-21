@@ -113,9 +113,6 @@ class SQLiteStoreRecoveryTests(unittest.TestCase):
             store.begin()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_begin_failure_releases_lock_and_can_be_retried(self):
         store = self._store("begin-failure.db")
         self.addCleanup(store.close)
@@ -200,3 +197,7 @@ if __name__ == "__main__":
                 with self.assertRaisesRegex(StorageError, "closed"):
                     operation()
 
+
+
+if __name__ == "__main__":
+    unittest.main()
