@@ -1315,7 +1315,7 @@
           "imageGeneration": "图像生成",
           "websearch": "网络搜索",
           "mcp": "MCP"
-        },
+        }
       },
       "history": {
         "label": "Instruction history",
