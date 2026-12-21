@@ -642,3 +642,16 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [x] Native loaded-model choice is persisted for the provider being probed, including inactive catalog entries; the active-provider callback is still only fired for the active provider.
 - [x] Updated provider catalog E2E fixtures/assertions to use the current settings DOM (the old test referred to a removed `settingsProviderEffective` node) and to wait for the actual provider POST response.
 - [ ] The provider catalog UI E2E initially failed against the stale test contract and exposed the `fillModelSelect()` fallback. These fixes are in commits `32b336b`, `4f32059`, `a00497e`; a fresh exact-head run is queued/in progress. Do not mark UI VRAM preference fully verified until it passes.
+
+## 2026-12-21 — Navigator, backup and startup lifecycle follow-up
+
+- [x] Confirmed the Navigator hierarchy node handler uses the plural DOM helper: `$$("[data-node-target]", $("hierarchy")).forEach(...)`. This fix was already present at the start of this follow-up (commit `3b35aecd1680fb00131a510d4b3e23f808b97ef4`).
+- [x] Normalized the `/api/branches` response once in `loadBranches()` with `Array.isArray(d?.branches) ? d.branches : []`; rendering, available-branch checks and option-title lookup now use the normalized array. Commit: `aef5ff9041997317f1e3c45be7d30cad6e8ed557`.
+- [x] Removed the duplicate Backup click listeners and the obsolete unverified download implementation from `statusboard.js`. The app-level `downloadVerifiedProjectBackup()` handler remains the sole owner of both Backup controls. Commit: `8b6daf1ab295bc3f5fa0a5fba0a08c5b0cea4e35`.
+- [x] Startup now tracks whether a saved branch was successfully restored. It skips the extra startup Canon proposal request after successful `selectBranch()` (which already loads proposals), but retains the fallback when no saved branch exists or branch restoration fails. Commit: `48c382e49d4f8f050186722ae48a4b02ed13eb7b`.
+- [ ] Exact-head Adapter CI run `50743655233` is in progress. No pass is claimed yet.
+- [ ] No Visual E2E run for the latest head was returned by the commit workflow lookup. Recheck the Actions run list and confirm branch restore, null/missing branch collections, and single-download behavior in browser tests.
+- [ ] Add or confirm regression coverage for `branches: null` / missing `branches`, successful saved-branch startup without a duplicate Canon proposal request, and exactly one Backup download per click.
+- [ ] The earlier branch-restore E2E failures (Author Notes Audit document and Quick Idea Inbox) remain unresolved until a fresh exact-head browser run proves that the UI-originated requests and populated DOM render successfully.
+
+Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR #3 is still open and unmerged. `main` was not changed. Local Windows/provider smoke tests are not represented as completed.
