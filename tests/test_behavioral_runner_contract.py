@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from run_behavioral_tests import load_registry, load_scenarios, ADAPTER_VERSION, build_report, build_system_prompt, scenario_verdict, PROFILES
+from run_behavioral_tests import load_registry, load_scenarios, ADAPTER_VERSION, build_report, build_system_prompt, scenario_verdict, PROFILES, call_kobold
 
 class BehavioralRunnerRegistryTests(unittest.TestCase):
     def test_loads_full_repository_registry(self):
