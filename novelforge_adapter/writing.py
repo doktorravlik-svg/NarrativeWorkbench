@@ -952,6 +952,8 @@ class WritingMixin:
             now = now_ts()
             self.db.exec("INSERT INTO writing_scene_notes VALUES(?,?,?,?,?,?, 'active',?,?)",
                          (uid, branch_uid, scene_uid, note_type, content.strip(), order, now, now))
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while adding scene note")
             result = dict(self.db.query("SELECT * FROM writing_scene_notes WHERE note_uid=?", (uid,))[0])
             self.db.commit()
             return result
@@ -980,6 +982,8 @@ class WritingMixin:
             self.db.exec("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,'planned','active',?,?)",
                          (uid, branch_uid, scene_uid, order, beat_type, content.strip(),
                           1 if is_optional else 0, now, now))
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while adding scene beat")
             result = dict(self.db.query("SELECT * FROM writing_scene_beats WHERE beat_uid=?", (uid,))[0])
             self.db.commit()
             return result
@@ -1001,6 +1005,8 @@ class WritingMixin:
                                    % (table, key), (now_ts(), item_uid, branch_uid, scene_uid)).rowcount
             if changed != 1:
                 raise StorageError("active scene item not found")
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while archiving scene item")
             self.db.commit()
             return {"archived": True, "item_uid": item_uid, "item_type": item_type}
         except Exception:
@@ -1740,7 +1746,10 @@ class WritingMixin:
         rows = self.db.query(
             "SELECT n.scene_uid,n.note_uid,n.note_type,n.content,s.title "
             "FROM writing_scene_notes n JOIN writing_scenes s ON s.scene_uid=n.scene_uid "
-            "WHERE n.branch_uid=? AND n.lifecycle_state='active' ORDER BY n.created_at,n.note_uid",
+            "WHERE n.branch_uid=? AND n.lifecycle_state='active' "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=n.branch_uid "
+            "AND ts.object_type='scene' AND ts.object_uid=n.scene_uid AND ts.lifecycle_state='tombstoned') "
+            "ORDER BY n.created_at,n.note_uid",
             (branch_uid,))
         for row in rows:
             sources.append(("scene_note", "scene", row["scene_uid"],
@@ -1753,11 +1762,17 @@ class WritingMixin:
             ("writing_freeform_drafts", "document_uid", "freeform", "writing_freeform_documents", "document_uid"),
         )
         for table, owner_col, kind, owner_table, owner_key in draft_specs:
+            scene_visibility = (
+                " AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                "WHERE ts.branch_uid=d.branch_uid AND ts.object_type='scene' "
+                "AND ts.object_uid=d.scene_uid AND ts.lifecycle_state='tombstoned')"
+                if kind == "scene" else "")
             rows = self.db.query(
                 "SELECT d.draft_uid,d.%s AS owner_uid,d.version_no,d.status,d.content,o.title "
-                "FROM %s d JOIN %s o ON o.%s=d.%s WHERE d.branch_uid=? "
-                "ORDER BY d.created_at,d.draft_uid" %
-                (owner_col, table, owner_table, owner_key, owner_col), (branch_uid,))
+                "FROM %s d JOIN %s o ON o.%s=d.%s WHERE d.branch_uid=? " %
+                (owner_col, table, owner_table, owner_key, owner_col) +
+                scene_visibility + " ORDER BY d.created_at,d.draft_uid",
+                (branch_uid,))
             for row in rows:
                 sources.append(("candidate", kind, row["owner_uid"],
                                 row["title"] or row["owner_uid"], row["content"],
