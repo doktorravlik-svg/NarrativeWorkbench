@@ -1109,6 +1109,19 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Recovery diagnostics tolerate malformed/non-object payloads and report a bounded `malformed WAL payload` reason without exposing payload content.
 - [x] Added regressions for invalid JSON, JSON arrays, and invalid pre-image type.
 - [x] Updated README and Adapter Module Map with the fail-closed behavior.
-- [ ] Verify Adapter CI on code commit `31699b41a9129a0d581baed4df46e8f82931e425`; do not mark the new regression verified until both push and PR runs succeed.
+- [x] The first Adapter CI on `31699b41a9129a0d581baed4df46e8f82931e425` exposed the `invalid-pre-image` fallback case (`rolled_back` instead of `needs_manual`); fixed in `98e2de8f5a3cb96d43a3aa4ed5e0a660d654883b`.
 - [ ] Run the malformed-payload test on Windows / Python 3.14.3.
-- [ ] Visual E2E is still required on the final docs/code HEAD; the previous Visual E2E success predates this code change.
+- [x] Exact-code-HEAD Visual E2E run `50809954883` succeeded on `98e2de8f5a3cb96d43a3aa4ed5e0a660d654883b`.
+
+
+### Pass 1 recovery/concurrency exact-code verification — 2026-12-21
+
+- [x] Adapter CI push run `50809944787` — success, job `156805194992`.
+- [x] Adapter CI PR run `50809954897` — success, job `156805229710`.
+- [x] Visual E2E PR run `50809954883` — success, job `156805452719`.
+- [x] The crash-recovery test step passed in both Adapter jobs, including invalid JSON, JSON-array, malformed pre-image, durable prepared recovery, idempotent reopen, and abrupt process exit cases.
+- [x] The public `Adapter.commit()` two-connection race passed: one commit, one `VersionConflict`, one Ledger row, one branch-version increment.
+- [x] Full regression suite, compatibility checker and contract smoke passed in both Adapter jobs.
+- [x] Responsive UI visual regression and provider catalog / VRAM-selection E2E passed.
+- [ ] Windows / Python 3.14.3 local execution remains open; hosted Linux CI is not a Windows compatibility claim.
+- [ ] Parallel Ledger cherry-pick concurrency remains open; it is distinct from the public Ledger commit race now covered.
