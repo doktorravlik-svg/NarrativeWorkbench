@@ -195,6 +195,14 @@ class DeclaredContinuityTests(unittest.TestCase):
         with self.assertRaises(VersionConflict):
             self.adapter.save_continuity_metadata("b1", self.second["scene_uid"], {}, version)
 
+    def test_continuity_metadata_save_rejects_stale_version_atomically(self):
+        version = self.adapter.get_state_version("b1")
+        self.adapter.save_continuity_metadata("b1", self.second["scene_uid"], {}, version)
+        with self.assertRaises(VersionConflict):
+            self.adapter.save_continuity_metadata("b1", self.second["scene_uid"], {}, version)
+        self.assertEqual(self.adapter.get_state_version("b1"), version + 1)
+
+
     def test_invalid_metadata_is_rejected(self):
         version = self.adapter.get_state_version("b1")
         with self.assertRaises(StorageError):
