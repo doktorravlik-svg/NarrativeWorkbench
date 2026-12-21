@@ -980,3 +980,8 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - `tests/test_sqlite_store_recovery.py` now asserts both lock release and fail-closed quarantine. Schema version remains 0.1.20; this is transaction-safety hardening, not a schema change.
 - Documentation updated in README and Adapter Module Map. Exact-head Adapter CI for the follow-up commits is pending; do not mark the block fully verified until it passes.
 - Next audit: prove `needs_manual` visibility in Runtime Diagnostics/API, add startup recovery crash-injection coverage, and test simultaneous branch writes / stale-version HTTP conflicts.
+
+
+- [x] **Ledger recovery visibility:** added read-only `get_recovery_status()` with bounded, payload-free `needs_manual` details; surfaced it in `GET /api/status` as `adapter_recovery`. Regression tests cover manual-state visibility, payload redaction, completed-state exclusion and bounded results.
+- [x] **Legacy full-suite migration assertions:** updated the old `test_novelforge_complete.py` migration checks to compare against `SCHEMA_VERSION` rather than stale hard-coded `0.1.19`.
+- [ ] **CI revalidation:** exact-head Adapter full regression, Compatibility and Contract Smoke must pass after these corrections; Visual E2E passed on the previous pre-diagnostics HEAD, and must be rechecked on the final head.
