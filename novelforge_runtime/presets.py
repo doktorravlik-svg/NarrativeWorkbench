@@ -194,6 +194,7 @@ class PresetStore:
         self._base_cache: dict[str, Any] | None = None
         self._base_mtime: float | None = None
         self._catalog_cache: dict[str, Any] | None = None
+        self._catalog_mtime: float | None = None
 
     def _now_iso(self) -> str:
         return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -215,11 +216,13 @@ class PresetStore:
         return copy.deepcopy(self._base_cache)
 
     def load_catalog(self) -> dict[str, Any]:
-        if self._catalog_cache is None:
+        current_mtime = self.catalog_path.stat().st_mtime if self.catalog_path.exists() else 0.0
+        if self._catalog_cache is None or self._catalog_mtime != current_mtime:
             if self.catalog_path.exists():
                 self._catalog_cache = json.loads(self.catalog_path.read_text(encoding="utf-8"))
             else:
                 self._catalog_cache = {"presets": [], "output_language_modules": [], "genre_mixer": {}}
+            self._catalog_mtime = current_mtime
         return copy.deepcopy(self._catalog_cache)
 
     def _inject_language_modules(self, base: dict[str, Any]) -> dict[str, Any]:
