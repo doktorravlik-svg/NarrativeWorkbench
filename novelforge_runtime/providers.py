@@ -26,6 +26,20 @@ _CATALOG_TEXT_MAX = 256
 _MODEL_ID_MAX = 256
 _MODEL_LIST_MAX = 500
 
+# Capability claims are deliberately split into client implementation,
+# server/API evidence and model-specific behavior. Unknown is not false.
+_PROVIDER_CAPABILITY_KEYS = (
+    "chat_completions", "streaming", "cancellation", "model_listing",
+    "tool_calls", "structured_output", "reasoning", "vision", "embeddings",
+    "audio", "transcription", "text_to_speech", "image_generation",
+    "websearch", "mcp", "context_discovery",
+)
+_KOBOLD_CAPABILITY_MAP = {
+    "vision": "vision", "audio": "audio", "transcription": "transcribe",
+    "text_to_speech": "tts", "embeddings": "embeddings",
+    "image_generation": "txt2img", "websearch": "websearch", "mcp": "mcp",
+}
+
 _SAMPLING_OVERRIDE_COMMON = {
     "temperature", "top_p", "presence_penalty", "frequency_penalty", "stop", "seed", "reasoning_effort",
 }
@@ -80,6 +94,21 @@ def _validate_sampling_overrides(value, provider_id, native_parameters=False):
                                       (provider_id, key))
         normalized[key] = item
     return normalized
+
+
+def _validate_declared_capabilities(value, provider_id):
+    """Validate optional operator-declared server/API capability hints."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ProviderConfigError("provider %s capabilities must be an object" % provider_id)
+    unknown = set(value) - set(_PROVIDER_CAPABILITY_KEYS)
+    if unknown:
+        raise ProviderConfigError("provider %s capabilities contains unsupported keys: %s" %
+                                  (provider_id, ", ".join(sorted(str(key) for key in unknown))))
+    if not all(isinstance(item, bool) for item in value.values()):
+        raise ProviderConfigError("provider %s capabilities values must be booleans" % provider_id)
+    return dict(value)
 
 
 def _validate_system_prompt_lang(value, provider_id):
@@ -187,6 +216,7 @@ def load_provider_config(path=None, selected=None, environ=None):
     native_parameters = bool(cfg.get("native_parameters", False)) or kind == "koboldcpp"
     sampling_overrides = _validate_sampling_overrides(
         cfg.get("sampling_overrides"), provider_id, native_parameters=native_parameters)
+    declared_capabilities = _validate_declared_capabilities(cfg.get("capabilities"), provider_id)
     def _to_float(value, label):
         try:
             return float(value)
@@ -199,6 +229,7 @@ def load_provider_config(path=None, selected=None, environ=None):
         "timeout":_to_float(cfg.get("timeout",environ.get("NOVELFORGE_REQUEST_TIMEOUT","600")),"timeout"),
         "native_parameters":bool(cfg.get("native_parameters",False)),"headers":headers,
         "sampling_mode":sampling_mode,"sampling_overrides":sampling_overrides,
+        "capabilities":declared_capabilities,"limit":_catalog_limit(cfg.get("limit")),
         "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
         "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models"),
         "reasoning":bool(cfg.get("reasoning",False))}
@@ -275,6 +306,7 @@ def _catalog_entry(provider_id, cfg, configured, active_id):
         "api_key_env_set": bool(cfg.get("api_key_env")) if isinstance(cfg, dict) else False,
         "native_parameters": bool(cfg.get("native_parameters", False)) if isinstance(cfg, dict) else False,
         "sampling_mode": cfg.get("sampling_mode", "profile") if isinstance(cfg, dict) and cfg.get("sampling_mode") in ("profile", "model_defaults") else "profile",
+        "capabilities": _validate_declared_capabilities(cfg.get("capabilities"), provider_id) if isinstance(cfg, dict) else {},
     }
     if limit:
         entry["limit"] = limit
@@ -356,6 +388,7 @@ def save_provider_config(data, path=None, environ=None):
         _validate_sampling_overrides(
             cfg.get("sampling_overrides"), provider_id,
             native_parameters=bool(cfg.get("native_parameters", False)) or cfg.get("type") == "koboldcpp")
+        _validate_declared_capabilities(cfg.get("capabilities"), provider_id)
     write_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -490,6 +523,100 @@ def load_provider_catalog(path=None, environ=None):
         entries[active_id] = _catalog_entry(active_id, builtin, False, active_id)
     source_name = chosen.name if chosen is not None else "builtin"
     return [entries[key] for key in sorted(entries)], active_id, source_name, file_present
+
+
+def fetch_provider_capabilities(provider_id, path=None, environ=None, diagnostics=None):
+    """Return a privacy-safe, evidence-labelled provider capability snapshot.
+
+    This is a read-only probe: it never sends a generation request. Client
+    implementation support, server/API evidence and model-specific support
+    remain separate. Unprobed features are reported as unknown, not false.
+    """
+    if not isinstance(provider_id, str) or not provider_id.strip():
+        raise ProviderConfigError("provider_id is required")
+    provider_id = provider_id.strip()
+    environ = os.environ if environ is None else environ
+    cfg = load_provider_config(path, selected=provider_id, environ=environ)
+    client = create_provider(cfg, diagnostics=diagnostics)
+    health = client.health()
+    healthy = isinstance(health, dict) and bool(health.get("ok"))
+    features = {
+        key: {"client": "unknown", "server": "unknown", "model": "unknown",
+              "evidence": []}
+        for key in _PROVIDER_CAPABILITY_KEYS
+    }
+
+    def set_feature(key, layer, status, source):
+        features[key][layer] = status
+        if source not in features[key]["evidence"]:
+            features[key]["evidence"].append(source)
+
+    # These describe what this Runtime transport can do, not what the
+    # remote endpoint or selected model has been proven to support.
+    for key in ("chat_completions", "streaming", "cancellation"):
+        set_feature(key, "client", "supported", "runtime_transport")
+
+    if healthy:
+        set_feature("model_listing", "client", "supported", "models_probe")
+        set_feature("model_listing", "server", "supported", "models_endpoint")
+    else:
+        set_feature("model_listing", "client", "supported", "models_probe")
+        set_feature("model_listing", "server", "unknown", "models_endpoint_unavailable")
+
+    version_info = {}
+    if hasattr(client, "version_info") and callable(client.version_info):
+        try:
+            version_info = client.version_info()
+        except Exception as exc:
+            version_info = {"available": False, "error_type": type(exc).__name__}
+    native_caps = version_info.get("capabilities") if isinstance(version_info, dict) else {}
+    if isinstance(native_caps, dict) and version_info.get("available"):
+        for feature, native_key in _KOBOLD_CAPABILITY_MAP.items():
+            value = native_caps.get(native_key)
+            if isinstance(value, bool):
+                set_feature(feature, "server",
+                            "supported" if value else "unsupported",
+                            "koboldcpp_version_endpoint")
+
+    # Explicit config declarations are surfaced as declarations, not as
+    # runtime-verified facts. They only fill gaps in server/API evidence.
+    for key, value in (cfg.get("capabilities") or {}).items():
+        if features[key]["server"] == "unknown":
+            set_feature(key, "server",
+                        "supported" if value else "unsupported",
+                        "provider_config")
+
+    configured_limits = cfg.get("limit") or {}
+    observed_context = version_info.get("max_context_length") if isinstance(version_info, dict) else None
+    limits = {
+        "configured": configured_limits,
+        "observed": ({"context_tokens": observed_context}
+                     if isinstance(observed_context, int) and not isinstance(observed_context, bool)
+                     and observed_context > 0 else {}),
+    }
+    if limits["observed"].get("context_tokens"):
+        set_feature("context_discovery", "client", "supported", "koboldcpp_context_probe")
+        set_feature("context_discovery", "server", "supported", "koboldcpp_context_endpoint")
+    elif configured_limits.get("context_tokens"):
+        set_feature("context_discovery", "server", "unknown", "provider_config_limit")
+
+    return {
+        "schema_version": 1,
+        "provider_id": provider_id,
+        "provider_type": cfg["type"],
+        "model": cfg["model"],
+        "transport": {
+            "id": "koboldcpp_chat_completions" if cfg["type"] == "koboldcpp"
+                  else "openai_chat_completions",
+            "endpoint_path": ("/v1" + cfg.get("chat_path", "/chat/completions")),
+        },
+        "available": healthy,
+        "health_error_type": (type(health.get("error")).__name__
+                              if isinstance(health, dict) and health.get("error") else None),
+        "provider_version": version_info.get("version") if isinstance(version_info, dict) else None,
+        "capabilities": features,
+        "limits": limits,
+    }
 
 
 def fetch_provider_models(provider_id, path=None, environ=None, diagnostics=None):
