@@ -230,3 +230,8 @@ inside a transaction and checks FK enforcement and referential integrity.
 - Startup recovery handles `prepared`, `applied` and `verified` states. `needs_manual` is intentionally terminal for automatic recovery and must remain visible to diagnostics/operator review; it must never be silently auto-committed.
 - Durability remains `journal_mode=WAL` + `synchronous=NORMAL`: process-crash consistency is protected, but power loss can lose the latest transaction. Do not claim `FULL` durability or change the setting without a separately tested configuration contract.
 - Regression: `tests/test_sqlite_store_recovery.py` verifies successful rollback after COMMIT failure, lock release, and fail-closed quarantine when both COMMIT and ROLLBACK fail.
+
+
+### Ledger WAL recovery diagnostics
+
+`LedgerMixin.get_recovery_status(limit=20)` is a read-only, payload-free summary of the latest state of each WAL transaction. It reports state counts, unresolved count, and bounded entries for `needs_manual` / other unresolved transactions. Only the small reason string is exposed; `pre_image` and `staged` content is never returned. The Runtime `GET /api/status` response includes this as `adapter_recovery`, so manual recovery conditions are visible to the UI/status consumer rather than silently remaining in SQLite. `needs_manual` remains terminal for automatic recovery.
