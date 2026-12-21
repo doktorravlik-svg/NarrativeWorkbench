@@ -139,15 +139,22 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [ ] Help сверить с фактическими функциями; Mermaid single-file fallback остаётся открытым ограничением, пока upstream bundle chunked.
 
 ## 6. Impact / Archive / Delete
-/api/impact сейчас read-only и фактически выполняет branch-scoped continuity/report impact, а не полный обход `record_deps`. Не добавлять фиктивные destructive controls.
-- [~] Проверено: `/api/impact` пересчитывает continuity от выбранной сцены до конца книги и классифицирует Agent Reports; не обходит `record_deps` как граф Canon-зависимостей.
-- [~] `archive_scene_item` архивирует только Scene Notes/Beats; исправлено скрытие исключений после rollback, добавлен failure test. `merge_scene` branch-tombstone'ит предыдущую Scene и сохраняет историю, но отдельного Scene/Chapter archive/delete API нет.
-- [ ] Определить безопасные archive/delete API для Scene/Chapter, tombstone/restore и audit trail; перед merge/archive/delete добавить impact preview.
-- [ ] Перед операцией показывать прямые зависимости, downstream Candidates/notes/references и последствия.
-- [ ] Различать direct source, explicit context reference, downstream Candidate source, unknown stale dependency, not-stale.
-- [ ] Branch-level staleness не считать доказательством прямой зависимости.
-- [ ] Malformed continuity metadata отображать как uncertain/incomplete, не как доказанное отсутствие зависимости.
-- [ ] Только после API/Adapter контракта добавлять UI, confirmation, i18n и integration tests.
+
+/api/impact remains a read-only continuity/report impact projection; it does not yet traverse the full Canon `record_deps` graph. Keep this distinction explicit.
+
+- [x] **Scene / Chapter Archive + Restore:** branch-local, reversible lifecycle operations implemented with `writing_object_state`, no second canonical DB and no physical deletion.
+- [x] Read-only preview API + SHA-256 digest bound to branch, target, action, current state version, child Scene lifecycle/source state and scoped Agent Report refs. Mutation rechecks preview/version in one transaction; stale previews fail closed.
+- [x] Chapter archive tombstones child Scene rows and records each child's previous lifecycle state plus `archived_by_chapter_uid`. Restore only reactivates children archived by that Chapter; independently archived Scenes remain archived.
+- [x] Fork snapshots retain lifecycle tombstones. A branch fork created after archive inherits the archived visibility state instead of resurrecting the shared node.
+- [x] Accepted text, Candidate history, notes, beats, Agent Reports and physical hierarchy rows are preserved. Other branches are unchanged. No hard-delete API is exposed for shared structure.
+- [x] Navigator Archive / Restore controls, impact confirmation, required audit reason, Archived in this branch restore list, Help and 8 locale dictionaries are implemented.
+- [x] Regression coverage: Scene archive/restore, Chapter cascade/restore, sibling and post-archive fork isolation, continuity projection filtering, physical-row retention and stale-preview rejection.
+- [x] Exact code HEAD `ba0a02b31cc24c156113bbd5807281255c8002fe`: Adapter CI `50771929766` PASS; Visual E2E `50771929834` PASS (19 responsive + 6 provider/VRAM).
+- [ ] **Broader dependency impact graph:** traverse `record_deps`, Canon references and indirect dependencies; distinguish direct source, explicit context reference, downstream Candidate source, unknown/stale dependency and not-stale.
+- [ ] Extend preview to expose dependency graph details beyond the current bounded scene/history/report counts; do not treat branch-level staleness as proof of direct dependency.
+- [ ] Malformed continuity metadata must remain uncertain/incomplete, not be presented as evidence of absence. Current continuity audit reports malformed declarations separately.
+- [ ] **Physical purge/delete** remains intentionally unavailable. Revisit only with reference-aware shared-object analysis, verified backup gate, explicit author confirmation and recoverability tests.
+
 
 ## 7. Runtime/API и устойчивость
 
@@ -832,7 +839,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Перепроверен Scene & Canon save-row: тест намеренно помещает длинный status feedback и проверяет, что Save details / Save outline / Save target и status не пересекаются на четырёх CI viewport размерах. Пункт закрыт; дополнительные desktop/mobile размеры и Windows DPI остаются отдельной задачей.
 - [x] Сверены статусы Feature Registry: реальный teardown есть у Help, Scene HUD и Writer's Block Helper (3 модуля); остальные не объявлены live-unloadable. Исправлена устаревшая сводка о количестве destroy-capable модулей.
 - [x] Переведены в DONE только пункты с актуальным тестовым подтверждением: Registry enable/disable API, dependency ordering/cascade, tested lifecycle/rebind и obsolete bind assertions; explicit Arc → Canon handoff.
-- [ ] Открыты Ghost Mode, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks. Navigator status dots/per-node word counts, Today Progress и Book Progress реализованы; Book Progress прошёл exact CI и populated Playwright.
+- [ ] Открыты Ghost Mode, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, full `record_deps` impact graph, physical purge design (currently intentionally disabled), live local provider tests и independent PDF/EPUB reader checks. Scene/Chapter Archive/Restore completed and CI-verified. Navigator status dots/per-node word counts, Today Progress и Book Progress реализованы; Book Progress прошёл exact CI и populated Playwright.
 - [x] Navigator Scene / Chapter / Book accepted-text counts и coverage dots реализованы поверх существующего stats API; добавлены статические regression assertions и документация. Continuity warnings и Candidate/Draft status dots не заявляются завершёнными.
 
 
