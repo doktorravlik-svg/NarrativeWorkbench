@@ -63,7 +63,7 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
       return;
     }
     el.classList.remove("bad");
-    if (!prefs.repeats && !prefs.entities && !prefs.cliches) { el.textContent = ""; return; }
+    if (!prefs.repeats && !prefs.entities && !prefs.cliches && !prefs.styles) { el.textContent = ""; return; }
     const parts = [];
     if (prefs.repeats) parts.push(t("editor.highlights.repeatsOn", { count: lastRepeatStems.size }));
     if (prefs.entities) parts.push(t("editor.highlights.entitiesOn", { count: lastEntityTerms.length }));
@@ -234,7 +234,7 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
         renderClicheList();
       });
       const span = row.querySelector("span");
-      span.textContent = esc(c.term);
+      span.textContent = c.term;
       const del = row.querySelector("button");
       del.textContent = t("common.delete", "Delete");
       del.dataset.clicheIndex = String(i);
