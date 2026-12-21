@@ -1,19 +1,19 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. На HEAD `9710c5d8c8a739be334cb57a800b99007572569f` Adapter CI прошёл; Visual E2E был отменён до запуска job (пустой список jobs), поэтому полный UI E2E остаётся непроверенным. PR #3 открыт и не слит. `main` не изменялся.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Код и тесты проверены на HEAD `6cd3cc4645f08deb86bb526a280c41dfb63bb12c`: Adapter CI 55/55 и полный Visual E2E завершились успешно. Последующий коммит только PLAN2 фиксирует результаты; PR #3 открыт и не слит. `main` не изменялся. PR #3 открыт и не слит. `main` не изменялся.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
 
 ## 0. Правила
-- [ ] Работать только в указанной рабочей ветке; не менять main, не сливать PR #3, без force-push/reset/rebase.
-- [ ] Перед изменением проверить код, тесты и документацию: не дублировать готовое.
-- [ ] Статус DONE ставить только после проверки текущего HEAD; старые CI результаты не засчитывать.
-- [ ] Core задаёт нарративные правила, Adapter — контекст/память/валидацию/хранение, модель пишет прозу.
-- [ ] Novel Writing — основной сценарий, RP — вторичный, Replay/Recovery — дополнительный.
-- [ ] Поддерживать KoboldCPP Standalone и KoboldCPP + SillyTavern, сохранять provider-neutral гибкость.
-- [ ] Не создавать вторую каноническую БД; SQLite Adapter остаётся источником истины.
-- [ ] Не вводить тяжёлый build pipeline и не ослаблять CSP.
+- Работать только в указанной рабочей ветке; не менять `main`, не сливать PR #3, без force-push/reset/rebase.
+- Перед изменением проверять код, тесты и документацию; не дублировать готовое.
+- Статус DONE ставить только после проверки соответствующего HEAD; старые CI результаты не засчитывать.
+- Core задаёт нарративные правила, Adapter — контекст/память/валидацию/хранение, модель пишет прозу.
+- Novel Writing — основной сценарий, RP — вторичный, Replay/Recovery — дополнительный.
+- Поддерживать KoboldCPP Standalone и KoboldCPP + SillyTavern, сохраняя provider-neutral гибкость.
+- Не создавать вторую каноническую БД; SQLite Adapter остаётся источником истины.
+- Не вводить тяжёлый build pipeline и не ослаблять CSP.
 
 ## 1. Уже имеющееся — не реализовывать повторно
 - [x] Core 2.2.4, Schema 0.1.19, Adapter 0.1.19.0-rc1 и SQLite.
@@ -30,7 +30,7 @@
 - [x] UI locales (8 словарей) и i18n parity tests.
 - [x] Static asset allowlist и strict CSP; новые модули должны попадать в allowlist и тесты.
 
-## Block B — prose styles and specialized presets (implemented; CI pending)
+## Block B — prose styles and specialized presets (implemented; CI verified)
 
 - [x] Add five new Core styles: Close Free Indirect Discourse, Camera-Eye / Objective, Epistolary & Archival, Wry & Sardonic, Dynamic Adventure.
 - [x] Reuse existing Lyrical Sensory style; do not duplicate its prompt.
@@ -41,10 +41,10 @@
 - [x] Add `tests/test_extended_style_preset_catalog.py` and wire it into Adapter CI.
 - [x] Update `docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md`, `Plan.md` and this backlog.
 - [x] Exact-head Adapter CI passed on HEAD `9710c5d8c8a739be334cb57a800b99007572569f` (run `50744201033` push / `50744206613` PR).
-- [ ] Run a clean, uncancelled Visual E2E against the current branch HEAD; run `50744206456` was cancelled before any job started.
+- [x] Clean Visual E2E passed on code/test HEAD `6cd3cc4` — run `50745658335`; 13 responsive UI tests and 6 provider catalog/VRAM E2E tests passed.
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests; verify prompt budget and actual output quality. The “Ultra-Micro” preset is a lean module selection, not a verified 900-token guarantee.
 
-## Block C — Lore, Backup and Author Voice utilities (implemented; exact-HEAD CI pending)
+## Block C — Lore, Backup and Author Voice utilities (implementation and CI wiring verified; deeper populated-project behavior still pending)
 
 - [x] Add offline Lore name generation in the existing entity dialog: Neutral, Slavic/Eastern, Nordic/Harsh, Melodic/Elvish, Sci-Fi/Modern. Generation is local, editable, and does not create Canon by itself.
 - [x] Extend Lore Audit with Dormant Entities / Last Seen. It uses the branch's ordered hierarchy scenes and explicit continuity-index `source_refs`; entities not referenced in the latest five scenes are reported with their last seen scene and scene gap. No semantic inference or Canon mutation.
@@ -54,7 +54,8 @@
 - [x] Add `tests/test_block_c_lore_backup_voice.py` and wire it into Adapter CI.
 - [x] Add `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md`.
 - [x] Exact-current-HEAD Adapter CI passed on HEAD `9710c5d8c8a739be334cb57a800b99007572569f` (run `50744201033` / `50744206613`).
-- [ ] Run uncancelled current-head Visual E2E, including Lore form, dormant scene-window, Author Voice button and backup download filename. Behavior-level populated-project and actual download checks remain.
+- [x] Clean Visual E2E on `6cd3cc4` confirms the responsive UI suite and Block C control-presence/wiring checks pass.
+- [ ] Behavior-level populated Lore/dormant-window, actual Backup download content/headers and Author Voice report-only/no-mutation checks remain.
 - [ ] Verify on a populated project that the latest-five-scene window and last-seen distance match branch hierarchy order.
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests (separate pending gate).
 
@@ -575,7 +576,7 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 
 ### Exact-head CI result
 - [x] Adapter CI run `50664341221` completed successfully on HEAD `8c94669396c51fe2ca56e4148eaffd1c561e9471`. It includes Registry loading, SQLite verified backup/restore, Lore/Backup/Author Voice wiring, Character Arc branch isolation, Author Notes Audit, Quick Idea Inbox, full regression, compatibility and contract smoke checks.
-- [ ] Visual E2E run `50664341222` failed 11/13 on the same HEAD. The two failures are Author Notes Audit's populated Freeform document and Quick Idea Inbox rendering. Both tests confirm that their direct API requests return populated fixtures, but the UI DOM remains in its “Select a branch” state. Browser diagnostics show no page errors or console errors and no UI-originated `/api/documents` or `/api/quick-ideas` request. The previous Lore-render guard did not resolve the failure. Do not increase timeouts or weaken assertions; instrument the branch-restore/select lifecycle to find why the post-hierarchy sequence stops.
+- [x] Historical Visual E2E failure `50664341222` (11/13) is superseded: on current code/test HEAD `6cd3cc4`, `test_author_notes_audit_renders_multilingual_markers_and_source_link` and `test_populated_quick_idea_inbox_archive_restore_round_trip` both pass in the clean Visual E2E run.
 - [x] The remaining 11 browser scenarios passed, including responsive layout, About/theme, Writer Block local/non-mutating/unloadable behavior, and other UI checks.
 
 ### Feature Registry audit — current behavior and gaps
@@ -593,9 +594,9 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Character Arc adapter regression passes on latest Adapter CI, including branch isolation/context.
 - [x] Lore/Backup/Author Voice adapter wiring and locale regression passes on latest Adapter CI. Existing tests verify offline name pools, ordered-scene provenance logic, both backup button bindings, report-only Author Voice prompt/sample wiring, and all eight locale bundles.
 - [x] Verified SQLite backup/restore adapter regression passes on latest Adapter CI.
-- [ ] Existing Block C test is partly static/wiring-oriented. It does not by itself prove a populated Lore panel, dormant-entity output, backup download headers/content, or Author Voice report behavior in a real browser.
-- [ ] Add populated-project Playwright coverage for Lore entities + source refs + recent-scene/dormant window; backup download content-disposition, SQLite integrity and foreign-key validity; and Author Voice with a saved sample + selected Candidate, asserting report-only behavior and no Candidate/Canon mutation.
-- [ ] Existing populated Author Notes Audit and Quick Idea Inbox browser tests remain blocked by the branch restore/list-loading failure above; resolve this before accepting Block B/C UI validation.
+- [ ] Existing Block C coverage remains partly static/wiring-oriented; it does not prove populated Lore dormant-entity output, Backup download headers/content or Author Voice report-only behavior.
+- [ ] Add populated-project Playwright coverage for Lore entities + source refs + recent-scene/dormant window; Backup content-disposition, SQLite integrity and foreign-key validity; and Author Voice with a saved sample + selected Candidate, asserting report-only behavior and no Candidate/Canon mutation.
+- [x] Populated Author Notes Audit and Quick Idea Inbox browser tests now pass on code/test HEAD `6cd3cc4`; the earlier branch restore/list-loading failure is no longer reproducible in the clean current run.
 
 ### Execution boundary
 - No changes to `main`; PR #3 remains open and unmerged.
@@ -610,14 +611,15 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Settings model selection gives the first currently VRAM-loaded model priority over typed/saved disk-model values, updates the visible input and persists the selected model for the active provider. The silent single-model path also respects the loaded model.
 - [x] Added regression tests for LM Studio endpoint isolation, Ollama endpoint isolation, provider-name detection on a non-default port, health payload and API propagation of loaded model ids.
 - [x] Added a Playwright scenario asserting that a VRAM-loaded model replaces and persists over the stale configured model.
-- [ ] Exact-current-HEAD Adapter CI and Visual E2E results are pending. Local LM Studio smoke test with the user's active VRAM model is still required to verify the real server's response schema and generation request model id.
+- [x] Exact code/test HEAD `6cd3cc4`: Adapter CI run `50745658317` and Visual E2E run `50745658335` both passed.
+- [ ] Local LM Studio smoke test with the actual server and active VRAM model is still required to verify its live response schema and generation model id.
 
 ### Responsive geometry
 - [x] Constrained actual side-pane elements `#navigatorPane` and `#inspectorPane` (plus requested `#navigator`/`#inspector` selectors) with min-width/max-width and horizontal overflow guards; constrained direct children, inspector controls, tabs, scene-save controls and navigator tree content.
 - [x] Inspector tabs and scene-save buttons wrap; navigator header action rows wrap and tree labels clip with ellipsis.
 - [x] AutumnNote toolbar is a single horizontal scroll strip at widths <=1024px, 38px high, with hidden scrollbar and no multi-row wrapping.
 - [x] Tablet workspace (761–1100px) reserves a `minmax(440px, 1.4fr)` upper writing row before the inspector row.
-- [ ] Verify geometry using Playwright at 1440x900, 1024x768, 768x900 and 390x844. Do not claim the reported scrollWidth/height targets pass until the new run records actual DOM measurements.
+- [x] Geometry verified by the clean Visual E2E responsive test at 1440x900, 1024x768, 768x900 and 390x844; all assertions passed on `6cd3cc4`.
 
 Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `89da32d`, `11b8358`, `df13568`, `9635188`.
 
@@ -626,22 +628,22 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [x] Updated the Visual E2E assertions to match the requested responsive behavior rather than the previous wrapping-toolbar contract: at <=1024px the AutumnNote toolbar must be nowrap, horizontally scrollable and <=40px; at desktop it retains wrapping.
 - [x] Added per-viewport assertions that Navigator and Inspector do not report horizontal scroll overflow, and that the writing editor view is at least 440px high at tablet widths 761–1100px.
 - [x] Added Playwright coverage that changes the native loaded-model list at fetch time and verifies the model input and persisted active-provider model switch away from the stale saved value.
-- [ ] The new exact-head workflows were triggered after the latest code/test commits. Record only completed results; pending runs are not a pass.
+- [x] Exact-head Adapter and Visual workflows completed successfully on code/test HEAD `6cd3cc4`; details are recorded below.
 
 
 ### 2026-12-21 — exact-head CI observations
 - [x] Adapter CI run `50736041892` passed on HEAD `84b1a5542dff063a429a40b4482e6e0566c196d3`. `tests/test_provider_runtime.py` passed 16/16, including the new LM Studio/Ollama endpoint isolation, loaded-model propagation and health tests. Full Adapter workflow completed successfully.
 - [x] The responsive layout test `test_responsive_layout_and_key_controls` passed on the same code HEAD. Thus the new 4-viewport assertions for pane overflow, 38px compact tablet/mobile AutumnNote strip and 440px tablet editor height passed.
-- [ ] The full Visual E2E workflow still reports 11/13: the same two branch-restore lifecycle cases (Author Notes Audit document and Quick Idea Inbox list) fail before UI-originated Documents/Quick-Idea requests. These are independent of the new geometry assertions; no page JS errors were reported.
+- [x] Historical 11/13 Visual E2E issue is resolved on code/test HEAD `6cd3cc4`: Author Notes Audit and Quick Idea Inbox populated browser scenarios both passed.
 - [x] Added `tests/test_provider_catalog_e2e.py` to the Visual E2E workflow so the VRAM-preference UI persistence scenario is actually executed by CI, not merely present as an unrun test.
-- [ ] New Visual E2E run after wiring the provider catalog suite is pending. The previous run did not execute this newly wired provider E2E.
+- [x] Provider catalog and VRAM-selection E2E is wired and passed: 6/6 tests in Visual run `50745658335`.
 
 
 ### 2026-12-21 — VRAM model field follow-up
 - [x] Follow-up review of the provider UI E2E exposed a second stale-model path: `fillModelSelect()` could replace a VRAM-loaded model with the first generic `/models` entry when the loaded model was absent from that catalogue. It now preserves the configured model when it is present in cached `loaded_models`.
 - [x] Native loaded-model choice is persisted for the provider being probed, including inactive catalog entries; the active-provider callback is still only fired for the active provider.
 - [x] Updated provider catalog E2E fixtures/assertions to use the current settings DOM (the old test referred to a removed `settingsProviderEffective` node) and to wait for the actual provider POST response.
-- [ ] The provider catalog UI E2E initially failed against the stale test contract and exposed the `fillModelSelect()` fallback. These fixes are in commits `32b336b`, `4f32059`, `a00497e`; a fresh exact-head run is queued/in progress. Do not mark UI VRAM preference fully verified until it passes.
+- [x] The provider catalog UI E2E stale-contract and `fillModelSelect()` fallback fixes are verified by the clean 6/6 provider catalog suite in run `50745658335`.
 
 ## 2026-12-21 — Navigator, backup and startup lifecycle follow-up
 
@@ -649,10 +651,10 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [x] Normalized the `/api/branches` response once in `loadBranches()` with `Array.isArray(d?.branches) ? d.branches : []`; rendering, available-branch checks and option-title lookup now use the normalized array. Commit: `aef5ff9041997317f1e3c45be7d30cad6e8ed557`.
 - [x] Removed the duplicate Backup click listeners and the obsolete unverified download implementation from `statusboard.js`. The app-level `downloadVerifiedProjectBackup()` handler remains the sole owner of both Backup controls. Commit: `8b6daf1ab295bc3f5fa0a5fba0a08c5b0cea4e35`.
 - [x] Startup now tracks whether a saved branch was successfully restored. It skips the extra startup Canon proposal request after successful `selectBranch()` (which already loads proposals), but retains the fallback when no saved branch exists or branch restoration fails. Commit: `48c382e49d4f8f050186722ae48a4b02ed13eb7b`.
-- [ ] Exact-head Adapter CI run `50743661665` (run #3851, head code commit `48c382e`) is in progress; no pass is claimed yet. An earlier push run `50743655233` is also in progress on the same code commit.
-- [ ] Exact-head Visual E2E run `50743661623` (run #814, head code commit `48c382e`) is queued. It must confirm branch restore, null/missing branch collections, and single-download behavior in browser tests.
+- [x] Historical Adapter runs `50743661665` / `50743655233` are superseded by the successful exact-code-head Adapter CI run `50745658317` (55/55).
+- [x] Historical Visual run `50743661623` is superseded by clean Visual E2E run `50745658335`; branch-scoped Author Notes Audit and Quick Idea Inbox rendering passed.
 - [ ] Add or confirm regression coverage for `branches: null` / missing `branches`, successful saved-branch startup without a duplicate Canon proposal request, and exactly one Backup download per click.
-- [ ] The earlier branch-restore E2E failures (Author Notes Audit document and Quick Idea Inbox) remain unresolved until a fresh exact-head browser run proves that the UI-originated requests and populated DOM render successfully.
+- [x] The earlier branch-restore E2E failures are resolved in current browser evidence: both populated UI scenarios pass on `6cd3cc4`.
 
 Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR #3 is still open and unmerged. `main` was not changed. Local Windows/provider smoke tests are not represented as completed.
 
@@ -662,8 +664,8 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Confirmed current source: `loadBranches()` normalizes nullable/missing `branches`; the hierarchy target collection uses `$$`; `statusboard.js` contains neither `projectMenuBackup` nor `downloadBackup`; the two Backup controls are wired once each in `app.js` to the shared verified-download function.
 - [x] Diagnosed earlier Adapter CI failure: the old test still required the backup endpoint and `createObjectURL` in `scripts[18]` (statusboard). That assertion became obsolete after the intentional ownership move to `app.js`; the source implementation was not the failure.
 - [x] Latest exact-head Adapter CI run `50744201033` (push) and `50744206613` (PR) completed successfully on HEAD `9710c5d8`.
-- [ ] Latest exact-head Visual E2E run `50744206456` was cancelled before any job started (GitHub returned an empty jobs list); do not count it as a pass.
-- [ ] Obtain an uncancelled Visual E2E run and verify Author Notes Audit, Quick Idea Inbox, branch restore and the single-download UI path. Adapter-side checks are green, but they do not replace browser verification.
+- [x] Historical run `50744206456` was cancelled, but is superseded by successful clean Visual run `50745658335` on `6cd3cc4`.
+- [x] Obtained uncancelled Visual E2E run `50745658335`: Author Notes Audit and Quick Idea Inbox pass; responsive UI and provider catalog/VRAM suites pass. Backup control presence is checked; actual download payload/content validation remains open.
 
 ## 2026-12-21 — Regression results confirmed
 
@@ -675,7 +677,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
   - Backup control presence, feature enable/disable lifecycle, and related UI checks — passed.
 - [x] Provider catalog and VRAM-selection E2E step passed in run `50743995763`.
 - [!] Visual workflow run `50743995763` was ultimately marked `cancelled` after the responsive suite had logged `OK`; therefore the complete Visual E2E workflow is not marked green. Obtain a clean uncancelled exact-head run before calling the full visual workflow passed.
-- [ ] Latest Adapter CI run `50743995780` is still in progress; run `50743989148` is the completed successful verification for code head `903db617`.
+- [x] Latest Adapter CI on code/test HEAD `6cd3cc4` passed 55/55 in run `50745658317`.
 
 
 ## 2026-12-21 — Plan2 audit and exact-head CI refresh
@@ -685,7 +687,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
-- [ ] Next technical priorities remain: populated-project browser verification for branch restore + Author Notes Audit + Quick Idea Inbox; Backup download behavior/content; Lore dormant-scene window and Author Voice report-only behavior; remaining Registry teardown/preflight; stale provider health response race; Scene & Canon save-row overflow and modal/Zen/accessibility checks; dependency-aware module preference reconciliation.
+- [ ] Remaining priorities: populated Lore dormant-window, actual Backup download content/headers, Author Voice report-only/no-mutation behavior; remaining Registry teardown/preflight and dependency-aware preference reconciliation; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
 - [ ] Do not mark the broad visual, module-unloadability or local runtime gates complete based on Adapter CI alone.
 
 
@@ -694,8 +696,21 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Follow-up source audit found a remaining hot-swap race: the startup `health()` request could finish after a successful provider/model apply and overwrite the fresh badge with the old provider status.
 - [x] Added a shared monotonic `providerStatusSeq` guard to `health()` and `refreshProviderStatus()`. Newer provider changes invalidate older in-flight health successes and failures; stale responses no longer update the badge or connection status. Commit: `98e18ddcca7a855337b6d855a91a7580cab2b112`.
 - [x] Added a regression assertion in `tests/test_authoring_ui_js.py` requiring the sequence guard. Commit: `f142b5b909390790a72616aca22817ce3d38da8d`.
-- [ ] Run exact-head Adapter CI and Visual E2E for the new race guard. Do not count prior HEAD `9710c5d8` CI as verification of these two commits.
-- [ ] Add a browser-level deferred-response test that starts an old health request, applies a new provider/model, then releases the old response and asserts the new badge remains unchanged.
+- [x] Exact code/test HEAD `6cd3cc4` Adapter CI run `50745658317` passed 55/55 and Visual E2E run `50745658335` passed.
+- [x] Browser-level deferred-response regression test added and passed in Visual E2E run `50745658335`; it holds startup health requests across a successful KoboldCPP/model apply and verifies stale responses cannot replace the new badge.
 
 - [x] Added a real-browser regression scenario in `tests/test_provider_catalog_e2e.py`: hold the startup `/api/health` response, apply a new KoboldCPP model, then release the old response and assert that the fresh provider/model badge is preserved. Commit: `60b40058323c20c71a9fd3b2b9f5d335b2ee118d`.
-- [ ] Confirm the new deferred-response browser scenario passes in exact-head Visual E2E; code/test addition is not itself a test result.
+- [x] Confirmed: the provider catalog E2E suite ran 6 tests successfully on exact code/test HEAD `6cd3cc4`, including the deferred startup health-response scenario.
+
+
+## 2026-12-21 — Clean exact-code-head verification (6cd3cc4)
+
+- [x] Adapter CI run `50745658317` completed successfully: 55/55 steps, no failed steps. This includes full regression, compatibility checker and contract smoke check.
+- [x] Visual E2E run `50745658335` completed successfully. Responsive UI suite: 13/13 tests; provider catalog / VRAM selection suite: 6/6 tests.
+- [x] Responsive geometry assertions passed at 1440×900, 1024×768, 768×900 and 390×844.
+- [x] Populated Author Notes Audit and Quick Idea Inbox scenarios passed; the prior 11/13 branch-restore failure is no longer reproduced.
+- [x] Provider/model hot-swap stale-health regression passed with deferred startup health responses; all held startup probes were released after applying the new KoboldCPP model and did not overwrite the new badge.
+- [x] Feature Registry visual checks passed for enable/disable/rebind without duplicate handlers and restart-deferred disable for a non-unloadable module. This does not complete the remaining per-module teardown/preflight/dependency-graph audit.
+- [x] Visual artifact `novelforge-ui-visual-e2e` was uploaded (artifact ID `17414810551`, 355,645 bytes; 14-day retention).
+- [ ] Still pending: populated Lore dormant-window/source-ref behavior; actual verified Backup download headers, filename, SQLite integrity and foreign-key content; Author Voice report-only/no-mutation behavior; complete Registry requiredElements and dependency preference reconciliation; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
+- [ ] The current code/test HEAD is `6cd3cc4645f08deb86bb526a280c41dfb63bb12c`. This PLAN2-only commit updates the record and does not change runtime or tests. PR #3 remains open/unmerged; `main` remains untouched.
