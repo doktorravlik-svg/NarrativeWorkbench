@@ -185,7 +185,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [ ] PROJECT_HANDOFF: точка продолжения, локальные шаги.
 - [x] Frontend Feature Registry lifecycle, optional module unloadability, DOM preflight and dependency rules documented in `docs/ADAPTER_MODULE_MAP.md`.
 - [ ] API docs обновлять только при фактическом изменении API.
-- [ ] Plan.md — журнал; PLAN2.md — полный backlog и статусы.
+- [x] Plan.md ведётся как журнал выполненных изменений; PLAN2.md — полный backlog и статусы. Последняя сверка выполнена 2026-12-21.
 - [x] Help содержит 9 разделов, live-locale E2E и актуальные пояснения по Character Arc, Companion Added/Net, Feature Registry и ограничениям `/api/impact` во всех 8 locales; i18n test проверяет наличие заметок.
 
 ## 11. Единый порядок выполнения
@@ -690,7 +690,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
-- [ ] Remaining priorities: live-provider Author Voice Drift smoke test; remaining Registry teardown audit; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
+- [ ] Remaining priorities: live-provider Author Voice Drift smoke test; remaining DOM preflight audit; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation. Module teardown source inventory is complete; safe live-unload implementation remains module-specific.
 - [x] Kept broad unloadability and local runtime gates separate from CI; module source inventory does not claim live teardown verification.
 
 
@@ -715,7 +715,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Provider/model hot-swap stale-health regression passed with deferred startup health responses; all held startup probes were released after applying the new KoboldCPP model and did not overwrite the new badge.
 - [x] Feature Registry visual checks passed for enable/disable/rebind without duplicate handlers and restart-deferred disable for a non-unloadable module. This does not complete the remaining per-module teardown/preflight/dependency-graph audit.
 - [x] Visual artifact `novelforge-ui-visual-e2e` was uploaded (artifact ID `17414810551`, 355,645 bytes; 14-day retention).
-- [ ] Still pending: live-provider Author Voice Drift smoke test; remaining Registry teardown audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
+- [ ] Still pending: live-provider Author Voice Drift smoke test; remaining DOM preflight audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation. Teardown inventory is complete; no-op destroy methods were not added.
 - [x] Runtime/test changes were verified on code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`; subsequent docs commits are documentation-only. PR #3 remains open/unmerged; `main` remains untouched.
 
 
@@ -762,7 +762,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Extended `test_module_preferences_reconcile_transitive_dependency_graph` to schedule a child off before parent cascade, verify the restore metadata excludes it, and assert that re-enabling the parent does not opt the child back in.
 - [x] Updated `docs/ADAPTER_MODULE_MAP.md` to document the additional preference key and author-intent-preserving cascade behavior.
 - [x] Exact code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Visual E2E `50750156598` passed 18/18 responsive tests + 6/6 provider catalog tests; Adapter CI `50750156575` passed 55/55.
-- [ ] Continue the remaining teardown and optional-module DOM preflight audit. Do not add no-op destroy methods or broad selector lists.
+- [ ] Continue the optional-module DOM preflight audit. Teardown source inventory is complete; do not add no-op destroy methods or broad selector lists.
 
 
 ## 2026-12-21 — Verified SQLite backup download
