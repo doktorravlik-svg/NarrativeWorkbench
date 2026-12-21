@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21 13:10 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; HEAD `2445222f5770d39057b8b30a2e253760e0437331` (последний commit обновляет только PLAN2). PR #3 открыт, не слит, base=`main`; mergeable=true. Последний кодовой HEAD `b7e53284603bf11a1a9bed9de7c92c688ab52c32` прошёл Adapter CI runs `50800753302` и `50800761622` — success, а также Visual E2E run `50800761738` — success. После этих проверок добавлен только документационный commit `2445222f5770d39057b8b30a2e253760e0437331`; отдельный CI для него не запускался, поскольку изменён только PLAN2. `main` не изменялся в этом блоке. Предыдущие исторические статусы ниже сохранены как журнал; актуальные решения и следующий порядок работ сведены в завершающий раздел.
+> Срез: 2026-12-21 19:01 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; HEAD `64d708a9114cfc73fba62073260132dc97d55dd7` (последний commit обновляет только PLAN2). PR #3 открыт, не слит, base=`main`; mergeable=true. Кодовой HEAD `b17048f0aec7d1c8460e1453fe5f11e83be5bdab` прошёл Adapter CI `50845182872` (60/60) и UI Visual E2E `50845182984`. На docs-only HEAD `64d708a9114cfc73fba62073260132dc97d55dd7` повторно прошли два Adapter CI (`50845543368`, `50845562848`, каждый 60/60) и Visual E2E `50845562838` (11/11).
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1200,10 +1200,10 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added settings dialog centering/backdrop/overflow guards, responsive sampler grid, vertically stacked Inspector warning callouts, and static Lore count badges.
 - [x] Added specificity-safe 30px standard controls, 30px square icon controls and 24px compact chips/inline profile actions in both base and modern CSS layers.
 - [x] Idle provider health now renders a neutral Offline · koboldcpp state; explicit failed provider probes continue to surface a failure state. An empty response remains neutral rather than being mislabeled as a transport error.
-- [ ] Run full Adapter CI and Visual E2E on the exact final HEAD; do not mark the UI screenshot fixes visually verified until a fresh browser screenshot/E2E confirms them.
+- [x] Full Adapter CI passed twice on current exact HEAD `64d708a9114cfc73fba62073260132dc97d55dd7` (`50845543368`, `50845562848`, 60/60 each); Visual E2E passed on the same HEAD (`50845562838`, 11/11). UI screenshot fixes are CI/E2E-verified for the covered viewports.
 - [ ] Recheck sampler layout and exact 3-tier heights at narrow desktop/tablet widths, including settings profile actions and all icon controls.
 - [ ] Verify stale-version quarantine regression and Quick Idea concurrent capture under two independent Adapter connections; the in-process store lock serializes operations sharing one SQLiteStore instance but is not a substitute for cross-process CAS coverage.
-- [ ] Inspect final PR checks and keep PR #3 open/unmerged; main must remain unchanged.
+- [x] Inspected PR #3 after current-head CI: open, unmerged, mergeable=true. No merge or direct `main` write was performed in this pass; do not infer that the remote `main` ref is unchanged without a fresh comparison.
 
 ## 2026-12-21 — Runtime startup, provider/preset cache and UI API consistency pass
 
@@ -1223,7 +1223,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Tension Curve points now use native SVG `<title>` children for tooltips.
 - [x] Full Adapter CI passed on final HEAD `b17048f0aec7d1c8460e1453fe5f11e83be5bdab` (60/60 steps), including the new custom-provider-path and catalog-mtime regression tests.
 - [x] UI visual E2E passed on the same final HEAD (`50845182984`); standalone UI JavaScript syntax and i18n locale checks passed.
-- [ ] Keep PR #3 open and unmerged; verify `main` remains unchanged.
+- [x] PR #3 remains open and unmerged after current-head CI. No merge performed. Remote `main` SHA comparison is still a separate verification gate.
 - [x] Reused existing localized chronology labels for the chapter selector, avoiding new locale keys and preserving cross-locale key parity.
 - [x] Updated the existing AutumnNote theme assertion to reflect the corrected dark-theme initialization; the first CI failure was a stale test expectation, not a runtime syntax failure.
 - [x] Re-ran locale coverage after removing unnecessary new keys; locale parity passed on final HEAD.
