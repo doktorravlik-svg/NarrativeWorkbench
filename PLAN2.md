@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Код/тесты проверены на HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Visual E2E 18/18 + provider E2E 6/6 и Adapter CI 55/55 прошли. Проверены module preflight, transitive cascade, явный выбор автора, SQLite Backup, populated Lore dormant-window и mock-backed Author Voice report-only execution. PR #3 открыт и не слит; `main` не изменялся.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Актуальный PR HEAD `52a9b4cd16dff3200dcae591bbad113d165f7149`: Adapter CI run `50754367959` — все шаги успешно завершены, Compatibility Checker 52/52; Visual E2E run `50754367919` — 18/18 responsive UI + 6/6 provider catalog тестов прошли. Проверены также responsive geometry и Scene & Canon save-row overlap на 1440×900, 1024×768, 768×900 и 390×844. PR #3 открыт и не слит; `main` не изменялся.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -69,7 +69,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [x] Added Details inspector fields, explicit save, POV-change reload, and EN/RU/UK/DE/FR/JA/KO/ZH translations.
 - [x] Adapter tests cover round-trip validation, optimistic locking, branch fork/isolation, selected-POV Context Builder inclusion and migration; Adapter CI `50607711235` passed on code HEAD `976a002`.
 - [~] Added browser-level Playwright coverage for the explicit Arc → Canon Review handoff. POV switching, empty POV, save/reload and branch-switch persistence still need populated-project coverage.
-- [~] Safe explicit handoff to the existing Canon Proposal review is implemented. Arc is not auto-converted: only validated Candidate `proposed_state` records can become proposals; automatic Arc field mapping remains intentionally unsupported.
+- [x] Safe explicit handoff to the existing Canon Proposal review is implemented and browser-tested (`test_character_arc_canon_review_handoff_is_explicit`). Arc is not auto-converted: only validated Candidate `proposed_state` records can become proposals; automatic Arc field mapping remains intentionally unsupported.
 - Guardrails: keep Ghost/Lie/Truth/Want/Need in their own structured fields/table with author provenance; never place Arc content in `cause`, never write directly to INIT/Ledger/Canon, and never bypass explicit Proposal → Approve → Apply.
 
 ## 2. Feature Registry — PARTIAL (lifecycle + initial DOM preflight implemented and CI-verified)
@@ -77,16 +77,16 @@ Implementation notes: no new database or backup format was introduced. Name gene
 
 ### Registry и зависимости
 
-Аудит текущего `app.js`: зарегистрировано 34 UI-модуля. Только Help и Scene HUD имеют реальные `destroy()`; остальные 32 безопасно отключить пока нельзя, поэтому Settings должен держать их toggle disabled, а не вызывать фиктивный cleanup. Companion и modern-layer загружаются отдельными script-тегами вне Feature Registry; определить их как shared/required services либо добавить настоящий lifecycle отдельно.
-- [~] Добавлены `enable()` / `disable()` и `snapshot()` расширен метаданными; отключение без `destroy()` запрещено. Требуется CI и runtime unit coverage.
+Аудит текущего `app.js`: зарегистрировано 34 UI-модуля. Help, Scene HUD и Writer's Block Helper имеют реальные `destroy()`; остальные 31 безопасно отключать live пока нельзя, поэтому Settings использует restart-deferred disable для optional modules, а required/core modules защищены от отключения. Companion и modern-layer загружаются отдельными script-тегами вне Feature Registry; определить их как shared/required services либо добавить настоящий lifecycle отдельно.
+- [x] Добавлены `enable()` / `disable()` и `snapshot()` расширен метаданными; отключение без `destroy()` запрещено. Runtime Registry tests и актуальный Adapter CI run `50754367959` прошли.
 - [x] Подключено управление enable/disable в Settings → Modules; предпочтения сохраняются в localStorage и восстанавливаются при старте. Проверить CI и повторные циклы enable/disable.
 - [~] Registry поддерживает kind/required; в app.js размечены Core и часть Integration/Optional. Остальные модули требуют классификации.
 - [x] Required Core modules (Editor, Canon, Continuity, Details, Entities, Mentions, Workspace, Status Board, Settings) защищены от отключения.
 - [~] Registry preflight проверяет declared `requiredElements` через `document.querySelector` до bind, переводит feature в `blocked` с точным списком отсутствующих селекторов и повторно проверяет при enable. Объявлены Editor, Workspace, Help, Scene HUD и Writer's Block Helper; остальные модули ещё требуют аудита/деклараций.
 - [x] Обнаружение неизвестных зависимостей и циклов до активации реализовано и покрыто runtime tests; актуальный CI ещё ожидается.
-- [~] Текущий порядок активации зависимостей исправлен (Entities → Mentions → Lore; Editor до зависимых функций); Registry умеет каскадно отключать dependents в обратном порядке. Требуется проверка CI.
+- [x] Порядок активации зависимостей проверен (Entities → Mentions → Lore; Editor до зависимых функций); Registry каскадно отключает dependents в обратном порядке. Playwright `test_module_preferences_reconcile_transitive_dependency_graph` и актуальный Visual E2E run `50754367919` прошли.
 - [x] Registry блокирует отключение dependency при активных dependents без `cascade: true`; Settings UI требует подтверждение каскада и сохраняет все затронутые preference flags.
-- [~] Registry сохраняет идемпотентную активацию; Help и Scene HUD имеют teardown/rebind. Нужны runtime toggle tests.
+- [x] Registry сохраняет идемпотентную активацию; Help и Writer's Block Helper имеют проверенный teardown/rebind. Playwright lifecycle tests прошли в актуальном Visual E2E run `50754367919`; Scene HUD teardown остаётся отдельным частичным пунктом ниже.
 - [~] При ошибке bind Registry пытается вызвать реальный `destroy()` и добавляет cleanup failure к диагностике; полноценная UI-диагностика остаётся открытой.
 - [~] Добавлено сохранение/восстановление предпочтений optional modules; повреждённое значение сбрасывается к пустым defaults. Нужны тесты повреждённых данных.
 - [x] Settings → Modules показывает status, dependencies, описание и причины ошибок/blocked.
@@ -105,7 +105,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [x] Node runtime suite для Registry (idempotence, dependency order, reverse cascade, required protection, bind cleanup, DOM preflight/missing selector/retry) прошёл на code HEAD `0b80d982` в Adapter CI `50625856328` и `50625861718`.
 - [x] Playwright: Help optional module выключается/включается; UI и обработчики корректно снимаются/восстанавливаются без дублей. Visual E2E `50625861745` PASS; 9 browser tests, включая Writer's Block и populated Inbox/Audit scenarios.
 - [x] Проверены ключевые dependency declarations и порядок запуска (Lore после Entities+Mentions; Mentions после Entities; Highlights/Receipts после Mentions+Editor; Details после Continuity).
-- [~] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; тесты ожидают CI.
+- [x] Устаревшие assertions прямого bind для Highlights, Settings, Export, Import, World Info, Presets, Receipts и Help заменены на проверки регистрации/активации через Feature Registry; актуальный Adapter CI run `50754367959` прошёл.
 
 ## 3. Недостающие писательские функции
 Перед реализацией проверить текущий код и расширять существующие модули/Adapter, не плодить дубли.
@@ -128,8 +128,8 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [x] Writing-toolbar controls перенесены на отдельную ограниченную строку и выровнены вправо; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
 - [x] #editParentLabel переносит длинный текст; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
 - [x] AutumnNote button groups могут переноситься; фон/рамка редактора уже оформлены CSS-переменными; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
-- [ ] Scene & Canon: Save details / Save outline / Save target не перекрывают текст.
-- [ ] Viewports: 1366×768, 1920×1080, 375px preview; Windows scaling 125% и 150%.
+- [x] Scene & Canon: Save details / Save outline / Save target не перекрывают текст; responsive Playwright проверяет длинный `detailsStatus` и отсутствие геометрического пересечения action/status элементов на 1440×900, 1024×768, 768×900 и 390×844 (Visual E2E `50754367919`).
+- [ ] Дополнительные Viewports: 1366×768, 1920×1080, 375px preview; Windows scaling 125% и 150%. Текущие CI viewports 1440×900, 1024×768, 768×900 и 390×844 проходят.
 - [ ] Modals: sticky actions, max-height, scrolling, focus, close behavior.
 - [~] Zen Mode скрывает Navigator/Inspector, но оставляет header; полноценный режим без отвлекающей верхней панели ещё не реализован. OLED (`oled`, Deep Night) и Obsidian (тёмная тема) уже существуют; Typewriter Scroll находится в Companion Lens. Компактная панель генерации и нормализация всех контролов ещё требуют реализации/аудита.
 - [~] Centered Book Page, Literata и Sheet Style уже присутствуют; Typewriter Scroll находится в Companion Lens. Проверить фактическую работу и не дублировать.
@@ -821,3 +821,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added the source inventory and limitations to `docs/ADAPTER_MODULE_MAP.md`.
 - [x] Duplicate DOM-preflight status summary consolidated; the canonical remaining requiredElements audit stays open, with targeted coverage only for the listed modules.
 - [ ] Live LM Studio/KoboldCPP smoke tests, Windows export-reader validation, unresolved UI/UX tasks and remaining feature work are still pending; these cannot be marked complete from repository CI alone.
+
+## 2026-12-21 — Повторная сверка PLAN2 с актуальным PR HEAD
+
+- [x] Повторно прочитан PLAN2 целиком и сопоставлены открытые/частичные пункты с текущими исходниками, тестами и CI на PR HEAD `52a9b4cd16dff3200dcae591bbad113d165f7149`.
+- [x] PR #3 проверен: открыт, не слит, base = `main`; рабочая ветка `work/novelforge-output-contract-e1-e8` указывает на тот же HEAD. `main` не изменялся.
+- [x] Adapter CI run `50754367959`: все workflow steps успешны; Compatibility Checker `52/52`; проверены compile, launchers, API/runtime, SQLite, branch isolation, writing/context, full regression и contract smoke.
+- [x] Visual E2E run `50754367919`: 18/18 responsive UI tests и 6/6 provider catalog tests успешны; оба workflow job завершились success.
+- [x] Перепроверен Scene & Canon save-row: тест намеренно помещает длинный status feedback и проверяет, что Save details / Save outline / Save target и status не пересекаются на четырёх CI viewport размерах. Пункт закрыт; дополнительные desktop/mobile размеры и Windows DPI остаются отдельной задачей.
+- [x] Сверены статусы Feature Registry: реальный teardown есть у Help, Scene HUD и Writer's Block Helper (3 модуля); остальные не объявлены live-unloadable. Исправлена устаревшая сводка о количестве destroy-capable модулей.
+- [x] Переведены в DONE только пункты с актуальным тестовым подтверждением: Registry enable/disable API, dependency ordering/cascade, tested lifecycle/rebind и obsolete bind assertions; explicit Arc → Canon handoff.
+- [ ] Не отмечены выполненными Ghost Mode, Navigator status dots/per-node word counts, Book/Today goals, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks — подтверждения их завершения на этом HEAD нет.
+- [ ] Следующий технический блок: Navigator status dots + per-node word counts. Перед реализацией проверить существующие stats/API payloads и не дублировать branch-level accepted-text statistics.
