@@ -247,7 +247,7 @@ details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
 const agents=createAgentFeature({api,$,$$,esc,status,state:uiState,captureNavigationContext,isNavigationContextCurrent,loadDrafts,loadDetails,loadCanonProposals:()=>canon.loadCanonProposals(),openDraft:editor.openDraft,showEditor:()=>setWritingView("editor"),getRuntimeProfileOverride,effectiveGenerateValues,getAuthorVoiceSample:projectAuthorVoiceSample});
 const {loadAgentReports}=agents;
-featureRegistry.register("agents", agents, [], { kind: "integration", description: "Optional Agent Role workflows" }); activateFeature("agents");
+featureRegistry.register("agents", agents, [], { kind: "integration", description: "Optional Agent Role workflows", requiredElements: ["#compareAgentReports", "#agentRole", "#runPipeline", "#cancelPipeline", "#runAgentRole", "#saveAgentReport", "#refreshAgentReports", "#cancelAgentRole"] }); activateFeature("agents");
 
 // Lore (left Navigator tab) and the entity popover reference each other:
 // lore cards reuse entities.show(), the popover's "Open in Lore" calls back
@@ -381,14 +381,14 @@ featureRegistry.register("branch-graph", branchGraphFeature); activateFeature("b
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.
 featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog", requiredElements: ["#helpBtn", "#helpDialog"] }); activateFeature("help");
-featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow" }); activateFeature("canon");
+featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow", requiredElements: ["#extractCanon", "#refreshCanon"] }); activateFeature("canon");
 featureRegistry.register("status-board", statusboard, [], { required: true, kind: "core", description: "Provider status and runtime health indicators" }); activateFeature("status-board");
 featureRegistry.register("workspace", workspace, [], { required: true, kind: "core", description: "Three-pane authoring workspace and navigation state", requiredElements: ["#workspace", "#navResize", "#inspectorResize", "[data-inspector-tab]", "[data-nav-tab]"] }); activateFeature("workspace");
 featureRegistry.register("corkboard", corkboardFeature); activateFeature("corkboard");
 featureRegistry.register("plot-grid", plotGridFeature); activateFeature("plot-grid");
 featureRegistry.register("palette", palette, ["editor"]); activateFeature("palette");
-featureRegistry.register("continuity", continuity, [], { required: true, kind: "core", description: "Continuity definitions and review state" }); activateFeature("continuity");
-featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details" }); activateFeature("details");
+featureRegistry.register("continuity", continuity, [], { required: true, kind: "core", description: "Continuity definitions and review state", requiredElements: ["#loadLocationTimeline", "#locationTimelineOutput", "#loadEventLinks", "#eventLinksOutput", "#runImpactAnalysis", "#impactOutput", "#locationTimelineCharacter", "#locationTimelineBook", "#eventLinkFilter"] }); activateFeature("continuity");
+featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details", requiredElements: ["#loadDetails", "#saveMetadata", "#metaTitle", "#metaPov", "#metaLocation", "#metaTime", "#continuityEditor", "#applyContinuityJson", "#continuityJson", "#saveContinuity", "#saveOutline", "#outline", "#saveTargetCount", "#metaTargetWords", "#metaTargetChars", "#addNote", "#noteType", "#noteContent", "#addBeat", "#beatType", "#beatContent", "#runEditorialReview", "#editorialOutput", "#runAudit", "#auditOutput", "#previewContext", "#contextMode", "#contextBudget", "#contextOutput"] }); activateFeature("details");
 featureRegistry.register("export", exportFeature); activateFeature("export");
 featureRegistry.register("import", importFeature); activateFeature("import");
 featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration", description: "World Info interoperability" }); activateFeature("world-info");
