@@ -59,6 +59,22 @@ class ProviderRuntimeTests(unittest.TestCase):
         self.assertEqual(sent["tool_choice"], "auto")
         self.assertEqual(sent["response_format"], profile["response_format"])
 
+        defaults_client = OpenAICompatibleClient(
+            "http://127.0.0.1:1234/v1", provider_name="lmstudio",
+            respect_model_defaults=True)
+        defaults_client.model_capabilities = {
+            "tool_calls": "supported", "structured_output": "supported"}
+        response = _Response(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+        with patch("urllib.request.urlopen", return_value=response) as opened:
+            defaults_client.chat([], "model-a", {
+                "temperature": 0.8, "max_tokens": 32,
+                "tools": profile["tools"], "response_format": profile["response_format"]})
+        sent = json.loads(opened.call_args.args[0].data.decode())
+        self.assertEqual(sent["max_tokens"], 32)
+        self.assertEqual(sent["tools"], profile["tools"])
+        self.assertEqual(sent["response_format"], profile["response_format"])
+        self.assertNotIn("temperature", sent)
+
     def test_provider_server_fingerprint_excludes_credentials_and_query(self):
         first = provider_server_fingerprint(
             "https://user:secret@example.test:8443/v1?token=one",
