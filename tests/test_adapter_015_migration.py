@@ -193,16 +193,6 @@ def test_writing_audit_rebuilds_keep_foreign_keys_enabled():
         cleanup(path)
 
 
-if __name__ == "__main__":
-    test_fresh_schema()
-    test_upgrade_014_preserves_rows()
-    test_structure_fails_closed()
-    test_migration_failure_rolls_back_ddl_and_version()
-    test_writing_audit_rebuilds_keep_foreign_keys_enabled()
-    test_cherry_pick_ledger_audit_migration_and_immutability()
-    print("All Adapter 0.1.20 migration tests passed.")
-
-
 def test_cherry_pick_ledger_audit_migration_and_immutability():
     path = temp_db()
     try:
@@ -232,6 +222,16 @@ def test_cherry_pick_ledger_audit_migration_and_immutability():
             adapter.close()
     finally:
         cleanup(path)
+
+if __name__ == "__main__":
+    test_fresh_schema()
+    test_upgrade_014_preserves_rows()
+    test_structure_fails_closed()
+    test_migration_failure_rolls_back_ddl_and_version()
+    test_writing_audit_rebuilds_keep_foreign_keys_enabled()
+    test_cherry_pick_ledger_audit_migration_and_immutability()
+    print("All Adapter 0.1.20 migration tests passed.")
+
 
 
 load_tests = __import__("helpers").make_load_tests()
