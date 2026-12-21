@@ -88,7 +88,7 @@ class SearchMixin:
         page_size = max(40, limit * 4)
         sql = (
             "SELECT branch_uid, source_kind, source_uid, parent_uid, title, "
-            "snippet(fts_narrative, 5, '\\u00ab', '\\u00bb', '\\u2026', 24) AS snippet "
+            "snippet(fts_narrative, 5, '«', '»', '…', 24) AS snippet "
             "FROM fts_narrative WHERE " + " AND ".join(clauses) +
             " ORDER BY bm25(fts_narrative, 0, 0, 0, 0, 2.0, 1.0) LIMIT ? OFFSET ?"
         )
