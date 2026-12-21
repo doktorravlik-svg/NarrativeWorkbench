@@ -2104,3 +2104,10 @@ header.header-compact #providerTestStatus.bad{
     max-width: none;
   }
 }
+
+
+/* Per-book accepted-manuscript progress (separate from Companion typing goals). */
+.book-goal-btn{font-size:.76rem;padding:3px 8px;min-height:26px}
+.node-metrics .book-progress{display:flex;flex-direction:column;gap:3px;flex-basis:100%;min-width:0;margin-top:3px}
+.node-metrics .book-progress-label{font-size:.72rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.node-metrics .book-progress progress{display:block;width:min(100%,15rem);height:6px;accent-color:var(--accent)}
