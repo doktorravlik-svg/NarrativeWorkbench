@@ -92,7 +92,7 @@ Agent Report persistence is implemented in novelforge_adapter/agent_reports.py w
 | agent_reports.py | Immutable Agent Report storage, branch/source provenance, stale detection, idempotent save/read/list; no Canon or manuscript mutation |
 
 
-## Search, morphology and analytics (schema 0.1.14 / 0.1.15)
+## Search, morphology and analytics (introduced in schema 0.1.14 / 0.1.15; current DB schema 0.1.19)
 
 - `fts_narrative` (FTS5, `prefix='2 3 4'`, `unicode61 remove_diacritics 2`) is populated by `AFTER INSERT/UPDATE/DELETE` triggers on accepted drafts, active scene notes and active ledger rows (`_mig_0114`/`_mig_0115`). It is derived state: never hashed, never forked, never counted in integrity checks.
 - `SearchMixin.search_narrative(branch_uid, query, pov_char, participants, kinds, limit, lang)` ranks with `bm25(fts_narrative, 0,0,0,0, 2.0, 1.0)` (title 2x body), returns a native `snippet()`, over-fetches `limit*4` before ACL filtering so secrets cannot crowd out visible rows, and expands character short-names to canonical ids via `story_aliases`.
@@ -155,3 +155,25 @@ Companion Pulse provides a configurable daily word goal, tracks locally added wo
 ## Navigator — Book Progress
 
 Each Book node can store an optional word goal in browser-local preferences. The storage key includes both the active branch UID and the book UID, so goals do not bleed across branches or books. The displayed numerator comes from the existing branch-scoped manuscript statistics response and counts accepted scene text only; Candidate/Draft text and Companion Pulse typing activity are excluded. The native progress element is capped visually at 100% while the numeric accepted-word count remains visible when the target is exceeded. Entering zero clears that one goal. This is a local UI preference, not Canon, manuscript metadata, or a second database.
+
+
+## Adapter deep audit — 2026-12-21
+
+The modular Adapter was reviewed against its public API, SQLite schema/release constants, branch-scoped storage, lifecycle transitions, Candidate acceptance, Canon proposals, Context Builder, search, analytics and the CI test inventory.
+
+- **Version contract:** `novelforge_adapter.common` is the source of truth for database `SCHEMA_VERSION=0.1.19` and `ADAPTER_RELEASE=0.1.19.0-rc1`. The raw Core output parser's `novelforge_output_contract.SCHEMA_VERSION=0.1.9` is a separate parser-schema version, not the SQLite schema version. The contract smoke check now prints the actual package release/schema rather than historical hard-coded 0.1.4/0.1.6 labels.
+- **SQLite transaction ownership:** the Adapter deliberately uses explicit `BEGIN IMMEDIATE` with `isolation_level=None`. On Python 3.12+, it now pins `sqlite3.LEGACY_TRANSACTION_CONTROL` explicitly so a future Python default change cannot silently override the manual transaction strategy. Python 3.11 keeps the compatible `isolation_level=None` path. The transaction wrapper still serializes access with an RLock and thread-local active state.
+- **Branch isolation:** branch snapshots/materialization and writing ownership are branch/story scoped; Candidate, accepted-pointer, note/beat, freeform and Agent Report operations check branch ownership. Branch-scoped tombstones hide merged-away scenes without physically deleting their history.
+- **Candidate / Canon boundary:** accepting a Candidate verifies its content hash, updates exactly one branch-local accepted pointer under optimistic locking, archives the prior accepted version and records audit provenance. Canon Proposals remain a separate explicit approve/apply workflow; Candidate creation itself does not mutate Canon.
+- **Context privacy:** non-POV INIT character cards now recursively remove nested keys indicating knowledge, secrets, private/hidden data, agenda or motive. Public sibling fields remain available. This complements the existing three-axis ledger ACL; it does not turn author pinning into an ACL bypass.
+- **Search completeness:** FTS5 results remain ranked and branch-filtered, with ledger ACL applied before results are returned. Search now paginates the ranked result set until the requested number of visible hits is reached; the former fixed 4x over-fetch could omit a public hit after a larger run of hidden results. The result limit is capped at 100 and input scope/query types are validated.
+- **Analytics input contract:** point-in-time entity state validates branch/entity scope and rejects bool, negative, non-integer or string sequence bounds. Thread audit now applies the same strict optional `max_seq` contract instead of silently ignoring malformed values.
+- **Authoring state versions:** scene note/beat creation and archive operations verify exactly one branch `state_version` increment; author-notes audit excludes merged-away/tombstoned scenes and remains read-only.
+- **Verification:** focused regression assertions were added for recursive INIT privacy filtering, search pagination beyond 4x hidden results, analytics sequence validation and explicit SQLite transaction mode. Adapter CI passed on earlier HEAD `7bc9337`; a newer exact-HEAD run is required for these audit fixes. The Visual E2E failure on `7bc9337` was traced to two Navigator selectors using the single-element helper before `.forEach()`; both now use the collection helper and a regression assertion covers them.
+
+### Known boundaries
+
+- Agent Reports are immutable branch-scoped auxiliary artifacts and are not copied into forks; they are not Canon or manuscript drafts.
+- Search uses a derived FTS5 index; triggers own index maintenance. Rebuild/repair remains a schema/runtime concern, not SearchMixin.
+- Context privacy filtering is key-based. It prevents structured nested private fields from being injected but cannot reliably classify arbitrary free-form prose hidden inside a public string field.
+- The current schema/release is 0.1.19 / 0.1.19.0-rc1; do not label the parser's independent 0.1.9 version as the database schema.
