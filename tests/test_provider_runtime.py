@@ -19,6 +19,39 @@ class _Response:
 
 
 class ProviderRuntimeTests(unittest.TestCase):
+    def test_lm_studio_model_defaults_mode_omits_sampler_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"lmstudio","providers":{
+                "lmstudio":{"type":"openai_compatible","base_url":"http://127.0.0.1:1234/v1",
+                    "model":"local-model","sampling_mode":"model_defaults"}}}),encoding="utf-8")
+            cfg=load_provider_config(path,environ={})
+            client=create_provider(cfg)
+        self.assertTrue(client.respect_model_defaults)
+        response=_Response(json.dumps({"choices":[{"message":{"content":"ok"}}]}).encode())
+        profile={"temperature":0.75,"top_p":0.9,"top_k":64,"min_p":0.06,
+                 "rep_pen":1.1,"repetition_penalty":1.1,"reasoning_effort":"low",
+                 "max_tokens":2048,"stop":["END"],"seed":42}
+        with patch("urllib.request.urlopen",return_value=response) as opened:
+            self.assertEqual(client.chat([{"role":"user","content":"write"}],
+                                         "local-model",profile), "ok")
+        sent=json.loads(opened.call_args.args[0].data.decode())
+        self.assertEqual(sent["max_tokens"],2048)
+        self.assertEqual(sent["stop"],["END"])
+        self.assertEqual(sent["seed"],42)
+        for key in ("temperature","top_p","top_k","min_p","rep_pen",
+                    "repetition_penalty","reasoning_effort"):
+            self.assertNotIn(key,sent)
+
+    def test_provider_sampling_mode_rejects_unknown_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"lmstudio","providers":{
+                "lmstudio":{"type":"openai_compatible","base_url":"http://127.0.0.1:1234/v1",
+                    "model":"local-model","sampling_mode":"guess"}}}),encoding="utf-8")
+            with self.assertRaises(ProviderConfigError):
+                load_provider_config(path,environ={})
+
     def test_openai_compatible_request_auth_and_standard_payload(self):
         payload=json.dumps({"choices":[{"message":{"content":"ok"}}]}).encode()
         client=OpenAICompatibleClient("https://api.example/v1",provider_name="example",api_key="secret")
