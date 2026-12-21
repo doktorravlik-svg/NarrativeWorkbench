@@ -790,6 +790,19 @@
       "restoreDuplicate": "このアイデアはすでに復元されています。",
       "cat": "カテゴリ",
       "status": "ステータス"
+    },
+    "bookProgress": {
+      "title": "書籍の進捗",
+      "goalButton": "目標",
+      "setGoal": "書籍の単語目標を設定",
+      "goalTitle": "書籍の単語目標",
+      "goalMessage": "この書籍で承認済み原稿に含める単語数の目標を設定します。0 を入力すると目標を解除します。",
+      "goalLabel": "目標単語数",
+      "progressLabel": "承認済み単語 {words} / {goal} · {percent}%",
+      "invalidGoal": "0〜100,000,000 の整数を入力してください。",
+      "saved": "書籍の目標を保存しました。",
+      "cleared": "書籍の目標を解除しました。",
+      "storageError": "このブラウザーに書籍の目標を保存できませんでした。"
     }
   },
   "inspector": {
