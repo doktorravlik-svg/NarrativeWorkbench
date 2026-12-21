@@ -134,7 +134,7 @@ export function createSceneSplitMergeFeature(deps) {
       });
       if (!isNavigationContextCurrent(state, context)) return;
       status("sceneSplitMergeStatus",
-        (t("sceneSplitMerge.splitDone") || "Scene split") + " · " + esc(sceneTitle(result?.result?.new_scene_uid || "")),
+        (t("sceneSplitMerge.splitDone") || "Scene split") + " · " + sceneTitle(result?.result?.new_scene_uid || ""),
         false);
       notify(t("sceneSplitMerge.splitDone") || "Scene split");
       await refreshAfter(context);
@@ -179,7 +179,7 @@ export function createSceneSplitMergeFeature(deps) {
       });
       if (!isNavigationContextCurrent(state, context)) return;
       status("sceneSplitMergeStatus",
-        (t("sceneSplitMerge.mergeDone") || "Scenes merged") + " · " + esc(sceneTitle(result?.result?.previous_scene_uid || "")), false);
+        (t("sceneSplitMerge.mergeDone") || "Scenes merged") + " · " + sceneTitle(result?.result?.previous_scene_uid || ""), false);
       notify(t("sceneSplitMerge.mergeDone") || "Scenes merged");
       await refreshAfter(context);
     } catch (e) {
