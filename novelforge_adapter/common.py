@@ -395,8 +395,16 @@ class KnowledgeAccessController:
 # ---------- хранилище ----------
 class SQLiteStore:
     def __init__(self, path):
-        # isolation_level=None -> ручное управление транзакциями (BEGIN IMMEDIATE).
-        self.conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        # isolation_level=None -> manual BEGIN IMMEDIATE transaction ownership.
+        # Python 3.12 added Connection.autocommit; pin legacy transaction control
+        # explicitly so a future default change cannot silently disable this mode.
+        # On Python 3.11 the parameter/constant do not exist, so isolation_level=None
+        # retains the same explicit-transaction behavior.
+        connect_options = {"check_same_thread": False, "isolation_level": None}
+        legacy_control = getattr(sqlite3, "LEGACY_TRANSACTION_CONTROL", None)
+        if legacy_control is not None:
+            connect_options["autocommit"] = legacy_control
+        self.conn = sqlite3.connect(path, **connect_options)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
         # SQLite docs recommend synchronous=NORMAL with WAL: durable across
