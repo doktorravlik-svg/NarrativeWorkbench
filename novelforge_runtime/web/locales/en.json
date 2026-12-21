@@ -790,6 +790,19 @@
       "restoreDuplicate": "This idea is already restored.",
       "cat": "Category",
       "status": "Status"
+    },
+    "bookProgress": {
+      "title": "Book progress",
+      "goalButton": "Goal",
+      "setGoal": "Set book word goal",
+      "goalTitle": "Book word goal",
+      "goalMessage": "Set a target number of accepted manuscript words for this book. Enter 0 to clear the goal.",
+      "goalLabel": "Target words",
+      "progressLabel": "{words} / {goal} accepted words · {percent}%",
+      "invalidGoal": "Enter a whole number from 0 to 100,000,000.",
+      "saved": "Book goal saved.",
+      "cleared": "Book goal cleared.",
+      "storageError": "Could not save this book goal in this browser."
     }
   },
   "inspector": {
