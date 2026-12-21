@@ -734,10 +734,15 @@ function el(tag, className, text) {
     const name = ($("presetName")?.value || "").trim()
       || t("navigator.presets.mixer.defaultName", "Genre Mix");
     const uiLang = (window.NF_I18N?.getLang?.() || "en");
-    const langModuleId = uiLang === "en" ? "lang_en" : ("lang_" + uiLang);
-    // Only pass output_lang_module if that language module exists in the preset
-    const langModuleExists = working && Array.isArray(working.prompts)
-      && working.prompts.some(p => p.identifier === langModuleId);
+    const baseLang = uiLang.split("-")[0].toLowerCase();
+    const availablePromptIds = new Set((Array.isArray(working?.prompts) ? working.prompts : [])
+      .map(p => p?.identifier).filter(Boolean));
+    const outputLangId = "output_lang_" + baseLang;
+    const legacyLangId = "lang_" + baseLang;
+    const langModuleId = availablePromptIds.has(outputLangId) ? outputLangId
+      : (availablePromptIds.has(legacyLangId) ? legacyLangId : null);
+    // Only pass output_lang_module if a matching language module exists.
+    const langModuleExists = Boolean(langModuleId);
     const mixPayload = {
       name,
       primary_style: primary,
