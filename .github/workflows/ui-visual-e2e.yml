@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/ui-visual-e2e.yml'
       - 'tests/test_authoring_ui_visual_e2e.py'
+      - 'tests/test_provider_catalog_e2e.py'
       - 'novelforge_runtime/web/**'
       - 'novelforge_runtime/web.py'
   workflow_dispatch:
@@ -38,7 +39,9 @@ jobs:
         env:
           PYTHONPATH: .
           NOVELFORGE_VISUAL_OUT: test-results/novelforge-ui
-        run: python tests/test_authoring_ui_visual_e2e.py
+        run: |
+          python tests/test_authoring_ui_visual_e2e.py
+          python tests/test_provider_catalog_e2e.py
       - name: Upload screenshots and geometry report
         if: always()
         uses: actions/upload-artifact@v4
