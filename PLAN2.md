@@ -971,3 +971,12 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Follow-on audit remains: WAL durability/recovery boundary, rollback retry/failure quarantine, broad graph-impact preview, and API concurrency around simultaneous cherry-picks.
 - [x] Updated migration-version assertions and added a fresh-schema assertion for the append-only Ledger cherry-pick audit table.
 - [ ] Exact-HEAD CI for the 0.1.20 implementation is pending. Earlier CI attempts exposed stale version assertions in Agent Reports and the behavioral runner, then the historical SillyTavern worker shim rejected 0.1.20; those contracts were updated. The migration test definition was moved before its direct-runner call. The workflow now runs `test_phase6_cherry_pick.py` explicitly so this P0 path cannot be skipped.
+
+
+## 2026-12-21 — Ledger cherry-pick CI correction and SQLite recovery hardening
+
+- The exact Adapter CI run for HEAD `5176bef` failed only in `test_matching_target_row_is_reused_but_conflicting_content_is_not`: the fixture called a target row “equivalent” while its `cause` and `content_hash` differed from the source. Production strict comparison correctly rejected it. The fixture now makes the imported row truly equivalent while retaining a distinct technical `record_uid`.
+- `SQLiteStore` now quarantines the connection if a failed COMMIT cannot be rolled back, or if explicit ROLLBACK fails. It releases the transaction lock but refuses all subsequent operations on the uncertain connection. A successful rollback after a failed COMMIT still permits reuse.
+- `tests/test_sqlite_store_recovery.py` now asserts both lock release and fail-closed quarantine. Schema version remains 0.1.20; this is transaction-safety hardening, not a schema change.
+- Documentation updated in README and Adapter Module Map. Exact-head Adapter CI for the follow-up commits is pending; do not mark the block fully verified until it passes.
+- Next audit: prove `needs_manual` visibility in Runtime Diagnostics/API, add startup recovery crash-injection coverage, and test simultaneous branch writes / stale-version HTTP conflicts.
