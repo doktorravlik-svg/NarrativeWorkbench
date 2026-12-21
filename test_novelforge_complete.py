@@ -398,6 +398,9 @@ def run_integration():
     a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-child'))
     a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('dep-child','dep-grandchild'))
     a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-other-branch'))
+    # Force the message pointer to NULL so the only mutations are the source
+    # tombstone and transitive descendants; this catches CTE cursor.rowcount=-1.
+    a.db.exec("UPDATE messages SET current_swipe_uid=NULL WHERE message_uid='m1'")
     v1, v2 = a.get_state_version('b1'), a.get_state_version('b2')
     a.on_delete("m1")
     states = {r['record_uid']:r['lifecycle_state'] for r in a.db.query("SELECT record_uid,lifecycle_state FROM ledger")}
