@@ -305,6 +305,27 @@ def test_point_in_time_analytics_reject_invalid_scope_and_sequence():
         cleanup(a, p)
 
 
+def test_point_in_time_entity_lookup_escapes_like_wildcards():
+    a, p = new_adapter()
+    try:
+        def commit_item(event_id, item_id, field, value):
+            body = (
+                f"[EVENT|{event_id}|Day 1, 10:00|chr_a|updates|{item_id}|none|P1]\n"
+                "[TRACKER_UPDATE]\ntype: item\nid: " + item_id + "\nfield: " + field + "\n"
+                "scope: mutable\nref: " + event_id + "\nwas: none\nnow: " + value + "\n"
+                "cause: test\nwhen: Day 1, 10:00\ncertainty: confirmed\nstatus: active\n"
+                "[/TRACKER_UPDATE]"
+            )
+            assert a.orchestrate("b1", "m-" + event_id, "swipe-a", a.get_state_version("b1"), body)["commit"] == "committed"
+        commit_item("E1", "item_a", "owner", "chr_a")
+        commit_item("E2", "itemXa", "location", "loc_x")
+        state = a.get_entity_state_at_event("b1", "item_a", 2)
+        fields = {item["field"] for item in state["fields"]}
+        assert "owner" in fields and "location" not in fields, state
+    finally:
+        cleanup(a, p)
+
+
 def test_sqlite_store_pins_manual_transaction_mode():
     a, p = new_adapter()
     try:
