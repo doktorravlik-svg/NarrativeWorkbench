@@ -448,9 +448,10 @@ def scenario_verdict(runs):
     nblock = sum(1 for v in vs if v in ("BLOCKED", "ERROR", "NOT_RUN"))
     nrev = sum(1 for v in vs if v == "NEEDS_REVIEW")
 
-    # Все прогоны должны иметь contract_ok=TRUE, иначе сценарий не PASS.
-    all_contract_ok = all(r.get("contract_ok", False) for r in runs)
-    any_contract_fail = any(not r.get("contract_ok", True) for r in runs)
+    # Ignore blocked/error/not-run executions: no prose was available to validate.
+    prose_runs = [r for r in runs if r["verdict"] not in ("BLOCKED", "ERROR", "NOT_RUN")]
+    all_contract_ok = bool(prose_runs) and all(r.get("contract_ok", False) for r in prose_runs)
+    any_contract_fail = any(not r.get("contract_ok", True) for r in prose_runs)
 
     if npass >= PASS_THRESHOLD and all_contract_ok:
         return "PASS"
