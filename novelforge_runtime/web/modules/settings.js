@@ -1347,9 +1347,9 @@ export function createSettingsFeature(deps) {
         const cells = [
           esc(p.provider || ""),
           String(p.calls || 0),
-          String(p.input_tokens || 0),
-          String(p.output_tokens || 0),
-          p.cache_hit_rate !== undefined ? (p.cache_hit_rate * 100).toFixed(1) + "%" : "—",
+          String(p.prompt_tokens ?? p.input_tokens ?? 0),
+          String(p.completion_tokens ?? p.output_tokens ?? 0),
+          typeof p.cache_hit_rate === "number" ? (p.cache_hit_rate * 100).toFixed(1) + "%" : "—",
         ];
         for (const cellText of cells) {
           const td = document.createElement("td");
