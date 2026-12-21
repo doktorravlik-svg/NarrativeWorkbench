@@ -8,7 +8,7 @@ from contextlib import nullcontext
 
 from .core_prompt import build_core_prompt
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
-    GenerationInProgress, load_provider_config)
+    GenerationInProgress, load_provider_config, provider_server_fingerprint)
 
 
 # Patterns that indicate a reasoning model (DeepSeek-R1, Qwen-QwQ, o1, o3, etc.)
@@ -258,8 +258,60 @@ class NovelForgeRuntime:
         # Where the active model came from: "configured" (from providers.json),
         # "fetched" (from /models endpoint) or "manual" (user-typed id).
         self._model_source = None
+        # Behavioral probe results are process-local and valid only for the exact
+        # provider/model/endpoint identity. Hot swaps always invalidate them.
+        self._model_capability_report = None
 
     @staticmethod
+    def register_model_capability_report(self, report):
+        """Attach a verified report only when it matches the live transport/model."""
+        if not isinstance(report, dict):
+            return False
+        client = self.client
+        provider_id = report.get("provider_id")
+        model = report.get("model")
+        provider_type = report.get("provider_type")
+        fingerprint = report.get("server_fingerprint")
+        if (not isinstance(provider_id, str) or provider_id != getattr(client, "provider_name", "")
+                or model != self.model or not isinstance(fingerprint, str)
+                or fingerprint != provider_server_fingerprint(
+                    getattr(client, "base_url", ""),
+                    getattr(client, "chat_path", "/chat/completions"), provider_type)):
+            return False
+        version = report.get("provider_version")
+        version_info = getattr(client, "version_info", None)
+        if callable(version_info):
+            try:
+                live = version_info()
+            except Exception:
+                live = {}
+            live_version = live.get("version") if isinstance(live, dict) and live.get("available") else None
+            if version is not None and live_version != version:
+                return False
+        results = report.get("results")
+        if not isinstance(results, dict):
+            return False
+        self._model_capability_report = dict(report)
+        statuses = {}
+        for feature, result in results.items():
+            if isinstance(feature, str) and isinstance(result, dict):
+                status = result.get("status")
+                if status in ("supported", "unsupported", "unknown"):
+                    statuses[feature] = status
+        client.model_capabilities = statuses
+        return True
+
+    def current_model_capability_report(self):
+        """Return the in-memory report only while provider/model identity still matches."""
+        report = self._model_capability_report
+        if not isinstance(report, dict):
+            return None
+        if (report.get("model") != self.model or
+                report.get("provider_id") != getattr(self.client, "provider_name", "")):
+            self._model_capability_report = None
+            return None
+        return dict(report)
+
     def _context_text(pack):
         blocks = pack.get("blocks", [])
         if not blocks:
@@ -344,6 +396,7 @@ class NovelForgeRuntime:
             try:
                 self.client = new_client
                 self.model = effective_model
+                self._model_capability_report = None
                 self.is_reasoning = bool(cfg.get("reasoning", False))
                 self._model_source = model_source
             except Exception:
@@ -393,6 +446,7 @@ class NovelForgeRuntime:
             try:
                 self.client = new_client
                 self.model = effective_model
+                self._model_capability_report = None
                 # Auto-detect reasoning if not explicitly provided
                 if reasoning is None:
                     reasoning = is_reasoning_model(model)
