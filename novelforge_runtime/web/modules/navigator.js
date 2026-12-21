@@ -198,7 +198,7 @@ export function createNavigator(deps) {
       title: mt("navigator.bookProgress.goalTitle", "Book word goal"),
       message: mt("navigator.bookProgress.goalMessage", "Set a target number of accepted manuscript words for this book. Enter 0 to clear the goal."),
       label: mt("navigator.bookProgress.goalLabel", "Target words"),
-      initialValue: current ? String(current) : "50000",
+      initial: current ? String(current) : "50000",
     });
     if (answer == null || state.branch !== branchUid) return;
     const raw = String(answer).trim();
