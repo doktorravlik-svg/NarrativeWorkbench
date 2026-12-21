@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Код/тесты проверены на HEAD `52a9b4cd16dff3200dcae591bbad113d165f7149`; после документационных обновлений текущий PR HEAD `446909e116ea90584d6a3cf60aa2c88b7cb9d261`. Adapter CI run `50754367959` — все шаги успешно завершены, Compatibility Checker 52/52; Visual E2E run `50754367919` — 18/18 responsive UI + 6/6 provider catalog тестов прошли. Проверены также responsive geometry и Scene & Canon save-row overlap на 1440×900, 1024×768, 768×900 и 390×844. PR #3 открыт и не слит; `main` не изменялся.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `7bc9337` прошёл полностью (53 шага; Compatibility Checker 52/52). Visual E2E на том же HEAD обнаружил 4 сбоя в branch navigation; корень — два вызова `$()` перед `.forEach()` в `navigator.js`. Исправление обоих selectors на `$()` и regression assertion включены в текущий HEAD `e24c5c5`; вместе с Adapter deep-audit fixes exact-HEAD CI ещё ожидается. PR #3 открыт, не слит; не выполнялись merge/rebase в `main`.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -120,7 +120,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 ## 4. Navigator, progress и статистика
 - [x] Navigator status dots для Scene / Chapter / Book по фактическому accepted-text coverage: empty / partial / complete, с текстовой ARIA-меткой и tooltip; цвет только дополнительный. Candidate/Draft не выдаются за Accepted. Отдельная Continuity-warning семантика остаётся открытой до появления авторитетного branch-scoped payload.
 - [x] Navigator word counts для Scene / Chapter / Book используют существующий branch-scoped `/api/stats/manuscript` payload; подсчёт не дублируется, учитывается только accepted text.
-- [~] **Book Progress** реализован в коде: отдельная цель на книгу с ключом branch UID + book UID; прогресс использует только accepted text из существующего `/api/stats/manuscript`, Candidate/Draft и Companion counters исключены. Добавлены доступный progress bar, очистка цели и 8 локалей. Ожидаются точный CI и browser interaction tests.
+- [~] **Book Progress** реализован в коде: отдельная цель на книгу с ключом branch UID + book UID; прогресс использует только accepted text из существующего `/api/stats/manuscript`, Candidate/Draft и Companion counters исключены. Добавлены доступный progress bar, очистка цели, 8 локалей и инструкции в встроенной справке. Точный CI и dedicated browser interaction test ещё ожидаются.
 - [x] **Today Progress**: Companion Pulse уже хранит дневную цель (`P.goal`), дневные добавления (`P.days[dkey()].w`), прогресс/кольцевой индикатор, 7-дневный sparkline и график за выбранный период. Отдельно открыта локальная проверка смены календарного дня, reset/history и восстановления после перезапуска.
 - [x] Companion отдельно показывает Added Words (`sess.written`) и Net Words (`sess.net`); Added считает локально вставленные/заменённые токены и не уменьшается при удалении. Daily total использует существующий счётчик; 8 локалей обновлены. Браузерный тест добавления/удаления/замены прошёл Visual E2E `50607470564`.
 - [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне; это LOCAL-VERIFY, не блокирует статус реализации Today Progress.
@@ -173,7 +173,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [ ] Исторический local report 2026-12-05: 31 passed, 5 failed, 1 skipped; были проблемы vendor integrity, runner self-tests, SSE/cancel, Standalone UI/API, live generation ModuleNotFoundError, Candidate SQLite readback. Это не текущий результат — требуется повторный локальный прогон.
 
 ## 9. CI и тестовые критерии
-- [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry; последние CI runs ещё ожидают подтверждения.
+- [x] Исправлены устаревшие прямые bind/activate assertions после перехода на preference-aware Feature Registry. Отдельный свежий Visual E2E на HEAD `7bc9337` выявил 4 branch-navigation failures; исправлены два selector helper вызова и добавлена регрессия, exact-HEAD повторный прогон ожидается.
 - [x] Adapter CI `50607711235` и Visual E2E `50607711156` прошли на code HEAD `976a002`.
 - [x] Python compile, Node syntax, UI contract, i18n parity, Standalone API, Adapter regression, migrations, Character Arc, full regression, compat_check и contract smoke check прошли.
 - [~] Playwright Registry toggles, модальные окна и новые UI состояния требуют отдельного сценарного покрытия; текущий Visual E2E проверил Companion Added/Net и основные responsive сценарии.
@@ -182,7 +182,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [ ] Отдельно отметить LOCAL-VERIFY: CI не заменяет Windows/KoboldCPP live testing.
 
 ## 10. Документация
-- [x] README синхронизирован с Adapter 0.1.18.0-rc1 / Schema 0.1.18 и текущим CI статусом.
+- [x] README синхронизирован с Adapter 0.1.19.0-rc1 / Schema 0.1.19; status paragraph обновлён по последнему проверенному CI и явно отмечает Visual E2E failure + исправление.
 - [ ] PROJECT_HANDOFF: точка продолжения, локальные шаги.
 - [x] Frontend Feature Registry lifecycle, optional module unloadability, DOM preflight and dependency rules documented in `docs/ADAPTER_MODULE_MAP.md`.
 - [x] В этом блоке API-контракт не менялся; обновление API docs не требовалось.
@@ -194,7 +194,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 2. Завершить Registry lifecycle + cleanup Help/Scene HUD и остальных модулей по результатам аудита.
 3. Добавить Settings → Modules и Playwright coverage.
 4. Завершить Scene Blueprint pattern selector + same-value warning; затем Canon Proposal promotion для Character Arc, Author Notes Audit, Quick Idea Inbox/Writer’s Block и Ghost Mode.
-5. Navigator status dots/counts и Today Progress реализованы; следующий шаг — Book Progress с branch/book-scoped goal, затем локально проверить Companion reset/history.
+5. Navigator status dots/counts, Today Progress и код Book Progress реализованы; Book Progress ожидает точного CI + интерактивного браузерного теста. Затем локально проверить Companion reset/history.
 6. Определить и реализовать Impact-backed Archive/Delete через Adapter/API contract.
 7. Исправить все перечисленные UI overflow/overlap/modal/Zen/accessibility issues.
 8. Закрыть deferred Runtime/API gaps и compatibility checks.
@@ -866,3 +866,17 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added accessible native progress indicator, goal validation, clear-goal action, and eight locale translations.
 - [x] Added regression assertions for scope, accepted-only source, accessibility, and locale parity.
 - [ ] Exact-HEAD Adapter CI and browser interaction coverage pending; do not mark feature complete until verified.
+
+
+## 2026-12-21 — Adapter deep audit and Navigator E2E correction
+
+- [x] Rechecked PR #3 current branch, adapter package inventory, schema/release constants, shim compatibility, migrations and current test wiring.
+- [x] Fixed branch navigation failure: Navigator action collections now use `$$()` before `.forEach()`; regression assertion added. The failing Visual E2E on HEAD `7bc9337` showed the exact `null.forEach` root cause and four dependent test failures.
+- [x] Hardened non-POV INIT privacy filtering recursively, including nested objects and arrays; added a regression fixture that preserves public nested fields while removing private/knowledge/agenda/motive keys.
+- [x] Fixed FTS ACL result starvation: search now pages through ranked results until enough POV-visible hits are found; limit capped at 100 and branch/query inputs validated. Expanded regression from 5 to 9 hidden matches with a visible hit after them.
+- [x] Tightened point-in-time analytics input validation: branch/entity checks and strict non-negative integer `max_seq` handling, including rejection of bool/string/float/negative values; tests added.
+- [x] Pinned Python 3.12+ SQLite connections to `LEGACY_TRANSACTION_CONTROL` while retaining `isolation_level=None` and explicit `BEGIN IMMEDIATE`; added transaction begin/rollback/commit regression. This prevents future Python default changes from silently changing Adapter transaction semantics.
+- [x] Corrected contract smoke output to report actual `ADAPTER_RELEASE` / DB `SCHEMA_VERSION`; clarified raw-output parser schema 0.1.9 is independent from SQLite schema 0.1.19.
+- [x] Updated Adapter module map, README, Plan journal, PLAN2 and built-in Help instructions for Book Progress in all eight locales.
+- [ ] Exact-HEAD Adapter CI, Visual E2E and Book Progress browser interaction coverage pending. Do not close the audit block until those checks pass.
+- [ ] Recheck PR mergeability/base drift before any future merge decision; do not merge or rebase into `main` without explicit direction.
