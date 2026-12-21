@@ -26,6 +26,61 @@ _CATALOG_TEXT_MAX = 256
 _MODEL_ID_MAX = 256
 _MODEL_LIST_MAX = 500
 
+_SAMPLING_OVERRIDE_COMMON = {
+    "temperature", "top_p", "presence_penalty", "frequency_penalty", "stop", "seed",
+}
+_SAMPLING_OVERRIDE_NATIVE = {
+    "top_k", "min_p", "repetition_penalty", "rep_pen", "rep_pen_range",
+    "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n",
+    "reasoning_effort", "xtc_threshold", "xtc_probability", "dynatemp_range",
+    "dynatemp_exponent", "ignore_eos", "top_nsigma", "adaptive_target",
+    "thinking_budget", "cache_prompt",
+}
+
+
+def _validate_sampling_overrides(value, provider_id, native_parameters=False):
+    """Validate explicit per-provider overrides without exposing arbitrary payload keys."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ProviderConfigError("provider %s sampling_overrides must be an object" % provider_id)
+    allowed = _SAMPLING_OVERRIDE_COMMON | (
+        _SAMPLING_OVERRIDE_NATIVE if native_parameters else set())
+    unknown = set(value) - allowed
+    if unknown:
+        raise ProviderConfigError(
+            "provider %s sampling_overrides contains unsupported fields: %s" %
+            (provider_id, ", ".join(sorted(str(key) for key in unknown))))
+    numeric = allowed - {"stop", "seed", "reasoning_effort", "ignore_eos", "cache_prompt"}
+    normalized = {}
+    for key, item in value.items():
+        if key in numeric:
+            if isinstance(item, bool) or not isinstance(item, (int, float)):
+                raise ProviderConfigError("provider %s sampling_overrides.%s must be numeric" %
+                                          (provider_id, key))
+            import math
+            if not math.isfinite(item):
+                raise ProviderConfigError("provider %s sampling_overrides.%s must be finite" %
+                                          (provider_id, key))
+        elif key == "seed":
+            if isinstance(item, bool) or not isinstance(item, int):
+                raise ProviderConfigError("provider %s sampling_overrides.seed must be an integer" %
+                                          provider_id)
+        elif key == "stop":
+            if not (isinstance(item, str) or
+                    (isinstance(item, list) and all(isinstance(part, str) for part in item))):
+                raise ProviderConfigError("provider %s sampling_overrides.stop must be a string or string list" %
+                                          provider_id)
+        elif key == "reasoning_effort":
+            if item not in ("none", "minimal", "low", "medium", "high", "xhigh"):
+                raise ProviderConfigError("provider %s sampling_overrides.reasoning_effort is invalid" %
+                                          provider_id)
+        elif key in ("ignore_eos", "cache_prompt") and not isinstance(item, bool):
+            raise ProviderConfigError("provider %s sampling_overrides.%s must be boolean" %
+                                      (provider_id, key))
+        normalized[key] = item
+    return normalized
+
 
 def _validate_system_prompt_lang(value, provider_id):
     if value is None or value == "":
@@ -129,6 +184,9 @@ def load_provider_config(path=None, selected=None, environ=None):
     sampling_mode = cfg.get("sampling_mode", "profile")
     if sampling_mode not in ("profile", "model_defaults"):
         raise ProviderConfigError("provider %s sampling_mode must be profile or model_defaults" % provider_id)
+    native_parameters = bool(cfg.get("native_parameters", False)) or kind == "koboldcpp"
+    sampling_overrides = _validate_sampling_overrides(
+        cfg.get("sampling_overrides"), provider_id, native_parameters=native_parameters)
     def _to_float(value, label):
         try:
             return float(value)
@@ -140,7 +198,7 @@ def load_provider_config(path=None, selected=None, environ=None):
         "read_timeout":_to_float(cfg.get("read_timeout",environ.get("NOVELFORGE_READ_TIMEOUT","180")),"read_timeout"),
         "timeout":_to_float(cfg.get("timeout",environ.get("NOVELFORGE_REQUEST_TIMEOUT","600")),"timeout"),
         "native_parameters":bool(cfg.get("native_parameters",False)),"headers":headers,
-        "sampling_mode":sampling_mode,
+        "sampling_mode":sampling_mode,"sampling_overrides":sampling_overrides,
         "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
         "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models"),
         "reasoning":bool(cfg.get("reasoning",False))}
@@ -295,6 +353,9 @@ def save_provider_config(data, path=None, environ=None):
             raise ProviderConfigError("provider config must be an object")
         if cfg.get("type") not in ("koboldcpp", "openai_compatible"):
             raise ProviderConfigError("unsupported provider type: %s" % cfg.get("type"))
+        _validate_sampling_overrides(
+            cfg.get("sampling_overrides"), provider_id,
+            native_parameters=bool(cfg.get("native_parameters", False)) or cfg.get("type") == "koboldcpp")
     write_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -513,12 +574,13 @@ def create_provider(config, diagnostics=None):
         "read_timeout":config["read_timeout"],"diagnostics":diagnostics}
     if config["type"]=="koboldcpp":
         return KoboldCPPClient(config["base_url"], api_key=config.get("api_key"),
-            extra_headers=config.get("headers"), **common)
+            extra_headers=config.get("headers"), sampling_overrides=config.get("sampling_overrides"), **common)
     return OpenAICompatibleClient(config["base_url"],provider_name=config["id"],
         api_key=config["api_key"],extra_headers=config["headers"],
         native_parameters=config["native_parameters"],chat_path=config["chat_path"],
         models_path=config["models_path"],
-        respect_model_defaults=config.get("sampling_mode") == "model_defaults", **common)
+        respect_model_defaults=config.get("sampling_mode") == "model_defaults",
+        sampling_overrides=config.get("sampling_overrides"), **common)
 
 
 def create_direct_provider(base_url, model, api_key_env=None, diagnostics=None,
