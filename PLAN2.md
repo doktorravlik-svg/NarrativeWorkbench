@@ -1125,3 +1125,11 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Responsive UI visual regression and provider catalog / VRAM-selection E2E passed.
 - [ ] Windows / Python 3.14.3 local execution remains open; hosted Linux CI is not a Windows compatibility claim.
 - [ ] Parallel Ledger cherry-pick concurrency remains open; it is distinct from the public Ledger commit race now covered.
+
+
+## 2026-12-21 — Pass 1: concurrent Ledger cherry-pick race
+
+- [x] Added a two-connection race test for the public `cherry_pick_ledger_record()` API using the same source and target expected versions.
+- [x] Test asserts exactly one successful copy and one `VersionConflict`, one target Ledger row, one append-only audit row, and exactly one target `state_version` increment.
+- [ ] Run Adapter CI on the exact code HEAD and inspect failures before marking this concurrency case verified.
+- [ ] Run Windows / Python 3.14.3 locally; hosted CI does not validate the user's local platform.

@@ -308,6 +308,62 @@ class CherryPickLedgerTests(unittest.TestCase):
         self.assertEqual(a.db.query(
             "SELECT branch_uid FROM ledger WHERE record_uid='rec-a'")[0]["branch_uid"],"exp")
 
+    def test_concurrent_ledger_cherry_pick_has_one_winner_and_one_audit(self):
+        a = self.fx.adapter
+        self._seed_refs(a)
+        self._ledger_row("exp", "rec-race", "exp|race", "ent-exp", "evt-exp")
+        second = Adapter(self.fx.path, REGISTRY)
+        self.addCleanup(second.close)
+
+        source_version, target_version = self.fx.versions()
+        self.assertEqual(second.get_state_version("exp"), source_version)
+        self.assertEqual(second.get_state_version("main"), target_version)
+        barrier = __import__("threading").Barrier(2)
+        outcomes = []
+        errors = []
+        lock = __import__("threading").Lock()
+
+        def worker(adapter, reason):
+            try:
+                barrier.wait(timeout=5)
+                result = adapter.cherry_pick_ledger_record(
+                    "exp", "main", "rec-race", source_version, target_version,
+                    reason=reason)
+                outcome = ("committed", result)
+            except VersionConflict:
+                outcome = ("conflict", None)
+            except Exception as exc:
+                with lock:
+                    errors.append(repr(exc))
+                return
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [
+            __import__("threading").Thread(target=worker, args=(a, "race-a")),
+            __import__("threading").Thread(target=worker, args=(second, "race-b")),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+            self.assertFalse(thread.is_alive(), "cherry-pick worker did not finish")
+
+        self.assertEqual(errors, [])
+        self.assertCountEqual([item[0] for item in outcomes],
+                              ["committed", "conflict"])
+        self.assertEqual(self.fx.versions(), (source_version, target_version + 1))
+        self.assertEqual(a.db.query(
+            "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid='main' "
+            "AND idempotency_key='main|cherrypick|rec-race'")[0]["n"], 1)
+        audit = a.db.query(
+            "SELECT reason,target_record_uid FROM cherry_pick_ledger_audit "
+            "WHERE source_branch_uid='exp' AND target_branch_uid='main' "
+            "AND source_record_uid='rec-race'")
+        self.assertEqual(len(audit), 1)
+        committed = next(item[1] for item in outcomes if item[0] == "committed")
+        self.assertEqual(audit[0]["target_record_uid"], committed["record_uid"])
+
     def test_idempotent_retry_reuses_mapping_without_second_write(self):
         a=self.fx.adapter
         self._seed_refs(a)
