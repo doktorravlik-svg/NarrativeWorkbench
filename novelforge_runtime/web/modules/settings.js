@@ -822,10 +822,16 @@ export function createSettingsFeature(deps) {
     summary.textContent = (snapshot.provider_id || "") + " · " + (snapshot.model || "")
       + " · server " + version;
     const labels = {
-      tool_calls: "Tool calls", structured_output: "Structured output",
-      reasoning: "Reasoning", vision: "Vision", audio: "Audio",
-      transcription: "Transcription", embeddings: "Embeddings",
-      image_generation: "Image generation", websearch: "Web search", mcp: "MCP"
+      tool_calls: t("settings.providerModel.capability.toolCalls", "Tool calls"),
+      structured_output: t("settings.providerModel.capability.structuredOutput", "Structured output"),
+      reasoning: t("settings.providerModel.capability.reasoning", "Reasoning"),
+      vision: t("settings.providerModel.capability.vision", "Vision"),
+      audio: t("settings.providerModel.capability.audio", "Audio"),
+      transcription: t("settings.providerModel.capability.transcription", "Transcription"),
+      embeddings: t("settings.providerModel.capability.embeddings", "Embeddings"),
+      image_generation: t("settings.providerModel.capability.imageGeneration", "Image generation"),
+      websearch: t("settings.providerModel.capability.websearch", "Web search"),
+      mcp: t("settings.providerModel.capability.mcp", "MCP")
     };
     for (const [key, label] of Object.entries(labels)) {
       const item = snapshot.capabilities?.[key];
