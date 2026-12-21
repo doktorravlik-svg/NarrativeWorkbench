@@ -1,7 +1,11 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "novelforge"
-version = "0.1.18.0rc1"
-description = "NovelForge Core 2.2.4 + Adapter 0.1.18.0-rc1 (Schema 0.1.18)"
+version = "0.1.20.0rc1"
+description = "NovelForge Core 2.2.4 + Adapter 0.1.20.0-rc1 (Schema 0.1.20)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -46,3 +50,10 @@ known-first-party = ["novelforge_adapter", "novelforge_runtime"]
 # Rules:
 #   - tests/ must not import pytest or versioned novelforge_adapter0_1_* modules
 #   - every tests/test_*.py must expose at least one unittest.TestCase subclass
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["novelforge_adapter", "novelforge_runtime"]
+
+[tool.setuptools.package-data]
+novelforge_runtime = ["web/*", "web/**/*"]
