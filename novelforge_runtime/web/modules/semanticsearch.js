@@ -47,7 +47,7 @@ export function createSemanticSearchFeature(deps) {
     for (const r of results) {
       const item = document.createElement("div");
       item.className = "search-result-item";
-      const kind = r.kind || "scene";
+      const kind = r.source_kind || r.kind || "scene";
       const title = r.title || r.id || kind;
       const body = String(r.body || r.snippet || "").slice(0, 220);
       const chip = document.createElement("span");
