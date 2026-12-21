@@ -55,8 +55,8 @@
 - [x] Add `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md`.
 - [x] Exact code/test HEAD `2412b99`: Adapter CI run `50746123894` passed 55/55.
 - [x] Clean Visual E2E on `2412b990` confirms responsive UI, Feature Registry and Block C control-presence/wiring checks pass.
-- [ ] Behavior-level populated Lore/dormant-window, actual Backup download content/headers and Author Voice report-only/no-mutation checks remain.
-- [ ] Verify on a populated project that the latest-five-scene window and last-seen distance match branch hierarchy order.
+- [x] Behavior-level populated Lore/dormant-window, actual Backup download content/headers and Author Voice report-only/no-mutation checks are covered by passing Playwright tests; Author Voice uses a deterministic mock provider, not a live local model.
+- [x] Populated-project Lore test verifies six ordered scenes, last-seen source and five-scene gap; recent entity is excluded from dormant findings.
 - [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests (separate pending gate).
 
 Implementation notes: no new database or backup format was introduced. Name generation is offline. Dormant status is an advisory derived from explicit scene provenance only. Author Voice Drift Check creates a report request only; it does not modify Candidate or Canon. Backup endpoint remains read-only GET and creates a validated temporary snapshot before streaming.
@@ -94,9 +94,9 @@ Implementation notes: no new database or backup format was introduced. Name gene
 ### Cleanup
 - [~] Help: добавлен `destroy()`, снимающий listeners и отключающий MutationObserver; повторный bind защищён от дублей. Ожидает CI/runtime проверки.
 - [~] Scene HUD: добавлен `destroy()`, очищающий listeners (включая document-level event), закрывающий split pane и инвалидирующий устаревшие async callbacks. Навигация Candidate блокирует teardown пока операция не завершена.
-- [ ] Проверить каждый модуль на listeners/observers/timers/requests; добавлять destroy() только при реальном ресурсе.
-- [ ] Не делать фиктивный destroy() только ради unloadable=true.
-- [ ] Core/editor/storage/Candidate/Canon — обязательные функции, не должны отключаться.
+- [x] Выполнена source-level инвентаризация всех 46 JS-файлов modules: listeners/timers/observers/AbortController и реальные destroy(); результаты и ограничения записаны в `docs/ADAPTER_MODULE_MAP.md`.
+- [x] No-op destroy() не добавлялись; unloadable определяется только наличием реального teardown-контракта.
+- [x] Core/required UI features защищены Registry от disable; SQLite/storage и Candidate/Canon data paths не представлены как отключаемые UI-модули.
 
 ### Settings и тесты
 - [x] Settings → Modules: список, статус, dependencies, описание, enable/disable, причины недоступности и ошибка; cascade требует подтверждения.
@@ -585,11 +585,11 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Live disable is real only for modules implementing `destroy()`; active dependents are destroyed in reverse dependency order. Required/core modules cannot be disabled.
 - [x] Settings correctly labels active modules without `destroy()` as “Disable after restart”; preference is persisted and startup skips their activation. This is deferred disable, not live unload, and must remain clearly communicated.
 - [x] Writer Block is a verified live-unload example: it exposes `destroy()`; the visual E2E test verifies that its local controls are inactive after disable and can be rebound after enable.
-- [ ] Lore, Agents/Author Voice, Workspace, Mentions and Settings currently bind listeners without exposing a corresponding `destroy()`. They therefore cannot be safely live-unloaded; they are restart-deferred. Their anonymous listeners and Lore debounce timer make simply adding a no-op destroy unsafe.
+- [x] Source audit confirms Lore, Agents/Author Voice, Workspace, Mentions and Settings still have no complete `destroy()` contract; they remain restart-deferred. No unsafe no-op teardown was added.
 - [x] Added mandatory `requiredElements` declarations for `agents`, `canon`, `continuity` and `details`, covering their direct bind targets. Actual DOM resolution and active status are verified by `test_feature_registry_preflights_mandatory_module_bind_targets` on code/test HEAD `9797b0a3`.
 - [ ] DOM preflight remains opt-in, not whole-application coverage. Audit remaining optional/core registrations and add only selectors proven mandatory by their bind paths; keep registration tests for invalid selectors, missing nodes and dependency readiness.
 - [x] Module preferences are reconciled across the active transitive dependency graph; restart-only dependent chains are deferred together, and enabling a leaf activates prerequisites in dependency order. Playwright integration coverage passes on `2412b99`.
-- [ ] Do not claim all modules are independently unloadable until each module either implements a tested idempotent `destroy()` that clears listeners/timers/observers, or is explicitly classified as restart-only.
+- [x] All modules without a tested real `destroy()` are classified as not live-unloadable (restart-deferred where optional); no broad unloadability claim is made. See `docs/ADAPTER_MODULE_MAP.md`.
 
 ### Populated Block B/C coverage
 - [x] Character Arc adapter regression passes on latest Adapter CI, including branch isolation/context.
@@ -691,7 +691,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
 - [ ] Remaining priorities: live-provider Author Voice Drift smoke test; remaining Registry teardown audit; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
-- [ ] Do not mark broad module-unloadability or local runtime gates complete based on Adapter CI alone; Visual E2E is green but its current scope does not cover every module or local runtime.
+- [x] Kept broad unloadability and local runtime gates separate from CI; module source inventory does not claim live teardown verification.
 
 
 ## 2026-12-21 — Provider status race guard
@@ -739,7 +739,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Adapter CI run `50749259025` passed 55/55.
 - [x] Latest code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Adapter CI run `50750156575` passed 55/55.
 - [ ] Audit remaining optional/core module registrations for mandatory `requiredElements` selectors and add only selectors proven mandatory by their bind paths. The `agents`, `canon`, `continuity` and `details` declarations are now verified; this is not whole-app preflight.
-- [ ] Audit real teardown resources module-by-module; add idempotent `destroy()` only where listeners/timers/observers/in-flight callbacks can all be released. Restart-only remains the correct state otherwise.
+- [x] Completed source-level teardown inventory for all 46 frontend module JS files. Only Help, Scene HUD and Writer's Block expose real `destroy()`; all other modules remain non-live-unloadable pending module-specific implementation and browser regression.
 - [x] Added persistent `nf_feature_cascade_restore_v1` metadata so a parent cascade restores only dependents that were not already explicitly scheduled off. Added Playwright coverage proving an explicitly disabled child stays disabled when the parent is re-enabled.
 
 
@@ -811,3 +811,13 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] `get_knowledge_graph(..., max_seq=None)` supports event-sequence point-in-time filtering, including character nodes and knowledge edges.
 - [x] Added regressions for tombstoned scene audit, exact scene-item version increments, non-POV INIT redaction, branch/story stats and Plot Grid isolation, unknown search branch, continuity optimistic locking and Knowledge Graph point-in-time behavior.
 - [x] Exact branch HEAD `6c0ee100e22c1bd556eb457147348b8bd7a3ece1`: Adapter CI run `50752934668` passed; all workflow steps succeeded, including continuity, writing-state, context, Author Notes Audit, full regression, Compatibility Checker `52/52` and contract smoke check.
+
+
+## 2026-12-21 — PLAN2 stale-status reconciliation and full module inventory
+
+- [x] Reconciled stale Block C checkboxes with later browser evidence: populated Lore dormant-window/source references, verified SQLite Backup downloads for both controls, and mock-backed Author Voice report-only/no-Candidate/no-Canon mutation checks are now marked complete.
+- [x] Reconciled earlier Feature Registry cleanup items with the later source audit: all 46 frontend module JavaScript files were inventoried for event listeners, timers, observers, AbortController usage and explicit `destroy()` methods.
+- [x] Only Help, Scene HUD and Writer's Block currently expose explicit teardown methods. Other modules remain non-live-unloadable; optional modules are restart-deferred and required/core features cannot be disabled. No placeholder destroy methods were added.
+- [x] Added the source inventory and limitations to `docs/ADAPTER_MODULE_MAP.md`.
+- [ ] Remaining DOM preflight audit is still open: only add mandatory selectors after reviewing each remaining feature's actual `bind()` path. Existing coverage for Editor, Workspace, Help, Writer's Block, Agents, Canon, Continuity and Details remains targeted, not whole-app coverage.
+- [ ] Live LM Studio/KoboldCPP smoke tests, Windows export-reader validation, unresolved UI/UX tasks and remaining feature work are still pending; these cannot be marked complete from repository CI alone.
