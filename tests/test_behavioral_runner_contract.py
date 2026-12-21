@@ -84,6 +84,28 @@ class BehavioralRunnerRegistryTests(unittest.TestCase):
         self.assertEqual(PROFILES["stable"]["repetition_penalty"], 1.02)
         self.assertEqual(PROFILES["balanced"]["repetition_penalty"], 1.02)
 
+    def test_call_kobold_uses_password_auth_from_environment(self):
+        from unittest.mock import patch
+        captured = {}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return b'{"choices":[{"message":{"content":"ok"}}]}'
+
+        def fake_urlopen(request, timeout):
+            captured["authorization"] = request.get_header("Authorization")
+            return FakeResponse()
+
+        with patch.dict(os.environ, {"KOBOLDCPP_API_KEY": "secret"}, clear=True), \
+             patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            self.assertEqual(call_kobold(
+                [{"role": "user", "content": "test"}], dict(PROFILES["stable"])), "ok")
+        self.assertEqual(captured["authorization"], "Bearer secret")
+
     def test_call_kobold_sends_standard_and_kobold_repetition_penalty_fields(self):
         from unittest.mock import patch
         captured = {}
