@@ -543,10 +543,11 @@ class OpenAICompatibleClient:
 class KoboldCPPClient(OpenAICompatibleClient):
     """Legacy-compatible KoboldCPP client with its extended sampling options."""
     def __init__(self, base_url="http://127.0.0.1:5001/v1", timeout=600,
-                 connect_timeout=10, read_timeout=180, diagnostics=None):
+                 connect_timeout=10, read_timeout=180, diagnostics=None,
+                 api_key=None, extra_headers=None):
         super().__init__(base_url, timeout=timeout, connect_timeout=connect_timeout,
             read_timeout=read_timeout, diagnostics=diagnostics, provider_name="koboldcpp",
-            native_parameters=True)
+            api_key=api_key, extra_headers=extra_headers, native_parameters=True)
         self._version_cache = None
         self._version_cache_at = 0.0
         self._version_cache_expiry = 0.0
@@ -567,7 +568,7 @@ class KoboldCPPClient(OpenAICompatibleClient):
         try:
             scheme, netloc, path = self._extra_base()
             url = urlunsplit((scheme, netloc, path + "/api/extra/abort", "", ""))
-            headers = {"Content-Type": "application/json"}
+            headers = {"Content-Type": "application/json", **self.extra_headers}
             if self.api_key:
                 headers["Authorization"] = "Bearer " + self.api_key
             req = urllib.request.Request(
@@ -599,7 +600,10 @@ class KoboldCPPClient(OpenAICompatibleClient):
             available = False
             response = None
             try:
-                request = urllib.request.Request(url, headers={"Accept": "application/json"})
+                headers = {"Accept": "application/json", **self.extra_headers}
+                if self.api_key:
+                    headers["Authorization"] = "Bearer " + self.api_key
+                request = urllib.request.Request(url, headers=headers)
                 response = urllib.request.urlopen(request, timeout=2)
                 payload = json.loads(self._read_capped(response).decode("utf-8"))
                 if not isinstance(payload, dict):
@@ -625,7 +629,7 @@ class KoboldCPPClient(OpenAICompatibleClient):
                 try:
                     ctx_url = urlunsplit((scheme, netloc, path + "/api/extra/true_max_context_length", "", ""))
                     ctx_resp = urllib.request.urlopen(
-                        urllib.request.Request(ctx_url, headers={"Accept": "application/json"}), timeout=2)
+                        urllib.request.Request(ctx_url, headers=headers), timeout=2)
                     try:
                         ctx_payload = json.loads(self._read_capped(ctx_resp).decode("utf-8"))
                     finally:
