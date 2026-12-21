@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -300,6 +301,26 @@ def test_point_in_time_analytics_reject_invalid_scope_and_sequence():
                 raise AssertionError("invalid branch/entity scope must be rejected")
             except Exception as exc:
                 assert "unknown branch" in str(exc) or "entity_id" in str(exc)
+    finally:
+        cleanup(a, p)
+
+
+def test_sqlite_store_pins_manual_transaction_mode():
+    a, p = new_adapter()
+    try:
+        if hasattr(sqlite3, "LEGACY_TRANSACTION_CONTROL"):
+            assert a.db.conn.autocommit == sqlite3.LEGACY_TRANSACTION_CONTROL
+        a.db.begin()
+        assert a.db.conn.in_transaction
+        a.db.exec("INSERT INTO meta(key,value) VALUES('transaction_probe','active')")
+        a.db.rollback()
+        assert not a.db.conn.in_transaction
+        assert not a.db.query("SELECT 1 FROM meta WHERE key='transaction_probe'")
+        a.db.begin()
+        a.db.exec("INSERT INTO meta(key,value) VALUES('transaction_probe','committed')")
+        a.db.commit()
+        assert not a.db.conn.in_transaction
+        assert a.db.query("SELECT value FROM meta WHERE key='transaction_probe'")[0]["value"] == "committed"
     finally:
         cleanup(a, p)
 
