@@ -790,6 +790,19 @@
       "restoreDuplicate": "此想法已恢复。",
       "cat": "类别",
       "status": "状态"
+    },
+    "bookProgress": {
+      "title": "书籍进度",
+      "goalButton": "目标",
+      "setGoal": "设置书籍字数目标",
+      "goalTitle": "书籍字数目标",
+      "goalMessage": "设置本书已接受稿件的目标字数。输入 0 可清除目标。",
+      "goalLabel": "目标字数",
+      "progressLabel": "已接受字数 {words} / {goal} · {percent}%",
+      "invalidGoal": "请输入 0 到 100,000,000 之间的整数。",
+      "saved": "书籍目标已保存。",
+      "cleared": "书籍目标已清除。",
+      "storageError": "无法在此浏览器中保存书籍目标。"
     }
   },
   "inspector": {
