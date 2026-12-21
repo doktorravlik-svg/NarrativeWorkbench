@@ -1274,3 +1274,19 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _book_keys = ("title", "goalButton", "setGoal", "goalTitle", "goalMessage", "goalLabel", "progressLabel", "invalidGoal", "saved", "cleared", "storageError")
     _book_progress = _book_locale["navigator"]["bookProgress"]
     assert all(isinstance(_book_progress.get(k), str) and _book_progress[k] for k in _book_keys), f"Book Progress translations missing in {_locale}"
+
+# Branch-local Scene / Chapter Archive / Restore UI and locale contract.
+assert '/api/writing/lifecycle-preview?' in _navigator_js and 'preview.preview_digest' in _navigator_js, "Archive/Restore must require a fresh impact preview"
+assert 'api("/api/writing/lifecycle"' in _navigator_js and 'expected_version: preview.expected_version' in _navigator_js, "Archive/Restore mutations must carry optimistic version and preview digest"
+assert 'data-lifecycle-action="archive"' in _navigator_js and 'data-lifecycle-action="restore"' in _navigator_js, "Navigator must expose explicit Archive and Restore actions"
+assert 'navigator-archived' in _navigator_js and 'confirmDiscardUnsaved()' in _navigator_js, "Archived items need a restore surface and selected dirty targets must be protected"
+assert '.navigator-archived-item' in css and '.navigator-archived' in css, "Archived restore list needs responsive layout styling"
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _lifecycle_locale = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    _lifecycle = _lifecycle_locale["navigator"]["lifecycle"]
+    _lifecycle_keys = ("archive", "restore", "archivedSection", "archiveTitle", "restoreTitle",
+                       "archiveImpact", "restoreImpact", "scenes", "accepted", "candidates",
+                       "notes", "beats", "reports", "safety", "reasonTitle", "reasonLabel",
+                       "reasonMessage", "reasonRequired", "archived", "restored")
+    assert all(isinstance(_lifecycle.get(k), str) and _lifecycle[k] for k in _lifecycle_keys), f"Archive/Restore translations missing in {_locale}"
+    assert "Archive and Restore" in _lifecycle_locale["help"]["sections"]["manuscript"]["body"] or _locale != "en", f"Built-in Help archive instructions missing in {_locale}"
