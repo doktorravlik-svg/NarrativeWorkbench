@@ -507,7 +507,8 @@ def create_provider(config, diagnostics=None):
     common={"timeout":config["timeout"],"connect_timeout":config["connect_timeout"],
         "read_timeout":config["read_timeout"],"diagnostics":diagnostics}
     if config["type"]=="koboldcpp":
-        return KoboldCPPClient(config["base_url"],**common)
+        return KoboldCPPClient(config["base_url"], api_key=config.get("api_key"),
+            extra_headers=config.get("headers"), **common)
     return OpenAICompatibleClient(config["base_url"],provider_name=config["id"],
         api_key=config["api_key"],extra_headers=config["headers"],
         native_parameters=config["native_parameters"],chat_path=config["chat_path"],
