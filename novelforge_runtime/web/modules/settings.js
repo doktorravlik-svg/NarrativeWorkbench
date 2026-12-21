@@ -104,6 +104,9 @@ export function createSettingsFeature(deps) {
             for (const dependency of collectDependencies(item.name)) {
               featurePreferences[dependency] = true;
             }
+            for (const dependent of collectActiveDependents(item.name)) {
+              featurePreferences[dependent.name] = true;
+            }
             featurePreferences[item.name] = true;
           } else if (item.status === "active") {
             const activeDependents = collectActiveDependents(item.name);
