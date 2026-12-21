@@ -880,9 +880,6 @@ def build_pdf(model):
         borderPadding=6, spaceBefore=4, spaceAfter=8,
     )
 
-    def code_flowable(raw):
-        return Preformatted(_html_escape(str(raw or "").rstrip("\\n")), code_style)
-
     ast = mistune.create_markdown(
         renderer="ast", plugins=["table", "strikethrough", "url"]
     )(markdown)
