@@ -633,6 +633,27 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 prefs['deferred-middle'] === true && prefs['deferred-leaf'] === true;
             }""")
 
+            # Preserve a child that the author explicitly scheduled off
+            # before disabling its parent; re-enabling the parent must not
+            # silently opt that child back in.
+            card("deferred-leaf").locator("button").click()
+            page.wait_for_function("""() =>
+              JSON.parse(localStorage.getItem('nf_feature_preferences_v1') || '{}')['deferred-leaf'] === false
+            """)
+            card("deferred-root").locator("button").click()
+            page.wait_for_function("""() => {
+              const restore = JSON.parse(localStorage.getItem('nf_feature_cascade_restore_v1') || '{}');
+              return Array.isArray(restore['deferred-root']) &&
+                restore['deferred-root'].includes('deferred-middle') &&
+                !restore['deferred-root'].includes('deferred-leaf');
+            }""")
+            card("deferred-root").locator("button").click()
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem('nf_feature_preferences_v1') || '{}');
+              return prefs['deferred-root'] === true &&
+                prefs['deferred-middle'] === true && prefs['deferred-leaf'] === false;
+            }""")
+
             # A fully unloadable chain is disabled live in reverse order. If
             # the user then enables the leaf, prerequisites must activate
             # first and their persisted preferences must be reconciled.
