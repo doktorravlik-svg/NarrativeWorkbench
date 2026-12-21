@@ -988,3 +988,13 @@
 - Re-audited the complete 814-line PLAN2 backlog and reconciled stale Block C/Lore/Backup/Author Voice statuses with the later passing populated-project and mock-backed browser tests. The old duplicate pending entries are now marked complete where directly supported by those tests.
 - Performed a source-level inventory across all 46 frontend module JavaScript files for event listeners, timers, observers, AbortController usage and real `destroy()` implementations. Only Help, Scene HUD and Writer's Block currently expose explicit teardown; all other modules remain non-live-unloadable. No no-op teardown methods were added. Documented the findings in `docs/ADAPTER_MODULE_MAP.md`.
 - Updated PLAN2 to distinguish the completed teardown inventory from the still-open module-specific teardown implementation and remaining DOM preflight audit. Local Windows/KoboldCPP/LM Studio/Gemma and PDF/EPUB reader validation remain explicitly pending because CI cannot perform them.
+
+
+## 2026-12-21 — PLAN2 audit against current PR HEAD
+
+- Re-read `PLAN2.md` (836 lines) and checked current branch/PR metadata. PR #3 remains open and unmerged; base `main`; branch HEAD at audit start `52a9b4cd16dff3200dcae591bbad113d165f7149`.
+- Adapter CI `50754367959` completed successfully. All workflow steps passed; Compatibility Checker reported 52/52.
+- Visual E2E `50754367919` completed successfully: 18/18 responsive UI tests and 6/6 provider catalog tests. The responsive scenario injects long Scene & Canon status text and checks action/status overlap at 1440×900, 1024×768, 768×900 and 390×844.
+- Reconciled stale PLAN2 statuses: Registry enable/disable and dependency cascade, tested lifecycle/rebind, obsolete bind assertions, explicit Arc → Canon handoff, and Scene & Canon save-row are now marked complete with current evidence. Corrected module teardown inventory to three real destroy-capable modules: Help, Scene HUD and Writer's Block Helper.
+- Kept genuinely unverified work open: Ghost Mode, Navigator per-node status/word counts, Book/Today goals, archive/delete impact contract, remaining modal/Zen/accessibility, broader DOM preflight, Agent Role concurrency/cancellation, live LM Studio/KoboldCPP, Windows export-reader and independent EPUB validation.
+- No runtime source change was made in this audit pass; `PLAN2.md` was updated in commit `cf3dc09fe06907fb2d9f33a062f3d7a98fb9a4e5`. Next implementation block: Navigator status dots + per-node word counts, after tracing existing hierarchy/stats payloads.
