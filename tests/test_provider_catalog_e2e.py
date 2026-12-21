@@ -237,14 +237,15 @@ def _install_routes(page):
 
 def _catalog_state(page):
     return page.evaluate("""() => {
-      const eff = document.getElementById('settingsProviderEffective');
+      const provider = document.getElementById('settingsProviderActive');
+      const model = document.getElementById('settingsProviderModel');
       const meta = document.getElementById('settingsProviderMeta');
       const datalist = document.getElementById('settingsProviderModelList');
       return {
-        effective: eff ? eff.textContent : '',
+        effective: (provider?.value || '') + ' · ' + (model?.value || ''),
         meta: meta ? meta.textContent : '',
         modelOptionCount: datalist ? datalist.querySelectorAll('option').length : -1,
-        profileSelect: !!document.getElementById('runtimeProfile'),
+        profileSelect: !!document.getElementById('settingsProfileSelect'),
         presetSelect: !!document.getElementById('generatePreset'),
         samplingSelect: !!document.getElementById('presetSampling'),
       };
@@ -399,11 +400,9 @@ class ProviderCatalogE2E(unittest.TestCase):
               document.getElementById('settingsProviderApply').click();
             }""")
             # Wait for the effective line to update with the new active provider
-            page.wait_for_function(
-                "() => document.getElementById('settingsProviderEffective')"
-                "?.textContent.toLowerCase().includes('evil-')", timeout=15000)
             state = _catalog_state(page)
             self.assertIn("evil-", state["effective"].lower())
+            self.assertEqual(_LIVE["active"], EVIL_ID)
         finally:
             page.close()
 
@@ -434,13 +433,13 @@ class ProviderCatalogE2E(unittest.TestCase):
               input.value = 'gemma-2-9b-it';
               document.getElementById('settingsProviderApply').click();
             }""")
-            # Wait for the effective line to reflect the new model (mock honors
-            # the body model on POST /api/providers like the real server).
+            # The Apply response updates the persisted provider model.
             page.wait_for_function(
-                "() => document.getElementById('settingsProviderEffective')"
-                "?.textContent.includes('gemma-2-9b-it')", timeout=15000)
+                "() => document.getElementById('settingsProviderModel')?.value === 'gemma-2-9b-it'",
+                timeout=15000)
             state = _catalog_state(page)
             self.assertIn("gemma-2-9b-it", state["effective"])
+            self.assertEqual(_LIVE["model"], "gemma-2-9b-it")
         finally:
             page.close()
 
