@@ -199,13 +199,13 @@ export function createNavigator(deps) {
       for (const s of h.scenes) out += node("scene", (window.NF_I18N?.t("navigator.sceneLabel") || "Scene") + " " + s.scene_number + " · " + s.title, moveBtns("scene", s.scene_uid, sceneIndexByUid[s.scene_uid], (scenesByChapter.get(s.chapter_uid) || []).length) + '<button class="secondary" data-target="scene" data-id="' + esc(s.scene_uid) + '">' + (window.NF_I18N?.t("navigator.writeInScene") || "Write in scene") + '</button>', s.scene_uid, s.chapter_uid, sceneIndexByUid[s.scene_uid]);
     }
     if (h.archived.length) {
-      out += '<section class="navigator-archived" aria-label="' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '"><strong>' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '</strong>';
+      out += '<section class="navigator-archived" role="group" aria-label="' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '"><strong>' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '</strong>';
       for (const item of h.archived) {
         const uid = item.object_type === "chapter" ? item.chapter_uid : item.scene_uid;
         const label = item.object_type === "chapter"
           ? mt("navigator.chapterLabel", "Chapter") + " " + item.chapter_number + " · " + item.title
           : mt("navigator.sceneLabel", "Scene") + " " + item.scene_number + " · " + item.title;
-        out += '<div class="navigator-archived-item"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
+        out += '<div class="navigator-archived-item" role="treeitem" aria-level="4"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
       }
       out += '</section>';
     }
