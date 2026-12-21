@@ -1286,7 +1286,7 @@
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save",
-        "autoConnect": "自動接続プロバイダ {provider} · {model}"
+        "autoConnect": "自動接続プロバイダ {provider} · {model}",
         "applyBeforeCapabilities": "機能の状態を確認する前に、選択したモデルを適用してください。",
         "applyBeforeProbe": "テストの前に選択したモデルを適用してください。",
         "capabilitiesLoading": "プロバイダーの機能情報を確認しています…",
