@@ -319,7 +319,7 @@ class AuthoringWebTests(unittest.TestCase):
                     "server_fingerprint": "f" * 24}
         self.runtime.register_model_capability_report = lambda report: True
         with patch("novelforge_runtime.web.probe_provider_capabilities",
-                   return_value=dict(expected)), patch(
+                   return_value=dict(expected)) as probe, patch(
                    "novelforge_runtime.web.fetch_provider_capabilities",
                    return_value=snapshot) as snapshot_probe:
             status, payload = self.request("/api/providers/capabilities/probe", {
@@ -348,6 +348,33 @@ class AuthoringWebTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["capabilities"], expected)
         self.assertEqual(probe.call_args.args[0], "koboldcpp")
+
+    def test_provider_capabilities_endpoint_merges_only_matching_runtime_report(self):
+        expected = {
+            "schema_version": 1, "provider_id": "koboldcpp",
+            "model": "fixture-model", "provider_version": "1.126.2",
+            "server_fingerprint": "a" * 24,
+            "capabilities": {
+                "tool_calls": {"client": "supported", "server": "supported",
+                               "model": "unknown", "evidence": []}
+            }
+        }
+        report = {
+            "provider_id": "koboldcpp", "model": "fixture-model",
+            "provider_version": "1.126.2", "server_fingerprint": "a" * 24,
+            "probed_at": "2026-12-22T00:00:00+00:00",
+            "results": {"tool_calls": {"status": "supported",
+                                       "evidence": "valid_tool_call"}}
+        }
+        self.runtime.current_model_capability_report = lambda: report
+        with patch("novelforge_runtime.web.fetch_provider_capabilities",
+                   return_value=expected):
+            status, payload = self.request(
+                "/api/providers/capabilities?provider_id=koboldcpp")
+        self.assertEqual(status, 200)
+        caps = payload["capabilities"]
+        self.assertEqual(caps["capabilities"]["tool_calls"]["model"], "supported")
+        self.assertEqual(caps["model_probe"]["probed_at"], report["probed_at"])
 
     def test_provider_capabilities_endpoint_requires_provider_id(self):
         with self.assertRaises(HTTPError) as caught:
