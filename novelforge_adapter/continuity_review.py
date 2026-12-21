@@ -563,6 +563,7 @@ class DeclaredContinuityMixin:
         else:
             scene_rows = self.db.query(
                 "SELECT s.scene_uid,s.title,s.chapter_uid,st.accepted_draft_uid,"
+                "st.lifecycle_state AS scene_lifecycle_state,st.metadata AS scene_metadata,"
                 "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count,"
                 "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid AND n.lifecycle_state='active') AS note_count,"
                 "(SELECT COUNT(*) FROM writing_scene_beats b WHERE b.branch_uid=? AND b.scene_uid=s.scene_uid AND b.lifecycle_state='active') AS beat_count "
