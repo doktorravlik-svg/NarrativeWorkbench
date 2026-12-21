@@ -398,3 +398,19 @@ load_tests = make_load_tests()
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_export_branch_markdown_excludes_tombstoned_chapter():
+    a, p = new_adapter()
+    try:
+        _hierarchy(a)
+        a.db.exec(
+            "INSERT INTO writing_object_state "
+            "(branch_uid,object_type,object_uid,status,outline_text,metadata,lifecycle_state,updated_at) "
+            "VALUES ('b1','chapter','ch1','drafting','','{}','tombstoned',1)")
+        a.db.commit()
+        md = a.export_branch_markdown("b1")
+        assert "# Book" in md
+        assert "## Chapter" not in md
+        assert "### Scene" not in md
+    finally:
+        cleanup(a, p)
