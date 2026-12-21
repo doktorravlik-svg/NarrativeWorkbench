@@ -220,10 +220,49 @@ def test_schema_0119_migrates_existing_freeform_audit_rows():
         cleanup(adapter, path)
 
 
+def test_quick_idea_capture_serializes_across_independent_adapter_connections():
+    """Two SQLiteStore instances must not both consume the same branch version."""
+    import threading
+
+    adapter_a, path = setup()
+    adapter_b = Adapter(path, REGISTRY)
+    barrier = threading.Barrier(2)
+    outcomes = []
+    expected = adapter_a.get_state_version("branch-a")
+
+    def capture(adapter, title):
+        barrier.wait(timeout=5)
+        try:
+            result = adapter.capture_quick_idea(
+                "branch-a", title, "Concurrent capture must be version serialized.",
+                expected_version=expected)
+            outcomes.append(("created", result["draft"]["draft_uid"]))
+        except VersionConflict:
+            outcomes.append(("conflict", None))
+
+    threads = [
+        threading.Thread(target=capture, args=(adapter_a, "Concurrent idea A")),
+        threading.Thread(target=capture, args=(adapter_b, "Concurrent idea B")),
+    ]
+    try:
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        assert all(not thread.is_alive() for thread in threads), "capture threads did not finish"
+        assert sorted(kind for kind, _ in outcomes) == ["conflict", "created"]
+        assert len(adapter_a.list_quick_ideas("branch-a")) == 1
+        assert adapter_a.get_state_version("branch-a") == expected + 2
+    finally:
+        adapter_b.close()
+        cleanup(adapter_a, path)
+
+
 if __name__ == "__main__":
     test_quick_idea_capture_list_and_explicit_idempotent_scene_promotion()
     test_quick_idea_validation_and_branch_isolation()
     test_quick_idea_archive_restore_is_audited_idempotent_and_version_locked()
     test_quick_idea_archive_cannot_archive_accepted_pointer()
     test_schema_0119_migrates_existing_freeform_audit_rows()
+    test_quick_idea_capture_serializes_across_independent_adapter_connections()
     print("All Quick Idea Inbox tests passed.")
