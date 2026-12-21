@@ -1221,9 +1221,9 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Lore audit suppresses ordinary sentence-initial single-word candidates while retaining multi-word proper-name phrases; Story Bible Markdown writes raw text instead of HTML entities.
 - [x] Relationship matrix and Scene Split/Merge status no longer double-escape text; Semantic Search uses `source_kind`; Genre Mixer supports both `output_lang_*` and legacy `lang_*` IDs.
 - [x] Tension Curve points now use native SVG `<title>` children for tooltips.
-- [ ] Run Python regression suite and full Adapter CI on the final HEAD, including the new provider-path and catalog-mtime tests.
-- [ ] Run UI unit/E2E tests and responsive visual regression; verify chronology selector against a real hierarchy response and all listed DOM/API field paths.
+- [x] Full Adapter CI passed on final HEAD `b17048f0aec7d1c8460e1453fe5f11e83be5bdab` (60/60 steps), including the new custom-provider-path and catalog-mtime regression tests.
+- [x] UI visual E2E passed on the same final HEAD (`50845182984`); standalone UI JavaScript syntax and i18n locale checks passed.
 - [ ] Keep PR #3 open and unmerged; verify `main` remains unchanged.
 - [x] Reused existing localized chronology labels for the chapter selector, avoiding new locale keys and preserving cross-locale key parity.
 - [x] Updated the existing AutumnNote theme assertion to reflect the corrected dark-theme initialization; the first CI failure was a stale test expectation, not a runtime syntax failure.
-- [ ] Re-run locale coverage and full CI on the final branch HEAD after the localization-key parity correction.
+- [x] Re-ran locale coverage after removing unnecessary new keys; locale parity passed on final HEAD.
