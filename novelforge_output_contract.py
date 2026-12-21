@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 VALIDATOR_VERSION = "0.1.0"
 CORE_VERSION = "2.2.4"
+# Version of this raw-output parser schema only; SQLite Adapter schema lives in novelforge_adapter.common.
 SCHEMA_VERSION = "0.1.9"
 CONTRACT_VERSION = CORE_VERSION
 MAX_RAW_CHARS = 200_000
