@@ -1,4 +1,4 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.20 (Schema 0.1.19)
+# NovelForge Core 2.2.4 + Adapter 0.1.20 (Schema 0.1.20)
 
 NovelForge предназначен прежде всего для длинной прозы, романов, интерактивного повествования и RP. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.

@@ -48,10 +48,10 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.19", "adapter schema version is 0.1.19")
+            check(SCHEMA_VERSION == "0.1.20", "adapter schema version is 0.1.20")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.19", "fresh database version marker")
+            )[0]["value"] == "0.1.20", "fresh database version marker")
             adapter._verify_structure()
             check(True, "fresh schema structural and foreign-key verification")
             tables = {r["name"] for r in adapter.db.query(
@@ -59,7 +59,7 @@ def test_fresh_schema():
             )}
             check("message_revisions" in tables and "scene_state" in tables,
                   "source registry, scene_state and manuscript structure exist")
-            check({"writing_freeform_documents","writing_freeform_drafts","writing_freeform_state",
+            check({"cherry_pick_ledger_audit","writing_freeform_documents","writing_freeform_drafts","writing_freeform_state",
                    "writing_freeform_audit"}.issubset(tables),
                   "freeform manuscript schema migrated")
         finally:
@@ -92,7 +92,7 @@ def test_upgrade_014_preserves_rows():
         try:
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.19", "0.1.4 database upgrades to 0.1.19")
+            )[0]["value"] == "0.1.20", "0.1.4 database upgrades to 0.1.20")
             event = adapter.db.query(
                 "SELECT event_uid,content_hash,source_swipe_uid,source_revision "
                 "FROM events WHERE event_uid='evt-legacy'"
@@ -199,6 +199,39 @@ if __name__ == "__main__":
     test_structure_fails_closed()
     test_migration_failure_rolls_back_ddl_and_version()
     test_writing_audit_rebuilds_keep_foreign_keys_enabled()
-    print("All Adapter 0.1.19 migration tests passed.")
+    test_cherry_pick_ledger_audit_migration_and_immutability()
+    print("All Adapter 0.1.20 migration tests passed.")
+
+
+def test_cherry_pick_ledger_audit_migration_and_immutability():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            row = adapter.db.query(
+                "SELECT name FROM sqlite_master WHERE type='table' "
+                "AND name='cherry_pick_ledger_audit'")
+            check(bool(row), "0.1.20 creates Ledger cherry-pick audit table")
+            adapter.db.exec(
+                "INSERT INTO cherry_pick_ledger_audit "
+                "(audit_uid,source_branch_uid,target_branch_uid,source_record_uid,"
+                "target_record_uid,source_component_hash,target_record_map,reason,created_at) "
+                "VALUES ('audit-test','b1','b1','source','target','hash','{}','reason',1)")
+            update_failed = False
+            try:
+                adapter.db.exec("UPDATE cherry_pick_ledger_audit SET reason='tampered' WHERE audit_uid='audit-test'")
+            except Exception:
+                update_failed = True
+            delete_failed = False
+            try:
+                adapter.db.exec("DELETE FROM cherry_pick_ledger_audit WHERE audit_uid='audit-test'")
+            except Exception:
+                delete_failed = True
+            check(update_failed and delete_failed, "Ledger cherry-pick audit is append-only")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
 
 load_tests = __import__("helpers").make_load_tests()

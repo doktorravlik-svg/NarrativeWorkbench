@@ -969,3 +969,5 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Replaced obsolete one-hop tests with cycle/diamond, branch-crossing, missing Entity/Event, conflict, idempotency, audit immutability and no-partial-write tests.
 - [ ] Exact-HEAD Adapter CI pending. Do not treat this block as verified until the new migration and all regression/compatibility tests pass.
 - [ ] Follow-on audit remains: WAL durability/recovery boundary, rollback retry/failure quarantine, broad graph-impact preview, and API concurrency around simultaneous cherry-picks.
+- [x] Updated migration-version assertions and added a fresh-schema assertion for the append-only Ledger cherry-pick audit table.
+- [ ] Exact-HEAD CI for the 0.1.20 implementation is pending; earlier 0.1.19 CI does not cover this block.
