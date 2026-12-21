@@ -588,6 +588,22 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         diagnostics = getattr(runtime.client, "diagnostics", None)
                         capabilities = fetch_provider_capabilities(
                             provider_id, path=providers_path, diagnostics=diagnostics)
+                        report = runtime.current_model_capability_report()
+                        if (report and report.get("provider_id") == provider_id
+                                and report.get("model") == capabilities.get("model")
+                                and report.get("provider_version") == capabilities.get("provider_version")
+                                and report.get("server_fingerprint") == capabilities.get("server_fingerprint")):
+                            for feature, result in (report.get("results") or {}).items():
+                                if feature in capabilities.get("capabilities", {}) and isinstance(result, dict):
+                                    capabilities["capabilities"][feature]["model"] = result.get("status", "unknown")
+                                    evidence = capabilities["capabilities"][feature].setdefault("evidence", [])
+                                    if result.get("evidence") and result["evidence"] not in evidence:
+                                        evidence.append(result["evidence"])
+                            capabilities["model_probe"] = {
+                                "probed_at": report.get("probed_at"),
+                                "provider_version": report.get("provider_version"),
+                                "server_fingerprint": report.get("server_fingerprint"),
+                                "results": report.get("results", {})}
                         self._send(200, {"ok": True, "capabilities": capabilities})
                     except ProviderConfigError as exc:
                         self._error(exc)
@@ -2554,6 +2570,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         report = probe_provider_capabilities(
                             provider_id, probes, confirmed=confirmed, path=providers_path,
                             diagnostics=getattr(runtime.client, "diagnostics", None))
+                        # Register only after checking the live configured identity.
+                        snapshot = fetch_provider_capabilities(
+                            provider_id, path=providers_path,
+                            diagnostics=getattr(runtime.client, "diagnostics", None))
+                        report["applied_to_runtime"] = bool(
+                            snapshot.get("model") == report.get("model")
+                            and snapshot.get("provider_version") == report.get("provider_version")
+                            and snapshot.get("server_fingerprint") == report.get("server_fingerprint")
+                            and runtime.register_model_capability_report(report))
                         self._send(200, {"ok": True, "report": report})
                     except ProviderConfigError as exc:
                         self._send(400, {"ok": False, "error": {
