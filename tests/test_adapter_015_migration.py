@@ -202,6 +202,7 @@ def test_cherry_pick_ledger_audit_migration_and_immutability():
                 "SELECT name FROM sqlite_master WHERE type='table' "
                 "AND name='cherry_pick_ledger_audit'")
             check(bool(row), "0.1.20 creates Ledger cherry-pick audit table")
+            adapter.ensure_branch("b1", "story-audit", "chat-audit")
             adapter.db.exec(
                 "INSERT INTO cherry_pick_ledger_audit "
                 "(audit_uid,source_branch_uid,target_branch_uid,source_record_uid,"
