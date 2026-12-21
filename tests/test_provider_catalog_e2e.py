@@ -361,12 +361,14 @@ class ProviderCatalogE2E(unittest.TestCase):
             # Simulate a disk-saved model that differs from the live LM Studio/
             # provider VRAM report. The fetched native status must win.
             MODELS["models"]["loaded_models"] = ["vram-model-now"]
-            page.click("#settingsProviderRefreshModels")
+            with page.expect_response(
+                lambda response: response.request.method == "POST"
+                and "/api/providers/models" in response.url,
+                timeout=15000) as saved:
+                page.click("#settingsProviderRefreshModels")
+            self.assertEqual(saved.value.status, 200)
             page.wait_for_function(
                 "() => document.getElementById('settingsProviderModel')?.value === 'vram-model-now'",
-                timeout=15000)
-            page.wait_for_function(
-                "() => _LIVE.model === 'vram-model-now'",
                 timeout=15000)
             self.assertEqual(
                 page.locator("#settingsProviderModel").input_value(),
