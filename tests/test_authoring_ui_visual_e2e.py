@@ -402,6 +402,75 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_book_progress_uses_accepted_text_and_is_branch_scoped(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            adapter.ensure_branch("book-progress", "book-story", "book-chat")
+            c = adapter.db.conn
+            c.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                      ("book-project", "book-story", "Progress Project", "", "{}", 1, 1))
+            c.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",
+                      ("book-1", "book-project", None, "Progress Book", 0, "planned", "{}", 1, 1))
+            c.execute("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      ("chapter-1", "book-1", None, 1, 0, "Chapter", "planned", None, None, None, "{}", 1, 1))
+            c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                      ("scene-1", "chapter-1", 1, 0, "Scene", "planned", None, None, None, "{}", 1, 1))
+            c.commit()
+            accepted = adapter.create_draft(
+                "book-progress", "scene", "scene-1", "one two three four five",
+                adapter.get_state_version("book-progress"))
+            adapter.accept_draft("book-progress", "scene", "scene-1", accepted["draft_uid"],
+                                 adapter.get_state_version("book-progress"))
+            # A longer Candidate must not inflate the accepted manuscript count.
+            adapter.create_draft(
+                "book-progress", "scene", "scene-1",
+                "candidate words must not count toward accepted book progress",
+                adapter.get_state_version("book-progress"))
+            adapter.ensure_branch("book-progress-child", "book-story", "book-child-chat",
+                                  parent="book-progress")
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
+                JSON.stringify({branchUid: 'book-progress', navTab: 'manuscript'}));
+                localStorage.setItem('nf.book-progress.goal.v1:book-progress:book-1', '10');""")
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_function("""() =>
+              document.querySelector('#branchSelector')?.value === 'book-progress'
+            """)
+            page.wait_for_selector('#hierarchy [data-book-goal="book-1"]')
+            page.wait_for_selector('#hierarchy .book-progress progress[max="10"][value="5"]')
+            progress_text = page.locator("#hierarchy .book-progress-label").inner_text()
+            self.assertIn("5 / 10", progress_text)
+            self.assertEqual(adapter.get_branch_manuscript_stats("book-progress")["totals"]["words"], 5)
+            # Same book UID in a fork has no inherited browser-local goal.
+            page.locator("#branchSelector").select_option("book-progress-child")
+            page.wait_for_function("""() =>
+              document.querySelector('#branchSelector')?.value === 'book-progress-child'
+            """)
+            page.wait_for_function("""() =>
+              document.querySelectorAll('#hierarchy .book-progress').length === 0
+            """)
+        finally:
+            page.close()
+            if server is not None:
+                server.shutdown()
+                server.server_close()
+            if thread is not None:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
+
     def test_author_notes_audit_renders_multilingual_markers_and_source_link(self):
         handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         handle.close()
