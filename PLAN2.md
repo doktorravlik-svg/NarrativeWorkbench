@@ -586,7 +586,8 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Settings correctly labels active modules without `destroy()` as “Disable after restart”; preference is persisted and startup skips their activation. This is deferred disable, not live unload, and must remain clearly communicated.
 - [x] Writer Block is a verified live-unload example: it exposes `destroy()`; the visual E2E test verifies that its local controls are inactive after disable and can be rebound after enable.
 - [ ] Lore, Agents/Author Voice, Workspace, Mentions and Settings currently bind listeners without exposing a corresponding `destroy()`. They therefore cannot be safely live-unloaded; they are restart-deferred. Their anonymous listeners and Lore debounce timer make simply adding a no-op destroy unsafe.
-- [ ] DOM preflight is opt-in via each registration's `requiredElements`; it is not a whole-application preflight. Several feature registrations currently omit selectors. Add required selector declarations for modules whose bind path assumes mandatory nodes, then add registration-level tests for invalid selectors, missing nodes and dependency readiness.
+- [x] Added mandatory `requiredElements` declarations for `agents`, `canon`, `continuity` and `details`, covering their direct bind targets. Actual DOM resolution and active status are verified by `test_feature_registry_preflights_mandatory_module_bind_targets` on code/test HEAD `9797b0a3`.
+- [ ] DOM preflight remains opt-in, not whole-application coverage. Audit remaining optional/core registrations and add only selectors proven mandatory by their bind paths; keep registration tests for invalid selectors, missing nodes and dependency readiness.
 - [x] Module preferences are reconciled across the active transitive dependency graph; restart-only dependent chains are deferred together, and enabling a leaf activates prerequisites in dependency order. Playwright integration coverage passes on `2412b99`.
 - [ ] Do not claim all modules are independently unloadable until each module either implements a tested idempotent `destroy()` that clears listeners/timers/observers, or is explicitly classified as restart-only.
 
@@ -687,7 +688,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
-- [ ] Remaining priorities: populated Lore dormant-window, actual Backup download content/headers, Author Voice report-only/no-mutation behavior; remaining Registry teardown/preflight and prior-user-intent preservation for dependency cascades; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
+- [ ] Remaining priorities: populated Lore dormant-window, actual Backup download content/headers, Author Voice report-only/no-mutation behavior; remaining Registry teardown audit and prior-user-intent preservation for dependency cascades; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
 - [ ] Do not mark broad module-unloadability or local runtime gates complete based on Adapter CI alone; Visual E2E is green but its current scope does not cover every module or local runtime.
 
 
@@ -712,7 +713,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Provider/model hot-swap stale-health regression passed with deferred startup health responses; all held startup probes were released after applying the new KoboldCPP model and did not overwrite the new badge.
 - [x] Feature Registry visual checks passed for enable/disable/rebind without duplicate handlers and restart-deferred disable for a non-unloadable module. This does not complete the remaining per-module teardown/preflight/dependency-graph audit.
 - [x] Visual artifact `novelforge-ui-visual-e2e` was uploaded (artifact ID `17414810551`, 355,645 bytes; 14-day retention).
-- [ ] Still pending: populated Lore dormant-window/source-ref behavior; actual verified Backup download headers, filename, SQLite integrity and foreign-key content; Author Voice report-only/no-mutation behavior; complete Registry requiredElements and teardown audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
+- [ ] Still pending: populated Lore dormant-window/source-ref behavior; actual verified Backup download headers, filename, SQLite integrity and foreign-key content; Author Voice report-only/no-mutation behavior; remaining Registry teardown audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
 - [x] Runtime/test changes were verified on code/test HEAD `2412b9904ce3c54a662f5b45a5405df0bdaf191d`; subsequent commits `5b50b57` (module lifecycle docs) and `f6e8e4c` (PLAN2 status) are documentation-only. PR #3 remains open/unmerged; `main` remains untouched.
 
 
@@ -722,9 +723,22 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Re-enabling a restart-deferred module restores preferences for its active dependent chain.
 - [x] Enabling a disabled dependent now activates its prerequisite closure in topological order and persists all prerequisite preferences, avoiding a permanently blocked module after a user enables only the leaf.
 - [x] Added Playwright integration test `test_module_preferences_reconcile_transitive_dependency_graph`: checks restart-deferred transitive chain, restoration of preferences, live cascade disable of a fully unloadable chain, and dependency-first re-enable.
-- [x] Added frontend Feature Registry lifecycle documentation to `docs/ADAPTER_MODULE_MAP.md`, including states, preflight, true destroy contract, cascade preflight, restart-deferred behavior, dependency-aware enable and verification commands. Docs commit: `5b50b570763460c9272eafc06f1149ba3d7db6cc`.
+- [x] Added frontend Feature Registry lifecycle documentation to `docs/ADAPTER_MODULE_MAP.md`, including states, preflight, true destroy contract, cascade preflight, restart-deferred behavior, dependency-aware enable and verification commands. Follow-up records mandatory `agents`/`canon`/`continuity`/`details` preflight coverage. Docs commits: `5b50b57`, `375f7f4`.
 - [x] Exact code/test HEAD `2412b9904ce3c54a662f5b45a5405df0bdaf191d`: Visual E2E run `50746123846` passed; 14/14 responsive UI tests and 6/6 provider catalog tests. New transitive dependency test passed.
+- [x] Latest code/test HEAD `9797b0a394dac35d1db641174b8b5990f5eacb82`: Visual E2E run `50746904134` passed; 15/15 responsive UI tests and 6/6 provider catalog tests. Mandatory module preflight integration test passed.
 - [x] Exact code/test HEAD `2412b9904ce3c54a662f5b45a5405df0bdaf191d`: Adapter CI run `50746123894` passed 55/55.
-- [ ] Audit remaining optional module registrations for mandatory `requiredElements` selectors and add only selectors proven mandatory by their bind paths. Do not pretend this is a whole-app preflight.
+- [x] Latest code/test HEAD `9797b0a394dac35d1db641174b8b5990f5eacb82`: Adapter CI run `50746904106` passed 55/55.
+- [ ] Audit remaining optional/core module registrations for mandatory `requiredElements` selectors and add only selectors proven mandatory by their bind paths. The `agents`, `canon`, `continuity` and `details` declarations are now verified; this is not whole-app preflight.
 - [ ] Audit real teardown resources module-by-module; add idempotent `destroy()` only where listeners/timers/observers/in-flight callbacks can all be released. Restart-only remains the correct state otherwise.
 - [ ] Further test that re-enabling a module does not override a dependent that the user had explicitly disabled before a parent cascade; preserve prior user intent if cascade restore metadata is added.
+
+
+## 2026-12-21 — Mandatory bind-target preflight
+
+- [x] Audited direct event-binding targets in Agent Roles, Canon, Continuity and Details modules. Added exact `requiredElements` declarations to their registrations; the existing editor/workspace preflight remains in place.
+- [x] Verified all newly declared selectors against `web/index.html` and through the actual browser DOM; no missing mandatory controls were found.
+- [x] Added `test_feature_registry_preflights_mandatory_module_bind_targets`, asserting the four registrations are active and every declared selector resolves before their `bind()` path runs.
+- [x] Visual E2E run `50746904134` passed on code/test HEAD `9797b0a394dac35d1db641174b8b5990f5eacb82`: 15/15 responsive UI tests and 6/6 provider catalog tests. Both the new preflight test and transitive dependency reconciliation test passed.
+- [x] Adapter CI run `50746904106` passed 55/55 on the same code/test HEAD.
+- [x] Updated `docs/ADAPTER_MODULE_MAP.md` with the targeted preflight scope and explicit caveat that this is not whole-application coverage.
+- [ ] Continue auditing remaining registrations. Avoid blanket selector lists: only nodes that a module's `bind()` path actually requires belong in `requiredElements`.
