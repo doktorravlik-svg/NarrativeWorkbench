@@ -1204,3 +1204,23 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Recheck sampler layout and exact 3-tier heights at narrow desktop/tablet widths, including settings profile actions and all icon controls.
 - [ ] Verify stale-version quarantine regression and Quick Idea concurrent capture under two independent Adapter connections; the in-process store lock serializes operations sharing one SQLiteStore instance but is not a substitute for cross-process CAS coverage.
 - [ ] Inspect final PR checks and keep PR #3 open/unmerged; main must remain unchanged.
+
+## 2026-12-21 — Runtime startup, provider/preset cache and UI API consistency pass
+
+- [x] Fixed `serve` auto-detect startup ordering: `diagnostics` is initialized from the initial client immediately after `make_client()`, before an alternate provider can be constructed.
+- [x] Removed the unused `code_flowable()` helper from PDF export; active code-block rendering remains unchanged.
+- [x] Runtime provider hot-swap now resolves providers through `runtime.providers_path`, including custom `--providers` files.
+- [x] Preset catalog cache now tracks file mtime and reloads when the catalog is edited or replaced; added a regression test.
+- [x] Added a hot-swap regression test asserting the configured custom providers path is passed to the provider loader.
+- [x] AutumnNote initial theme now treats `paper` and `sepia` as light, with other themes dark; replaced the identified undefined CSS variables.
+- [x] Chronology now reads `timeline.scenes`, populates the chapter selector from `state.hierarchyCache.chapters`, selects the active Chapter target and refreshes options before checks.
+- [x] Token usage reads `prompt_tokens` / `completion_tokens` with legacy fallbacks and renders an em dash for null cache-hit rate.
+- [x] Canon branch lookups tolerate missing or malformed `branches` arrays; provider badge now receives the actual boolean health result.
+- [x] Export readiness reads scene/chapter accepted-draft fields and `stats.totals.gap_scenes` with backward-compatible fallbacks.
+- [x] Highlights status includes Style Radar state; DOM text assignment no longer double-escapes cliché terms.
+- [x] Lore audit suppresses ordinary sentence-initial single-word candidates while retaining multi-word proper-name phrases; Story Bible Markdown writes raw text instead of HTML entities.
+- [x] Relationship matrix and Scene Split/Merge status no longer double-escape text; Semantic Search uses `source_kind`; Genre Mixer supports both `output_lang_*` and legacy `lang_*` IDs.
+- [x] Tension Curve points now use native SVG `<title>` children for tooltips.
+- [ ] Run Python regression suite and full Adapter CI on the final HEAD, including the new provider-path and catalog-mtime tests.
+- [ ] Run UI unit/E2E tests and responsive visual regression; verify chronology selector against a real hierarchy response and all listed DOM/API field paths.
+- [ ] Keep PR #3 open and unmerged; verify `main` remains unchanged.
