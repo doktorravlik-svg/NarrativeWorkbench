@@ -2161,3 +2161,10 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 #inspector [class*="warning"],#inspectorPane [class*="warning"],.inspector-pane [class*="warning"]{
   display:flex;flex-direction:column;gap:4px;
 }
+
+#loreKindFilters [data-lore-count]{
+  position:static;
+  inset:auto;
+  transform:none;
+  margin:0;
+}
