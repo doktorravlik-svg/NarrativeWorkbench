@@ -82,6 +82,23 @@ def test_novel_context_selects_relevant_manuscript_data():
         assert any("The courier refuses the offer." in x.get("now_value","") for x in pack_beats["blocks"])
     finally: close(a,p)
 
+def test_non_pov_init_cards_filter_agenda_and_motive_fields():
+    a,p=setup()
+    try:
+        a.db.exec(
+            "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,content_hash,payload,lifecycle_state) "
+            "VALUES(?,?,?,?,?,?, 'active')",
+            ("card-private","parent","character","pov-a","hash",
+             '{"identity":"pov-a","agenda":"secret plan","motive":"revenge","secret":"hidden","private_note":"private","public":"visible"}'))
+        a.db.commit()
+        pack=a.build_writing_context("parent","pov-b",["pov-a","pov-b"],
+            object_type="scene",object_uid="sc1",budget=3000)
+        card=next(x for x in pack["blocks"] if x["rec_type"]=="init" and x["field_path"]=="character:pov-a")
+        fields=__import__("json").loads(card["now_value"])
+        assert fields=={"identity":"pov-a","public":"visible"}, fields
+    finally: close(a,p)
+
+
 def test_revision_injects_only_explicit_selected_draft():
     a,p=setup()
     try:
