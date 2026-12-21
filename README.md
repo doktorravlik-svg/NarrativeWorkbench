@@ -407,6 +407,8 @@ Review-role reports (Planner, Continuity Editor, Line Editor, Reader) can be exp
 
 Preset management now includes project-level Manual, Semi-auto and Automatic modes, scene-tag rules, temporary per-generation module overrides, 11 mutually exclusive Core style modules, and seven new specialized writing/RP presets. Runtime controls and Generation help are localized in eight languages. See [Preset Runtime, Styles & Specialized Catalog](docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md). Current-head CI and local Windows/KoboldCpp checks remain required before declaring the feature production-verified.
 
+> **Verification:** code HEAD `ba0a02b31cc24c156113bbd5807281255c8002fe` passed Adapter CI (full regression, Compatibility 52/52, Contract Smoke) and Visual E2E (19 responsive + 6 provider/VRAM tests). Local Windows/KoboldCPP live-provider checks remain separate.
+
 ## Branch-local archive and restore
 
 Chapter and Scene nodes can be archived from the Navigator after an impact preview and an audit reason. Archive is branch-local and reversible: it hides the selected item in the active branch, preserves accepted text and Candidate history, and leaves sibling branches unchanged. Archiving a Chapter also hides its child Scenes; restoring the Chapter restores only those Scenes that were archived as part of that Chapter, not independently archived Scenes. The Archived in this branch section provides Restore actions. Physical deletion of shared manuscript structure is intentionally not exposed.
