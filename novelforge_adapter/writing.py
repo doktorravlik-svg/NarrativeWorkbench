@@ -310,6 +310,12 @@ class WritingMixin:
                          "VALUES (?,?,?,'drafting',?,'{}',?) ON CONFLICT(branch_uid,object_type,object_uid) "
                          "DO UPDATE SET outline_text=excluded.outline_text,updated_at=excluded.updated_at",
                          (branch_uid, object_type, object_uid, outline_text, now_ts()))
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                            "WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed while saving outline")
+            if self.get_state_version(branch_uid) != expected_version + 1:
+                raise VersionConflict("branch state changed while saving outline")
             result = self.get_writing_target(branch_uid, object_type, object_uid)
             self.db.commit()
             return result
@@ -1766,7 +1772,11 @@ class WritingMixin:
             "FROM writing_object_state st "
             "LEFT JOIN writing_chapters c ON st.object_type='chapter' AND c.chapter_uid=st.object_uid "
             "LEFT JOIN writing_scenes s ON st.object_type='scene' AND s.scene_uid=st.object_uid "
-            "WHERE st.branch_uid=? AND st.lifecycle_state='active' AND st.object_type IN ('chapter','scene')",
+            "WHERE st.branch_uid=? AND st.lifecycle_state='active' AND st.object_type IN ('chapter','scene') "
+            "AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
+            "ON tc.branch_uid=st.branch_uid AND tc.object_type='chapter' "
+            "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
+            "WHERE st.object_type='scene' AND ps.scene_uid=st.object_uid)",
             (branch_uid,))
         for row in rows:
             try:
@@ -1784,7 +1794,10 @@ class WritingMixin:
             "WHERE n.branch_uid=? AND n.lifecycle_state='active' "
             "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=n.branch_uid "
             "AND ts.object_type='scene' AND ts.object_uid=n.scene_uid AND ts.lifecycle_state='tombstoned') "
-            "ORDER BY n.created_at,n.note_uid",
+            "AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
+            "ON tc.branch_uid=n.branch_uid AND tc.object_type='chapter' "
+            "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
+            "WHERE ps.scene_uid=n.scene_uid) ORDER BY n.created_at,n.note_uid",
             (branch_uid,))
         for row in rows:
             sources.append(("scene_note", "scene", row["scene_uid"],
@@ -1802,11 +1815,20 @@ class WritingMixin:
                 "WHERE ts.branch_uid=d.branch_uid AND ts.object_type='scene' "
                 "AND ts.object_uid=d.scene_uid AND ts.lifecycle_state='tombstoned')"
                 if kind == "scene" else "")
+            chapter_visibility = (
+                " AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                "WHERE tc.branch_uid=d.branch_uid AND tc.object_type='chapter' "
+                "AND tc.object_uid=d.chapter_uid AND tc.lifecycle_state='tombstoned')"
+                if kind == "chapter" else
+                " AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
+                "ON tc.branch_uid=d.branch_uid AND tc.object_type='chapter' "
+                "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
+                "WHERE ps.scene_uid=d.scene_uid)" if kind == "scene" else "")
             rows = self.db.query(
                 "SELECT d.draft_uid,d.%s AS owner_uid,d.version_no,d.status,d.content,o.title "
                 "FROM %s d JOIN %s o ON o.%s=d.%s WHERE d.branch_uid=? " %
                 (owner_col, table, owner_table, owner_key, owner_col) +
-                scene_visibility + " ORDER BY d.created_at,d.draft_uid",
+                scene_visibility + chapter_visibility + " ORDER BY d.created_at,d.draft_uid",
                 (branch_uid,))
             for row in rows:
                 sources.append(("candidate", kind, row["owner_uid"],
