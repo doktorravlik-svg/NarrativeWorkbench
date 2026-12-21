@@ -166,8 +166,8 @@ export function createNavigator(deps) {
     $("hierarchy").setAttribute("aria-label", window.NF_I18N?.t("navigator.hierarchy.title") || "Manuscript hierarchy");
     renderBreadcrumb();
     bindMoveControls($("hierarchy"));
-    $("[data-add]", $("hierarchy")).forEach(b => b.onclick = () => addHierarchy(b.dataset.add, b.dataset.parent));
-    $("[data-book-goal]", $("hierarchy")).forEach(b => b.onclick = () => setBookGoal(branchSnapshot, b.dataset.bookGoal));
+    $("hierarchy").querySelectorAll("[data-add]").forEach(b => b.onclick = () => addHierarchy(b.dataset.add, b.dataset.parent));
+    $("hierarchy").querySelectorAll("[data-book-goal]").forEach(b => b.onclick = () => setBookGoal(branchSnapshot, b.dataset.bookGoal));
     $$("[data-target]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.target, b.dataset.id));
     $$("[data-node-select]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.nodeSelect, b.dataset.nodeSelectId));
     // Mouse convenience: clicking the node body (not a button) also selects
@@ -257,7 +257,7 @@ export function createNavigator(deps) {
         slot.setAttribute("aria-label", label);
         slot.innerHTML = '<span class="node-status-dot" aria-hidden="true"></span><span class="node-metrics-text">' + esc(wordsLabel) + (count > 0 ? ' · ' + done + '/' + count : '') + '</span>';
       };
-      $(".node-metrics[data-node-metrics-type]", $("hierarchy")).forEach(slot => {
+      $("hierarchy").querySelectorAll(".node-metrics[data-node-metrics-type]").forEach(slot => {
         const type = slot.dataset.nodeMetricsType;
         const uid = slot.dataset.nodeMetricsUid;
         if (type === "scene") {
