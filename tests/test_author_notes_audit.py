@@ -147,9 +147,10 @@ def test_author_notes_audit_excludes_tombstoned_scene_notes_and_candidates():
         draft = adapter.create_draft("branch-a", "scene", "sc1",
                                      "FIXME: stale candidate from merged scene", version)
         adapter.db.exec(
-            "UPDATE writing_object_state SET lifecycle_state='tombstoned',updated_at=? "
-            "WHERE branch_uid=? AND object_type='scene' AND object_uid='sc1'",
-            (3, "branch-a"))
+            "INSERT INTO writing_object_state "
+            "(branch_uid,object_type,object_uid,lifecycle_state,updated_at) "
+            "VALUES (?,'scene','sc1','tombstoned',?)",
+            ("branch-a", 3))
         adapter.db.commit()
         result = adapter.audit_author_notes("branch-a")
         assert result["finding_count"] == 0, result
