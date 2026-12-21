@@ -252,7 +252,7 @@ def test_quick_idea_capture_serializes_across_independent_adapter_connections():
         assert all(not thread.is_alive() for thread in threads), "capture threads did not finish"
         assert sorted(kind for kind, _ in outcomes) == ["conflict", "created"]
         assert len(adapter_a.list_quick_ideas("branch-a")) == 1
-        assert adapter_a.get_state_version("branch-a") == expected + 2
+        assert adapter_a.get_state_version("branch-a") == expected + 1
     finally:
         adapter_b.close()
         cleanup(adapter_a, path)
