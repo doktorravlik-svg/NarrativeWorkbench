@@ -554,6 +554,84 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_populated_lore_audit_shows_dormant_entity_and_last_seen_source(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            adapter.ensure_branch("lore-branch", "lore-story", "lore-chat")
+            adapter.create_writing_object("lore-branch", "project", "Lore test novel")
+            book = adapter.create_writing_object("lore-branch", "book", "Book")
+            chapter = adapter.create_writing_object(
+                "lore-branch", "chapter", "Chapter 1", book["book_uid"])
+            scenes = []
+            for index in range(6):
+                scene = adapter.create_writing_object(
+                    "lore-branch", "scene", f"Scene {index + 1}", chapter["chapter_uid"])
+                scenes.append(scene)
+                declarations = []
+                if index == 0:
+                    declarations.append({"character_uid": "old_witness", "fact_id": "knows_secret"})
+                if index == 5:
+                    declarations.append({"character_uid": "recent_ally", "fact_id": "owns_key"})
+                metadata = {"continuity_review": {"establishes": declarations}}
+                adapter.db.exec(
+                    "INSERT INTO writing_object_state "
+                    "(branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+                    "VALUES (?,'scene',?,'drafting','',?,?) "
+                    "ON CONFLICT(branch_uid,object_type,object_uid) "
+                    "DO UPDATE SET metadata=excluded.metadata",
+                    ("lore-branch", scene["scene_uid"], json.dumps(metadata), index + 1))
+            adapter.db.commit()
+
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
+                JSON.stringify({branchUid: 'lore-branch', navTab: 'manuscript'}));""")
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_function("""() =>
+              document.querySelector('#branchSelector')?.value === 'lore-branch'
+            """)
+            page.locator("#navTabLore").click()
+            page.wait_for_function("""() => {
+              const list = document.querySelector('#loreList');
+              return !!list && list.textContent.includes('old_witness') &&
+                list.textContent.includes('recent_ally');
+            }""")
+            registry = page.locator("#loreRegistryBody")
+            self.assertIn("old_witness", registry.inner_text())
+            self.assertIn("1×", registry.inner_text())
+            page.locator("#runLoreAudit").click()
+            page.wait_for_function("""() => {
+              const output = document.querySelector('#loreAuditOutput')?.textContent || '';
+              return output.includes('Dormant entities') &&
+                output.includes('old_witness') && output.includes('Scene 1') &&
+                output.includes('5 scenes ago');
+            }""")
+            output = page.locator("#loreAuditOutput").inner_text()
+            self.assertIn("recent_ally", page.locator("#loreList").inner_text())
+            self.assertNotIn("recent_ally", output,
+                             "An entity referenced in the latest five scenes is not dormant")
+            self.assertEqual(adapter.db.query("PRAGMA foreign_key_check"), [])
+        finally:
+            page.close()
+            if server:
+                server.shutdown()
+                server.server_close()
+            if thread:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
+
     def test_verified_backup_download_is_single_and_contains_valid_sqlite(self):
         handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         handle.close()
