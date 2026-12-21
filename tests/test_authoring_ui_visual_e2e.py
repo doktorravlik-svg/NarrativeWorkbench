@@ -554,6 +554,91 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_author_voice_drift_preparation_is_report_only_and_does_not_mutate_candidate(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        post_api = []
+        page.on("request", lambda request: post_api.append(request.url)
+                if request.method == "POST" and "/api/" in request.url else None)
+        try:
+            adapter.ensure_branch("voice-branch", "voice-story", "voice-chat")
+            project = adapter.create_writing_object("voice-branch", "project", "Voice test novel")
+            voice_sample = (
+                "Use restrained, tactile imagery and varied sentence rhythm. "
+                "Keep dialogue understated; let emotional shifts emerge through action."
+            )
+            adapter.db.exec(
+                "UPDATE writing_projects SET metadata=? WHERE project_uid=?",
+                (json.dumps({"author_voice_sample": voice_sample}), project["project_uid"]))
+            book = adapter.create_writing_object("voice-branch", "book", "Book")
+            chapter = adapter.create_writing_object(
+                "voice-branch", "chapter", "Chapter 1", book["book_uid"])
+            scene = adapter.create_writing_object(
+                "voice-branch", "scene", "Scene 1", chapter["chapter_uid"])
+            draft = adapter.create_draft(
+                "voice-branch", "scene", scene["scene_uid"],
+                "The witness waited by the door. The room was quiet.",
+                adapter.get_state_version("voice-branch"))
+            draft_uid = draft["draft_uid"]
+            before_draft = adapter.db.query(
+                "SELECT status,content,content_hash FROM writing_scene_drafts WHERE draft_uid=?",
+                (draft_uid,))[0]
+            before_version = adapter.get_state_version("voice-branch")
+
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
+                JSON.stringify({
+                  branchUid: 'voice-branch',
+                  targetType: 'scene',
+                  targetUid: %s,
+                  navTab: 'manuscript',
+                  writingView: 'editor'
+                }));""" % json.dumps(scene["scene_uid"]))
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_function("""() =>
+              document.querySelector('#branchSelector')?.value === 'voice-branch'
+            """)
+            page.locator("#tabAgents").click()
+            page.wait_for_function(
+                "() => [...document.querySelector('#agentSourceDraft').options].some(o => o.value === %s)"
+                % json.dumps(draft_uid))
+            page.locator("#agentSourceDraft").select_option(draft_uid)
+            posts_before = len(post_api)
+            page.locator("#checkAuthorVoiceDrift").click()
+            self.assertEqual(page.locator("#agentRole").input_value(), "line_editor")
+            self.assertEqual(page.locator("#agentSourceDraft").input_value(), draft_uid)
+            prompt = page.locator("#agentPrompt").input_value()
+            self.assertIn("AUTHOR VOICE DRIFT CHECK", prompt)
+            self.assertIn(voice_sample, prompt)
+            self.assertEqual(len(post_api), posts_before,
+                             "Preparing the voice-drift prompt must not call the model or write to the API")
+            after_draft = adapter.db.query(
+                "SELECT status,content,content_hash FROM writing_scene_drafts WHERE draft_uid=?",
+                (draft_uid,))[0]
+            self.assertEqual(dict(after_draft), dict(before_draft))
+            self.assertEqual(adapter.get_state_version("voice-branch"), before_version,
+                             "Report-only preparation must not change branch Canon/state version")
+        finally:
+            page.close()
+            if server:
+                server.shutdown()
+                server.server_close()
+            if thread:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
+
     def test_populated_lore_audit_shows_dormant_entity_and_last_seen_source(self):
         handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         handle.close()
