@@ -434,8 +434,6 @@ class BranchMixin:
                     "records_reused": len(component_uids),
                     "dependencies_moved": len(deps),
                     "dependencies_inserted": 0,
-                "dependencies_inserted": dependencies_inserted,
-                "records_reused": len(component_uids) - len(rows_to_insert),
                     "idempotency_key": target_uid + "|cherrypick|" + record_uid,
                     "reused": True,
                     "audit_reason": audit["reason"],
