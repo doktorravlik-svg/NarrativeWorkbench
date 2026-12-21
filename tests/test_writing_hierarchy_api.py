@@ -197,6 +197,11 @@ def test_branch_local_scene_and_chapter_archive_restore_with_stale_preview_guard
         assert len(a.get_writing_hierarchy("main")["archived"]) == 1
         assert len(a.get_writing_hierarchy("fork")["chapters"]) == 1
         assert len(a.get_writing_hierarchy("fork")["scenes"]) == 2
+        # A fork created after archiving must inherit the tombstones rather than
+        # accidentally resurrecting shared Scene rows.
+        a.ensure_branch("fork-after-archive", "story-archive", "chat-fork-after", parent="main")
+        assert a.get_writing_hierarchy("fork-after-archive")["chapters"] == []
+        assert a.get_writing_hierarchy("fork-after-archive")["scenes"] == []
         assert a.get_continuity_index("main")["characters"] == []
 
         # Any intervening branch mutation invalidates the previously issued preview.
@@ -219,6 +224,8 @@ def test_branch_local_scene_and_chapter_archive_restore_with_stale_preview_guard
         assert [x["chapter_uid"] for x in a.get_writing_hierarchy("main")["chapters"]] == [chapter["chapter_uid"]]
         assert {x["scene_uid"] for x in a.get_writing_hierarchy("main")["scenes"]} == {
             scene["scene_uid"], scene2["scene_uid"]}
+        assert a.get_writing_hierarchy("fork-after-archive")["chapters"] == []
+        assert a.get_writing_hierarchy("fork-after-archive")["scenes"] == []
     finally:
         a.close()
         for suffix in ("", "-wal", "-shm"):
