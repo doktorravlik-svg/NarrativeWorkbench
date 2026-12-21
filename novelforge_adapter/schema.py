@@ -992,12 +992,13 @@ class SchemaMixin:
         """Widen the writing_audit action CHECK with scene_split/scene_merge.
 
         Phase 7 slice 5 (Split/Merge Scene) audits structural scene surgery
-        through writing_audit, whose 0.1.9-era CHECK is closed to the draft
-        lifecycle actions. SQLite cannot ALTER a CHECK constraint, so rebuild
-        the table under a temp name (FK enforcement off during the copy, then
-        a foreign_key_check gate) and recreate index/triggers verbatim.
+        through writing_audit. SQLite cannot ALTER a CHECK constraint, so the
+        table is rebuilt inside the migration transaction. SQLite ignores
+        PRAGMA foreign_keys changes while a transaction is active; enforcement
+        therefore remains ON. This table has no inbound foreign-key references
+        (covered by the migration regression), and foreign_key_check remains
+        the mandatory post-rebuild integrity gate.
         """
-        self.db.exec("PRAGMA foreign_keys=OFF")
         try:
             self.db.exec("DROP INDEX IF EXISTS idx_writing_audit_branch_object")
             self.db.exec("DROP TRIGGER IF EXISTS trg_writing_audit_owner_insert")
@@ -1047,14 +1048,13 @@ class SchemaMixin:
     def _mig_0117(self):
         """Widen the writing_audit action CHECK with chapter_moved/scene_moved.
 
-        Phase 8 slice 8.1 (Nested Tree DnD) audits structural moves of chapters
-        and scenes through writing_audit; the 0.1.16 CHECK only admits the
-        draft lifecycle actions plus scene_split/scene_merge. SQLite cannot
-        ALTER a CHECK constraint, so rebuild the table under a temp name (FK
-        enforcement off during the copy, then a foreign_key_check gate) and
-        recreate index/triggers verbatim — same pattern as _mig_0116.
+        Phase 8 slice 8.1 (Nested Tree DnD) extends the closed action CHECK.
+        The rebuild runs inside the migration transaction; SQLite ignores
+        PRAGMA foreign_keys changes while a transaction is active, so FK
+        enforcement remains ON. Schema-wide inbound-reference coverage proves
+        writing_audit has no referencing tables, and foreign_key_check remains
+        the mandatory post-rebuild integrity gate.
         """
-        self.db.exec("PRAGMA foreign_keys=OFF")
         try:
             self.db.exec("DROP INDEX IF EXISTS idx_writing_audit_branch_object")
             self.db.exec("DROP TRIGGER IF EXISTS trg_writing_audit_owner_insert")

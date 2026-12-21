@@ -163,11 +163,42 @@ def test_migration_failure_rolls_back_ddl_and_version():
         cleanup(path)
 
 
+def test_writing_audit_rebuilds_keep_foreign_keys_enabled():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            # Confirm no table has an inbound FK to writing_audit. This is
+            # why the SQLite table rebuild is safe with enforcement left ON.
+            tables = [r["name"] for r in adapter.db.query(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+            inbound = []
+            for table in tables:
+                for fk in adapter.db.query("PRAGMA foreign_key_list(%s)" % table):
+                    if fk["table"] == "writing_audit":
+                        inbound.append((table, fk["from"], fk["to"]))
+            check(not inbound, "writing_audit has no inbound foreign-key references")
+
+            adapter.db.begin()
+            adapter._mig_0116()
+            adapter._mig_0117()
+            fk_enabled = adapter.db.query("PRAGMA foreign_keys")[0]["foreign_keys"]
+            fk_errors = adapter.db.query("PRAGMA foreign_key_check")
+            check(fk_enabled == 1, "writing_audit rebuilds retain FK enforcement inside migration transaction")
+            check(not fk_errors, "writing_audit rebuilds pass foreign_key_check with enforcement enabled")
+            adapter.db.rollback()
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_schema()
     test_upgrade_014_preserves_rows()
     test_structure_fails_closed()
     test_migration_failure_rolls_back_ddl_and_version()
+    test_writing_audit_rebuilds_keep_foreign_keys_enabled()
     print("All Adapter 0.1.19 migration tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()

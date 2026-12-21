@@ -197,3 +197,15 @@ Python transaction-control reference: [Python 3.14 sqlite3 documentation](https:
 - HTTP endpoints: GET `/api/writing/lifecycle-preview` and POST `/api/writing/lifecycle`. POST requires expected version, preview digest and audit reason.
 - Preview reports accepted text, Candidate history, notes, beats and scoped Agent Reports. Mutation rechecks digest/version in one SQLite transaction and validates exact trigger-driven version increments.
 - Verification is pending against the current PR HEAD; previous Adapter CI does not validate this new block.
+
+
+### Migration transaction and foreign-key contract
+
+The 0.1.16 / 0.1.17 `writing_audit` CHECK-constraint rebuilds execute inside
+`_migrate()`'s explicit SQLite transaction. `PRAGMA foreign_keys=OFF` cannot
+disable enforcement once that transaction has started, so the migrations no
+longer attempt that ineffective toggle. Schema-wide FK inspection confirms
+that no table references `writing_audit`; its rebuild is therefore safe with
+foreign-key enforcement left ON. Both rebuilds retain the mandatory
+`PRAGMA foreign_key_check` gate. Regression coverage executes both migrations
+inside a transaction and checks FK enforcement and referential integrity.
