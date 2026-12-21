@@ -566,6 +566,12 @@ class AnalyticsMixin:
         When ``pov_char`` is given, secret/knowledge/clue fields the POV does not
         know are dropped (KnowledgeAccessController), so this is safe for agents.
         """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not isinstance(entity_id, str) or not entity_id.strip():
+            raise StorageError("entity_id is required")
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
         if isinstance(max_seq, bool) or not isinstance(max_seq, int) or max_seq < 0:
             raise StorageError("max_seq must be a non-negative integer")
         rows = self.db.query(
@@ -593,9 +599,15 @@ class AnalyticsMixin:
 
         When ``pov_char`` is given, ACL applies to any secret-classified rows.
         """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
+        if max_seq is not None and (isinstance(max_seq, bool) or not isinstance(max_seq, int) or max_seq < 0):
+            raise StorageError("max_seq must be a non-negative integer")
         params = [branch_uid]
         seq_filter = ""
-        if isinstance(max_seq, int) and not isinstance(max_seq, bool):
+        if max_seq is not None:
             seq_filter = " AND e.seq<=?"
             params.append(max_seq)
         rows = self.db.query(
