@@ -67,3 +67,17 @@ Agent Role POST now starts a background job and returns HTTP 202 with request UI
 Malformed persisted Scene metadata is surfaced as an explicit `declared_continuity_metadata_malformed` finding. When earlier-scene metadata is malformed, missing knowledge/event/presence evidence is reported as unknown rather than as a confirmed unmet prerequisite. This avoids turning unreadable declarations into false continuity claims.
 
 Impact classification distinguishes an exact source on the edited target, an explicit context reference to the edited Scene/Chapter, a Candidate source in a later affected Scene, stale reports whose relationship cannot be proven, and reports with no current stale marker. Counts include `downstream_source`. Reports remain immutable and branch-scoped; classification is read-only.
+
+## Branch-local Scene / Chapter Archive and Restore
+
+The manuscript Navigator exposes Archive on active Chapter and Scene nodes and an **Archived in this branch** section with Restore actions.
+
+- Preview API: `GET /api/writing/lifecycle-preview?branch_uid=...&target_type=scene|chapter&target_uid=...&action=archive|restore`.
+- Mutation API: `POST /api/writing/lifecycle` with `branch_uid`, `target_type`, `target_uid`, `action`, `expected_version`, `preview_digest` and a required audit `reason`.
+- The preview reports affected scenes, accepted-text coverage, Candidate history, active notes/beats and scoped Agent Reports. It returns a SHA-256 digest over branch version and relevant lifecycle/source state. Mutation recomputes the preview inside its transaction and rejects stale versions/digests.
+- Scene archive/restore changes only the selected branch's `writing_object_state.lifecycle_state`. Chapter archive also tombstones child Scene state rows in that branch, recording `archived_by_chapter_uid` and each Scene's prior lifecycle state. Restore reactivates only child rows archived by that Chapter; independently archived Scenes remain archived.
+- Accepted text, Candidate history, notes, beats, audit history and physical hierarchy rows are retained. Other branches are unchanged. There is no physical-delete action for shared manuscript structure.
+- Normal hierarchy, timeline, continuity projections and editor target reads exclude archived nodes. The hierarchy exposes archived targets separately so the author can restore them.
+- Each state-row transition advances branch version through the existing SQLite trigger. The write verifies the exact expected delta and stores the reason and preview digest in lifecycle metadata.
+
+This is a reversible branch-local lifecycle operation, not a global delete and not a Canon mutation. The preview is deterministic and read-only; it does not call a model.
