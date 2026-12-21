@@ -635,3 +635,10 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [ ] The full Visual E2E workflow still reports 11/13: the same two branch-restore lifecycle cases (Author Notes Audit document and Quick Idea Inbox list) fail before UI-originated Documents/Quick-Idea requests. These are independent of the new geometry assertions; no page JS errors were reported.
 - [x] Added `tests/test_provider_catalog_e2e.py` to the Visual E2E workflow so the VRAM-preference UI persistence scenario is actually executed by CI, not merely present as an unrun test.
 - [ ] New Visual E2E run after wiring the provider catalog suite is pending. The previous run did not execute this newly wired provider E2E.
+
+
+### 2026-12-21 — VRAM model field follow-up
+- [x] Follow-up review of the provider UI E2E exposed a second stale-model path: `fillModelSelect()` could replace a VRAM-loaded model with the first generic `/models` entry when the loaded model was absent from that catalogue. It now preserves the configured model when it is present in cached `loaded_models`.
+- [x] Native loaded-model choice is persisted for the provider being probed, including inactive catalog entries; the active-provider callback is still only fired for the active provider.
+- [x] Updated provider catalog E2E fixtures/assertions to use the current settings DOM (the old test referred to a removed `settingsProviderEffective` node) and to wait for the actual provider POST response.
+- [ ] The provider catalog UI E2E initially failed against the stale test contract and exposed the `fillModelSelect()` fallback. These fixes are in commits `32b336b`, `4f32059`, `a00497e`; a fresh exact-head run is queued/in progress. Do not mark UI VRAM preference fully verified until it passes.
