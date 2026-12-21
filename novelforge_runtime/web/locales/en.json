@@ -1317,7 +1317,7 @@
           "imageGeneration": "Image generation",
           "websearch": "Web search",
           "mcp": "MCP"
-        },
+        }
       },
       "history": {
         "label": "Instruction history",
