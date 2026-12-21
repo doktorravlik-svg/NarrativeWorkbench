@@ -1238,3 +1238,14 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Adapter CI run `50864104127` completed successfully on exact HEAD `fc679d4494486ac3bc1120e8bc73c5b70931a564` (60/60 steps); includes the atomic Quick Idea concurrency and behavioral transport regression tests.
 - [x] UI Visual E2E run `50864104082` completed successfully on the same exact HEAD `fc679d4494486ac3bc1120e8bc73c5b70931a564` (11/11 steps).
 - [x] The three-change block is CI/E2E verified. This does not replace local Windows/Python 3.14.3 and live KoboldCPP/Gemma 4 smoke checks.
+
+## 2026-12-21 — KoboldCPP 1.126.2 compatibility and password-auth audit
+
+- [x] Rechecked upstream KoboldCPP releases: latest stable is 1.126.2 (2026-12-06), not 1.126. Noted Qwen4/Ergo model support, autoswap race fix, vision drafting, Ollama `/api/chat` structured outputs/options, OpenAI-compatible `developer` role, 512K launcher context ceiling and Kobold Lite backup/restore updates.
+- [x] Confirmed existing Runtime already preserves message roles, supports Chat Completions, SSE streaming, cancellation with per-request `genkey`, native KoboldCPP sampling fields, `/api/extra/version`, `/api/extra/true_max_context_length`, model listing and bounded capability reporting. No new protocol or 1.126-specific endpoint is required for the existing writing workflow.
+- [x] Found an auth propagation defect: provider configuration resolved `api_key_env`, but the KoboldCPP factory discarded the key/headers; version/context probes also omitted auth. This breaks KoboldCPP 1.125.1+ `--password` protected endpoints.
+- [x] Extended `KoboldCPPClient` to accept API key and extra headers; `create_provider()` now forwards them. Bearer auth/custom headers are applied to generation, abort, version and true-context requests; unauthenticated defaults remain unchanged.
+- [x] Added provider-factory, version/context auth and abort auth regression assertions in `tests/test_provider_runtime.py`.
+- [x] Updated `docs/MODEL_PROVIDERS.md` with 1.126.2 notes and the password configuration contract.
+- [ ] Verify exact-head Adapter CI and UI Visual E2E after these code changes.
+- [ ] Run local Windows Python 3.14.3 live smoke with KoboldCPP 1.126.2 + Gemma 4 26B-A4B: authenticated and unauthenticated modes, `/v1/models`, `/api/extra/version`, true context, non-stream and SSE generation, cancellation, hot swap and behavioral gate. CI mocks do not replace this.
