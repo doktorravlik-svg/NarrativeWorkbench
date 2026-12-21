@@ -180,9 +180,13 @@ def call_kobold(messages, profile, api_server="http://127.0.0.1:5001/v1",
         "reasoning_effort": profile.get("reasoning_effort", "low"),
     }
     payload = {k: v for k, v in payload.items() if v is not None}
+    api_key = os.environ.get("KOBOLDCPP_API_KEY") or os.environ.get("NOVELFORGE_API_KEY")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
     req = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST")
+        headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=600) as resp:
             data = json.loads(resp.read().decode("utf-8"))
