@@ -80,6 +80,35 @@ class LedgerCrashRecoveryTests(unittest.TestCase):
         finally:
             adapter.close()
 
+    def test_malformed_or_non_object_wal_payload_is_quarantined_for_manual_recovery(self):
+        for suffix, raw_payload in (("invalid-json", "{not-json"),
+                                    ("json-array", "[]"),
+                                    ("invalid-pre-image", '{"pre_image": []}')):
+            with self.subTest(payload=suffix):
+                path = str(Path(self.tmp.name) / (suffix + ".db"))
+                seed = Adapter(path, REGISTRY)
+                seed.ensure_branch("main", "story", "chat")
+                seed.db.exec(
+                    "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) "
+                    "VALUES (?,?,?,?,?,?)",
+                    ("bad-" + suffix, 1, "prepared", "main", raw_payload, 100))
+                seed.close()
+
+                recovered = Adapter(path, REGISTRY)
+                try:
+                    rows = recovered.db.query(
+                        "SELECT state FROM wal WHERE txid=? ORDER BY seq",
+                        ("bad-" + suffix,))
+                    self.assertEqual([row["state"] for row in rows],
+                                     ["prepared", "needs_manual"])
+                    status = recovered.get_recovery_status()
+                    self.assertFalse(status["ok"])
+                    self.assertEqual(status["needs_manual_count"], 1)
+                    self.assertEqual(status["needs_manual"][0]["reason"],
+                                     "malformed WAL payload")
+                finally:
+                    recovered.close()
+
     def test_durable_prepared_wal_is_recovered_after_process_exit(self):
         self._crash_child("durable-prepared")
         adapter = Adapter(self.db_path, REGISTRY)

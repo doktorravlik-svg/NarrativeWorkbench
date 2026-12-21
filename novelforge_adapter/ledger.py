@@ -29,11 +29,16 @@ class LedgerMixin:
 
     def _tx_payload(self, txid):
         rows = self.db.query("SELECT payload FROM wal WHERE txid=? ORDER BY seq DESC", (txid,))
-        for r in rows:
-            p = json.loads(r["payload"]) if r["payload"] else {}
-            if p.get("staged") or p.get("pre_image"):
-                return p
-        return json.loads(rows[0]["payload"]) if rows else {}
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"]) if row["payload"] else {}
+            except (TypeError, ValueError) as exc:
+                raise StorageError("malformed WAL JSON payload for transaction " + str(txid)) from exc
+            if not isinstance(payload, dict):
+                raise StorageError("WAL payload must be a JSON object for transaction " + str(txid))
+            if payload.get("staged") or payload.get("pre_image"):
+                return payload
+        return {}
 
     # ---------- EventManager ----------
     def ingest_events(self, branch_uid, events, message_uid, swipe_uid=None,
@@ -395,16 +400,24 @@ class LedgerMixin:
             if state in ("committed", "rolled_back"):
                 continue
             payload = {}
+            malformed_payload = False
             try:
-                payload = json.loads(row["payload"] or "{}")
+                decoded = json.loads(row["payload"] or "{}")
+                if isinstance(decoded, dict):
+                    payload = decoded
+                else:
+                    malformed_payload = True
             except (TypeError, ValueError):
-                pass
+                malformed_payload = True
+            reason = str(payload.get("reason", ""))[:160]
+            if malformed_payload and not reason:
+                reason = "malformed WAL payload"
             entry = {
                 "txid": str(txid)[:128],
                 "state": state,
                 "branch_uid": row["branch_uid"],
                 "created_at": row["created_at"],
-                "reason": str(payload.get("reason", ""))[:160],
+                "reason": reason,
             }
             unresolved.append(entry)
             if state == "needs_manual":
@@ -427,10 +440,17 @@ class LedgerMixin:
             last = self._tx_last_state(txid)
             entries = self.db.query("SELECT * FROM wal WHERE txid=? ORDER BY seq", (txid,))
             branch = entries[0]["branch_uid"] if entries else None
-            payload = self._tx_payload(txid)
-            staged = payload.get("staged", {})
-            pre_image = payload.get("pre_image", {})
-            expected = payload.get("expected_version")
+            try:
+                payload = self._tx_payload(txid)
+                staged = payload.get("staged", {})
+                pre_image = payload.get("pre_image", {})
+                expected = payload.get("expected_version")
+                if not isinstance(staged, dict) or not isinstance(pre_image, dict):
+                    raise StorageError("WAL staged/pre_image fields must be JSON objects")
+            except (StorageError, AttributeError, TypeError, ValueError):
+                self._wal(txid, "needs_manual", branch,
+                          {"reason": "malformed WAL payload"})
+                continue
 
             if last == "prepared":
                 try:
