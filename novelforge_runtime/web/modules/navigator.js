@@ -232,7 +232,7 @@ export function createNavigator(deps) {
       if (!totals || !Array.isArray(stats.chapters)) throw new Error("Statistics response is incomplete");
       const chapterStats = new Map(stats.chapters.map(chapter => [String(chapter.chapter_uid), chapter]));
       const sceneStats = new Map();
-      const bookStats = new Map();
+      const bookStats = new Map((state.hierarchyCache.books || []).map(book => [String(book.book_uid), { words: 0, scenes: 0, accepted: 0 }]));
       for (const chapter of stats.chapters) {
         const bookUid = String(chapter.book_uid || "");
         if (!bookStats.has(bookUid)) bookStats.set(bookUid, { words: 0, scenes: 0, accepted: 0 });
