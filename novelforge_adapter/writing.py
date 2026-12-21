@@ -20,7 +20,7 @@ class WritingMixin:
         projects = self.db.query("SELECT * FROM writing_projects WHERE story_uid=?", (story_uid,))
         if not projects:
             return {"story_uid": story_uid, "project": None, "series": [], "books": [],
-                    "arcs": [], "chapters": [], "scenes": []}
+                    "arcs": [], "chapters": [], "scenes": [], "archived": []}
         project = dict(projects[0])
         result = {"story_uid": story_uid, "project": project}
         for key, (table, _) in self._WRITING_TABLES.items():
@@ -36,8 +36,11 @@ class WritingMixin:
                                      (project["project_uid"],))
             elif key == "chapter":
                 rows = self.db.query("SELECT c.* FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
-                                     "WHERE b.project_uid=? ORDER BY b.order_index,c.order_index,c.chapter_uid",
-                                     (project["project_uid"],))
+                                     "WHERE b.project_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                                     "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
+                                     "AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                                     "ORDER BY b.order_index,c.order_index,c.chapter_uid",
+                                     (project["project_uid"], branch_uid))
             else:
                 # Phase 7 slice 5: scenes merged away in THIS branch stay
                 # physical rows (other branches still see them) but are hidden
@@ -49,10 +52,33 @@ class WritingMixin:
                                      "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
                                      "WHERE ts.branch_uid=? AND ts.object_type='scene' "
                                      "AND ts.object_uid=s.scene_uid AND ts.lifecycle_state='tombstoned') "
+                                     "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                                     "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
+                                     "AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
                                      "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
-                                     (project["project_uid"], branch_uid))
+                                     (project["project_uid"], branch_uid, branch_uid))
             plural_key = {"series": "series", "book": "books", "arc": "arcs", "chapter": "chapters", "scene": "scenes"}[key]
             result[plural_key] = [dict(row) for row in rows]
+        # Archived structural nodes are exposed separately for explicit restore;
+        # normal hierarchy/statistics only include active branch-visible nodes.
+        result["archived"] = []
+        result["archived"].extend([{"object_type": "chapter", **dict(row)} for row in self.db.query(
+            "SELECT c.chapter_uid,c.title,c.chapter_number,c.book_uid,c.order_index "
+            "FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
+            "WHERE b.project_uid=? AND EXISTS (SELECT 1 FROM writing_object_state st "
+            "WHERE st.branch_uid=? AND st.object_type='chapter' AND st.object_uid=c.chapter_uid "
+            "AND st.lifecycle_state='tombstoned') ORDER BY b.order_index,c.order_index,c.chapter_uid",
+            (project["project_uid"], branch_uid))])
+        result["archived"].extend([{"object_type": "scene", **dict(row)} for row in self.db.query(
+            "SELECT s.scene_uid,s.title,s.scene_number,s.chapter_uid,c.title AS chapter_title "
+            "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+            "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
+            "AND EXISTS (SELECT 1 FROM writing_object_state st WHERE st.branch_uid=? "
+            "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='tombstoned') "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state ct WHERE ct.branch_uid=? "
+            "AND ct.object_type='chapter' AND ct.object_uid=c.chapter_uid AND ct.lifecycle_state='tombstoned') "
+            "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
+            (project["project_uid"], branch_uid, branch_uid))])
         return result
 
     def create_writing_object(self, branch_uid, object_type, title, parent_uid=None, object_uid=None):
