@@ -25,6 +25,30 @@ The shipped `lmstudio` entry opts into `"sampling_mode": "model_defaults"`. This
 
 LM Studio 0.4.32 Build 1 also adds DeepSeek V4.1 reasoning/tool-call parsing and NemoChonk tool-use template recognition; Build 2 improves Hugging Face download recovery and Muse Glimmer parsing; Build 3 improves LM Link resilience. Runtime continues using the OpenAI-compatible Chat Completions transport; it does not need LM Studio's stateful `/api/v1/chat` endpoint for NovelForge's stateless full-history contract.
 
+### Provider Capability Layer (read-only evidence snapshot)
+
+The Runtime exposes `GET /api/providers/capabilities?provider_id=lmstudio`. This performs only provider health/model-list and supported native status probes; it never sends a generation prompt. The response is versioned (`schema_version: 1`) and separates:
+
+- `client`: what NovelForge's selected transport implements (for example, its Chat Completions SSE reader and cancellation path).
+- `server`: what the server endpoint advertises or what the operator explicitly declared in provider config.
+- `model`: model-specific behavior, which remains `unknown` until a model-specific behavioral test establishes it.
+- `evidence`: provenance such as `runtime_transport`, `models_endpoint`, `koboldcpp_version_endpoint`, or `provider_config`.
+
+Each layer uses `supported`, `unsupported`, or `unknown`. An unavailable optional probe does not mean a feature is unsupported. In particular, Chat Completions model listing does not prove tool-call or JSON-schema generation works for the selected model.
+
+Optional provider config may declare server/API capability hints:
+
+```json
+"capabilities": {
+  "tool_calls": true,
+  "structured_output": true
+}
+```
+
+Allowed keys are `chat_completions`, `streaming`, `cancellation`, `model_listing`, `tool_calls`, `structured_output`, `reasoning`, `vision`, `embeddings`, `audio`, `transcription`, `text_to_speech`, `image_generation`, `websearch`, `mcp`, and `context_discovery`. Values must be booleans. These are labelled `provider_config` evidence, not runtime verification, and never override stronger native endpoint evidence. The shipped LM Studio example declares tool-call and structured-output API support based on LM Studio's documented Chat Completions support; actual model capability remains unknown until tested.
+
+Context limits are also separated: `limits.configured` contains operator-supplied limits, while `limits.observed` contains values returned by a live native context endpoint. No context length is guessed from a model name or provider version.
+
 ### Role routing (`role_routing`, Phase 6)
 
 `data/providers.json` may declare an optional top-level `role_routing` object mapping Agent Role ids (`writer`, `planner`, `continuity_editor`, `line_editor`, `reader`) to provider ids:
