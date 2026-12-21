@@ -189,26 +189,19 @@ class OrchestrationMixin:
         Возвращает {events, commit, inits, scenes, summaries, errors}."""
         pr = parse_message(text)
 
-        # Политика pr.errors: ошибки парсинга фиксируются в карантин ДО раннего noop,
-        # чтобы ответ только с ошибочными блоками не обходил карантин.
-        # Валидные блоки обрабатываются (lenient), errors возвращаются вызывающему.
-        for block, reason, raw in pr.errors:
-            self.db.exec("INSERT INTO quarantine (reason,payload,created_at) VALUES (?,?,?)",
-                         ("parse_error: " + block + ": " + reason,
-                          json.dumps(raw, ensure_ascii=False), now_ts()))
+        # Unknown-branch payloads cannot participate in a versioned transaction.
+        # For a known branch, quarantine parse errors only after expected_version passes.
         if branch_uid is None:
+            for block, reason, raw in pr.errors:
+                self.db.exec("INSERT INTO quarantine (reason,payload,created_at) VALUES (?,?,?)",
+                             ("parse_error: " + block + ": " + reason,
+                              json.dumps(raw, ensure_ascii=False), now_ts()))
             for r in pr.updates:
                 self.db.exec("INSERT INTO quarantine (reason,payload,created_at) VALUES ('unknown_branch',?,?)",
                              (json.dumps(r, ensure_ascii=False), now_ts()))
             return {"events": {}, "commit": "quarantined", "inits": 0, "summaries": 0, "errors": pr.errors}
         if expected_version is None:
             raise VersionConflict("expected_version is mandatory")
-        if not pr.updates and not pr.events and not pr.inits and not pr.scenes and not pr.summaries:
-            return {"events": {}, "commit": "noop", "inits": 0, "scenes": 0,
-                    "summaries": 0, "errors": pr.errors}
-
-        # Ошибки парсинга уже помещены в quarantine выше; валидные блоки
-        # продолжают обрабатываться (lenient), ошибки возвращаются вызывающему.
         if source_revision is None:
             rows = self.db.query("SELECT current_revision FROM messages WHERE message_uid=?", (message_uid,)) if message_uid else []
             source_revision = rows[0]["current_revision"] if rows else 1
@@ -227,6 +220,15 @@ class OrchestrationMixin:
             if current != expected_version:
                 self.db.rollback()
                 raise VersionConflict("expected %d, got %d" % (expected_version, current))
+
+            for block, reason, raw in pr.errors:
+                self.db.exec("INSERT INTO quarantine (reason,payload,created_at) VALUES (?,?,?)",
+                             ("parse_error: " + block + ": " + reason,
+                              json.dumps(raw, ensure_ascii=False), now_ts()))
+            if not pr.updates and not pr.events and not pr.inits and not pr.scenes and not pr.summaries:
+                self.db.commit()
+                return {"events": {}, "commit": "noop", "inits": 0, "scenes": 0,
+                        "summaries": 0, "errors": pr.errors}
 
             if message_uid is not None:
                 self.db.exec("INSERT OR IGNORE INTO messages (message_uid, branch_uid, current_revision) VALUES (?,?,1)",
