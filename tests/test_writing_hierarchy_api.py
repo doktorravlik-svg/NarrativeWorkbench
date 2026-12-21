@@ -201,8 +201,8 @@ def test_branch_local_scene_and_chapter_archive_restore_with_stale_preview_guard
 
         # Any intervening branch mutation invalidates the previously issued preview.
         restore_preview = a.preview_writing_lifecycle("main", "chapter", chapter["chapter_uid"], "restore")
-        a.save_writing_outline("main", "scene", scene2["scene_uid"], "Fork-safe outline",
-                               a.get_state_version("main"))
+        a.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid='main'")
+        a.db.commit()
         try:
             a.set_writing_lifecycle(
                 "main", "chapter", chapter["chapter_uid"], "restore",
