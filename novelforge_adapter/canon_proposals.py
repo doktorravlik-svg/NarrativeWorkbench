@@ -201,11 +201,13 @@ class CanonProposalMixin:
         ledger = self.db.query("SELECT record_uid FROM ledger WHERE branch_uid=? AND idempotency_key=?",
                                (branch_uid, idempotency))
         if not ledger:
-            # Content deduplication may reuse a prior record with identical source.
+            # Ledger content_hash covers the normalized persisted row, not the raw
+            # proposal dict. Resolve a deduplicated/noop commit by its canonical
+            # branch/type/field/event/value identity instead.
             ledger = self.db.query("SELECT record_uid FROM ledger WHERE branch_uid=? AND rec_type=? "
-                                   "AND field_path=? AND ref_event_uid=? AND content_hash=? "
-                                   "ORDER BY record_version DESC LIMIT 1",
-                                   (branch_uid, record["type"], record["field"], event_uid, sha256(record)))
+                                   "AND field_path=? AND ref_event_uid=? AND now_value=? "
+                                   "AND lifecycle_state='active' ORDER BY record_version DESC LIMIT 1",
+                                   (branch_uid, record["type"], record["field"], event_uid, record["value"]))
         if not ledger:
             raise StorageError("Canon commit succeeded but its ledger record could not be resolved")
         after_version = self.get_state_version(branch_uid)
