@@ -140,5 +140,6 @@ if __name__ == "__main__":
     test_author_notes_audit_finds_notes_and_immutable_candidates_without_mutation()
     test_author_notes_audit_is_branch_scoped_and_validates_limit()
     test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy()
-    test_author_notes_audit_includes_story_level_freeform_candidates()\n    test_author_notes_audit_excludes_tombstoned_scene_notes_and_candidates()
+    test_author_notes_audit_includes_story_level_freeform_candidates()
+    test_author_notes_audit_excludes_tombstoned_scene_notes_and_candidates()
     print("All Author Notes Audit tests passed.")
