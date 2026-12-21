@@ -17,7 +17,10 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
     try {
       const d = await api("/api/canon-proposals?branch_uid=" + encodeURIComponent(context.branch));
       if (!isNavigationContextCurrent(state, context)) return;
-      const items = d.proposals || [];
+      // API fixtures and older servers may return null or omit the collection.
+      // Treat malformed optional collections as empty so branch restoration can continue.
+      const proposals = Array.isArray(d?.proposals) ? d.proposals : [];
+      const items = proposals;
     $("canonProposals").innerHTML = items.length
       ? items.map(p => '<article class="draft"><div class="topline"><b>' + esc(p.proposed_record?.id || p.proposal_uid) + '</b><span class="pill">' + esc(p.status) + '</span></div><p class="muted">' + i18n.t('common.fromCandidate') + ': ' + esc(p.source_draft_uid) + ' · ' + esc(p.target_type) + ' · ' + esc(p.target_uid) + '</p>' + canonRecordMarkup(p.proposed_record) + (p.status === "pending" ? '<div class="toolbar"><button data-canon="approved" data-id="' + esc(p.proposal_uid) + '">' + i18n.t('common.approveProposal') + '</button><button class="danger" data-canon="rejected" data-id="' + esc(p.proposal_uid) + '">' + i18n.t('common.reject') + '</button></div>' : '') + (p.status === "approved" ? '<button data-canon="apply" data-id="' + esc(p.proposal_uid) + '">' + i18n.t('common.applyInCanon') + '</button>' : '') + '</article>').join("")
       : '<div class="empty">' + i18n.t('common.noCanonProposals') + '</div>';
