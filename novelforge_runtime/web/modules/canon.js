@@ -61,7 +61,7 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
       try {
         const b = await api("/api/branches");
         if (!isNavigationContextCurrent(state, context)) return;
-        const branch = b.branches.find(x => x.branch_uid === branchUid);
+        const branch = (Array.isArray(b?.branches) ? b.branches : []).find(x => x.branch_uid === branchUid);
         if (!branch) throw new Error(window.NF_I18N?.t("forms.branchNoLongerExists") || "Branch no longer exists");
         const v = branch.state_version;
         /** @type {Record<string, any>} */
@@ -124,7 +124,7 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
       if (!branchUid || !state.targetUid) throw new Error(t("canon.selectionCard.noTarget", "Select a branch and writing target first."));
       const b = await api("/api/branches");
       if (!isNavigationContextCurrent(state, context)) return;
-      const branch = b.branches.find(x => x.branch_uid === branchUid);
+      const branch = (Array.isArray(b?.branches) ? b.branches : []).find(x => x.branch_uid === branchUid);
       if (!branch) throw new Error(window.NF_I18N?.t("forms.branchNoLongerExists") || "Branch no longer exists");
       const fields = ["character.current_location", "item.owner", "item.condition",
         "character.allegiance", "relationship.trust", "character.identity.birth_place"];
@@ -212,7 +212,7 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
         if (!branchUid || !state.targetUid || !editor.getSelected()) throw new Error(i18n.t("app.selectBranchAndTarget"));
         const b = await api("/api/branches");
         if (!isNavigationContextCurrent(state, context)) return;
-        const branch = b.branches.find(x => x.branch_uid === branchUid);
+        const branch = (Array.isArray(b?.branches) ? b.branches : []).find(x => x.branch_uid === branchUid);
         if (!branch) throw new Error(window.NF_I18N?.t("forms.branchNoLongerExists") || "Branch no longer exists");
         const v = branch.state_version;
         await api("/api/canon-proposals", { branch_uid: branchUid, action: "extract", target_type: state.targetType, target_uid: state.targetUid, draft_uid: editor.getSelected(), expected_version: v });
