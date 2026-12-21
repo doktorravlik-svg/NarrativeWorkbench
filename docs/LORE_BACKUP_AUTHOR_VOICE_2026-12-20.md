@@ -43,3 +43,9 @@ No manual Windows restore, Word/LibreOffice, PDF-reader or local KoboldCPP/Gemma
 ## Browser verification follow-up — 2026-12-21
 
 The verified SQLite backup download now has a populated-project Playwright test in `tests/test_authoring_ui_visual_e2e.py`. It exercises both the Project-menu and Diagnostics download controls and asserts exactly one browser download per click. The test checks the HTTP attachment response and suggested filename, saves the downloaded file, then verifies `PRAGMA integrity_check = ok`, an empty `PRAGMA foreign_key_check`, the expected branch row and the NovelForge schema marker. This verifies the download path and SQLite snapshot; restore remains a separate offline CLI workflow.
+
+## Populated Lore and Author Voice UI verification — 2026-12-21
+
+- Populated Lore browser coverage seeds six ordered scenes with one entity referenced only in the first scene and another referenced in the latest scene. The audit verifies the older entity is marked dormant with its last-seen scene and age ("5 scenes ago"), while the recent entity is not reported as dormant. The registry row exposes its source-reference count.
+- Author Voice Drift preparation coverage loads a saved project voice sample and a selected Candidate, presses the preparation control, and verifies the prompt is filled for the Line Editor role. The test asserts there is no API POST, no Candidate status/content/hash change and no branch state-version change. This proves prompt preparation is local and non-mutating; it does not claim that an actual model-generated drift report has been executed.
+- Visual E2E run `50749258778` passed 18/18 responsive UI tests and 6/6 provider catalog tests, including both scenarios. Adapter CI run `50749259025` passed 55/55 on code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`.
