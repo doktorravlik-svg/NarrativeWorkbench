@@ -46,7 +46,7 @@ PROFILES = {
         "temperature": 0.95, "top_p": 0.92, "top_k": 64,
         "min_p": 0.04, "dry_multiplier": 0.8, "dry_base": 1.75,
         "dry_allowed_length": 2, "dry_penalty_last_n": 4096,
-        "repetition_penalty": 1.1, "rep_pen_range": 2048,
+        "repetition_penalty": 1.02, "rep_pen_range": 2048,
         "presence_penalty": 0, "reasoning_effort": "low", "max_tokens": 16384,
     },
 }
