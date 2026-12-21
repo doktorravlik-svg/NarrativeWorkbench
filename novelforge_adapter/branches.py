@@ -384,6 +384,12 @@ class BranchMixin:
                             continue
                         if target_row.get(column) != value:
                             raise StorageError("previous cherry-pick target record was modified")
+                    if source_row.get("entity_uid") is None and target_row.get("entity_uid") is not None:
+                        raise StorageError("previous cherry-pick gained an unexpected Entity reference")
+                    if source_row.get("ref_event_uid") is None and target_row.get("ref_event_uid") is not None:
+                        raise StorageError("previous cherry-pick gained an unexpected Event reference")
+                    if target_row.get("idempotency_key") != target_uid + "|cherrypick|" + old_uid:
+                        raise StorageError("previous cherry-pick idempotency key changed")
                     if source_row.get("entity_uid") is not None:
                         source_entity = self.db.query(
                             "SELECT entity_type,normalized_name FROM entities "
@@ -424,7 +430,10 @@ class BranchMixin:
                     "source_branch_uid": source_uid,
                     "target_branch_uid": target_uid,
                     "records_moved": len(component_uids),
+                    "records_inserted": 0,
+                    "records_reused": len(component_uids),
                     "dependencies_moved": len(deps),
+                    "dependencies_inserted": 0,
                 "dependencies_inserted": dependencies_inserted,
                 "records_reused": len(component_uids) - len(rows_to_insert),
                     "idempotency_key": target_uid + "|cherrypick|" + record_uid,
@@ -547,7 +556,10 @@ class BranchMixin:
                 "source_branch_uid": source_uid,
                 "target_branch_uid": target_uid,
                 "records_moved": len(component_uids),
+                "records_inserted": len(rows_to_insert),
+                "records_reused": len(component_uids) - len(rows_to_insert),
                 "dependencies_moved": len(deps),
+                "dependencies_inserted": dependencies_inserted,
                 "idempotency_key": target_uid + "|cherrypick|" + record_uid,
                 "reused": False,
             }
