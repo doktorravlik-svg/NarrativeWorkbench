@@ -12,6 +12,10 @@ dependencies = [
     "python-docx>=1.1.2",
     "reportlab>=4.2.0",
 ]
+performance = [
+    "orjson>=3.11.8,<4",
+    "msgspec>=0.22,<1",
+]
 [project.optional-dependencies]
 dev = [
     "transformers>=4.46.0",

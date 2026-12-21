@@ -239,3 +239,7 @@ inside a transaction and checks FK enforcement and referential integrity.
 ### Optional recovery diagnostics in health responses
 
 The standalone GET /api/health endpoint feature-detects get_recovery_status(limit=20). Full Adapter instances expose the bounded WAL summary. Lightweight/legacy adapters without that optional method return adapter_recovery with available=false and ok=null and reason=recovery_diagnostics_unavailable. Unknown is deliberately distinct from healthy and does not turn a health probe into HTTP 500.
+
+### Performance and serialization boundary
+
+The standard library remains the canonical JSON implementation for SHA-256 inputs and persisted Ledger/WAL compatibility. Optional `orjson` and `msgspec` are available only through the `performance` extra for local synthetic benchmarking. The standalone HTTP handler's centralized response serializer is the first isolated production candidate, but no runtime switch is approved until measured gains and contract parity are demonstrated. Runtime diagnostics are small/bounded and are not a priority hotspot. See `docs/PERFORMANCE_DEPENDENCIES_AUDIT_2026-12-21.md`.

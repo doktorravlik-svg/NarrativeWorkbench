@@ -435,3 +435,14 @@ The Runtime status endpoint now includes a bounded, payload-free `adapter_recove
 ### Health endpoint compatibility
 
 The health endpoint treats Ledger recovery diagnostics as an optional capability for lightweight and legacy Adapter implementations. When unavailable, it returns adapter_recovery.available=false and ok=null; it does not fail the health request and does not misrepresent an unknown recovery state as healthy. The full Adapter exposes the normal bounded WAL recovery summary.
+
+
+### Optional performance tools
+
+The standard library remains the runtime baseline. For local comparison of JSON codecs,
+install `python -m pip install -e ".[performance]"` and run
+`python tools/benchmark_serializers.py`. The benchmark uses synthetic context-pack,
+Ledger WAL and API payloads; it does not read manuscript or database contents. Neither
+`orjson` nor `msgspec` is required to run NovelForge. See
+[Performance dependencies audit](docs/PERFORMANCE_DEPENDENCIES_AUDIT_2026-12-21.md)
+before considering production adoption.
