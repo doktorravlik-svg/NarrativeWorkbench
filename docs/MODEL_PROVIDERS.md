@@ -49,6 +49,21 @@ Allowed keys are `chat_completions`, `streaming`, `cancellation`, `model_listing
 
 Context limits are also separated: `limits.configured` contains operator-supplied limits, while `limits.observed` contains values returned by a live native context endpoint. No context length is guessed from a model name or provider version.
 
+### Model Capability Probe (explicit behavioral verification)
+
+The endpoint POST /api/providers/capabilities/probe runs an opt-in behavioral probe for the provider's configured model. It requires JSON:
+```json
+{"provider_id":"lmstudio","probes":["tool_calls","structured_output"],"confirm":true}
+```
+
+- The endpoint is never called by startup, health checks, catalog refresh or GET /api/providers/capabilities.
+- Only tool_calls and structured_output are currently probed. Each request is non-streaming, capped at 64 output tokens, uses a bounded timeout and a small fixed payload.
+- Tool calling is tested with one inert synthetic function. NovelForge inspects the returned function name and exact JSON arguments; it never executes the function.
+- Structured output is supported only when the response parses and exactly matches the small strict JSON schema.
+- Reports include provider id/type, exact configured model id, server version when available (currently KoboldCPP native version), probe timestamp and per-feature evidence. Errors do not include raw server response bodies or credentials.
+- Results are transient API responses and sanitized diagnostics events; they are not stored in a second database. A future persisted report must use the canonical storage contract and include model/server identity.
+- A malformed or non-conforming response is unsupported; transport errors and inconclusive responses remain unknown. Provider-level API declarations do not substitute for model-level probe evidence.
+
 ### Role routing (`role_routing`, Phase 6)
 
 `data/providers.json` may declare an optional top-level `role_routing` object mapping Agent Role ids (`writer`, `planner`, `continuity_editor`, `line_editor`, `reader`) to provider ids:
