@@ -120,7 +120,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 ## 4. Navigator, progress и статистика
 - [x] Navigator status dots для Scene / Chapter / Book по фактическому accepted-text coverage: empty / partial / complete, с текстовой ARIA-меткой и tooltip; цвет только дополнительный. Candidate/Draft не выдаются за Accepted. Отдельная Continuity-warning семантика остаётся открытой до появления авторитетного branch-scoped payload.
 - [x] Navigator word counts для Scene / Chapter / Book используют существующий branch-scoped `/api/stats/manuscript` payload; подсчёт не дублируется, учитывается только accepted text.
-- [ ] **Book Progress** с отдельной настраиваемой целью на книгу и прогрессом по accepted text; не смешивать с Companion session/daily counters.
+- [~] **Book Progress** реализован в коде: отдельная цель на книгу с ключом branch UID + book UID; прогресс использует только accepted text из существующего `/api/stats/manuscript`, Candidate/Draft и Companion counters исключены. Добавлены доступный progress bar, очистка цели и 8 локалей. Ожидаются точный CI и browser interaction tests.
 - [x] **Today Progress**: Companion Pulse уже хранит дневную цель (`P.goal`), дневные добавления (`P.days[dkey()].w`), прогресс/кольцевой индикатор, 7-дневный sparkline и график за выбранный период. Отдельно открыта локальная проверка смены календарного дня, reset/history и восстановления после перезапуска.
 - [x] Companion отдельно показывает Added Words (`sess.written`) и Net Words (`sess.net`); Added считает локально вставленные/заменённые токены и не уменьшается при удалении. Daily total использует существующий счётчик; 8 локалей обновлены. Браузерный тест добавления/удаления/замены прошёл Visual E2E `50607470564`.
 - [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне; это LOCAL-VERIFY, не блокирует статус реализации Today Progress.
@@ -856,3 +856,13 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Corrected the progress backlog: Today Progress already exists in Companion Pulse with a configurable daily goal, daily Added Words count, goal ring, seven-day sparkline, and selectable-range chart. Only local day-boundary/history/restart verification remains.
 - [ ] Book Progress remains a distinct implementation task: configurable per-book goal measured against accepted manuscript words, branch/book scoped; must not reuse or inflate Companion's local typing counters.
 - [x] PR #3 remains open and unmerged; `main` was not modified.
+
+
+## 2026-12-21 — Book Progress implementation (CI pending)
+
+- [x] Added per-book goal control to Navigator Book nodes.
+- [x] Persisted goals locally with branch UID + book UID isolation; no new API, schema, or canonical storage.
+- [x] Derived accepted word volume from the existing branch-scoped manuscript statistics response; Candidate/Draft and Companion Pulse typing counters are excluded.
+- [x] Added accessible native progress indicator, goal validation, clear-goal action, and eight locale translations.
+- [x] Added regression assertions for scope, accepted-only source, accessibility, and locale parity.
+- [ ] Exact-HEAD Adapter CI and browser interaction coverage pending; do not mark feature complete until verified.
