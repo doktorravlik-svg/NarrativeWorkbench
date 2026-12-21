@@ -67,6 +67,7 @@ export function createChronologyFeature(deps) {
     verdictEl && (verdictEl.textContent = "");
     setStatus(t("chronology.checking", "Checking chronology…"), false);
     branchUid = (state && state.branch) || null;
+    populateChapterOptions();
     if (!branchUid) {
       listEl.appendChild(itemEl("✗", t("chronology.noBranch", "No branch selected"), t("chronology.noBranchDetail", "Open a branch first."), false));
       verdict(t("chronology.notReady", "Cannot check"), true);
