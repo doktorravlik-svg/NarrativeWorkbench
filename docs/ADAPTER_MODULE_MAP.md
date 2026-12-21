@@ -100,3 +100,23 @@ Agent Report persistence is implemented in novelforge_adapter/agent_reports.py w
 - Author-pinned ledger facts (`pinned_facts` in story-shared project `metadata`, keys `type:id:field`, resolved by `resolve_pinned_facts()`) are never budget-dropped in `build_context`/`build_writing_context` once ACL/POV filtering has passed; pinning never broadens ACL.
 - `AnalyticsMixin` methods are read-only and branch-scoped; `export_branch_markdown` is scoped to the branch's `story_uid`; `get_entity_state_at_event`/`audit_narrative_threads` accept `pov_char`/`participants` and apply the ACL to secret/knowledge/clue rows.
 - Freeform drafts are at parity with scene/chapter drafts (`_mig_0113`: no-delete, status machine, accepted-pointer validation).
+
+
+## Frontend Feature Registry — lifecycle and dependency rules
+
+The browser UI has a separate lightweight registry in `novelforge_runtime/web/modules/feature-registry.js`. It is not the Python Adapter registry and does not own persisted narrative data.
+
+- Every feature exposes `bind()`. Registration records its dependencies, required/core status, optional DOM preflight selectors (`requiredElements`) and whether a real `destroy()` contract exists.
+- Registry states are `registered`, `binding`, `active`, `blocked`, `failed` and `disabled`. A missing dependency or required DOM node blocks activation before listeners are bound. Invalid CSS selectors are reported as missing/invalid rather than silently ignored.
+- Dependencies must be registered and active before a dependent can bind. Call `validateGraph()` to reject unknown dependencies and cycles.
+- Live disable is allowed only when the feature has a real `destroy()`. A cascade is preflighted across active transitive dependents before any teardown; destruction proceeds from dependents toward prerequisites. A failed preflight must not partially unload the graph.
+- If the requested feature or any active transitive dependent has no `destroy()`, the Settings UI persists a restart-deferred disable for the complete active dependent chain. The current page keeps those modules active; the next startup skips the persisted disabled set.
+- Re-enabling a restart-deferred feature restores the preference state for the dependent chain. Enabling a disabled dependent activates its prerequisite closure in dependency order and persists the reconciled preferences.
+- Core/required features cannot be disabled. Do not add a no-op `destroy()` to make a module appear unloadable: a valid teardown must remove every listener, timer, observer and in-flight callback owned by that module.
+- `requiredElements` is an explicit per-feature preflight, not an automatic whole-application DOM audit. Declare only selectors that are truly mandatory for the module's bind path; optional controls should remain guarded in the module.
+
+The persisted UI preference key is `nf_feature_preferences_v1`. The registry itself is runtime-only; module preference changes do not alter Adapter SQLite state or manuscript Canon.
+
+Verification:
+- `node --test tests/test_feature_registry.mjs` — registry dependency, preflight, cascade and failure-state unit tests.
+- `python tests/test_authoring_ui_visual_e2e.py` — browser integration tests for Help live unload/rebind, restart-deferred non-unloadable modules and transitive preference reconciliation.
