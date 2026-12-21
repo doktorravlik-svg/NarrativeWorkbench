@@ -68,7 +68,9 @@ export function createTensionCurveFeature(deps) {
       circle.setAttribute("cy", y);
       circle.setAttribute("r", "4");
       circle.setAttribute("fill", "var(--accent)");
-      circle.setAttribute("title", esc((p.title || p.scene_uid || "") + " · tension " + (p.tension || 0)));
+      const tip = document.createElementNS(ns, "title");
+      tip.textContent = (p.title || p.scene_uid || "") + " · tension " + (p.tension || 0);
+      circle.appendChild(tip);
       svg.appendChild(circle);
       const label = document.createElementNS(ns, "text");
       label.setAttribute("x", x);
