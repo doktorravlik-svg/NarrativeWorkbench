@@ -27,7 +27,7 @@ from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetNotFoundError, PresetReadOnlyError, PresetStore,
                       UID_RE, resolve_bound_preset_uid)
 from .providers import (ProviderConfigError, ProviderError, create_direct_provider,
-    fetch_provider_models, fetch_provider_capabilities, load_provider_catalog, load_provider_config,
+    fetch_provider_models, fetch_provider_capabilities, probe_provider_capabilities, load_provider_catalog, load_provider_config,
     save_active_provider, save_provider_model,
     save_provider_entry, delete_provider_entry)
 from .profiles import (ProfileError, load_profiles, save_profile, delete_profile)
@@ -2546,6 +2546,21 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             "message": str(exc)}})
                     except Exception as exc:
                         self._error(exc)
+                elif self.path == "/api/providers/capabilities/probe":
+                    provider_id = data.get("provider_id")
+                    probes = data.get("probes")
+                    confirmed = data.get("confirm") is True
+                    try:
+                        report = probe_provider_capabilities(
+                            provider_id, probes, confirmed=confirmed, path=providers_path,
+                            diagnostics=getattr(runtime.client, "diagnostics", None))
+                        self._send(200, {"ok": True, "report": report})
+                    except ProviderConfigError as exc:
+                        self._send(400, {"ok": False, "error": {
+                            "type": type(exc).__name__, "message": str(exc)}})
+                    except ProviderError as exc:
+                        self._send(502, {"ok": False, "error": {
+                            "type": type(exc).__name__, "message": "capability probe unavailable"}})
                 elif self.path == "/api/providers/models":
                     # §6.4 Stage B: save model for a provider.
                     # Body: { "provider_id": "...", "model": "..." }
