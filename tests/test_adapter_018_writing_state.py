@@ -241,7 +241,8 @@ if __name__=="__main__":
     test_branch_story_ownership_and_optional_beats()
     test_017_to_019_migration_and_idempotency()
     test_save_writing_target_count_persists_and_clears()
-    test_save_writing_target_count_preserves_metadata_and_fork()\n    test_scene_note_beat_and_archive_mutations_advance_state_once()
+    test_save_writing_target_count_preserves_metadata_and_fork()
+    test_scene_note_beat_and_archive_mutations_advance_state_once()
     print("All Adapter 0.1.16 writing state regression tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
