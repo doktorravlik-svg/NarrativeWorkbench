@@ -5,6 +5,7 @@ The portable transport supports OpenAI-compatible Chat Completions endpoints.
 """
 import json
 import os
+import hashlib
 import re
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -526,6 +527,21 @@ def load_provider_catalog(path=None, environ=None):
     return [entries[key] for key in sorted(entries)], active_id, source_name, file_present
 
 
+def provider_server_fingerprint(base_url, chat_path="/chat/completions", provider_type="openai_compatible"):
+    """Stable, non-reversible identity for endpoint configuration (no credentials/query)."""
+    try:
+        parts = urlsplit(str(base_url))
+        host = (parts.hostname or "").lower()
+        port = parts.port
+        netloc = host + ((":" + str(port)) if port else "")
+        endpoint = "%s://%s%s" % (parts.scheme.lower(), netloc, parts.path.rstrip("/"))
+    except (TypeError, ValueError):
+        endpoint = ""
+    descriptor = "|".join((str(provider_type), endpoint,
+                           "/" + str(chat_path or "/chat/completions").lstrip("/")))
+    return hashlib.sha256(descriptor.encode("utf-8")).hexdigest()[:24]
+
+
 def fetch_provider_capabilities(provider_id, path=None, environ=None, diagnostics=None):
     """Return a privacy-safe, evidence-labelled provider capability snapshot.
 
@@ -616,6 +632,7 @@ def fetch_provider_capabilities(provider_id, path=None, environ=None, diagnostic
         "health_error_type": ("models_endpoint_unavailable"
                               if isinstance(health, dict) and health.get("error") else None),
         "provider_version": version_info.get("version") if isinstance(version_info, dict) else None,
+        "server_fingerprint": provider_server_fingerprint(cfg["base_url"], cfg.get("chat_path"), cfg["type"]),
         "capabilities": features,
         "limits": limits,
     }
@@ -651,6 +668,7 @@ def probe_provider_capabilities(provider_id, probes, confirmed=False, path=None,
         "schema_version": 1, "provider_id": provider_id,
         "provider_type": cfg["type"], "model": model,
         "provider_version": None,
+        "server_fingerprint": provider_server_fingerprint(cfg["base_url"], cfg.get("chat_path"), cfg["type"]),
         "probed_at": datetime.now(timezone.utc).isoformat(),
         "results": {},
     }
