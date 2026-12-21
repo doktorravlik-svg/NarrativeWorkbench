@@ -568,6 +568,12 @@ async function selectBranch(uid, opts = {}) {
   $("saveAgentReport").hidden = true;
   renderTarget();
   await loadBranches();
+  // Keep the selector synchronized with the branch just committed to app
+  // state, even if a concurrent branch-list refresh completed during restore.
+  const branchSelector = $("branchSelector");
+  if (branchSelector && [...branchSelector.options].some(option => option.value === uid)) {
+    branchSelector.value = uid;
+  }
   await loadHierarchy();
   // The mention index is an optional editor enhancement. Do not serialize the
   // core branch lists behind it: a slow or unavailable continuity endpoint
