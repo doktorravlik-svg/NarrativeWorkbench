@@ -13,7 +13,7 @@ The original `novelforge_adapter0.1.4.py` implementation was 3,471 lines. Its im
 | `ledger.py` | Event ingestion, Ledger writes, transaction journal and recovery | UI or model API calls |
 | `lifecycle.py` | Message/swipe/edit/delete projection lifecycle; INIT/SUMMARY/Scene persistence | Manuscript acceptance |
 
-`lifecycle.py` dependency invalidation contract: deleting a message or swipe recursively invalidates all Ledger descendants in `record_deps`. The recursive CTE joins both dependency endpoints to `ledger` and enforces the owning `branch_uid` at each step; `UNION` deduplicates paths and terminates cycles. The invalidation row count contributes to the owning branch's single `state_version` increment. Regression coverage includes a three-level chain, a cross-branch edge, and both message-delete and swipe-delete entry points.
+
 | `orchestration.py` | Strict validation entry point, parser parity, atomic state orchestration | Model generation or prose rewriting |
 | `freeform.py` | Freeform document, draft, review/reject/accept and audit | Chapter/Scene hierarchy |
 | `candidates.py` | Raw response → validation → immutable prose Candidate | Direct model transport |
@@ -26,6 +26,10 @@ The original `novelforge_adapter0.1.4.py` implementation was 3,471 lines. Its im
 | `analytics.py` | Read-only narrative analytics: Markdown export, sentence-level draft diff, pacing/readability metrics, point-in-time entity state, Chekhov's-gun thread audit, adjacent-sentence repetition | State mutation, model calls, schema changes |
 | `tests_compat.py` | Legacy `run_infra_tests` and `run_integration_tests` exports | Production runtime logic |
 | `__init__.py` | Public Adapter class composed from mixins and exports | New business logic |
+
+## Lifecycle dependency invalidation contract
+
+Deleting a message or swipe recursively invalidates all Ledger descendants in `record_deps`. The recursive CTE joins both dependency endpoints to `ledger` and enforces the owning `branch_uid` at each step; `UNION` deduplicates paths and terminates cycles. The invalidation count is read with SQLite `changes()` because Python's `sqlite3.Cursor.rowcount` is `-1` for a `WITH ... UPDATE` statement; that count contributes to the owning branch's single `state_version` increment. Regression coverage includes a three-level chain, a cycle, a cross-branch edge, and both `on_delete()` and `on_swipe_delete()` entry points.
 
 ## Public API and compatibility
 
