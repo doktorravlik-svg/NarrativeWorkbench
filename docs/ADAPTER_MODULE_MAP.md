@@ -98,7 +98,7 @@ Agent Report persistence is implemented in novelforge_adapter/agent_reports.py w
 | agent_reports.py | Immutable Agent Report storage, branch/source provenance, stale detection, idempotent save/read/list; no Canon or manuscript mutation |
 
 
-## Search, morphology and analytics (introduced in schema 0.1.14 / 0.1.15; current DB schema 0.1.19)
+## Search, morphology and analytics (introduced in schema 0.1.14 / 0.1.15; current DB schema 0.1.20)
 
 - `fts_narrative` (FTS5, `prefix='2 3 4'`, `unicode61 remove_diacritics 2`) is populated by `AFTER INSERT/UPDATE/DELETE` triggers on accepted drafts, active scene notes and active ledger rows (`_mig_0114`/`_mig_0115`). It is derived state: never hashed, never forked, never counted in integrity checks.
 - `SearchMixin.search_narrative(branch_uid, query, pov_char, participants, kinds, limit, lang)` ranks with `bm25(fts_narrative, 0,0,0,0, 2.0, 1.0)` (title 2x body), returns a native `snippet()`, over-fetches `limit*4` before ACL filtering so secrets cannot crowd out visible rows, and expands character short-names to canonical ids via `story_aliases`.

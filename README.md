@@ -113,7 +113,7 @@ UI работает без SillyTavern и использует выбранны�
 
 ---
 
-## 5. Архитектура адаптера (Schema 0.1.19 / Adapter 0.1.20.0-rc1)
+## 5. Архитектура адаптера (Schema 0.1.20 / Adapter 0.1.20.0-rc1)
 
 ### 5.1. Хранилище (SQLite, WAL)
 Таблицы: `meta, branches, branch_snapshots, messages, message_revisions, entities, events, ledger,

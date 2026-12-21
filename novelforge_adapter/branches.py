@@ -353,11 +353,10 @@ class BranchMixin:
                    d["child_record_uid"] not in by_uid for d in deps):
                 raise StorageError("ledger dependency closure is incomplete")
 
+            # Hash the complete persisted source rows, not only content_hash:
+            # metadata/reference edits must invalidate a previously saved map.
             component_fingerprint = sha256({
-                "records": [{"record_uid": r["record_uid"],
-                             "content_hash": r["content_hash"],
-                             "record_version": r["record_version"]}
-                            for r in source_rows],
+                "records": source_rows,
                 "dependencies": deps,
             })
 
