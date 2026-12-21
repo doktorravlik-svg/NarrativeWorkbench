@@ -803,6 +803,29 @@
       "saved": "Book goal saved.",
       "cleared": "Book goal cleared.",
       "storageError": "Could not save this book goal in this browser."
+    },
+    "lifecycle": {
+      "archive": "Archive",
+      "restore": "Restore",
+      "archivedSection": "Archived in this branch",
+      "archiveTitle": "Archive manuscript item?",
+      "restoreTitle": "Restore manuscript item?",
+      "archiveImpact": "This item will be hidden only in the current branch.",
+      "restoreImpact": "This item will become visible again in the current branch.",
+      "scenes": "Scenes affected: {count}",
+      "accepted": "Scenes with accepted text: {count}",
+      "candidates": "Candidate history entries preserved: {count}",
+      "notes": "Active scene notes: {count}",
+      "beats": "Active scene beats: {count}",
+      "reports": "Agent Reports referencing this scope: {count}",
+      "safety": "Accepted text, Candidates, notes, beats and Agent Reports are retained. No physical deletion occurs.",
+      "reasonTitle": "Lifecycle audit reason",
+      "reasonLabel": "Reason (required)",
+      "reasonMessage": "Record why this item is being archived or restored.",
+      "reasonRequired": "An audit reason is required.",
+      "archived": "Archived in this branch. History was preserved.",
+      "restored": "Restored in this branch.",
+      "help": "Archive and Restore: use the Archive action on a Chapter or Scene to hide it in the current branch only. Review the impact preview (affected scenes, accepted text, Candidate history, notes, beats and Agent Reports), confirm, and enter an audit reason. Archived items appear in the Archived in this branch section and can be restored. The structure, accepted text and history are retained; other branches are unchanged. Physical deletion is intentionally unavailable for shared manuscript structure."
     }
   },
   "inspector": {
@@ -2087,7 +2110,7 @@
       },
       "manuscript": {
         "title": "Manuscript — Navigator & branches",
-        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\nScene planning is available on a selected Scene: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision. Value Shift records the starting value, ending value, direction and rationale. These are branch-scoped planning notes supplied to the writing context; saving them never changes accepted prose or Canon.\nCharacter Arc stores Ghost, Lie, Truth, Want and Need as branch-local planning notes for the selected POV character. It is not Canon; the\nCharacter Arc fields are planning context, not Canon facts. The Canon Proposal review can be opened from the Character Arc panel for the selected Candidate; review and apply remain explicit author actions.\nQuick Idea Inbox is branch-local and Candidate-backed: capture a thought with an optional Scene/Chapter link, then search, filter by category/status and sort. Promotion creates a Scene Note while retaining the original inbox Candidate. Archive/Restore changes inbox lifecycle only; the immutable Candidate and its history remain.\nBook Progress: use the Goal button on a Book node to set an optional word target. The count includes accepted manuscript text only; Candidates and Drafts are excluded. Goals are saved in this browser and scoped to the current branch and book. Enter 0 to clear a goal."
+        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\nScene planning is available on a selected Scene: Scene = Goal → Conflict → Disaster; Sequel = Reaction → Dilemma → Decision. Value Shift records the starting value, ending value, direction and rationale. These are branch-scoped planning notes supplied to the writing context; saving them never changes accepted prose or Canon.\nCharacter Arc stores Ghost, Lie, Truth, Want and Need as branch-local planning notes for the selected POV character. It is not Canon; the\nCharacter Arc fields are planning context, not Canon facts. The Canon Proposal review can be opened from the Character Arc panel for the selected Candidate; review and apply remain explicit author actions.\nQuick Idea Inbox is branch-local and Candidate-backed: capture a thought with an optional Scene/Chapter link, then search, filter by category/status and sort. Promotion creates a Scene Note while retaining the original inbox Candidate. Archive/Restore changes inbox lifecycle only; the immutable Candidate and its history remain.\nBook Progress: use the Goal button on a Book node to set an optional word target. The count includes accepted manuscript text only; Candidates and Drafts are excluded. Goals are saved in this browser and scoped to the current branch and book. Enter 0 to clear a goal.\nArchive and Restore: use the Archive action on a Chapter or Scene to hide it in the current branch only. Review the impact preview (affected scenes, accepted text, Candidate history, notes, beats and Agent Reports), confirm, and enter an audit reason. Archived items appear in the Archived in this branch section and can be restored. The structure, accepted text and history are retained; other branches are unchanged. Physical deletion is intentionally unavailable for shared manuscript structure."
       },
       "editor": {
         "title": "Editor — sheet, focus and rewrite",
