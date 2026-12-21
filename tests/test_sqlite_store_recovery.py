@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from novelforge_adapter.common import SQLiteStore
+from novelforge_adapter.common import SQLiteStore, StorageError
 
 
 class SQLiteStoreRecoveryTests(unittest.TestCase):
@@ -98,19 +98,19 @@ class SQLiteStoreRecoveryTests(unittest.TestCase):
 
         store.conn = _FailAllProxy(real_conn)
         try:
-            store.commit()
-        except sqlite3.OperationalError:
-            pass
-        else:
-            raise AssertionError("commit() should propagate the OperationalError")
+            with self.assertRaises(StorageError):
+                store.commit()
         finally:
             store.conn = real_conn
 
-        # The lock must have been released even though rollback also failed.
-        # (The connection itself is left with a dangling transaction, which is an
-        # unrecoverable DB-level failure, but the store must not deadlock.)
+        # The lock must be released, but the uncertain connection must be
+        # quarantined: no later statement or transaction may reuse it.
         self.assertTrue(store.lock.acquire(timeout=1), "lock leaked after failed commit+rollback")
         store.lock.release()
+        with self.assertRaisesRegex(StorageError, "quarantined"):
+            store.query("SELECT 1")
+        with self.assertRaisesRegex(StorageError, "quarantined"):
+            store.begin()
 
 
 if __name__ == "__main__":
