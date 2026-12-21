@@ -181,3 +181,13 @@ The modular Adapter was reviewed against its public API, SQLite schema/release c
 
 
 Python transaction-control reference: [Python 3.14 sqlite3 documentation](https://docs.python.org/3.14/library/sqlite3.html#transaction-control).
+
+## 2026-12-21 — Branch-local manuscript lifecycle
+
+- Added versioned `preview_writing_lifecycle()` / `set_writing_lifecycle()` to the continuity/impact Adapter surface.
+- Chapter archive cascades to child Scene lifecycle rows in the selected branch, recording parent UID and each Scene's prior lifecycle state. Restore only reactivates rows marked as archived by that Chapter, preserving independent Scene archives.
+- Chapter/Scene content and history remain physical and immutable; no physical-delete route exists. Other branches keep their own lifecycle rows.
+- Hierarchy exposes archived restore targets separately; normal Chapter/Scene hierarchy, timeline, continuity projections and editor target reads filter archived state.
+- HTTP endpoints: GET `/api/writing/lifecycle-preview` and POST `/api/writing/lifecycle`. POST requires expected version, preview digest and audit reason.
+- Preview reports accepted text, Candidate history, notes, beats and scoped Agent Reports. Mutation rechecks digest/version in one SQLite transaction and validates exact trigger-driven version increments.
+- Verification is pending against the current PR HEAD; previous Adapter CI does not validate this new block.
