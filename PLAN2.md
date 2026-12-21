@@ -826,7 +826,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 ## 2026-12-21 — Повторная сверка PLAN2 с актуальным PR HEAD
 
 - [x] Повторно прочитан PLAN2 целиком и сопоставлены открытые/частичные пункты с текущими исходниками, тестами и CI на PR HEAD `52a9b4cd16dff3200dcae591bbad113d165f7149`.
-- [x] PR #3 проверен: открыт, не слит, base = `main`; рабочая ветка `work/novelforge-output-contract-e1-e8` указывает на тот же HEAD. `main` не изменялся.
+- [x] PR #3 проверен: открыт, не слит, base = `main`; рабочая ветка `work/novelforge-output-contract-e1-e8`. Correction: an earlier accidental `writerblock.js` create_file briefly changed `main`; compensating delete restored the file content, but both commits remain in history. No subsequent `main` edits, merge, rebase or force-push.
 - [x] Adapter CI run `50754367959`: все workflow steps успешны; Compatibility Checker `52/52`; проверены compile, launchers, API/runtime, SQLite, branch isolation, writing/context, full regression и contract smoke.
 - [x] Visual E2E run `50754367919`: 18/18 responsive UI tests и 6/6 provider catalog tests успешны; оба workflow job завершились success.
 - [x] Перепроверен Scene & Canon save-row: тест намеренно помещает длинный status feedback и проверяет, что Save details / Save outline / Save target и status не пересекаются на четырёх CI viewport размерах. Пункт закрыт; дополнительные desktop/mobile размеры и Windows DPI остаются отдельной задачей.
