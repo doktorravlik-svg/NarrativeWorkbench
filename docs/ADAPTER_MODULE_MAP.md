@@ -123,3 +123,12 @@ Verification:
 - `python tests/test_authoring_ui_visual_e2e.py` — browser integration tests for Help live unload/rebind, restart-deferred non-unloadable modules and transitive preference reconciliation.
 
 Mandatory bind-target preflight coverage has been added to the `agents`, `canon`, `continuity` and `details` registrations. Their direct event-binding controls and required handler targets are declared in `app.js`; startup verifies those selectors before calling `bind()`. The live browser preflight test asserts that each registration remains active and every declared selector resolves in the actual Authoring Desk DOM. This is targeted coverage, not a claim that every optional feature has complete DOM preflight.
+
+
+## Frontend module teardown inventory (2026-12-21)
+
+A source-level inventory was run across all 46 JavaScript files under `novelforge_runtime/web/modules`, checking explicit `destroy()` implementations and listener, timer, observer and abort-controller usage. Only three feature modules expose a real teardown method: `help.js`, `scenehud.js` and `writerblock.js`. Their teardown paths are distinct and must remain covered by their respective lifecycle tests. The remaining modules do not expose a teardown contract and must not be treated as live-unloadable; optional modules are restart-deferred by Settings, while required/core modules remain non-disableable.
+
+The inventory found real cleanup obligations in multiple modules, including document/global listeners and debounce timers in Lore, Agents, Mentions, Workspace and Settings; observers and timers in Companion, Modern Layer and Receipts; and event listeners/timers across Navigator, Presets, Editor, Entities, Highlights and other features. A text-level inventory is not a proof that every callback or async request has been released. No placeholder/no-op `destroy()` methods were added. Further live-unload work must be module-specific, retain references to every registered callback, cancel owned timers/observers/requests, and add a browser lifecycle regression before setting the feature unloadable.
+
+The DOM preflight audit remains deliberately separate: only `editor`, `workspace`, `help`, `writer-block-helper`, `agents`, `canon`, `continuity` and `details` currently declare mandatory selectors. Guarded optional controls should not be promoted to mandatory selectors. Remaining registrations require individual bind-path review before adding declarations.
