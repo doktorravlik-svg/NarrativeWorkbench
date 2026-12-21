@@ -8,7 +8,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from novelforge_adapter0_1_10 import Adapter, StorageError, VersionConflict, SCHEMA_VERSION, ADAPTER_RELEASE  # noqa: E402
+from novelforge_adapter import Adapter, StorageError, VersionConflict, SCHEMA_VERSION, ADAPTER_RELEASE  # noqa: E402
 
 
 def _required(args, key):
