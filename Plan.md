@@ -962,3 +962,7 @@
 - Earlier code/test HEAD `6cd3cc4` also passed Adapter CI `50745658317` (55/55) and Visual E2E `50745658335` (13/13 + 6/6). The newer `2412b99` run includes the added transitive dependency scenario.
 - Remaining work is not marked complete: populated Lore dormant-window/source provenance, actual Backup download payload/header/integrity verification, Author Voice report-only/no-mutation behavior, remaining module teardown and requiredElements audit, modal/Zen/accessibility and save-row review, and local Windows/LM Studio/KoboldCPP/Gemma plus PDF/DOCX/EPUB reader validation.
 - PR #3 remains open and unmerged; `main` was not changed.
+
+- Added targeted DOM preflight selectors to Agent Roles, Canon, Continuity and Details registrations for their mandatory bind targets; verified all selectors against the actual HTML.
+- Added `test_feature_registry_preflights_mandatory_module_bind_targets`. Visual E2E `50746904134` passed 15/15 responsive UI tests and 6/6 provider catalog tests; the transitive dependency and mandatory preflight scenarios both passed.
+- Adapter CI `50746904106` passed 55/55 on the same code/test HEAD `9797b0a3`. Updated `docs/ADAPTER_MODULE_MAP.md` and `PLAN2.md`; remaining optional-module preflight and teardown audits stay open.
