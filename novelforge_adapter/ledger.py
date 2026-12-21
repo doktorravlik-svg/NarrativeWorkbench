@@ -378,7 +378,7 @@ class LedgerMixin:
             limit = 20
         txids = self.db.query(
             "SELECT txid, MAX(seq) AS last_seq FROM wal GROUP BY txid "
-            "ORDER BY MAX(seq) DESC")
+            "ORDER BY MAX(created_at) DESC")
         counts = {}
         manual = []
         unresolved = []
