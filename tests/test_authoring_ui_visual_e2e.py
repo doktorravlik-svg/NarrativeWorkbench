@@ -553,6 +553,86 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_module_preferences_reconcile_transitive_dependency_graph(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.evaluate("""() => {
+              const registry = window.NF_FEATURE_REGISTRY;
+              const make = (unloadable = true) => {
+                const feature = { bind() {} };
+                if (unloadable) feature.destroy = () => {};
+                return feature;
+              };
+              registry.register("deferred-root", make(true));
+              registry.register("deferred-middle", make(true), ["deferred-root"]);
+              registry.register("deferred-leaf", make(false), ["deferred-middle"]);
+              registry.activate("deferred-root");
+              registry.activate("deferred-middle");
+              registry.activate("deferred-leaf");
+              registry.register("live-root", make(true));
+              registry.register("live-middle", make(true), ["live-root"]);
+              registry.register("live-leaf", make(true), ["live-middle"]);
+              registry.activate("live-root");
+              registry.activate("live-middle");
+              registry.activate("live-leaf");
+            }""")
+            page.on("dialog", lambda dialog: dialog.accept())
+            page.locator("#settingsBtn").click()
+            page.locator("#tabModules").click()
+            page.wait_for_selector("#settingsFeatureModules .feature-module-card")
+
+            def card(name):
+                return page.locator("#settingsFeatureModules .feature-module-card").filter(
+                    has=page.locator("strong").filter(
+                        has_text=re.compile(r"^" + re.escape(name) + r"$", re.IGNORECASE)
+                    )
+                )
+
+            card("deferred-root").locator("button").click()
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem('nf_feature_preferences_v1') || '{}');
+              return prefs['deferred-root'] === false &&
+                prefs['deferred-middle'] === false && prefs['deferred-leaf'] === false;
+            }""")
+            self.assertEqual(
+                page.locator("#settingsFeatureModules").inner_text().count("Disable scheduled"),
+                3,
+                "A non-unloadable transitive dependent must defer the entire active chain"
+            )
+            # Re-enable from the root: all transitive dependent preferences
+            # must be restored together, not left disabled for next startup.
+            card("deferred-root").locator("button").click()
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem('nf_feature_preferences_v1') || '{}');
+              return prefs['deferred-root'] === true &&
+                prefs['deferred-middle'] === true && prefs['deferred-leaf'] === true;
+            }""")
+
+            # A fully unloadable chain is disabled live in reverse order. If
+            # the user then enables the leaf, prerequisites must activate
+            # first and their persisted preferences must be reconciled.
+            card("live-root").locator("button").click()
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem('nf_feature_preferences_v1') || '{}');
+              return prefs['live-root'] === false &&
+                prefs['live-middle'] === false && prefs['live-leaf'] === false;
+            }""")
+            card("live-leaf").locator("button").click()
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem('nf_feature_preferences_v1') || '{}');
+              const states = Object.fromEntries(
+                [...document.querySelectorAll('#settingsFeatureModules .feature-module-card')]
+                  .map(node => [node.querySelector('strong')?.textContent.trim(),
+                    node.querySelector('.feature-module-state')?.textContent.trim().toLowerCase()])
+              );
+              return prefs['live-root'] === true && prefs['live-middle'] === true &&
+                prefs['live-leaf'] === true && states['live-root'] === 'active' &&
+                states['live-middle'] === 'active' && states['live-leaf'] === 'active';
+            }""")
+        finally:
+            page.close()
+
     def test_non_unloadable_module_disable_is_deferred_until_restart(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
