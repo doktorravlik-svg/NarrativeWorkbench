@@ -539,9 +539,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                                             provider_version=version_info.get("version"),
                                             provider_capabilities=",".join(enabled))
                     diagnostic_state = diagnostics.snapshot(12) if diagnostics else {"events": []}
+                    recovery_status = adapter.get_recovery_status(limit=20)
                     payload = {"ok": True, "adapter": "ready", "branches": len(adapter.list_branches()),
                         "provider": {"id": provider_name, **provider_status}, "model": runtime.model,
-                        "profile": getattr(runtime, "profile_name", "custom"), "diagnostics": diagnostic_state}
+                        "profile": getattr(runtime, "profile_name", "custom"), "diagnostics": diagnostic_state,
+                        "adapter_recovery": recovery_status}
                     # Phase 6: surface routing/language without secrets.
                     payload["provider"]["system_prompt_lang"] = getattr(
                         runtime, "system_prompt_lang", "en")
