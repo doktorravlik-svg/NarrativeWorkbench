@@ -393,13 +393,17 @@ class ProviderCatalogE2E(unittest.TestCase):
             # Set the provider to the (XSS-carrying) entry and Apply atomically in one
             # JS task so a background loadCatalog cannot reset the selection
             # between choosing and applying (which would POST the old one).
-            page.evaluate("""() => {
-              const sel = document.getElementById('settingsProviderActive');
-              const opt = [...sel.options].find(o => o.value.includes('evil'));
-              if (opt) sel.value = opt.value;
-              document.getElementById('settingsProviderApply').click();
-            }""")
-            # Wait for the effective line to update with the new active provider
+            with page.expect_response(
+                lambda response: response.request.method == "POST"
+                and response.url.rstrip("/").endswith("/api/providers"),
+                timeout=15000) as applied:
+                page.evaluate("""() => {
+                  const sel = document.getElementById('settingsProviderActive');
+                  const opt = [...sel.options].find(o => o.value.includes('evil'));
+                  if (opt) sel.value = opt.value;
+                  document.getElementById('settingsProviderApply').click();
+                }""")
+            self.assertEqual(applied.value.status, 200)
             state = _catalog_state(page)
             self.assertIn("evil-", state["effective"].lower())
             self.assertEqual(_LIVE["active"], EVIL_ID)
@@ -426,17 +430,18 @@ class ProviderCatalogE2E(unittest.TestCase):
             # Set the provider and model and apply atomically in one JS task so a
             # background loadCatalog/fillModelSelect cannot reset them between
             # setting and the apply (applySettings reads values synchronously).
-            page.evaluate("""() => {
-              const sel = document.getElementById('settingsProviderActive');
-              if (sel) sel.value = 'koboldcpp';
-              const input = document.getElementById('settingsProviderModel');
-              input.value = 'gemma-2-9b-it';
-              document.getElementById('settingsProviderApply').click();
-            }""")
-            # The Apply response updates the persisted provider model.
-            page.wait_for_function(
-                "() => document.getElementById('settingsProviderModel')?.value === 'gemma-2-9b-it'",
-                timeout=15000)
+            with page.expect_response(
+                lambda response: response.request.method == "POST"
+                and response.url.rstrip("/").endswith("/api/providers"),
+                timeout=15000) as applied:
+                page.evaluate("""() => {
+                  const sel = document.getElementById('settingsProviderActive');
+                  if (sel) sel.value = 'koboldcpp';
+                  const input = document.getElementById('settingsProviderModel');
+                  input.value = 'gemma-2-9b-it';
+                  document.getElementById('settingsProviderApply').click();
+                }""")
+            self.assertEqual(applied.value.status, 200)
             state = _catalog_state(page)
             self.assertIn("gemma-2-9b-it", state["effective"])
             self.assertEqual(_LIVE["model"], "gemma-2-9b-it")
