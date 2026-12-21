@@ -588,7 +588,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         diagnostics = getattr(runtime.client, "diagnostics", None)
                         capabilities = fetch_provider_capabilities(
                             provider_id, path=providers_path, diagnostics=diagnostics)
-                        report = runtime.current_model_capability_report()
+                        report_reader = getattr(runtime, "current_model_capability_report", None)
+                        report = report_reader() if callable(report_reader) else None
                         if (report and report.get("provider_id") == provider_id
                                 and report.get("model") == capabilities.get("model")
                                 and report.get("provider_version") == capabilities.get("provider_version")
@@ -2578,6 +2579,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             snapshot.get("model") == report.get("model")
                             and snapshot.get("provider_version") == report.get("provider_version")
                             and snapshot.get("server_fingerprint") == report.get("server_fingerprint")
+                            and callable(getattr(runtime, "register_model_capability_report", None))
                             and runtime.register_model_capability_report(report))
                         self._send(200, {"ok": True, "report": report})
                     except ProviderConfigError as exc:
