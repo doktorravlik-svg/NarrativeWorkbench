@@ -130,12 +130,12 @@ export function createChronologyFeature(deps) {
     const chapters = Array.isArray(state?.hierarchyCache?.chapters) ? state.hierarchyCache.chapters : [];
     const activeUid = state?.targetType === "chapter" ? state?.targetUid : "";
     const selected = activeUid || chapterSel.value || "";
-    const options = [new Option(t("chronology.chooseChapter", "Choose a chapter…"), "")];
+    const options = [new Option(t("chronology.noChapter", "No chapter selected"), "")];
     for (const chapter of chapters) {
       const uid = chapter?.chapter_uid || chapter?.uid;
       if (!uid) continue;
       const label = chapter.title || chapter.name || (chapter.chapter_number != null
-        ? t("chronology.chapterNumber", "Chapter {n}", { n: chapter.chapter_number }) : uid);
+        ? t("chronology.chapterLabel", "Chapter") + " " + chapter.chapter_number : uid);
       options.push(new Option(String(label), String(uid)));
     }
     if (activeUid && !options.some(option => option.value === String(activeUid))) {
