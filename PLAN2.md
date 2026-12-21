@@ -377,7 +377,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - Adapter PR run `50625164135`: PASS.
 - Visual E2E PR run `50625164139`: PASS; 9 tests, including populated Quick Idea Archive → Restore, multilingual Author Notes Audit, Feature Registry Help disable/enable, Writer's Block five-step output/non-mutating behavior/disable-enable, and responsive layout.
 - Previous Visual E2E failure `50624624247` was a test-only `NameError` from a missing `re` import; import was added and the current run passed.
-- PR #3 remains open/unmerged. GitHub reports mergeable=true. Compare reports branch ahead 1772 / behind 3; no rebase, merge, force-push or main modification was performed.
+- PR #3 remains open/unmerged. GitHub reports mergeable=true. Compare reports branch ahead 1772 / behind 3. Correction: an earlier create_file call briefly added a Writer's Block file to main and a compensating delete restored main's content; both commits remain in history. No later main edits, rebase, merge or force-push.
 
 ## 2026-12-20 — Writer's Block Helper final verification
 
@@ -410,7 +410,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - Adapter PR `50625861718`: PASS.
 - Visual E2E `50625861745`: PASS.
 - The first Visual E2E run on the preceding head found an outdated test expectation (Author Notes Audit now returns five findings because the fixture includes a Freeform TODO). The fixture already expected five visible source buttons; corrected the remaining Adapter count assertion from 4 to 5. Current run passes.
-- PR #3 remains open/unmerged; GitHub reports mergeable=true at the last PR check. Compare reported branch ahead 1786 / behind 3. No rebase, merge, force-push or main modification.
+- PR #3 remains open/unmerged; GitHub reports mergeable=true at the last PR check. Compare reported branch ahead 1786 / behind 3. The earlier accidental Writer's Block add/delete pair is documented above; main content was restored and no later main edits, rebase, merge or force-push occurred.
 
 
 ## 2026-12-20 — Navigator accepted-text statistics (implementation; CI pending)
