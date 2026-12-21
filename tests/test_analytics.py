@@ -281,6 +281,29 @@ def test_search_narrative_rejects_unknown_branch_even_for_empty_query():
         cleanup(a, p)
 
 
+def test_point_in_time_analytics_reject_invalid_scope_and_sequence():
+    a, p = new_adapter()
+    try:
+        for invalid in (True, -1, 1.5, "2"):
+            try:
+                a.audit_narrative_threads("b1", max_seq=invalid)
+                raise AssertionError("invalid max_seq must be rejected by thread audit")
+            except Exception as exc:
+                assert "max_seq" in str(exc)
+        for method, args in (
+            (a.get_entity_state_at_event, ("missing", "entity", 0)),
+            (a.audit_narrative_threads, ("missing",)),
+            (a.get_entity_state_at_event, ("b1", "", 0)),
+        ):
+            try:
+                method(*args)
+                raise AssertionError("invalid branch/entity scope must be rejected")
+            except Exception as exc:
+                assert "unknown branch" in str(exc) or "entity_id" in str(exc)
+    finally:
+        cleanup(a, p)
+
+
 load_tests = make_load_tests()
 
 
