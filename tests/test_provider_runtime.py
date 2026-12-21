@@ -43,6 +43,48 @@ class ProviderRuntimeTests(unittest.TestCase):
                     "repetition_penalty","reasoning_effort"):
             self.assertNotIn(key,sent)
 
+    def test_model_defaults_mode_applies_only_explicit_provider_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"lmstudio","providers":{
+                "lmstudio":{"type":"openai_compatible","base_url":"http://127.0.0.1:1234/v1",
+                    "model":"local-model","sampling_mode":"model_defaults",
+                    "sampling_overrides":{"temperature":0.35,"reasoning_effort":"low"}}}}),
+                encoding="utf-8")
+            cfg=load_provider_config(path,environ={})
+            client=create_provider(cfg)
+        response=_Response(json.dumps({"choices":[{"message":{"content":"ok"}}]}).encode())
+        with patch("urllib.request.urlopen",return_value=response) as opened:
+            client.chat([], "local-model", {"temperature":0.9,"top_p":0.8,"max_tokens":512})
+        sent=json.loads(opened.call_args.args[0].data.decode())
+        self.assertEqual(sent["temperature"],0.35)
+        self.assertEqual(sent["reasoning_effort"],"low")
+        self.assertEqual(sent["max_tokens"],512)
+        self.assertNotIn("top_p",sent)
+
+    def test_sampling_overrides_reject_unknown_and_transport_incompatible_fields(self):
+        for overrides, native in (({"unknown_parameter":1},False), ({"top_k":40},False)):
+            with self.subTest(overrides=overrides), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"providers.json"
+                path.write_text(json.dumps({"version":1,"active":"provider","providers":{
+                    "provider":{"type":"openai_compatible","base_url":"http://127.0.0.1:1234/v1",
+                        "model":"local-model","native_parameters":native,
+                        "sampling_overrides":overrides}}}),encoding="utf-8")
+                with self.assertRaises(ProviderConfigError):
+                    load_provider_config(path,environ={})
+
+    def test_sampling_overrides_validate_types_and_finite_numbers(self):
+        invalid_values=({"temperature":"hot"},{"temperature":float("nan")},
+                        {"ignore_eos":1},{"reasoning_effort":"ultra"})
+        for overrides in invalid_values:
+            with self.subTest(overrides=overrides), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"providers.json"
+                path.write_text(json.dumps({"version":1,"active":"koboldcpp","providers":{
+                    "koboldcpp":{"type":"koboldcpp","base_url":"http://127.0.0.1:5001/v1",
+                        "model":"local-model","sampling_overrides":overrides}}}),encoding="utf-8")
+                with self.assertRaises(ProviderConfigError):
+                    load_provider_config(path,environ={})
+
     def test_provider_sampling_mode_rejects_unknown_values(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"providers.json"
