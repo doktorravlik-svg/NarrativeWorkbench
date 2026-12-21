@@ -696,3 +696,6 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added a regression assertion in `tests/test_authoring_ui_js.py` requiring the sequence guard. Commit: `f142b5b909390790a72616aca22817ce3d38da8d`.
 - [ ] Run exact-head Adapter CI and Visual E2E for the new race guard. Do not count prior HEAD `9710c5d8` CI as verification of these two commits.
 - [ ] Add a browser-level deferred-response test that starts an old health request, applies a new provider/model, then releases the old response and asserts the new badge remains unchanged.
+
+- [x] Added a real-browser regression scenario in `tests/test_provider_catalog_e2e.py`: hold the startup `/api/health` response, apply a new KoboldCPP model, then release the old response and assert that the fresh provider/model badge is preserved. Commit: `60b40058323c20c71a9fd3b2b9f5d335b2ee118d`.
+- [ ] Confirm the new deferred-response browser scenario passes in exact-head Visual E2E; code/test addition is not itself a test result.
