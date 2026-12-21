@@ -1286,7 +1286,7 @@
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save",
-        "autoConnect": "自动连接提供商 {provider} · {model}"
+        "autoConnect": "自动连接提供商 {provider} · {model}",
         "applyBeforeCapabilities": "查看能力状态前，请先应用所选模型。",
         "applyBeforeProbe": "测试前请先应用所选模型。",
         "capabilitiesLoading": "正在检查提供方能力信息…",
