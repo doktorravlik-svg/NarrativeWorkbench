@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21 19:01 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; HEAD `64d708a9114cfc73fba62073260132dc97d55dd7` (последний commit обновляет только PLAN2). PR #3 открыт, не слит, base=`main`; mergeable=true. Кодовой HEAD `b17048f0aec7d1c8460e1453fe5f11e83be5bdab` прошёл Adapter CI `50845182872` (60/60) и UI Visual E2E `50845182984`. На docs-only HEAD `64d708a9114cfc73fba62073260132dc97d55dd7` повторно прошли два Adapter CI (`50845543368`, `50845562848`, каждый 60/60) и Visual E2E `50845562838` (11/11).
+> Срез: 2026-12-21 20:02 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; HEAD `7413de6adf4b7cda0997a5ffd0fba91e9c48eff6`. PR #3 открыт, не слит, mergeable=true; текущий `main` SHA `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`. Предыдущий кодовой HEAD `b17048f0aec7d1c8460e1453fe5f11e83be5bdab` прошёл Adapter CI и UI Visual E2E; docs-only HEAD `64d708a9114cfc73fba62073260132dc97d55dd7` прошёл два Adapter CI и UI Visual E2E. Для нового HEAD `7413de6adf4b7cda0997a5ffd0fba91e9c48eff6` запущены Adapter CI `50863975341` (PR) / `50863965520` (push) и UI Visual E2E `50863975335`; результаты ожидаются.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1227,3 +1227,12 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Reused existing localized chronology labels for the chapter selector, avoiding new locale keys and preserving cross-locale key parity.
 - [x] Updated the existing AutumnNote theme assertion to reflect the corrected dark-theme initialization; the first CI failure was a stale test expectation, not a runtime syntax failure.
 - [x] Re-ran locale coverage after removing unnecessary new keys; locale parity passed on final HEAD.
+
+## 2026-12-21 — Atomic Quick Idea, control sizing, behavioral repetition penalty
+
+- [x] Refactored `FreeformMixin.capture_quick_idea()` to one `BEGIN IMMEDIATE` / commit transaction. It checks the expected branch version inside the transaction, inserts document + branch-local state + Candidate + both audit rows atomically, and advances `branches.state_version` once using compare-and-swap. No nested calls to `create_freeform_document()` or `create_freeform_draft()` remain.
+- [x] Added/updated the two-independent-Adapter-connection concurrency test. The winning capture must create one Candidate; the stale capture must raise `VersionConflict`; state_version advances by exactly one, not two.
+- [x] Moved final 30px form-control sizing to `novelforge_runtime/web/modern-layer.css`: buttons/menu/provider/tab controls remain centered inline-flex; text inputs and selects are block, full-width, 30px controls with 10px horizontal padding; widths become auto in row/toolbar/header/workspace/revision control groups.
+- [x] Removed the duplicated final sizing block from `novelforge_runtime/web/style.css`; base component styling and unrelated layout rules remain there.
+- [x] Added `repetition_penalty` alongside KoboldCPP's `rep_pen` in `run_behavioral_tests.py::call_kobold()`; added a mocked transport test asserting both keys carry 1.02.
+- [ ] Run and inspect Adapter CI and UI Visual E2E on exact HEAD `7413de6adf4b7cda0997a5ffd0fba91e9c48eff6`; do not mark the concurrency/API/UI changes verified until these runs complete.
