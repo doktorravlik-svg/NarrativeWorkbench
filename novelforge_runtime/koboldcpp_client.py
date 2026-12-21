@@ -362,6 +362,8 @@ class OpenAICompatibleClient:
                 "dry_multiplier", "dry_base", "dry_allowed_length", "dry_penalty_last_n", "reasoning_effort",
                 "xtc_threshold", "xtc_probability", "dynatemp_range", "dynatemp_exponent", "ignore_eos",
                 "top_nsigma", "adaptive_target", "thinking_budget", "cache_prompt", "chat_template_kwargs"})
+        if "reasoning_effort" in self.sampling_overrides:
+            allowed.add("reasoning_effort")
         if self.respect_model_defaults:
             # LM Studio 0.4.32+ can apply model-provided GGUF sampling defaults.
             # Keep the hard output cap and explicit stop/seed constraints, but
