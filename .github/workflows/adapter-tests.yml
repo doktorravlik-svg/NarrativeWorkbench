@@ -126,6 +126,8 @@ jobs:
         run: python tests/test_adapter_016_branch_manager.py
       - name: Test transitive and audited Ledger cherry-pick
         run: python tests/test_phase6_cherry_pick.py
+      - name: Test Ledger crash recovery and concurrent branch version writes
+        run: PYTHONPATH=. python tests/test_ledger_crash_recovery.py
       - name: Run full regression suite
         run: python test_novelforge_complete.py
       - name: Run compatibility checker

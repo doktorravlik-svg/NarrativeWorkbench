@@ -1077,3 +1077,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - Для crash/concurrency сценариев проверять конечное состояние БД после повторного открытия, а не только возвращённый HTTP статус.
 - Любое изменение API/UI сопровождается обновлением help/docs и локализаций.
 - Каждый объединённый проход завершается полным релевантным CI, Visual E2E и фиксацией exact HEAD; локальные Windows/provider gates остаются явно незакрытыми до реального запуска.
+
+
+## 2026-12-21 — Pass 1: initial WAL crash and concurrency regressions
+
+- [x] Added child-process crash regression: an uncommitted WAL insert followed by abrupt process exit must leave no partial WAL row after reopen.
+- [x] Added durable `prepared` WAL recovery regression: abrupt exit after the prepared record is persisted must be recovered to `rolled_back`; a second reopen must be idempotent.
+- [x] Added two-independent-Adapter-connection optimistic branch-version race: both writers use the same expected version; exactly one update may commit and the other must conflict.
+- [x] Wired the new test file into Adapter CI.
+- [ ] Run the new tests locally and on exact HEAD CI; inspect failures before marking behavior verified.
+- [ ] Extend crash injection to every meaningful boundary in Ledger.commit (prepared/applied/verified/version bump/commit) after confirming which boundaries are independently durable under the current single SQLite transaction.
+- [ ] Add a true concurrent Ledger commit and cherry-pick integration test using public Adapter APIs; the current race test validates the underlying cross-connection branch-version CAS, not full domain-level concurrent requests.
+- [ ] Test recovery behavior when malformed or incomplete WAL payloads are encountered; require fail-closed diagnostics without silently marking healthy.

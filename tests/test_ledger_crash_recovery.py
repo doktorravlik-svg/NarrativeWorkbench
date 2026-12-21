@@ -1,0 +1,159 @@
+"""Process-crash and cross-connection optimistic-write regressions for Ledger storage.
+
+These tests deliberately terminate a child interpreter. They validate SQLite's
+transaction boundary and the Adapter's startup handling of a durable prepared
+WAL record; they never touch a user's project database.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from novelforge_adapter import Adapter
+from novelforge_adapter.common import VersionConflict
+
+REGISTRY = {
+    "default_scope_policy": "quarantine",
+    "dynamic_path_rules": [],
+    "fields": {"character.name": "mutable", "location.name": "mutable"},
+}
+
+_CRASH_SCRIPT = r"""
+import os
+import sys
+import time
+from novelforge_adapter import Adapter
+
+db_path, mode = sys.argv[1], sys.argv[2]
+adapter = Adapter(db_path, {
+    "default_scope_policy": "quarantine",
+    "dynamic_path_rules": [],
+    "fields": {"character.name": "mutable", "location.name": "mutable"},
+})
+if mode == "uncommitted":
+    adapter.db.begin()
+    adapter.db.exec(
+        "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+        ("crash-uncommitted", 1, "prepared", "main", "{}", time.time()))
+elif mode == "durable-prepared":
+    adapter.db.exec(
+        "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+        ("crash-prepared", 1, "prepared", "main",
+         '{"pre_image":{},"staged":{},"expected_version":0}', time.time()))
+else:
+    raise SystemExit("unknown crash mode")
+os._exit(73)
+"""
+
+
+class LedgerCrashRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.db_path = str(Path(self.tmp.name) / "crash.db")
+        adapter = Adapter(self.db_path, REGISTRY)
+        adapter.ensure_branch("main", "story", "chat")
+        adapter.close()
+
+    def _crash_child(self, mode):
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+        result = subprocess.run(
+            [sys.executable, "-c", _CRASH_SCRIPT, self.db_path, mode],
+            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
+
+    def test_process_exit_before_sqlite_commit_leaves_no_partial_wal(self):
+        self._crash_child("uncommitted")
+        adapter = Adapter(self.db_path, REGISTRY)
+        try:
+            rows = adapter.db.query("SELECT * FROM wal WHERE txid='crash-uncommitted'")
+            self.assertEqual(rows, [])
+            self.assertTrue(adapter.get_recovery_status()["ok"])
+        finally:
+            adapter.close()
+
+    def test_durable_prepared_wal_is_recovered_after_process_exit(self):
+        self._crash_child("durable-prepared")
+        adapter = Adapter(self.db_path, REGISTRY)
+        try:
+            rows = adapter.db.query(
+                "SELECT state FROM wal WHERE txid='crash-prepared' ORDER BY seq")
+            self.assertEqual([row["state"] for row in rows], ["prepared", "rolled_back"])
+            self.assertTrue(adapter.get_recovery_status()["ok"])
+            # Reopening a second time must be idempotent.
+        finally:
+            adapter.close()
+        reopened = Adapter(self.db_path, REGISTRY)
+        try:
+            rows = reopened.db.query(
+                "SELECT state FROM wal WHERE txid='crash-prepared' ORDER BY seq")
+            self.assertEqual([row["state"] for row in rows], ["prepared", "rolled_back"])
+            self.assertTrue(reopened.get_recovery_status()["ok"])
+        finally:
+            reopened.close()
+
+
+class BranchVersionConcurrencyTests(unittest.TestCase):
+    def test_two_connections_with_same_expected_version_have_one_winner(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = str(Path(tmp.name) / "concurrent.db")
+        first = Adapter(path, REGISTRY)
+        first.ensure_branch("main", "story", "chat")
+        second = Adapter(path, REGISTRY)
+        self.addCleanup(first.close)
+        self.addCleanup(second.close)
+
+        expected = first.get_state_version("main")
+        self.assertEqual(second.get_state_version("main"), expected)
+        barrier = threading.Barrier(2)
+        outcomes = []
+        outcomes_lock = threading.Lock()
+
+        def writer(adapter):
+            barrier.wait(timeout=5)
+            adapter.db.begin()
+            try:
+                cur = adapter.db.exec(
+                    "UPDATE branches SET state_version=state_version+1 "
+                    "WHERE branch_uid=? AND state_version=?",
+                    ("main", expected))
+                if cur.rowcount == 1:
+                    adapter.db.commit()
+                    result = "committed"
+                else:
+                    adapter.db.rollback()
+                    result = "conflict"
+            except Exception:
+                try:
+                    adapter.db.rollback()
+                except Exception:
+                    pass
+                raise
+            with outcomes_lock:
+                outcomes.append(result)
+
+        threads = [
+            threading.Thread(target=writer, args=(first,)),
+            threading.Thread(target=writer, args=(second,)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+            self.assertFalse(thread.is_alive(), "writer thread did not finish")
+
+        self.assertCountEqual(outcomes, ["committed", "conflict"])
+        self.assertEqual(first.get_state_version("main"), expected + 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
