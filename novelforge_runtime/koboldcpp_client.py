@@ -34,7 +34,7 @@ class OpenAICompatibleClient:
     def __init__(self, base_url, timeout=600, connect_timeout=10, read_timeout=180,
                  diagnostics=None, provider_name="openai_compatible", api_key=None,
                  extra_headers=None, native_parameters=False, chat_path="/chat/completions",
-                 models_path="/models", direct_mode=False, respect_model_defaults=False):
+                 models_path="/models", direct_mode=False, respect_model_defaults=False, sampling_overrides=None):
         if not isinstance(base_url, str) or not base_url.startswith(("http://", "https://")):
             raise ValueError("provider base_url must be an HTTP(S) URL")
         # Windows IPv6 stall: urllib may try ::1 first for "localhost" and wait
@@ -47,6 +47,7 @@ class OpenAICompatibleClient:
         self.native_parameters = bool(native_parameters)
         self.direct_mode = bool(direct_mode)
         self.respect_model_defaults = bool(respect_model_defaults)
+        self.sampling_overrides = dict(sampling_overrides or {})
         self.chat_path = "/" + str(chat_path).lstrip("/")
         self.models_path = "/" + str(models_path).lstrip("/")
         self.timeout = float(timeout)
@@ -368,6 +369,10 @@ class OpenAICompatibleClient:
             allowed.intersection_update({"max_tokens", "stop", "seed"})
         payload.update({key: value for key, value in profile.items()
                         if key in allowed and value is not None})
+        # Explicit provider overrides are the highest-precedence sampling layer.
+        # In model_defaults mode they are the only sampler/reasoning values sent.
+        payload.update({key: value for key, value in self.sampling_overrides.items()
+                        if key in allowed and value is not None})
         # KoboldCpp-only: tag the request so POST /api/extra/abort can stop
         # exactly this generation (multiuser-safe) instead of the current one.
         if self.native_parameters and request_uid:
@@ -550,10 +555,11 @@ class KoboldCPPClient(OpenAICompatibleClient):
     """Legacy-compatible KoboldCPP client with its extended sampling options."""
     def __init__(self, base_url="http://127.0.0.1:5001/v1", timeout=600,
                  connect_timeout=10, read_timeout=180, diagnostics=None,
-                 api_key=None, extra_headers=None):
+                 api_key=None, extra_headers=None, sampling_overrides=None):
         super().__init__(base_url, timeout=timeout, connect_timeout=connect_timeout,
             read_timeout=read_timeout, diagnostics=diagnostics, provider_name="koboldcpp",
-            api_key=api_key, extra_headers=extra_headers, native_parameters=True)
+            api_key=api_key, extra_headers=extra_headers, native_parameters=True,
+            sampling_overrides=sampling_overrides)
         self._version_cache = None
         self._version_cache_at = 0.0
         self._version_cache_expiry = 0.0
