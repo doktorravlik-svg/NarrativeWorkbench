@@ -136,6 +136,32 @@ def test_author_notes_audit_includes_story_level_freeform_candidates():
         cleanup(adapter, path)
 
 
+
+def test_author_notes_audit_excludes_tombstoned_scene_notes_and_candidates():
+    adapter, path = setup()
+    try:
+        version = adapter.get_state_version("branch-a")
+        note = adapter.add_scene_note("branch-a", "sc1", "general",
+                                      "TODO: stale note from merged scene", version)
+        version = adapter.get_state_version("branch-a")
+        draft = adapter.create_draft("branch-a", "scene", "sc1",
+                                     "FIXME: stale candidate from merged scene", version)
+        adapter.db.exec(
+            "INSERT INTO writing_object_state "
+            "(branch_uid,object_type,object_uid,lifecycle_state,updated_at) "
+            "VALUES (?,'scene','sc1','tombstoned',?)",
+            ("branch-a", 3))
+        adapter.db.commit()
+        result = adapter.audit_author_notes("branch-a")
+        assert result["finding_count"] == 0, result
+        assert adapter.db.query("SELECT lifecycle_state FROM writing_scene_notes WHERE note_uid=?",
+                                (note["note_uid"],))[0]["lifecycle_state"] == "active"
+        assert adapter.db.query("SELECT status FROM writing_scene_drafts WHERE draft_uid=?",
+                                (draft["draft_uid"],))[0]["status"] == "candidate"
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_author_notes_audit_finds_notes_and_immutable_candidates_without_mutation()
     test_author_notes_audit_is_branch_scoped_and_validates_limit()
