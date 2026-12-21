@@ -790,6 +790,19 @@
       "restoreDuplicate": "Diese Idee ist bereits wiederhergestellt.",
       "cat": "Kategorie",
       "status": "Status"
+    },
+    "bookProgress": {
+      "title": "Buchfortschritt",
+      "goalButton": "Ziel",
+      "setGoal": "Wortziel für das Buch festlegen",
+      "goalTitle": "Wortziel des Buches",
+      "goalMessage": "Legen Sie die Zielzahl akzeptierter Manuskriptwörter für dieses Buch fest. Geben Sie 0 ein, um das Ziel zu löschen.",
+      "goalLabel": "Zielwortzahl",
+      "progressLabel": "{words} / {goal} akzeptierte Wörter · {percent}%",
+      "invalidGoal": "Geben Sie eine ganze Zahl zwischen 0 und 100.000.000 ein.",
+      "saved": "Buchziel gespeichert.",
+      "cleared": "Buchziel gelöscht.",
+      "storageError": "Das Buchziel konnte in diesem Browser nicht gespeichert werden."
     }
   },
   "inspector": {
