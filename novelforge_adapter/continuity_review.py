@@ -651,7 +651,7 @@ class DeclaredContinuityMixin:
                     "WHERE branch_uid=? AND object_type=? AND object_uid=? AND lifecycle_state=?",
                     (target_state, json.dumps(metadata, ensure_ascii=False, sort_keys=True), now_ts(),
                      branch_uid, target_type, target_uid,
-                     fresh["current_lifecycle_state"]).rowcount
+                     fresh["current_lifecycle_state"])).rowcount
                 if changed != 1:
                     raise VersionConflict("writing object lifecycle changed during confirmation")
             else:
