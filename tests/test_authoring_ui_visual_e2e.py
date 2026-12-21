@@ -606,6 +606,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
               document.querySelector('#branchSelector')?.value === 'voice-branch'
             """)
             page.locator("#tabAgents").click()
+            page.locator("#agentRole").select_option("line_editor")
             page.wait_for_function(
                 "() => [...document.querySelector('#agentSourceDraft').options].some(o => o.value === %s)"
                 % json.dumps(draft_uid))
