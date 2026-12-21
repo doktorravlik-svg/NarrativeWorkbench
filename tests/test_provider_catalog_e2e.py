@@ -354,6 +354,32 @@ class ProviderCatalogE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_fetch_prefers_vram_loaded_model_over_saved_model(self):
+        page = self._open()
+        original_loaded = MODELS["models"].get("loaded_models")
+        try:
+            # Simulate a disk-saved model that differs from the live LM Studio/
+            # provider VRAM report. The fetched native status must win.
+            MODELS["models"]["loaded_models"] = ["vram-model-now"]
+            page.click("#settingsProviderRefreshModels")
+            page.wait_for_function(
+                "() => document.getElementById('settingsProviderModel')?.value === 'vram-model-now'",
+                timeout=15000)
+            page.wait_for_function(
+                "() => _LIVE.model === 'vram-model-now'",
+                timeout=15000)
+            self.assertEqual(
+                page.locator("#settingsProviderModel").input_value(),
+                "vram-model-now")
+            self.assertEqual(_LIVE["model"], "vram-model-now")
+            self.assertEqual(self.page_errors, [])
+        finally:
+            if original_loaded is None:
+                MODELS["models"].pop("loaded_models", None)
+            else:
+                MODELS["models"]["loaded_models"] = original_loaded
+            page.close()
+
     def test_hot_swap_active_provider_via_ui(self):
         page = self._open()
         try:
