@@ -255,7 +255,7 @@ def test_knowledge_graph_supports_point_in_time_event_filter():
         first = a.get_knowledge_graph("b1", max_seq=1)
         latest = a.get_knowledge_graph("b1", max_seq=2)
         assert first["edges"], first
-        assert all(edge["record_uid"] != "E2" for edge in first["edges"])
+        assert not any(edge["to"] == "chr_b" or edge["from"] == "chr_b" for edge in first["edges"]), first
         assert len(latest["edges"]) >= len(first["edges"])
         for invalid in (True, -1, 1.5, "2"):
             try:
