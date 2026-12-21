@@ -286,11 +286,16 @@ class ProviderCatalogE2E(unittest.TestCase):
         _LIVE["active"] = PROVIDERS["active_provider"]
         _LIVE["model"] = PROVIDERS["active_model"]
 
-    def _open(self):
+    def _open(self, defer_health=False):
         page = self.browser.new_page()
         self.page_errors = []
         page.on("pageerror", lambda exc: self.page_errors.append(str(exc)))
         _install_routes(page)
+        self.deferred_health_routes = []
+        if defer_health:
+            # Register after the general API route so this specific route can
+            # hold the startup probe until after a provider/model hot-swap.
+            page.route("**/api/health", lambda route: self.deferred_health_routes.append(route))
         page.add_init_script(
             "localStorage.setItem('novelforge.ui.v1', %s);"
             % json.dumps({
@@ -299,7 +304,7 @@ class ProviderCatalogE2E(unittest.TestCase):
                 "branchUid": BRANCH, "targetType": "scene",
                 "targetUid": SCENE,
             }))
-        page.goto(self.base + "/", wait_until="networkidle")
+        page.goto(self.base + "/", wait_until="domcontentloaded" if defer_health else "networkidle")
         page.evaluate("""() => {
           const d = document.getElementById('settingsDialog');
           if (d) d.showModal?.();
@@ -407,6 +412,46 @@ class ProviderCatalogE2E(unittest.TestCase):
             state = _catalog_state(page)
             self.assertIn("evil-", state["effective"].lower())
             self.assertEqual(_LIVE["active"], EVIL_ID)
+        finally:
+            page.close()
+
+    def test_stale_startup_health_cannot_overwrite_hot_swapped_provider(self):
+        page = self._open(defer_health=True)
+        try:
+            self.assertEqual(len(self.deferred_health_routes), 1,
+                             "Startup health request should be held before it can render")
+            page.wait_for_function(
+                "() => { const s = document.getElementById('settingsProviderActive');"
+                " return s && [...s.options].some(o => o.value === 'koboldcpp'); }",
+                timeout=15000)
+            with page.expect_response(
+                lambda response: response.request.method == "POST"
+                and response.url.rstrip("/").endswith("/api/providers"),
+                timeout=15000) as applied:
+                page.evaluate("""() => {
+                  const sel = document.getElementById('settingsProviderActive');
+                  sel.value = 'koboldcpp';
+                  document.getElementById('settingsProviderModel').value = 'gemma-2-9b-it';
+                  document.getElementById('settingsProviderApply').click();
+                }""")
+            self.assertEqual(applied.value.status, 200)
+            page.wait_for_function(
+                "() => (document.getElementById('providerBadgeLabel')?.textContent || '').includes('gemma-2-9b-it')",
+                timeout=5000)
+            fresh_badge = page.locator("#providerBadgeLabel").inner_text()
+            self.deferred_health_routes[0].fulfill(
+                status=200, content_type="application/json; charset=utf-8",
+                body=json.dumps({
+                    "ok": True, "adapter": "ready", "branches": 1,
+                    "provider": {"id": "old-startup-provider", "ok": True},
+                    "model": "old-startup-model", "profile": "provider-test",
+                    "diagnostics": {"events": []},
+                }))
+            page.wait_for_timeout(100)
+            self.assertEqual(page.locator("#providerBadgeLabel").inner_text(), fresh_badge)
+            self.assertIn("koboldcpp", fresh_badge.lower())
+            self.assertIn("gemma-2-9b-it", fresh_badge)
+            self.assertEqual(self.page_errors, [])
         finally:
             page.close()
 
