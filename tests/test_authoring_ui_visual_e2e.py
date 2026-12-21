@@ -695,6 +695,10 @@ class NovelForgeVisualE2E(unittest.TestCase):
             registry_text = registry.text_content() or ""
             self.assertIn("old_witness", registry_text)
             self.assertIn("1×", registry_text)
+            lore_audit_panel = page.locator('details[name="lore-tools"]').filter(
+                has_text="Lore audit (preflight)"
+            )
+            lore_audit_panel.locator("summary").click()
             page.locator("#runLoreAudit").click()
             page.wait_for_function("""() => {
               const output = document.querySelector('#loreAuditOutput')?.textContent || '';
