@@ -8,6 +8,7 @@ from unittest.mock import patch
 from novelforge_runtime.providers import (fetch_provider_models,
                                           load_provider_catalog,
                                           load_provider_config, create_provider,
+                                          fetch_provider_capabilities,
                                           ProviderConfigError)
 from novelforge_runtime.koboldcpp_client import OpenAICompatibleClient, KoboldCPPClient
 
@@ -98,6 +99,87 @@ class ProviderRuntimeTests(unittest.TestCase):
                 path.write_text(json.dumps({"version":1,"active":"koboldcpp","providers":{
                     "koboldcpp":{"type":"koboldcpp","base_url":"http://127.0.0.1:5001/v1",
                         "model":"local-model","sampling_overrides":overrides}}}),encoding="utf-8")
+                with self.assertRaises(ProviderConfigError):
+                    load_provider_config(path,environ={})
+
+    def test_capability_snapshot_separates_client_server_and_model_evidence(self):
+        class _CapabilityClient:
+            provider_name = "koboldcpp"
+            def health(self):
+                return {"ok": True, "models": [{"id": "local-model"}]}
+            def version_info(self):
+                return {"available": True, "version": "1.126.2",
+                        "capabilities": {"vision": True, "audio": False},
+                        "max_context_length": 65536}
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"koboldcpp","providers":{
+                "koboldcpp":{"type":"koboldcpp","base_url":"http://127.0.0.1:5001/v1",
+                    "model":"local-model"}}}),encoding="utf-8")
+            with patch("novelforge_runtime.providers.create_provider",
+                       return_value=_CapabilityClient()):
+                snapshot=fetch_provider_capabilities("koboldcpp",path=path,environ={})
+        self.assertEqual(snapshot["schema_version"],1)
+        self.assertEqual(snapshot["transport"]["id"],"koboldcpp_chat_completions")
+        self.assertTrue(snapshot["available"])
+        self.assertEqual(snapshot["provider_version"],"1.126.2")
+        self.assertEqual(snapshot["capabilities"]["streaming"]["client"],"supported")
+        self.assertEqual(snapshot["capabilities"]["streaming"]["server"],"unknown")
+        self.assertEqual(snapshot["capabilities"]["tool_calls"]["model"],"unknown")
+        self.assertEqual(snapshot["capabilities"]["vision"]["server"],"supported")
+        self.assertEqual(snapshot["capabilities"]["vision"]["evidence"],
+                         ["koboldcpp_version_endpoint"])
+        self.assertEqual(snapshot["capabilities"]["audio"]["server"],"unsupported")
+        self.assertEqual(snapshot["limits"]["observed"]["context_tokens"],65536)
+        self.assertEqual(snapshot["capabilities"]["context_discovery"]["server"],"supported")
+        self.assertNotIn("base_url",snapshot)
+        self.assertNotIn("api_key",snapshot)
+
+    def test_capability_snapshot_uses_config_declarations_without_claiming_model_support(self):
+        class _CapabilityClient:
+            provider_name = "vllm"
+            def health(self):
+                return {"ok": True, "models": [{"id": "model"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"vllm","providers":{
+                "vllm":{"type":"openai_compatible","base_url":"http://127.0.0.1:8000/v1",
+                    "model":"model","capabilities":{"tool_calls":True,"structured_output":False},
+                    "limit":{"context_tokens":32768}}}}),encoding="utf-8")
+            with patch("novelforge_runtime.providers.create_provider",
+                       return_value=_CapabilityClient()):
+                snapshot=fetch_provider_capabilities("vllm",path=path,environ={})
+        self.assertEqual(snapshot["capabilities"]["tool_calls"]["server"],"supported")
+        self.assertEqual(snapshot["capabilities"]["tool_calls"]["evidence"],["provider_config"])
+        self.assertEqual(snapshot["capabilities"]["tool_calls"]["model"],"unknown")
+        self.assertEqual(snapshot["capabilities"]["structured_output"]["server"],"unsupported")
+        self.assertEqual(snapshot["limits"]["configured"]["context_tokens"],32768)
+
+    def test_capability_snapshot_keeps_unavailable_features_unknown(self):
+        class _CapabilityClient:
+            provider_name = "llamacpp"
+            def health(self):
+                return {"ok": False, "error": "private endpoint detail"}
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"providers.json"
+            path.write_text(json.dumps({"version":1,"active":"llamacpp","providers":{
+                "llamacpp":{"type":"openai_compatible","base_url":"http://127.0.0.1:8080/v1",
+                    "model":"model"}}}),encoding="utf-8")
+            with patch("novelforge_runtime.providers.create_provider",
+                       return_value=_CapabilityClient()):
+                snapshot=fetch_provider_capabilities("llamacpp",path=path,environ={})
+        self.assertFalse(snapshot["available"])
+        self.assertEqual(snapshot["health_error_type"],"models_endpoint_unavailable")
+        self.assertEqual(snapshot["capabilities"]["model_listing"]["server"],"unknown")
+        self.assertEqual(snapshot["capabilities"]["tool_calls"]["server"],"unknown")
+
+    def test_declared_capabilities_reject_unknown_keys_and_non_boolean_values(self):
+        for capabilities in ({"tool_callz":True},{"vision":"yes"}):
+            with self.subTest(capabilities=capabilities), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"providers.json"
+                path.write_text(json.dumps({"version":1,"active":"vllm","providers":{
+                    "vllm":{"type":"openai_compatible","base_url":"http://127.0.0.1:8000/v1",
+                        "model":"model","capabilities":capabilities}}}),encoding="utf-8")
                 with self.assertRaises(ProviderConfigError):
                     load_provider_config(path,environ={})
 
