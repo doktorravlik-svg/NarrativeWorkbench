@@ -156,7 +156,7 @@ export function createNavigator(deps) {
     } else {
       out += node("project", h.project.title, add("series", h.project.project_uid) + add("book", h.project.project_uid), h.project.project_uid);
       for (const s of h.series) out += node("series", s.title, add("book", s.series_uid), s.series_uid);
-      for (const b of h.books) out += node("book", b.title, add("arc", b.book_uid) + add("chapter", b.book_uid), b.book_uid);
+      for (const b of h.books) out += node("book", b.title, '<button type="button" class="secondary book-goal-btn" data-book-goal="' + esc(b.book_uid) + '" aria-label="' + esc(mt("navigator.bookProgress.setGoal", "Set book word goal")) + '" title="' + esc(mt("navigator.bookProgress.setGoal", "Set book word goal")) + '">' + esc(mt("navigator.bookProgress.goalButton", "Goal")) + '</button>' + add("arc", b.book_uid) + add("chapter", b.book_uid), b.book_uid);
       for (const a of h.arcs) out += node("arc", a.title, add("chapter", a.arc_uid), a.arc_uid);
       for (const c of h.chapters) out += node("chapter", (window.NF_I18N?.t("navigator.chapterLabel") || "Chapter") + " " + c.chapter_number + " · " + c.title, moveBtns("chapter", c.chapter_uid, chapterIndexByUid[c.chapter_uid], (chaptersByBook.get(c.book_uid) || []).length) + '<button class="secondary" data-target="chapter" data-id="' + esc(c.chapter_uid) + '">' + (window.NF_I18N?.t("navigator.writeInChapter") || "Write in chapter") + '</button>' + add("scene", c.chapter_uid), c.chapter_uid, c.book_uid, chapterIndexByUid[c.chapter_uid]);
       for (const s of h.scenes) out += node("scene", (window.NF_I18N?.t("navigator.sceneLabel") || "Scene") + " " + s.scene_number + " · " + s.title, moveBtns("scene", s.scene_uid, sceneIndexByUid[s.scene_uid], (scenesByChapter.get(s.chapter_uid) || []).length) + '<button class="secondary" data-target="scene" data-id="' + esc(s.scene_uid) + '">' + (window.NF_I18N?.t("navigator.writeInScene") || "Write in scene") + '</button>', s.scene_uid, s.chapter_uid, sceneIndexByUid[s.scene_uid]);
@@ -166,7 +166,8 @@ export function createNavigator(deps) {
     $("hierarchy").setAttribute("aria-label", window.NF_I18N?.t("navigator.hierarchy.title") || "Manuscript hierarchy");
     renderBreadcrumb();
     bindMoveControls($("hierarchy"));
-    $$("[data-add]", $("hierarchy")).forEach(b => b.onclick = () => addHierarchy(b.dataset.add, b.dataset.parent));
+    $("[data-add]", $("hierarchy")).forEach(b => b.onclick = () => addHierarchy(b.dataset.add, b.dataset.parent));
+    $("[data-book-goal]", $("hierarchy")).forEach(b => b.onclick = () => setBookGoal(branchSnapshot, b.dataset.bookGoal));
     $$("[data-target]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.target, b.dataset.id));
     $$("[data-node-select]", $("hierarchy")).forEach(b => b.onclick = () => selectHierarchyTarget(b.dataset.nodeSelect, b.dataset.nodeSelectId));
     // Mouse convenience: clicking the node body (not a button) also selects
@@ -177,6 +178,44 @@ export function createNavigator(deps) {
     // Branch-scoped manuscript volume is a read-only preview over accepted text.
     // Guard the async response so a rapid branch switch cannot paint stale totals.
     void loadNavigatorStats(branchSnapshot);
+  }
+
+  function bookGoalStorageKey(branchUid, bookUid) {
+    return "nf.book-progress.goal.v1:" + encodeURIComponent(String(branchUid)) + ":" + encodeURIComponent(String(bookUid));
+  }
+
+  function readBookGoal(branchUid, bookUid) {
+    try {
+      const value = Number(window.localStorage.getItem(bookGoalStorageKey(branchUid, bookUid)));
+      return Number.isSafeInteger(value) && value > 0 ? value : 0;
+    } catch (_) { return 0; }
+  }
+
+  async function setBookGoal(branchUid, bookUid) {
+    if (!branchUid || !bookUid || state.branch !== branchUid) return;
+    const current = readBookGoal(branchUid, bookUid);
+    const answer = await askText({
+      title: mt("navigator.bookProgress.goalTitle", "Book word goal"),
+      message: mt("navigator.bookProgress.goalMessage", "Set a target number of accepted manuscript words for this book. Enter 0 to clear the goal."),
+      label: mt("navigator.bookProgress.goalLabel", "Target words"),
+      initialValue: current ? String(current) : "50000",
+    });
+    if (answer == null || state.branch !== branchUid) return;
+    const raw = String(answer).trim();
+    const parsed = Number(raw);
+    if (!/^\\d+$/.test(raw) || !Number.isSafeInteger(parsed) || parsed < 0 || parsed > 100000000) {
+      notify(mt("navigator.bookProgress.invalidGoal", "Enter a whole number from 0 to 100,000,000."), true);
+      return;
+    }
+    try {
+      const key = bookGoalStorageKey(branchUid, bookUid);
+      if (parsed === 0) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, String(parsed));
+      await loadHierarchy();
+      notify(parsed === 0 ? mt("navigator.bookProgress.cleared", "Book goal cleared.") : mt("navigator.bookProgress.saved", "Book goal saved."));
+    } catch (error) {
+      notify(mt("navigator.bookProgress.storageError", "Could not save this book goal in this browser.") + " " + String(error?.message || error), true);
+    }
   }
 
   async function loadNavigatorStats(branchSnapshot) {
@@ -230,7 +269,16 @@ export function createNavigator(deps) {
             (item.scenes || []).filter(scene => scene.has_accepted).length);
         } else if (type === "book") {
           const item = bookStats.get(String(uid));
-          if (item) renderNodeMetric(slot, item.words, item.scenes, item.accepted);
+          if (item) {
+            renderNodeMetric(slot, item.words, item.scenes, item.accepted);
+            const goal = readBookGoal(branchSnapshot, uid);
+            if (goal > 0) {
+              const percent = Math.min(100, Math.round((item.words / goal) * 100));
+              const progressLabel = mt("navigator.bookProgress.progressLabel", "{words} / {goal} accepted words · {percent}%")
+                .replace("{words}", String(item.words)).replace("{goal}", String(goal)).replace("{percent}", String(percent));
+              slot.insertAdjacentHTML("beforeend", '<div class="book-progress" role="group" aria-label="' + esc(mt("navigator.bookProgress.title", "Book progress")) + '"><div class="book-progress-label">' + esc(progressLabel) + '</div><progress max="' + String(goal) + '" value="' + String(Math.min(item.words, goal)) + '" aria-label="' + esc(progressLabel) + '"></progress></div>');
+            }
+          }
         }
       });
       const line = mt("navigator.export.statsTotalsLine", "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps");
