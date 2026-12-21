@@ -301,6 +301,28 @@ class AuthoringWebTests(unittest.TestCase):
         with urlopen(req, timeout=3) as response:
             return response.status, json.loads(response.read().decode("utf-8"))
 
+    def test_provider_capabilities_endpoint_returns_read_only_snapshot(self):
+        expected = {
+            "schema_version": 1, "provider_id": "koboldcpp",
+            "capabilities": {
+                "tool_calls": {"client": "unknown", "server": "unknown",
+                               "model": "unknown", "evidence": []}
+            }
+        }
+        with patch("novelforge_runtime.web.fetch_provider_capabilities",
+                   return_value=expected) as probe:
+            status, payload = self.request(
+                "/api/providers/capabilities?provider_id=koboldcpp")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["capabilities"], expected)
+        self.assertEqual(probe.call_args.args[0], "koboldcpp")
+
+    def test_provider_capabilities_endpoint_requires_provider_id(self):
+        status, payload = self.request("/api/providers/capabilities")
+        self.assertEqual(status, 400)
+        self.assertFalse(payload["ok"])
+
     def test_health_exposes_koboldcpp_version_and_records_safe_capabilities(self):
         with tempfile.TemporaryDirectory() as temp:
             diagnostics = RuntimeDiagnostics(Path(temp) / "runtime.jsonl")
