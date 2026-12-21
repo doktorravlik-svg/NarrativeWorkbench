@@ -318,6 +318,8 @@
       "statsWords": "слов",
       "statsGaps": "Пробелы сборки"
     },
+    "chooseChapter": "Выберите главу…",
+    "chapterNumber": "Глава {n}",
     "chapterLabel": "Глава",
     "sceneLabel": "Сцена",
     "selectBranchFirst": "Сначала выберите ветку",
