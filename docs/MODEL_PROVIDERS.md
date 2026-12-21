@@ -69,7 +69,7 @@ The endpoint POST /api/providers/capabilities/probe runs an opt-in behavioral pr
 Stage 3 connects behavioral probe results to the active Runtime and provider Settings:
 
 - Every capability snapshot/probe carries a short SHA-256 endpoint fingerprint derived from provider type, normalized endpoint host/path and chat path. Credentials, query strings and fragments are excluded; the fingerprint is not a URL and cannot be used to reconstruct the endpoint.
-- Runtime accepts a behavioral report only when provider id, exact model id and endpoint fingerprint match the live client. If a native provider version is available, it must match too.
+- Runtime accepts a behavioral report only when provider id (including custom KoboldCPP ids), exact model id and endpoint fingerprint match the live client. If a native provider version is available, it must match too; Runtime revalidates this identity before each generation and clears stale gates after a server upgrade.
 - Capability reports remain in process memory only. Provider/model Hot Swap clears the report and the new client starts with no verified optional capabilities. Switching back to a model requires a new probe.
 - GET /api/providers/capabilities merges model-level evidence only when the in-memory report still matches the current provider, model, server version and endpoint fingerprint.
 - The Settings → Connection panel displays client/server/model evidence separately and shows the exact model/server version. The Test model action requires an additional browser confirmation and runs the two short Stage 2 probes. It is never triggered by startup or a model-list refresh.
