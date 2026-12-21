@@ -136,7 +136,10 @@ class AnalyticsMixin:
             out.append("# " + (book["title"] or "Book"))
             chapters = self.db.query(
                 "SELECT chapter_uid,title FROM writing_chapters WHERE book_uid=? "
-                "ORDER BY order_index,chapter_number,chapter_uid", (book["book_uid"],))
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
+                "AND tc.object_type='chapter' AND tc.object_uid=writing_chapters.chapter_uid "
+                "AND tc.lifecycle_state='tombstoned') "
+                "ORDER BY order_index,chapter_number,chapter_uid", (book["book_uid"], branch_uid))
             for chapter in chapters:
                 out.append("## " + (chapter["title"] or "Chapter"))
                 scenes = self.db.query(
@@ -269,8 +272,11 @@ class AnalyticsMixin:
                 "JOIN writing_books b ON b.book_uid=c.book_uid "
                 "JOIN writing_projects p ON p.project_uid=b.project_uid "
                 "JOIN branches br ON br.story_uid=p.story_uid "
-                "WHERE br.branch_uid=? AND c.chapter_uid=?",
-                (branch_uid, chapter_uid))
+                "WHERE br.branch_uid=? AND c.chapter_uid=? "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
+                "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid "
+                "AND tc.lifecycle_state='tombstoned')",
+                (branch_uid, chapter_uid, branch_uid))
             if not owned:
                 raise StorageError("chapter does not belong to branch story")
             only_book_uid = owned[0]["book_uid"]
@@ -280,8 +286,11 @@ class AnalyticsMixin:
                 continue
             chapters = self.db.query(
                 "SELECT chapter_uid,title,chapter_number FROM writing_chapters "
-                "WHERE book_uid=? ORDER BY order_index,chapter_number,chapter_uid",
-                (book["book_uid"],))
+                "WHERE book_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
+                "AND tc.object_uid=writing_chapters.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                "ORDER BY order_index,chapter_number,chapter_uid",
+                (book["book_uid"], branch_uid))
             if chapter_uid:
                 chapters = [c for c in chapters if c["chapter_uid"] == chapter_uid]
             chapters_out = []
