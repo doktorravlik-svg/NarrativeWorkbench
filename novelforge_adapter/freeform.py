@@ -363,38 +363,39 @@ class FreeformMixin:
     def capture_quick_idea(self, branch_uid, title, content, category="general",
                            target_type=None, target_uid=None, expected_version=None):
         """Capture an idea as an immutable Freeform Candidate, not Canon."""
-        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
-            raise StorageError("idea title must contain 1-200 characters")
-        if not isinstance(content, str) or not content.strip() or len(content) > 10000:
-            raise StorageError("idea content must contain 1-10000 characters")
-        if category not in ("general", "plot", "character", "world", "dialogue", "research"):
-            raise StorageError("unsupported idea category")
-        if target_type not in (None, "scene", "chapter") or (
-                target_type is None and target_uid):
-            raise StorageError("target_type must be scene, chapter or null")
-        if target_type and (not isinstance(target_uid, str) or not target_uid.strip()):
-            raise StorageError("target_uid is required when target_type is set")
-        if target_type and not self._writing_object_belongs(branch_uid, target_type, target_uid.strip()):
-            raise StorageError("linked manuscript target does not belong to branch story")
-        if expected_version is None:
-            expected_version = self.get_state_version(branch_uid)
-        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
-            raise StorageError("expected_version must be a non-negative integer")
-        if self.get_state_version(branch_uid) != expected_version:
-            raise VersionConflict("branch state changed")
-        metadata = {"novelforge_kind": "quick_idea", "category": category,
-                    "linked_target_type": target_type, "linked_target_uid": target_uid}
-        document = self.create_freeform_document(
-            branch_uid, title=title.strip(),
-            metadata={"novelforge_kind": "quick_idea", "category": category,
-                      "linked_target_type": target_type, "linked_target_uid": target_uid},
-            actor="quick_idea_inbox")
-        version = self.get_state_version(branch_uid)
-        draft = self.create_freeform_draft(
-            branch_uid, document["document_uid"], content.strip(), version,
-            source_type="manual", reason="Quick Idea Inbox capture",
-            actor="quick_idea_inbox", metadata=metadata)
-        return {"document": document, "draft": draft}
+        with self.db.lock:
+            if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+                raise StorageError("idea title must contain 1-200 characters")
+            if not isinstance(content, str) or not content.strip() or len(content) > 10000:
+                raise StorageError("idea content must contain 1-10000 characters")
+            if category not in ("general", "plot", "character", "world", "dialogue", "research"):
+                raise StorageError("unsupported idea category")
+            if target_type not in (None, "scene", "chapter") or (
+                    target_type is None and target_uid):
+                raise StorageError("target_type must be scene, chapter or null")
+            if target_type and (not isinstance(target_uid, str) or not target_uid.strip()):
+                raise StorageError("target_uid is required when target_type is set")
+            if target_type and not self._writing_object_belongs(branch_uid, target_type, target_uid.strip()):
+                raise StorageError("linked manuscript target does not belong to branch story")
+            if expected_version is None:
+                expected_version = self.get_state_version(branch_uid)
+            if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+                raise StorageError("expected_version must be a non-negative integer")
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            metadata = {"novelforge_kind": "quick_idea", "category": category,
+                        "linked_target_type": target_type, "linked_target_uid": target_uid}
+            document = self.create_freeform_document(
+                branch_uid, title=title.strip(),
+                metadata={"novelforge_kind": "quick_idea", "category": category,
+                          "linked_target_type": target_type, "linked_target_uid": target_uid},
+                actor="quick_idea_inbox")
+            version = self.get_state_version(branch_uid)
+            draft = self.create_freeform_draft(
+                branch_uid, document["document_uid"], content.strip(), version,
+                source_type="manual", reason="Quick Idea Inbox capture",
+                actor="quick_idea_inbox", metadata=metadata)
+            return {"document": document, "draft": draft}
 
     def list_quick_ideas(self, branch_uid, limit=200):
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
