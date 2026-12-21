@@ -966,3 +966,7 @@
 - Added targeted DOM preflight selectors to Agent Roles, Canon, Continuity and Details registrations for their mandatory bind targets; verified all selectors against the actual HTML.
 - Added `test_feature_registry_preflights_mandatory_module_bind_targets`. Visual E2E `50746904134` passed 15/15 responsive UI tests and 6/6 provider catalog tests; the transitive dependency and mandatory preflight scenarios both passed.
 - Adapter CI `50746904106` passed 55/55 on the same code/test HEAD `9797b0a3`. Updated `docs/ADAPTER_MODULE_MAP.md` and `PLAN2.md`; remaining optional-module preflight and teardown audits stay open.
+- Added author-intent-preserving module cascade metadata (`nf_feature_cascade_restore_v1`): re-enabling a parent restores only dependent modules that were not already explicitly scheduled off. Extended the transitive Feature Registry Playwright scenario to cover this case.
+- Added mandatory DOM preflight declarations for Agent Roles, Canon, Continuity and Details; verified the actual selectors against the HTML and in a live browser.
+- Exact code/test HEAD `27fa588fadef63521b9c1067f12067ebe46ac3ca`: Visual E2E `50747362045` passed 15/15 responsive tests and 6/6 provider catalog tests; Adapter CI `50747361611` passed 55/55.
+- Remaining: module-by-module teardown and remaining optional DOM preflight audit; populated Lore dormant window/source refs, actual Backup download content/integrity, Author Voice no-mutation browser test, remaining modal/Zen/accessibility review and local Windows/provider/export-reader checks.
