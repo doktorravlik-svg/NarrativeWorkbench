@@ -27,7 +27,7 @@ _MODEL_ID_MAX = 256
 _MODEL_LIST_MAX = 500
 
 _SAMPLING_OVERRIDE_COMMON = {
-    "temperature", "top_p", "presence_penalty", "frequency_penalty", "stop", "seed",
+    "temperature", "top_p", "presence_penalty", "frequency_penalty", "stop", "seed", "reasoning_effort",
 }
 _SAMPLING_OVERRIDE_NATIVE = {
     "top_k", "min_p", "repetition_penalty", "rep_pen", "rep_pen_range",
