@@ -957,3 +957,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Removed the ineffective OFF toggles from `_mig_0116()` / `_mig_0117()` and corrected their migration contracts. Enforcement remains ON; `foreign_key_check` remains mandatory.
 - [x] Added a regression that enumerates schema-wide inbound FKs, executes both rebuilds inside a transaction, asserts FK enforcement remains enabled, and checks `foreign_key_check`.
 - [ ] Await exact-HEAD Adapter CI before marking this migration correction verified. The independent P0 Ledger cherry-pick repair remains open.
+
+### Ledger cherry-pick implementation — 2026-12-21
+
+- [x] Replaced one-hop dependency handling with recursive undirected connected-component discovery; `UNION` covers cycles and diamond graphs.
+- [x] Enforced branch ownership and active lifecycle for every component member; cross-branch dependency edges fail closed.
+- [x] Added Entity counterpart mapping by `(entity_type, normalized_name)` and Event mapping by `(seq, content_hash)`, requiring active, unambiguous target references.
+- [x] Copied the entire component and all internal dependency edges atomically with remapped global record UIDs and deterministic target idempotency keys.
+- [x] Added schema migration 0.1.20 and append-only `cherry_pick_ledger_audit` with persisted reason, source component fingerprint and source→target UID mapping.
+- [x] Added retry verification: the same request reuses the original mapping only while source fingerprint and target records/edges remain intact; it does not bump the branch version again.
+- [x] Replaced obsolete one-hop tests with cycle/diamond, branch-crossing, missing Entity/Event, conflict, idempotency, audit immutability and no-partial-write tests.
+- [ ] Exact-HEAD Adapter CI pending. Do not treat this block as verified until the new migration and all regression/compatibility tests pass.
+- [ ] Follow-on audit remains: WAL durability/recovery boundary, rollback retry/failure quarantine, broad graph-impact preview, and API concurrency around simultaneous cherry-picks.

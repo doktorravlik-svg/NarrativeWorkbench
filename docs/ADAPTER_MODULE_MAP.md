@@ -183,7 +183,7 @@ The modular Adapter was reviewed against its public API, SQLite schema/release c
 - Agent Reports are immutable branch-scoped auxiliary artifacts and are not copied into forks; they are not Canon or manuscript drafts.
 - Search uses a derived FTS5 index; triggers own index maintenance. Rebuild/repair remains a schema/runtime concern, not SearchMixin.
 - Context privacy filtering is key-based. It prevents structured nested private fields from being injected but cannot reliably classify arbitrary free-form prose hidden inside a public string field.
-- The current schema/release is 0.1.19 / 0.1.19.0-rc1; do not label the parser's independent 0.1.9 version as the database schema.
+- The current schema/release is 0.1.20 / 0.1.20.0-rc1; do not label the parser's independent 0.1.9 version as the database schema.
 
 
 Python transaction-control reference: [Python 3.14 sqlite3 documentation](https://docs.python.org/3.14/library/sqlite3.html#transaction-control).
@@ -209,3 +209,14 @@ that no table references `writing_audit`; its rebuild is therefore safe with
 foreign-key enforcement left ON. Both rebuilds retain the mandatory
 `PRAGMA foreign_key_check` gate. Regression coverage executes both migrations
 inside a transaction and checks FK enforcement and referential integrity.
+
+### Ledger cherry-pick contract — Adapter 0.1.20
+
+- `cherry_pick_ledger_record()` now discovers the full undirected dependency component with a recursive CTE using `UNION`, so cycles terminate and diamond graphs are deduplicated.
+- The complete component must belong to the source branch and every record must be active. Cross-branch edges fail closed.
+- Entity references map by `(entity_type, normalized_name)`; Event references map by `(seq, content_hash)` and must be active in both branches.
+- All records and dependency edges are copied in one transaction. Each copied record gets a new globally unique UID and deterministic target idempotency key.
+- `cherry_pick_ledger_audit` persists the source-to-target UID map, component fingerprint, timestamp and required reason. Immutable triggers protect the audit trail.
+- Repeated requests reuse the recorded mapping only when the source component fingerprint and all target rows/edges still match; no second write or version bump occurs.
+- The source branch is never modified. Missing/ambiguous references, foreign branch members, inactive records, key conflicts or incomplete retries abort without partial writes.
+- Adapter schema/release: 0.1.20 / 0.1.20.0-rc1.

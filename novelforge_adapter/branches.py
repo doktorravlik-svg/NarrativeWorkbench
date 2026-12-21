@@ -297,87 +297,202 @@ class BranchMixin:
 
     def cherry_pick_ledger_record(self, source_uid, target_uid, record_uid,
                                   source_version, target_version, reason=""):
-        """Move one active ledger record (with its dependency closure).
+        """Copy the source-branch connected dependency component atomically.
 
-        The record plus every ``record_deps`` row touching it (both
-        directions) move together; every dependency endpoint must itself
-        be moved or already exist in the target, else the operation
-        refuses fail-closed (``StorageError``) — no dangling FKs, no
-        partial writes. ``entity_uid``/``ref_event_uid`` must resolve in
-        the target branch; new ``record_uid``/``idempotency_key`` are
-        remapped like fork materialization. Canon semantics are untouched:
-        this copies an already-approved ledger row, it does not apply a
-        Canon Proposal.
+        Dependency edges are undirected for closure discovery: every record
+        reachable from the selected record through either endpoint moves as a
+        unit. Cross-branch components, inactive records, and unresolved Entity
+        or Event counterparts fail closed. Entity identity is
+        (entity_type, normalized_name); Event identity is (seq, content_hash).
+        A durable audit mapping makes retries idempotent.
         """
         self._cp_require_reason(reason)
         self.db.begin()
         try:
             self._cp_check_versions(source_uid, target_uid, source_version, target_version)
-            rows = self.db.query(
+            selected = self.db.query(
                 "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=? "
                 "AND lifecycle_state='active'", (source_uid, record_uid))
-            if not rows:
+            if not selected:
                 raise StorageError("active ledger record not found in source branch")
-            record = dict(rows[0])
-            deps = [dict(r) for r in self.db.query(
-                "SELECT * FROM record_deps WHERE parent_record_uid=? OR child_record_uid=? "
-                "ORDER BY parent_record_uid,child_record_uid", (record_uid, record_uid))]
-            needed = {record_uid}
-            for dep in deps:
-                needed.add(dep["parent_record_uid"])
-                needed.add(dep["child_record_uid"])
-            record_map = {}
-            for old_uid in sorted(needed):
-                if old_uid == record_uid:
-                    continue
-                exists = self.db.query(
-                    "SELECT 1 FROM ledger WHERE branch_uid=? AND record_uid=? "
-                    "AND lifecycle_state='active'", (target_uid, old_uid))
-                if not exists:
+
+            # UNION (not UNION ALL) makes this terminate for cycles and
+            # deduplicates diamond-shaped dependency graphs.
+            component_rows = self.db.query(
+                "WITH RECURSIVE component(record_uid) AS ("
+                " SELECT ? UNION "
+                " SELECT CASE WHEN d.parent_record_uid=c.record_uid "
+                "             THEN d.child_record_uid ELSE d.parent_record_uid END "
+                " FROM record_deps d JOIN component c "
+                " ON d.parent_record_uid=c.record_uid OR d.child_record_uid=c.record_uid"
+                ") SELECT record_uid FROM component ORDER BY record_uid",
+                (record_uid,))
+            component_uids = [r["record_uid"] for r in component_rows]
+            placeholders = ",".join("?" for _ in component_uids)
+            source_rows = [dict(r) for r in self.db.query(
+                "SELECT * FROM ledger WHERE record_uid IN (" + placeholders + ") "
+                "ORDER BY record_uid", tuple(component_uids))]
+            by_uid = {r["record_uid"]: r for r in source_rows}
+            if set(by_uid) != set(component_uids):
+                raise StorageError("ledger dependency component contains a missing endpoint")
+            for uid, row in by_uid.items():
+                if row["branch_uid"] != source_uid:
                     raise StorageError(
-                        "ledger dependency %s is missing in the target branch" % old_uid)
-                record_map[old_uid] = old_uid
-            for ref_column, table, label in (
-                    ("entity_uid", "entities", "Entity"),
-                    ("ref_event_uid", "events", "Event")):
-                ref = record.get(ref_column)
-                if ref is not None:
-                    found = self.db.query(
-                        "SELECT 1 FROM %s WHERE branch_uid=? AND %s=? LIMIT 1"
-                        % (table, "entity_uid" if table == "entities" else "event_uid"),
-                        (target_uid, ref))
-                    if not found:
-                        raise StorageError(
-                            "ledger %s reference %s is missing in the target branch" % (label, ref))
-            new_uid = "rec-" + uuid.uuid4().hex[:16]
-            record_map[record_uid] = new_uid
-            old_key = str(record["idempotency_key"])
-            new_key = (target_uid + old_key[len(source_uid):]
-                       if old_key.startswith(source_uid + "|")
-                       else target_uid + "|cherrypick|" + old_key)
-            clash = self.db.query(
-                "SELECT 1 FROM ledger WHERE branch_uid=? AND idempotency_key=? "
-                "AND lifecycle_state='active'", (target_uid, new_key))
-            if clash:
-                raise StorageError("target branch already has this ledger key")
-            self._cp_insert("ledger", record, {
-                "record_uid": new_uid, "branch_uid": target_uid,
-                "idempotency_key": new_key,
+                        "ledger dependency component crosses branch boundary at %s" % uid)
+                if row["lifecycle_state"] != "active":
+                    raise StorageError(
+                        "ledger dependency component contains inactive record %s" % uid)
+
+            deps = [dict(r) for r in self.db.query(
+                "SELECT parent_record_uid,child_record_uid FROM record_deps "
+                "WHERE parent_record_uid IN (" + placeholders + ") "
+                "AND child_record_uid IN (" + placeholders + ") "
+                "ORDER BY parent_record_uid,child_record_uid",
+                tuple(component_uids) + tuple(component_uids))]
+            if any(d["parent_record_uid"] not in by_uid or
+                   d["child_record_uid"] not in by_uid for d in deps):
+                raise StorageError("ledger dependency closure is incomplete")
+
+            component_fingerprint = sha256({
+                "records": [{"record_uid": r["record_uid"],
+                             "content_hash": r["content_hash"],
+                             "record_version": r["record_version"]}
+                            for r in source_rows],
+                "dependencies": deps,
             })
-            moved_deps = 0
+
+            prior = self.db.query(
+                "SELECT * FROM cherry_pick_ledger_audit "
+                "WHERE source_branch_uid=? AND target_branch_uid=? AND source_record_uid=?",
+                (source_uid, target_uid, record_uid))
+            if prior:
+                audit = dict(prior[0])
+                if audit["source_component_hash"] != component_fingerprint:
+                    raise StorageError(
+                        "source Ledger component changed since its previous cherry-pick")
+                saved_map = json.loads(audit["target_record_map"])
+                for old_uid in component_uids:
+                    target_record = self.db.query(
+                        "SELECT content_hash,lifecycle_state FROM ledger "
+                        "WHERE branch_uid=? AND record_uid=?",
+                        (target_uid, saved_map.get(old_uid)))
+                    if (not target_record or
+                            target_record[0]["content_hash"] != by_uid[old_uid]["content_hash"] or
+                            target_record[0]["lifecycle_state"] != "active"):
+                        raise StorageError("previous cherry-pick target component is incomplete")
+                for dep in deps:
+                    edge = self.db.query(
+                        "SELECT 1 FROM record_deps WHERE parent_record_uid=? AND child_record_uid=?",
+                        (saved_map[dep["parent_record_uid"]],
+                         saved_map[dep["child_record_uid"]]))
+                    if not edge:
+                        raise StorageError("previous cherry-pick dependency edge is missing")
+                result = {
+                    "record_uid": saved_map[record_uid],
+                    "source_record_uid": record_uid,
+                    "source_branch_uid": source_uid,
+                    "target_branch_uid": target_uid,
+                    "records_moved": len(component_uids),
+                    "dependencies_moved": len(deps),
+                    "idempotency_key": target_uid + "|cherrypick|" + record_uid,
+                    "reused": True,
+                    "audit_reason": audit["reason"],
+                }
+                self.db.commit()
+                return result
+
+            # Resolve every source reference to the equivalent object in the
+            # target branch. Never reuse source UIDs across a fork boundary.
+            entity_map = {}
+            event_map = {}
+            for row in source_rows:
+                entity_uid = row.get("entity_uid")
+                if entity_uid is not None and entity_uid not in entity_map:
+                    source_entity = self.db.query(
+                        "SELECT entity_type,normalized_name FROM entities "
+                        "WHERE branch_uid=? AND entity_uid=?",
+                        (source_uid, entity_uid))
+                    if not source_entity:
+                        raise StorageError("source ledger Entity reference is unresolved")
+                    matches = self.db.query(
+                        "SELECT entity_uid FROM entities WHERE branch_uid=? "
+                        "AND entity_type=? AND normalized_name=?",
+                        (target_uid, source_entity[0]["entity_type"],
+                         source_entity[0]["normalized_name"]))
+                    if len(matches) != 1:
+                        raise StorageError(
+                            "target Entity counterpart is missing or ambiguous: %s" %
+                            source_entity[0]["normalized_name"])
+                    entity_map[entity_uid] = matches[0]["entity_uid"]
+
+                event_uid = row.get("ref_event_uid")
+                if event_uid is not None and event_uid not in event_map:
+                    source_event = self.db.query(
+                        "SELECT seq,content_hash,lifecycle_state FROM events "
+                        "WHERE branch_uid=? AND event_uid=?",
+                        (source_uid, event_uid))
+                    if not source_event or source_event[0]["lifecycle_state"] != "active":
+                        raise StorageError("source ledger Event reference is unresolved or inactive")
+                    matches = self.db.query(
+                        "SELECT event_uid FROM events WHERE branch_uid=? AND seq=? "
+                        "AND content_hash=? AND lifecycle_state='active'",
+                        (target_uid, source_event[0]["seq"], source_event[0]["content_hash"]))
+                    if len(matches) != 1:
+                        raise StorageError(
+                            "target Event counterpart is missing or ambiguous at seq %s" %
+                            source_event[0]["seq"])
+                    event_map[event_uid] = matches[0]["event_uid"]
+
+            record_map = {}
+            for old_uid in component_uids:
+                record_map[old_uid] = "rec-" + uuid.uuid4().hex
+            for old_uid in component_uids:
+                row = by_uid[old_uid]
+                new_key = target_uid + "|cherrypick|" + old_uid
+                clash = self.db.query(
+                    "SELECT record_uid,content_hash FROM ledger "
+                    "WHERE branch_uid=? AND idempotency_key=?",
+                    (target_uid, new_key))
+                if clash:
+                    raise StorageError(
+                        "target Ledger idempotency key conflicts with an unaudited row")
+                overrides = {
+                    "record_uid": record_map[old_uid],
+                    "branch_uid": target_uid,
+                    "idempotency_key": new_key,
+                    "entity_uid": entity_map.get(row.get("entity_uid"))
+                        if row.get("entity_uid") is not None else None,
+                    "ref_event_uid": event_map.get(row.get("ref_event_uid"))
+                        if row.get("ref_event_uid") is not None else None,
+                }
+                self._cp_insert("ledger", row, overrides)
+
             for dep in deps:
-                parent = record_map.get(dep["parent_record_uid"])
-                child = record_map.get(dep["child_record_uid"])
-                if parent is None or child is None:
-                    raise StorageError("ledger dependency cannot be resolved in the target branch")
-                self._cp_insert("record_deps", dep, {
-                    "parent_record_uid": parent, "child_record_uid": child})
-                moved_deps += 1
+                self.db.exec(
+                    "INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                    (record_map[dep["parent_record_uid"]],
+                     record_map[dep["child_record_uid"]]))
+
+            self.db.exec(
+                "INSERT INTO cherry_pick_ledger_audit "
+                "(audit_uid,source_branch_uid,target_branch_uid,source_record_uid,"
+                "target_record_uid,source_component_hash,target_record_map,reason,created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?)",
+                ("cpaudit-" + uuid.uuid4().hex, source_uid, target_uid, record_uid,
+                 record_map[record_uid], component_fingerprint,
+                 json.dumps(record_map, ensure_ascii=False, sort_keys=True),
+                 reason.strip(), now_ts()))
             self._cp_bump_target(target_uid, target_version)
-            result = {"record_uid": new_uid, "source_record_uid": record_uid,
-                      "source_branch_uid": source_uid, "target_branch_uid": target_uid,
-                      "dependencies_moved": moved_deps,
-                      "idempotency_key": new_key}
+            result = {
+                "record_uid": record_map[record_uid],
+                "source_record_uid": record_uid,
+                "source_branch_uid": source_uid,
+                "target_branch_uid": target_uid,
+                "records_moved": len(component_uids),
+                "dependencies_moved": len(deps),
+                "idempotency_key": target_uid + "|cherrypick|" + record_uid,
+                "reused": False,
+            }
             self.db.commit()
             return result
         except Exception:

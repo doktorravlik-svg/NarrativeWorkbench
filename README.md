@@ -1,4 +1,4 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.19 (Schema 0.1.19)
+# NovelForge Core 2.2.4 + Adapter 0.1.20 (Schema 0.1.19)
 
 NovelForge предназначен прежде всего для длинной прозы, романов, интерактивного повествования и RP. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
@@ -113,7 +113,7 @@ UI работает без SillyTavern и использует выбранны�
 
 ---
 
-## 5. Архитектура адаптера (Schema 0.1.19 / Adapter 0.1.19.0-rc1)
+## 5. Архитектура адаптера (Schema 0.1.19 / Adapter 0.1.20.0-rc1)
 
 ### 5.1. Хранилище (SQLite, WAL)
 Таблицы: `meta, branches, branch_snapshots, messages, message_revisions, entities, events, ledger,

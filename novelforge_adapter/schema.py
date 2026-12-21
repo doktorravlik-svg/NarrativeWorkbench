@@ -65,6 +65,7 @@ class SchemaMixin:
                 ("0.1.17", self._mig_0117),
                 ("0.1.18", self._mig_0118),
                 ("0.1.19", self._mig_0119),
+                ("0.1.20", self._mig_0120),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -514,7 +515,7 @@ class SchemaMixin:
 
     def _verify_structure(self):
         """Проверяет наличие всех таблиц и ключевых колонок. Бросает StorageError."""
-        required_tables = {"meta","branches","messages","entities","events","ledger",
+        required_tables = {"meta","branches","messages","entities","events","ledger","cherry_pick_ledger_audit",
                            "record_deps","wal","quarantine","summaries","init_cards",
                            "scene_state","message_revisions","branch_snapshots",
                             "writing_projects","writing_series","writing_books","writing_arcs",
@@ -542,6 +543,7 @@ class SchemaMixin:
                        "scope","known_by","links","content_hash","record_version","source_message_uid",
                        "source_swipe_uid","source_revision","source_state_version"},
             "record_deps": {"parent_record_uid","child_record_uid"},
+            "cherry_pick_ledger_audit": {"audit_uid","source_branch_uid","target_branch_uid","source_record_uid","target_record_uid","source_component_hash","target_record_map","reason","created_at"},
             "wal": {"txid","seq","state","payload"},
             "quarantine": {"reason","payload","created_at"},
             "summaries": {"branch_uid","kind","last_event_id","content","source_message_uid",
@@ -570,7 +572,7 @@ class SchemaMixin:
             miss = need - have
             if miss:
                 raise StorageError("table %s missing cols: %s" % (table, ",".join(sorted(miss))))
-        required_indexes = {"idx_message_revisions_branch","idx_events_source","idx_ledger_source",
+        required_indexes = {"idx_cherry_pick_ledger_audit_target","idx_message_revisions_branch","idx_events_source","idx_ledger_source",
                             "idx_init_source","idx_summaries_source","idx_scene_source","idx_branch_snapshots_parent",
                              "idx_writing_series_project_order","idx_writing_books_series_order",
                              "idx_writing_books_standalone_order","idx_writing_arcs_book_order",
@@ -617,6 +619,33 @@ class SchemaMixin:
         fk_errors = self.db.query("PRAGMA foreign_key_check")
         if fk_errors:
             raise StorageError("foreign_key_check failed: %d violation(s)" % len(fk_errors))
+
+
+    def _mig_0120(self):
+        """Persist append-only audit and stable mapping for Ledger cherry-picks."""
+        self.db.exec(
+            "CREATE TABLE IF NOT EXISTS cherry_pick_ledger_audit ("
+            "audit_uid TEXT PRIMARY KEY,"
+            "source_branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+            "target_branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+            "source_record_uid TEXT NOT NULL,"
+            "target_record_uid TEXT NOT NULL,"
+            "source_component_hash TEXT NOT NULL,"
+            "target_record_map TEXT NOT NULL,"
+            "reason TEXT NOT NULL CHECK(length(trim(reason))>0),"
+            "created_at INTEGER NOT NULL,"
+            "UNIQUE(source_branch_uid,target_branch_uid,source_record_uid))")
+        self.db.exec(
+            "CREATE INDEX IF NOT EXISTS idx_cherry_pick_ledger_audit_target "
+            "ON cherry_pick_ledger_audit(target_branch_uid,created_at)")
+        self.db.exec(
+            "CREATE TRIGGER IF NOT EXISTS trg_cherry_pick_ledger_audit_immutable_update "
+            "BEFORE UPDATE ON cherry_pick_ledger_audit BEGIN "
+            "SELECT RAISE(ABORT,'Ledger cherry-pick audit is append-only'); END")
+        self.db.exec(
+            "CREATE TRIGGER IF NOT EXISTS trg_cherry_pick_ledger_audit_immutable_delete "
+            "BEFORE DELETE ON cherry_pick_ledger_audit BEGIN "
+            "SELECT RAISE(ABORT,'Ledger cherry-pick audit is append-only'); END")
 
     def _mig_0110(self):
         """Branch-local freeform manuscript documents, immutable candidates and acceptance."""

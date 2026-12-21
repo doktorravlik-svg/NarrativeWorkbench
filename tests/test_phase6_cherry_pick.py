@@ -199,73 +199,141 @@ class CherryPickLedgerTests(unittest.TestCase):
     def tearDown(self):
         self.fx.close()
 
+    def _seed_refs(self, a):
+        # Fork materialization remaps IDs, but stable identity remains.
+        for branch, entity_uid, event_uid in (
+            ("exp", "ent-exp", "evt-exp"),
+            ("main", "ent-main", "evt-main"),
+        ):
+            a.db.exec(
+                "INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+                "VALUES (?,?,?,?)", (entity_uid, branch, "character", "mira"))
+            a.db.exec(
+                "INSERT INTO events(event_uid,branch_uid,seq,actors,action,outcome,consequence,"
+                "priority,content_hash,lifecycle_state) "
+                "VALUES (?,?,41,'[]','opens door','door opens','none','P2','event-hash','active')",
+                (event_uid, branch))
+
     def _ledger_row(self, branch, record_uid, key, entity=None, ref_event=None):
         self.fx.adapter.db.exec(
             "INSERT INTO ledger (record_uid,branch_uid,entity_uid,idempotency_key,"
-            "rec_type,field_path,scope,cause,certainty,assertion_status,lifecycle_state,known_by,"
-            "content_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "rec_type,field_path,scope,ref_event_uid,cause,certainty,assertion_status,"
+            "lifecycle_state,known_by,content_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (record_uid, branch, entity, key, "character", "character.name",
-             "immutable", "cause-" + record_uid, "certain",
+             "immutable", ref_event, "cause-" + record_uid, "certain",
              "active", "active", "[]", "hash-" + record_uid))
 
-    def test_record_with_dependency_moves_together(self):
+    def test_transitive_component_cycle_diamond_and_reference_remapping(self):
         a = self.fx.adapter
-        self._ledger_row("exp", "rec-parent", "exp|parent")
-        self._ledger_row("exp", "rec-child", "exp|child")
-        # record_uid is globally unique: the target copy gets a remapped
-        # uid, so the dep is created in source space only after the parent
-        # has moved (fail-closed both ways: a dep endpoint missing in the
-        # target refuses the whole move).
-        sv, tv = self.fx.versions()
-        parent_result = a.cherry_pick_ledger_record(
-            "exp", "main", "rec-parent", sv, tv, reason="parent first")
-        self.assertEqual(parent_result["dependencies_moved"], 0)
-        a.db.exec("INSERT INTO record_deps VALUES (?, 'rec-child')",
-                  (parent_result["record_uid"],))
+        self._seed_refs(a)
+        for uid in ("a", "b", "c", "d"):
+            self._ledger_row("exp", "rec-" + uid, "exp|" + uid,
+                             "ent-exp", "evt-exp")
+        # Diamond plus a cycle; closure must include all four rows and each
+        # dependency edge exactly once.
+        edges = (("rec-a","rec-b"),("rec-a","rec-c"),
+                 ("rec-b","rec-d"),("rec-c","rec-d"),("rec-d","rec-a"))
+        for parent, child in edges:
+            a.db.exec("INSERT INTO record_deps VALUES (?,?)", (parent, child))
         sv, tv = self.fx.versions()
         result = a.cherry_pick_ledger_record(
-            "exp", "main", "rec-child", sv, tv, reason="keep the fact")
-        self.assertEqual(result["dependencies_moved"], 1)
-        self.assertEqual(self.fx.versions()[0], sv)
-        self.assertGreater(self.fx.versions()[1], tv)
-        moved = a.db.query(
-            "SELECT * FROM ledger WHERE branch_uid='main' AND record_uid=?",
-            (result["record_uid"],))
-        self.assertEqual(len(moved), 1)
-        self.assertEqual(moved[0]["idempotency_key"], "main|child")
-        deps = a.db.query(
-            "SELECT * FROM record_deps WHERE child_record_uid=?",
-            (result["record_uid"],))
-        self.assertEqual(len(deps), 1)
-        self.assertEqual(deps[0]["parent_record_uid"], parent_result["record_uid"])
-
-    def test_missing_dependency_refuses_without_writes(self):
-        a = self.fx.adapter
-        self._ledger_row("exp", "rec-parent", "exp|parent")
-        self._ledger_row("exp", "rec-child", "exp|child")
-        a.db.exec("INSERT INTO record_deps VALUES ('rec-parent','rec-child')")
-        sv, tv = self.fx.versions()
-        with self.assertRaises(StorageError):
-            a.cherry_pick_ledger_record(
-                "exp", "main", "rec-child", sv, tv, reason="dangling dep")
-        self.assertEqual(self.fx.versions(), (sv, tv))
+            "exp","main","rec-a",sv,tv,reason="preserve connected canon facts")
+        self.assertEqual(result["records_moved"],4)
+        self.assertEqual(result["dependencies_moved"],5)
+        self.assertFalse(result["reused"])
+        self.assertEqual(self.fx.versions(), (sv,tv+1))
+        mapping = {r["record_uid"]:r for r in a.db.query(
+            "SELECT record_uid,entity_uid,ref_event_uid,idempotency_key "
+            "FROM ledger WHERE branch_uid='main' AND idempotency_key LIKE 'main|cherrypick|%'")}
+        self.assertEqual(len(mapping),4)
+        self.assertTrue(all(r["entity_uid"]=="ent-main" for r in mapping.values()))
+        self.assertTrue(all(r["ref_event_uid"]=="evt-main" for r in mapping.values()))
         self.assertEqual(a.db.query(
-            "SELECT 1 FROM ledger WHERE branch_uid='main' AND record_uid='rec-child'"), [])
+            "SELECT COUNT(*) AS n FROM record_deps d JOIN ledger p "
+            "ON p.record_uid=d.parent_record_uid WHERE p.branch_uid='main'")[0]["n"],5)
+        audit=a.db.query("SELECT reason,target_record_map FROM cherry_pick_ledger_audit "
+                         "WHERE source_branch_uid='exp' AND target_branch_uid='main' "
+                         "AND source_record_uid='rec-a'")
+        self.assertEqual(audit[0]["reason"],"preserve connected canon facts")
+        self.assertEqual(len(__import__("json").loads(audit[0]["target_record_map"])),4)
+        self.assertEqual(a.db.query(
+            "SELECT branch_uid FROM ledger WHERE record_uid='rec-a'")[0]["branch_uid"],"exp")
 
-    def test_missing_entity_reference_refuses(self):
-        a = self.fx.adapter
-        # Entity exists only in the source branch (FK satisfied there);
-        # the target has no such entity, so the move must refuse.
-        a.db.exec(
-            "INSERT INTO entities (entity_uid,branch_uid,entity_type,"
-            "normalized_name) VALUES ('ent-exp-only','exp',"
-            "'character','only-in-exp')")
-        self._ledger_row("exp", "rec-lonely", "exp|lonely", entity="ent-exp-only")
-        sv, tv = self.fx.versions()
+    def test_idempotent_retry_reuses_mapping_without_second_write(self):
+        a=self.fx.adapter
+        self._seed_refs(a)
+        self._ledger_row("exp","rec-once","exp|once","ent-exp","evt-exp")
+        sv,tv=self.fx.versions()
+        first=a.cherry_pick_ledger_record("exp","main","rec-once",sv,tv,reason="first reason")
+        sv2,tv2=self.fx.versions()
+        second=a.cherry_pick_ledger_record("exp","main","rec-once",sv2,tv2,reason="retry reason")
+        self.assertTrue(second["reused"])
+        self.assertEqual(first["record_uid"],second["record_uid"])
+        self.assertEqual(self.fx.versions(),(sv2,tv2))
+        audit=a.db.query("SELECT reason FROM cherry_pick_ledger_audit")
+        self.assertEqual(len(audit),1)
+        self.assertEqual(audit[0]["reason"],"first reason")
+
+    def test_missing_target_entity_or_event_refuses_atomically(self):
+        a=self.fx.adapter
+        a.db.exec("INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+                  "VALUES ('ent-source-only','exp','character','orphan')")
+        self._ledger_row("exp","rec-missing","exp|missing","ent-source-only")
+        sv,tv=self.fx.versions()
         with self.assertRaises(StorageError):
-            a.cherry_pick_ledger_record(
-                "exp", "main", "rec-lonely", sv, tv, reason="ghost entity")
-        self.assertEqual(self.fx.versions(), (sv, tv))
+            a.cherry_pick_ledger_record("exp","main","rec-missing",sv,tv,reason="missing entity")
+        self.assertEqual(self.fx.versions(),(sv,tv))
+        self.assertEqual(a.db.query("SELECT 1 FROM cherry_pick_ledger_audit"),[])
+        self.assertEqual(a.db.query("SELECT 1 FROM ledger WHERE branch_uid='main'"),[])
+
+        # Entity counterpart exists, but no target Event with matching
+        # sequence and content hash: no partial Ledger rows or audit.
+        a.db.exec("INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+                  "VALUES ('ent-main-orphan','main','character','orphan')")
+        a.db.exec("INSERT INTO events(event_uid,branch_uid,seq,actors,action,outcome,consequence,"
+                  "priority,content_hash,lifecycle_state) "
+                  "VALUES ('evt-source-only','exp',99,'[]','x','y','z','P2','only-source','active')")
+        self._ledger_row("exp","rec-event-missing","exp|event-missing",
+                         "ent-source-only","evt-source-only")
+        sv,tv=self.fx.versions()
+        with self.assertRaises(StorageError):
+            a.cherry_pick_ledger_record("exp","main","rec-event-missing",sv,tv,reason="missing event")
+        self.assertEqual(self.fx.versions(),(sv,tv))
+        self.assertEqual(a.db.query("SELECT 1 FROM cherry_pick_ledger_audit"),[])
+        self.assertEqual(a.db.query("SELECT 1 FROM ledger WHERE branch_uid='main'"),[])
+
+    def test_cross_branch_dependency_and_unaudited_key_conflict_refuse(self):
+        a=self.fx.adapter
+        self._ledger_row("exp","rec-cross","exp|cross")
+        self._ledger_row("main","rec-foreign","main|foreign")
+        a.db.exec("INSERT INTO record_deps VALUES ('rec-cross','rec-foreign')")
+        sv,tv=self.fx.versions()
+        with self.assertRaises(StorageError):
+            a.cherry_pick_ledger_record("exp","main","rec-cross",sv,tv,reason="cross branch")
+        self.assertEqual(self.fx.versions(),(sv,tv))
+        self.assertEqual(a.db.query("SELECT 1 FROM cherry_pick_ledger_audit"),[])
+
+        a.db.exec("DELETE FROM record_deps WHERE parent_record_uid='rec-cross'")
+        a.db.exec("INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,"
+                  "scope,cause,certainty,content_hash) VALUES "
+                  "('rec-conflict','main','main|cherrypick|rec-cross','character',"
+                  "'character.name','immutable','conflict','certain','different')")
+        sv,tv=self.fx.versions()
+        with self.assertRaises(StorageError):
+            a.cherry_pick_ledger_record("exp","main","rec-cross",sv,tv,reason="conflict")
+        self.assertEqual(self.fx.versions(),(sv,tv))
+        self.assertEqual(a.db.query("SELECT 1 FROM cherry_pick_ledger_audit"),[])
+
+    def test_audit_is_append_only(self):
+        a=self.fx.adapter
+        self._seed_refs(a)
+        self._ledger_row("exp","rec-audit","exp|audit","ent-exp","evt-exp")
+        sv,tv=self.fx.versions()
+        a.cherry_pick_ledger_record("exp","main","rec-audit",sv,tv,reason="audit proof")
+        with self.assertRaises(Exception):
+            a.db.exec("UPDATE cherry_pick_ledger_audit SET reason='tampered'")
+        with self.assertRaises(Exception):
+            a.db.exec("DELETE FROM cherry_pick_ledger_audit")
 
 
 class CherryPickHttpTests(unittest.TestCase):
