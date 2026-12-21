@@ -109,7 +109,7 @@ class ContextMixin:
                 if not owns_card:
                     fields.pop("knowledge", None)
                     for key in list(fields):
-                        if re.search(r"secret|private|hidden", key, re.I):
+                        if re.search(r"secret|private|hidden|agenda|motive", key, re.I):
                             fields.pop(key, None)
             block = {"rec_type": "init", "field_path": "%s:%s" % (card["card_type"], card["entity_id"]),
                      "branch_uid": branch_uid, "scope": "immutable", "assertion_status": "active",
