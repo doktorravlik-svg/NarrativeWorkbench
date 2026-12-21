@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `7bc9337` прошёл полностью (53 шага; Compatibility Checker 52/52). Visual E2E на том же HEAD обнаружил 4 сбоя в branch navigation; корень — два вызова `$()` перед `.forEach()` в `navigator.js`. Исправление обоих selectors на `$()` и regression assertion включены в текущий HEAD `e24c5c5`; вместе с Adapter deep-audit fixes exact-HEAD CI ещё ожидается. PR #3 открыт, не слит; не выполнялись merge/rebase в `main`.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Adapter CI на code HEAD `42e1d9a` прошёл полностью (55 шагов). Visual E2E на том HEAD выявил 4 связанных падения branch navigation: три места в `navigator.js` использовали одиночный `$()` перед `.forEach()` (включая статистические metric slots). Все три исправлены через `querySelectorAll()`; regression assertion и отдельный populated Playwright test Book Progress добавлены. Последний code HEAD `2814328`, актуальный docs HEAD `584e51c`; exact-HEAD Adapter/Visual CI ещё ожидается. PR #3 открыт, не слит; merge/rebase в `main` не выполнялись.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -120,7 +120,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 ## 4. Navigator, progress и статистика
 - [x] Navigator status dots для Scene / Chapter / Book по фактическому accepted-text coverage: empty / partial / complete, с текстовой ARIA-меткой и tooltip; цвет только дополнительный. Candidate/Draft не выдаются за Accepted. Отдельная Continuity-warning семантика остаётся открытой до появления авторитетного branch-scoped payload.
 - [x] Navigator word counts для Scene / Chapter / Book используют существующий branch-scoped `/api/stats/manuscript` payload; подсчёт не дублируется, учитывается только accepted text.
-- [~] **Book Progress** реализован в коде: отдельная цель на книгу с ключом branch UID + book UID; прогресс использует только accepted text из существующего `/api/stats/manuscript`, Candidate/Draft и Companion counters исключены. Добавлены доступный progress bar, очистка цели, 8 локалей и инструкции в встроенной справке. Точный CI и dedicated browser interaction test ещё ожидаются.
+- [~] **Book Progress** реализован в коде: отдельная цель на книгу с ключом branch UID + book UID; прогресс использует только accepted text из существующего `/api/stats/manuscript`, Candidate/Draft и Companion counters исключены. Добавлены доступный progress bar, очистка цели, 8 локалей и инструкции в встроенной справке. Точный CI ожидается; populated Playwright проверяет accepted-only count и branch/fork isolation.
 - [x] **Today Progress**: Companion Pulse уже хранит дневную цель (`P.goal`), дневные добавления (`P.days[dkey()].w`), прогресс/кольцевой индикатор, 7-дневный sparkline и график за выбранный период. Отдельно открыта локальная проверка смены календарного дня, reset/history и восстановления после перезапуска.
 - [x] Companion отдельно показывает Added Words (`sess.written`) и Net Words (`sess.net`); Added считает локально вставленные/заменённые токены и не уменьшается при удалении. Daily total использует существующий счётчик; 8 локалей обновлены. Браузерный тест добавления/удаления/замены прошёл Visual E2E `50607470564`.
 - [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне; это LOCAL-VERIFY, не блокирует статус реализации Today Progress.
@@ -871,12 +871,21 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 ## 2026-12-21 — Adapter deep audit and Navigator E2E correction
 
 - [x] Rechecked PR #3 current branch, adapter package inventory, schema/release constants, shim compatibility, migrations and current test wiring.
-- [x] Fixed branch navigation failure: Navigator action collections now use `$$()` before `.forEach()`; regression assertion added. The failing Visual E2E on HEAD `7bc9337` showed the exact `null.forEach` root cause and four dependent test failures.
+- [x] Fixed branch navigation failure: Navigator `data-add`, `data-book-goal` and per-node metrics now use `querySelectorAll()` before `.forEach()`; regression assertion added. The failing Visual E2E on HEAD `42e1d9a` showed the exact `null.forEach` root cause and four dependent test failures.
 - [x] Hardened non-POV INIT privacy filtering recursively, including nested objects and arrays; added a regression fixture that preserves public nested fields while removing private/knowledge/agenda/motive keys.
 - [x] Fixed FTS ACL result starvation: search now pages through ranked results until enough POV-visible hits are found; limit capped at 100 and branch/query inputs validated. Expanded regression from 5 to 9 hidden matches with a visible hit after them.
-- [x] Tightened point-in-time analytics input validation: branch/entity checks and strict non-negative integer `max_seq` handling, including rejection of bool/string/float/negative values; tests added.
+- [x] Tightened point-in-time analytics input validation: branch/entity checks and strict non-negative integer `max_seq` handling, including rejection of bool/string/float/negative values; SQL LIKE metacharacters in entity UIDs are escaped to prevent cross-entity matches; tests added.
 - [x] Pinned Python 3.12+ SQLite connections to `LEGACY_TRANSACTION_CONTROL` while retaining `isolation_level=None` and explicit `BEGIN IMMEDIATE`; added transaction begin/rollback/commit regression. This prevents future Python default changes from silently changing Adapter transaction semantics.
 - [x] Corrected contract smoke output to report actual `ADAPTER_RELEASE` / DB `SCHEMA_VERSION`; clarified raw-output parser schema 0.1.9 is independent from SQLite schema 0.1.19.
 - [x] Updated Adapter module map, README, Plan journal, PLAN2 and built-in Help instructions for Book Progress in all eight locales.
-- [ ] Exact-HEAD Adapter CI, Visual E2E and Book Progress browser interaction coverage pending. Do not close the audit block until those checks pass.
+- [x] Added populated Playwright coverage for Book Progress: accepted words only despite a longer Candidate, and branch-specific goal does not carry into a fork.
+- [ ] Exact-HEAD Adapter CI and Visual E2E pending on current docs/code HEAD. Do not close the audit block until both workflows pass.
 - [ ] Recheck PR mergeability/base drift before any future merge decision; do not merge or rebase into `main` without explicit direction.
+
+
+## 2026-12-21 — Visual E2E follow-up
+
+- [x] Root cause narrowed to all three invalid single-element selector collections in Navigator, including the stats renderer; replaced with `querySelectorAll()` on the existing hierarchy element.
+- [x] Added a populated Playwright test for Book Progress accepted-only counts, Candidate exclusion, and browser-local goal isolation across a fork.
+- [x] Added exact entity-ID matching regression for SQL LIKE wildcard characters in point-in-time analytics.
+- [ ] Re-run Adapter and Visual E2E on exact current HEAD after these additions and docs refresh.
