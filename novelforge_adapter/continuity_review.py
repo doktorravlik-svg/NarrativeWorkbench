@@ -129,7 +129,13 @@ class DeclaredContinuityMixin:
             raise StorageError("scene does not belong to branch story")
         self.db.begin()
         try:
-            if self.get_state_version(branch_uid) != expected_version:
+            # writing_object_state has an AFTER INSERT/UPDATE trigger that
+            # advances branches.state_version. Use a guarded no-op UPDATE as
+            # the atomic compare-and-set, then let that trigger perform the
+            # single version increment for the actual metadata mutation.
+            if self.db.exec("UPDATE branches SET state_version=state_version "
+                            "WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
                 raise VersionConflict("branch state changed")
             rows = self.db.query(
                 "SELECT metadata FROM writing_object_state WHERE branch_uid=? AND object_type='scene' "
@@ -150,10 +156,7 @@ class DeclaredContinuityMixin:
                 "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
                 "metadata=excluded.metadata,updated_at=excluded.updated_at",
                 (branch_uid, scene_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
-            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
-                            "WHERE branch_uid=? AND state_version=?",
-                            (branch_uid, expected_version)).rowcount != 1:
-                raise VersionConflict("branch state changed while saving continuity metadata")
+            # The writing_object_state trigger advances state_version exactly once.
             result = self.get_writing_target(branch_uid, "scene", scene_uid)
             self.db.commit()
             return result
