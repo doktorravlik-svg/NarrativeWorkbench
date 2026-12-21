@@ -608,7 +608,8 @@ def fetch_provider_capabilities(provider_id, path=None, environ=None, diagnostic
         "transport": {
             "id": "koboldcpp_chat_completions" if cfg["type"] == "koboldcpp"
                   else "openai_chat_completions",
-            "endpoint_path": ("/v1" + cfg.get("chat_path", "/chat/completions")),
+            "endpoint_path": ((urlsplit(cfg["base_url"]).path.rstrip("/") +
+                              "/" + str(cfg.get("chat_path", "/chat/completions")).lstrip("/"))),
         },
         "available": healthy,
         "health_error_type": ("models_endpoint_unavailable"
