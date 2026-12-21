@@ -216,12 +216,32 @@ def test_save_writing_target_count_preserves_metadata_and_fork():
         assert "target_word_count" not in child2
     finally: cleanup(a,p)
 
+
+def test_scene_note_beat_and_archive_mutations_advance_state_once():
+    a,p=make_adapter()
+    try:
+        seed_structure(a)
+        version=a.get_state_version("parent")
+        note=a.add_scene_note("parent","sc1","idea","A note",version)
+        assert a.get_state_version("parent")==version+1
+        version=a.get_state_version("parent")
+        beat=a.add_scene_beat("parent","sc1","turn","A beat",version)
+        assert a.get_state_version("parent")==version+1
+        version=a.get_state_version("parent")
+        a.archive_scene_item("parent","sc1","note",note["note_uid"],version)
+        assert a.get_state_version("parent")==version+1
+        version=a.get_state_version("parent")
+        a.archive_scene_item("parent","sc1","beat",beat["beat_uid"],version)
+        assert a.get_state_version("parent")==version+1
+    finally: cleanup(a,p)
+
+
 if __name__=="__main__":
     test_fork_copies_independent_writing_state()
     test_branch_story_ownership_and_optional_beats()
     test_017_to_019_migration_and_idempotency()
     test_save_writing_target_count_persists_and_clears()
-    test_save_writing_target_count_preserves_metadata_and_fork()
+    test_save_writing_target_count_preserves_metadata_and_fork()\n    test_scene_note_beat_and_archive_mutations_advance_state_once()
     print("All Adapter 0.1.16 writing state regression tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
