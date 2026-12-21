@@ -671,7 +671,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
                     "ON CONFLICT(branch_uid,object_type,object_uid) "
                     "DO UPDATE SET metadata=excluded.metadata",
                     ("lore-branch", scene["scene_uid"], json.dumps(metadata), index + 1))
-            adapter.db.commit()
+            adapter.db.conn.commit()
 
             server = create_server(adapter, _Runtime(), port=0)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
