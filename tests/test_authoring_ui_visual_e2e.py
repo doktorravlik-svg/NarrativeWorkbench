@@ -302,7 +302,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
         thread = None
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
         diagnostics = {"console": [], "page_errors": [], "api": []}
-        page.on("console", lambda msg: diagnostics["console"].append(msg.text) if msg.type == "error" else None)
+        page.on("console", lambda msg: diagnostics["console"].append(
+            {"type": msg.type, "text": msg.text}) if msg.type in ("error", "warning") else None)
         page.on("pageerror", lambda exc: diagnostics["page_errors"].append(str(exc)))
         page.on("response", lambda response: diagnostics["api"].append({"url": response.url, "status": response.status}) if "/api/" in response.url else None)
         try:
@@ -407,7 +408,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
         thread = None
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
         diagnostics = {"console": [], "page_errors": [], "api": []}
-        page.on("console", lambda msg: diagnostics["console"].append(msg.text) if msg.type == "error" else None)
+        page.on("console", lambda msg: diagnostics["console"].append(
+            {"type": msg.type, "text": msg.text}) if msg.type in ("error", "warning") else None)
         page.on("pageerror", lambda exc: diagnostics["page_errors"].append(str(exc)))
         page.on("response", lambda response: diagnostics["api"].append({"url": response.url, "status": response.status}) if "/api/" in response.url else None)
         try:
