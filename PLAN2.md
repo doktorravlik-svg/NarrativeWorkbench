@@ -655,3 +655,12 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [ ] The earlier branch-restore E2E failures (Author Notes Audit document and Quick Idea Inbox) remain unresolved until a fresh exact-head browser run proves that the UI-originated requests and populated DOM render successfully.
 
 Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR #3 is still open and unmerged. `main` was not changed. Local Windows/provider smoke tests are not represented as completed.
+
+## 2026-12-21 — Backup regression assertion and CI follow-up
+
+- [x] Corrected `tests/test_authoring_ui_js.py`: the verified backup implementation belongs to `app.js`, not `statusboard.js`. The regression now checks the single app-level `downloadVerifiedProjectBackup()` implementation and asserts that `statusboard.js` has no Backup handler references. Commit: `903db61742f715e3eaa7d60c181ee68449ddc5ae`.
+- [x] Confirmed current source: `loadBranches()` normalizes nullable/missing `branches`; the hierarchy target collection uses `$$`; `statusboard.js` contains neither `projectMenuBackup` nor `downloadBackup`; the two Backup controls are wired once each in `app.js` to the shared verified-download function.
+- [x] Diagnosed earlier Adapter CI failure: the old test still required the backup endpoint and `createObjectURL` in `scripts[18]` (statusboard). That assertion became obsolete after the intentional ownership move to `app.js`; the source implementation was not the failure.
+- [ ] Latest exact-head Adapter CI runs `50743995780` and `50743989148` are still running; the latest run has passed the earlier steps and has not yet reached the final regression suite.
+- [ ] Latest exact-head Visual E2E run `50743995763` is still running. The earlier visual run on the prior merge ref was cancelled, so do not count it as a pass.
+- [ ] Await exact-head CI results, especially Author Notes Audit, Quick Idea Inbox, branch restore and the single-download UI path. Add targeted browser/API regression coverage if those scenarios remain unverified.
