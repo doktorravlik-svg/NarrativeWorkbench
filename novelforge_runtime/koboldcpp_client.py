@@ -335,6 +335,40 @@ class OpenAICompatibleClient:
             data = response.read()
         return self._cap_bytes(data)
 
+    def probe_chat(self, payload):
+        """Send a bounded, non-streaming capability probe and return parsed JSON.
+
+        This deliberately bypasses normal generation profiles: the caller
+        supplies only a server-owned, fixed probe payload. No tools are ever
+        executed by this client.
+        """
+        if not isinstance(payload, dict) or payload.get("stream") is not False:
+            raise ProviderError("invalid capability probe payload")
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        if len(body) > 16 * 1024:
+            raise ProviderError("capability probe payload is too large")
+        request = urllib.request.Request(
+            self.base_url + self.chat_path, data=body,
+            headers={"Content-Type": "application/json", "Accept": "application/json",
+                     **self.extra_headers,
+                     **({"Authorization": "Bearer " + self.api_key} if self.api_key else {})},
+            method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=min(self.timeout, 30.0)) as response:
+                raw = self._read_capped(response)
+            if len(raw) > 1024 * 1024:
+                raise ProviderError("capability probe response is too large")
+            data = json.loads(raw.decode("utf-8"))
+        except ProviderError:
+            raise
+        except Exception as exc:
+            # Do not include provider response bodies, credentials or endpoint
+            # details in a capability report.
+            raise ProviderError("capability probe request failed: %s" % type(exc).__name__) from exc
+        if not isinstance(data, dict):
+            raise ProviderError("capability probe returned an invalid response")
+        return data
+
     def chat(self, messages, model, profile=None, stream=False, on_update=None,
              cancel_event=None, request_uid=None):
         # Phase 6 slice 9: last provider-reported usage for token-usage
