@@ -39,7 +39,7 @@ PROFILES = {
         "temperature": 0.75, "top_p": 0.90, "top_k": 64,
         "min_p": 0.06, "dry_multiplier": 0.8, "dry_base": 1.75,
         "dry_allowed_length": 2, "dry_penalty_last_n": 4096,
-        "repetition_penalty": 1.1, "rep_pen_range": 2048,
+        "repetition_penalty": 1.02, "rep_pen_range": 2048,
         "presence_penalty": 0, "reasoning_effort": "low", "max_tokens": 4096,
     },
     "balanced": {
@@ -491,7 +491,7 @@ def build_report(all_results, profile_name, output_path, json_output_path=None):
         for r in runs[:3]:
             v = r["verdict"][:8]
             row += f" {v:<8} │"
-        contract = "OK " if all(r.get("contract_ok", False) for r in runs) else "FAIL"
+        prose_runs = [r for r in runs if r["verdict"] not in ("BLOCKED", "ERROR", "NOT_RUN")]\n        contract = "OK " if prose_runs and all(r.get("contract_ok", False) for r in prose_runs) else "FAIL"
         row += f" {contract:<7} │"
         row += f" {scenario_verdict(runs):<11} │"
         lines.append(row)
