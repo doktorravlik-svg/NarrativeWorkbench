@@ -1265,6 +1265,8 @@ assert 'stats.chapters' in _book_progress_js and 'scene.has_accepted' in _book_p
 assert 'data-book-goal' in _book_progress_js and 'setBookGoal(branchSnapshot' in _book_progress_js, "Each Book node must expose an editable goal action"
 assert 'role="group" aria-label="' in _book_progress_js and '<progress max="' in _book_progress_js, "Book Progress must expose an accessible native progress indicator"
 assert 'parsed === 0' in _book_progress_js and 'removeItem(key)' in _book_progress_js, "A zero goal must clear only the selected branch/book goal"
+assert 'initial: current ? String(current) : "50000"' in _book_progress_js, "Book goal prompt must use the supported askText initial-value option"
+assert 'new Map((state.hierarchyCache.books || []).map(book => [String(book.book_uid), { words: 0, scenes: 0, accepted: 0 }]))' in _book_progress_js, "Books without chapters must still render zero-word progress when a goal is set"
 assert '.book-progress progress' in _book_progress_css and '.book-goal-btn' in _book_progress_css, "Book Progress controls need responsive styling"
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _book_locale = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
