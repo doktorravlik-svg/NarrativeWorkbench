@@ -687,3 +687,12 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
 - [ ] Next technical priorities remain: populated-project browser verification for branch restore + Author Notes Audit + Quick Idea Inbox; Backup download behavior/content; Lore dormant-scene window and Author Voice report-only behavior; remaining Registry teardown/preflight; stale provider health response race; Scene & Canon save-row overflow and modal/Zen/accessibility checks; dependency-aware module preference reconciliation.
 - [ ] Do not mark the broad visual, module-unloadability or local runtime gates complete based on Adapter CI alone.
+
+
+## 2026-12-21 — Provider status race guard
+
+- [x] Follow-up source audit found a remaining hot-swap race: the startup `health()` request could finish after a successful provider/model apply and overwrite the fresh badge with the old provider status.
+- [x] Added a shared monotonic `providerStatusSeq` guard to `health()` and `refreshProviderStatus()`. Newer provider changes invalidate older in-flight health successes and failures; stale responses no longer update the badge or connection status. Commit: `98e18ddcca7a855337b6d855a91a7580cab2b112`.
+- [x] Added a regression assertion in `tests/test_authoring_ui_js.py` requiring the sequence guard. Commit: `f142b5b909390790a72616aca22817ce3d38da8d`.
+- [ ] Run exact-head Adapter CI and Visual E2E for the new race guard. Do not count prior HEAD `9710c5d8` CI as verification of these two commits.
+- [ ] Add a browser-level deferred-response test that starts an old health request, applies a new provider/model, then releases the old response and asserts the new badge remains unchanged.
