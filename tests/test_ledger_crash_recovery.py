@@ -22,7 +22,7 @@ from novelforge_adapter.common import VersionConflict
 REGISTRY = {
     "default_scope_policy": "quarantine",
     "dynamic_path_rules": [],
-    "fields": {"character.name": "mutable", "location.name": "mutable"},
+    "fields": {"character.name": "mutable", "location.name": "mutable", "item.owner": "mutable"},
 }
 
 _CRASH_SCRIPT = r"""
@@ -131,6 +131,65 @@ class LedgerCrashRecoveryTests(unittest.TestCase):
 
 
 class BranchVersionConcurrencyTests(unittest.TestCase):
+    def test_public_ledger_commit_race_has_one_winner_and_one_canon_write(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = str(Path(tmp.name) / "ledger-race.db")
+        first = Adapter(path, REGISTRY)
+        first.ensure_branch("main", "story", "chat")
+        first.ingest_events("main", [{
+            "seq": 1, "when": "Day 1, 10:00", "actors": "a",
+            "action": "arrived", "outcome": "met", "consequence": "new lead",
+            "priority": "P2"
+        }], "seed-message")
+        second = Adapter(path, REGISTRY)
+        self.addCleanup(first.close)
+        self.addCleanup(second.close)
+
+        expected = first.get_state_version("main")
+        self.assertEqual(second.get_state_version("main"), expected)
+        records = [{
+            "type": "item", "id": "sw", "field": "owner", "scope": "mutable",
+            "ref": "E0001", "was": "a", "now": "b", "cause": "concurrent test",
+            "when": "Day 1, 10:00", "certainty": "confirmed", "status": "active",
+        }]
+        barrier = threading.Barrier(2)
+        outcomes = []
+        errors = []
+        lock = threading.Lock()
+
+        def writer(adapter, message_uid, swipe_uid):
+            try:
+                barrier.wait(timeout=5)
+                result = adapter.commit(
+                    "main", records, message_uid, swipe_uid, expected_version=expected)
+                outcome = result
+            except VersionConflict:
+                outcome = "conflict"
+            except Exception as exc:
+                with lock:
+                    errors.append(repr(exc))
+                return
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [
+            threading.Thread(target=writer, args=(first, "message-a", "swipe-a")),
+            threading.Thread(target=writer, args=(second, "message-b", "swipe-b")),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+            self.assertFalse(thread.is_alive(), "Ledger writer thread did not finish")
+
+        self.assertEqual(errors, [])
+        self.assertCountEqual(outcomes, ["committed", "conflict"])
+        self.assertEqual(first.get_state_version("main"), expected + 1)
+        rows = first.db.query("SELECT * FROM ledger WHERE branch_uid='main'")
+        self.assertEqual(len(rows), 1)
+        self.assertIn(rows[0]["source_message_uid"], ("message-a", "message-b"))
+
     def test_two_connections_with_same_expected_version_have_one_winner(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
