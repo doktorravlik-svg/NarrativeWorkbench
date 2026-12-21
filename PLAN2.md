@@ -891,3 +891,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added a populated Playwright test for Book Progress accepted-only counts, Candidate exclusion, and browser-local goal isolation across a fork.
 - [x] Added exact entity-ID matching regression for SQL LIKE wildcard characters in point-in-time analytics.
 - [ ] Re-run Adapter and Visual E2E on exact current HEAD after these additions and docs refresh.
+
+## 2026-12-21 — Scene / Chapter Archive & Restore implementation
+
+- [x] Added branch-local Archive / Restore preview and mutation methods using existing `writing_object_state`; no schema migration or second canonical store.
+- [x] Added SHA-256 preview digest bound to branch UID, target, action, state version, child-scene lifecycle/source state and scoped Agent Report references. POST rechecks version and digest in the same transaction; stale previews fail closed.
+- [x] Chapter archive cascades child Scene tombstones with `archived_by_chapter_uid` and prior lifecycle state. Restore reactivates only child Scenes tombstoned by that Chapter; separately archived Scenes remain tombstoned.
+- [x] Accepted text, Candidate history, notes, beats, Agent Reports and shared hierarchy rows are retained. Other branches remain unchanged. No physical-delete API exists.
+- [x] Added GET `/api/writing/lifecycle-preview` and POST `/api/writing/lifecycle`, including required audit reason and exact branch-version delta verification.
+- [x] Navigator now provides Archive actions, an Archived in this branch restore section, impact confirmation, reason capture and refresh after success. Built-in Help and all eight locale dictionaries updated.
+- [x] Added regression coverage for scene archive/restore, chapter cascade/restore, fork isolation, physical-row retention and stale-preview rejection.
+- [ ] Current-HEAD Adapter CI, Visual E2E, Python compile, i18n parity and browser confirmation are pending; only mark complete after exact HEAD runs pass.
+- [ ] Physical deletion remains intentionally unavailable while structural nodes are shared across branches; future purge requires a separate reference-aware, backup-gated design.
