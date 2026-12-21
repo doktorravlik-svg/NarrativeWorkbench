@@ -168,10 +168,13 @@ export function createSettingsFeature(deps) {
     entry.model = model;
     const input = $("settingsProviderModel");
     if (input) input.value = model;
+    // Persist the provider's detected VRAM model even when this is an
+    // inactive catalog entry. The endpoint updates only that provider's
+    // configured model; it does not switch the active provider.
+    void api("/api/providers/models", { provider_id: id, model: model })
+      .then(() => {})
+      .catch(() => {});
     if (id === activeEntry?.id) {
-      void api("/api/providers/models", { provider_id: id, model: model })
-        .then(() => {})
-        .catch(() => {});
       onProviderChanged?.({ provider: id, model: model, online: true });
     }
     return true;
