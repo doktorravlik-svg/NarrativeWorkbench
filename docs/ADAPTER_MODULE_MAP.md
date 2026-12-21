@@ -120,3 +120,5 @@ The persisted UI preference key is `nf_feature_preferences_v1`. The registry its
 Verification:
 - `node --test tests/test_feature_registry.mjs` — registry dependency, preflight, cascade and failure-state unit tests.
 - `python tests/test_authoring_ui_visual_e2e.py` — browser integration tests for Help live unload/rebind, restart-deferred non-unloadable modules and transitive preference reconciliation.
+
+Mandatory bind-target preflight coverage has been added to the `agents`, `canon`, `continuity` and `details` registrations. Their direct event-binding controls and required handler targets are declared in `app.js`; startup verifies those selectors before calling `bind()`. The live browser preflight test asserts that each registration remains active and every declared selector resolves in the actual Authoring Desk DOM. This is targeted coverage, not a claim that every optional feature has complete DOM preflight.
