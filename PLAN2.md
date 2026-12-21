@@ -796,3 +796,18 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Visual E2E run `50750156598` passed 18/18 responsive UI tests + 6/6 provider catalog tests; Author Voice mock-backed report scenario and populated Lore test passed.
 - [x] Adapter CI run `50750156575` passed 55/55 on code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`.
 - [ ] Live-provider smoke test with the user's actual LM Studio/KoboldCPP endpoint and model remains pending; the mock provider validates the orchestration contract, not transport or model quality.
+
+
+ 
+## 2026-12-21 — Writing/Analytics branch isolation and state consistency
+
+- [x] `audit_author_notes()` now excludes scene notes and scene Candidates when their scene is tombstoned in the current branch; underlying note/draft history remains intact.
+- [x] `add_scene_note()`, `add_scene_beat()` and `archive_scene_item()` verify an exact +1 state-version delta before commit.
+- [x] `search_narrative()` validates branch existence before returning even for an empty query.
+- [x] `get_branch_manuscript_stats()` is restricted through Writing Project -> Story -> Branch joins; Plot Grid inherits the same story boundary.
+- [x] Markdown export and structured manuscript compilation now order chapters by `order_index, chapter_number, chapter_uid`, matching continuity review.
+- [x] `save_continuity_metadata()` uses an atomic guarded compare-and-set without incrementing the version itself; the existing `writing_object_state` trigger remains the sole +1 increment. A literal extra `state_version=state_version+1` CAS was rejected after CI showed it conflicts with that trigger and caused five existing continuity tests to fail.
+- [x] Non-POV character INIT cards redact `agenda` and `motive` alongside secret/private/hidden fields.
+- [x] `get_knowledge_graph(..., max_seq=None)` supports event-sequence point-in-time filtering, including character nodes and knowledge edges.
+- [x] Added regressions for tombstoned scene audit, exact scene-item version increments, non-POV INIT redaction, branch/story stats and Plot Grid isolation, unknown search branch, continuity optimistic locking and Knowledge Graph point-in-time behavior.
+- [x] Exact branch HEAD `6c0ee100e22c1bd556eb457147348b8bd7a3ece1`: Adapter CI run `50752934668` passed; all workflow steps succeeded, including continuity, writing-state, context, Author Notes Audit, full regression, Compatibility Checker `52/52` and contract smoke check.
