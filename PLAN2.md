@@ -1085,7 +1085,17 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added durable `prepared` WAL recovery regression: abrupt exit after the prepared record is persisted must be recovered to `rolled_back`; a second reopen must be idempotent.
 - [x] Added two-independent-Adapter-connection optimistic branch-version race: both writers use the same expected version; exactly one update may commit and the other must conflict.
 - [x] Wired the new test file into Adapter CI.
-- [ ] Run the new tests locally and on exact HEAD CI; inspect failures before marking behavior verified.
+- [x] Exact-HEAD Adapter CI (push + PR) and Visual E2E completed successfully for `51d17c041d8a2a3c5a40f2df85cbe8842ae96edf`; all three workflow jobs succeeded. Local Windows execution remains a separate environment gate.
 - [ ] Extend crash injection to every meaningful boundary in Ledger.commit (prepared/applied/verified/version bump/commit) after confirming which boundaries are independently durable under the current single SQLite transaction.
 - [ ] Add a true concurrent Ledger commit and cherry-pick integration test using public Adapter APIs; the current race test validates the underlying cross-connection branch-version CAS, not full domain-level concurrent requests.
 - [ ] Test recovery behavior when malformed or incomplete WAL payloads are encountered; require fail-closed diagnostics without silently marking healthy.
+
+
+### Exact-HEAD verification — 2026-12-21
+
+- [x] Adapter CI push run `50806057962` — success (job `156792045695`).
+- [x] Adapter CI pull-request run `50806068242` — success (job `156792074056`).
+- [x] Visual E2E pull-request run `50806068430` — success (job `156792074865`).
+- [x] All three runs target branch HEAD `51d17c041d8a2a3c5a40f2df85cbe8842ae96edf`; no failed or cancelled job in these runs.
+- [ ] Run the same focused crash-recovery test on the target Windows/Python 3.14.3 environment; hosted CI success does not replace this local platform gate.
+- [ ] Continue with domain-level concurrent Ledger commit/cherry-pick tests and malformed WAL payload recovery; these remain open and are not covered by the current CAS-only race.
