@@ -101,7 +101,7 @@ def test_over_fetch_does_not_lose_visible_row():
     a, p = new_adapter()
     try:
         # 5 secrets the POV cannot see + 1 public scene, all matching "ключ".
-        for i in range(5):
+        for i in range(9):
             text = (
                 "[EVENT|E%d|Day 1, 10:0%d|chr_a|whispers|secret key %d|none|P1]\n"
                 "[TRACKER_UPDATE]\ntype: secret\nid: k%d\nfield: known_by\nscope: mutable\n"
@@ -118,7 +118,7 @@ def test_over_fetch_does_not_lose_visible_row():
             a.create_freeform_draft("b1", doc["document_uid"], "ключ на столе",
                                     a.get_state_version("b1"))["draft_uid"],
             a.get_state_version("b1"))
-        hits = a.search_narrative("b1", "ключ", pov_char="chr_b", limit=5)
+        hits = a.search_narrative("b1", "ключ", pov_char="chr_b", limit=2)
         assert any(h["source_kind"] == "freeform_draft" for h in hits), hits
     finally:
         cleanup(a, p)
