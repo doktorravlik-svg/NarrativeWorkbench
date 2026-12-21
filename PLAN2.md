@@ -508,7 +508,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [x] Added a bounded 100-entry `preset_change_journal` in existing project metadata. Actual automatic preset transitions are recorded with timestamp, old/new UID, reason, mode and scene tags; journaling is advisory and never blocks generation on a metadata conflict.
 - [x] Added guarded `/api/presets/undo` and Bindings UI. Undo checks that the latest journaled automatic transition is still current, restores the previous preset UID, appends an undo event and switches runtime mode to Manual so the same rule cannot immediately override the rollback. This behavior is explicit in the UI status.
 - [x] Added HTTP regression coverage for read-only dry-run, actual automatic transition journaling, undo, and rejecting a second/stale undo.
-- [ ] Run current-head Adapter + Strict Contract and Visual E2E; do not count older runs.
+- [x] Latest code/test HEAD `cdb5356` passed Adapter CI `50750156575` (55/55) and Visual E2E `50750156598` (18/18 responsive + 6/6 provider). Subsequent commits are documentation-only.
 - [ ] Local Windows + KoboldCpp A/B tests for scene tag detection, module transitions, XTC/repetition behavior and actual Gemma 4 output.
 
 External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 community preset suite; Pura's Director Preset 16.0; Novelcrafter Prompt Cookbook. NovelForge uses original prompts/configuration and does not copy third-party preset text. See the new documentation file.
@@ -536,7 +536,7 @@ External references checked 2026-12-20: KoboldCpp 1.126.2 release; Outrider 1.1 
 - [x] DOCX export implemented in the existing read-only compile path. Uses standard python-docx dependency; supports heading hierarchy, paragraphs, emphasis, links, lists, blockquotes, tables, code blocks, scene separators, Unicode and title/author/language metadata. Provenance-enabled DOCX is packaged with provenance-summary.md in ZIP. Added direct exporter tests and UI format option.
 - [x] PDF export implemented in the existing read-only compile path: A4 pagination, running title/header, page numbers, chapter page breaks, embedded Unicode TrueType font and explicit missing-glyph failure. Cyrillic, Latin and Greek are supported when covered by the selected font; CJK/RTL shaping is not guaranteed.
 - [x] Added `tests/test_pdf_export.py` for page count/chapter breaks, embedded font and ToUnicode map, unsupported glyph handling and provenance ZIP packaging; added PDF to the UI selector and MIME map; ReportLab added to standard and portable runtime dependencies.
-- [ ] Run exact-current-HEAD Adapter CI and Visual E2E for PDF + branch-list lifecycle changes; fix failures before marking verified.
+- [x] PDF + branch-list lifecycle changes are included in code/test HEAD `cdb5356`; Adapter CI `50750156575` and Visual E2E `50750156598` both passed.
 - [ ] Open generated PDFs in Acrobat/Edge/Chrome and verify page numbering, headers, chapter starts, tables, long code blocks and Cyrillic/Greek extraction. Test other scripts only with appropriate fonts/shaping.
 - [x] Long DOCX 50k-word stress regression has been added; exact-head CI is pending. [ ] Open 100–300+ page samples in MS Word and LibreOffice on Windows; check repair prompts, page flow, tables, styles and Unicode.
 - [x] Exact-head Adapter CI `50649556480` passed, including the EPUB metadata test. [ ] Exact-head Visual E2E with About/theme test remains pending; previous run `50649476263` was cancelled. Manual screenshots and local Windows verification remain pending.
@@ -774,7 +774,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact code/test HEAD `38248467027682a3054245d12ebdd6c94cbe3123`: Visual E2E `50747903396` passed 16/16 responsive tests + 6/6 provider catalog tests; Adapter CI `50747903395` passed 55/55.
 - [x] Updated `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md` with the browser-level verification and clarified that restore remains an offline CLI workflow.
 - [x] Populated Lore source references and dormant-scene window verified by Playwright; Author Voice prompt preparation is read-only and does not mutate Candidate or branch state.
-- [ ] Model-backed Author Voice report execution and its final no-Candidate/no-Canon mutation guarantee remain unverified.
+- [x] Mock-backed AgentRoleRunner report execution verified with no Candidate/Canon mutation; only live LM Studio/KoboldCPP provider smoke test remains pending.
 
 
 ## 2026-12-21 — Populated Lore and Author Voice preparation
