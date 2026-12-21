@@ -64,6 +64,18 @@ The endpoint POST /api/providers/capabilities/probe runs an opt-in behavioral pr
 - Results are transient API responses and sanitized diagnostics events; they are not stored in a second database. A future persisted report must use the canonical storage contract and include model/server identity.
 - A malformed or non-conforming response is unsupported; transport errors and inconclusive responses remain unknown. Provider-level API declarations do not substitute for model-level probe evidence.
 
+### Capability-aware requests and Settings UI
+
+Stage 3 connects behavioral probe results to the active Runtime and provider Settings:
+
+- Every capability snapshot/probe carries a short SHA-256 endpoint fingerprint derived from provider type, normalized endpoint host/path and chat path. Credentials, query strings and fragments are excluded; the fingerprint is not a URL and cannot be used to reconstruct the endpoint.
+- Runtime accepts a behavioral report only when provider id, exact model id and endpoint fingerprint match the live client. If a native provider version is available, it must match too.
+- Capability reports remain in process memory only. Provider/model Hot Swap clears the report and the new client starts with no verified optional capabilities. Switching back to a model requires a new probe.
+- GET /api/providers/capabilities merges model-level evidence only when the in-memory report still matches the current provider, model, server version and endpoint fingerprint.
+- The Settings → Connection panel displays client/server/model evidence separately and shows the exact model/server version. The Test model action requires an additional browser confirmation and runs the two short Stage 2 probes. It is never triggered by startup or a model-list refresh.
+- Optional request fields are filtered at the transport boundary: tool/function fields are forwarded only when tool_calls is supported; response_format is forwarded only when structured_output is supported. Both unsupported and unknown omit those optional fields. Existing normal prose generation and sampling profiles are unchanged.
+- The UI explicitly asks the user to Apply a newly typed model before viewing/probing capabilities. Direct ad-hoc connections are labelled unprobed; behavioral probing for Direct mode is not yet exposed.
+
 ### Role routing (`role_routing`, Phase 6)
 
 `data/providers.json` may declare an optional top-level `role_routing` object mapping Agent Role ids (`writer`, `planner`, `continuity_editor`, `line_editor`, `reader`) to provider ids:
