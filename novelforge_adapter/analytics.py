@@ -574,18 +574,15 @@ class AnalyticsMixin:
             raise StorageError("unknown branch")
         if isinstance(max_seq, bool) or not isinstance(max_seq, int) or max_seq < 0:
             raise StorageError("max_seq must be a non-negative integer")
-        # Escape SQL LIKE metacharacters in the entity UID. IDs commonly
-        # contain underscores; treating "_" as a wildcard can mix states from
-        # distinct entities (for example item_a and itemXa).
-        like_entity_id = (entity_id.replace("\\", "\\\\")
-                          .replace("%", "\\%").replace("_", "\\_"))
+        # Match the idempotency-key segment exactly. instr() is case-sensitive
+        # and treats %, _ and backslashes literally (unlike SQL LIKE).
         rows = self.db.query(
             "SELECT l.rec_type,l.field_path,l.now_value,l.ref_event_uid,l.known_by,e.seq AS event_seq "
             "FROM ledger l JOIN events e ON e.event_uid=l.ref_event_uid "
-            "WHERE l.branch_uid=? AND (l.entity_uid=? OR l.idempotency_key LIKE ? ESCAPE char(92)) "
+            "WHERE l.branch_uid=? AND (l.entity_uid=? OR instr(l.idempotency_key, ':' || ? || '|')>0) "
             "AND e.seq<=? AND l.lifecycle_state='active' AND l.assertion_status='active' "
             "ORDER BY e.seq DESC,l.record_version DESC",
-            (branch_uid, entity_id, "%:" + like_entity_id + "|%", max_seq))
+            (branch_uid, entity_id, entity_id, max_seq))
         state = {}
         for row in rows:
             if pov_char is not None and row["rec_type"] in ("secret", "knowledge", "clue"):
