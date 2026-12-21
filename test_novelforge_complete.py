@@ -385,13 +385,47 @@ def run_integration():
     S.check("B repeated swipe stable",
             st.get("sw1") == "active" and st.get("sw2") == "inactive"); cleanup(a, p)
 
-    # C. delete cascades invalidate dependents via record_deps (if any)
-    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
+    # C. delete invalidates the full transitive dependency chain, but never another branch.
+    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1"); a.ensure_branch("b2", "s1", "c2")
     a.ingest_events("b1", [BASE_EV], "m0")
     a.commit("b1", [BASE_REC], "m1", "s1", expected_version=0)
+    root = a.db.query("SELECT record_uid FROM ledger WHERE source_message_uid='m1'")[0]["record_uid"]
+    def add_dep(uid, branch_uid):
+        a.db.exec("INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,cause,certainty,content_hash) "
+                  "VALUES(?,?,?,?,?,?,?,?,?)",
+                  (uid,branch_uid,branch_uid+'|'+uid,'item','owner','mutable','dependency test','confirmed',sha256({'uid':uid})))
+    add_dep('dep-child','b1'); add_dep('dep-grandchild','b1'); add_dep('dep-other-branch','b2')
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-child'))
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('dep-child','dep-grandchild'))
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-other-branch'))
+    v1, v2 = a.get_state_version('b1'), a.get_state_version('b2')
     a.on_delete("m1")
-    st = a.db.query("SELECT lifecycle_state FROM ledger")[0]["lifecycle_state"]
-    S.check("C delete -> tombstone", st == "tombstoned"); cleanup(a, p)
+    states = {r['record_uid']:r['lifecycle_state'] for r in a.db.query("SELECT record_uid,lifecycle_state FROM ledger")}
+    S.check("C1 delete tombstones source", states.get(root) == 'tombstoned')
+    S.check("C2 delete recursively invalidates descendants", states.get('dep-child') == 'invalidated' and states.get('dep-grandchild') == 'invalidated')
+    S.check("C3 dependency traversal does not leak branches", states.get('dep-other-branch') == 'active' and a.get_state_version('b2') == v2)
+    S.check("C4 delete increments branch version for cascade", a.get_state_version('b1') == v1 + 1)
+    cleanup(a, p)
+
+    # C5. deleting a swipe uses the same transitive, branch-local invalidation.
+    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
+    a.ingest_events("b1", [BASE_EV], "m0")
+    a.commit("b1", [BASE_REC], "m1", "sw1", expected_version=0)
+    root = a.db.query("SELECT record_uid FROM ledger WHERE source_message_uid='m1'")[0]['record_uid']
+    add_dep = lambda uid: a.db.exec(
+        "INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,cause,certainty,content_hash) "
+        "VALUES(?,?,?,?,?,?,?,?,?)", (uid,'b1','b1|'+uid,'item','owner','mutable','dependency test','confirmed',sha256({'uid':uid})))
+    add_dep('swipe-child'); add_dep('swipe-grandchild')
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'swipe-child'))
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('swipe-child','swipe-grandchild'))
+    before = a.get_state_version('b1')
+    a.on_swipe_delete('m1','sw1','sw2')
+    states = {r['record_uid']:r['lifecycle_state'] for r in a.db.query("SELECT record_uid,lifecycle_state FROM ledger")}
+    S.check("C5 swipe delete recursively invalidates descendants",
+            states.get(root) == 'tombstoned' and states.get('swipe-child') == 'invalidated'
+            and states.get('swipe-grandchild') == 'invalidated')
+    S.check("C6 swipe cascade increments branch version once", a.get_state_version('b1') == before + 1)
+    cleanup(a, p)
 
     # D. concurrent commits from two connections: one wins, one conflicts, no duplicates
     p_path = tempfile.NamedTemporaryFile(suffix=".db", delete=False); p_path.close()
