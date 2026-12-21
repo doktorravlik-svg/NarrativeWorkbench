@@ -205,7 +205,7 @@ export function createNavigator(deps) {
         const label = item.object_type === "chapter"
           ? mt("navigator.chapterLabel", "Chapter") + " " + item.chapter_number + " · " + item.title
           : mt("navigator.sceneLabel", "Scene") + " " + item.scene_number + " · " + item.title;
-        out += '<div class="navigator-archived-item" role="treeitem" aria-level="4"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
+        out += '<div class="navigator-archived-item" role="treeitem" aria-level="' + (item.object_type === "chapter" ? "3" : "4") + '"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
       }
       out += '</section>';
     }
