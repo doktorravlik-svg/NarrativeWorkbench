@@ -39,3 +39,7 @@ The latest Visual E2E (`50664341222`) is 11/13. The Author Notes Audit and Quick
 Feature Registry finding: Lore and Agents currently have bind-time listeners but no `destroy()`; Workspace and Mentions likewise lack safe live teardown. Settings therefore correctly offers restart-deferred disable for these modules. Writer Block is a live-unload example with a `destroy()` contract and browser coverage. Do not add empty destroy methods: listeners, timers and observers must actually be removed or aborted. The DOM preflight currently checks only selectors explicitly declared by a registration, so required selectors still need broader registration coverage.
 
 No manual Windows restore, Word/LibreOffice, PDF-reader or local KoboldCPP/Gemma test is implied by these CI results.
+
+## Browser verification follow-up — 2026-12-21
+
+The verified SQLite backup download now has a populated-project Playwright test in `tests/test_authoring_ui_visual_e2e.py`. It exercises both the Project-menu and Diagnostics download controls and asserts exactly one browser download per click. The test checks the HTTP attachment response and suggested filename, saves the downloaded file, then verifies `PRAGMA integrity_check = ok`, an empty `PRAGMA foreign_key_check`, the expected branch row and the NovelForge schema marker. This verifies the download path and SQLite snapshot; restore remains a separate offline CLI workflow.
