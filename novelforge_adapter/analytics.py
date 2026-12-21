@@ -614,7 +614,10 @@ class AnalyticsMixin:
             params.append(max_seq)
         rows = self.db.query(
             "SELECT l.record_uid,l.rec_type,l.field_path,l.now_value,l.known_by,e.seq AS seq, "
-            "(SELECT COUNT(*) FROM record_deps d WHERE d.parent_record_uid=l.record_uid) AS deps "
+            "(SELECT COUNT(*) FROM record_deps d "
+            "JOIN ledger child ON child.record_uid=d.child_record_uid "
+            "WHERE d.parent_record_uid=l.record_uid AND child.branch_uid=l.branch_uid "
+            "AND child.lifecycle_state='active' AND child.assertion_status='active') AS deps "
             "FROM ledger l JOIN events e ON e.event_uid=l.ref_event_uid "
             "WHERE l.branch_uid=? AND l.rec_type IN ('promise','thread','seed') "
             "AND l.lifecycle_state='active' AND l.assertion_status='active'" + seq_filter +
