@@ -370,6 +370,55 @@ class LedgerMixin:
                 continue
         raise StorageError("rollback failed after %d attempts: %s" % (ROLLBACK_MAX_RETRIES, last_err))
 
+    def get_recovery_status(self, limit=20):
+        """Return bounded, payload-free status for unresolved Ledger WAL transactions."""
+        try:
+            limit = max(1, min(int(limit), 100))
+        except (TypeError, ValueError):
+            limit = 20
+        txids = self.db.query(
+            "SELECT txid, MAX(seq) AS last_seq FROM wal GROUP BY txid "
+            "ORDER BY MAX(seq) DESC")
+        counts = {}
+        manual = []
+        unresolved = []
+        for item in txids:
+            txid = item["txid"]
+            rows = self.db.query(
+                "SELECT state, branch_uid, created_at, payload FROM wal "
+                "WHERE txid=? AND seq=? LIMIT 1", (txid, item["last_seq"]))
+            if not rows:
+                continue
+            row = rows[0]
+            state = row["state"]
+            counts[state] = counts.get(state, 0) + 1
+            if state in ("committed", "rolled_back"):
+                continue
+            payload = {}
+            try:
+                payload = json.loads(row["payload"] or "{}")
+            except (TypeError, ValueError):
+                pass
+            entry = {
+                "txid": str(txid)[:128],
+                "state": state,
+                "branch_uid": row["branch_uid"],
+                "created_at": row["created_at"],
+                "reason": str(payload.get("reason", ""))[:160],
+            }
+            unresolved.append(entry)
+            if state == "needs_manual":
+                manual.append(entry)
+        return {
+            "ok": not manual and not unresolved,
+            "counts": counts,
+            "unresolved_count": len(unresolved),
+            "needs_manual_count": len(manual),
+            "needs_manual": manual[:limit],
+            "unresolved": unresolved[:limit],
+            "truncated": len(unresolved) > limit,
+        }
+
     # ---------- восстановление при запуске ----------
     def _recover_on_startup(self):
         txids = self.db.query("SELECT DISTINCT txid FROM wal WHERE state NOT IN ('committed','rolled_back')")
