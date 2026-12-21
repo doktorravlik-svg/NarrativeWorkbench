@@ -607,9 +607,10 @@ class KoboldCPPClient(OpenAICompatibleClient):
     """Legacy-compatible KoboldCPP client with its extended sampling options."""
     def __init__(self, base_url="http://127.0.0.1:5001/v1", timeout=600,
                  connect_timeout=10, read_timeout=180, diagnostics=None,
-                 api_key=None, extra_headers=None, sampling_overrides=None):
+                 api_key=None, extra_headers=None, sampling_overrides=None,
+                 provider_name="koboldcpp"):
         super().__init__(base_url, timeout=timeout, connect_timeout=connect_timeout,
-            read_timeout=read_timeout, diagnostics=diagnostics, provider_name="koboldcpp",
+            read_timeout=read_timeout, diagnostics=diagnostics, provider_name=provider_name,
             api_key=api_key, extra_headers=extra_headers, native_parameters=True,
             sampling_overrides=sampling_overrides)
         self._version_cache = None
