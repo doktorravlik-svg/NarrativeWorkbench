@@ -48,10 +48,15 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     $("workspaceStatus").textContent = window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite";
   }
 
+  // A late startup /api/health response must never overwrite a newer
+  // provider/model selection. Every badge-affecting probe shares this sequence.
+  let providerStatusSeq = 0;
+
   // After a provider/model change: re-validate with /api/health and surface
   // "● <provider> · <model>" in the header badge so the header never shows a
   // stale target after Apply / direct connect.
   async function refreshProviderStatus(info) {
+    const seq = ++providerStatusSeq;
     // When online is explicitly true (e.g. after auto-save on model change),
     // update the header badge immediately without re-probing: a transient
     // /api/health failure must not turn the badge red right after a successful save.
@@ -64,6 +69,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     }
     try {
       const h = await api("/api/health");
+      if (seq !== providerStatusSeq) return false;
       renderConnectionStatus(h);
       const p = h.provider || {};
       const providerId = p.id || info?.provider || "unknown";
@@ -72,6 +78,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
         providerId + (model ? " · " + model : ""));
       return true;
     } catch (e) {
+      if (seq !== providerStatusSeq) return false;
       renderProviderBadge(false, "unknown",
         window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
       return false;
@@ -80,11 +87,14 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
 
   // Both indicators read the same /api/health payload — fetch it once.
   async function health() {
+    const seq = ++providerStatusSeq;
     try {
       const h = await api("/api/health");
+      if (seq !== providerStatusSeq) return;
       renderConnectionStatus(h);
       renderWorkspaceStatus(h);
     } catch (e) {
+      if (seq !== providerStatusSeq) return;
       $("connection").textContent = e.message;
       $("connection").classList.remove("good");
       $("connection").classList.add("status", "bad");
