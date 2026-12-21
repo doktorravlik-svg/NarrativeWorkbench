@@ -6,6 +6,7 @@ The portable transport supports OpenAI-compatible Chat Completions endpoints.
 import json
 import os
 import re
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -618,6 +619,118 @@ def fetch_provider_capabilities(provider_id, path=None, environ=None, diagnostic
         "capabilities": features,
         "limits": limits,
     }
+
+
+def probe_provider_capabilities(provider_id, probes, confirmed=False, path=None,
+                                  environ=None, diagnostics=None):
+    """Run explicit, bounded behavioral probes for the configured model.
+
+    Results are transient and tied to exact model/server identity. This never
+    executes a tool call and never writes a second capability database.
+    """
+    if confirmed is not True:
+        raise ProviderConfigError("explicit confirmation is required")
+    if not isinstance(provider_id, str) or not provider_id.strip():
+        raise ProviderConfigError("provider_id is required")
+    if not isinstance(probes, list) or not probes or len(probes) > 2:
+        raise ProviderConfigError("probes must contain tool_calls and/or structured_output")
+    allowed = {"tool_calls", "structured_output"}
+    if any(item not in allowed for item in probes) or len(set(probes)) != len(probes):
+        raise ProviderConfigError("unsupported or duplicate capability probe")
+    provider_id = provider_id.strip()
+    environ = os.environ if environ is None else environ
+    cfg = load_provider_config(path, selected=provider_id, environ=environ)
+    client = create_provider(cfg, diagnostics=diagnostics)
+    probe_method = getattr(client, "probe_chat", None)
+    if not callable(probe_method):
+        raise ProviderError("provider transport does not support safe capability probes")
+    # Probe only the exact model configured for this provider. No caller-
+    # supplied model override is accepted, preventing accidental hot swaps.
+    model = cfg["model"]
+    report = {
+        "schema_version": 1, "provider_id": provider_id,
+        "provider_type": cfg["type"], "model": model,
+        "provider_version": None,
+        "probed_at": datetime.now(timezone.utc).isoformat(),
+        "results": {},
+    }
+    if cfg["type"] == "koboldcpp":
+        version = getattr(client, "version_info", lambda: {})()
+        if isinstance(version, dict) and version.get("available"):
+            report["provider_version"] = version.get("version")
+    # The two probes are intentionally independent: one model may support
+    # constrained JSON but not tools, or vice versa.
+    for feature in probes:
+        result = {"status": "unknown", "evidence": "no_verifiable_response"}
+        try:
+            if feature == "tool_calls":
+                payload = {
+                    "model": model, "stream": False, "max_tokens": 64,
+                    "temperature": 0,
+                    "messages": [
+                        {"role": "system", "content": "Call the supplied function exactly once with the requested arguments. Do not answer in prose."},
+                        {"role": "user", "content": "Call capability_probe with value equal to the string probe-ok."},
+                    ],
+                    "tools": [{"type": "function", "function": {
+                        "name": "capability_probe", "description": "Inert capability test; never executed.",
+                        "parameters": {"type": "object", "properties": {
+                            "value": {"type": "string"}}, "required": ["value"],
+                            "additionalProperties": False}}}],
+                    "tool_choice": {"type": "function", "function": {"name": "capability_probe"}},
+                }
+                response = probe_method(payload)
+                choices = response.get("choices") or []
+                message = choices[0].get("message", {}) if choices else {}
+                calls = message.get("tool_calls") or []
+                valid = False
+                if len(calls) == 1 and isinstance(calls[0], dict):
+                    fn = calls[0].get("function") or {}
+                    try:
+                        args = json.loads(fn.get("arguments", "{}"))
+                    except (TypeError, ValueError):
+                        args = None
+                    valid = (fn.get("name") == "capability_probe" and
+                             isinstance(args, dict) and args.get("value") == "probe-ok" and
+                             set(args) == {"value"})
+                result = {"status": "supported" if valid else "unsupported",
+                          "evidence": "valid_tool_call" if valid else "tool_call_not_verified"}
+            else:
+                schema = {"type": "object", "properties": {
+                    "probe": {"type": "string", "enum": ["ok"]},
+                    "count": {"type": "integer", "enum": [1]}},
+                    "required": ["probe", "count"], "additionalProperties": False}
+                payload = {
+                    "model": model, "stream": False, "max_tokens": 64,
+                    "temperature": 0,
+                    "messages": [
+                        {"role": "system", "content": "Return exactly the JSON object required by the schema."},
+                        {"role": "user", "content": "Return probe=ok and count=1."},
+                    ],
+                    "response_format": {"type": "json_schema", "json_schema": {
+                        "name": "capability_probe", "strict": True, "schema": schema}},
+                }
+                response = probe_method(payload)
+                choices = response.get("choices") or []
+                message = choices[0].get("message", {}) if choices else {}
+                content = message.get("content")
+                try:
+                    parsed = json.loads(content) if isinstance(content, str) else None
+                except (TypeError, ValueError):
+                    parsed = None
+                valid = (isinstance(parsed, dict) and parsed == {"probe": "ok", "count": 1})
+                result = {"status": "supported" if valid else "unsupported",
+                          "evidence": "schema_conforming_json" if valid else "schema_output_not_verified"}
+        except Exception as exc:
+            # Keep failure reports useful but never echo raw server errors.
+            result = {"status": "unknown", "evidence": "probe_error",
+                      "error_type": type(exc).__name__}
+        report["results"][feature] = result
+        if diagnostics is not None:
+            diagnostics.record("provider_capability_probe", provider=provider_id,
+                model=model, feature=feature, status=result["status"],
+                evidence=result["evidence"],
+                provider_version=report["provider_version"])
+    return report
 
 
 def fetch_provider_models(provider_id, path=None, environ=None, diagnostics=None):
