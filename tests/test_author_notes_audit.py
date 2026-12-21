@@ -169,3 +169,28 @@ if __name__ == "__main__":
     test_author_notes_audit_includes_story_level_freeform_candidates()
     test_author_notes_audit_excludes_tombstoned_scene_notes_and_candidates()
     print("All Author Notes Audit tests passed.")
+
+
+def test_author_notes_audit_excludes_all_sources_under_tombstoned_chapter():
+    adapter, path = setup()
+    try:
+        version = adapter.get_state_version("branch-a")
+        adapter.save_author_note("branch-a", "chapter", "ch1",
+                                 {"text": "TODO chapter note"}, version)
+        version = adapter.get_state_version("branch-a")
+        adapter.save_author_note("branch-a", "scene", "sc1",
+                                 {"text": "TODO scene author note"}, version)
+        version = adapter.get_state_version("branch-a")
+        adapter.add_scene_note("branch-a", "sc1", "general", "TODO scene note", version)
+        version = adapter.get_state_version("branch-a")
+        adapter.create_draft("branch-a", "scene", "sc1", "TODO scene candidate", version)
+        version = adapter.get_state_version("branch-a")
+        adapter.create_draft("branch-a", "chapter", "ch1", "TODO chapter candidate", version)
+        adapter.db.exec(
+            "UPDATE writing_object_state SET lifecycle_state='tombstoned' "
+            "WHERE branch_uid='branch-a' AND object_type='chapter' AND object_uid='ch1'")
+        adapter.db.commit()
+        result = adapter.audit_author_notes("branch-a")
+        assert result["finding_count"] == 0, result
+    finally:
+        cleanup(adapter, path)
