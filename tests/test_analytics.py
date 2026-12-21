@@ -210,6 +210,75 @@ def test_point_in_time_state_respects_pov_acl():
         cleanup(a, p)
 
 
+def test_branch_manuscript_stats_isolated_to_branch_story_and_validates_branch():
+    a, p = new_adapter()
+    try:
+        _hierarchy(a)
+        a.ensure_branch("b2", "story-2", "chat-2")
+        c = a.db.conn
+        c.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                  ("p2", "story-2", "Other Project", "", "{}", 1, 1))
+        c.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",
+                  ("bk2", "p2", None, "Other Book", 0, "planned", "{}", 1, 1))
+        c.execute("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  ("ch2", "bk2", None, 1, 0, "Other Chapter", "planned", None, None, None, "{}", 1, 1))
+        c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                  ("sc2", "ch2", 1, 0, "Other Scene", "planned", None, None, None, "{}", 1, 1))
+        c.commit()
+        stats = a.get_branch_manuscript_stats("b1")
+        assert {ch["chapter_uid"] for ch in stats["chapters"]} == {"ch1"}
+        assert "sc2" not in {scene["scene_uid"] for ch in stats["chapters"] for scene in ch["scenes"]}
+        try:
+            a.get_branch_manuscript_stats("missing")
+            raise AssertionError("unknown branch must be rejected")
+        except Exception as exc:
+            assert "unknown branch" in str(exc)
+    finally:
+        cleanup(a, p)
+
+
+def test_knowledge_graph_supports_point_in_time_event_filter():
+    a, p = new_adapter()
+    try:
+        def commit_event(event_id, character, known_by, seq):
+            body = (
+                f"[EVENT|{event_id}|Day 1, 10:0{seq}|{character}|learns|secret|none|P1]\\n"
+                "[TRACKER_UPDATE]\\ntype: secret\\nid: " + event_id + "\\nfield: known_by\\n"
+                "scope: mutable\\nref: " + event_id + "\\nwas: none\\nnow: known\\n"
+                "cause: learned\\nwhen: Day 1\\ncertainty: confirmed\\nstatus: active\\n"
+                "source: " + character + "\\nreveal_condition: none\\nknown_by: " + known_by +
+                "\\n[/TRACKER_UPDATE]"
+            )
+            assert a.orchestrate("b1", "m" + event_id, "swipe-" + event_id, 0, body)["commit"] == "committed"
+        commit_event("E1", "chr_a", "chr_a", 1)
+        commit_event("E2", "chr_b", "chr_b", 2)
+        first = a.get_knowledge_graph("b1", max_seq=1)
+        latest = a.get_knowledge_graph("b1", max_seq=2)
+        assert first["edges"], first
+        assert all(edge["record_uid"] != "E2" for edge in first["edges"])
+        assert len(latest["edges"]) >= len(first["edges"])
+        for invalid in (True, -1, 1.5, "2"):
+            try:
+                a.get_knowledge_graph("b1", max_seq=invalid)
+                raise AssertionError("invalid max_seq must be rejected")
+            except Exception as exc:
+                assert "max_seq" in str(exc)
+    finally:
+        cleanup(a, p)
+
+
+def test_search_narrative_rejects_unknown_branch_even_for_empty_query():
+    a, p = new_adapter()
+    try:
+        try:
+            a.search_narrative("missing", "")
+            raise AssertionError("unknown branch must be rejected before empty-query return")
+        except Exception as exc:
+            assert "unknown branch" in str(exc)
+    finally:
+        cleanup(a, p)
+
+
 load_tests = make_load_tests()
 
 
