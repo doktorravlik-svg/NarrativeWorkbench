@@ -204,8 +204,10 @@ class WritingMixin:
         belongs = self.db.query(
             "SELECT 1 FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
             "JOIN writing_projects p ON p.project_uid=b.project_uid "
-            "JOIN branches br ON br.story_uid=p.story_uid WHERE br.branch_uid=? AND c.chapter_uid=?",
-            (branch_uid, chapter_uid))
+            "JOIN branches br ON br.story_uid=p.story_uid WHERE br.branch_uid=? AND c.chapter_uid=? "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
+            "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned')",
+            (branch_uid, chapter_uid, branch_uid))
         if not belongs:
             raise StorageError("chapter does not belong to branch story")
         rows = self.db.query(
@@ -241,11 +243,13 @@ class WritingMixin:
             "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
             "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
             "AND ts.lifecycle_state='tombstoned') "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
+            "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
             "ORDER BY s.order_index,s.scene_uid",
             # 7 branch-uid placeholders (2 new Corkboard subqueries + hook +
             # note/beat/draft counts + join), then chapter, then the tombstone
             # guard's branch_uid — 9 placeholders in total.
-            (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid))
+            (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid, branch_uid))
         scenes = []
         for row in rows:
             item = dict(row)
@@ -273,6 +277,11 @@ class WritingMixin:
         rows = self.db.query("SELECT * FROM %s WHERE %s=?" % (table, key), (object_uid,))
         if not rows:
             raise StorageError("writing target not found")
+        archived = self.db.query("SELECT 1 FROM writing_object_state WHERE branch_uid=? AND object_type=? "
+                                 "AND object_uid=? AND lifecycle_state='tombstoned'",
+                                 (branch_uid, object_type, object_uid))
+        if archived:
+            raise StorageError("writing target is archived in this branch")
         state = self.db.query("SELECT * FROM writing_object_state WHERE branch_uid=? AND object_type=? "
                               "AND object_uid=? AND lifecycle_state='active'",
                               (branch_uid, object_type, object_uid))
