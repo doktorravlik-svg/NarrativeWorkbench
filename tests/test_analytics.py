@@ -228,6 +228,8 @@ def test_branch_manuscript_stats_isolated_to_branch_story_and_validates_branch()
         stats = a.get_branch_manuscript_stats("b1")
         assert {ch["chapter_uid"] for ch in stats["chapters"]} == {"ch1"}
         assert "sc2" not in {scene["scene_uid"] for ch in stats["chapters"] for scene in ch["scenes"]}
+        grid = a.get_plot_grid("b1")
+        assert {chapter["chapter_uid"] for chapter in grid["chapters"]} == {"ch1"}
         try:
             a.get_branch_manuscript_stats("missing")
             raise AssertionError("unknown branch must be rejected")
