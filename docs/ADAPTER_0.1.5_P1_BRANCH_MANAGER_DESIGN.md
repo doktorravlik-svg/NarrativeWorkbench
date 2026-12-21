@@ -130,3 +130,26 @@ Forking copies the current active projection into child-owned rows; it does not 
 
 PR #2 remains Draft and is not merged.
 
+
+## Ledger cherry-pick between branches (Adapter 0.1.20)
+
+Ledger cherry-pick copies the complete undirected dependency component containing
+the selected active record. Closure is recursive in both directions; cycles are
+deduplicated and terminate, while diamond graphs retain every edge exactly once.
+Every member must be active and owned by the source branch. A dependency crossing
+into another branch refuses the entire operation.
+
+References are resolved independently of source UIDs: Entities match by
+`(entity_type, normalized_name)`; Events match by `(seq, content_hash)` and
+must be active in the target. Record UIDs are globally remapped. Deterministic
+target idempotency keys permit exact pre-existing rows to be reused only after
+all non-remapped columns and both stable references are compared; a mismatch is
+a conflict, not an overwrite.
+
+The transaction writes all missing rows and edges, then an append-only
+`cherry_pick_ledger_audit` record containing the source component fingerprint,
+the source-to-target record UID map and the required reason. A retry verifies
+the complete source fingerprint, target rows, references and edges before
+returning the original mapping without a second version bump. Missing references,
+inactive/cross-branch members, conflicts and incomplete retries roll back all
+writes. The source branch is not modified.

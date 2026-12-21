@@ -411,3 +411,13 @@ Preset management now includes project-level Manual, Semi-auto and Automatic mod
 ## Branch-local archive and restore
 
 Chapter and Scene nodes can be archived from the Navigator after an impact preview and an audit reason. Archive is branch-local and reversible: it hides the selected item in the active branch, preserves accepted text and Candidate history, and leaves sibling branches unchanged. Archiving a Chapter also hides its child Scenes; restoring the Chapter restores only those Scenes that were archived as part of that Chapter, not independently archived Scenes. The Archived in this branch section provides Restore actions. Physical deletion of shared manuscript structure is intentionally not exposed.
+
+### Ledger cherry-pick (Adapter 0.1.20)
+
+Cross-branch Ledger cherry-pick copies the complete active dependency component,
+remaps Entity and Event references using stable identities, and records an
+append-only audit reason plus the source-to-target UID map. Exact existing target
+rows may be reused after strict field/reference comparison; conflicting or
+cross-branch dependencies fail closed. Retry validation prevents duplicate
+writes and repeated branch-version increments. The dedicated cherry-pick
+regression suite is an explicit Adapter CI step.

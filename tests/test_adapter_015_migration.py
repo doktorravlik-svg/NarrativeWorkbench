@@ -1,4 +1,4 @@
-"""Deterministic schema 0.1.10 migration tests.
+"""Deterministic schema migration tests for the current Adapter release.
 
 Run from repository root:
     python tests/test_adapter_015_migration.py
