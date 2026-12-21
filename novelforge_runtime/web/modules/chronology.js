@@ -138,6 +138,9 @@ export function createChronologyFeature(deps) {
         ? t("chronology.chapterNumber", "Chapter {n}", { n: chapter.chapter_number }) : uid);
       options.push(new Option(String(label), String(uid)));
     }
+    if (activeUid && !options.some(option => option.value === String(activeUid))) {
+      options.push(new Option(String(state?.targetTitle || activeUid), String(activeUid)));
+    }
     chapterSel.replaceChildren(...options);
     chapterSel.value = selected && [...chapterSel.options].some(option => option.value === String(selected)) ? String(selected) : "";
   }
