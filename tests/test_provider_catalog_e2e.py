@@ -418,8 +418,11 @@ class ProviderCatalogE2E(unittest.TestCase):
     def test_stale_startup_health_cannot_overwrite_hot_swapped_provider(self):
         page = self._open(defer_health=True)
         try:
-            self.assertEqual(len(self.deferred_health_routes), 1,
-                             "Startup health request should be held before it can render")
+            # Bootstrap may request health more than once while restoring
+            # the saved branch. Hold every startup probe, not just the first.
+            page.wait_for_timeout(50)
+            self.assertGreaterEqual(len(self.deferred_health_routes), 1,
+                                    "At least one startup health request should be held")
             page.wait_for_function(
                 "() => { const s = document.getElementById('settingsProviderActive');"
                 " return s && [...s.options].some(o => o.value === 'koboldcpp'); }",
@@ -439,14 +442,15 @@ class ProviderCatalogE2E(unittest.TestCase):
                 "() => (document.getElementById('providerBadgeLabel')?.textContent || '').includes('gemma-2-9b-it')",
                 timeout=5000)
             fresh_badge = page.locator("#providerBadgeLabel").inner_text()
-            self.deferred_health_routes[0].fulfill(
-                status=200, content_type="application/json; charset=utf-8",
-                body=json.dumps({
-                    "ok": True, "adapter": "ready", "branches": 1,
-                    "provider": {"id": "old-startup-provider", "ok": True},
-                    "model": "old-startup-model", "profile": "provider-test",
-                    "diagnostics": {"events": []},
-                }))
+            for stale_route in self.deferred_health_routes:
+                stale_route.fulfill(
+                    status=200, content_type="application/json; charset=utf-8",
+                    body=json.dumps({
+                        "ok": True, "adapter": "ready", "branches": 1,
+                        "provider": {"id": "old-startup-provider", "ok": True},
+                        "model": "old-startup-model", "profile": "provider-test",
+                        "diagnostics": {"events": []},
+                    }))
             page.wait_for_timeout(100)
             self.assertEqual(page.locator("#providerBadgeLabel").inner_text(), fresh_badge)
             self.assertIn("koboldcpp", fresh_badge.lower())
