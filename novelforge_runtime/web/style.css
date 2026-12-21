@@ -679,6 +679,14 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 
 .create-branch-fields{margin-top:10px}
 .hierarchy-node{cursor:pointer}
+.node-metrics{display:inline-flex;align-items:center;gap:.3rem;margin-left:auto;min-width:0;color:var(--muted);font-size:.68rem;font-weight:500;white-space:nowrap}
+.node-status-dot{display:inline-block;width:.48rem;height:.48rem;flex:0 0 .48rem;border-radius:50%;background:var(--muted);box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 70%,transparent)}
+.node-metrics[data-status="complete"] .node-status-dot{background:var(--good)}
+.node-metrics[data-status="partial"] .node-status-dot{background:var(--warn)}
+.node-metrics[data-status="empty"] .node-status-dot{background:var(--muted)}
+.node-metrics-text{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.node-metrics{font-size:.62rem;gap:.22rem}.node-metrics-text{max-width:9.5rem}}
+
 .hierarchy-node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hierarchy-node[draggable="true"]{cursor:grab}
 .hierarchy-node.dragging{opacity:.55}
