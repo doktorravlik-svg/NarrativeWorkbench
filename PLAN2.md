@@ -995,7 +995,9 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Reviewed current JSON hot spots: canonical SHA-256 in `common.py`, Ledger WAL persistence/recovery, centralized HTTP response serialization, and bounded Runtime JSONL diagnostics.
 - [x] Added optional `performance` extra with `orjson` and `msgspec`; neither is a mandatory runtime dependency.
 - [x] Added a synthetic-only serializer benchmark covering context-pack, WAL and API-response shapes, round-trip correctness, encode/decode latency and output size.
-- [x] Wired an optional-codec installation and low-iteration benchmark smoke test into Adapter CI; this validates packaging/runtime compatibility without enforcing timing thresholds.
+- [x] Wired direct optional-codec installation and a low-iteration benchmark smoke test into Adapter CI; this validates wheel/runtime compatibility without enforcing timing thresholds.
+- [x] Found that editable project installation currently fails setuptools auto-discovery because the flat repository has multiple top-level packages; CI and local benchmark instructions therefore install the optional wheels directly until package discovery is explicitly configured.
+- [ ] Fix and test package build/discovery separately (include runtime assets and root modules deliberately) before advertising `pip install -e .[performance]` as a supported install path.
 - [x] Documented candidate libraries and safety boundaries in README and Adapter Module Map.
 - [ ] Run the benchmark on the actual Windows target (Python 3.14.3) with and without optional codecs; record package versions and results.
 - [ ] Only if a real hot path improves by at least 20%, prototype an isolated serializer adapter for non-canonical API payloads and add parity/compatibility tests. Do not change SHA-256 canonicalization or historical WAL format.

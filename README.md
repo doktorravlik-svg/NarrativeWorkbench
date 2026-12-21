@@ -440,7 +440,7 @@ The health endpoint treats Ledger recovery diagnostics as an optional capability
 ### Optional performance tools
 
 The standard library remains the runtime baseline. For local comparison of JSON codecs,
-install `python -m pip install -e ".[performance]"` and run
+install `python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"` and run
 `python tools/benchmark_serializers.py`. The benchmark uses synthetic context-pack,
 Ledger WAL and API payloads; it does not read manuscript or database contents. Neither
 `orjson` nor `msgspec` is required to run NovelForge. See

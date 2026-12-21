@@ -10,7 +10,7 @@ show a material benefit and contract tests prove parity.
 Install the optional comparison tools:
 
 ```powershell
-python -m pip install -e ".[performance]"
+python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
 python tools/benchmark_serializers.py --iterations 50 --repeat 5
 ```
 
