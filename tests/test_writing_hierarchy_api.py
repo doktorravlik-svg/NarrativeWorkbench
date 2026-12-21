@@ -148,6 +148,84 @@ def test_writing_hierarchy_api():
             except OSError: pass
 
 
+def test_branch_local_scene_and_chapter_archive_restore_with_stale_preview_guard():
+    f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
+    a = Adapter(f.name, REGISTRY)
+    try:
+        a.ensure_branch("main", "story-archive", "chat-main")
+        project = a.create_writing_object("main", "project", "Archive Story")
+        book = a.create_writing_object("main", "book", "Book", project["project_uid"])
+        chapter = a.create_writing_object("main", "chapter", "Chapter", book["book_uid"])
+        scene = a.create_writing_object("main", "scene", "Scene A", chapter["chapter_uid"])
+        scene2 = a.create_writing_object("main", "scene", "Scene B", chapter["chapter_uid"])
+        a.ensure_branch("fork", "story-archive", "chat-fork", parent="main")
+
+        # Scene archive is branch-local; the fork still sees the shared structure.
+        preview = a.preview_writing_lifecycle("main", "scene", scene["scene_uid"], "archive")
+        assert preview["branch_local_only"] and preview["hard_delete_allowed"] is False
+        assert preview["affected_scene_count"] == 1
+        archived = a.set_writing_lifecycle(
+            "main", "scene", scene["scene_uid"], "archive",
+            preview["expected_version"], preview["preview_digest"], "Remove from this branch")
+        assert archived["lifecycle_state"] == "tombstoned"
+        assert a.get_state_version("main") == preview["expected_version"] + 1
+        assert [x["scene_uid"] for x in a.get_writing_hierarchy("main")["scenes"]] == [scene2["scene_uid"]]
+        assert {x["scene_uid"] for x in a.get_writing_hierarchy("fork")["scenes"]} == {
+            scene["scene_uid"], scene2["scene_uid"]}
+        assert any(x["object_type"] == "scene" and x["scene_uid"] == scene["scene_uid"]
+                   for x in a.get_writing_hierarchy("main")["archived"])
+        assert a.db.query("SELECT COUNT(*) AS n FROM writing_scenes WHERE scene_uid=?",
+                          (scene["scene_uid"],))[0]["n"] == 1
+
+        restore_preview = a.preview_writing_lifecycle("main", "scene", scene["scene_uid"], "restore")
+        restored = a.set_writing_lifecycle(
+            "main", "scene", scene["scene_uid"], "restore",
+            restore_preview["expected_version"], restore_preview["preview_digest"], "Bring scene back")
+        assert restored["lifecycle_state"] == "active"
+        assert {x["scene_uid"] for x in a.get_writing_hierarchy("main")["scenes"]} == {
+            scene["scene_uid"], scene2["scene_uid"]}
+
+        # A chapter tombstone hides all child scenes from this branch's tree and
+        # continuity index, while the fork retains its own active view.
+        chapter_preview = a.preview_writing_lifecycle("main", "chapter", chapter["chapter_uid"], "archive")
+        assert chapter_preview["affected_scene_count"] == 2
+        a.set_writing_lifecycle(
+            "main", "chapter", chapter["chapter_uid"], "archive",
+            chapter_preview["expected_version"], chapter_preview["preview_digest"], "Archive chapter")
+        assert a.get_writing_hierarchy("main")["chapters"] == []
+        assert a.get_writing_hierarchy("main")["scenes"] == []
+        assert len(a.get_writing_hierarchy("main")["archived"]) == 1
+        assert len(a.get_writing_hierarchy("fork")["chapters"]) == 1
+        assert len(a.get_writing_hierarchy("fork")["scenes"]) == 2
+        assert a.get_continuity_index("main")["characters"] == []
+
+        # Any intervening branch mutation invalidates the previously issued preview.
+        restore_preview = a.preview_writing_lifecycle("main", "chapter", chapter["chapter_uid"], "restore")
+        a.save_writing_outline("main", "scene", scene2["scene_uid"], "Fork-safe outline",
+                               a.get_state_version("main"))
+        try:
+            a.set_writing_lifecycle(
+                "main", "chapter", chapter["chapter_uid"], "restore",
+                restore_preview["expected_version"], restore_preview["preview_digest"], "Stale restore")
+        except Exception as exc:
+            assert "changed" in str(exc).lower() or "stale" in str(exc).lower()
+        else:
+            raise AssertionError("stale archive preview must not be accepted")
+
+        restore_preview = a.preview_writing_lifecycle("main", "chapter", chapter["chapter_uid"], "restore")
+        a.set_writing_lifecycle(
+            "main", "chapter", chapter["chapter_uid"], "restore",
+            restore_preview["expected_version"], restore_preview["preview_digest"], "Restore chapter")
+        assert [x["chapter_uid"] for x in a.get_writing_hierarchy("main")["chapters"]] == [chapter["chapter_uid"]]
+        assert {x["scene_uid"] for x in a.get_writing_hierarchy("main")["scenes"]} == {
+            scene["scene_uid"], scene2["scene_uid"]}
+    finally:
+        a.close()
+        for suffix in ("", "-wal", "-shm"):
+            try: os.unlink(f.name + suffix)
+            except OSError: pass
+
+
 if __name__ == "__main__":
     test_writing_hierarchy_api()
 
