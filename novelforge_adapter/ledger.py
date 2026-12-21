@@ -167,10 +167,16 @@ class LedgerMixin:
             # Дедуп ограничен тем же swipe_uid: одинаковый факт под ДРУГИМ swipe должен
             # создать свою запись, иначе при переключении свайпа факт исчезнет из канона.
             base = "|".join([branch_uid, rec["type"] + ":" + rec_id, rec["field"], rec["ref"]])
+            swipe_prefix = base + "|" + (swipe_uid or "")
+            # Do not use LIKE here: swipe UIDs may contain "_" or "%", which
+            # would turn an exact same-swipe dedupe into a cross-swipe match.
             dup = self.db.query(
-                "SELECT record_uid FROM ledger WHERE branch_uid=? AND idempotency_key LIKE ? "
+                "SELECT record_uid FROM ledger WHERE branch_uid=? "
+                "AND substr(idempotency_key,1,length(?))=? "
+                "AND (length(idempotency_key)=length(?) "
+                "OR substr(idempotency_key,length(?)+1,1)='|') "
                 "AND content_hash=? AND source_message_uid IS ?",
-                (branch_uid, base + "|" + (swipe_uid or "") + "%", h, message_uid))
+                (branch_uid, swipe_prefix, swipe_prefix, swipe_prefix, swipe_prefix, h, message_uid))
             if dup:
                 continue
             staged[key] = {
