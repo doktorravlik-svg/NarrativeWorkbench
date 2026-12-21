@@ -413,7 +413,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
             phraseSpans.push([c.index, c.index + c[0].length]);
             addCapitalizedCandidate(c[0]);
           }
-          const singleRegex = /([^\n.!?…])\s+([A-ZА-ЯЁ][a-zа-яё]+)/g;
+          const singleRegex = /([^\s\n.!?…])[ \t]+([A-ZА-ЯЁ][a-zа-яё]+)/g;
           while ((c = singleRegex.exec(rawText)) !== null) {
             const wordStart = c.index + c[0].lastIndexOf(c[2]);
             if (!phraseSpans.some(([start, end]) => wordStart >= start && wordStart < end)) {
