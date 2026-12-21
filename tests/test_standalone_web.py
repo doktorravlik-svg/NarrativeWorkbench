@@ -302,6 +302,29 @@ class AuthoringWebTests(unittest.TestCase):
         with urlopen(req, timeout=3) as response:
             return response.status, json.loads(response.read().decode("utf-8"))
 
+    def test_provider_capability_probe_requires_explicit_confirmation(self):
+        with patch("novelforge_runtime.web.probe_provider_capabilities",
+                   side_effect=ValueError("confirmation")) as probe:
+            with self.assertRaises(HTTPError) as caught:
+                self.request("/api/providers/capabilities/probe", {
+                    "provider_id": "koboldcpp", "probes": ["tool_calls"]})
+        self.assertEqual(caught.exception.code, 400)
+        self.assertFalse(probe.called)
+
+    def test_provider_capability_probe_is_explicit_post_and_returns_report(self):
+        expected = {"schema_version": 1, "provider_id": "koboldcpp",
+                    "model": "fixture-model", "results": {
+                        "tool_calls": {"status": "supported"}}}
+        with patch("novelforge_runtime.web.probe_provider_capabilities",
+                   return_value=expected) as probe:
+            status, payload = self.request("/api/providers/capabilities/probe", {
+                "provider_id": "koboldcpp", "probes": ["tool_calls"], "confirm": True})
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["report"], expected)
+        self.assertEqual(probe.call_args.args[:2], ("koboldcpp", ["tool_calls"]))
+        self.assertTrue(probe.call_args.kwargs["confirmed"])
+
     def test_provider_capabilities_endpoint_returns_read_only_snapshot(self):
         expected = {
             "schema_version": 1, "provider_id": "koboldcpp",
