@@ -2007,6 +2007,7 @@ header.header-compact #providerTestStatus.bad{
 .scene-save-row {
   min-width: 0;
   max-width: 100%;
+  overflow-x: hidden;
 }
 .inspector-tabs {
   display: flex;
@@ -2025,6 +2026,8 @@ header.header-compact #providerTestStatus.bad{
   min-width: 0;
   max-width: 100%;
 }
+#inspector select,
+#inspector input,
 #inspectorPane select,
 #inspectorPane input,
 .inspector-pane select,
@@ -2048,7 +2051,12 @@ header.header-compact #providerTestStatus.bad{
 #navigatorPane #hierarchy > *,
 #navigatorPane #hierarchy [class*="tree"],
 #navigatorPane #hierarchy [class*="node"],
-#navigatorPane #hierarchy [class*="row"] {
+#navigatorPane #hierarchy [class*="row"],
+#navigatorPane #hierarchy .tree-row,
+#navigatorPane #hierarchy .tree-item,
+#navigatorPane #hierarchy .hierarchy-row,
+#navigatorPane #hierarchy .hierarchy-node,
+#navigatorPane #hierarchy .node-row {
   min-width: 0;
   max-width: 100%;
 }
