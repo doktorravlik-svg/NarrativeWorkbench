@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Код/тесты проверены на HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Visual E2E 18/18 + provider E2E 6/6 и Adapter CI 55/55 прошли. Проверены module preflight, transitive cascade, явный выбор автора, SQLite Backup, populated Lore dormant-window и read-only Author Voice prompt preparation. PR #3 открыт и не слит; `main` не изменялся.
+> Срез: 2026-12-21. Рабочая ветка: `work/novelforge-output-contract-e1-e8`. Код/тесты проверены на HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Visual E2E 18/18 + provider E2E 6/6 и Adapter CI 55/55 прошли. Проверены module preflight, transitive cascade, явный выбор автора, SQLite Backup, populated Lore dormant-window и mock-backed Author Voice report-only execution. PR #3 открыт и не слит; `main` не изменялся.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -595,9 +595,10 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Character Arc adapter regression passes on latest Adapter CI, including branch isolation/context.
 - [x] Lore/Backup/Author Voice adapter wiring and locale regression passes on latest Adapter CI. Existing tests verify offline name pools, ordered-scene provenance logic, both backup button bindings, report-only Author Voice prompt/sample wiring, and all eight locale bundles.
 - [x] Verified SQLite backup/restore adapter regression passes on latest Adapter CI.
-- [ ] Block C remaining: actual model-generated Author Voice Drift report execution and no-mutation verification. Populated Lore dormant/source-ref behavior and verified Backup download are covered by Playwright.
+- [ ] Block C remaining: live-provider (LM Studio/KoboldCPP) Author Voice smoke test. Mock-backed AgentRoleRunner report-only execution and no-mutation behavior, populated Lore dormant/source-ref behavior and verified Backup download are covered by Playwright.
 - [x] Populated-project Playwright coverage for Lore entities, source refs, recent-scene/dormant window and Author Voice prompt preparation with a saved sample + selected Candidate is added and passing. The preparation path is local and non-mutating. Backup content-disposition, one-download-per-click, SQLite integrity and foreign-key validity also pass.
-- [ ] Run the prepared Author Voice Drift prompt through a mocked/model-backed Agent Role and verify the resulting report is read-only with no Candidate/Canon mutation.
+- [x] Ran the prepared Author Voice Drift prompt through the real `/api/agent-roles/run` + `AgentRoleRunner` path using a deterministic mock provider. The ephemeral report renders, Save Report is not invoked, and Candidate status/content/hash plus branch state version remain unchanged.
+- [ ] Run a separate live-provider smoke test with LM Studio or KoboldCPP; CI mock-provider success does not validate local model transport.
 - [x] Populated Author Notes Audit and Quick Idea Inbox browser tests pass on current code/test HEAD `2412b99`; the earlier branch restore/list-loading failure is no longer reproducible.
 
 ### Execution boundary
@@ -689,7 +690,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
-- [ ] Remaining priorities: actual model-backed Author Voice Drift report/no-mutation test; remaining Registry teardown audit; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
+- [ ] Remaining priorities: live-provider Author Voice Drift smoke test; remaining Registry teardown audit; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
 - [ ] Do not mark broad module-unloadability or local runtime gates complete based on Adapter CI alone; Visual E2E is green but its current scope does not cover every module or local runtime.
 
 
@@ -714,8 +715,8 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Provider/model hot-swap stale-health regression passed with deferred startup health responses; all held startup probes were released after applying the new KoboldCPP model and did not overwrite the new badge.
 - [x] Feature Registry visual checks passed for enable/disable/rebind without duplicate handlers and restart-deferred disable for a non-unloadable module. This does not complete the remaining per-module teardown/preflight/dependency-graph audit.
 - [x] Visual artifact `novelforge-ui-visual-e2e` was uploaded (artifact ID `17414810551`, 355,645 bytes; 14-day retention).
-- [ ] Still pending: actual model-backed Author Voice Drift report/no-mutation behavior; remaining Registry teardown audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
-- [x] Runtime/test changes were verified on code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`; subsequent docs commits are documentation-only. PR #3 remains open/unmerged; `main` remains untouched.
+- [ ] Still pending: live-provider Author Voice Drift smoke test; remaining Registry teardown audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
+- [x] Runtime/test changes were verified on code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`; subsequent docs commits are documentation-only. PR #3 remains open/unmerged; `main` remains untouched.
 
 
 ## 2026-12-21 — Dependency-aware Feature Registry preferences
@@ -729,12 +730,14 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Code/test HEAD `9797b0a394dac35d1db641174b8b5990f5eacb82`: Visual E2E run `50746904134` passed; 15/15 responsive UI tests and 6/6 provider catalog tests. Mandatory module preflight integration test passed.
 - [x] Code/test HEAD `27fa588fadef63521b9c1067f12067ebe46ac3ca`: Visual E2E run `50747362045` passed; 15/15 responsive UI tests and 6/6 provider catalog tests. Cascade restore preserves explicit child disable preference.
 - [x] Code/test HEAD `38248467027682a3054245d12ebdd6c94cbe3123`: Visual E2E run `50747903396` passed; 16/16 responsive UI tests and 6/6 provider catalog tests. Real Backup download test passed for both controls.
-- [x] Latest code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Visual E2E run `50749258778` passed; 18/18 responsive UI tests and 6/6 provider catalog tests. Populated Lore dormant/source-ref and Author Voice prompt-preparation tests passed.
+- [x] Code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Visual E2E run `50749258778` passed; 18/18 responsive UI tests and 6/6 provider catalog tests. Populated Lore dormant/source-ref and Author Voice prompt-preparation tests passed.
+- [x] Latest code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Visual E2E run `50750156598` passed; 18/18 responsive UI tests and 6/6 provider catalog tests. Mock-backed Author Voice report execution passed.
 - [x] Exact code/test HEAD `2412b9904ce3c54a662f5b45a5405df0bdaf191d`: Adapter CI run `50746123894` passed 55/55.
 - [x] Code/test HEAD `9797b0a394dac35d1db641174b8b5990f5eacb82`: Adapter CI run `50746904106` passed 55/55.
 - [x] Code/test HEAD `27fa588fadef63521b9c1067f12067ebe46ac3ca`: Adapter CI run `50747361611` passed 55/55.
 - [x] Code/test HEAD `38248467027682a3054245d12ebdd6c94cbe3123`: Adapter CI run `50747903395` passed 55/55.
-- [x] Latest code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Adapter CI run `50749259025` passed 55/55.
+- [x] Code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Adapter CI run `50749259025` passed 55/55.
+- [x] Latest code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Adapter CI run `50750156575` passed 55/55.
 - [ ] Audit remaining optional/core module registrations for mandatory `requiredElements` selectors and add only selectors proven mandatory by their bind paths. The `agents`, `canon`, `continuity` and `details` declarations are now verified; this is not whole-app preflight.
 - [ ] Audit real teardown resources module-by-module; add idempotent `destroy()` only where listeners/timers/observers/in-flight callbacks can all be released. Restart-only remains the correct state otherwise.
 - [x] Added persistent `nf_feature_cascade_restore_v1` metadata so a parent cascade restores only dependents that were not already explicitly scheduled off. Added Playwright coverage proving an explicitly disabled child stays disabled when the parent is re-enabled.
@@ -758,7 +761,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Re-enabling a previously live-disabled parent restores its recorded dependent closure in dependency order; enabling a child directly still activates its prerequisite closure.
 - [x] Extended `test_module_preferences_reconcile_transitive_dependency_graph` to schedule a child off before parent cascade, verify the restore metadata excludes it, and assert that re-enabling the parent does not opt the child back in.
 - [x] Updated `docs/ADAPTER_MODULE_MAP.md` to document the additional preference key and author-intent-preserving cascade behavior.
-- [x] Exact code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`: Visual E2E `50749258778` passed 18/18 responsive tests + 6/6 provider catalog tests; Adapter CI `50749259025` passed 55/55.
+- [x] Exact code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Visual E2E `50750156598` passed 18/18 responsive tests + 6/6 provider catalog tests; Adapter CI `50750156575` passed 55/55.
 - [ ] Continue the remaining teardown and optional-module DOM preflight audit. Do not add no-op destroy methods or broad selector lists.
 
 
@@ -783,3 +786,13 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Visual E2E run `50749258778` passed 18/18 responsive UI tests and 6/6 provider catalog tests. Populated Lore and Author Voice prompt-preparation scenarios passed.
 - [x] Adapter CI run `50749259025` passed 55/55 on code/test HEAD `a847b56d4e8ae2f1baad150f73ed043f7f697c23`.
 - [x] Updated `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md` with exact test scope and the distinction between prompt preparation and model-backed reporting.
+
+
+## 2026-12-21 — Mock-backed Author Voice report-only execution
+
+- [x] Upgraded the Author Voice browser scenario from prompt preparation to a real `/api/agent-roles/run` + `AgentRoleRunner` execution with a deterministic mock provider client.
+- [x] The report is rendered as an ephemeral report, with Save Report left untouched. The only POST is the explicit Agent Role run request; no report-save POST occurs.
+- [x] Verified the selected Candidate's status, content and content hash remain unchanged, and the branch state version does not change. The UI explicitly reports manuscript, Candidate and Canon unchanged.
+- [x] Visual E2E run `50750156598` passed 18/18 responsive UI tests + 6/6 provider catalog tests; Author Voice mock-backed report scenario and populated Lore test passed.
+- [x] Adapter CI run `50750156575` passed 55/55 on code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`.
+- [ ] Live-provider smoke test with the user's actual LM Studio/KoboldCPP endpoint and model remains pending; the mock provider validates the orchestration contract, not transport or model quality.
