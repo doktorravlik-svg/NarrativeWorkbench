@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-21 11:55 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`. PR #3 открыт, не слит, base=`main`; последний код/тест HEAD `80db38a1b6bb8dded8a8314fa4a3a36986047448` (после него обновлён Adapter Module Map commit `08e3de8230259de13d728030b6a0ed883db5dfba`). Предыдущий кодовый HEAD `d7827504a93520880e5ce35025f1253f1f9e3733` прошёл Adapter CI `50772618021` и Visual E2E `50772618065` (оба success; Visual 19/19 responsive + 6/6 provider tests; Adapter Compatibility Checker 52/52 и Contract Smoke OK). На текущем HEAD запущен новый Adapter CI `50774416780`, пока queued; результаты предыдущего HEAD не переносятся на новые изменения. В этом срезе реализована рекурсивная branch-local инвалидация зависимостей `record_deps` для удаления сообщения и Swipe, добавлены тесты на трёхуровневую цепочку, цикл, межветочную изоляцию и `state_version`; исправлен подсчёт изменений через SQLite `changes()` (у CTE UPDATE `cursor.rowcount` равен -1). Добавлен тест атомарного отката DDL и версии при ошибке миграции; обновлены README и Adapter Module Map. Код/тест HEAD `80db38a1b6bb8dded8a8314fa4a3a36986047448` прошёл Adapter CI run `50774706565` (55/55 steps, включая schema migration, full regression, Compatibility Checker и Contract Smoke). После него внесены только документационные изменения. Рабочая ветка не rebased/force-pushed; merge не выполнялся.
+> Срез: 2026-12-21 13:10 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; HEAD `b7e53284603bf11a1a9bed9de7c92c688ab52c32`. PR #3 открыт, не слит, base=`main`; mergeable=true. Exact-HEAD проверки после последнего документационного commit: Adapter CI runs `50800753302` и `50800761622` — success; Visual E2E run `50800761738` — success. `main` не изменялся в этом блоке. Предыдущие исторические статусы ниже сохранены как журнал; актуальные решения и следующий порядок работ сведены в завершающий раздел.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1003,3 +1003,77 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [ ] Profile representative authoring operations with built-in `cProfile`/`tracemalloc` (optionally Pyinstrument) before considering RapidFuzz, caching, or compression packages.
 - [ ] Only if a real hot path improves by at least 20%, prototype an isolated serializer adapter for non-canonical API payloads and add parity/compatibility tests. Do not change SHA-256 canonicalization or historical WAL format.
 - [ ] Reconcile stale `pyproject.toml` project version/description (currently 0.1.18.0rc1) with Adapter 0.1.20 before release.
+
+
+## 2026-12-21 — Актуализация статуса и следующий объединённый план
+
+### Проверка текущего HEAD
+- [x] Подтверждён branch HEAD: `b7e53284603bf11a1a9bed9de7c92c688ab52c32`.
+- [x] Adapter CI run `50800753302` — success.
+- [x] Повторный Adapter CI run `50800761622` — success.
+- [x] Visual E2E run `50800761738` — success.
+- [x] PR #3 остаётся open / unmerged / mergeable; base `main`. Не выполнять merge без отдельного разрешения.
+- [x] Документация и этот план обновлены под текущий HEAD. Результаты CI относятся к указанному HEAD, а не к будущим коммитам.
+
+### Приоритеты следующего цикла
+
+#### P0 — Надёжность Adapter и SQLite
+1. [ ] Провести startup crash-injection для Ledger WAL: падение до/после записи WAL, до/после применения staged mutations, во время commit и при recovery. Для каждого случая проверить restart, итоговое состояние, отсутствие частичного Canon и корректную классификацию unresolved/needs_manual.
+2. [ ] Проверить конкурентные записи в одну ветку: два клиента с одинаковым expected state_version, конфликт 409, отсутствие lost update и ровно один успешный commit.
+3. [ ] Проверить параллельный cherry-pick в одну target branch: deterministic idempotency, уникальность audit, отсутствие дубликатов/частичных строк и корректный state_version.
+4. [ ] Проверить rollback/commit failure matrix для SQLiteStore, включая повторный rollback, закрытие quarantined connection и отсутствие утечки lock.
+5. [ ] Сверить все миграции 0.1.0 → 0.1.20 на чистой БД и на реальных промежуточных schema snapshots; после каждой миграции выполнять structural checks и foreign_key_check.
+
+**Критерий P0:** воспроизводимые fault-injection/concurrency tests; никакого частичного принятия Canon; branch isolation; корректная recovery диагностика; полный Adapter CI и Visual E2E на exact HEAD.
+
+#### P1 — Контракт, ветки и граф зависимостей
+1. [ ] Провести сквозной аудит всех операций, меняющих записи Ledger/Canon/Candidate/Entity/Event, на branch_uid ACL, expected-version checks и транзакционные границы.
+2. [ ] Проверить graph-impact preview и invalidation для chain/diamond/cycle, включая удаление, Swipe, edit, merge/cherry-pick и tombstone; документировать различие между dependency component и directional descendants.
+3. [ ] Проверить source→target UID mapping при fork/cherry-pick для Entity/Event/accepted drafts и всех зависимых ссылок; добавить negative tests на неоднозначные соответствия.
+4. [ ] Проверить idempotency и audit trail при повторе запросов после сетевого timeout и после частичного ответа клиенту.
+5. [ ] Сверить OpenAPI/HTTP contracts, error codes, payload shape и UI handling для 400/404/409/422/500; не маскировать unavailable diagnostics как healthy.
+
+**Критерий P1:** контрактные тесты на каждую публичную операцию, тесты межветочной изоляции и стабильные API/UI error states.
+
+#### P1 — Feature Registry и интерфейс
+1. [ ] Завершить классификацию всех зарегистрированных UI-модулей: required/core, integration, optional; зафиксировать зависимости и activation order.
+2. [ ] Для каждого optional module проверить реальный teardown: listeners, timers, observers, subscriptions, async callbacks, DOM nodes. Если teardown не доказан — только restart-deferred disable.
+3. [ ] Дополнить requiredElements preflight декларациями для модулей, где DOM-зависимости стабильны; проверить отсутствующий элемент и повторную активацию.
+4. [ ] Проверить сохранённые module preferences на повреждённые/устаревшие данные, отсутствующие модули и изменившийся dependency graph.
+5. [ ] Выполнить UI regression на узких окнах, Windows DPI scaling, keyboard-only и EN/RU/UK locale; устранить перекрытия/обрезание контролов, если они воспроизводятся на актуальном UI.
+
+**Критерий:** ни один модуль не считается live-disableable без проверенного teardown; E2E подтверждает повторное включение без дублированных handlers.
+
+#### P2 — Производительность и установка
+1. [ ] На Windows 11 / Python 3.14.3 запустить serializer benchmark без optional codecs и с `orjson`/`msgspec`; записать CPU, версии пакетов, параметры и результаты в отдельный отчёт. CI smoke не является performance proof.
+2. [ ] Профилировать реальные операции (Context Builder, context-pack assembly, SQL reads, API serialization, provider round-trip) через cProfile/tracemalloc; отдельно измерить DB/provider latency.
+3. [ ] Установить, где реальный bottleneck: SQL/query count, repeated reads, context assembly, JSON, UI или provider. Не вводить cache/RapidFuzz/compression до измерения.
+4. [ ] Исправить setuptools package discovery явно: определить packages/modules и включение runtime web assets; проверить wheel build, sdist, clean venv install, editable install и запуск из установленного пакета.
+5. [ ] Согласовать `pyproject.toml` version/description с фактическими Core/Schema/Adapter версиями только после проверки release identity; не поднимать версию автоматически.
+6. [ ] Только при ≥20% устойчивом улучшении измеренного hot path рассматривать изолированный API serializer. Canonical SHA-256 и существующий Ledger WAL JSON остаются неизменными.
+
+**Критерий:** воспроизводимый Windows benchmark/profile report; корректные wheel/sdist/clean-install tests; никакого изменения hash/WAL compatibility.
+
+#### P2 — Документация, экспорт и локальная интеграция
+1. [ ] Провести единый аудит README, Help EN/RU/UK, API reference, module map, migration notes и troubleshooting на устаревшие названия/версии/эндпоинты.
+2. [ ] Сверить Export Readiness с фактическими экспортёрами; проверить DOCX, PDF, EPUB/Markdown/HTML (если заявлены), Unicode, metadata, images, chapter ordering и round-trip. Не рекламировать неподдерживаемые форматы.
+3. [ ] Проверить backup/restore на копии populated DB: backup integrity, FK, WAL checkpoint/sidecar handling, восстановление в чистую папку и версионная совместимость.
+4. [ ] Выполнить локальные Windows smoke tests с KoboldCPP Standalone и KoboldCPP + SillyTavern, включая provider/model hot-swap, streaming/cancel, long context, retry и ошибки подключения.
+5. [ ] Выполнить локальный LM Studio transport smoke test; сохранить только sanitized diagnostics без manuscript/prompts/secrets.
+
+**Критерий:** документация соответствует коду; export/backup проверены реальными файлами; локальные интеграции помечены отдельно от CI.
+
+### Рекомендуемый порядок выполнения
+- **Pass 1 (следующий):** P0 WAL crash-recovery + SQLite failure matrix + concurrency tests. Сначала тестовые сценарии и наблюдаемые инварианты, затем минимальные исправления.
+- **Pass 2:** P1 branch/contract/dependency graph audit, включая cherry-pick и invalidation.
+- **Pass 3:** Feature Registry lifecycle + responsive/accessibility regression.
+- **Pass 4:** Windows profiling/benchmark + packaging discovery.
+- **Pass 5:** экспорт/backup, документация/help и локальные KoboldCPP/LM Studio smoke tests.
+
+### Общие правила приёмки
+- Не отмечать пункт DONE по одному unit test, если нужен интеграционный/E2E сценарий.
+- Любой новый DB путь тестировать на чистой и мигрированной БД.
+- Для branch-sensitive операций проверять минимум две ветки, включая отрицательный cross-branch сценарий.
+- Для crash/concurrency сценариев проверять конечное состояние БД после повторного открытия, а не только возвращённый HTTP статус.
+- Любое изменение API/UI сопровождается обновлением help/docs и локализаций.
+- Каждый объединённый проход завершается полным релевантным CI, Visual E2E и фиксацией exact HEAD; локальные Windows/provider gates остаются явно незакрытыми до реального запуска.
