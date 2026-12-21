@@ -416,17 +416,31 @@ class SQLiteStore:
         self.conn.execute("PRAGMA busy_timeout=5000")
         self.lock = threading.RLock()
         self._transaction_state = threading.local()
+        # If SQLite cannot roll back a failed transaction, connection state is
+        # unknowable. Quarantine this store instead of reusing a possibly-open
+        # transaction for later requests.
+        self._broken_reason = None
+        self._closed = False
+
+    def _ensure_usable(self):
+        if self._closed:
+            raise StorageError("SQLiteStore is closed")
+        if self._broken_reason:
+            raise StorageError("SQLiteStore is quarantined after transaction recovery failure: " + self._broken_reason)
 
     def exec(self, sql, params=()):
         with self.lock:
+            self._ensure_usable()
             return self.conn.execute(sql, params)
 
     def query(self, sql, params=()):
         with self.lock:
+            self._ensure_usable()
             return self.conn.execute(sql, params).fetchall()
 
     def script(self, sql):
         with self.lock:
+            self._ensure_usable()
             self.conn.executescript(sql)
 
     def begin(self):
@@ -436,6 +450,7 @@ class SQLiteStore:
         # statements on this shared SQLite connection.
         self.lock.acquire()
         try:
+            self._ensure_usable()
             self.conn.execute("BEGIN IMMEDIATE")
             self._transaction_state.active = True
         except Exception:
@@ -453,8 +468,10 @@ class SQLiteStore:
                 # "cannot start a transaction within a transaction".
                 try:
                     self.conn.rollback()
-                except sqlite3.Error:
-                    pass
+                except Exception as rollback_error:
+                    self._broken_reason = "%s: %s" % (type(rollback_error).__name__, rollback_error)
+                    raise StorageError(
+                        "SQLiteStore quarantined: COMMIT failed and ROLLBACK could not restore connection state") from rollback_error
                 raise
             finally:
                 self._transaction_state.active = False
@@ -469,10 +486,10 @@ class SQLiteStore:
         if getattr(self._transaction_state, "active", False):
             try:
                 self.conn.rollback()
-            except sqlite3.Error:
-                # A failed ROLLBACK (e.g. no active transaction after a prior
-                # error) must not mask the caller's original exception.
-                pass
+            except Exception as rollback_error:
+                self._broken_reason = "%s: %s" % (type(rollback_error).__name__, rollback_error)
+                raise StorageError(
+                    "SQLiteStore quarantined: ROLLBACK failed; connection state is unknown") from rollback_error
             finally:
                 self._transaction_state.active = False
                 self.lock.release()
@@ -482,10 +499,14 @@ class SQLiteStore:
 
     def close(self):
         with self.lock:
+            if self._closed:
+                return
             try:
                 self.conn.close()
             except sqlite3.Error:
                 pass
+            finally:
+                self._closed = True
 
 # ---------- Adapter ----------
 def _day(when):
