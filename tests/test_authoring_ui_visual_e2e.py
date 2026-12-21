@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import threading
 import tempfile
 import unittest
@@ -552,6 +553,92 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_function("() => document.querySelector('#writerBlockPanel')?.hidden === false")
         finally:
             page.close()
+
+    def test_verified_backup_download_is_single_and_contains_valid_sqlite(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        downloads = []
+        page.on("download", lambda download: downloads.append(download.suggested_filename))
+        try:
+            adapter.ensure_branch("backup-branch", "backup-story", "backup-chat")
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.goto(base + "/", wait_until="networkidle")
+
+            # Project-menu and diagnostics controls must each produce exactly
+            # one verified download and share the same attachment contract.
+            page.locator("#projectMenuButton").click()
+            with page.expect_response(
+                lambda response: response.request.method == "GET"
+                and response.url.rstrip("/").endswith("/api/backup/download")
+            ) as first_response:
+                with page.expect_download() as first_download:
+                    page.locator("#projectMenuBackup").click()
+            response = first_response.value
+            download = first_download.value
+            self.assertEqual(response.status, 200)
+            disposition = response.headers.get("content-disposition", "")
+            self.assertIn("attachment", disposition.lower())
+            self.assertIn(download.suggested_filename, disposition)
+            self.assertRegex(download.suggested_filename,
+                             r"^novelforge-backup-\d{8}-\d{6}\.db$")
+            self.assertEqual(response.headers.get("content-type"), "application/octet-stream")
+
+            with tempfile.TemporaryDirectory() as output_dir:
+                backup_path = Path(output_dir) / download.suggested_filename
+                download.save_as(str(backup_path))
+                self.assertTrue(backup_path.is_file())
+                self.assertGreater(backup_path.stat().st_size, 0)
+                connection = sqlite3.connect(str(backup_path))
+                try:
+                    self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                    self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+                    branch = connection.execute(
+                        "SELECT branch_uid FROM branches WHERE branch_uid=?",
+                        ("backup-branch",)
+                    ).fetchone()
+                    self.assertIsNotNone(branch, "Downloaded SQLite snapshot must contain the live branch")
+                    schema = connection.execute(
+                        "SELECT value FROM meta WHERE key='schema_version'"
+                    ).fetchone()
+                    self.assertIsNotNone(schema, "Downloaded SQLite snapshot must retain the schema marker")
+                finally:
+                    connection.close()
+
+            self.assertEqual(downloads, [download.suggested_filename],
+                             "One Project menu click must produce exactly one download")
+            page.locator(".header-diagnostics summary").click()
+            with page.expect_response(
+                lambda response: response.request.method == "GET"
+                and response.url.rstrip("/").endswith("/api/backup/download")
+            ) as second_response:
+                with page.expect_download() as second_download:
+                    page.locator("#downloadBackup").click()
+            second = second_download.value
+            self.assertEqual(second_response.value.status, 200)
+            self.assertIn(second.suggested_filename,
+                          second_response.value.headers.get("content-disposition", ""))
+            self.assertEqual(downloads, [download.suggested_filename, second.suggested_filename],
+                             "One Diagnostics click must produce exactly one additional download")
+        finally:
+            page.close()
+            if server:
+                server.shutdown()
+                server.server_close()
+            if thread:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
 
     def test_feature_registry_preflights_mandatory_module_bind_targets(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
