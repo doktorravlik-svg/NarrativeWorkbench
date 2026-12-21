@@ -188,3 +188,34 @@ button.nf-toast-x:hover{color:var(--danger);border-color:var(--danger);box-shado
 :where(button,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select),:where(#projectMenuBtn,#projectMenuButton,#providerBadge,[role="tab"]){box-sizing:border-box;display:inline-flex;align-items:center;line-height:1;height:30px;min-height:30px;max-height:30px;padding:0 11px;font-size:12px;border-radius:6px}
 :where(button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,#settingsBtn,#presetsBtn,#testProvider,#settingsProviderModelClear,#zenToggle,.pane-restore,.header-diagnostics>summary){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;padding:0;line-height:1}
 :where(#loreKindFilters button,#loreKindFilters .lore-kind-chip,.lore-kind-chip,#settingsDialog .settings-section button.compact,#settingsDialog button.inline-secondary,.settings-footer button.compact){box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:24px;min-height:24px;max-height:24px;padding:0 9px;font-size:11px;line-height:1;border-radius:6px}
+
+/* Specificity-safe final sizing overrides: these supersede legacy component rules. */
+button:not(.icon-btn):not(.lore-kind-chip):not(.compact):not(#loreKindFilters button),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+select,#projectMenuBtn,#projectMenuButton,#providerBadge,[role="tab"]{
+  box-sizing:border-box;display:inline-flex;align-items:center;line-height:1;
+  height:30px;min-height:30px;max-height:30px;padding:0 11px;
+  font-size:12px;border-radius:6px;
+}
+button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
+#settingsBtn,#presetsBtn,#testProvider,#settingsProviderModelClear,#zenToggle,
+.pane-restore,.header-diagnostics>summary{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;
+  padding:0;line-height:1;
+}
+#loreKindFilters button,#loreKindFilters .lore-kind-chip,.lore-kind-chip,
+#settingsDialog .settings-section button.compact,#settingsDialog button.inline-secondary,
+#settingsDialog .profile-actions button,#settingsDialog .settings-profile-actions button{
+  box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;
+  height:24px;min-height:24px;max-height:24px;padding:0 9px;
+  font-size:11px;line-height:1;border-radius:6px;
+}
+#loreKindFilters button [class*="count"],#loreKindFilters button [class*="badge"],
+#loreKindFilters .lore-kind-chip [class*="count"],#loreKindFilters .lore-kind-chip [class*="badge"]{
+  position:static;inset:auto;transform:none;margin:0;
+}
+#inspector .finding-warning,#inspectorPane .finding-warning,.inspector-pane .finding-warning,
+#inspector [class*="warning"],#inspectorPane [class*="warning"],.inspector-pane [class*="warning"]{
+  display:flex;flex-direction:column;gap:4px;
+}
