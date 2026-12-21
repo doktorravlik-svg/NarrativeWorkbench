@@ -126,6 +126,9 @@ def load_provider_config(path=None, selected=None, environ=None):
     headers=cfg.get("headers",{})
     if not isinstance(headers,dict) or not all(isinstance(k,str) and isinstance(v,str) for k,v in headers.items()):
         raise ProviderConfigError("provider headers must be a string-to-string object")
+    sampling_mode = cfg.get("sampling_mode", "profile")
+    if sampling_mode not in ("profile", "model_defaults"):
+        raise ProviderConfigError("provider %s sampling_mode must be profile or model_defaults" % provider_id)
     def _to_float(value, label):
         try:
             return float(value)
@@ -137,6 +140,7 @@ def load_provider_config(path=None, selected=None, environ=None):
         "read_timeout":_to_float(cfg.get("read_timeout",environ.get("NOVELFORGE_READ_TIMEOUT","180")),"read_timeout"),
         "timeout":_to_float(cfg.get("timeout",environ.get("NOVELFORGE_REQUEST_TIMEOUT","600")),"timeout"),
         "native_parameters":bool(cfg.get("native_parameters",False)),"headers":headers,
+        "sampling_mode":sampling_mode,
         "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
         "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models"),
         "reasoning":bool(cfg.get("reasoning",False))}
@@ -212,6 +216,7 @@ def _catalog_entry(provider_id, cfg, configured, active_id):
         "active": provider_id == active_id,
         "api_key_env_set": bool(cfg.get("api_key_env")) if isinstance(cfg, dict) else False,
         "native_parameters": bool(cfg.get("native_parameters", False)) if isinstance(cfg, dict) else False,
+        "sampling_mode": cfg.get("sampling_mode", "profile") if isinstance(cfg, dict) and cfg.get("sampling_mode") in ("profile", "model_defaults") else "profile",
     }
     if limit:
         entry["limit"] = limit
@@ -512,7 +517,8 @@ def create_provider(config, diagnostics=None):
     return OpenAICompatibleClient(config["base_url"],provider_name=config["id"],
         api_key=config["api_key"],extra_headers=config["headers"],
         native_parameters=config["native_parameters"],chat_path=config["chat_path"],
-        models_path=config["models_path"],**common)
+        models_path=config["models_path"],
+        respect_model_defaults=config.get("sampling_mode") == "model_defaults", **common)
 
 
 def create_direct_provider(base_url, model, api_key_env=None, diagnostics=None,
