@@ -582,7 +582,7 @@ class AnalyticsMixin:
         rows = self.db.query(
             "SELECT l.rec_type,l.field_path,l.now_value,l.ref_event_uid,l.known_by,e.seq AS event_seq "
             "FROM ledger l JOIN events e ON e.event_uid=l.ref_event_uid "
-            "WHERE l.branch_uid=? AND (l.entity_uid=? OR l.idempotency_key LIKE ? ESCAPE '\\\\') "
+            "WHERE l.branch_uid=? AND (l.entity_uid=? OR l.idempotency_key LIKE ? ESCAPE char(92)) "
             "AND e.seq<=? AND l.lifecycle_state='active' AND l.assertion_status='active' "
             "ORDER BY e.seq DESC,l.record_version DESC",
             (branch_uid, entity_id, "%:" + like_entity_id + "|%", max_seq))
