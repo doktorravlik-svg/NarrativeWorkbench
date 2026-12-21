@@ -1300,7 +1300,20 @@
         "probeRequiresCatalog": "Сначала выберите настроенного провайдера.",
         "probeSavedNotActive": "Проверка завершена; этот провайдер/модель сейчас не активны в Runtime.",
         "probing": "Проверяю возможности модели…",
-        "versionUnknown": "версия неизвестна"
+        "versionUnknown": "версия неизвестна",
+        "capabilitiesTitle": "Возможности модели",
+        "testModel": "Проверить модель",
+        "capabilitiesDescription": "Проверки создают короткие тестовые ответы. Запускайте их, только если действительно хотите проверить выбранную модель.",
+        "capability.toolCalls": "Вызов инструментов",
+        "capability.structuredOutput": "Структурированный вывод",
+        "capability.reasoning": "Рассуждение",
+        "capability.vision": "Зрение",
+        "capability.audio": "Аудио",
+        "capability.transcription": "Транскрибация",
+        "capability.embeddings": "Эмбеддинги",
+        "capability.imageGeneration": "Генерация изображений",
+        "capability.websearch": "Веб-поиск",
+        "capability.mcp": "MCP"
       },
       "history": {
         "label": "История инструкций",
