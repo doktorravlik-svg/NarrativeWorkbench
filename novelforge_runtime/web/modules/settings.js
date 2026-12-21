@@ -587,25 +587,23 @@ export function createSettingsFeature(deps) {
       models = models.filter(isChatModel);
       const loadedModels = extractLoadedModels(result);
       const entry = catalog.find(e => e.id === id);
-      if (entry && models.length > 0) {
-        // Auto-replace placeholder "local-model" or a stale/invalid model
-        // with the first live chat model.
-        const cur = String(entry.model || "").trim();
-        if (!cur || !models.includes(cur) || cur === "local-model") {
-          entry.model = firstChatModel(models) || models[0];
-          const input = $("settingsProviderModel");
-          if (input) input.value = entry.model;
-          if (id === activeEntry?.id) {
-            void api("/api/providers/models", { provider_id: id, model: entry.model })
-              .then(() => {})
-              .catch(() => {});
-            // Sync the top header badge (effective provider/model) immediately.
-            onProviderChanged?.({ provider: id, model: entry.model, online: true });
+      if (entry && (models.length > 0 || loadedModels.length > 0)) {
+        // A VRAM-resident model always outranks the saved/typed model.
+        // Only fall back to the catalog when no native loaded model exists.
+        if (!loadedModels.length) {
+          const cur = String(entry.model || "").trim();
+          if (!cur || !models.includes(cur) || cur === "local-model") {
+            entry.model = firstChatModel(models) || models[0];
+            const input = $("settingsProviderModel");
+            if (input) input.value = entry.model;
+            if (id === activeEntry?.id) {
+              void api("/api/providers/models", { provider_id: id, model: entry.model })
+                .then(() => {})
+                .catch(() => {});
+              onProviderChanged?.({ provider: id, model: entry.model, online: true });
+            }
           }
         }
-        // Prefer the VRAM-resident model: when the provider reports loaded
-        // models and the current pick is not among them, switch to the
-        // first loaded one and persist.
         switchToLoadedModel(entry, loadedModels, id);
       }
       providerProbeCache.set(id, { models, loaded_models: loadedModels, ts: Date.now() });
@@ -626,7 +624,9 @@ export function createSettingsFeature(deps) {
       if (models.length === 1 && silent) {
         const modelInput = $("settingsProviderModel");
         const modelSelect = $("settingsProviderModelSelect");
-        const singleModel = isChatModel(models[0]) ? models[0] : (firstChatModel(models) || models[0]);
+        const singleModel = loadedModels.length
+          ? loadedModels[0]
+          : (isChatModel(models[0]) ? models[0] : (firstChatModel(models) || models[0]));
         if (modelInput) modelInput.value = singleModel;
         if (modelSelect) modelSelect.value = singleModel;
         status("settingsProviderStatus",
