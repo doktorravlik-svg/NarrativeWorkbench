@@ -632,7 +632,7 @@ def fetch_provider_capabilities(provider_id, path=None, environ=None, diagnostic
         "health_error_type": ("models_endpoint_unavailable"
                               if isinstance(health, dict) and health.get("error") else None),
         "provider_version": version_info.get("version") if isinstance(version_info, dict) else None,
-        "server_fingerprint": provider_server_fingerprint(cfg["base_url"], cfg.get("chat_path"), cfg["type"]),
+        "server_fingerprint": provider_server_fingerprint(cfg["base_url"], cfg.get("chat_path") if cfg["type"] != "koboldcpp" else "/chat/completions", cfg["type"]),
         "capabilities": features,
         "limits": limits,
     }
