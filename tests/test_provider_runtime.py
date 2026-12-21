@@ -182,5 +182,80 @@ class ProviderRuntimeTests(unittest.TestCase):
                              "Bearer secret")
 
 
+    def test_lmstudio_native_probe_never_calls_ollama_api_ps(self):
+        client = OpenAICompatibleClient(
+            "http://127.0.0.1:1234/v1", provider_name="lmstudio")
+        responses = {
+            "http://127.0.0.1:1234/api/v0/models": {
+                "models": [
+                    {"id": "disk-model", "state": "not-loaded"},
+                    {"id": "vram-model-v0", "state": "loaded"},
+                ]
+            },
+            "http://127.0.0.1:1234/api/v1/models": {
+                "models": [
+                    {"key": "vram-model-v1", "loaded_instances": [{"id": "instance"}]},
+                    {"key": "cold-model", "loaded_instances": []},
+                ]
+            },
+        }
+        calls = []
+        def get_json(url, timeout):
+            calls.append(url)
+            return responses[url]
+        with patch.object(client, "_get_json", side_effect=get_json):
+            loaded = client._loaded_model_ids_from_native_status()
+        self.assertEqual(loaded, ["vram-model-v0", "vram-model-v1"])
+        self.assertEqual(calls, list(responses))
+        self.assertNotIn("http://127.0.0.1:1234/api/ps", calls)
+
+    def test_ollama_native_probe_only_calls_api_ps(self):
+        client = OpenAICompatibleClient(
+            "http://127.0.0.1:11434/v1", provider_name="ollama")
+        calls = []
+        def get_json(url, timeout):
+            calls.append(url)
+            if url.endswith("/api/ps"):
+                return {"models": [{"name": "llama3.2:latest"}]}
+            raise AssertionError("Ollama must not call LM Studio endpoints")
+        with patch.object(client, "_get_json", side_effect=get_json):
+            loaded = client._loaded_model_ids_from_native_status()
+        self.assertEqual(loaded, ["llama3.2:latest"])
+        self.assertEqual(calls, ["http://127.0.0.1:11434/api/ps"])
+
+    def test_lmstudio_provider_name_selects_native_probe_on_nondefault_port(self):
+        client = OpenAICompatibleClient(
+            "http://127.0.0.1:1235/v1", provider_name="lmstudio")
+        calls = []
+        def get_json(url, timeout):
+            calls.append(url)
+            if url.endswith("/api/v0/models"):
+                return {"models": [{"id": "active-model", "state": "loaded"}]}
+            return {"models": []}
+        with patch.object(client, "_get_json", side_effect=get_json):
+            loaded = client._loaded_model_ids_from_native_status()
+        self.assertEqual(loaded, ["active-model"])
+        self.assertTrue(all("/api/ps" not in url for url in calls))
+
+    def test_health_exposes_loaded_models(self):
+        class _HealthResponse(_Response):
+            def __enter__(self):
+                return self
+            def __exit__(self, *exc):
+                return False
+            @property
+            def status(self):
+                return 200
+        client = OpenAICompatibleClient(
+            "http://127.0.0.1:1234/v1", provider_name="lmstudio")
+        payload = json.dumps({"data": [{"id": "disk-model"}, {"id": "vram-model"}]}).encode()
+        with patch("urllib.request.urlopen", return_value=_HealthResponse(payload)), \
+             patch.object(client, "_loaded_model_ids_from_native_status",
+                          return_value=["vram-model"]):
+            health = client.health()
+        self.assertTrue(health["ok"])
+        self.assertEqual(health["loaded_models"], ["vram-model"])
+
+
 if __name__ == "__main__":
     unittest.main()
