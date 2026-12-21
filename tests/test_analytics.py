@@ -123,6 +123,50 @@ def test_audit_narrative_threads_flags_unpaid():
         cleanup(a, p)
 
 
+
+def test_audit_narrative_threads_ignores_inactive_and_cross_branch_dependents():
+    a, p = new_adapter()
+    try:
+        def commit_promise(message_uid, promise_id):
+            body = (
+                f"[EVENT|{promise_id}|Day 1, 10:00|chr_a|opens|door opens|nobody|P1]\\n"
+                "[TRACKER_UPDATE]\\n"
+                f"type: promise\\nid: {promise_id}\\nfield: status\\nscope: mutable\\n"
+                f"ref: {promise_id}\\nwas: none\\nnow: open\\ncause: made\\n"
+                "when: Day 1, 10:00\\ncertainty: confirmed\\nstatus: active\\n"
+                "[/TRACKER_UPDATE]"
+            )
+            assert a.orchestrate("b1", message_uid, "swipe-a",
+                                 a.get_state_version("b1"), body)["commit"] == "committed"
+
+        commit_promise("m-parent", "p-parent")
+        commit_promise("m-inactive-child", "p-inactive-child")
+        records = a.db.query(
+            "SELECT record_uid,field_path FROM ledger WHERE branch_uid='b1' "
+            "AND rec_type='promise' ORDER BY record_uid")
+        parent = next(r["record_uid"] for r in records if r["field_path"] == "p-parent")
+        inactive = next(r["record_uid"] for r in records if r["field_path"] == "p-inactive-child")
+        a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                  (parent, inactive))
+        a.db.exec("UPDATE ledger SET lifecycle_state='inactive' WHERE record_uid=?", (inactive,))
+
+        # A copied counterpart in another branch must not count as a payoff
+        # for a parent-branch promise, even if a malformed edge is present.
+        a.ensure_branch("b2", "story-1", "chat-2", parent="b1")
+        copied = a.db.query(
+            "SELECT record_uid FROM ledger WHERE branch_uid='b2' AND rec_type='promise' "
+            "AND field_path='p-inactive-child'")
+        assert len(copied) == 1
+        a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                  (parent, copied[0]["record_uid"]))
+
+        report = a.audit_narrative_threads("b1")
+        unpaid = {row["record_uid"] for row in report["unpaid"]}
+        assert parent in unpaid
+    finally:
+        cleanup(a, p)
+
+
 def test_find_repeated_phrases():
     a, p = new_adapter()
     try:
