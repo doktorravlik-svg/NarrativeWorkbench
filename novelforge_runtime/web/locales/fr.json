@@ -1286,7 +1286,7 @@
         "saving": "Saving…",
         "saved": "Saved",
         "saveFailed": "Could not save",
-        "autoConnect": "Fournisseur connecté automatiquement {provider} · {model}"
+        "autoConnect": "Fournisseur connecté automatiquement {provider} · {model}",
         "applyBeforeCapabilities": "Appliquez le modèle sélectionné avant de consulter son état de capacités.",
         "applyBeforeProbe": "Appliquez le modèle sélectionné avant le test.",
         "capabilitiesLoading": "Vérification des informations de capacités du fournisseur…",
