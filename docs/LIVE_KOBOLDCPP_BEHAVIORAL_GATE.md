@@ -7,6 +7,7 @@ Purpose: run the 12 Core v2.2.4 scenarios against the user's local KoboldCPP Ope
 - Start KoboldCPP with the Gemma 4 26B-A4B model loaded.
 - Enable its OpenAI-compatible API at the address configured below (default http://127.0.0.1:5001/v1).
 - Keep the NovelForge repository at the branch being tested; use the matching Core, full Registry and scenario file from that same branch.
+- For KoboldCPP started with `--password`, set `KOBOLDCPP_API_KEY` (or `NOVELFORGE_API_KEY`) in the shell running the behavioral test. The runner sends it as `Authorization: Bearer ...`; never put the token in the command line, JSON, or a committed BAT file.
 - Ensure no other process is using the test database/report paths.
 
 ## Recommended run
