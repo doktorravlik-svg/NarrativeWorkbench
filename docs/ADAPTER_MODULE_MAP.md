@@ -220,3 +220,13 @@ inside a transaction and checks FK enforcement and referential integrity.
 - Repeated requests reuse the recorded mapping only when the source component fingerprint and all target rows/edges still match; no second write or version bump occurs.
 - The source branch is never modified. Missing/ambiguous references, foreign branch members, inactive records, key conflicts or incomplete retries abort without partial writes.
 - Adapter schema/release: 0.1.20 / 0.1.20.0-rc1.
+
+
+### SQLiteStore transaction failure and WAL recovery
+
+- `SQLiteStore` serializes an explicit transaction across threads by holding its `RLock` from `begin()` through `commit()` / `rollback()`.
+- A failed COMMIT triggers a rollback attempt. Successful rollback preserves store usability; failed rollback marks the store quarantined. Every later `exec`, `query`, `script`, `begin` and non-transaction commit/rollback rejects access with `StorageError`. The lock is released in all transaction-finalization paths; `close()` remains permitted.
+- Ledger rollback restoration is retry-safe: absent pre-image rows are deleted idempotently; existing rows are restored by key, with INSERT fallback when absent. A crash during restoration can therefore repeat the operation.
+- Startup recovery handles `prepared`, `applied` and `verified` states. `needs_manual` is intentionally terminal for automatic recovery and must remain visible to diagnostics/operator review; it must never be silently auto-committed.
+- Durability remains `journal_mode=WAL` + `synchronous=NORMAL`: process-crash consistency is protected, but power loss can lose the latest transaction. Do not claim `FULL` durability or change the setting without a separately tested configuration contract.
+- Regression: `tests/test_sqlite_store_recovery.py` verifies successful rollback after COMMIT failure, lock release, and fail-closed quarantine when both COMMIT and ROLLBACK fail.
