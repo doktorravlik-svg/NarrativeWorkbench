@@ -183,7 +183,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 ## 10. Документация
 - [x] README синхронизирован с Adapter 0.1.18.0-rc1 / Schema 0.1.18 и текущим CI статусом.
 - [ ] PROJECT_HANDOFF: точка продолжения, локальные шаги.
-- [ ] Архитектурная документация: Registry lifecycle, optional modules, dependency rules.
+- [x] Frontend Feature Registry lifecycle, optional module unloadability, DOM preflight and dependency rules documented in `docs/ADAPTER_MODULE_MAP.md`.
 - [ ] API docs обновлять только при фактическом изменении API.
 - [ ] Plan.md — журнал; PLAN2.md — полный backlog и статусы.
 - [x] Help содержит 9 разделов, live-locale E2E и актуальные пояснения по Character Arc, Companion Added/Net, Feature Registry и ограничениям `/api/impact` во всех 8 locales; i18n test проверяет наличие заметок.
@@ -653,7 +653,7 @@ Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `
 - [x] Startup now tracks whether a saved branch was successfully restored. It skips the extra startup Canon proposal request after successful `selectBranch()` (which already loads proposals), but retains the fallback when no saved branch exists or branch restoration fails. Commit: `48c382e49d4f8f050186722ae48a4b02ed13eb7b`.
 - [x] Historical Adapter runs `50743661665` / `50743655233` are superseded by successful exact-code-head Adapter runs `50745658317` and `50746123894` (55/55).
 - [x] Historical Visual run `50743661623` is superseded by clean Visual E2E runs `50745658335` and `50746123846`; branch-scoped Author Notes Audit and Quick Idea Inbox rendering passed.
-- [ ] Add or confirm regression coverage for `branches: null` / missing `branches`, successful saved-branch startup without a duplicate Canon proposal request, and exactly one Backup download per click.
+- [x] Static/source regression coverage confirms nullable/missing `branches` normalization, saved-branch startup proposal-load deduplication and a single app-owned Backup handler. Browser-level exact download count/content remains pending.
 - [x] The earlier branch-restore E2E failures are resolved in current browser evidence: both populated UI scenarios pass on `2412b99`.
 
 Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR #3 is still open and unmerged. `main` was not changed. Local Windows/provider smoke tests are not represented as completed.
@@ -687,8 +687,8 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
-- [ ] Remaining priorities: populated Lore dormant-window, actual Backup download content/headers, Author Voice report-only/no-mutation behavior; remaining Registry teardown/preflight and dependency-aware preference reconciliation; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
-- [ ] Do not mark the broad visual, module-unloadability or local runtime gates complete based on Adapter CI alone.
+- [ ] Remaining priorities: populated Lore dormant-window, actual Backup download content/headers, Author Voice report-only/no-mutation behavior; remaining Registry teardown/preflight and prior-user-intent preservation for dependency cascades; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation.
+- [ ] Do not mark broad module-unloadability or local runtime gates complete based on Adapter CI alone; Visual E2E is green but its current scope does not cover every module or local runtime.
 
 
 ## 2026-12-21 — Provider status race guard
@@ -712,8 +712,8 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Provider/model hot-swap stale-health regression passed with deferred startup health responses; all held startup probes were released after applying the new KoboldCPP model and did not overwrite the new badge.
 - [x] Feature Registry visual checks passed for enable/disable/rebind without duplicate handlers and restart-deferred disable for a non-unloadable module. This does not complete the remaining per-module teardown/preflight/dependency-graph audit.
 - [x] Visual artifact `novelforge-ui-visual-e2e` was uploaded (artifact ID `17414810551`, 355,645 bytes; 14-day retention).
-- [ ] Still pending: populated Lore dormant-window/source-ref behavior; actual verified Backup download headers, filename, SQLite integrity and foreign-key content; Author Voice report-only/no-mutation behavior; complete Registry requiredElements and dependency preference reconciliation; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
-- [ ] The current code/test HEAD is `6cd3cc4645f08deb86bb526a280c41dfb63bb12c`. This PLAN2-only commit updates the record and does not change runtime or tests. PR #3 remains open/unmerged; `main` remains untouched.
+- [ ] Still pending: populated Lore dormant-window/source-ref behavior; actual verified Backup download headers, filename, SQLite integrity and foreign-key content; Author Voice report-only/no-mutation behavior; complete Registry requiredElements and teardown audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation.
+- [x] Runtime/test changes were verified on code/test HEAD `2412b9904ce3c54a662f5b45a5405df0bdaf191d`; subsequent commits `5b50b57` (module lifecycle docs) and `f6e8e4c` (PLAN2 status) are documentation-only. PR #3 remains open/unmerged; `main` remains untouched.
 
 
 ## 2026-12-21 — Dependency-aware Feature Registry preferences
