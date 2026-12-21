@@ -136,7 +136,7 @@ class AnalyticsMixin:
             out.append("# " + (book["title"] or "Book"))
             chapters = self.db.query(
                 "SELECT chapter_uid,title FROM writing_chapters WHERE book_uid=? "
-                "ORDER BY chapter_number,chapter_uid", (book["book_uid"],))
+                "ORDER BY order_index,chapter_number,chapter_uid", (book["book_uid"],))
             for chapter in chapters:
                 out.append("## " + (chapter["title"] or "Chapter"))
                 scenes = self.db.query(
@@ -280,7 +280,7 @@ class AnalyticsMixin:
                 continue
             chapters = self.db.query(
                 "SELECT chapter_uid,title,chapter_number FROM writing_chapters "
-                "WHERE book_uid=? ORDER BY chapter_number,chapter_uid",
+                "WHERE book_uid=? ORDER BY order_index,chapter_number,chapter_uid",
                 (book["book_uid"],))
             if chapter_uid:
                 chapters = [c for c in chapters if c["chapter_uid"] == chapter_uid]
@@ -498,19 +498,23 @@ class AnalyticsMixin:
         scenes without accepted text as compile gaps ("пробелы" сборки).
         Never mutates state and never calls a model.
         """
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
         rows = self.db.query(
             "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
             "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
             "s.scene_number,s.title AS scene_title "
             "FROM writing_books b "
+            "JOIN writing_projects p ON p.project_uid=b.project_uid "
+            "JOIN branches br ON br.story_uid=p.story_uid "
             "JOIN writing_chapters c ON c.book_uid=b.book_uid "
             "JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid "
             # Phase 7 slice 5: merged-away scenes are not compile gaps here.
-            "WHERE NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
-            "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+            "WHERE br.branch_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+            "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
             "AND ts.lifecycle_state='tombstoned') "
-            "ORDER BY b.title,c.chapter_number,s.order_index,s.scene_uid",
-            (branch_uid,))
+            "ORDER BY b.order_index,c.order_index,c.chapter_number,s.order_index,s.scene_uid",
+            (branch_uid, branch_uid))
         chapters = {}
         order = []
         total = {"words": 0, "sentences": 0, "scenes": 0,
@@ -829,7 +833,7 @@ class AnalyticsMixin:
 
     _KNOWLEDGE_TYPES = ("secret", "knowledge", "clue")
 
-    def get_knowledge_graph(self, branch_uid, pov_char=None, participants=None):
+    def get_knowledge_graph(self, branch_uid, pov_char=None, participants=None, max_seq=None):
         """Character knowledge graph for the branch (read-only, Phase 8.5).
 
         Returns nodes (active character entities plus every character named
@@ -840,6 +844,8 @@ class AnalyticsMixin:
         """
         if not isinstance(branch_uid, str) or not branch_uid.strip():
             raise StorageError("branch_uid is required")
+        if max_seq is not None and (isinstance(max_seq, bool) or not isinstance(max_seq, int) or max_seq < 0):
+            raise StorageError("max_seq must be a non-negative integer or null")
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch " + branch_uid)
         names = self._compile_name_map(branch_uid)
@@ -861,10 +867,12 @@ class AnalyticsMixin:
         # Active character entities (names proven by ledger rows / init
         # cards / continuity index) always appear even without edges.
         for row in self.db.query(
-                "SELECT entity_uid,idempotency_key FROM ledger "
-                "WHERE branch_uid=? AND rec_type='character' "
-                "AND lifecycle_state='active' AND assertion_status='active'",
-                (branch_uid,)):
+                "SELECT l.entity_uid,l.idempotency_key FROM ledger l "
+                "LEFT JOIN events e ON e.event_uid=l.ref_event_uid "
+                "WHERE l.branch_uid=? AND l.rec_type='character' "
+                "AND l.lifecycle_state='active' AND l.assertion_status='active' "
+                "AND (? IS NULL OR e.seq<=?)",
+                (branch_uid, max_seq, max_seq)):
             parts = (row["idempotency_key"] or "").split("|")
             ident = ""
             if len(parts) >= 2 and ":" in parts[1]:
@@ -880,7 +888,8 @@ class AnalyticsMixin:
             "LEFT JOIN events e ON e.event_uid=l.ref_event_uid "
             "WHERE l.branch_uid=? AND l.rec_type IN ('secret','knowledge','clue') "
             "AND l.lifecycle_state='active' AND l.assertion_status='active' "
-            "ORDER BY l.record_version DESC", (branch_uid,))
+            "AND (? IS NULL OR e.seq<=?) "
+            "ORDER BY l.record_version DESC", (branch_uid, max_seq, max_seq))
         for row in rows:
             rec = dict(row)
             if pov_char is not None:
