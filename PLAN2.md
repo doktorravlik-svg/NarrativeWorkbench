@@ -620,3 +620,10 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [ ] Verify geometry using Playwright at 1440x900, 1024x768, 768x900 and 390x844. Do not claim the reported scrollWidth/height targets pass until the new run records actual DOM measurements.
 
 Implementation commits: `35f5f0f`, `8076785`, `f5f2844`, `ab66105`, `2443f75`, `89da32d`, `11b8358`, `df13568`, `9635188`.
+
+
+### 2026-12-21 verification follow-up
+- [x] Updated the Visual E2E assertions to match the requested responsive behavior rather than the previous wrapping-toolbar contract: at <=1024px the AutumnNote toolbar must be nowrap, horizontally scrollable and <=40px; at desktop it retains wrapping.
+- [x] Added per-viewport assertions that Navigator and Inspector do not report horizontal scroll overflow, and that the writing editor view is at least 440px high at tablet widths 761–1100px.
+- [x] Added Playwright coverage that changes the native loaded-model list at fetch time and verifies the model input and persisted active-provider model switch away from the stale saved value.
+- [ ] The new exact-head workflows were triggered after the latest code/test commits. Record only completed results; pending runs are not a pass.
