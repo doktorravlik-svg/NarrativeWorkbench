@@ -159,57 +159,46 @@ class OpenAICompatibleClient:
             return json.loads(self._read_capped(response).decode("utf-8"))
 
     def _loaded_model_ids_from_native_status(self):
-        """Fail-soft loopback probes returning model ids currently resident in
-        VRAM, using provider-specific native endpoints per the official spec.
-
-        LM Studio (provider_name == "lmstudio" or port 1234):
-          GET {root}/api/v0/models -> items with "state" == "loaded", id from item["id"]
-          GET {root}/api/v1/models -> items with bool("loaded_instances"), id from item["key"] or item["id"]
-        Ollama (provider_name == "ollama" or port 11434):
-          GET {root}/api/ps -> model names listed as running
-
-        All other providers / remote hosts contribute nothing; errors are
-        swallowed.
+        """Return ids of models resident in VRAM using only the provider's
+        native status API. LM Studio and Ollama endpoints are never mixed.
         """
         root = self._origin_root()
         if not root:
             return []
         timeout = min(self.connect_timeout, 15)
-        loaded = []
-        is_lmstudio = self.provider_name == "lmstudio"
-        is_ollama = self.provider_name == "ollama"
         try:
-            parts = urlsplit(self.base_url or "")
-            port = parts.port
-            if port == 1234:
-                is_lmstudio = True
-            if port == 11434:
-                is_ollama = True
+            port = urlsplit(self.base_url or "").port
         except Exception:
-            pass
+            port = None
+        is_lmstudio = self.provider_name == "lmstudio" or port == 1234
+        is_ollama = self.provider_name == "ollama" or port == 11434
+        loaded = []
+
         if is_lmstudio:
+            # LM Studio 0.3 API: model state is explicitly "loaded".
             try:
                 data = self._get_json(root + "/api/v0/models", timeout)
                 for item in self._normalize_models_payload(data):
-                    if not isinstance(item, dict):
+                    if not isinstance(item, dict) or item.get("state") != "loaded":
                         continue
-                    if str(item.get("state") or "").strip().lower() == "loaded":
-                        mid = item.get("id") or item.get("name") or item.get("model")
-                        if isinstance(mid, str) and mid.strip():
-                            loaded.append(mid.strip())
+                    mid = item.get("id")
+                    if isinstance(mid, str) and mid.strip():
+                        loaded.append(mid.strip())
             except Exception:
                 pass
+            # LM Studio 0.4+ API: a non-empty loaded_instances list means
+            # the model is currently loaded; key is the canonical model id.
             try:
                 data = self._get_json(root + "/api/v1/models", timeout)
                 for item in self._normalize_models_payload(data):
-                    if not isinstance(item, dict):
+                    if not isinstance(item, dict) or not bool(item.get("loaded_instances")):
                         continue
-                    if bool(item.get("loaded_instances")):
-                        mid = item.get("key") or item.get("id") or item.get("name") or item.get("model")
-                        if isinstance(mid, str) and mid.strip():
-                            loaded.append(mid.strip())
+                    mid = item.get("key") or item.get("id")
+                    if isinstance(mid, str) and mid.strip():
+                        loaded.append(mid.strip())
             except Exception:
                 pass
+
         if is_ollama:
             try:
                 data = self._get_json(root + "/api/ps", timeout)
@@ -221,6 +210,7 @@ class OpenAICompatibleClient:
                         loaded.append(mid.strip())
             except Exception:
                 pass
+
         seen = set()
         unique = []
         for mid in loaded:
