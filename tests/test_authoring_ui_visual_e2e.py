@@ -553,6 +553,30 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_feature_registry_preflights_mandatory_module_bind_targets(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            result = page.evaluate("""() => {
+              const required = new Set(['agents', 'canon', 'continuity', 'details']);
+              const entries = window.NF_FEATURE_REGISTRY.snapshot()
+                .filter(item => required.has(item.name));
+              return entries.map(item => ({
+                name: item.name,
+                status: item.status,
+                selectors: item.requiredElements,
+                missing: item.requiredElements.filter(selector => !document.querySelector(selector))
+              }));
+            }""")
+            self.assertEqual({item["name"] for item in result},
+                             {"agents", "canon", "continuity", "details"})
+            for item in result:
+                self.assertEqual(item["status"], "active", item["name"] + " must pass DOM preflight")
+                self.assertTrue(item["selectors"], item["name"] + " must declare mandatory bind targets")
+                self.assertEqual(item["missing"], [], item["name"] + " has missing mandatory DOM controls")
+        finally:
+            page.close()
+
     def test_module_preferences_reconcile_transitive_dependency_graph(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
         try:
