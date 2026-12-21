@@ -1256,3 +1256,15 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Added a mocked regression for the password-protected behavioral-runner request.
 - [x] Updated the live behavioral gate instructions; keep the secret in the shell environment, not command arguments or committed config.
 - [ ] Re-run exact-head Adapter CI after this follow-up.
+
+
+## 2026-12-21 — LM Studio 0.4.32 compatibility audit
+
+- [x] Checked official LM Studio changelog through 2026-12-21: latest stable is 0.4.32 Build 3 (2026-12-19). Relevant updates: model-provided GGUF sampling defaults, DeepSeek V4.1 reasoning/tool-call parsing, NemoChonk template recognition, HF download recovery, LM Link resilience; 0.4.31 fixed model-defined reasoning settings being overridden by engine defaults; 0.4.30 improved Qwen4 GGUF defaults and reasoning-off.
+- [x] Confirmed existing LM Studio provider uses the supported OpenAI-compatible Chat Completions endpoint at `/v1/chat/completions`; no migration to stateful `/api/v1/chat` is required. Existing model listing, streaming, cancellation and optional Bearer auth remain applicable.
+- [x] Identified a sampling-default conflict: generic NovelForge profiles can override LM Studio 0.4.32 model-provided sampler values and reasoning settings when sent on every request.
+- [x] Added opt-in provider setting `sampling_mode`: `profile` (backward-compatible default) or `model_defaults`. In model-default mode, omit sampler/reasoning overrides while preserving `max_tokens`, `stop` and `seed`.
+- [x] Set shipped `lmstudio` example provider to `sampling_mode: model_defaults`; documented how to opt back into profile-driven sampling.
+- [x] Added tests for model-default payload filtering and invalid mode rejection.
+- [ ] Verify exact-head Adapter CI; perform live Windows smoke on LM Studio 0.4.32 with Gemma 4 GGUF and a reasoning/tool-call model.
+- [ ] Live check LM Studio Require Authentication with `LMSTUDIO_API_KEY`, loaded-model listing, stream/non-stream, cancellation, context reporting, and Hot Swap between two loaded models.
