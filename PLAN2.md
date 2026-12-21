@@ -1249,3 +1249,10 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Updated `docs/MODEL_PROVIDERS.md` with 1.126.2 notes and the password configuration contract.
 - [ ] Verify exact-head Adapter CI and UI Visual E2E after these code changes.
 - [ ] Run local Windows Python 3.14.3 live smoke with KoboldCPP 1.126.2 + Gemma 4 26B-A4B: authenticated and unauthenticated modes, `/v1/models`, `/api/extra/version`, true context, non-stream and SSE generation, cancellation, hot swap and behavioral gate. CI mocks do not replace this.
+
+### Password-protected behavioral runner follow-up
+
+- [x] `run_behavioral_tests.py::call_kobold()` now reads `KOBOLDCPP_API_KEY` (fallback `NOVELFORGE_API_KEY`) and sends Bearer auth without exposing the token in reports.
+- [x] Added a mocked regression for the password-protected behavioral-runner request.
+- [x] Updated the live behavioral gate instructions; keep the secret in the shell environment, not command arguments or committed config.
+- [ ] Re-run exact-head Adapter CI after this follow-up.
