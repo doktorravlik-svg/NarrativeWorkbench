@@ -1304,16 +1304,18 @@
         "capabilitiesTitle": "Возможности модели",
         "testModel": "Проверить модель",
         "capabilitiesDescription": "Проверки создают короткие тестовые ответы. Запускайте их, только если действительно хотите проверить выбранную модель.",
-        "capability.toolCalls": "Вызов инструментов",
-        "capability.structuredOutput": "Структурированный вывод",
-        "capability.reasoning": "Рассуждение",
-        "capability.vision": "Зрение",
-        "capability.audio": "Аудио",
-        "capability.transcription": "Транскрибация",
-        "capability.embeddings": "Эмбеддинги",
-        "capability.imageGeneration": "Генерация изображений",
-        "capability.websearch": "Веб-поиск",
-        "capability.mcp": "MCP"
+        "capability": {
+          "toolCalls": "Вызов инструментов",
+          "structuredOutput": "Структурированный вывод",
+          "reasoning": "Рассуждение",
+          "vision": "Зрение",
+          "audio": "Аудио",
+          "transcription": "Транскрибация",
+          "embeddings": "Эмбеддинги",
+          "imageGeneration": "Генерация изображений",
+          "websearch": "Веб-поиск",
+          "mcp": "MCP"
+        },
       },
       "history": {
         "label": "История инструкций",
