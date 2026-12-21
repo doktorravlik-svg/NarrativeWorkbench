@@ -1302,7 +1302,20 @@
         "probeRequiresCatalog": "Select a configured provider first.",
         "probeSavedNotActive": "Probe complete; this provider/model is not the active Runtime model.",
         "probing": "Running model capability probes…",
-        "versionUnknown": "version unknown"
+        "versionUnknown": "version unknown",
+        "capabilitiesTitle": "Model capabilities",
+        "testModel": "Test model",
+        "capabilitiesDescription": "Behavioral tests generate short sample outputs. Run them only when you explicitly want to test the selected model.",
+        "capability.toolCalls": "Tool calls",
+        "capability.structuredOutput": "Structured output",
+        "capability.reasoning": "Reasoning",
+        "capability.vision": "Vision",
+        "capability.audio": "Audio",
+        "capability.transcription": "Transcription",
+        "capability.embeddings": "Embeddings",
+        "capability.imageGeneration": "Image generation",
+        "capability.websearch": "Web search",
+        "capability.mcp": "MCP"
       },
       "history": {
         "label": "Instruction history",
