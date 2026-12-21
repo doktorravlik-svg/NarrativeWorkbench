@@ -150,3 +150,8 @@ The current dot semantics describe accepted-text coverage only. They do not clai
 ## Companion Pulse — Today Progress
 
 Companion Pulse provides a configurable daily word goal, tracks locally added words by calendar day, displays goal completion and a seven-day sparkline, and renders a selectable-range activity chart. This is a writing-activity metric, not accepted manuscript volume: edits/deletions can make Net Words differ from Added Words, and daily Pulse totals must not be treated as Canon or accepted-text statistics. Per-book progress is a separate Navigator feature and must use the branch-scoped accepted-text statistics API.
+
+
+## Navigator — Book Progress
+
+Each Book node can store an optional word goal in browser-local preferences. The storage key includes both the active branch UID and the book UID, so goals do not bleed across branches or books. The displayed numerator comes from the existing branch-scoped manuscript statistics response and counts accepted scene text only; Candidate/Draft text and Companion Pulse typing activity are excluded. The native progress element is capped visually at 100% while the numeric accepted-word count remains visible when the target is exceeded. Entering zero clears that one goal. This is a local UI preference, not Canon, manuscript metadata, or a second database.
