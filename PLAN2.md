@@ -120,9 +120,10 @@ Implementation notes: no new database or backup format was introduced. Name gene
 ## 4. Navigator, progress и статистика
 - [x] Navigator status dots для Scene / Chapter / Book по фактическому accepted-text coverage: empty / partial / complete, с текстовой ARIA-меткой и tooltip; цвет только дополнительный. Candidate/Draft не выдаются за Accepted. Отдельная Continuity-warning семантика остаётся открытой до появления авторитетного branch-scoped payload.
 - [x] Navigator word counts для Scene / Chapter / Book используют существующий branch-scoped `/api/stats/manuscript` payload; подсчёт не дублируется, учитывается только accepted text.
-- [ ] Book Progress и Today Progress с настраиваемой целью.
+- [ ] **Book Progress** с отдельной настраиваемой целью на книгу и прогрессом по accepted text; не смешивать с Companion session/daily counters.
+- [x] **Today Progress**: Companion Pulse уже хранит дневную цель (`P.goal`), дневные добавления (`P.days[dkey()].w`), прогресс/кольцевой индикатор, 7-дневный sparkline и график за выбранный период. Отдельно открыта локальная проверка смены календарного дня, reset/history и восстановления после перезапуска.
 - [x] Companion отдельно показывает Added Words (`sess.written`) и Net Words (`sess.net`); Added считает локально вставленные/заменённые токены и не уменьшается при удалении. Daily total использует существующий счётчик; 8 локалей обновлены. Браузерный тест добавления/удаления/замены прошёл Visual E2E `50607470564`.
-- [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне.
+- [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне; это LOCAL-VERIFY, не блокирует статус реализации Today Progress.
 
 ## 5. UI/UX и визуальные проверки
 - [x] Writing-toolbar controls перенесены на отдельную ограниченную строку и выровнены вправо; responsive UI visual E2E run `50592863460` passed on code-equivalent HEAD `0afb995f`.
@@ -193,7 +194,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 2. Завершить Registry lifecycle + cleanup Help/Scene HUD и остальных модулей по результатам аудита.
 3. Добавить Settings → Modules и Playwright coverage.
 4. Завершить Scene Blueprint pattern selector + same-value warning; затем Canon Proposal promotion для Character Arc, Author Notes Audit, Quick Idea Inbox/Writer’s Block и Ghost Mode.
-5. Добавить Navigator status dots, counts, Book/Today progress; локально проверить Companion reset/history.
+5. Navigator status dots/counts и Today Progress реализованы; следующий шаг — Book Progress с branch/book-scoped goal, затем локально проверить Companion reset/history.
 6. Определить и реализовать Impact-backed Archive/Delete через Adapter/API contract.
 7. Исправить все перечисленные UI overflow/overlap/modal/Zen/accessibility issues.
 8. Закрыть deferred Runtime/API gaps и compatibility checks.
@@ -831,7 +832,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Перепроверен Scene & Canon save-row: тест намеренно помещает длинный status feedback и проверяет, что Save details / Save outline / Save target и status не пересекаются на четырёх CI viewport размерах. Пункт закрыт; дополнительные desktop/mobile размеры и Windows DPI остаются отдельной задачей.
 - [x] Сверены статусы Feature Registry: реальный teardown есть у Help, Scene HUD и Writer's Block Helper (3 модуля); остальные не объявлены live-unloadable. Исправлена устаревшая сводка о количестве destroy-capable модулей.
 - [x] Переведены в DONE только пункты с актуальным тестовым подтверждением: Registry enable/disable API, dependency ordering/cascade, tested lifecycle/rebind и obsolete bind assertions; explicit Arc → Canon handoff.
-- [ ] Не отмечены выполненными Ghost Mode, Navigator status dots/per-node word counts, Book/Today goals, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks — подтверждения их завершения на этом HEAD нет.
+- [ ] Открыты Ghost Mode, Book Progress goal, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks. Navigator status dots/per-node word counts и Today Progress уже реализованы; не возвращать их в backlog.
 - [x] Navigator Scene / Chapter / Book accepted-text counts и coverage dots реализованы поверх существующего stats API; добавлены статические regression assertions и документация. Continuity warnings и Candidate/Draft status dots не заявляются завершёнными.
 
 
@@ -844,5 +845,14 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Stale responses are ignored after branch changes; metrics remain blank for missing partial stats rather than inventing values.
 - [x] Added static UI regression assertions in `tests/test_authoring_ui_js.py` and documented data semantics in `docs/ADAPTER_MODULE_MAP.md`.
 - [ ] Full status taxonomy including Continuity warnings and Candidate/Draft lifecycle indicators remains open; current dots intentionally describe accepted-text coverage only.
-- [ ] Book / Today Progress goals remain open and are not implied by the per-node metrics.
-- [ ] Run exact-HEAD Adapter CI and Visual E2E before treating the implementation as CI-verified.
+- [ ] Book Progress goal remains open; Today Progress is already implemented in Companion Pulse and is tracked separately from accepted manuscript volume.
+- [x] Exact-HEAD Adapter CI and Visual E2E passed on `62e663583231736786ed32a0befbbf41cd609d40` (Adapter run `50755626508`; Visual E2E run `50755626689`, including responsive UI and provider catalog / VRAM-selection steps).
+
+
+## 2026-12-21 — CI verification and Today Progress status correction
+
+- [x] Adapter CI run `50755626508` passed on exact HEAD `62e663583231736786ed32a0befbbf41cd609d40`.
+- [x] Visual E2E run `50755626689` passed on the same HEAD: Playwright install, responsive UI visual regression, provider catalog / VRAM-selection E2E, and screenshot/geometry artifact upload.
+- [x] Corrected the progress backlog: Today Progress already exists in Companion Pulse with a configurable daily goal, daily Added Words count, goal ring, seven-day sparkline, and selectable-range chart. Only local day-boundary/history/restart verification remains.
+- [ ] Book Progress remains a distinct implementation task: configurable per-book goal measured against accepted manuscript words, branch/book scoped; must not reuse or inflate Companion's local typing counters.
+- [x] PR #3 remains open and unmerged; `main` was not modified.
