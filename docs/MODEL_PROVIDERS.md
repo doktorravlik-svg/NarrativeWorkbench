@@ -19,6 +19,12 @@ Example environment setup (PowerShell or Windows user environment; do not put se
 
 For other compatible services, set `base_url`, `model`, and optionally `api_key_env`, `headers`, `chat_path`, and `models_path`. Provider JSON contains only the name of the secret environment variable, never the secret itself.
 
+#### LM Studio 0.4.32+ model-provided sampling defaults
+
+The shipped `lmstudio` entry opts into `"sampling_mode": "model_defaults"`. This is important for LM Studio 0.4.32+, which can apply model-provided sampling defaults for GGUF models: the Runtime must not blindly override those values with its generic `temperature`, `top_p`, `top_k`, repetition or reasoning defaults. In this mode, NovelForge omits sampler and reasoning override fields from Chat Completions requests, while retaining the explicit `max_tokens` output cap and optional `stop` / `seed` constraints. Set `"sampling_mode": "profile"` to restore the traditional NovelForge profile-driven behavior. The default for providers that omit this setting remains `profile`, preserving backward compatibility.
+
+LM Studio 0.4.32 Build 1 also adds DeepSeek V4.1 reasoning/tool-call parsing and NemoChonk tool-use template recognition; Build 2 improves Hugging Face download recovery and Muse Glimmer parsing; Build 3 improves LM Link resilience. Runtime continues using the OpenAI-compatible Chat Completions transport; it does not need LM Studio's stateful `/api/v1/chat` endpoint for NovelForge's stateless full-history contract.
+
 ### Role routing (`role_routing`, Phase 6)
 
 `data/providers.json` may declare an optional top-level `role_routing` object mapping Agent Role ids (`writer`, `planner`, `continuity_editor`, `line_editor`, `reader`) to provider ids:
@@ -38,7 +44,7 @@ Each provider entry may set `"system_prompt_lang": "en" | "zh"` (default `en`). 
 
 Use the same sampling profile format across providers. The strict default (a generic OpenAI-compatible client with `native_parameters` off) sends only the common parameters and omits KoboldCPP-only controls such as `top_k`, `min_p`, DRY, XTC (`xtc_threshold`, `xtc_probability`), Dynatemp (`dynatemp_range`, `dynatemp_exponent`), `ignore_eos`, `stop` and `seed`, so they do not break hosted APIs that reject unknown fields. The **Direct** transport is different: it forwards the full sampling/reasoning profile (including `min_p`, `top_k`, `reasoning_effort`, `chat_template_kwargs`, `thinking_budget`, `cache_prompt`, DRY/XTC/Dynatemp) to the server while still omitting the KoboldCpp-only `genkey` abort tag. `reasoning_effort` accepts `none`, `minimal`, `low`, `medium`, `high` or `xhigh`, and `reasoning_trigger` selects the dialect (`api_effort`, `template_kwargs`, `slash_think`, `tag_think`, `budget`); hybrid reasoning models such as Qwen3/4 and Gemma 4 use `none`/`minimal` to disable or minimise thinking).
 
-## KoboldCpp upstream compatibility note (checked 2026-12-21)
+## LM Studio upstream compatibility note (checked 2026-12-21)\n\nLatest published stable: **0.4.32 Build 3** (2026-12-19). Relevant changes include GGUF model-provided sampling defaults, DeepSeek V4.1 reasoning/tool-call parsing, NemoChonk tool-use template recognition, improved LM Link stability and HF download recovery. Build 0.4.31 fixed model-defined reasoning settings being overridden by engine defaults; 0.4.30 improved Qwen4 GGUF defaults and reasoning-off behavior. Sources: [official changelog](https://lmstudio.ai/changelog/lmstudio), [OpenAI-compatible API](https://lmstudio.ai/docs/developer/openai-compat).\n\n## KoboldCpp upstream compatibility note (checked 2026-12-21)
 
 The latest published KoboldCpp release checked for this project is **1.126.2** (released 2026-12-06; includes hotfixes for MTP drafting, a K40 CUDA crash, Inkling 2 streaming before tool calls, a Gemma CUDA speed regression and the llama.cpp web UI) ([official release notes](https://github.com/LostRuins/koboldcpp/releases)). Its OpenAI-compatible Chat Completions endpoint remains `/v1/chat/completions`, with the base URL normally set to `http://127.0.0.1:5001/v1`. KoboldCpp's official connection guide documents this endpoint and Bearer-token handling for `--password` ([connect apps](https://koboldcpp.net/src/content/docs/docs/api/connect-apps.mdoc), [API endpoints](https://koboldcpp.net/src/content/docs/docs/api/endpoints.mdoc)).
 
