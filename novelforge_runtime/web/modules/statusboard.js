@@ -139,33 +139,6 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
 
   let providerTestSeq = 0;
 
-  // Phase 6 slice 11: download a verified project backup (.db) via the
-  // thin server endpoint over create_backup. The browser triggers the
-  // download; restore stays CLI-only on a closed application (the header
-  // carries the restore instruction — no live restore from the UI).
-  async function downloadBackup() {
-    const button = $("downloadBackup");
-    if (button) button.disabled = true;
-    try {
-      const response = await fetch("/api/backup/download");
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "novelforge-backup.db";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      status("backupStatus", window.NF_I18N?.t("app.backup.downloaded") || "Backup downloaded");
-    } catch (error) {
-      status("backupStatus", (window.NF_I18N?.t("app.backup.failed") || "Backup failed") + " · " + error.message, true);
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }
-
   async function testProvider() {
     const button = $("testProvider");
     if (button) button.disabled = true;
@@ -232,14 +205,11 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     };
     $("projectMenuExport")?.addEventListener("click", () => { closeMenu(); revealPanel("exportPanel"); });
     $("projectMenuImport")?.addEventListener("click", () => { closeMenu(); revealPanel("importPanel"); });
-    $("projectMenuBackup")?.addEventListener("click", () => { void downloadBackup(); closeMenu(); });
   }
 
   function bind() {
     const testButton = $("testProvider");
     if (testButton) testButton.onclick = () => { testProvider(); };
-    const backupButton = $("downloadBackup");
-    if (backupButton) backupButton.onclick = () => { void downloadBackup(); };
     bindProjectMenu();
     const profileSelect = $("runtimeProfile");
     if (profileSelect) profileSelect.onchange = () => {
