@@ -1280,3 +1280,19 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Corrected the LM Studio upstream compatibility note's escaped newline formatting in `docs/MODEL_PROVIDERS.md`.
 - [ ] Verify Adapter CI on the exact code/test HEAD and inspect any compatibility failures before marking this block complete.
 - [ ] Live Windows verification remains required: LM Studio 0.4.32 with GGUF model defaults, explicit per-provider overrides, tool/reasoning model, auth, SSE and cancellation; KoboldCPP 1.126.2 native profile behavior.
+
+
+## 2026-12-21 — Provider Capability Layer, Stage 1
+
+- [x] Added a versioned, read-only capability snapshot with three separate evidence layers: Runtime client implementation, server/API evidence, and model-specific behavior.
+- [x] Standardized feature states as `supported`, `unsupported`, and `unknown`; lack of an optional probe is not treated as a negative capability.
+- [x] Added `fetch_provider_capabilities()` and `GET /api/providers/capabilities?provider_id=...`; no generation prompt is sent by the capability probe.
+- [x] Added native KoboldCPP evidence mapping for vision, audio, transcription, TTS, embeddings, image generation, web search and MCP; exposed observed context separately from configured limits.
+- [x] Added optional boolean provider-config capability declarations with strict allowlist/type validation and explicit `provider_config` provenance. Model-level capability remains unknown unless separately verified.
+- [x] Kept provider endpoint URLs, API keys, raw health error text and other secrets out of the capability snapshot.
+- [x] Added tests for native evidence, explicit config declarations, unavailable probes, unknown states, invalid declarations and the HTTP endpoint.
+- [x] Documented capability semantics and LM Studio's documented tool/structured-output API declarations in the example provider config.
+- [ ] Run exact-HEAD Adapter CI and Visual E2E; review any failures before marking Stage 1 verified.
+- [ ] Stage 2: add safe, opt-in behavioral probes for selected-model tool calls and structured output (no hidden generation during startup/health checks); persist results only with model identity + server version + probe timestamp.
+- [ ] Stage 3: wire capability-aware request filtering so unsupported parameters/features are omitted or explicitly rejected before generation; retain unknown as a conservative non-assumption.
+- [ ] Live Windows verification remains required for LM Studio 0.4.32 and KoboldCPP 1.126.2; hosted tests do not verify local server/model behavior.
