@@ -118,8 +118,8 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [x] **Author Notes Audit** — read-only branch-scoped API/UI сканирует Author's Note, активные Scene Notes и immutable Scene/Chapter/Freeform Candidates; multilingual marker taxonomy (TODO/FIXME/XXX/TBD/TBC/PLACEHOLDER/NEEDS_RESEARCH/CHECK/VERIFY и языковые эквиваленты), marker_kind, source UID, Candidate version/status, line/excerpt и Open Source. 8 локалей, multilingual marker tests и populated-project Playwright; не меняет исходники, Candidate или Canon.
 
 ## 4. Navigator, progress и статистика
-- [ ] Status dots для сцен/глав на основе реальных состояний: empty/draft/candidate/accepted/continuity warning; ARIA/text labels, не только цвет.
-- [ ] Word counts в Navigator для scene/chapter/book.
+- [x] Navigator status dots для Scene / Chapter / Book по фактическому accepted-text coverage: empty / partial / complete, с текстовой ARIA-меткой и tooltip; цвет только дополнительный. Candidate/Draft не выдаются за Accepted. Отдельная Continuity-warning семантика остаётся открытой до появления авторитетного branch-scoped payload.
+- [x] Navigator word counts для Scene / Chapter / Book используют существующий branch-scoped `/api/stats/manuscript` payload; подсчёт не дублируется, учитывается только accepted text.
 - [ ] Book Progress и Today Progress с настраиваемой целью.
 - [x] Companion отдельно показывает Added Words (`sess.written`) и Net Words (`sess.net`); Added считает локально вставленные/заменённые токены и не уменьшается при удалении. Daily total использует существующий счётчик; 8 локалей обновлены. Браузерный тест добавления/удаления/замены прошёл Visual E2E `50607470564`.
 - [~] Проверить reset day, историю сессий и восстановление после перезагрузки в локальном прогоне.
@@ -832,4 +832,17 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Сверены статусы Feature Registry: реальный teardown есть у Help, Scene HUD и Writer's Block Helper (3 модуля); остальные не объявлены live-unloadable. Исправлена устаревшая сводка о количестве destroy-capable модулей.
 - [x] Переведены в DONE только пункты с актуальным тестовым подтверждением: Registry enable/disable API, dependency ordering/cascade, tested lifecycle/rebind и obsolete bind assertions; explicit Arc → Canon handoff.
 - [ ] Не отмечены выполненными Ghost Mode, Navigator status dots/per-node word counts, Book/Today goals, Scene/Chapter archive-delete impact contract, дополнительные modal/Zen/accessibility проверки, расширенный DOM preflight, Agent Role concurrency/cancellation audit, live local provider tests и independent PDF/EPUB reader checks — подтверждения их завершения на этом HEAD нет.
-- [ ] Следующий технический блок: Navigator status dots + per-node word counts. Перед реализацией проверить существующие stats/API payloads и не дублировать branch-level accepted-text statistics.
+- [x] Navigator Scene / Chapter / Book accepted-text counts и coverage dots реализованы поверх существующего stats API; добавлены статические regression assertions и документация. Continuity warnings и Candidate/Draft status dots не заявляются завершёнными.
+
+
+## 2026-12-21 — Navigator per-node accepted-text metrics
+
+- [x] Scene nodes show accepted-text word count and accepted / no-accepted-text state.
+- [x] Chapter nodes aggregate accepted words and scene coverage; Book nodes aggregate the same values across their chapters.
+- [x] Status dots use complete / partial / empty coverage with accessible labels and tooltips; color is not the only signal.
+- [x] Reused the existing branch-scoped `/api/stats/manuscript` response. No duplicate word-count algorithm or database state was introduced.
+- [x] Stale responses are ignored after branch changes; metrics remain blank for missing partial stats rather than inventing values.
+- [x] Added static UI regression assertions in `tests/test_authoring_ui_js.py` and documented data semantics in `docs/ADAPTER_MODULE_MAP.md`.
+- [ ] Full status taxonomy including Continuity warnings and Candidate/Draft lifecycle indicators remains open; current dots intentionally describe accepted-text coverage only.
+- [ ] Book / Today Progress goals remain open and are not implied by the per-node metrics.
+- [ ] Run exact-HEAD Adapter CI and Visual E2E before treating the implementation as CI-verified.
