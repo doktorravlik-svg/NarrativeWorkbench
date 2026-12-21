@@ -145,3 +145,8 @@ The Navigator reuses the existing read-only `GET /api/stats/manuscript?branch_ui
 - Responses are ignored if the selected branch changed while the request was in flight. Missing or partial statistics leave the node metric blank and preserve the existing branch-level unavailable message.
 
 The current dot semantics describe accepted-text coverage only. They do not claim to represent Continuity warnings or every lifecycle state; those require a separate authoritative branch-scoped status payload.
+
+
+## Companion Pulse — Today Progress
+
+Companion Pulse provides a configurable daily word goal, tracks locally added words by calendar day, displays goal completion and a seven-day sparkline, and renders a selectable-range activity chart. This is a writing-activity metric, not accepted manuscript volume: edits/deletions can make Net Words differ from Added Words, and daily Pulse totals must not be treated as Canon or accepted-text statistics. Per-book progress is a separate Navigator feature and must use the branch-scoped accepted-text statistics API.
