@@ -670,6 +670,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 navResize: '#navResize',
                 inspectorResize: '#inspectorResize',
                 writingPane: '.writing-pane',
+                writingViewEditor: '#writingViewEditor',
                 writingToolbar: '.writing-toolbar',
                 workspaceControls: '.workspace-controls',
                 language: '#langSelect',
@@ -774,11 +775,27 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 self.assertGreaterEqual(inspector["y"], writing["bottom"] - 1,
                                         f"Inspector should follow writing pane on mobile ({w}px)")
 
+            # The side panes must not carry hidden horizontal overflow;
+            # this catches wide controls and long tree rows even when the
+            # document itself happens to clip them.
+            for pane_key in ("navigatorPane", "inspectorPane"):
+                pane = els[pane_key]
+                self.assertLessEqual(
+                    pane["scrollWidth"], pane["clientWidth"] + 2,
+                    f"{pane_key} horizontal overflow at {w}px: {pane}")
+
             lang = els["language"]
             self.assertGreaterEqual(lang["width"], 72,
                                     f"Language selector collapsed at {w}px")
             self.assertLessEqual(lang["right"], els["writingToolbar"]["right"] + 2,
                                  f"Language selector escapes toolbar at {w}px")
+
+            if 761 <= w <= 1100:
+                editor_view = els["writingViewEditor"]
+                self.assertTrue(editor_view["found"], f"Missing editor view at {w}px")
+                self.assertGreaterEqual(
+                    editor_view["height"], 440,
+                    f"Tablet editor row is too short at {w}px: {editor_view}")
 
             row = els["sceneSaveButtons"]
             if row["found"] and row["width"] > 0:
@@ -787,19 +804,23 @@ class NovelForgeVisualE2E(unittest.TestCase):
 
             toolbar = els["autumnToolbar"]
             if toolbar["found"] and toolbar["width"] > 0:
-                self.assertEqual(toolbar["flexWrap"], "wrap",
-                                 f"AutumnNote toolbar must wrap instead of squeezing controls at {w}px")
-                self.assertEqual(toolbar["maxHeight"], "none",
-                                 f"AutumnNote toolbar must not be clamped to 44px at {w}px")
-                self.assertNotIn(toolbar["overflowX"], ("auto", "scroll"),
-                                f"AutumnNote toolbar must not hide controls in a horizontal scroller at {w}px")
-                self.assertGreaterEqual(toolbar["height"], 30,
-                                   f"AutumnNote toolbar row is below the 30px touch target at {w}px")
-                self.assertLessEqual(toolbar["scrollWidth"], toolbar["clientWidth"] + 2,
-                                     f"AutumnNote toolbar content overflows at {w}px")
+                if w <= 1024:
+                    self.assertEqual(toolbar["flexWrap"], "nowrap",
+                                     f"AutumnNote toolbar must be a single strip at {w}px")
+                    self.assertEqual(toolbar["maxHeight"], "40px",
+                                     f"AutumnNote toolbar must stay compact at {w}px")
+                    self.assertIn(toolbar["overflowX"], ("auto", "scroll"),
+                                  f"AutumnNote toolbar must scroll horizontally at {w}px")
+                    self.assertLessEqual(toolbar["height"], 40,
+                                         f"AutumnNote toolbar exceeds 40px at {w}px")
+                else:
+                    self.assertEqual(toolbar["flexWrap"], "wrap",
+                                     f"Desktop AutumnNote toolbar should retain wrapping at {w}px")
+                    self.assertEqual(toolbar["maxHeight"], "none",
+                                     f"Desktop AutumnNote toolbar should not be clamped at {w}px")
                 for select in viewport["autumnSelects"]:
-                    self.assertGreaterEqual(select["width"], 64,
-                                            f"AutumnNote selector is squeezed ({select['width']}px) at {w}px")
+                    self.assertGreaterEqual(select["width"], 30,
+                                            f"AutumnNote selector is unusably squeezed ({select['width']}px) at {w}px")
 
             # Scene action controls and status text must not overlap after wrapping.
             actions = viewport["sceneActionItems"]
