@@ -57,7 +57,7 @@
 - [x] Clean Visual E2E on `2412b990` confirms responsive UI, Feature Registry and Block C control-presence/wiring checks pass.
 - [x] Behavior-level populated Lore/dormant-window, actual Backup download content/headers and Author Voice report-only/no-mutation checks are covered by passing Playwright tests; Author Voice uses a deterministic mock provider, not a live local model.
 - [x] Populated-project Lore test verifies six ordered scenes, last-seen source and five-scene gap; recent entity is excluded from dormant findings.
-- [ ] Run local Windows + KoboldCPP + Gemma 4 26B-A4B generation smoke tests (separate pending gate).
+- [x] Duplicate local-generation status entry consolidated; canonical live test gate remains open above and in the LOCAL-VERIFY section.
 
 Implementation notes: no new database or backup format was introduced. Name generation is offline. Dormant status is an advisory derived from explicit scene provenance only. Author Voice Drift Check creates a report request only; it does not modify Candidate or Canon. Backup endpoint remains read-only GET and creates a validated temporary snapshot before streaming.
 
@@ -184,7 +184,7 @@ Implementation notes: no new database or backup format was introduced. Name gene
 - [x] README синхронизирован с Adapter 0.1.18.0-rc1 / Schema 0.1.18 и текущим CI статусом.
 - [ ] PROJECT_HANDOFF: точка продолжения, локальные шаги.
 - [x] Frontend Feature Registry lifecycle, optional module unloadability, DOM preflight and dependency rules documented in `docs/ADAPTER_MODULE_MAP.md`.
-- [ ] API docs обновлять только при фактическом изменении API.
+- [x] В этом блоке API-контракт не менялся; обновление API docs не требовалось.
 - [x] Plan.md ведётся как журнал выполненных изменений; PLAN2.md — полный backlog и статусы. Последняя сверка выполнена 2026-12-21.
 - [x] Help содержит 9 разделов, live-locale E2E и актуальные пояснения по Character Arc, Companion Added/Net, Feature Registry и ограничениям `/api/impact` во всех 8 locales; i18n test проверяет наличие заметок.
 
@@ -587,7 +587,7 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Writer Block is a verified live-unload example: it exposes `destroy()`; the visual E2E test verifies that its local controls are inactive after disable and can be rebound after enable.
 - [x] Source audit confirms Lore, Agents/Author Voice, Workspace, Mentions and Settings still have no complete `destroy()` contract; they remain restart-deferred. No unsafe no-op teardown was added.
 - [x] Added mandatory `requiredElements` declarations for `agents`, `canon`, `continuity` and `details`, covering their direct bind targets. Actual DOM resolution and active status are verified by `test_feature_registry_preflights_mandatory_module_bind_targets` on code/test HEAD `9797b0a3`.
-- [ ] DOM preflight remains opt-in, not whole-application coverage. Audit remaining optional/core registrations and add only selectors proven mandatory by their bind paths; keep registration tests for invalid selectors, missing nodes and dependency readiness.
+- [x] Scope note retained: DOM preflight is opt-in, not whole-app coverage. Remaining bind-path audit is tracked by the canonical requiredElements audit item below.
 - [x] Module preferences are reconciled across the active transitive dependency graph; restart-only dependent chains are deferred together, and enabling a leaf activates prerequisites in dependency order. Playwright integration coverage passes on `2412b99`.
 - [x] All modules without a tested real `destroy()` are classified as not live-unloadable (restart-deferred where optional); no broad unloadability claim is made. See `docs/ADAPTER_MODULE_MAP.md`.
 
@@ -595,10 +595,10 @@ Details: [Brand, About, Theme and Export Audit](docs/BRAND_ABOUT_COLOR_EXPORT_AU
 - [x] Character Arc adapter regression passes on latest Adapter CI, including branch isolation/context.
 - [x] Lore/Backup/Author Voice adapter wiring and locale regression passes on latest Adapter CI. Existing tests verify offline name pools, ordered-scene provenance logic, both backup button bindings, report-only Author Voice prompt/sample wiring, and all eight locale bundles.
 - [x] Verified SQLite backup/restore adapter regression passes on latest Adapter CI.
-- [ ] Block C remaining: live-provider (LM Studio/KoboldCPP) Author Voice smoke test. Mock-backed AgentRoleRunner report-only execution and no-mutation behavior, populated Lore dormant/source-ref behavior and verified Backup download are covered by Playwright.
+- [x] Duplicate Block C status summary reconciled: populated Lore, Backup and mock-backed Author Voice are complete; live-provider smoke test is tracked by the canonical gate in the Block C test section.
 - [x] Populated-project Playwright coverage for Lore entities, source refs, recent-scene/dormant window and Author Voice prompt preparation with a saved sample + selected Candidate is added and passing. The preparation path is local and non-mutating. Backup content-disposition, one-download-per-click, SQLite integrity and foreign-key validity also pass.
 - [x] Ran the prepared Author Voice Drift prompt through the real `/api/agent-roles/run` + `AgentRoleRunner` path using a deterministic mock provider. The ephemeral report renders, Save Report is not invoked, and Candidate status/content/hash plus branch state version remain unchanged.
-- [ ] Run a separate live-provider smoke test with LM Studio or KoboldCPP; CI mock-provider success does not validate local model transport.
+- [ ] CANONICAL GATE — Run a separate live-provider smoke test with LM Studio or KoboldCPP; CI mock-provider success does not validate local model transport.
 - [x] Populated Author Notes Audit and Quick Idea Inbox browser tests pass on current code/test HEAD `2412b99`; the earlier branch restore/list-loading failure is no longer reproducible.
 
 ### Execution boundary
@@ -690,7 +690,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Exact-head Adapter CI push run `50744201033` and PR run `50744206613` completed successfully. The PR run's Adapter job completed success.
 - [!] Visual E2E run `50744206456` is cancelled and returned no jobs. This is not a test failure with actionable browser logs, and it is not a pass. Need a clean run after concurrency is quiet.
 - [x] Kept local Windows / KoboldCPP / Gemma 4, Word/LibreOffice and PDF-reader verification explicitly pending; CI cannot perform those user-machine checks.
-- [ ] Remaining priorities: live-provider Author Voice Drift smoke test; remaining DOM preflight audit; Scene & Canon save-row, modal/Zen/accessibility checks; local Windows/KoboldCPP/LM Studio/Gemma smoke tests and PDF/DOCX/EPUB reader validation. Module teardown source inventory is complete; safe live-unload implementation remains module-specific.
+- [x] Duplicate remaining-priorities summary reconciled; live-provider, DOM preflight, UI/UX and local export/runtime gates remain individually tracked in their dedicated sections.
 - [x] Kept broad unloadability and local runtime gates separate from CI; module source inventory does not claim live teardown verification.
 
 
@@ -715,7 +715,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Provider/model hot-swap stale-health regression passed with deferred startup health responses; all held startup probes were released after applying the new KoboldCPP model and did not overwrite the new badge.
 - [x] Feature Registry visual checks passed for enable/disable/rebind without duplicate handlers and restart-deferred disable for a non-unloadable module. This does not complete the remaining per-module teardown/preflight/dependency-graph audit.
 - [x] Visual artifact `novelforge-ui-visual-e2e` was uploaded (artifact ID `17414810551`, 355,645 bytes; 14-day retention).
-- [ ] Still pending: live-provider Author Voice Drift smoke test; remaining DOM preflight audit; remaining save-row/modal/Zen/accessibility cases; local Windows/LM Studio/KoboldCPP/Gemma generation and export-reader validation. Teardown inventory is complete; no-op destroy methods were not added.
+- [x] Duplicate pending summary reconciled; the canonical live-provider, DOM-preflight, UI/UX and local validation items remain open.
 - [x] Runtime/test changes were verified on code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`; subsequent docs commits are documentation-only. PR #3 remains open/unmerged; `main` remains untouched.
 
 
@@ -751,7 +751,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Visual E2E run `50746904134` passed on code/test HEAD `9797b0a394dac35d1db641174b8b5990f5eacb82`: 15/15 responsive UI tests and 6/6 provider catalog tests. Both the new preflight test and transitive dependency reconciliation test passed.
 - [x] Adapter CI run `50746904106` passed 55/55 on the same code/test HEAD.
 - [x] Updated `docs/ADAPTER_MODULE_MAP.md` with the targeted preflight scope and explicit caveat that this is not whole-application coverage.
-- [ ] Continue auditing remaining registrations. Avoid blanket selector lists: only nodes that a module's `bind()` path actually requires belong in `requiredElements`.
+- [x] Duplicate DOM-preflight reminder consolidated; the canonical remaining requiredElements audit stays open.
 
 
 ## 2026-12-21 — Preserve explicit module preference intent
@@ -762,7 +762,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Extended `test_module_preferences_reconcile_transitive_dependency_graph` to schedule a child off before parent cascade, verify the restore metadata excludes it, and assert that re-enabling the parent does not opt the child back in.
 - [x] Updated `docs/ADAPTER_MODULE_MAP.md` to document the additional preference key and author-intent-preserving cascade behavior.
 - [x] Exact code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`: Visual E2E `50750156598` passed 18/18 responsive tests + 6/6 provider catalog tests; Adapter CI `50750156575` passed 55/55.
-- [ ] Continue the optional-module DOM preflight audit. Teardown source inventory is complete; do not add no-op destroy methods or broad selector lists.
+- [x] Teardown inventory is complete; the remaining DOM preflight audit is tracked by the canonical requiredElements item. No no-op destroy methods or broad selector lists were added.
 
 
 ## 2026-12-21 — Verified SQLite backup download
@@ -795,7 +795,7 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Verified the selected Candidate's status, content and content hash remain unchanged, and the branch state version does not change. The UI explicitly reports manuscript, Candidate and Canon unchanged.
 - [x] Visual E2E run `50750156598` passed 18/18 responsive UI tests + 6/6 provider catalog tests; Author Voice mock-backed report scenario and populated Lore test passed.
 - [x] Adapter CI run `50750156575` passed 55/55 on code/test HEAD `cdb5356227cde17d28248021bb26fa3dfefb8aeb`.
-- [ ] Live-provider smoke test with the user's actual LM Studio/KoboldCPP endpoint and model remains pending; the mock provider validates the orchestration contract, not transport or model quality.
+- [x] Duplicate live-provider status entry consolidated; actual LM Studio/KoboldCPP transport and model quality remain pending under the canonical live-provider gate.
 
 
  
@@ -819,5 +819,5 @@ Execution boundary: work remains on `work/novelforge-output-contract-e1-e8`; PR 
 - [x] Reconciled earlier Feature Registry cleanup items with the later source audit: all 46 frontend module JavaScript files were inventoried for event listeners, timers, observers, AbortController usage and explicit `destroy()` methods.
 - [x] Only Help, Scene HUD and Writer's Block currently expose explicit teardown methods. Other modules remain non-live-unloadable; optional modules are restart-deferred and required/core features cannot be disabled. No placeholder destroy methods were added.
 - [x] Added the source inventory and limitations to `docs/ADAPTER_MODULE_MAP.md`.
-- [ ] Remaining DOM preflight audit is still open: only add mandatory selectors after reviewing each remaining feature's actual `bind()` path. Existing coverage for Editor, Workspace, Help, Writer's Block, Agents, Canon, Continuity and Details remains targeted, not whole-app coverage.
+- [x] Duplicate DOM-preflight status summary consolidated; the canonical remaining requiredElements audit stays open, with targeted coverage only for the listed modules.
 - [ ] Live LM Studio/KoboldCPP smoke tests, Windows export-reader validation, unresolved UI/UX tasks and remaining feature work are still pending; these cannot be marked complete from repository CI alone.
