@@ -38,7 +38,9 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     // toggle tone classes instead of replacing className, which would unhide it.
     $("connection").classList.remove("good", "bad");
     $("connection").classList.add("status", p.ok ? "good" : "bad");
-    renderProviderBadge(!!p.ok, p.id, p.ok ? (window.NF_I18N?.t("app.status.providerOnline") || "Provider online") : (window.NF_I18N?.t("app.status.providerOffline") || "Provider offline"));
+    // An idle, unreachable local endpoint is a neutral Offline state. Reserve the
+    // red/error state for an explicit provider test or failed generation.
+    renderProviderBadge(p.ok ? true : null, p.id, p.ok ? (window.NF_I18N?.t("app.status.providerOnline") || "Provider online") : (window.NF_I18N?.t("app.status.providerOffline") || "Provider offline"));
     $("diagnosticsOutput").textContent = (h.diagnostics?.events || []).slice(-100).map(x => JSON.stringify(x)).join("\n") || (window.NF_I18N?.t("status.noRuntimeRequests") || "No Runtime requests recorded yet.");
   }
 
@@ -74,12 +76,12 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const p = h.provider || {};
       const providerId = p.id || info?.provider || "unknown";
       const model = info?.model || p.model || "";
-      renderProviderBadge(true, providerId,
-        providerId + (model ? " · " + model : ""));
-      return true;
+      renderProviderBadge(p.ok ? true : null, providerId,
+        providerId + (model ? " · " + model : "") + (p.ok ? "" : " · Offline"));
+      return !!p.ok;
     } catch (e) {
       if (seq !== providerStatusSeq) return false;
-      renderProviderBadge(false, "unknown",
+      renderProviderBadge(null, info?.provider || "koboldcpp",
         window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
       return false;
     }
@@ -98,7 +100,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       $("connection").textContent = e.message;
       $("connection").classList.remove("good");
       $("connection").classList.add("status", "bad");
-      renderProviderBadge(false, "unknown", window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
+      renderProviderBadge(null, "koboldcpp", window.NF_I18N?.t("app.status.providerOffline") || "Offline · koboldcpp");
       $("workspaceStatus").textContent = "Database: local SQLite · Runtime status unavailable";
     }
   }
