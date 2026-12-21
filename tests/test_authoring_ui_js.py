@@ -1254,3 +1254,20 @@ assert "featurePreferences[name] = false" in _settings_js and "featurePreference
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _modules = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))["settings"]["modules"]
     assert all(isinstance(_modules.get(key), str) and _modules[key] for key in ("restartRequired", "disableAfterRestart", "pendingRestart")), f"Deferred module lifecycle translations missing in {_locale}"
+
+
+# Book Progress is per branch + book and derives exclusively from accepted manuscript stats.
+_book_progress_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+_book_progress_css = (ROOT / "novelforge_runtime" / "web" / "style.css").read_text(encoding="utf-8")
+assert 'nf.book-progress.goal.v1:' in _book_progress_js and 'encodeURIComponent(String(branchUid))' in _book_progress_js and 'encodeURIComponent(String(bookUid))' in _book_progress_js, "Book goals must be isolated by both branch and book UID"
+assert 'readBookGoal(branchSnapshot, uid)' in _book_progress_js and 'item.words / goal' in _book_progress_js, "Book Progress must use accepted manuscript words from the existing stats payload"
+assert 'stats.chapters' in _book_progress_js and 'scene.has_accepted' in _book_progress_js, "Book totals must aggregate accepted scene statistics, not local typing counters"
+assert 'data-book-goal' in _book_progress_js and 'setBookGoal(branchSnapshot' in _book_progress_js, "Each Book node must expose an editable goal action"
+assert 'role="group" aria-label="' in _book_progress_js and '<progress max="' in _book_progress_js, "Book Progress must expose an accessible native progress indicator"
+assert 'parsed === 0' in _book_progress_js and 'removeItem(key)' in _book_progress_js, "A zero goal must clear only the selected branch/book goal"
+assert '.book-progress progress' in _book_progress_css and '.book-goal-btn' in _book_progress_css, "Book Progress controls need responsive styling"
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _book_locale = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    _book_keys = ("title", "goalButton", "setGoal", "goalTitle", "goalMessage", "goalLabel", "progressLabel", "invalidGoal", "saved", "cleared", "storageError")
+    _book_progress = _book_locale["navigator"]["bookProgress"]
+    assert all(isinstance(_book_progress.get(k), str) and _book_progress[k] for k in _book_keys), f"Book Progress translations missing in {_locale}"
