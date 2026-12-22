@@ -1121,6 +1121,23 @@
           "verify": "Verify",
           "later": "Later"
         }
+      },
+      "dependencyImpact": {
+        "title": "Ledger dependency graph",
+        "subtitle": "Read-only · version-bound",
+        "note": "Previews prerequisite and affected-dependent chains from record_deps only. It does not include Canon, Entity or Event references, or the broader continuity impact analysis.",
+        "recordUid": "Ledger record UID",
+        "placeholder": "Enter a record UID",
+        "run": "Preview dependencies",
+        "loading": "Reading dependency graph…",
+        "empty": "Enter an active Ledger record UID and run the preview.",
+        "target": "Selected record",
+        "version": "Source state version: {version}",
+        "prerequisites": "Prerequisites (upstream)",
+        "dependents": "Affected dependents (downstream)",
+        "none": "No linked records in this direction.",
+        "truncated": "This direction is capped at {limit} records; narrow the scope or inspect linked records separately.",
+        "ready": "Preview complete · read-only"
       }
     }
   },
@@ -1603,7 +1620,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save",
-      "autoConnect": "Auto-connected provider {provider} · {model}",      "applyBeforeCapabilities": "Apply the selected model before viewing its capability status.",
+      "autoConnect": "Auto-connected provider {provider} · {model}",
+      "applyBeforeCapabilities": "Apply the selected model before viewing its capability status.",
       "applyBeforeProbe": "Apply the selected model before probing.",
       "capabilitiesLoading": "Checking provider capability metadata…",
       "capabilitiesUnavailable": "Capability information is unavailable.",
@@ -1632,7 +1650,6 @@
         "websearch": "Web search",
         "mcp": "MCP"
       }
-
     },
     "directConnection": {
       "title": "Direct connection",
