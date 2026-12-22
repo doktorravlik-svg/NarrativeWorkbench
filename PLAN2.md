@@ -1703,3 +1703,21 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 
 2026-12-22 — **Navigator/editor lifecycle hardening:** queued the latest target context when a draft-buffer restore prompt is already open, then retried restoration after the stale prompt closes only if the queued navigation epoch is still active. Added a hierarchy request sequence to prevent out-of-order same-branch responses from repainting the tree, and revalidated Book Goal target existence after the dialog returns. Added focused regression assertions. Rename/Breadcrumb mutation was not implemented because no corresponding rename action exists in the reviewed Navigator path. Exact-HEAD CI pending.
+
+
+## 2026-12-22 — Behavioral lifecycle verification follow-up (open; do not mark complete)
+
+The source-level checks added for editor buffer restore, Navigator hierarchy sequencing and Book Goal revalidation are not behavioral proof. The following acceptance tests remain open until a real-browser run exercises the actual UI and Adapter-backed state:
+
+- [ ] **Rapid editor-buffer switching:** seed independent saved buffers for Freeform, Chapter and Scene targets; switch rapidly across all three while a restore confirmation is pending; verify only the latest navigation epoch can restore, each buffer remains keyed to its own branch/type/UID, stale prompts cannot write into the new target, and the restored editor remains dirty against the correct baseline.
+- [ ] **Book Goal + book lifecycle:** set a goal for a populated book, archive the book, verify the archived node is unavailable and the goal is not applied to another book/branch, restore the book, and verify the same branch/book-scoped goal and accepted-word progress reappear. Also verify a delayed goal dialog cannot save after the book is archived or removed.
+- [ ] **Navigator structural lifecycle:** add/move/archive/restore chapters and scenes in a populated book; verify hierarchy, breadcrumbs, active target, Book/Chapter/Scene counts and progress refresh; issue overlapping hierarchy requests and confirm the older response cannot repaint the latest tree. Include branch switch and selected-child archive cases.
+- [ ] **Find & Replace partial failures and counts:** exercise multiple target types with one target's draft read failing while other targets succeed; assert per-target failure is visible, successful counts are exact, zero-match and capped-preview states are accurate, stale preview is rejected, Apply is single-flight, and only successful targets create child Candidates. Confirm accepted text is unchanged and partial failures are reported without claiming full success.
+- [ ] **Find & Replace application semantics:** verify literal, whole-word, Unicode and replacement-group semantics in local mode; global regex remains explicitly unsupported until the backend can enumerate regex-complete candidates. Verify Candidate content, parent UID, status and branch state-version after successful and failed writes.
+
+Current evidence boundary:
+- Existing tests/test_authoring_ui_js.py assertions for buffer queueing, hierarchy sequence, Book Goal revalidation and Find & Replace preview guards are static source assertions, not behavioral tests.
+- Existing populated Book Progress browser coverage proves accepted-word counting and branch scoping, but does not cover archive/restore.
+- Existing Scene/Chapter archive/restore coverage does not prove Book Goal persistence or rapid Freeform/Chapter/Scene editor-buffer restoration.
+- Existing Find & Replace coverage is control-presence/static wiring; the real partial-failure/count/apply cases above remain unverified.
+- Do not change these items to DONE based only on the generic Adapter regression workflow. Require exact-HEAD Visual E2E and the focused behavioral test names in the run summary.
