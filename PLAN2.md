@@ -1481,3 +1481,16 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [ ] Run local Windows + KoboldCPP/LM Studio smoke tests against populated projects. Keep these separate from CI claims.
 
 The three user-specified design refinements are accepted as mandatory implementation constraints. The actor-resolution table and context-pack APIs are **not yet implemented**; the checkboxes above distinguish verified work from approved design.
+
+
+## Block E — Deterministic populated reference project (2026-12-22)
+
+- [x] Added fictional Estaran Archipelago reference data with characters, locations, faction lore, three events, four Ledger facts, dependency edges and a POV-sensitive secret.
+- [x] Added local loader `tests/load_reference_project.py`; writes only to the explicitly selected SQLite DB, supports `--check-only`, and requires explicit `--reset` before replacing an existing fixture DB.
+- [x] Added expected counts and known POV visibility assertions; automated tests cover secret non-disclosure, Maelin's authorized visibility, FK integrity and branch fork isolation.
+- [x] Published the sample under `examples/estaran_reference_project.json` and documented local use in `docs/ESTARAN_REFERENCE_PROJECT.md`; README links to the sample.
+- [x] Added the reference fixture regression test to Adapter CI.
+- [ ] Run the fixture loader and regression test on the latest exact HEAD; repair any schema/API mismatch exposed by CI.
+- [ ] Add separate generated large-project fixtures for query scaling and load tests. Keep the readable Estaran reference project small and stable.
+- [ ] Extend the fixture after Actor Resolution and Impact Context Pack are implemented: ambiguous actor aliases, branch-local resolution, hidden secret reachability and expected Blast Radius counters.
+- [ ] Add local prompt capture/inspection against KoboldCPP and LM Studio, verifying that the exact serialized context matches the expected POV manifest.
