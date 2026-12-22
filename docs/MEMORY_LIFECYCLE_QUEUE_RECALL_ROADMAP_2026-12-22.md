@@ -111,3 +111,15 @@ Added tests in `tests/test_phase6_worldinfo.py` for branch-scoped project metada
 ## State Condition Evaluator prototype status — 2026-12-22
 
 Added `novelforge_adapter/state_conditions.py` and `tests/test_state_conditions.py`. The pure v1 evaluator supports allowlisted exact paths, typed `eq/ne/in/not_in/gt/gte/lt/lte`, bounded `and/or/not`, strict type behavior, and explicit validation errors for unknown paths/operators, malformed ASTs and depth/node-limit violations. Missing paths evaluate false, including under negative operators. The evaluator has no DB/provider/runtime side effects and is not yet wired into World Info. ACL remains a separate mandatory caller responsibility. No schema migration. Exact-HEAD CI is pending.
+
+## World Info P0 follow-up — ACL, resolver and budget tests
+
+At branch HEAD `fa9594333ae8d0cdac458e8ff1e64512b167da07`:
+- Resolver output is validated before activation. Missing resolver, thrown resolver, non-object return, missing/non-list entries and non-dict entry items fail closed or are ignored.
+- A direct L4 ACL regression places a keyword only in a secret whose `known_by` contains Bob; building Alice's context neither injects that secret nor activates the matching World Info entry.
+- A mixed-budget regression verifies `NEVER_DROP` promise/secret facts for Alice survive a tiny global budget, Bob-only secret remains ACL-filtered, and low-priority World Info is budget-dropped.
+- These changes are committed; exact-HEAD CI is not yet available. No pass is claimed.
+
+The remaining dry-run design gate is to extract a pure activation/selection function from `ContextMixin.build_context()` and call that same function from dry-run. The State Condition Evaluator remains isolated and must not be connected directly to World Info in this step. No schema migration.
+
+Lifecycle P0 remains test-first. Existing swipe/edit/delete lifecycle handlers invalidate old projections, but there is no durable worker completion/apply API yet. Do not claim stale asynchronous output is fenced until a completion path exists and revalidates branch, message, swipe, revision, hash, lifecycle and captured state version inside the same write transaction.
