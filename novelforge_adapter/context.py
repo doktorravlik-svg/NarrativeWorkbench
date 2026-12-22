@@ -209,11 +209,19 @@ class ContextMixin:
         # drops World Info before summaries (L5=180) and Canon.
         world_info = None
         resolve_wi = getattr(self, "resolve_world_info", None)
-        if resolve_wi is not None:
+        if callable(resolve_wi):
             try:
-                world_info = resolve_wi(branch_uid)
+                candidate_wi = resolve_wi(branch_uid)
             except Exception:
-                world_info = None
+                candidate_wi = None
+            # Resolver output is an untrusted storage boundary. Invalid/missing
+            # shapes fail closed instead of crashing context assembly or allowing
+            # malformed entries to influence activation.
+            if isinstance(candidate_wi, dict) and isinstance(candidate_wi.get("entries"), list):
+                world_info = dict(candidate_wi)
+                world_info["entries"] = [
+                    entry for entry in candidate_wi["entries"] if isinstance(entry, dict)
+                ]
         if world_info:
             scan_texts = []
             if scene and scene.get("payload"):
