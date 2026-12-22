@@ -1614,3 +1614,15 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] Keep Pydantic deferred unless a bounded DTO/API migration proves schema consolidation rather than parallel validation.
 - [ ] Fix Canon Proposal atomicity with failure injection, rollback and independent-connection concurrency tests.
 - [ ] Exact-head Adapter/Strict Contract CI and Visual E2E for this documentation/plan update must pass before calling this block CI-verified.
+
+
+## 2026-12-22 — Canon Proposal transaction atomicity implementation
+
+- [x] Refactored `LedgerMixin.commit()` to accept an internal finalizer executed inside the existing `BEGIN IMMEDIATE` transaction; normal public callers retain the existing behavior.
+- [x] Updated `apply_canon_proposal()` so the Ledger write, Ledger branch-version increment, proposal status transition, applied-record reference, proposal audit row and final branch-version increment commit or roll back together.
+- [x] The finalizer also runs for an idempotent Ledger `noop`, so an already-present matching Ledger record can still atomically complete an approved proposal.
+- [x] Added failure-injection coverage: an error while writing the proposal audit must leave the proposal approved, add no Ledger record and preserve the pre-call branch version.
+- [x] Added independent-Adapter-connection concurrency coverage: two attempts using the same expected version must serialize to one apply and one `VersionConflict`, with one Ledger record and one applied audit event.
+- [ ] Run focused tests, full Adapter/Strict Contract CI and Visual E2E against the exact resulting HEAD; do not mark this block CI-verified until the workflows complete successfully.
+- [ ] Recheck WAL recovery semantics and crash injection around the combined commit; the callback runs before the existing Ledger transaction commits, so SQLite transaction rollback is the atomicity boundary.
+- [ ] Trigram CJK index remains a separately gated prototype; no production FTS schema or dependency change is included in this transaction-integrity block.
