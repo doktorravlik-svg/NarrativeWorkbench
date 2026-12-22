@@ -614,27 +614,23 @@ CREATE TABLE IF NOT EXISTS memory_outbox (
     CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)
 );
 --@@--
-CREATE INDEX IF NOT EXISTS idx_memory_outbox_claim
-    ON memory_outbox(status,available_at,created_at,task_uid);
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_claim ON memory_outbox(status,available_at,created_at,task_uid);
 --@@--
-CREATE INDEX IF NOT EXISTS idx_memory_outbox_lease
-    ON memory_outbox(status,lease_expires_at);
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_lease ON memory_outbox(status,lease_expires_at);
 --@@--
-CREATE INDEX IF NOT EXISTS idx_memory_outbox_source
-    ON memory_outbox(branch_uid,source_message_uid,source_swipe_uid,source_revision,status);
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_source ON memory_outbox(branch_uid,source_message_uid,source_swipe_uid,source_revision,status);
 --@@--
-CREATE INDEX IF NOT EXISTS idx_memory_outbox_branch_status
-    ON memory_outbox(branch_uid,status,created_at);
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_branch_status ON memory_outbox(branch_uid,status,created_at);
 --@@--
 CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_source_owner_insert
 BEFORE INSERT ON memory_outbox BEGIN
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM messages m
         WHERE m.message_uid=NEW.source_message_uid AND m.branch_uid=NEW.branch_uid
-              AND m.current_revision=NEW.source_revision
-              AND m.current_swipe_uid=NEW.source_swipe_uid
-              AND m.content_hash=NEW.source_content_hash
-        ) THEN RAISE(ABORT,'outbox source message does not belong to branch') END;
+          AND m.current_revision=NEW.source_revision
+          AND m.current_swipe_uid=NEW.source_swipe_uid
+          AND m.content_hash=NEW.source_content_hash
+    ) THEN RAISE(ABORT,'outbox source message does not belong to branch') END;
     SELECT CASE WHEN NOT EXISTS (
         SELECT 1 FROM branches b WHERE b.branch_uid=NEW.branch_uid AND b.state_version=NEW.source_state_version
     ) THEN RAISE(ABORT,'outbox source branch state version is stale') END;
@@ -642,42 +638,25 @@ BEFORE INSERT ON memory_outbox BEGIN
         (NEW.target_type='freeform' AND NOT EXISTS (
             SELECT 1 FROM writing_freeform_drafts d
             WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-              AND d.document_uid=NEW.target_uid AND d.status<>'rejected' AND d.source_message_uid=NEW.source_message_uid
+              AND d.document_uid=NEW.target_uid AND d.status<>'rejected'
+              AND d.source_message_uid=NEW.source_message_uid
               AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
               AND d.content_hash=NEW.source_draft_hash))
         OR (NEW.target_type='scene' AND NOT EXISTS (
             SELECT 1 FROM writing_scene_drafts d
             WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-              AND d.scene_uid=NEW.target_uid AND d.status<>'rejected' AND d.source_message_uid=NEW.source_message_uid
+              AND d.scene_uid=NEW.target_uid AND d.status<>'rejected'
+              AND d.source_message_uid=NEW.source_message_uid
               AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
               AND d.content_hash=NEW.source_draft_hash))
         OR (NEW.target_type='chapter' AND NOT EXISTS (
             SELECT 1 FROM writing_chapter_drafts d
             WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-              AND d.chapter_uid=NEW.target_uid AND d.status<>'rejected' AND d.source_message_uid=NEW.source_message_uid
+              AND d.chapter_uid=NEW.target_uid AND d.status<>'rejected'
+              AND d.source_message_uid=NEW.source_message_uid
               AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
               AND d.content_hash=NEW.source_draft_hash))
     THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END;
-END;
---@@--
-SELECT CASE WHEN
-        (NEW.target_type='freeform' AND NOT EXISTS (
-            SELECT 1 FROM writing_freeform_drafts d
-            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-              AND d.document_uid=NEW.target_uid AND d.status IN ('candidate','review')
-              AND d.content_hash=NEW.source_draft_hash))
-        OR (NEW.target_type='scene' AND NOT EXISTS (
-            SELECT 1 FROM writing_scene_drafts d
-            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-              AND d.scene_uid=NEW.target_uid AND d.status IN ('candidate','review')
-              AND d.content_hash=NEW.source_draft_hash))
-        OR (NEW.target_type='chapter' AND NOT EXISTS (
-            SELECT 1 FROM writing_chapter_drafts d
-            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-              AND d.chapter_uid=NEW.target_uid AND d.status IN ('candidate','review')
-              AND d.content_hash=NEW.source_draft_hash))
-    THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END;
---@@--
 END;
 --@@--
 CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_identity_immutable
@@ -685,9 +664,7 @@ BEFORE UPDATE OF task_uid,branch_uid,source_message_uid,source_swipe_uid,source_
  source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,
  target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,
  idempotency_key,input_payload,input_hash,created_at ON memory_outbox
-BEGIN SELECT RAISE(ABORT,'memory outbox task identity is immutable');
---@@--
-END;
+BEGIN SELECT RAISE(ABORT,'memory outbox task identity is immutable'); END;
 --@@--
 CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_status_transition
 BEFORE UPDATE OF status ON memory_outbox WHEN NEW.status<>OLD.status BEGIN
@@ -696,5 +673,4 @@ BEFORE UPDATE OF status ON memory_outbox WHEN NEW.status<>OLD.status BEGIN
         (OLD.status='retry_wait' AND NEW.status IN ('leased','cancelled','quarantined')) OR
         (OLD.status='leased' AND NEW.status IN ('retry_wait','completed','cancelled','quarantined'))
     ) THEN RAISE(ABORT,'invalid memory outbox status transition') END;
---@@--
 END;
