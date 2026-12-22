@@ -9,7 +9,7 @@ from novelforge_runtime.agent_roles import AgentRoleRunner
 from novelforge_runtime.diagnostics import RuntimeDiagnostics
 from novelforge_runtime.koboldcpp_client import GenerationCancelled
 from novelforge_runtime.runtime import (
-    NovelForgeRuntime, _format_repair_issues, _repair_temperature,
+    NovelForgeRuntime, GenerationInProgress, _format_repair_issues, _repair_temperature,
     _validate_auto_repair_retries)
 
 CORE = {
@@ -151,6 +151,40 @@ class AutoRepairTests(unittest.TestCase):
         self.assertEqual(result["result"]["status"], "rejected")
         self.assertEqual(len(client.calls), 2)
         self.assertEqual(len(adapter.created), 1)
+
+    def test_hot_swap_is_blocked_while_generation_builds_context(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        class _BlockingAdapter(_Adapter):
+            def build_context(self, *args, **kwargs):
+                entered.set()
+                if not release.wait(5):
+                    raise RuntimeError("test context release timed out")
+                return {"blocks": [], "est_tokens": 0, "dropped": []}
+
+        adapter = _BlockingAdapter([{"status": "candidate_created"}])
+        runtime = _runtime(adapter, _Client(["plain prose"]))
+        failures = []
+
+        def generate():
+            try:
+                runtime.generate("b1", "Write.")
+            except Exception as exc:
+                failures.append(exc)
+
+        thread = threading.Thread(target=generate)
+        thread.start()
+        self.assertTrue(entered.wait(3), "generation did not reach context build")
+        try:
+            with self.assertRaises(GenerationInProgress):
+                runtime.hot_swap_direct("http://127.0.0.1:9000/v1", "model-y")
+        finally:
+            release.set()
+            thread.join(timeout=5)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(failures, [])
+        self.assertFalse(runtime._generation_active)
 
     def test_repair_exhausted_stays_rejected(self):
         adapter = _Adapter([dict(REJECTED), dict(REJECTED), dict(REJECTED)])
