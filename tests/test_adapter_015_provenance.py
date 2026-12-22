@@ -264,6 +264,90 @@ def test_on_edit_rechecks_revision_after_write_lock_with_independent_connection(
         cleanup(adapter, path)
 
 
+def _race_delete_between_lifecycle_preflight_and_lock(adapter, competing, original_begin, message_uid):
+    def interleave_delete():
+        competing.on_delete(message_uid)
+        return original_begin()
+    adapter.db.begin = interleave_delete
+
+
+def test_on_swipe_rejects_delete_committed_after_preflight():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        source = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "lifecycle-race-swipe", "swipe-a", 0, source)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+        _race_delete_between_lifecycle_preflight_and_lock(
+            adapter, competing, original_begin, "lifecycle-race-swipe")
+        try:
+            adapter.on_swipe("lifecycle-race-swipe", "swipe-b")
+            raise AssertionError("swipe transition resurrected a deleted message")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        row = adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid='lifecycle-race-swipe'")[0]
+        assert row["current_swipe_uid"] is None
+        assert adapter.db.query(
+            "SELECT lifecycle_state FROM message_revisions WHERE message_uid='lifecycle-race-swipe'")[0]["lifecycle_state"] == "tombstoned"
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
+def test_on_swipe_delete_rejects_delete_committed_after_preflight():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        source = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "lifecycle-race-swipe-delete", "swipe-a", 0, source)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+        _race_delete_between_lifecycle_preflight_and_lock(
+            adapter, competing, original_begin, "lifecycle-race-swipe-delete")
+        try:
+            adapter.on_swipe_delete("lifecycle-race-swipe-delete", "swipe-a", "swipe-b")
+            raise AssertionError("swipe-delete transition resurrected a deleted message")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        row = adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid='lifecycle-race-swipe-delete'")[0]
+        assert row["current_swipe_uid"] is None
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
+def test_on_edit_rejects_delete_committed_after_preflight():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        source = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "lifecycle-race-edit-delete", "swipe-a", 0, source)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+        _race_delete_between_lifecycle_preflight_and_lock(
+            adapter, competing, original_begin, "lifecycle-race-edit-delete")
+        try:
+            adapter.on_edit("lifecycle-race-edit-delete", 2)
+            raise AssertionError("edit transition resurrected a deleted message")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        row = adapter.db.query(
+            "SELECT current_revision,current_swipe_uid FROM messages WHERE message_uid='lifecycle-race-edit-delete'")[0]
+        assert row["current_revision"] == 1 and row["current_swipe_uid"] is None
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
 def test_late_worker_result_after_swipe_is_rejected():
     adapter, path = new_adapter()
     try:
@@ -516,6 +600,9 @@ if __name__ == "__main__":
     test_revision_two_does_not_overwrite_revision_one_ledger()
     test_revision_identity_collision_is_rejected_atomically()
     test_on_edit_rechecks_revision_after_write_lock_with_independent_connection()
+    test_on_swipe_rejects_delete_committed_after_preflight()
+    test_on_swipe_delete_rejects_delete_committed_after_preflight()
+    test_on_edit_rejects_delete_committed_after_preflight()
     test_late_worker_result_after_swipe_is_rejected()
     test_late_worker_result_after_swipe_is_rejected_with_fresh_branch_version()
     test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version()
