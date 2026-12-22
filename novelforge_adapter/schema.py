@@ -517,7 +517,7 @@ class SchemaMixin:
     def _verify_structure(self):
         """Проверяет наличие всех таблиц и ключевых колонок. Бросает StorageError."""
         required_tables = {"meta","branches","messages","entities","events","ledger","cherry_pick_ledger_audit",
-                           "record_deps","wal","quarantine","summaries","init_cards",
+                           "record_deps","record_dep_audit","wal","quarantine","summaries","init_cards",
                            "scene_state","message_revisions","branch_snapshots",
                             "writing_projects","writing_series","writing_books","writing_arcs",
                             "writing_chapters","writing_scenes","writing_object_state","writing_scene_notes","writing_scene_beats",
