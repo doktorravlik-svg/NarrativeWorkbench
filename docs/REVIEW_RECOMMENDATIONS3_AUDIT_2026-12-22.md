@@ -62,6 +62,10 @@ Source: user-provided `ревью и рекомендаций3.txt` (1,306 lines
 
 ## Verification status
 
-- The source fixes above have been committed to the working PR branch. Exact-head CI must finish before this pass is called green.
+- The source fixes above are committed to the working PR branch.
+- Adapter push workflow for source commit `fff5d67367a55ff89ace89d7b42d4348031d280d` **PASS** (run `51071109555`).
+- Adapter PR workflow for PR-head `c5488fecf6a931a09faa8bb0ab0cab475975b913` **PASS** (run `51071234132`): targeted review regressions, JavaScript syntax, full regression suite, compatibility checker and contract smoke all passed.
+- Visual E2E for the same PR-head **PASS** (run `51071234270`).
+- An earlier run (`51070229537`) failed only because a static test asserted the old direct Continuity binding syntax. The test was updated to assert the new guarded binding contract; the later Adapter push and PR runs passed.
 - No merge was performed.
-- Next priority: add focused browser regressions for dialog Enter/Escape/re-entry, Lore empty-branch anchor creation, Unicode Scene HUD matching, inline-wrapped highlight phrases, and Plot Grid mixed/no-POV rows; then address generation cancellation and stale-navigation fencing.
+- Next priority: add focused behavior-level browser regressions for dialog Enter/Escape/re-entry, Lore empty-branch anchor creation, Unicode Scene HUD matching, inline-wrapped highlight phrases, and Plot Grid mixed/no-POV rows; then address remaining stale-navigation and editor lifecycle findings.
