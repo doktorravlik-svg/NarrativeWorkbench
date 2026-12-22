@@ -1039,3 +1039,6 @@
 
 
 | 2026-12-22 | **Cross-domain graph populated-project query scaling.** Replaced per-actor Entity/Ledger/INIT SQL round-trips with bounded batch lookups (400 keys per query), preserving exact-match resolution and ambiguity behavior. Added a deterministic 40-actor populated regression with a query-count ceiling; no wall-clock threshold. Exact-head Adapter CI and Visual E2E are pending. | Commits `2c9818f`, `c94e090`, `0a508bb`; [Cross-domain graph contract](docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md); [Plan 2](PLAN2.md) |
+
+
+| 2026-12-22 | **Cross-domain graph SQLite hardening — Adapter 0.1.22.** Added branch-leading composite indexes for Entity/Ledger/INIT lookups and reverse dependency traversal; dynamic IN chunk sizing from SQLite's active host-variable limit; aggregate indirect-record cap; and a query-only deferred read snapshot for the complete preview. Added migration/index-order, query-only and concurrent-WAL-snapshot regressions. Exact-head CI pending. | Commits `1831278`, `ab886ba`, `2cd859e`, `9711ff0`; [Cross-domain graph contract](docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md); [Plan 2](PLAN2.md) |
