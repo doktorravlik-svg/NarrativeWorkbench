@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { MemoryQueueRunner } from '../sillytavern-server-plugin/memory-runner.mjs';
 
-function fakeSpawn(output, code = 0) {
+function fakeSpawn(output, code = 0, delayMs = 0) {
     return () => {
         const child = new EventEmitter();
         child.stdin = new PassThrough();
@@ -15,11 +15,11 @@ function fakeSpawn(output, code = 0) {
             return true;
         };
         child.stdin.on('finish', () => {
-            queueMicrotask(() => {
+            setTimeout(() => {
                 child.stdout.end(output);
                 child.stderr.end();
                 child.emit('close', code, null);
-            });
+            }, delayMs);
         });
         return child;
     };
@@ -72,7 +72,7 @@ test('runner does not complete a task after lease loss', async () => {
             return op === 'heartbeat_memory_task' ? { renewed: false } : null;
         },
         cwd: '.', scriptPath: 'memory_inference.py',
-        spawnImpl: fakeSpawn(JSON.stringify({ ok: true, result: { records: [] } })),
+        spawnImpl: fakeSpawn(JSON.stringify({ ok: true, result: { records: [] } }), 0, 5500),
         logger: { error() {} },
     });
     // Force the first heartbeat to execute while the child is active.
