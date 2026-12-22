@@ -134,8 +134,8 @@ def verify(adapter, fixture):
     secret = adapter.db.query("SELECT known_by,now_value FROM ledger WHERE record_uid='rec-secret'")[0]
     if json.loads(secret["known_by"]) != ["maelin"]:
         raise AssertionError("Secret ACL fixture was changed")
-    if fixture["expected"]["pov_visibility"]["lyra"]["secret_text_must_not_appear"] in secret["now_value"]:
-        raise AssertionError("Secret text sentinel is malformed")
+    if fixture["expected"]["pov_visibility"]["lyra"]["secret_text_must_not_appear"] not in secret["now_value"]:
+        raise AssertionError("Secret text sentinel is missing from the source fixture")
     print("Reference fixture verification: PASS")
     print("Counts:", json.dumps(expected, sort_keys=True))
 
