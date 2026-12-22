@@ -374,7 +374,7 @@ class ExporterRenderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_export_preset("no-such-preset")
         with self.assertRaises(ValueError):
-            render_export(_model(), "docx")
+            render_export(_model(), "rtf")
 
 
 class _Runtime:
@@ -429,7 +429,7 @@ class ExportHttpTests(unittest.TestCase):
         self.assertEqual({p["key"] for p in data["presets"]},
                          {"beta_readers", "manuscript", "epub_reader",
                           "full_story_bible"})
-        self.assertEqual(data["formats"], ["md", "txt", "html", "epub"])
+        self.assertEqual(data["formats"], ["md", "txt", "html", "epub", "docx", "pdf"])
 
     def test_preview_returns_markdown_and_model_without_mutation(self):
         before = self.fx.adapter.get_state_version("b1")
@@ -473,7 +473,7 @@ class ExportHttpTests(unittest.TestCase):
     def test_validation_errors_are_400_before_adapter(self):
         bad_payloads = [
             {"action": "preview"},
-            {"branch_uid": "b1", "format": "docx"},
+            {"branch_uid": "b1", "format": "rtf"},
             {"branch_uid": "b1", "mode": "bogus"},
             {"branch_uid": "b1", "action": "delete"},
             {"branch_uid": "b1", "preset": "nope"},
