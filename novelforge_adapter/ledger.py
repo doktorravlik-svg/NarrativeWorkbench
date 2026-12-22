@@ -345,8 +345,8 @@ class LedgerMixin:
                         "assertion_status,lifecycle_state FROM ledger "
                         "WHERE branch_uid=? AND lifecycle_state='active' "
                         "AND entity_uid IN (" + marks + ") AND record_uid<>? "
-                        "ORDER BY record_uid",
-                        (branch_uid, *batch, record_uid)))
+                        "ORDER BY record_uid LIMIT ?",
+                        (branch_uid, *batch, record_uid, limit + 1)))
                 for row in actor_entity_rows:
                     add_record(indirect_records, dict(row), "event_actor_entity")
 
