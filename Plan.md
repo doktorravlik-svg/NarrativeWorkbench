@@ -1078,3 +1078,6 @@ CI follow-up (2026-12-22): the first atomic-apply failure-injection run exposed 
 
 
 CI: source revision a9fe61839a39f5b458ddd112a46e75a70d1b5160 passed Adapter push/PR workflows and Visual E2E; full regression, compatibility and contract smoke checks passed. Added explicit CI execution for the new review-specific regression suites; the first run after this workflow change remains pending.
+
+
+CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed Adapter push and PR, targeted review regression tests, full regression, compatibility, contract smoke, and Visual E2E. No merge performed.
