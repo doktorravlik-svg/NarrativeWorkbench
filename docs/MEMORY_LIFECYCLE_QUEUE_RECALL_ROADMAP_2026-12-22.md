@@ -143,3 +143,14 @@ ACL regression was strengthened to include an off-screen Bob-only Event containi
 - Visual E2E run `51175162231`: in progress.
 - These runs include the shared World Info selector/dry-run and the swipe/edit/delete delayed-result regression tests. Do not mark them passed until all three exact-HEAD workflows conclude successfully.
 - PR #3 remains open/unmerged; `main` untouched.
+
+
+## 2026-12-22 — P0 transactional source-identity fence follow-up
+
+- `orchestrate()` now reads `branch_uid`, `current_revision` and `current_swipe_uid` after acquiring its write transaction. It rejects a different current swipe, a non-active existing source revision, and a tombstoned current revision when the message has been deleted. This closes the case where a caller could otherwise supply a fresh branch version and reactivate an old swipe or deleted source.
+- Added regressions that deliberately obtain a fresh branch version after swipe/delete and then attempt to apply the old source identity. Both must raise `VersionConflict` and leave the previous event projection and message lifecycle unchanged.
+- Earlier stale captured-version tests after swipe/edit/delete remain in place.
+- Commits: `0d9588f057d8f0c7aa2e26c7a9a9c5d6aced08d3` and `84a20ab6a3c21996757c7f95e31f27a64ce021df`.
+- Exact-HEAD CI for the new commit is pending; do not mark this pass verified until Adapter Linux/full regression, Windows storage and Visual E2E conclude.
+- This is a guard on the current synchronous `orchestrate()` apply path. There is still no durable outbox or independent worker completion API. A future worker must preserve its immutable captured branch/message/swipe/revision/hash/state-version envelope and must not refresh the captured version immediately before apply. Queue lease/idempotency and task-result hash checks remain P1 work.
+- No schema migration.
