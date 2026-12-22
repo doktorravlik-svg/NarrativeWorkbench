@@ -159,3 +159,30 @@ Scope clarification: this test exercises Chapter archive/restore only. Current `
 ## 2026-12-22 — Visual E2E fixture triage
 
 Visual E2E run `51105339665` executed 23 UI tests. The Adapter-backed Navigator chapter archive/restore test passed. The editor-buffer test errored due to a test-only `NF_I18N` stub missing the `t()` function expected by production editor code. The Find & Replace behavioral test failed because the fixture locale did not define `findReplace.occurrences`, so the production fallback retained the literal `{count}` placeholder. Added the missing `t` stub and occurrence translation in commit `4a1fc041c35fc195c854f88e2163c67ec4336390`. These are fixture corrections only; both tests await successful exact-head rerun.
+
+
+## 2026-12-22 — Exact-HEAD verification correction and closure
+
+The prior sections above contain historical pending notes written before the fixture-corrected Visual E2E rerun. They are superseded by this section for current status.
+
+- Exact PR HEAD: `250d4ce60881473f8177401d053ef390e4dd1b6a`.
+- Visual E2E run `51105908534`, job `157817471715`: **SUCCESS**. Log confirms `Ran 23 tests ... OK` and a second provider/VRAM group `Ran 6 tests ... OK`.
+- Confirmed passing named tests: `test_editor_buffer_restore_latest_navigation_wins_across_freeform_chapter_scene`, `test_find_replace_preview_counts_and_partial_apply_are_behavioral`, and `test_navigator_refreshes_after_chapter_archive_restore`.
+- Adapter + Strict Contract run `51105908572`: **SUCCESS**; all workflow steps completed successfully, including full regression, compatibility checker and contract smoke check.
+- The earlier Visual E2E run `51105339665` had fixture failures; both were corrected in commit `4a1fc041c35fc195c854f88e2163c67ec4336390`. The exact-HEAD rerun now executes both affected tests successfully. Do not revisit those fixture failures unless a new run reproduces them.
+
+### Closed for this PR HEAD
+1. Latest-wins Freeform/Chapter/Scene editor-buffer restoration browser scenario, including stale prompt isolation, target-specific storage, latest Scene restoration and dirty-baseline preservation.
+2. Find & Replace behavioral scenario across Scene/Chapter/Freeform with partial read/write failures, exact accepted-text match display, successful Candidate creation, failed write reporting, Candidate content and parent UID.
+3. Navigator populated Chapter + child Scene archive/restore via real UI with hierarchy refresh, Book Goal control presence, accepted-word progress restoration and SQLite FK integrity.
+4. Exact-HEAD Adapter/Strict Contract and Visual E2E workflow gates.
+
+### Remaining work (not covered by these passes)
+- Book archive/restore and Book Goal persistence through that lifecycle: unsupported because Navigator lifecycle accepts only Scene and Chapter. Treat as a product feature gap.
+- Broader Navigator add/move/reorder and mixed Scene/Chapter structural lifecycle behavior, branch-switch/breadcrumb/active-target/progress refresh, and full stale-response race matrix.
+- Find & Replace stale-preview, single-flight concurrency, zero-match/capped result behavior, Unicode/whole-word/replacement-group semantics and branch-version/error detail assertions. Global regex remains fail-closed until backend enumeration is complete.
+- P1 cross-process provider/profile JSON locking, token-usage journal retention, safe stale-WAL restore design.
+- P2 production FTS5 trigram index/backfill/ACL/integrity work; snowballstemmer corpus benchmark; Pydantic remains deferred.
+- Individually named behavior-level browser tests for dialog, Lore, Unicode HUD, Highlights and Plot Grid edge cases.
+
+No PR merge was performed and `main` was not changed. The authoritative task ledger is maintained in `PLAN2.md`; do not append contradictory pending status for the three closed browser tests.
