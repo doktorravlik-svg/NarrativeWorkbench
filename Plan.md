@@ -1198,3 +1198,6 @@ The direct World Info ACL test was strengthened: the only narrative occurrence o
 - Visual E2E run `51175162231`: in progress.
 - These runs include the shared World Info selector/dry-run and the swipe/edit/delete delayed-result regression tests. Do not mark them passed until all three exact-HEAD workflows conclude successfully.
 - PR #3 remains open/unmerged; `main` untouched.
+
+
+2026-12-22 — **P0 source-identity fence strengthened (CI pending).** Hardened `orchestrate()` within `BEGIN IMMEDIATE`: the incoming source swipe must match the message's current swipe; an existing source revision must still be active; a tombstoned current revision cannot be resurrected even when the caller supplies a fresh branch state version. Added two fresh-version regressions for late swipe/delete completions; earlier captured-version swipe/edit/delete tests remain. Commits: `0d9588f057d8f0c7aa2e26c7a9a9c5d6aced08d3`, `84a20ab6a3c21996757c7f95e31f27a64ce021df`. Exact-HEAD CI for the new code/tests is pending. This is a synchronous transactional apply fence, not a durable queue/worker; a future worker must retain the original captured version and immutable source identity. No schema migration; PR #3 remains open/unmerged; `main` untouched.
