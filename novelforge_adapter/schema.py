@@ -593,7 +593,8 @@ class SchemaMixin:
                     OR (NEW.target_type='chapter' AND NOT EXISTS (
                         SELECT 1 FROM writing_chapter_drafts d
                         WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-                          AND d.chapter_uid=NEW.target_uid AND d.status IN ('candidate','review')
+                          AND d.chapter_uid=NEW.target_uid AND d.status<>'rejected' AND d.source_message_uid=NEW.source_message_uid
+                          AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
                           AND d.content_hash=NEW.source_draft_hash))
                 THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END;
             END""",
