@@ -1598,3 +1598,19 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] Short non-stopword tokens are retained in the FTS5 NEAR clause for 2–4-term queries, preventing short names such as Ян from being silently omitted from proximity matching. Added a query-construction regression test.
 - [ ] Run the full Adapter/Strict Contract workflow and Visual E2E on the exact resulting HEAD; do not mark these changes CI-verified until both complete successfully.
 - [ ] Remaining review items (transaction atomicity, branch/candidate concurrency, restore semantics, ACL/reveal-condition execution, timeline ordering, arcs in export, FTS aliases/CJK, ReDoS, integrity audit and query batching) require separate source-level verification and focused tests; they are not closed by this correction block.
+
+
+## 2026-12-22 — Search/morphology and validation dependency review
+
+- [x] Reviewed current morphology, FTS5 query construction, schema migration and declared Python dependencies before adding packages.
+- [x] Evaluated `snowballstemmer`: current release metadata lists both Russian and Ukrainian and supports Python 3.14. Decision: keep it out of mandatory dependencies; run a project-specific A/B corpus first, then consider an opt-in backend with the current zero-dependency implementation retained as fallback.
+- [x] Evaluated Pydantic against existing `jsonschema`, Core Schema and Adapter validation. Decision: do not add a second mandatory validation framework without a concrete DTO/API boundary and schema-parity plan.
+- [x] Verified SQLite FTS5 trigram capability locally (SQLite 3.46.1): trigram table creation and 3-character CJK substring MATCH work; 2-character MATCH does not. Official FTS5 docs confirm the minimum three-character MATCH limitation and built-in tokenizer behavior.
+- [x] Confirmed `_cjk_bigrams()` is currently not connected to FTS5 query construction; ordinary CJK search still uses whole-token prefix matching in `fts_narrative`.
+- [x] Added `docs/SEARCH_MORPHOLOGY_TRIGRAM_AND_VALIDATION_DEPENDENCIES_2026-12-22.md` with dependency decisions, implementation gates, compatibility requirements and source-level findings.
+- [x] Confirmed `apply_canon_proposal()` currently spans two committed transactions: Ledger `commit()` completes first, then proposal status/audit finalization commits separately. This is a verified atomicity gap; it requires a transaction-aware internal Ledger primitive or explicit recoverable state machine, not a nested call to the current public `commit()`.
+- [ ] Implement a separate trigram derived index only after trigger coverage, backfill/rebuild, branch/ACL filtering, short-query fallback and mixed-SQLite-version tests are specified and passing.
+- [ ] Build a multilingual morphology benchmark before deciding whether Snowball improves precision/recall over the existing stemmer.
+- [ ] Keep Pydantic deferred unless a bounded DTO/API migration proves schema consolidation rather than parallel validation.
+- [ ] Fix Canon Proposal atomicity with failure injection, rollback and independent-connection concurrency tests.
+- [ ] Exact-head Adapter/Strict Contract CI and Visual E2E for this documentation/plan update must pass before calling this block CI-verified.
