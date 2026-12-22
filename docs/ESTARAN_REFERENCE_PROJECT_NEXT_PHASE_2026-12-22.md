@@ -1,0 +1,41 @@
+# Estaran Reference Project — next expansion phase
+
+Date: 2026-12-22
+
+## Purpose
+
+Keep the small, deterministic Estaran fixture as the canonical happy-path example. Expand its value as a teaching/reference project without turning it into a large, noisy load-test database. Every new example must be readable by an author, traceable to the actual Adapter/UI contract, and independently testable.
+
+## Project layers
+
+1. **Readable reference (stable):** the existing six entities, five Lore/INIT cards, three events, four Ledger records, three dependencies and one POV-sensitive scene remain the minimal baseline. Existing IDs and expected counts are stable unless a versioned fixture migration explicitly changes them.
+2. **Teaching walkthrough (UI-grounded):** guide the user through actual controls, in this order: select/create a branch in Navigator; create or inspect Entities; open Lore and explain INIT card fields; add an Event and actor references; add Ledger facts with scope, source, certainty, known_by and reveal condition; connect prerequisites/dependencies; select a Scene and set POV; inspect Checks/Continuity; create a Candidate; review a Canon Proposal; explicitly accept/apply. Every step must name the visible UI area/control and explain what is persisted, what is only a draft, and what must not be inferred.
+3. **Extended story sample (separate fixture version):** add aliases and relationships only after confirming the live entity/relationship APIs and field registry; add a second POV and a small Chapter → Scene hierarchy only after confirming the manuscript hierarchy APIs and branch snapshot behavior. Include at least one accepted-canon path and one Candidate → Proposal → explicit acceptance path. Do not fake unsupported UI import semantics by treating repository JSON as a general import format.
+4. **Negative fixtures (separate files):** invalid IDs, ambiguous actor names, cross-branch references, stale expected_version, temporal contradictions and unauthorized secret reachability. Each case declares its expected rejection/quarantine/diagnostic; never load these into the clean reference DB.
+5. **Scale fixtures (generated separately):** thousands of entities/events/ledger/dependency rows, configurable actor counts and branch forks. Keep the human-readable Estaran fixture small. Assert query bounds, deterministic output, correct isolation and integrity; wall-clock timings are informational, not brittle CI gates.
+
+## Security and canon invariants
+
+- Draft is not Accepted Canon; pending Proposal is not Accepted Canon.
+- Never mutate events.actors to resolve a name. Any future disambiguation is an explicit, audited, branch-versioned append-only decision.
+- Secret/Knowledge/Clue visibility is fail-closed and governed by selected POV, participant visibility, ACL/known_by and reveal conditions.
+- Indirect dependency traversal must not leak a hidden record into serialized context or prompt text.
+- Branch fork tests must prove parent immutability and remap all child-owned references.
+- Fixture loaders write only to an explicitly selected disposable DB; --reset remains explicit and must never target the user's production DB by default.
+
+## Documentation requirements
+
+- Keep docs/ESTARAN_REFERENCE_GUIDE_RU.md as the field-by-field reference.
+- The in-app Help walkthrough must link concepts to actual Navigator / Lore / Inspector / Checks controls, not merely repeat the data model.
+- Include a compact field glossary: purpose, required/optional, allowed values, example, visibility/scope behavior, common mistake and validation result.
+- Mark which examples are guaranteed by automated tests and which are illustrative only.
+- Keep EN/RU/UK/DE/FR/JA/KO/ZH locale parity for any new Help keys.
+- Document the boundary between repository fixture JSON and supported user-facing import/export formats.
+
+## Completion gates
+
+A sub-item is DONE only when the exact working-branch HEAD contains implementation, focused automated tests, documentation and a passing exact-head CI run. Local Windows + LM Studio/KoboldCPP model prompt capture is a separate manual gate and must not be claimed from GitHub CI.
+
+## Current audit result
+
+The existing baseline fixture, loader, Russian field guide and localized conceptual Help section are present. The 2026-12-22 exact-head push Adapter run 51020933356 and PR Adapter run 51020941050 passed; Visual E2E run 51020940876 passed. The following are still open: control-by-control in-app walkthrough, validated extended sample, isolated negative fixtures, generated scale fixtures, and local prompt capture against LM Studio/KoboldCPP. This document records a plan, not completion of those runtime items.
