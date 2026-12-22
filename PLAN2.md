@@ -2057,3 +2057,14 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Obtain approval for conservative first-slice defaults recorded in `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md` (Candidate-only task; 256 KiB input / 128 KiB result; JSON depth 12; 120s lease / 30s heartbeat / 15m hard timeout; retry 5; 30d completed / 7d cancelled / 30d quarantined; atomic Proposal boundary; explicit admin replay).
 - [ ] Only after approval: implement additive 0.1.23 migration, structural verifier, fresh-install SQL and migration/rollback/FK tests. No worker/provider calls until queue storage and lifecycle cancellation tests pass.
 - Current schema remains 0.1.22. No code/schema behavior changed in this audit. PR #3 remains open/unmerged; `main` untouched.
+
+
+## 2026-12-23 — P1 Durable Memory Queue schema 0.1.23
+
+- [x] Owner approved Candidate-only task scope and conservative caps/lease/retry/retention defaults.
+- [x] Added additive `memory_outbox` table with RESTRICT FKs, branch/source ownership trigger, immutable task identity, idempotency uniqueness, bounded JSON payloads, state constraints and transition guard.
+- [x] Added four indexes and structural-verifier requirements.
+- [x] Added `_mig_0123`, schema/release bump to 0.1.23, and matching fresh-install SQL.
+- [x] Added dedicated fresh/upgrade/idempotency/branch-isolation/FK/state-machine/payload-bound/migration-rollback tests; advanced migration test version expectations.
+- [ ] Verify exact-HEAD Adapter and Visual E2E workflows. No worker/lease API/provider call is enabled yet; next implementation slice is transactional queue service plus Candidate-to-Proposal atomic completion.
+- PR #3 remains open/unmerged; `main` untouched.
