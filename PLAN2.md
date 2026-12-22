@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `5ff2cfcdeb9f9029bd4c0b9d39d0495488c91a0b`; docs/plan HEAD обновляется в текущем проходе. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
+> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `6cd67218ebf61d6e347fadaec3456472c821ab3a`; docs/plan HEAD обновляется в текущем проходе. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1409,7 +1409,7 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Added an additional indirect path from target Event → uniquely resolved actor Entity → active Ledger records. Direct and indirect records are deduplicated and bounded.
 - [x] Added `GET /api/impact/cross-domain` with required branch/record/version, bounded `limit` (1–500), and the same optimistic before/after `state_version` fence. The route is read-only; no apply or mutation path exists.
 - [x] Added Adapter regressions for explicit Entity/Event/INIT links, exact actor resolution, ambiguous/unresolved actors, cross-branch reference diagnostics, stale versions and non-mutation.
-- [ ] Exact-head Adapter/Visual runs for earlier code heads were superseded by the current run on `5ff2cfc`; see current run IDs in the header/status section; do not mark verified until both complete and failures (if any) are reconciled.
+- [ ] Exact-head Adapter CI `50947427464` and Visual E2E `50947427514` both passed on docs/code head `2e4ef59`; the follow-up target-input/truncation refinement at `6cd6721` is awaiting its own exact-head run; do not mark verified until both complete and failures (if any) are reconciled.
 - [x] Added localized Checks UI disclosure, reusing the existing dependency preview input and version-fetch pattern; all server fields are escaped and stale navigation responses are discarded. The panel shows Entity/Event/INIT nodes, direct/indirect records, dependency counts, actor-resolution states and stale/unknown references.
 - [x] Added standalone HTTP route tests for success, missing/invalid params, stale version and read-only behavior. [ ] Populated Playwright interaction coverage for the new panel remains open.
 - [x] Updated Help copy in all eight locales and `docs/ADAPTER_MODULE_MAP.md` with the cross-domain preview contract.
@@ -1423,3 +1423,11 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Added static UI contract assertions and standalone HTTP route regressions. The first CI run caught an obsolete exact accordion-count assertion; it was updated from three to four and strengthened to require the new output and route contract.
 - [ ] Exact-head Adapter CI and Visual E2E on code/test HEAD `5ff2cfcdeb9f9029bd4c0b9d39d0495488c91a0b` are running; no PASS is claimed until completion.
 - [ ] Add a populated Playwright interaction test for the cross-domain panel; current Visual workflow still runs existing responsive/provider scenarios.
+
+
+### 2026-12-22 — Pass 2D UI refinement
+- [x] Gave the cross-domain panel its own Ledger record UID input; users no longer need to open the separate record-dependency accordion to enter a target.
+- [x] Displayed prerequisite and affected-dependent record lists, not only counts.
+- [x] Added explicit truncation notice for bounded graph results and included actor-resolution truncation in the API response.
+- [x] Added localized truncation copy in all eight locales.
+- [x] Exact-head Adapter CI `50947427464` and Visual E2E `50947427514` passed on `2e4ef59` before this small UI/API refinement. New exact-head runs on `6cd6721` are pending; do not transfer the earlier PASS to the later HEAD.

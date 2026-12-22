@@ -94,3 +94,8 @@ The broader graph is now implemented as a separate read-only projection (code HE
 - All server-derived values are HTML-escaped before rendering: target, Entity/Event nodes, INIT cards, direct/indirect Ledger records, actor resolution and stale/unknown diagnostics.
 - Added the new control strings and Help explanation in all eight locales (EN/RU/UK/DE/FR/JA/KO/ZH).
 - Static UI contract and route tests are wired into Adapter CI. A populated Playwright interaction test is still pending; exact-head CI is running on code HEAD `5ff2cfc` at the time of this update.
+
+
+### Cross-domain panel refinement
+
+The Checks panel has its own target UID input (independent of the record_deps accordion), renders the actual prerequisite and affected-dependent records, and displays a localized truncation notice. The API now reports when the Event actor-resolution list itself was capped. These refinements are in code HEAD `6cd6721`; exact-head CI is pending. The preceding full UI/API/docs head `2e4ef59` passed Adapter CI `50947427464` and Visual E2E `50947427514`.

@@ -44,3 +44,8 @@ Implemented after the initial backend pass: HTTP route tests, localized Checks U
 ## UI behavior
 
 The Checks panel reuses the Ledger record UID input from the narrower dependency preview. It fetches the current branch version, requests the cross-domain projection, and discards results if navigation context changes while the request is in flight. Server-derived values are escaped before insertion. The UI displays Entity/Event/INIT nodes, direct and indirect records, dependency counts, actor resolution and stale/unknown reference diagnostics. It does not expose mutation actions.
+
+
+### Follow-up refinement
+
+The Checks disclosure owns a separate target UID input, so it can be used without expanding the record_deps accordion. It renders both prerequisite/dependent records and displays a localized warning whenever any bounded collection (including actor resolution) is truncated. The backend includes `truncated.actor_resolution`. These refinements are in HEAD `6cd6721`; exact-head CI is pending.
