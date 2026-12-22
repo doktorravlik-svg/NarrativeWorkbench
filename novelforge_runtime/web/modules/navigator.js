@@ -600,7 +600,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     if (quickIdeaMutationInFlight) return;
     quickIdeaMutationInFlight = true;
     const controls = [
-      ...Array.from(output.querySelectorAll("[data-promote-quick-idea], [data-quick-idea-lifecycle]"))),
+      ...Array.from(output.querySelectorAll("[data-promote-quick-idea], [data-quick-idea-lifecycle]")),
       $("captureQuickIdea"),
     ].filter(Boolean);
     controls.forEach(control => { control.disabled = true; });
