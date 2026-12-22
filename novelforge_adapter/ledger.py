@@ -17,6 +17,78 @@ class LedgerMixin:
             raise StorageError("unknown branch " + branch_uid)
         return rows[0]["state_version"]
 
+
+    def add_record_dependency(self, branch_uid, parent_record_uid, child_record_uid,
+                              expected_version, reason="authoring dependency"):
+        """Append a directed prerequisite -> dependent edge within one branch.
+
+        Edges are append-only; exact retries are no-ops. Cycles and self-edges
+        remain permitted because graph readers are cycle-safe and no product
+        contract currently forbids them. The free-text ledger.links field is
+        intentionally not interpreted as dependency data.
+        """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not isinstance(parent_record_uid, str) or not parent_record_uid.strip():
+            raise StorageError("parent_record_uid is required")
+        if not isinstance(child_record_uid, str) or not child_record_uid.strip():
+            raise StorageError("child_record_uid is required")
+        if not isinstance(expected_version, int) or isinstance(expected_version, bool) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        reason = str(reason or "").strip()
+        if not reason:
+            raise StorageError("dependency reason is required")
+        self.db.begin()
+        try:
+            branch = self.db.query("SELECT state_version FROM branches WHERE branch_uid=?", (branch_uid,))
+            if not branch:
+                raise StorageError("unknown branch " + branch_uid)
+            current = branch[0]["state_version"]
+            if current != expected_version:
+                raise VersionConflict("expected %d, got %d" % (expected_version, current))
+            endpoints = self.db.query(
+                "SELECT record_uid,branch_uid,lifecycle_state FROM ledger WHERE record_uid IN (?,?)",
+                (parent_record_uid, child_record_uid))
+            by_uid = {row["record_uid"]: row for row in endpoints}
+            if parent_record_uid not in by_uid or child_record_uid not in by_uid:
+                raise StorageError("dependency endpoint does not exist")
+            for uid in {parent_record_uid, child_record_uid}:
+                row = by_uid[uid]
+                if row["branch_uid"] != branch_uid:
+                    raise StorageError("dependency endpoint belongs to another branch")
+                if row["lifecycle_state"] != "active":
+                    raise StorageError("dependency endpoint is not lifecycle-active")
+            existing = self.db.query(
+                "SELECT 1 FROM record_deps WHERE parent_record_uid=? AND child_record_uid=?",
+                (parent_record_uid, child_record_uid))
+            if existing:
+                self.db.commit()
+                return "noop"
+            self.db.exec(
+                "INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                (parent_record_uid, child_record_uid))
+            resulting_version = expected_version + 1
+            self.db.exec(
+                "INSERT INTO record_dep_audit "
+                "(audit_uid,branch_uid,parent_record_uid,child_record_uid,action,"
+                "expected_version,resulting_version,reason,created_at) "
+                "VALUES (?,?,?,?, 'insert',?,?,?,?)",
+                ("depaudit-" + uuid.uuid4().hex, branch_uid, parent_record_uid,
+                 child_record_uid, expected_version, resulting_version, reason, now_ts()))
+            cur = self.db.exec(
+                "UPDATE branches SET state_version=? WHERE branch_uid=? AND state_version=?",
+                (resulting_version, branch_uid, expected_version))
+            if cur.rowcount != 1:
+                raise VersionConflict("branch version changed during dependency insert")
+            self.db.commit()
+            return "committed"
+        except Exception:
+            try:
+                self.db.rollback()
+            except sqlite3.Error:
+                pass
+            raise
+
     # ---------- WAL ----------
     def _wal(self, txid, state, branch_uid, payload):
         seq = len(self.db.query("SELECT seq FROM wal WHERE txid=?", (txid,))) + 1
