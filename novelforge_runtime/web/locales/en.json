@@ -1137,7 +1137,8 @@
         "dependents": "Affected dependents (downstream)",
         "none": "No linked records in this direction.",
         "truncated": "This direction is capped at {limit} records; narrow the scope or inspect linked records separately.",
-        "ready": "Preview complete · read-only"
+        "ready": "Preview complete · read-only",
+        "required": "Enter a Ledger record UID."
       }
     }
   },
