@@ -282,7 +282,9 @@ class ContextMixin:
                          "field_path": "world_info:%s" % (uid if uid is not None else "?"),
                          "branch_uid": branch_uid, "scope": "immutable",
                          "assertion_status": "active",
-                         "now_value": content.strip()}
+                         "now_value": content.strip(),
+                         "_world_info_order": (entry.get("order") if isinstance(entry.get("order"), int)
+                                               and not isinstance(entry.get("order"), bool) else 100)}
                 add_block(block, "L6", 120, "world_info:%s" % uid)
 
         def rank(rec):
@@ -291,17 +293,27 @@ class ContextMixin:
                     rec.get("record_version", 0))
 
         blocks.sort(key=rank, reverse=True)
-        kept, used = [], 0
+        kept, used, world_info_used = [], 0, 0
+        raw_wi_budget = (world_info or {}).get("tokenBudget") if isinstance(world_info, dict) else None
+        wi_budget = (raw_wi_budget if isinstance(raw_wi_budget, int)
+                     and not isinstance(raw_wi_budget, bool) and raw_wi_budget >= 0 else None)
         for rec in blocks:
             cost = self._token_cost(rec, tokenizer)
             layer = rec.get("_layer")
             rec_type = rec.get("rec_type")
+            if rec_type == "world_info" and wi_budget is not None and world_info_used + cost > wi_budget:
+                dropped.append((rec.get("_source_id") or rec.get("field_path"), "world_info_budget_dropped"))
+                continue
             if layer == "L1" or rec_type in NEVER_DROP or rec.get("_pinned"):
                 kept.append(rec)
                 used += cost
+                if rec_type == "world_info":
+                    world_info_used += cost
             elif used + cost <= budget:
                 kept.append(rec)
                 used += cost
+                if rec_type == "world_info":
+                    world_info_used += cost
             else:
                 dropped.append((rec.get("_source_id") or rec.get("record_uid") or rec.get("field_path"),
                                 "budget_dropped"))
@@ -309,7 +321,10 @@ class ContextMixin:
         layer_counts = {}
         # KV-cache deterministic serialization: static canon/lore first,
         # dynamic/current-scene last, so the provider KV-cache prefix is stable.
-        kept.sort(key=lambda x: (x.get("_kv_order", 999), _stable_context_key(x)))
+        kept.sort(key=lambda x: (
+            x.get("_kv_order", 999),
+            x.get("_world_info_order", 100) if x.get("rec_type") == "world_info" else 0,
+            _stable_context_key(x)))
         for rec in kept:
             layer = rec.get("_layer", "unknown")
             layer_counts[layer] = layer_counts.get(layer, 0) + 1
