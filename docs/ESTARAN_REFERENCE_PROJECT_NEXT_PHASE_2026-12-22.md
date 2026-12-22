@@ -46,5 +46,5 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - [x] Expanded the existing Help reference-project section in all eight shipped locale dictionaries (EN/RU/UK/DE/FR/JA/KO/ZH).
 - [x] Added five real Help shortcuts: Manuscript hierarchy, Lore, New Entity form, Lore audit, and Canon Review. Actions use existing element IDs, restore a collapsed Navigator when needed, and do not apply proposals or run destructive operations.
 - [x] Extended the Help Playwright test to verify the manuscript tab and New Entity dialog navigation.
-- [ ] Exact-head CI verification is pending. Do not mark the walkthrough fully complete until the Help E2E, i18n parity and full Adapter workflow pass on the implementation HEAD.
+- [x] Exact-head CI verification passed on `b7edcb61e2c00c435fb5a6718374465f23d0bcdb`: Adapter Push `51044506830` PASS; Adapter PR `51044523072` PASS; Visual E2E `51044523173` PASS. Help E2E, UI JavaScript syntax, i18n parity, Estaran fixture, full regression, compatibility checker and contract smoke all passed.
 - [ ] The extended fixture, isolated negative fixtures, scale generator and local LM Studio/KoboldCPP prompt capture remain open.
