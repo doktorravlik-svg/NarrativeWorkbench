@@ -158,6 +158,9 @@ class PlotGridBackendTests(unittest.TestCase):
         self.assertEqual(grid["branch_uid"], "b1")
         self.assertIs(grid["read_only"], True)
         self.assertIs(grid["natural_language_inference"], False)
+        self.assertEqual(set(grid["character_labels"]), set(grid["characters"]))
+        for uid in grid["characters"]:
+            self.assertTrue(grid["character_labels"][uid])
         chapters = grid["hierarchy"]["chapters"]
         self.assertEqual([c["title"] for c in chapters],
                          ["Chapter One", "Chapter Two"])
@@ -394,6 +397,7 @@ GRID = {
     ],
     "unpaid_thread_count": 1,
     "characters": ["mirra"],
+    "character_labels": {"mirra": "Mirra"},
 }
 
 
