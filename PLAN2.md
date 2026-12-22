@@ -1490,6 +1490,10 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [x] Added expected counts and known POV visibility assertions; automated tests cover secret non-disclosure, Maelin's authorized visibility, FK integrity and branch fork isolation.
 - [x] Published the sample under `examples/estaran_reference_project.json` and documented local use in `docs/ESTARAN_REFERENCE_PROJECT.md`; README links to the sample.
 - [x] Added the reference fixture regression test to Adapter CI.
+- [x] Added `docs/ESTARAN_REFERENCE_GUIDE_RU.md`: field-by-field instructions for Project, Entities, Lore/INIT, Events, Ledger, Dependencies and Scene; recommended entry order; examples; common mistakes; explicit fixture coverage boundaries. Linked it from README and the technical fixture page.
+- [ ] Add an in-app Help walkthrough that maps these concepts to the actual Navigator / Lore / Inspector forms and explains save/apply/accept boundaries in all supported locales.
+- [ ] Expand the readable sample with relationship/alias examples, more POVs, chapter/scene hierarchy and Candidate → Proposal → Accept lifecycle only after confirming the corresponding runtime APIs and fixture loader support.
+- [ ] Add deliberately invalid fixture variants for unresolved/ambiguous IDs, temporal conflicts, stale versions and unauthorized secret reachability; keep them separate from the clean happy-path sample.
 - [x] Run the fixture loader and regression test: deterministic Estaran fixture passed in Adapter CI, including counts, FK integrity, POV non-disclosure and branch fork isolation. Initial CI caught an inverted source-secret sentinel assertion; corrected and rerun successfully.
 - [ ] Add separate generated large-project fixtures for query scaling and load tests. Keep the readable Estaran reference project small and stable.
 - [ ] Extend the fixture after Actor Resolution and Impact Context Pack are implemented: ambiguous actor aliases, branch-local resolution, hidden secret reachability and expected Blast Radius counters.
