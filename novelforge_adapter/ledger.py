@@ -169,6 +169,7 @@ class LedgerMixin:
             "branch_uid": branch_uid,
             "record_uid": record_uid,
             "state_version": expected_version,
+            "limit": limit,
             "target": target,
             "prerequisites": upstream,
             "affected_dependents": downstream,
