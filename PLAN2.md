@@ -2078,3 +2078,7 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 
 - [x] Added explicit `replay_quarantined_memory_task()`: new task UID/idempotency generation, source revalidation, `replay_of_task_uid` + `replay_actor` lineage; original quarantine row remains immutable in identity/status.
 - [x] Retention respects replay lineage and does not purge a quarantined parent while a child task remains.
+
+
+- [x] Integrated eager cancellation into on_swipe, on_swipe_delete, on_edit and on_delete inside each existing lifecycle transaction; leased tasks lose their lease token/deadline atomically with cancellation.
+- [x] Added regression proving on_edit cancels an already leased task and its worker cannot heartbeat afterward.
