@@ -1475,7 +1475,7 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Documented Actor Resolution, Blast Radius and Impact Context Pack safety contracts in `docs/ACTOR_RESOLUTION_BLAST_RADIUS_CONTEXT_PACK_2026-12-22.md`.
 - [ ] Implement append-only `event_actor_resolutions` with branch/event/actor-position index, optimistic branch-version writes, immutable audit triggers and explicit fork snapshot UID remapping. No direct mutation of `events.actors`.
 - [ ] Implement explainable SQL-based Blast Radius counters/severity; add bounded optional NetworkX analytics only over the filtered branch subgraph.
-- [ ] Implement `build_impact_context_pack()` by reusing Context Builder ACL/POV/known_by/reveal-condition rules; fail closed and prove secret non-disclosure in serialized prompt output.
+- [ ] Implement `build_impact_context_pack()` by reusing Context Builder ACL/POV/known_by rules; first define and implement a formal reveal-condition evaluator (currently stored/validated but NOT evaluated), then fail closed and prove direct + indirect secret non-disclosure in serialized prompt output.
 - [ ] Build deterministic populated-project stress fixtures (thousands of entities/events/ledger rows, branch forks, archived/tombstoned rows, ambiguous actors, low SQLite bind limits); assert query bounds and correctness, not fragile wall-clock thresholds.
 - [ ] Responsive Upstream / Downstream UI presentation, one-click disambiguation workflow, and severity explanations after backend contracts are implemented.
 - [ ] Run local Windows + KoboldCPP/LM Studio smoke tests against populated projects. Keep these separate from CI claims.
@@ -1487,7 +1487,7 @@ The three user-specified design refinements are accepted as mandatory implementa
 
 - [x] Added fictional Estaran Archipelago reference data with characters, locations, faction lore, three events, four Ledger facts, dependency edges and a POV-sensitive secret.
 - [x] Added local loader `tests/load_reference_project.py`; writes only to the explicitly selected SQLite DB, supports `--check-only`, and requires explicit `--reset` before replacing an existing fixture DB.
-- [x] Added expected counts and known POV visibility assertions; automated tests cover secret non-disclosure, Maelin's authorized visibility, FK integrity and branch fork isolation.
+- [x] Added expected counts and known_by/POV visibility assertions; automated tests cover secret non-disclosure, Maelin's authorized visibility, FK integrity and branch fork isolation. [ ] Reveal-condition evaluation is not covered and is not implemented.
 - [x] Published the sample under `examples/estaran_reference_project.json` and documented local use in `docs/ESTARAN_REFERENCE_PROJECT.md`; README links to the sample.
 - [x] Added the reference fixture regression test to Adapter CI.
 - [x] Added `docs/ESTARAN_REFERENCE_GUIDE_RU.md`: field-by-field instructions for Project, Entities, Lore/INIT, Events, Ledger, Dependencies and Scene; recommended entry order; examples; common mistakes; explicit fixture coverage boundaries. Linked it from README and the technical fixture page.
@@ -1567,3 +1567,13 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] Uses isolated temporary SQLite databases and supported Ledger commit/impact APIs; test-only entity rows are scoped to fixture branches.
 - [ ] Temporal conflict and secret reachability cases remain open: no deterministic public diagnostic/quarantine contract has yet been verified for those paths, so no expected behavior is fabricated.
 - [ ] Exact-head Adapter CI and Visual E2E must pass before marking this block CI-verified.
+
+
+## Audit correction — secret reveal rules and temporal conflicts (2026-12-22)
+
+- [x] Inspected `novelforge_adapter/common.py`, `context.py` and `ledger.py` end-to-end: secret validation requires non-empty `known_by`, `source` and `reveal_condition`; Ledger persists `known_by` and `reveal_condition`; `ContextMixin.build_context()` calls `KnowledgeAccessController.can_inject()` and `can_narrate()`, which evaluate `known_by`/POV only. No reveal-condition evaluator is called on the injection path.
+- [x] Corrected Estaran reference guide and next-phase security wording: current tests prove POV/`known_by` filtering only, not reveal-condition enforcement.
+- [x] Kept temporal-conflict detection and unauthorized indirect secret reachability explicitly open. No deterministic public diagnostic/enforcement contract was found in the audited paths; no misleading tests or DONE statuses were added.
+- [ ] Define a versioned, machine-readable reveal-condition grammar and evaluation context (story time, event/record prerequisites, branch scope, actor identity); reject unknown operators and missing inputs by default.
+- [ ] Apply the evaluator consistently to direct context injection, impact-context serialization, search results, summaries and any prompt/export path; add adversarial direct/indirect reachability tests.
+- [ ] Define temporal conflict semantics (calendar normalization, precision, uncertainty, branch-locality, precedence) and a stable diagnostic schema before implementation.
