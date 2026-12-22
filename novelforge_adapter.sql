@@ -612,10 +612,13 @@ CREATE TABLE IF NOT EXISTS memory_outbox (
     completed_at INTEGER,
     cancelled_at INTEGER,
     CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL
-           AND hard_deadline_at IS NOT NULL AND lease_expires_at<=hard_deadline_at)
+           AND hard_deadline_at IS NOT NULL AND heartbeat_at IS NOT NULL
+           AND lease_expires_at<=hard_deadline_at)
        OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL
            AND hard_deadline_at IS NULL AND heartbeat_at IS NULL)),
+    CHECK((result_payload IS NULL AND result_hash IS NULL) OR (result_payload IS NOT NULL AND result_hash IS NOT NULL)),
     CHECK(status<>'completed' OR (result_payload IS NOT NULL AND result_hash IS NOT NULL AND completed_at IS NOT NULL)),
+    CHECK(status<>'cancelled' OR cancelled_at IS NOT NULL),
     CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)
 );
 --@@--
@@ -681,3 +684,7 @@ BEFORE UPDATE OF status ON memory_outbox WHEN NEW.status<>OLD.status BEGIN
         (OLD.status='leased' AND NEW.status IN ('retry_wait','completed','cancelled','quarantined'))
     ) THEN RAISE(ABORT,'invalid memory outbox status transition') END;
 END;
+--@@--
+CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_terminal_immutable
+BEFORE UPDATE ON memory_outbox WHEN OLD.status IN ('completed','cancelled','quarantined')
+BEGIN SELECT RAISE(ABORT,'terminal memory outbox task is immutable'); END;
