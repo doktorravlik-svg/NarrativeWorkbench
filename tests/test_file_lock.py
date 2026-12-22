@@ -2,6 +2,7 @@
 import json
 import multiprocessing
 import tempfile
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 
@@ -67,6 +68,29 @@ class InterProcessStorageTests(unittest.TestCase):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertTrue(all("worker-%d" % i in data["providers"]
                                 for i in range(6)))
+
+    def test_usage_rotation_keeps_valid_recent_jsonl_within_limit(self):
+        from novelforge_runtime.token_usage import record_usage, load_usage_summary
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "token_usage.jsonl"
+            row = json.dumps({
+                "timestamp": "2026-12-22T00:00:00Z",
+                "provider": "old", "profile": "stable", "model": "m",
+                "prompt_tokens": 1, "completion_tokens": 1,
+                "total_tokens": 2, "cached_tokens": None,
+                "request_uid": "x" * 60,
+            }, separators=(",", ":"))
+            path.write_text((row + "\n") * 1200, encoding="utf-8")
+            with patch.dict("os.environ", {"NOVELFORGE_TOKEN_USAGE_MAX_BYTES": "65536"}):
+                record_usage(path, "new", "stable", "m",
+                             {"prompt_tokens": 5, "completion_tokens": 2,
+                              "total_tokens": 7})
+            self.assertLessEqual(path.stat().st_size, 65536)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            self.assertTrue(all(isinstance(json.loads(line), dict)
+                                for line in lines))
+            self.assertEqual(load_usage_summary(path)["entries"], len(lines))
+            self.assertEqual(json.loads(lines[-1])["provider"], "new")
 
     def test_concurrent_usage_appends_keep_every_jsonl_record(self):
         from novelforge_runtime.token_usage import load_usage_summary
