@@ -1738,7 +1738,7 @@ Current evidence boundary:
 - [x] Added `test_editor_buffer_restore_latest_wins_across_freeform_chapter_scene` to the real Chromium Visual E2E suite. It imports the production `createEditor` module and drives its actual `attemptRestoreEditorBuffer()` queue with three independently keyed localStorage buffers.
 - [x] Scenario: a Freeform restore confirmation is held open while navigation advances through Chapter to Scene. The stale Freeform confirmation resolves first; only the latest Scene target may then be prompted/restored.
 - [x] Assertions cover prompt count, final target/text, preservation of the Scene dirty baseline, dirty-state restoration, and isolation/retention of Freeform, Chapter and Scene buffer keys.
-- [ ] Test execution and exact-HEAD Visual E2E result pending. The new test is not marked passed until the workflow reports this exact test name as executed successfully.
+- [ ] First exact-head Visual E2E run `51105339665` executed the test but failed because the test fixture's `NF_I18N` stub omitted `t()`; a corrected stub is in code commit `4a1fc04` and awaits its own exact-head run. No pass is claimed.
 - [ ] Book Goal archive/restore remains blocked by a product-surface gap: the current Navigator lifecycle action accepts only `scene` and `chapter`, not `book`. Do not claim book archive/restore persistence coverage until a supported book lifecycle operation exists or the requested operation is identified.
 
 
@@ -1747,5 +1747,14 @@ Current evidence boundary:
 - [x] Added `test_navigator_refreshes_after_chapter_archive_restore` using a real temporary SQLite Adapter, production loopback server, and Chromium UI.
 - [x] The scenario creates a populated Book → Chapter → Scene hierarchy and accepted Scene text, archives the Chapter through the actual Navigator control and prompt/reason dialogs, checks the refreshed active/archived hierarchy, restores it through the Archived section, and verifies Chapter + Scene return.
 - [x] The test also checks the book Goal control/progress remains present and accepted-text statistics are restored after Chapter restore; SQLite foreign-key integrity is checked.
-- [ ] Exact-head Visual E2E execution remains pending. The editor buffer test's fixture helper was corrected to pass the production module's `$$` selector dependency; only a successful run on the final code HEAD can verify both scenarios.
+- [x] Visual E2E run `51105339665` executed this Navigator archive/restore scenario successfully.
+- [ ] The same run failed overall because the editor-buffer test's i18n stub and the earlier Find & Replace test's occurrence-translation fixture were incomplete. Both fixture corrections are in code commit `4a1fc04`; exact-head rerun remains pending.
 - [ ] This is Chapter lifecycle coverage, not Book archive/restore. Book-level lifecycle remains unsupported by current Navigator lifecycle code (only Scene and Chapter are accepted); keep the Book Goal archive/restore gate open.
+
+
+## 2026-12-22 — Visual E2E failure triage and fixture corrections
+
+- Visual E2E run `51105339665` executed 23 UI tests. `test_navigator_refreshes_after_chapter_archive_restore` **passed**.
+- `test_editor_buffer_restore_latest_navigation_wins_across_freeform_chapter_scene` errored because its test-only `NF_I18N` stub omitted the `t()` method used by production `editor.js`; added a key-returning `t` stub.
+- Existing `test_find_replace_preview_counts_and_partial_apply_are_behavioral` failed because its fake locale omitted `findReplace.occurrences`, leaving the fallback `{count}` placeholder literal; added the missing occurrence template.
+- Both test-fixture corrections are in commit `4a1fc041c35fc195c854f88e2163c67ec4336390`. Await exact-head Visual E2E before closing either test.
