@@ -4,11 +4,12 @@ Only bounded operational metadata is recorded. Prompts, messages, manuscript tex
 model output, API keys and response bodies are never accepted by this interface.
 """
 import json
-import threading
 import time
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from .file_lock import interprocess_lock
 
 
 class RuntimeDiagnostics:
@@ -21,7 +22,6 @@ class RuntimeDiagnostics:
     def __init__(self, path, max_bytes=512 * 1024):
         self.path = Path(path).expanduser()
         self.max_bytes = int(max_bytes)
-        self._lock = threading.Lock()
 
     def record(self, event, **fields):
         row = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -54,9 +54,11 @@ class RuntimeDiagnostics:
                         value = "invalid-endpoint"
             row[key] = value
         encoded = (json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-        with self._lock:
-            try:
-                self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            # Serialize append + rotation across every process. The lock is a
+            # stable sibling and is never renamed with the active JSONL file.
+            with interprocess_lock(self.path):
                 if self.path.exists() and self.path.stat().st_size + len(encoded) > self.max_bytes:
                     rotated = self.path.with_suffix(self.path.suffix + ".1")
                     try:
@@ -66,17 +68,18 @@ class RuntimeDiagnostics:
                     self.path.replace(rotated)
                 with self.path.open("ab") as stream:
                     stream.write(encoded)
-            except OSError:
-                # Diagnostics are best-effort and must never interrupt authoring.
-                return
+                    stream.flush()
+        except OSError:
+            # Diagnostics are best-effort and must never interrupt authoring.
+            return
 
     def snapshot(self, limit=20):
         limit = max(1, min(int(limit), 100))
-        with self._lock:
-            try:
+        try:
+            with interprocess_lock(self.path):
                 lines = self.path.read_text(encoding="utf-8").splitlines()[-limit:]
-            except OSError:
-                lines = []
+        except OSError:
+            lines = []
         events = []
         for line in lines:
             try:
