@@ -99,3 +99,12 @@ Start with existing FTS5 `fts_narrative` and current Adapter search/ACL, not a s
 7. Add typed lookup and graph recall last, reusing FTS5, Ledger links and ACL.
 
 Do not bundle all phases into one migration. Each phase requires focused unit/integration tests, migration tests where applicable, full regression, compatibility checker and exact-HEAD Adapter + Visual E2E evidence.
+
+## World Info P0 implementation status update — 2026-12-22
+
+Implemented a narrow runtime slice in `novelforge_adapter/context.py`:
+- final Context Pack sorting now retains authored World Info `order` within L6 (previously candidate iteration order could be lost by final stable sorting);
+- book-level `tokenBudget` now independently caps cumulative World Info injection, while the global context budget remains an additional outer cap;
+- cap rejections are reported with reason `world_info_budget_dropped`.
+
+Added tests in `tests/test_phase6_worldinfo.py` for branch-scoped project metadata, final emitted order, global scanDepth=0 with per-entry override, resolver exception fail-closed behavior, and independent book token budget. No schema migration. Exact code/test HEAD `bfbcc2f57cfb3531ab4b07e3894275aae15b0770` is awaiting CI; these tests are not yet marked verified. Remaining P0 includes explicit POV/secret isolation, malformed scanDepth boundaries, missing/invalid resolver cases, and interaction with the global budget/NEVER_DROP/ACL.
