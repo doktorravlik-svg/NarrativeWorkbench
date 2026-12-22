@@ -67,6 +67,7 @@ class SchemaMixin:
                 ("0.1.19", self._mig_0119),
                 ("0.1.20", self._mig_0120),
                 ("0.1.21", self._mig_0121),
+                ("0.1.22", self._mig_0122),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -587,7 +588,10 @@ class SchemaMixin:
                             "idx_scene_drafts_version","idx_scene_drafts_branch_object","idx_chapter_drafts_version",
                             "idx_chapter_drafts_branch_object","idx_writing_audit_branch_object","idx_canon_proposals_branch_status","idx_canon_proposals_source",
                              "idx_agent_reports_branch_created","idx_agent_reports_branch_role_created",
-                            "idx_writing_character_arcs_branch"}
+                            "idx_writing_character_arcs_branch",
+                             "idx_entities_branch_name","idx_ledger_branch_entity_lifecycle",
+                             "idx_ledger_branch_event_lifecycle","idx_init_branch_entity_lifecycle",
+                             "idx_record_deps_child_parent"}
         indexes = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='index'")}
         missing_indexes = required_indexes - indexes
         if missing_indexes:
@@ -1151,3 +1155,21 @@ class SchemaMixin:
         self.db.exec("CREATE INDEX IF NOT EXISTS idx_record_dep_audit_branch_time ON record_dep_audit(branch_uid,created_at)")
         self.db.exec("CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_update BEFORE UPDATE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END")
         self.db.exec("CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_delete BEFORE DELETE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END")
+
+
+    def _mig_0122(self):
+        """Add branch-leading indexes for bounded cross-domain graph lookups."""
+        statements = (
+            "CREATE INDEX IF NOT EXISTS idx_entities_branch_name "
+            "ON entities(branch_uid,normalized_name,entity_uid)",
+            "CREATE INDEX IF NOT EXISTS idx_ledger_branch_entity_lifecycle "
+            "ON ledger(branch_uid,lifecycle_state,entity_uid,record_uid)",
+            "CREATE INDEX IF NOT EXISTS idx_ledger_branch_event_lifecycle "
+            "ON ledger(branch_uid,lifecycle_state,ref_event_uid,record_uid)",
+            "CREATE INDEX IF NOT EXISTS idx_init_branch_entity_lifecycle "
+            "ON init_cards(branch_uid,lifecycle_state,entity_id,card_uid)",
+            "CREATE INDEX IF NOT EXISTS idx_record_deps_child_parent "
+            "ON record_deps(child_record_uid,parent_record_uid)",
+        )
+        for statement in statements:
+            self.db.exec(statement)
