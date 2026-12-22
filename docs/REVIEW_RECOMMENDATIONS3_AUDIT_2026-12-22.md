@@ -243,3 +243,15 @@ The dedicated Windows job `157921212485` in PR workflow `51136657659` completed 
 
 
 **Validation note:** the first CI attempt on the initial heatmap commit exposed a malformed Python return line in the additive `character_labels` payload (Adapter import failed before tests). The return block was corrected in a follow-up commit, and coverage was expanded for link-only characters, duplicate Event Links and orphan links. The failed run is not evidence against the corrected HEAD; exact-HEAD CI remains unverified because no workflow run has yet appeared for the corrected branch head.
+
+
+## 2026-12-22 — Heatmap exact-HEAD CI close-out
+
+Corrected Heatmap HEAD `2840cf158b3da7aaa74e685854a03d568d47b8b7` passed Adapter PR run `51147178670` (job `157957848148`), Visual E2E PR run `51147178657` (job `157958049925`) and Adapter push run `51147167022`. The Windows cross-process storage job, Adapter/Strict Contract and Visual E2E all completed successfully on that exact HEAD. This supersedes earlier pending-CI statements in this file.
+
+## 2026-12-22 — RuntimeDiagnostics JSONL process-safety implementation (CI pending)
+
+- Replaced process-local lock with the shared inter-process file lock around append, rotation and snapshot reads.
+- Preserved the allowlist and endpoint-path redaction; lock/filesystem failures remain best-effort and must not interrupt authoring.
+- Added six-process / 150-row append test and bounded valid-JSONL rotation test; wired Linux Adapter and Windows CI.
+- Exact-HEAD CI is pending. SQLite WAL/SHM restore remains fail-closed; no sidecar deletion or automatic recovery was introduced.
