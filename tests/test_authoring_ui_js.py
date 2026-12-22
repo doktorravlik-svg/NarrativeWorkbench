@@ -1327,3 +1327,11 @@ assert '"findReplaceReplace", "findReplaceWholeWord", "findReplaceRegex", "findR
 assert 'previewTruncated = !!searchData?.truncated || results.length >= SEARCH_LIMIT' in _findreplace_js and 'findReplace.previewTruncated' in _findreplace_js, "Find & Replace must disclose when the FTS result cap may have truncated the preview"
 assert 'if (applyInFlight) return' in _findreplace_js and 'btn.disabled = applyInFlight ||' in _findreplace_js, "Global Apply must be single-flight and keep its button disabled throughout confirmation and writes"
 assert '(regexMode ? "gu" : "gi")' in _findreplace_js, "Local regex mode must use Unicode-aware matching"
+
+
+// Quick Idea Inbox mutations are single-flight in the UI so rapid double
+// clicks cannot launch duplicate capture/promote/archive/restore requests.
+assert "let quickIdeaMutationInFlight = false" in _navigator_js, "Quick Idea Inbox must keep a shared mutation lock"
+assert "async function withQuickIdeaMutation(output, action)" in _navigator_js and "if (quickIdeaMutationInFlight) return" in _navigator_js, "Quick Idea Inbox mutations must serialize across all action buttons"
+assert 'output.querySelectorAll("[data-promote-quick-idea], [data-quick-idea-lifecycle]")' in _navigator_js and 'controls.forEach(control => { control.disabled = true; })' in _navigator_js, "Quick Idea Inbox must disable visible mutation controls while a write is active"
+assert _navigator_js.count("withQuickIdeaMutation(output, async () =>") >= 3, "Capture, promotion, and lifecycle actions must all use the shared mutation lock"
