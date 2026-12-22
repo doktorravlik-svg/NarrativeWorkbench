@@ -1190,3 +1190,11 @@ Exact HEAD `6e75890d81fde643947de516282d1f5e173ea223` passed Adapter push `51160
 2026-12-22 — **Shared World Info activation + stale-result lifecycle regression pass.** Added `novelforge_adapter/world_info.py` with one pure activation evaluator; Context Builder now uses `select_world_info_entries()`, while `dry_run_world_info()` calls the same evaluator and returns deterministic reasons without writes. State Condition Evaluator remains disconnected; no DB migration/provider call. Added selector/dry-run parity tests. Added delayed-result regressions for swipe/edit/delete: a completion carrying the captured pre-lifecycle branch version is rejected by transactional `orchestrate()`, leaving prior projection inactive/invalidated/tombstoned. Important boundary: this verifies the current write gate, not a durable worker/outbox. The future queue completion must revalidate branch + message + current swipe + revision + hash + state version within the apply transaction. Commits: `ad0e154` (pure selector), `2db46d1` (Context Builder integration), `f442c93` (parity tests), `c12a58c` (stale-result lifecycle tests). Exact-HEAD CI pending; no test pass claimed. PR #3 remains open/unmerged; `main` untouched.
 
 The direct World Info ACL test was strengthened: the only narrative occurrence of the secret keyword is now an off-screen Bob-only Event, and a Bob-only L4 secret independently records the knowledge ACL. The Context Builder must remove the off-screen Event before it constructs scan text; Alice's World Info entry must remain inactive.
+
+### Exact-HEAD validation status — d85b703b1d27f92fba96ebe5f8a5d196b334cda7
+
+- Adapter Push run `51175152037`: in progress at documentation close-out.
+- Adapter PR run `51175162234`: in progress.
+- Visual E2E run `51175162231`: in progress.
+- These runs include the shared World Info selector/dry-run and the swipe/edit/delete delayed-result regression tests. Do not mark them passed until all three exact-HEAD workflows conclude successfully.
+- PR #3 remains open/unmerged; `main` untouched.
