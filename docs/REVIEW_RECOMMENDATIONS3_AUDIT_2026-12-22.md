@@ -154,3 +154,8 @@ The Book Goal archive/restore request has a prerequisite gap: current Navigator 
 Added `test_navigator_refreshes_after_chapter_archive_restore`. This test uses a real temporary SQLite Adapter, the production loopback server, and Chromium. It builds a Book → Chapter → Scene hierarchy with accepted Scene text; drives the actual Navigator Archive and Restore controls and required reason dialogs; checks the chapter/scene disappear from and return to the active hierarchy; checks the Archived section; verifies the Book Goal control/progress remains available; and confirms accepted-text totals and SQLite foreign-key integrity after restore. The test is added but awaits exact-final-HEAD Visual E2E.
 
 Scope clarification: this test exercises Chapter archive/restore only. Current `changeWritingLifecycle()` and Navigator action controls accept Scene and Chapter, not Book. Book Goal persistence across Book archive/restore remains an open feature gap, not a verified scenario.
+
+
+## 2026-12-22 — Visual E2E fixture triage
+
+Visual E2E run `51105339665` executed 23 UI tests. The Adapter-backed Navigator chapter archive/restore test passed. The editor-buffer test errored due to a test-only `NF_I18N` stub missing the `t()` function expected by production editor code. The Find & Replace behavioral test failed because the fixture locale did not define `findReplace.occurrences`, so the production fallback retained the literal `{count}` placeholder. Added the missing `t` stub and occurrence translation in commit `4a1fc041c35fc195c854f88e2163c67ec4336390`. These are fixture corrections only; both tests await successful exact-head rerun.
