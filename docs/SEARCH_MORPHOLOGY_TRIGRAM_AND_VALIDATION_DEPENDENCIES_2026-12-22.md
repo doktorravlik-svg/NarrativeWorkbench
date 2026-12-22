@@ -101,3 +101,8 @@ The previously documented two-commit gap has now been addressed in the working b
 - Regression tests inject an audit-write failure and race two independent Adapter connections. Expected outcomes are full rollback on injected failure and exactly one successful apply under concurrency.
 
 This is implemented in source and tests but is **not CI-verified yet**. Exact-HEAD Adapter/Strict Contract CI and Visual E2E remain required. This change does not implement the separate trigram FTS table.
+
+
+### CI-driven correction
+
+The first failure-injection run on an intermediate commit found a real test failure: the proposal finalizer ran after the Ledger version increment. The implementation was corrected so finalization runs before the single guarded version bump; the idempotent no-op path performs the same finalization plus one version bump. The regression test checks that an injected proposal-audit write failure leaves the branch version unchanged. The corrected code is awaiting exact-HEAD CI; the intermediate failed run is not being hidden or treated as a pass.
