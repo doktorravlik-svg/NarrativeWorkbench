@@ -85,9 +85,16 @@ class LifecycleMixin:
                             (message_uid,))
         if not msg:
             return
-        branch_uid,current_revision = msg[0]["branch_uid"],msg[0]["current_revision"]
+        branch_uid = msg[0]["branch_uid"]
         self.db.begin()
         try:
+            current = self.db.query(
+                "SELECT current_revision FROM messages WHERE message_uid=? AND branch_uid=?",
+                (message_uid, branch_uid))
+            if not current:
+                self.db.commit()
+                return
+            current_revision = current[0]["current_revision"]
             affected = self.db.exec(
                 "UPDATE messages SET current_swipe_uid=?,content_hash=COALESCE((SELECT content_hash FROM message_revisions "
                 "WHERE message_uid=? AND branch_uid=? AND swipe_uid=? AND revision=?) ,content_hash) "
@@ -176,13 +183,24 @@ class LifecycleMixin:
         msg = self.db.query("SELECT branch_uid,current_revision FROM messages WHERE message_uid=?",(message_uid,))
         if not msg:
             return
-        branch_uid,current_revision = msg[0]["branch_uid"],msg[0]["current_revision"]
-        if new_revision < current_revision:
-            raise VersionConflict("cannot move message revision backwards")
-        if new_revision == current_revision:
-            return
+        branch_uid = msg[0]["branch_uid"]
         self.db.begin()
         try:
+            # The preflight read above only discovers the owning branch. Revision
+            # monotonicity must be checked again after BEGIN IMMEDIATE because a
+            # competing edit may commit between that read and this write lock.
+            current = self.db.query(
+                "SELECT current_revision FROM messages WHERE message_uid=? AND branch_uid=?",
+                (message_uid, branch_uid))
+            if not current:
+                self.db.commit()
+                return
+            current_revision = current[0]["current_revision"]
+            if new_revision < current_revision:
+                raise VersionConflict("cannot move message revision backwards")
+            if new_revision == current_revision:
+                self.db.commit()
+                return
             self.db.exec("UPDATE ledger SET lifecycle_state='invalidated' WHERE source_message_uid=? AND branch_uid=? "
                          "AND (source_revision IS NULL OR source_revision < ?) "
                          "AND lifecycle_state IN ('active','inactive')",(message_uid,branch_uid,new_revision))
