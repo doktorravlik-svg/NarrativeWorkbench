@@ -12,6 +12,8 @@ Source: user-provided `ревью и рекомендаций3.txt` (1,306 lines
 | `highlights.js` | Text flattening inserted separators at inline wrappers, splitting phrases; synonym search stopped after a prefix match inside a longer word. | Add separators only when the nearest block ancestor changes; continue scanning until a whole-word occurrence is found. |
 | `dom.js` | Shared prompt dialog could be opened twice; Enter/Escape could reuse stale `returnValue`; form submission by Enter did not reliably mark confirmation. | Guard re-entry, clear `returnValue`, set it on form submit, and remove close/submit listeners on completion. |
 | `plotgrid.js` | Matrix emitted a new row per character per chapter and omitted no-POV scenes in chapters that also contained POV scenes. | Render one row per unique POV across all chapters plus a dedicated no-POV row. Keep scene/event/hanging-thread badges in their chapter cells. |
+| `app.js` | Context Inspector passed HTML-escaped strings into `textContent`, showing entities literally; Author Voice Sample could not be cleared and left hierarchy metadata stale. | Use raw strings with `textContent`; save empty voice sample as an explicit clear, update the in-memory project metadata cache, and guard concurrent saves. |
+| `app.js` | Three-variant generation used a base cancellation UID instead of the active per-variant UID and allowed repeated clicks. | Lock the button, enable cancellation, track each actual request UID, record prompt history, and propagate final truncation metadata to Continue. |
 
 ## Still open — must be verified before implementation
 
