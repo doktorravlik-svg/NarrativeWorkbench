@@ -121,8 +121,8 @@ class LedgerMixin:
         if target["lifecycle_state"] != "active":
             raise StorageError("dependency impact target is not lifecycle-active")
 
-        columns = ("record_uid,rec_type,field_path,scope,cause,when_day,when_clock,"
-                   "certainty,assertion_status,lifecycle_state")
+        columns = ("l.record_uid,l.rec_type,l.field_path,l.scope,l.cause,l.when_day,l.when_clock,"
+                   "l.certainty,l.assertion_status,l.lifecycle_state")
         downstream_rows = self.db.query(
             "WITH RECURSIVE walk(record_uid) AS ("
             " SELECT rd.child_record_uid FROM record_deps rd "
