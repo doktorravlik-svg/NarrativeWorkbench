@@ -183,3 +183,16 @@ A follow-up review found that rejecting every incoming swipe that differs from `
   - Windows cross-process storage passed in both Adapter workflows.
 - Commits: `3c01020b701077a94f76eac348d13cccac05f2a1`, `7d95f0eea59d14f5ba32b7bf8a655f95e823b550`, `deaf7de004bf363e6565edf2a1948b32634e0b32`, `4f8ec5562eabe6cd29ca902a02c8556961d20b83`.
 - No DB migration. This closes the current synchronous P0 lifecycle fence slice, not the future async queue. P1 still needs durable outbox, immutable task envelope, leases, retries, cancellation, idempotency and quarantine. PR #3 remains open/unmerged; `main` untouched.
+
+
+## P1 Durable Memory Queue contract proposal (design only)
+
+Added `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md` as the pre-migration contract. It specifies:
+- immutable branch/message/swipe/revision/hash/captured-state-version identity and deterministic idempotency;
+- one SQLite outbox table, versioned bounded JSON payloads and no second durable store;
+- pending/leased/retry_wait/completed/cancelled/quarantined state machine;
+- short claim/complete transactions, lease-token CAS, expired-lease rejection and no provider work under write locks;
+- completion-time source revalidation, lifecycle cancellation and branch-fork isolation;
+- Proposal-only output, retry/quarantine policy, retention candidates, additive 0.1.23 migration plan and acceptance test matrix.
+
+This is documentation only. Schema remains 0.1.22; no table, migration or worker is implemented. Product decisions remain open for task types, input/result caps, retention, lease/heartbeat/timeouts, Proposal creation transaction boundary, source-message FK/delete behavior and manual replay UX. The suggested retry and retention values are unapproved defaults. Do not begin migration until these decisions are confirmed.
