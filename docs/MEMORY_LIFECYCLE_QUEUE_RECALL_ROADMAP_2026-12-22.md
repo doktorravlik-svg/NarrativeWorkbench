@@ -205,3 +205,5 @@ The pre-migration audit confirmed that message deletion is a lifecycle tombstone
 ## 2026-12-23 — P1 queue runtime slice
 
 The additive 0.1.23 outbox now has a provider-neutral service: immutable Candidate snapshot enqueue, deterministic idempotency, source/version revalidation, transactional claim, bounded lease/heartbeat with a non-extendable 15-minute deadline, deterministic retries, quarantine, stale-source cancellation, and retention. Completion atomically creates pending Canon Proposals and marks the task completed. It never writes accepted Canon directly and performs no provider/network work while holding SQLite transactions. The service does not start a worker or scheduler. Exact-HEAD CI remains the gate; host worker integration and eager lifecycle cancellation are separate next steps.
+
+Quarantine replay now creates a new linked task generation with a new idempotency key and actor provenance; it refuses stale sources and does not reset the original quarantine row. Retention preserves replay lineage.
