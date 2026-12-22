@@ -560,10 +560,13 @@ class SchemaMixin:
                 completed_at INTEGER,
                 cancelled_at INTEGER,
                 CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL
-                       AND hard_deadline_at IS NOT NULL AND lease_expires_at<=hard_deadline_at)
+                       AND hard_deadline_at IS NOT NULL AND heartbeat_at IS NOT NULL
+                       AND lease_expires_at<=hard_deadline_at)
                    OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL
                        AND hard_deadline_at IS NULL AND heartbeat_at IS NULL)),
+                CHECK((result_payload IS NULL AND result_hash IS NULL) OR (result_payload IS NOT NULL AND result_hash IS NOT NULL)),
                 CHECK(status<>'completed' OR (result_payload IS NOT NULL AND result_hash IS NOT NULL AND completed_at IS NOT NULL)),
+                CHECK(status<>'cancelled' OR cancelled_at IS NOT NULL),
                 CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)
             )""",
             "CREATE INDEX IF NOT EXISTS idx_memory_outbox_claim ON memory_outbox(status,available_at,created_at,task_uid)",
@@ -618,6 +621,9 @@ class SchemaMixin:
                     (OLD.status='leased' AND NEW.status IN ('retry_wait','completed','cancelled','quarantined'))
                 ) THEN RAISE(ABORT,'invalid memory outbox status transition') END;
             END""",
+            """CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_terminal_immutable
+            BEFORE UPDATE ON memory_outbox WHEN OLD.status IN ('completed','cancelled','quarantined')
+            BEGIN SELECT RAISE(ABORT,'terminal memory outbox task is immutable'); END""",
         ]
         for statement in statements:
             self.db.exec(statement)
@@ -731,7 +737,7 @@ class SchemaMixin:
                              "trg_fts_ledger_insert","trg_fts_ledger_update",
                              "trg_fts_scene_draft_delete","trg_fts_chapter_draft_delete",
                              "trg_fts_freeform_draft_delete","trg_fts_scene_note_delete","trg_fts_ledger_delete",
-                             "trg_memory_outbox_source_owner_insert","trg_memory_outbox_identity_immutable","trg_memory_outbox_status_transition"}
+                             "trg_memory_outbox_source_owner_insert","trg_memory_outbox_identity_immutable","trg_memory_outbox_status_transition","trg_memory_outbox_terminal_immutable"}
         triggers = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='trigger'")}
         if required_triggers - triggers:
             raise StorageError("missing writing ownership triggers: " + ",".join(sorted(required_triggers - triggers)))
