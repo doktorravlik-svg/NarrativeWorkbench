@@ -86,7 +86,7 @@ _CONTENT_TYPES = {
     "zip": "application/zip",
 }
 
-_FILENAME_SAFE_RE = re.compile(r"[^0-9A-Za-zА-Яа-яЁё_-]+")
+_FILENAME_SAFE_RE = re.compile(r"[^\\w-]+", re.UNICODE)
 _CODE_FENCE_RE = re.compile(r"(```.*?```)", re.DOTALL)
 
 
@@ -115,9 +115,13 @@ def resolve_export_preset(preset):
 
 
 def safe_export_filename(title, fmt):
-    """Stable, traversal-safe download filename from the manuscript title."""
+    """Stable, Unicode-safe and Windows-reserved-name-safe download filename."""
     base = _FILENAME_SAFE_RE.sub("-", str(title or "manuscript")).strip("-_. ")
     base = base[:80].strip("-_. ") or "manuscript"
+    reserved = {"con", "prn", "aux", "nul"} | {
+        prefix + str(index) for prefix in ("com", "lpt") for index in range(1, 10)}
+    if base.casefold() in reserved:
+        base = "_" + base
     return base + "." + fmt
 
 
