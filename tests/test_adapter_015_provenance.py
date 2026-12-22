@@ -249,6 +249,62 @@ def test_late_worker_result_after_swipe_is_rejected():
         cleanup(adapter, path)
 
 
+def test_late_worker_result_after_swipe_is_rejected_with_fresh_branch_version():
+    adapter, path = new_adapter()
+    try:
+        _seed_stale_worker_source(adapter)
+        adapter.on_swipe("late-worker-message", "swipe-b")
+        fresh_version = adapter.get_state_version("b1")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", fresh_version,
+                stale, source_revision=1)
+            raise AssertionError("stale swipe committed with a fresh branch version")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        assert adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",)) == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] == "swipe-b"
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version():
+    adapter, path = new_adapter()
+    try:
+        _seed_stale_worker_source(adapter)
+        adapter.on_delete("late-worker-message")
+        fresh_version = adapter.get_state_version("b1")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", fresh_version,
+                stale, source_revision=1)
+            raise AssertionError("deleted source committed with a fresh branch version")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        assert adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",)) == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] is None
+    finally:
+        cleanup(adapter, path)
+
+
 def test_late_worker_result_after_edit_is_rejected():
     adapter, path = new_adapter()
     try:
@@ -414,6 +470,8 @@ if __name__ == "__main__":
     test_revision_two_does_not_overwrite_revision_one_ledger()
     test_revision_identity_collision_is_rejected_atomically()
     test_late_worker_result_after_swipe_is_rejected()
+    test_late_worker_result_after_swipe_is_rejected_with_fresh_branch_version()
+    test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version()
     test_late_worker_result_after_edit_is_rejected()
     test_late_worker_result_after_delete_is_rejected()
     test_swipe_edit_delete_lifecycle_across_all_layers()
