@@ -339,6 +339,14 @@ def test_queue_enqueue_lease_retry_and_atomic_proposal_completion():
             check(adapter.db.query(
                 "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid='b1'")[0]["n"] == 0,
                 "worker completion never writes directly to Canon Ledger")
+            terminal_update_failed = False
+            try:
+                adapter.db.exec(
+                    "UPDATE memory_outbox SET last_error='tampered' WHERE task_uid=?",
+                    (claimed2["task_uid"],))
+            except sqlite3.IntegrityError:
+                terminal_update_failed = True
+            check(terminal_update_failed, "completed queue rows are immutable")
             stale_lease = adapter.heartbeat_memory_task(claimed2["task_uid"], old_token, now=row["available_at"] + 2)
             check(not stale_lease, "previous lease token cannot heartbeat a re-leased/completed task")
         finally:
