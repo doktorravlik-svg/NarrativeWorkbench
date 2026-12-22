@@ -12,6 +12,7 @@ from novelforge_adapter.morphology import (
     stem_narrative_token,
     tokenize_narrative,
     split_narrative_sentences,
+    build_fts5_match_query,
 )
 from novelforge_adapter import Adapter
 from helpers import make_load_tests
@@ -92,3 +93,16 @@ load_tests = make_load_tests()
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_shared_russian_ukrainian_suppletive_forms_keep_both_groups():
+    # Shared forms must resolve to both language families, independent of
+    # declaration order; Ukrainian "людина" must remain reachable from "люди".
+    stem = stem_narrative_token("люди")
+    assert "людина" in stem, stem
+    assert "человек" in stem, stem
+
+
+def test_near_query_keeps_short_non_stopword_token():
+    query = build_fts5_match_query("Ян пошёл домой")
+    near_part = query.split("NEAR(", 1)[-1] if "NEAR(" in query else ""
+    assert '"ян"' in near_part, query
