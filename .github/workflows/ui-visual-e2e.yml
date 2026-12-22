@@ -9,6 +9,9 @@ on:
       - 'tests/test_provider_catalog_e2e.py'
       - 'novelforge_runtime/web/**'
       - 'novelforge_runtime/web.py'
+      - 'novelforge_adapter/**'
+      - 'novelforge_adapter.sql'
+      - 'pyproject.toml'
   workflow_dispatch:
 
 # A PR push already emits pull_request:synchronize. Avoid duplicate push + PR
