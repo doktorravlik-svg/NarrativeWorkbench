@@ -1464,3 +1464,20 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [ ] Evaluate optional NetworkX integration for graph metrics and bounded path queries. Keep SQLite canonical and make NetworkX an optional analysis dependency, not a required runtime dependency. Prefer BFS for simple unweighted paths when NetworkX would add no value.
 - [ ] Add an explicit LLM Subgraph Context Pack builder using only selected branch graph nodes, accepted Canon and active prerequisites; enforce POV/ACL filtering for Secret/Knowledge/Clue, token budgets, provenance and source-version labels. Do not inject raw preview diagnostics as lore.
 - [ ] User's numbered item 8 was left blank; clarify before adding another feature to the roadmap.
+
+
+## Block D — Cross-domain graph hardening and safe context (2026-12-22)
+
+- [x] Adapter 0.1.22 / Schema 0.1.22: branch-leading composite indexes, adaptive SQLite bind-parameter chunking and one read-only SQLite snapshot for the cross-domain impact projection. Exact-head status must be checked after the version expectation fix below.
+- [x] Visual E2E for the cross-domain impact UI passed on code HEAD `95e6df71231f114aa94defe3f4b473a66c828485` (run `50990885678`).
+- [x] Corrected stale Adapter 0.1.21 expectations in `tests/test_adapter_017_writing_hierarchy.py`; this was the only failing step in Adapter runs `50990873472` and `50990885696`. A fresh exact-head run is required before marking Adapter CI green.
+- [x] Added optional `graph` extra: `pip install 'novelforge[graph]'` installs NetworkX; base runtime remains free of this dependency.
+- [x] Documented Actor Resolution, Blast Radius and Impact Context Pack safety contracts in `docs/ACTOR_RESOLUTION_BLAST_RADIUS_CONTEXT_PACK_2026-12-22.md`.
+- [ ] Implement append-only `event_actor_resolutions` with branch/event/actor-position index, optimistic branch-version writes, immutable audit triggers and explicit fork snapshot UID remapping. No direct mutation of `events.actors`.
+- [ ] Implement explainable SQL-based Blast Radius counters/severity; add bounded optional NetworkX analytics only over the filtered branch subgraph.
+- [ ] Implement `build_impact_context_pack()` by reusing Context Builder ACL/POV/known_by/reveal-condition rules; fail closed and prove secret non-disclosure in serialized prompt output.
+- [ ] Build deterministic populated-project stress fixtures (thousands of entities/events/ledger rows, branch forks, archived/tombstoned rows, ambiguous actors, low SQLite bind limits); assert query bounds and correctness, not fragile wall-clock thresholds.
+- [ ] Responsive Upstream / Downstream UI presentation, one-click disambiguation workflow, and severity explanations after backend contracts are implemented.
+- [ ] Run local Windows + KoboldCPP/LM Studio smoke tests against populated projects. Keep these separate from CI claims.
+
+The three user-specified design refinements are accepted as mandatory implementation constraints. The actor-resolution table and context-pack APIs are **not yet implemented**; the checkboxes above distinguish verified work from approved design.
