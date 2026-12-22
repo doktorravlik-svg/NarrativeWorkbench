@@ -4,7 +4,7 @@ The Estaran Archipelago is a deterministic, fictional NovelForge sample project.
 
 ## Authoring guide
 
-For the practical, field-by-field explanation of what to enter in Project, Entities, Lore/INIT, Events, Ledger, Dependencies and Scene, see [`ESTARAN_REFERENCE_GUIDE_RU.md`](ESTARAN_REFERENCE_GUIDE_RU.md). It also explains the recommended entry order, POV/secret example, common mistakes and the boundary between this fixture and features that are not yet covered.
+For the practical, field-by-field explanation of what to enter in Project, Entities, Lore/INIT, Events, Ledger, Dependencies and Scene, see [`ESTARAN_REFERENCE_GUIDE_RU.md`](ESTARAN_REFERENCE_GUIDE_RU.md). It also explains the recommended entry order, POV/secret example, common mistakes and the boundary between this fixture and features that are not yet covered. The Russian guide now includes a control-by-control UI walkthrough and the Help dialog exposes shortcuts to the actual Navigator/Lore controls; see `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md` for the remaining extended, negative and scale fixture gates.
 
 ## Files
 
