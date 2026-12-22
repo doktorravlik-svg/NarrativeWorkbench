@@ -2127,7 +2127,8 @@ header.header-compact #providerTestStatus.bad{
 #inspector .callout,#inspector .warning,#inspector .alert,#inspector [role="alert"],#inspectorPane .callout,#inspectorPane .warning,#inspectorPane .alert,#inspectorPane [role="alert"],.inspector-pane .callout,.inspector-pane .warning,.inspector-pane .alert{display:flex;flex-direction:column;gap:4px}
 #loreKindFilters button,#loreKindFilters .lore-kind-chip,.lore-kind-chip{display:inline-flex;align-items:center;gap:6px}
 #loreKindFilters button .count,#loreKindFilters button .counter,#loreKindFilters .count,#loreKindFilters .counter,.lore-kind-chip .count,.lore-kind-chip .counter,#loreKindFilters button [class*="count"],#loreKindFilters button [class*="badge"]{position:static;inset:auto;transform:none;margin:0}
-\n
+
+
 /* Plot Grid character heatmap: declared POV/Event Link signals only. */
 .plotgrid-heatmap{border:1px solid var(--field-line);border-radius:10px;background:var(--panel);padding:8px}
 .plotgrid-heatmap>summary{cursor:pointer;font-weight:650;color:var(--text);padding:4px}
