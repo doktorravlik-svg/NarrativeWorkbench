@@ -1,5 +1,6 @@
 """Tests for the zero-dependency morphology module and its FTS5 integration."""
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -86,6 +87,25 @@ def test_search_matches_inflected_form_without_lang():
         assert any(h["source_uid"] for h in hits), hits
     finally:
         cleanup(a, p)
+
+
+def test_sqlite_fts5_trigram_capability_probe_for_cjk_substrings():
+    # Optional capability probe only: production schema is not changed by this test.
+    conn = sqlite3.connect(":memory:")
+    try:
+        try:
+            conn.execute("CREATE VIRTUAL TABLE trigram_probe USING fts5(text, tokenize='trigram')")
+        except sqlite3.OperationalError as exc:
+            message = str(exc).lower()
+            if "trigram" in message or "no such module" in message:
+                return
+            raise
+        conn.execute("INSERT INTO trigram_probe(text) VALUES(?)", ("私は東京駅で友人に会った",))
+        hits = conn.execute(
+            "SELECT rowid FROM trigram_probe WHERE text MATCH ?", ("東京駅",)).fetchall()
+        assert hits, "FTS5 trigram tokenizer did not find a 3-character CJK substring"
+    finally:
+        conn.close()
 
 
 load_tests = make_load_tests()
