@@ -198,3 +198,15 @@ The subsequent exact commit `c8c4dafe0bdfc5d5eed0c50dfc54fa5e992509a5` also has 
 The suggested `appearance_heatmap.js` is a good optional Plot Grid extension, but the supplied implementation should not be copied verbatim. The current Plot Grid aggregate already exposes chapter/scene hierarchy, explicit Event Linking rows and the branch character UID list, so a client-side view can reuse the existing response without another request. The proposed loop double-counts a character when the same scene is both POV and event-linked, and it counts multiple event links as multiple appearances. The correct primary metric is distinct scenes per character/chapter, with POV and Event Link scene counts shown separately. Event Links are declared associations and must not be described as verified physical appearances or inferred prose mentions. Display names can be included as an additive label map in the same payload with UID fallback; keep the existing `characters` string list compatible.
 
 Decision: implement later as a read-only, collapsible Plot Grid subview with a legend, accessible empty state, responsive scrolling and browser tests for deduplication, POV-only, link-only, both, orphan links, empty data and label fallback. No new endpoint, database table, model inference or Checks panel is warranted. This is a design assessment only; implementation and CI are not claimed. See the authoritative task criteria in `PLAN2.md`.
+
+
+## 2026-12-22 — P1 storage concurrency follow-up (implementation pending CI)
+
+Implemented a first cross-process storage hardening pass:
+- Added shared stdlib lock/atomic-write utility in `novelforge_runtime/file_lock.py` (POSIX `flock`, Windows `msvcrt.locking`, bounded wait and stable sibling lock file).
+- Provider JSON save and all read-modify-write mutators now serialize under the same lock and use atomic replacement.
+- Runtime Profile save/delete now serialize the complete read-modify-write operation and use atomic replacement.
+- Token-usage append and summary snapshot now share a process lock. Added a configurable bounded JSONL retention policy (`NOVELFORGE_TOKEN_USAGE_MAX_BYTES`, default 5 MiB, minimum 64 KiB) that keeps complete valid recent records.
+- Added spawned-process regression coverage in `tests/test_file_lock.py` for provider/profile lost-update races, telemetry append integrity and retention.
+
+This is implementation evidence only. Exact-head test execution is pending. Windows-specific lock behavior still requires CI evidence. SQLite restore remains fail-closed on WAL/SHM sidecars; no stale-sidecar deletion was introduced. RuntimeDiagnostics journal is not covered by this change. The authoritative checklist is in `PLAN2.md`.
