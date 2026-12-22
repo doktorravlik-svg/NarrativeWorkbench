@@ -667,20 +667,35 @@ function refreshAuthorVoiceSample(){
   el.value=projectAuthorVoiceSample();
   authorVoiceSampleCounter();
 }
+let authorVoiceSampleSaveInFlight = false;
 async function saveAuthorVoiceSample(){
-  if(!uiState.branch){ notify(window.NF_I18N?.t("forms.selectBranch")||"Select a branch first",true); return; }
-  const value=$("authorVoiceSample").value.trim();
+  if(authorVoiceSampleSaveInFlight) return;
+  const branchSnapshot=uiState.branch;
+  if(!branchSnapshot){ notify(window.NF_I18N?.t("forms.selectBranch")||"Select a branch first",true); return; }
+  const field=$("authorVoiceSample");
+  if(!field) return;
+  const value=field.value.trim();
   if(value.length>AUTHOR_VOICE_SAMPLE_MAX){ notify(window.NF_I18N?.t("editor.generate.authorVoiceTooLong")||"Voice sample is too long",true); return; }
-  const fields={}; if(value) fields.author_voice_sample=value;
-  if(!Object.keys(fields).length){ notify(window.NF_I18N?.t("forms.nothingToSave")||"Nothing to save",true); return; }
-  let version;try{
-    const d=await api("/api/state/version?branch_uid="+encodeURIComponent(uiState.branch));
-    version=d.state_version;
-  }catch(e){ notify(e.message,true); return; }
+  // Empty string is an intentional clear operation supported by project metadata.
+  const fields={author_voice_sample:value};
+  authorVoiceSampleSaveInFlight=true;
+  const saveButton=$("saveAuthorVoiceSample");
+  if(saveButton) saveButton.disabled=true;
   try{
-    await api("/api/project/metadata",{branch_uid:uiState.branch,expected_version:version,fields:fields,reason:"author voice sample updated"});
-    const st=$("authorVoiceSampleStatus");if(st){st.textContent=window.NF_I18N?.t("forms.saved")||"Saved";setTimeout(()=>{st.textContent="";},1500);}
+    const d=await api("/api/state/version?branch_uid="+encodeURIComponent(branchSnapshot));
+    if(uiState.branch!==branchSnapshot) return;
+    await api("/api/project/metadata",{branch_uid:branchSnapshot,expected_version:d.state_version,fields,reason:"author voice sample updated"});
+    if(uiState.branch===branchSnapshot && uiState.hierarchyCache?.project){
+      const project=uiState.hierarchyCache.project;
+      let metadata={};
+      try{ metadata=typeof project.metadata==="string"?JSON.parse(project.metadata||"{}"):({...project.metadata}); }catch{ metadata={}; }
+      if(value) metadata.author_voice_sample=value; else delete metadata.author_voice_sample;
+      project.metadata=typeof project.metadata==="string"?JSON.stringify(metadata):metadata;
+    }
+    const st=$("authorVoiceSampleStatus");
+    if(st){st.textContent=window.NF_I18N?.t("forms.saved")||"Saved";setTimeout(()=>{st.textContent="";},1500);}
   }catch(e){ notify(e.message,true); }
+  finally{ authorVoiceSampleSaveInFlight=false; if(saveButton) saveButton.disabled=false; }
 }
 function effectiveGenerateValues(targetType){
   const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
@@ -1023,8 +1038,8 @@ function contextInspectorRender(d){
     const row=document.createElement("div"); row.className="context-block-row";
     const key=contextInspectorKey(b); const muted=contextInspectorMuted.has(key);
     const layer=document.createElement("span"); layer.className="context-layer muted"; layer.textContent=String(b._layer||"");
-    const source=document.createElement("span"); source.className="context-source muted"; source.textContent=esc(String(b.record_uid||b.field_path||""));
-    const value=document.createElement("div"); value.className="context-value"; value.textContent=esc(String(b.now_value||""));
+    const source=document.createElement("span"); source.className="context-source muted"; source.textContent=String(b.record_uid||b.field_path||"");
+    const value=document.createElement("div"); value.className="context-value"; value.textContent=String(b.now_value||"");
     const btn=document.createElement("button"); btn.type="button"; btn.className="secondary";
     btn.textContent=muted?(window.NF_I18N?.t("inspector.checks.context.unmute")||"Unmute"):(window.NF_I18N?.t("inspector.checks.context.mute")||"Mute this launch");
     btn.addEventListener("click",()=>{
