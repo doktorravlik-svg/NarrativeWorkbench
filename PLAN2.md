@@ -2068,3 +2068,10 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Added dedicated fresh/upgrade/idempotency/branch-isolation/FK/state-machine/payload-bound/migration-rollback tests; advanced migration test version expectations.
 - [ ] Verify exact-HEAD Adapter and Visual E2E workflows. No worker/lease API/provider call is enabled yet; next implementation slice is transactional queue service plus Candidate-to-Proposal atomic completion.
 - PR #3 remains open/unmerged; `main` untouched.
+## 2026-12-23 — P1 queue runtime service
+
+- [x] Added `MemoryQueueMixin`: immutable Candidate snapshot enqueue, deterministic idempotency, bounded payload/depth validation, transactional claim, lease token, 120s heartbeat, 15m hard deadline, five-attempt retry/backoff, quarantine, stale-source cancellation and terminal retention.
+- [x] Queue completion validates worker records and atomically creates pending Canon Proposals + marks the outbox task completed; it does not mutate Ledger/accepted Canon.
+- [x] Refactored Canon Proposal insertion to optionally join the caller transaction while preserving existing standalone transaction behavior.
+- [x] Added queue service tests for idempotency, retry, lease rotation, atomic Proposal completion, stale-version cancellation and two-connection claim serialization.
+- [ ] Exact-HEAD Adapter + Windows + Visual E2E CI remains pending. No provider worker or automatic scheduler is enabled; next slice is worker host integration, explicit quarantine replay lineage and lifecycle-triggered eager cancellation.
