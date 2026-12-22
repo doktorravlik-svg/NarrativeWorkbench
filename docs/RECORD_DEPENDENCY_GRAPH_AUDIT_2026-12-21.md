@@ -56,7 +56,7 @@ The current Adapter package scan found all `record_deps` references in those fiv
 - `novelforge_adapter/ledger.py`: normal-authoring append-only edge writer, read-only impact preview and independent `links` metadata persistence.
 - `novelforge_adapter/schema.py` and `novelforge_adapter.sql`: migration, schema verification and fresh-install schema.
 - Compatibility and test coverage: `compat_check.py`, `test_novelforge_complete.py`, `tests/test_adapter_016_branch_manager.py`, `tests/test_analytics.py`, `tests/test_phase6_cherry_pick.py`, `tests/test_record_dependency_ingestion.py`, and the legacy SQL fixture. The UI i18n test has a literal schema/table-name check only; it is not a graph consumer.
-- The additional scan found no direct graph access in non-vendored frontend JavaScript modules, MCP/Runtime modules or SillyTavern extension/server-plugin code. Documentation references are explanatory only.
+- The source scan found no direct `record_deps` SQL/table access in non-vendored frontend JavaScript, MCP or SillyTavern extension/server-plugin code. The later `continuity.js` UI feature is an HTTP client of the dedicated read-only Runtime endpoint only; it does not query SQLite or duplicate graph traversal. Documentation references are explanatory only.
 
 ### Impact Preview contract
 - `preview_record_dependency_impact(branch_uid, record_uid, expected_version, limit=100)` is read-only. It returns the target row, all active same-branch prerequisite ancestors, and all active same-branch affected-dependent descendants.
