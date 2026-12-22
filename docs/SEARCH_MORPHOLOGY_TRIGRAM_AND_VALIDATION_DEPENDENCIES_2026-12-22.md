@@ -106,3 +106,8 @@ This is implemented in source and tests but is **not CI-verified yet**. Exact-HE
 ### CI-driven correction
 
 The first failure-injection run on an intermediate commit found a real test failure: the proposal finalizer ran after the Ledger version increment. The implementation was corrected so finalization runs before the single guarded version bump; the idempotent no-op path performs the same finalization plus one version bump. The regression test checks that an injected proposal-audit write failure leaves the branch version unchanged. The corrected code is awaiting exact-HEAD CI; the intermediate failed run is not being hidden or treated as a pass.
+
+
+### Verification status correction
+
+The failure-injection test is still failing on the current implementation: CI observed branch state_version 5 instead of 4 after an injected Canon Proposal audit write failure. A further diagnostic assertion now records transaction state, branch version and uncommitted Ledger row count at the exact failure point. The atomicity change is **not complete or verified** until that diagnostic identifies the boundary and the test passes.
