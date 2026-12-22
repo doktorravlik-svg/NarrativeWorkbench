@@ -120,6 +120,15 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
         catch (e) { $("impactOutput").textContent = e.message; }
       });
     };
+    $("runDependencyImpactPreview").onclick = async () => {
+      await withButtonBusy("runDependencyImpactPreview", async () => {
+        try { await runDependencyImpactPreview(); }
+        catch (e) {
+          $("dependencyImpactOutput").textContent = e.message;
+          $("dependencyImpactStatus").textContent = "";
+        }
+      });
+    };
   }
 
   async function loadLocationTimeline() {
@@ -173,6 +182,48 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
       + '<div class="timeline">' + linksMarkup + "</div>";
   }
 
+  async function runDependencyImpactPreview() {
+    if (!state.branch) throw new Error(i18n.t("app.selectBranchFirst"));
+    const recordUid = $("dependencyImpactRecordUid").value.trim();
+    if (!recordUid) throw new Error(i18n.t("inspector.checks.dependencyImpact.recordUid"));
+    const context = captureNavigationContext(state);
+    $("dependencyImpactStatus").textContent = "";
+    $("dependencyImpactOutput").textContent = i18n.t("inspector.checks.dependencyImpact.loading");
+    // Fetch the current version first; the Adapter then fences the full
+    // prerequisite/dependent read against this exact version.
+    const version = await api("/api/state/version?branch_uid=" + encodeURIComponent(context.branch));
+    if (!isNavigationContextCurrent(state, context)) return;
+    const q = "/api/ledger/dependencies/impact?branch_uid=" + encodeURIComponent(context.branch)
+      + "&record_uid=" + encodeURIComponent(recordUid)
+      + "&expected_version=" + encodeURIComponent(version.state_version)
+      + "&limit=100";
+    const response = await api(q);
+    if (!isNavigationContextCurrent(state, context)) return;
+    const preview = response.preview;
+    const renderRecords = (records) => records.length ? records.map(record =>
+      '<article class="item"><b>' + esc(record.rec_type) + " · " + esc(record.record_uid) + '</b>'
+      + '<p class="muted">' + esc(record.field_path) + " · " + esc(record.scope)
+      + " · " + esc(record.certainty) + " · " + esc(record.assertion_status) + '</p>'
+      + (record.cause ? '<p>' + esc(record.cause) + '</p>' : "")
+      + '</article>'
+    ).join("") : '<p class="muted">' + esc(i18n.t("inspector.checks.dependencyImpact.none")) + '</p>';
+    const truncation = [];
+    if (preview.truncated.prerequisites) truncation.push(i18n.t("inspector.checks.dependencyImpact.truncated", { limit: preview.limit }));
+    if (preview.truncated.affected_dependents) truncation.push(i18n.t("inspector.checks.dependencyImpact.truncated", { limit: preview.limit }));
+    $("dependencyImpactOutput").innerHTML =
+      '<div class="item"><b>' + esc(i18n.t("inspector.checks.dependencyImpact.target")) + ": "
+      + esc(preview.target.rec_type) + " · " + esc(preview.target.record_uid) + '</b><p class="muted">'
+      + esc(preview.target.field_path) + " · " + esc(preview.target.scope)
+      + " · " + esc(i18n.t("inspector.checks.dependencyImpact.version", { version: preview.state_version }))
+      + '</p></div>'
+      + '<h3>' + esc(i18n.t("inspector.checks.dependencyImpact.prerequisites")) + '</h3>'
+      + renderRecords(preview.prerequisites)
+      + '<h3>' + esc(i18n.t("inspector.checks.dependencyImpact.dependents")) + '</h3>'
+      + renderRecords(preview.affected_dependents)
+      + (truncation.length ? '<p class="muted">' + esc(truncation.join(" · ")) + '</p>' : "");
+    $("dependencyImpactStatus").textContent = i18n.t("inspector.checks.dependencyImpact.ready");
+  }
+
   async function runImpactAnalysis() {
     if (!state.branch || !state.targetUid || !["scene", "chapter"].includes(state.targetType)) throw new Error(window.NF_I18N?.t("app.selectTargetFirst") || "Select a target first");
     const context = captureNavigationContext(state);
@@ -207,5 +258,5 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
       + "<h3>" + i18n.t("common.savedAgentReports") + "</h3>" + reportsMarkup;
   }
 
-  return { bind, buildContinuityDefinitions, continuityRowMarkup, addContinuityRow, validateContinuityValue, renderContinuityForm, updateContinuityCounts, collectContinuityForm, loadLocationTimeline, loadEventLinks, runImpactAnalysis, refresh: loadLocationTimeline };
+  return { bind, buildContinuityDefinitions, continuityRowMarkup, addContinuityRow, validateContinuityValue, renderContinuityForm, updateContinuityCounts, collectContinuityForm, loadLocationTimeline, loadEventLinks, runImpactAnalysis, runDependencyImpactPreview, refresh: loadLocationTimeline };
 }
