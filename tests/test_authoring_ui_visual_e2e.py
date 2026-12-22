@@ -47,10 +47,43 @@ class _Client:
 
 class _Adapter:
     def list_branches(self):
-        return []
+        return ([{"branch_uid": "impact-branch", "story_uid": "impact-story", "state_version": 1}]
+                if self.impact_enabled else [])
 
     def get_state_version(self, branch_uid):
         return 1
+
+    def list_agent_reports(self, branch_uid):
+        return []
+
+    def preview_cross_domain_impact(self, branch_uid, record_uid, expected_version, limit=100):
+        if expected_version != 1:
+            raise VersionConflict("stale cross-domain preview")
+        return {
+            "branch_uid": branch_uid, "record_uid": record_uid, "state_version": 1,
+            "target": {"record_uid": record_uid, "rec_type": "fact", "field_path": "facts.identity"},
+            "nodes": {
+                "entities": [{"entity_uid": "entity-ada", "entity_type": "character",
+                              "normalized_name": "Ada", "branch_uid": branch_uid}],
+                "events": [{"event_uid": "event-1", "seq": 4, "action": "Ada opens the vault",
+                            "branch_uid": branch_uid}],
+                "init_cards": [{"card_uid": "init-ada", "card_type": "character",
+                                "entity_id": "Ada", "lifecycle_state": "active"}],
+            },
+            "direct_cross_domain_records": [{"record_uid": "rec-direct", "rec_type": "fact",
+                "field_path": "facts.location", "via": ["shared_entity"]}],
+            "indirect_cross_domain_records": [{"record_uid": "rec-indirect", "rec_type": "state",
+                "field_path": "state.secret", "via": ["event_actor_entity"]}],
+            "record_dependencies": {"prerequisites": [{"record_uid": "rec-parent", "rec_type": "fact",
+                "field_path": "facts.origin", "via": []}], "affected_dependents": [],
+                "truncated": {"prerequisites": False, "affected_dependents": False}},
+            "actor_resolution": [{"actor": "Ada", "status": "resolved", "entity_uid": "entity-ada"}],
+            "stale_or_unknown_references": [{"kind": "ledger_event_ref", "uid": "event-old",
+                "status": "inactive", "actual_branch_uid": branch_uid}],
+            "truncated": {"direct_cross_domain_records": False, "indirect_cross_domain_records": False,
+                "actor_resolution": False, "nodes": False},
+            "read_only": True, "graph_contract": "explicit-refs-only; no ledger.links inference",
+        }
 
 
 class _Runtime:
@@ -76,7 +109,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
         except Exception as exc:
             cls.pw.stop()
             raise unittest.SkipTest(f"Chromium unavailable: {exc}")
-        cls.server = create_server(_Adapter(), _Runtime(), port=0)
+        cls.adapter = _Adapter()
+        cls.server = create_server(cls.adapter, _Runtime(), port=0)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base = f"http://127.0.0.1:{cls.server.server_port}"
@@ -107,6 +141,35 @@ class NovelForgeVisualE2E(unittest.TestCase):
             self.assertIn("dry-run", page.locator("#presetDryRunBtn").inner_text().lower())
         finally:
             page.close()
+
+    def test_cross_domain_impact_panel_renders_populated_read_only_preview(self):
+        self.adapter.impact_enabled = True
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            page.add_init_script("""
+                localStorage.setItem("novelforge.ui.v1", JSON.stringify({
+                    branchUid: "impact-branch", tab: "checks", theme: "obsidian"
+                }));
+            """)
+            page.goto(self.base + "/", wait_until="networkidle")
+            page.wait_for_function(
+                "() => document.querySelector('#branchSelector')?.value === 'impact-branch'"
+            )
+            page.locator("#tabChecks").click()
+            page.locator("#crossDomainImpactRecordUid").fill("rec-target")
+            page.locator("#runCrossDomainImpactPreview").click()
+            page.wait_for_function(
+                "() => document.querySelector('#crossDomainImpactStatus')?.textContent.includes('complete')"
+                " || document.querySelector('#crossDomainImpactOutput')?.textContent.includes('Ada')"
+            )
+            output = page.locator("#crossDomainImpactOutput").inner_text()
+            for phrase in ("Ada", "event-1", "init-ada", "rec-direct", "rec-indirect",
+                           "rec-parent", "resolved", "event-old", "inactive"):
+                self.assertIn(phrase, output)
+            self.assertIn("Read-only", page.locator("#crossDomainImpactStatus").inner_text())
+        finally:
+            page.close()
+            self.adapter.impact_enabled = False
 
     def test_about_copy_and_restrained_theme_tokens(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 800})
