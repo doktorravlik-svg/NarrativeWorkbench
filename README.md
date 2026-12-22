@@ -1,4 +1,4 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.21 (Schema 0.1.21)
+# NovelForge Core 2.2.4 + Adapter 0.1.22 (Schema 0.1.22)
 
 NovelForge предназначен прежде всего для длинной прозы, романов, интерактивного повествования и RP. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
@@ -28,7 +28,7 @@ Current manuscript exports are Markdown, plain text, standalone HTML, EPUB, edit
 | `novelforge_adapter.sql` | Схема SQLite (WAL, FK, provenance, branch snapshots, manuscript hierarchy, branch-scoped notes/beats, immutable scene/chapter draft versions, accepted pointers и append-only audit). |
 | `novelforge_adapter/` | Каноническая модульная реализация Adapter: schema, branches, drafts, ledger, lifecycle, orchestration, Freeform, Candidates, Context, Writing hierarchy и common infrastructure. |
 | `novelforge_adapter0.1.4.py` | Совместимый фасад исторического имени; основная реализация находится в `novelforge_adapter/`. |
-| `novelforge_adapter0_1_10.py` | Рекомендуемый совместимый shim для импорта текущего Adapter 0.1.21.0-rc1; Schema 0.1.21. Старые import aliases сохранены. |
+| `novelforge_adapter0_1_10.py` | Рекомендуемый совместимый shim для импорта текущего Adapter 0.1.22.0-rc1; Schema 0.1.22. Старые import aliases сохранены. |
 | `novelforge_runtime/` | Provider-neutral Standalone Runtime: KoboldCPP и OpenAI-compatible Chat Completions, Core Prompt Builder, streaming/cancellation, Candidate/RP orchestration, CLI, Diagnostics и loopback-only Authoring UI/API. Включает `mcp_server.py` — тонкий MCP stdio-адаптер (JSON-RPC 2.0, 12 инструментов) поверх loopback REST API: `python -m novelforge_runtime.mcp_server --api-base http://127.0.0.1:8765`. Write-lite ограничен pending Canon Proposals: `list_canon_proposals` (read-only) и `propose_canon_records` (только `extract_records` с `expected_version`+`reason`); review/apply через MCP недоступны — `approve → apply` остаётся в UI. UI: полнотекстовый поиск по рукописи/канону в палитре Ctrl+K (`/api/search`) и быстрая карточка сущности по клику в редакторе. |
 | `sillytavern-extension/` | Необязательное browser extension: выбор target, Candidate list, Review/Reject/Accept и lifecycle hooks. |
 | `sillytavern-server-plugin/` | Необязательный локальный RPC bridge с постоянным Python worker. |
@@ -116,7 +116,7 @@ UI работает без SillyTavern и использует выбранны�
 
 ---
 
-## 5. Архитектура адаптера (Schema 0.1.21 / Adapter 0.1.21.0-rc1)
+## 5. Архитектура адаптера (Schema 0.1.22 / Adapter 0.1.22.0-rc1)
 
 ### 5.1. Хранилище (SQLite, WAL)
 Таблицы: `meta, branches, branch_snapshots, messages, message_revisions, entities, events, ledger,
@@ -171,7 +171,7 @@ Fork выполняется атомарно: фиксирует parent state_ve
 - Candidate creation, review и rejection не меняют accepted manuscript pointer. Acceptance не создаёт Canon/Events/INIT/SUMMARY и не вызывает LLM.
 - Fork snapshot format 3 включает всю историю drafts и audit, remaps draft/audit UIDs, parent-draft links и accepted pointers; исходная provenance остаётся ссылкой на источник. Child получает собственные копии и базовый state_version=0.
 - API детерминированный: create_draft, list_drafts, review_draft, reject_draft, accept_draft. Для каждой мутации обязателен expected_version.
-### 5.10 Writing Context Builder (0.1.10 / P1.7-D; текущий Adapter 0.1.21.0-rc1)
+### 5.10 Writing Context Builder (0.1.10 / P1.7-D; текущий Adapter 0.1.22.0-rc1)
 
 `build_writing_context()` формирует ограниченный manuscript-aware Context Pack для Novel / Co-writer:
 - текущая Chapter/Scene identity и доступный outline;
@@ -185,7 +185,7 @@ Fork выполняется атомарно: фиксирует parent state_ve
 
 RP возвращает обычный L1-L5 context и не получает непрошенный manuscript context. Отсутствие outline/notes/beats не блокирует генерацию. Если обязательный target или выбранный revision draft не помещается в бюджет, операция fail-closed, без молчаливого усечения. Никаких LLM-вызовов и автоматических изменений Canon.
 
-Schema 0.1.21; Adapter release — 0.1.21.0-rc1. Для Freeform/Scene/Chapter можно явно выбрать исходный Candidate в задаче Revision; исходная версия включается в bounded context, новая Candidate связывается с родителем и остаётся отдельной неизменяемой версией.
+Schema 0.1.22; Adapter release — 0.1.22.0-rc1. Для Freeform/Scene/Chapter можно явно выбрать исходный Candidate в задаче Revision; исходная версия включается в bounded context, новая Candidate связывается с родителем и остаётся отдельной неизменяемой версией.
 
 ### 5.11 Multilingual full-text search, morphology and analytics (введено в Schema 0.1.14–0.1.15; текущий Adapter 0.1.21.0-rc1)
 
@@ -284,6 +284,7 @@ Schema 0.1.21; Adapter release — 0.1.21.0-rc1. Для Freeform/Scene/Chapter �
 ## 9. Версии
 
 - **Adapter 0.1.20.0-rc1** — Schema 0.1.20: добавлены audited Ledger cherry-pick mappings и append-only audit (миграция `_mig_0120`); исторический релиз.
+- **Adapter 0.1.22.0-rc1** — Schema 0.1.22: branch-leading composite indexes for Entity/Ledger/INIT graph lookups and reverse dependency traversal; host-variable-aware `IN` chunking; aggregate graph-result caps; query-only WAL snapshot for complete cross-domain impact previews. See `docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md` and `PLAN2.md`.
 - **Adapter 0.1.21.0-rc1** — Schema 0.1.21: добавлен `add_record_dependency()` с branch/version/lifecycle checks, идемпотентным append-only edge insert и отдельным `record_dep_audit` (миграция `_mig_0121`). `ledger.links` не преобразуется автоматически; DB-level edge guards остаются отложенными до завершения legacy-data scan. Standalone Runtime exposes the same operation as `POST /api/ledger/dependencies` (`branch_uid`, `parent_record_uid`, `child_record_uid`, `expected_version`, optional `reason`); committed edges return HTTP 201, idempotent retries HTTP 200, stale versions HTTP 409. Adapter owns endpoint branch/lifecycle validation and the atomic transaction. Read-only impact inspection is available through `preview_record_dependency_impact()` and `GET /api/ledger/dependencies/impact`; it returns prerequisites and affected dependents for the requested `state_version`, rejects stale previews, caps each side at 500 records, and marks truncation. The Checks panel exposes this as a localized Ledger Dependency Graph preview; the existing continuity Impact / Stale Analysis remains separate.
 - **Adapter 0.1.18.0-rc1** — Schema 0.1.18: расширена append-only `writing_audit` (новые действия `chapter_moved`/`scene_moved` для структурных перемещений в Phase 8.1); миграция `_mig_0117` пересоздаёт CHECK-constraint и восстанавливает owner/immutability triggers с `foreign_key_check`;
 - **Adapter 0.1.16.0-rc1** — Schema 0.1.15: multilingual FTS5 search (`search_narrative`, `morphology.py`), `AnalyticsMixin` (Markdown export, sentence diff, metrics, point-in-time state, thread audit, repetition), story aliases, auto-RAG for continuity_editor/planner, freeform draft integrity triggers (`_mig_0113`–`_mig_0115`). Пакет 2026-12-13 (`a318e1a`, без изменения Schema/Adapter release): Tier-0 fold, pinned facts, extractor `target_lang`, Lore audit-alias proposal, editor `Intl.Segmenter` fallback, MCP write-lite. Дополнительно пакет 2026-12-19 (`12a0eda`, без изменения Schema/Adapter release): универсальная поддержка провайдеров (auto-detect при serve, chat-модель-фильтр, max_tokens probe, `//localhost` нормализация) и CSS-компактность в Authoring Desk.
