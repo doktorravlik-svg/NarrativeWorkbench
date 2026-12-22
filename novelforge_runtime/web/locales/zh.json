@@ -2239,6 +2239,10 @@
       "shortcuts": {
         "title": "Keyboard shortcuts",
         "body": "The full hotkey table lives in the ⌘ reference (header, next to this help). Highlights: Ctrl+K palette (commands and full-text search), Ctrl+S save, Alt+↑/↓ step between scenes of the chapter, Escape closes popovers and returns focus.\nShortcuts never intercept typing inside the editor sheet or during IME composition."
+      },
+      "referenceProject": {
+        "title": "参考项目——内容应该填写在哪里？",
+        "body": "请将 Estaran 示例用作填写指南，而不是把整段内容粘贴到某一个字段。Entities 用于标识人物、地点和群体；Lore 卡片保存相对稳定的描述；Events 记录发生的事件；Ledger 保存事实、变化、来源以及知情者；Dependencies 表示事实之间的依赖；Scene 只保存当前工作场景。先创建稳定的实体 ID，再添加 Lore 卡片、事件和带来源的 Ledger 事实，最后设置当前 Scene 与 POV。秘密应与公开描述分开，并检查所选 POV 是否有权知晓。Candidate 尚不是已接受的正文；Proposal 只有在你明确应用后才成为 Canon。仓库中的 Estaran 指南解释了各字段和常见错误。仓库中的 JSON 示例是开发/测试 fixture，并非通用项目导入格式。"
       }
     }
   },
