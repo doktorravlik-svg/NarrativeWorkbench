@@ -38,7 +38,7 @@ class SillyTavernWorkerTests(unittest.TestCase):
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", bufsize=1)
         health = self.call("health")
-        self.assertEqual(health["schema_version"], "0.1.20")
+        self.assertEqual(health["schema_version"], "0.1.21")
         self.assertEqual(health["adapter_release"], "0.1.20.0-rc1")
 
     def tearDown(self):
