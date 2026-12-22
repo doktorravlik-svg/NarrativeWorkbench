@@ -217,7 +217,6 @@ class CanonProposalMixin:
             if not ledger:
                 raise StorageError("Canon commit completed without a resolvable Ledger record")
 
-            current = self.get_state_version(branch_uid)
             cur = self.db.exec(
                 "UPDATE writing_canon_proposals SET status='applied',applied_record_uid=?,"
                 "applied_at=?,review_reason=CASE WHEN review_reason='' THEN ? ELSE review_reason END "
@@ -226,11 +225,6 @@ class CanonProposalMixin:
             if cur.rowcount != 1:
                 raise VersionConflict("Canon Proposal was concurrently changed")
             self._canon_proposal_audit(proposal_uid, branch_uid, "applied", actor, reason)
-            if self.db.exec(
-                    "UPDATE branches SET state_version=state_version+1 "
-                    "WHERE branch_uid=? AND state_version=?",
-                    (branch_uid, current)).rowcount != 1:
-                raise VersionConflict("branch changed while finalizing Canon Proposal")
             applied["record_uid"] = ledger[0]["record_uid"]
 
         result = self.commit(
