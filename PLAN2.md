@@ -1522,3 +1522,6 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] First CI run exposed a stale assertion in `tests/test_help_dialog_e2e.py`: it still expected the previous one-paragraph Help copy after the new walkthrough replaced it. The implementation rendered the new copy correctly; the assertion was updated to preserve the fixture-import warning and verify all five action controls.
 - [x] Fixed the E2E navigation sequence to respect the native dialog's retained accordion state after close/reopen.
 - [ ] Re-run Help Playwright E2E, UI i18n parity and full Adapter CI on the latest exact HEAD before marking the walkthrough complete.
+- [x] Second CI pass: Help Playwright E2E and standalone UI JavaScript syntax both PASS.
+- [x] i18n parity test exposed the existing Help-content guard requiring the literal UI term `Entities` in every locale. Preserved the domain glossary terms (`Entities`, `Lore`, `Events`, `Ledger`, `Dependencies`, `Scene`) in all eight walkthrough translations instead of weakening/removing the guard.
+- [ ] Confirm the latest exact-head Adapter push/PR workflows and Visual E2E; only then close the walkthrough item.
