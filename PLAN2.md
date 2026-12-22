@@ -1783,3 +1783,12 @@ Exact PR HEAD verified: `250d4ce60881473f8177401d053ef390e4dd1b6a` (PR #3 remain
 
 ### Close-out rule
 The three named browser regressions and the two workflows above are CLOSED for this PR HEAD. Do not repeat their implementation or re-investigate their original fixture failures. Reopen only for a new failing run, changed implementation, or a new reproducible defect. For each remaining item, require a named acceptance test and exact-HEAD evidence before checking it off. Update this ledger instead of appending another contradictory pending note.
+
+
+## 2026-12-22 — Follow-up exact-HEAD CI confirmation
+
+- Verified commit `c8c4dafe0bdfc5d5eed0c50dfc54fa5e992509a5` (docs reconciliation commit) through GitHub Actions: Adapter 0.1.22 + Strict Contract run `51107982885` **SUCCESS**; Visual E2E run `51107983010` **SUCCESS**.
+- Adapter job `157820407355` completed all listed steps successfully, including compile, serializer smoke, provider/transport, backup/restore, Runtime profiles, review follow-up regressions, Markdown safety/E2E, UI localization, authoring API, export, continuity/editorial review, branch/ledger concurrency, full regression, compatibility and strict contract checks.
+- Visual E2E job `157820411049` completed responsive UI visual regression and provider catalog/VRAM-selection E2E successfully. This confirms the workflow gates at this exact commit; it does not close the separately listed P1/P2 product and design tasks.
+- No source behavior was changed by this verification. The next implementation block remains P1: inspect and test cross-process provider/profile JSON locking, token-usage journal retention, and stale-WAL restore recovery. Preserve the safety rule: never remove WAL/SHM sidecars without proving exclusive database ownership.
+- PR #3 remains open and unmerged; `main` was not modified.
