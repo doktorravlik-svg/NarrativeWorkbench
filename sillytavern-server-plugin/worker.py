@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(os.environ.get('NOVELFORGE_REPO_ROOT') or Path(__file__).resolve().parents[1]).resolve()
 sys.path.insert(0, str(REPO_ROOT))
 
 from novelforge_adapter import Adapter, StorageError, VersionConflict, SCHEMA_VERSION, ADAPTER_RELEASE  # noqa: E402
