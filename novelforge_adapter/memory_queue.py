@@ -390,6 +390,49 @@ class MemoryQueueMixin:
             self.db.rollback()
             raise
 
+    def replay_quarantined_memory_task(self, task_uid, actor="admin", now=None):
+        """Create a new auditable task generation from a quarantined task."""
+        now = now_ts() if now is None else int(now)
+        actor = str(actor or "").strip()
+        if not actor or len(actor) > 120:
+            raise StorageError("replay actor must be 1..120 characters")
+        self.db.begin()
+        try:
+            rows = self.db.query(
+                "SELECT * FROM memory_outbox WHERE task_uid=? AND status='quarantined'",
+                (task_uid,))
+            if not rows:
+                raise StorageError("only quarantined memory tasks can be replayed")
+            original = dict(rows[0])
+            if not self._memory_task_source_is_current(original):
+                raise VersionConflict("quarantined task source is stale; replay is not permitted")
+            replay_uid = "mtask-" + uuid.uuid4().hex
+            replay_key = sha256({
+                "replay_of": task_uid, "replay_uid": replay_uid,
+                "original_idempotency_key": original["idempotency_key"],
+            })
+            self.db.exec(
+                "INSERT INTO memory_outbox "
+                "(task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,"
+                "source_revision,source_content_hash,source_state_version,task_type,task_schema_version,"
+                "result_schema_version,target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,"
+                "profile_version,idempotency_key,input_payload,input_hash,status,attempts,max_attempts,"
+                "available_at,created_at,updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
+                (replay_uid, task_uid, actor, original["branch_uid"], original["source_message_uid"],
+                 original["source_swipe_uid"], original["source_revision"], original["source_content_hash"],
+                 original["source_state_version"], original["task_type"], original["task_schema_version"],
+                 original["result_schema_version"], original["target_type"], original["target_uid"],
+                 original["source_draft_uid"], original["source_draft_hash"], original["profile_id"],
+                 original["profile_version"], replay_key, original["input_payload"], original["input_hash"],
+                 now, now, now))
+            self.db.commit()
+            return {"created": True, "task_uid": replay_uid, "replay_of_task_uid": task_uid,
+                    "status": "pending", "idempotency_key": replay_key}
+        except Exception:
+            self.db.rollback()
+            raise
+
     def purge_memory_outbox(self, now=None):
         """Purge terminal rows only after their approved retention windows."""
         now = now_ts() if now is None else int(now)
