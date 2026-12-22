@@ -1135,3 +1135,6 @@ CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed
 
 
 2026-12-22 — **P1 storage first-pass CI evidence:** exact PR HEAD `b28eab28538ac8a23f8a578174643cfa9f4a78d5` passed Adapter push run `51135982480` and Adapter PR run `51135997921`; the new cross-process provider/profile/telemetry test step passed in both. Visual E2E run `51135997770` also passed. Both Adapter runs use Ubuntu, so Windows `msvcrt.locking` still needs a Windows runner. SQLite stale WAL/SHM recovery remains deliberately fail-closed; RuntimeDiagnostics JSONL is not included. PR #3 remains open/unmerged; `main` untouched. See PLAN2.md.
+
+
+2026-12-22 — **Windows storage verification gate added.** Added a dedicated `windows-latest` / Python 3.13 CI job to run the spawned-process storage regression and Runtime Profile tests against the `msvcrt.locking` backend. Worker startup timeout increased to 60 seconds. The job's exact-HEAD result is pending; cross-platform P1 remains open until it passes. See PLAN2.md.
