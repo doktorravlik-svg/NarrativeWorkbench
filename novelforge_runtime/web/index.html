@@ -388,6 +388,7 @@
 <section class="panel stack"><details>
 <summary><span data-i18n="inspector.checks.crossDomainImpact.title">Cross-domain impact graph</span><span class="pill" data-i18n="inspector.checks.crossDomainImpact.subtitle">Read-only · version-bound</span></summary>
 <p class="muted" data-i18n="inspector.checks.crossDomainImpact.note">Combines explicit Ledger, Entity, Event and INIT references with the existing dependency closure. Ambiguous or stale links are reported, never guessed.</p>
+<div><label for="crossDomainImpactRecordUid" data-i18n="inspector.checks.dependencyImpact.recordUid">Ledger record UID</label><input id="crossDomainImpactRecordUid" autocomplete="off" spellcheck="false" translate="no" placeholder="Enter a record UID" data-i18n="inspector.checks.dependencyImpact.placeholder" data-i18n-attr="placeholder"></div>
 <div class="toolbar"><button type="button" class="secondary" id="runCrossDomainImpactPreview" data-i18n="inspector.checks.crossDomainImpact.run">Preview cross-domain impact</button><span id="crossDomainImpactStatus" class="status" role="status" aria-live="polite"></span></div>
 <div id="crossDomainImpactOutput" class="stack"><div class="empty" data-i18n="inspector.checks.crossDomainImpact.empty">Enter a Ledger record UID above and run the cross-domain preview.</div></div>
 </details></section>

@@ -236,7 +236,7 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
 
   async function runCrossDomainImpactPreview() {
     if (!state.branch) throw new Error(i18n.t("app.selectBranchFirst"));
-    const recordUid = $("dependencyImpactRecordUid").value.trim();
+    const recordUid = $("crossDomainImpactRecordUid").value.trim();
     if (!recordUid) throw new Error(i18n.t("inspector.checks.crossDomainImpact.required"));
     const context = captureNavigationContext(state);
     $("crossDomainImpactStatus").textContent = "";
@@ -280,10 +280,11 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
       + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.direct")) + '</h3>' + records(p.direct_cross_domain_records || [])
       + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.indirect")) + '</h3>' + records(p.indirect_cross_domain_records || [])
       + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.dependencies")) + '</h3>'
-      + '<p class="muted">' + esc(i18n.t("inspector.checks.crossDomainImpact.prerequisites")) + ": " + esc((deps.prerequisites || []).length)
-      + " · " + esc(i18n.t("inspector.checks.crossDomainImpact.dependents")) + ": " + esc((deps.affected_dependents || []).length) + '</p>'
+      + '<h4>' + esc(i18n.t("inspector.checks.crossDomainImpact.prerequisites")) + '</h4>' + records(deps.prerequisites || [])
+      + '<h4>' + esc(i18n.t("inspector.checks.crossDomainImpact.dependents")) + '</h4>' + records(deps.affected_dependents || [])
       + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.actorResolution")) + '</h3><ul>' + (actors || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>'
-      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.stale")) + '</h3><ul>' + (stale || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>';
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.stale")) + '</h3><ul>' + (stale || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>'
+      + (Object.values(p.truncated || {}).some(Boolean) ? '<p class="muted">' + esc(i18n.t("inspector.checks.crossDomainImpact.truncated")) + '</p>' : "");
     $("crossDomainImpactStatus").textContent = i18n.t("inspector.checks.crossDomainImpact.ready");
   }
 
