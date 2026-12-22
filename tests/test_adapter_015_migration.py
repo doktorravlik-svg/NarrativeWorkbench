@@ -59,9 +59,9 @@ def test_fresh_schema():
             )}
             check("message_revisions" in tables and "scene_state" in tables,
                   "source registry, scene_state and manuscript structure exist")
-            check({"cherry_pick_ledger_audit","writing_freeform_documents","writing_freeform_drafts","writing_freeform_state",
+            check({"cherry_pick_ledger_audit","record_dep_audit","writing_freeform_documents","writing_freeform_drafts","writing_freeform_state",
                    "writing_freeform_audit"}.issubset(tables),
-                  "freeform manuscript schema migrated")
+                  "freeform manuscript and dependency audit schema migrated")
         finally:
             adapter.close()
     finally:
@@ -201,7 +201,7 @@ def test_cherry_pick_ledger_audit_migration_and_immutability():
             row = adapter.db.query(
                 "SELECT name FROM sqlite_master WHERE type='table' "
                 "AND name='cherry_pick_ledger_audit'")
-            check(bool(row), "0.1.21 creates Ledger cherry-pick audit table")
+            check(bool(row), "0.1.20 creates Ledger cherry-pick audit table")
             adapter.ensure_branch("b1", "story-audit", "chat-audit")
             adapter.db.exec(
                 "INSERT INTO cherry_pick_ledger_audit "
