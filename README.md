@@ -187,7 +187,7 @@ RP возвращает обычный L1-L5 context и не получает н
 
 Schema 0.1.22; Adapter release — 0.1.22.0-rc1. Для Freeform/Scene/Chapter можно явно выбрать исходный Candidate в задаче Revision; исходная версия включается в bounded context, новая Candidate связывается с родителем и остаётся отдельной неизменяемой версией.
 
-### 5.11 Multilingual full-text search, morphology and analytics (введено в Schema 0.1.14–0.1.15; текущий Adapter 0.1.21.0-rc1)
+### 5.11 Multilingual full-text search, morphology and analytics (введено в Schema 0.1.14–0.1.15; текущий Adapter 0.1.22.0-rc1)
 
 - **FTS5 `fts_narrative`** (virtual table, `prefix='2 3 4'`, `unicode61 remove_diacritics 2`) синхронизируется `AFTER INSERT/UPDATE/DELETE` триггерами на принятых черновиках, активных Scene Notes и активном ledger (`_mig_0114`/`_mig_0115`). Это производное состояние: не хэшируется, не форкается, не участвует в integrity-проверках.
 - **`SearchMixin.search_narrative(branch_uid, query, pov_char, participants, kinds, limit, lang)`** — ранжирование `bm25(fts_narrative, 0,0,0,0, 2.0, 1.0)` (title 2× body), нативный `snippet()`, over-fetch `limit*4` до ACL-фильтрации (секреты не вытесняют видимые строки), story-alias расширение (`story_aliases`: короткое имя → канонический id, напр. «artem» → «chr_artem»).
