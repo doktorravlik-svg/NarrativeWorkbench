@@ -598,6 +598,7 @@ CREATE TABLE IF NOT EXISTS memory_outbox (
     available_at INTEGER NOT NULL,
     lease_token TEXT,
     lease_expires_at INTEGER,
+    hard_deadline_at INTEGER,
     heartbeat_at INTEGER,
     result_payload TEXT CHECK(result_payload IS NULL OR
         (json_valid(result_payload)=1 AND length(CAST(result_payload AS BLOB))<=131072)),
@@ -608,8 +609,10 @@ CREATE TABLE IF NOT EXISTS memory_outbox (
     updated_at INTEGER NOT NULL,
     completed_at INTEGER,
     cancelled_at INTEGER,
-    CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL)
-       OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL AND heartbeat_at IS NULL)),
+    CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL
+           AND hard_deadline_at IS NOT NULL AND lease_expires_at<=hard_deadline_at)
+       OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL
+           AND hard_deadline_at IS NULL AND heartbeat_at IS NULL)),
     CHECK(status<>'completed' OR (result_payload IS NOT NULL AND result_hash IS NOT NULL AND completed_at IS NOT NULL)),
     CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)
 );
