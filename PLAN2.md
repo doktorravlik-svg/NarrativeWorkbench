@@ -2084,3 +2084,15 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Added regression proving on_edit cancels an already leased task and its worker cannot heartbeat afterward.
 
 - [x] Added terminal row immutability, mandatory lease heartbeat + hard deadline, result/hash pairing, terminal timestamp/reason checks, and replay-parent/actor pair constraints.
+
+
+## 2026-12-23 — P1 Durable Memory Queue 0.1.23 verified
+
+- [x] Exact tested HEAD: `d2241019363f6d4bcc7d46a3cff9cb60ef140fd1`.
+- [x] Adapter Push run `51188618205` — SUCCESS (includes full regression suite, compatibility checker, contract smoke and Windows cross-process storage).
+- [x] Adapter PR run `51188626612` — SUCCESS.
+- [x] Visual E2E run `51188626672` — SUCCESS.
+- [x] Schema migration test and dedicated queue suite pass: fresh install, 0.1.22→0.1.23 upgrade, migration rollback, FK RESTRICT, branch/source provenance, payload limits, idempotency, state machine, hard deadline, retry/backoff, max-attempt quarantine, replay lineage, eager lifecycle cancellation, atomic Proposal completion and concurrent independent-connection claim.
+- [x] Rechecked legacy schema-version assertions across the workflow's test files and updated remaining 0.1.22 expectations to 0.1.23.
+- Boundary: no provider worker/scheduler is launched. Queue storage/service is ready; host worker/provider integration remains the next slice. Worker output remains pending Canon Proposals only.
+- PR #3 remains open/unmerged; `main` untouched.
