@@ -219,9 +219,9 @@ class MemoryQueueMixin:
             token = uuid.uuid4().hex
             self.db.exec(
                 "UPDATE memory_outbox SET status='leased',attempts=attempts+1,lease_token=?,"
-                "lease_expires_at=?,heartbeat_at=?,updated_at=? "
+                "lease_expires_at=?,hard_deadline_at=?,heartbeat_at=?,updated_at=? "
                 "WHERE task_uid=? AND status IN ('pending','retry_wait')",
-                (token, now + self.MEMORY_LEASE_SECONDS, now, now, selected["task_uid"]))
+                (token, now + self.MEMORY_LEASE_SECONDS, now + self.MEMORY_HARD_TIMEOUT_SECONDS, now, now, selected["task_uid"]))
             claimed = dict(self.db.query(
                 "SELECT * FROM memory_outbox WHERE task_uid=?", (selected["task_uid"],))[0])
             claimed["input_payload"] = json.loads(claimed["input_payload"])
@@ -246,15 +246,15 @@ class MemoryQueueMixin:
             if not self._memory_task_source_is_current(task):
                 self.db.exec(
                     "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
-                    "heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
                     "WHERE task_uid=? AND status='leased' AND lease_token=?",
                     (now, now, task_uid, lease_token))
                 self.db.commit()
                 return False
             self.db.exec(
-                "UPDATE memory_outbox SET lease_expires_at=?,heartbeat_at=?,updated_at=? "
-                "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>?",
-                (now + self.MEMORY_LEASE_SECONDS, now, now, task_uid, lease_token, now))
+                "UPDATE memory_outbox SET lease_expires_at=MIN(?,hard_deadline_at),heartbeat_at=?,updated_at=? "
+                "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?",
+                (now + self.MEMORY_LEASE_SECONDS, now, now, task_uid, lease_token, now, now))
             self.db.commit()
             return True
         except Exception:
@@ -299,8 +299,8 @@ class MemoryQueueMixin:
             cur = self.db.exec(
                 "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
                 "heartbeat_at=NULL,quarantine_reason=?,last_error=?,updated_at=? "
-                "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>?",
-                (reason, reason, now, task_uid, lease_token, now))
+                "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?",
+                (reason, reason, now, task_uid, lease_token, now, now))
             self.db.commit()
             return cur.rowcount == 1
         except Exception:
@@ -325,14 +325,14 @@ class MemoryQueueMixin:
         try:
             rows = self.db.query(
                 "SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' "
-                "AND lease_token=? AND lease_expires_at>?", (task_uid, lease_token, now))
+                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
             if not rows:
                 raise VersionConflict("memory task lease is expired, replaced or no longer active")
             task = dict(rows[0])
             if not self._memory_task_source_is_current(task):
                 self.db.exec(
                     "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
-                    "heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
                     "WHERE task_uid=? AND status='leased' AND lease_token=?",
                     (now, now, task_uid, lease_token))
                 self.db.commit()
