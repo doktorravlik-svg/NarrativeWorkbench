@@ -51,6 +51,15 @@ jobs:
         run: PYTHONPATH=. python tests/test_standalone_backup.py
       - name: Test named Runtime profiles
         run: PYTHONPATH=. python tests/test_runtime_profiles.py
+      - name: Test review follow-up regressions
+        run: |
+          PYTHONPATH=. python tests/test_mcp_server.py
+          PYTHONPATH=. python tests/test_phase6_export.py
+          PYTHONPATH=. python tests/test_phase6_import.py
+          PYTHONPATH=. python tests/test_canon_extract.py
+          PYTHONPATH=. python tests/test_phase6_autorepair.py
+          PYTHONPATH=. python tests/test_phase6_rolling_backup.py
+          PYTHONPATH=. python tests/test_morphology.py
       - name: Install Markdown gate dependencies (nh3 + Playwright)
         run: python -m pip install "nh3>=0.3.8" "playwright>=1.50.0"
       - name: Install Markdown E2E Chromium
