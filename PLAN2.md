@@ -1655,3 +1655,7 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] P1 open: safe stale-WAL restore recovery design; never delete sidecars without an exclusive database ownership proof.
 - [ ] P2 open: evaluate FTS5 trigram as a separate CJK index with backfill, ACL parity and integrity audit; no production migration yet.
 - [ ] P2 open: benchmark snowballstemmer against current morphology; Pydantic remains deferred until a single validation authority is designed.
+
+
+- [x] Added a non-production SQLite FTS5 `trigram` capability/substring probe to `tests/test_morphology.py`; it skips only when the linked SQLite build lacks the tokenizer. This validates the installed SQLite build without enabling a production table or migration.
+- [x] Verified against official SQLite docs: trigram is built into FTS5 (SQLite 3.34.0+ when FTS5 is present); MATCH queries under 3 Unicode characters need a fallback. See `docs/REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md`.
