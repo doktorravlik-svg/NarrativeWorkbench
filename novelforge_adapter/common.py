@@ -5,8 +5,8 @@
 SCHEMA_VERSION / ADAPTER_RELEASE ниже. Тесты: python -m unittest discover -s tests -p "test_*.py"."""
 import re, os, json, hashlib, sqlite3, time, uuid, threading, importlib.util
 
-SCHEMA_VERSION = "0.1.22"
-ADAPTER_RELEASE = "0.1.22.0-rc1"
+SCHEMA_VERSION = "0.1.23"
+ADAPTER_RELEASE = "0.1.23.0-rc1"
 CORE_COMPAT = ">=2.2.4,<2.3"
 ROLLBACK_MAX_RETRIES = 3
 
