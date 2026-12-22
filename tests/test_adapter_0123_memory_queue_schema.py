@@ -8,6 +8,7 @@ import tempfile
 import sys
 import time
 import threading
+import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ def setup_candidate(adapter):
         "INSERT INTO writing_freeform_drafts "
         "(draft_uid,branch_uid,document_uid,version_no,content,content_hash,status,source_type,source_message_uid,source_swipe_uid,source_revision,created_at) "
         "VALUES('draft1','b1','doc1',1,'Candidate text',?,'candidate','manual','m1','sw1',1,1)",
-        ("c" * 64,))
+        (hashlib.sha256(b"Candidate text").hexdigest(),))
 
 
 def insert_task(adapter, **overrides):
@@ -80,7 +81,7 @@ def insert_task(adapter, **overrides):
         "target_type": "freeform",
         "target_uid": "doc1",
         "source_draft_uid": "draft1",
-        "source_draft_hash": "c" * 64,
+        "source_draft_hash": hashlib.sha256(b"Candidate text").hexdigest(),
         "profile_id": "default",
         "profile_version": "1",
         "idempotency_key": "d" * 64,
