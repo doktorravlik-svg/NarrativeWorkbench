@@ -2242,7 +2242,16 @@
       },
       "referenceProject": {
         "title": "Referenzprojekt – was gehört wohin?",
-        "body": "Verwenden Sie das Estaran-Beispiel als Lernhilfe, nicht als Text, den Sie vollständig in ein einzelnes Feld kopieren. Entities identifizieren Personen, Orte und Gruppen; Lore-Karten enthalten relativ stabile Beschreibungen; Events halten Geschehnisse fest; Ledger speichert Fakten, Änderungen, Quellen und Wissende; Dependencies zeigen Abhängigkeiten zwischen Fakten; Scene enthält nur die aktuelle Arbeitssituation. Beginnen Sie mit stabilen Entitäts-IDs, ergänzen Sie Lore-Karten, danach Ereignisse und belegte Ledger-Fakten und legen Sie zuletzt die aktuelle Scene und den POV fest. Trennen Sie Geheimnisse von öffentlichen Beschreibungen und prüfen Sie, was der gewählte POV wissen darf. Ein Candidate ist noch kein angenommenes Manuskript; ein Proposal wird erst durch Ihre ausdrückliche Anwendung zum Canon. Der Estaran-Leitfaden erklärt die Felder und typische Fehler. Die JSON-Datei im Repository ist eine Test-Fixture und kein allgemeines Projektimportformat."
+        "body": "Folgen Sie der Reihenfolge über die Schaltflächen unten. 1) Wählen Sie unter Story branches einen vorhandenen Zweig oder öffnen Sie Create branch und vergeben Sie eine eindeutige Branch UID. 2) Öffnen Sie Navigator → Lore → + New Entity. Wählen Sie Kind, tragen Sie eine stabile ID und Name / Label ein und ergänzen Sie Aliases sowie eine aussagekräftige Description / Cause. Create proposal erzeugt einen ausstehenden Canon-Vorschlag; Canon wird dadurch nicht automatisch angewendet. 3) Öffnen Sie Navigator → Manuscript, wählen Sie im Manuscript hierarchy ein Chapter oder eine Scene und legen Sie unter Inspector → Chapter / Scene details die aktuellen Szenenangaben und den POV fest. 4) Verwenden Sie im Continuity-Editor Knowledge für erforderliches und neu etabliertes Wissen, Character presence and movement für Ankünfte/Abgänge und Events für erforderliche/etablierte Ereignisse und Verknüpfungen. Klicken Sie Save continuity declarations. Dies sind ausdrückliche Autorendeklarationen; NovelForge leitet sie nicht automatisch aus Prosa ab. 5) Führen Sie unter Navigator → Lore den Lore audit aus. Inspector → Checks enthält Kapitel-Timeline, Chronologie- und Impact-Prüfungen; diese Prüfungen sind nur lesend. 6) Schreiben Sie im Candidate editor und wählen Sie Save as new Candidate. Candidates sind unveränderliche Entwurfsversionen, kein angenommener Manuskripttext. 7) Prüfen Sie unter Canon Review jeden ausstehenden Vorschlag und verwenden Sie Apply nur nach ausdrücklicher Prüfung. Das Estaran-Geheimnis darf nicht in Lyra POV gelangen; prüfen Sie die Wissenssichtbarkeit."
+      }
+    },
+    "reference": {
+      "actions": {
+        "manuscript": "Manuskriptbaum öffnen",
+        "lore": "Lore öffnen",
+        "entityForm": "Neues Entity-Formular öffnen",
+        "loreAudit": "Lore-Audit suchen",
+        "canonReview": "Canon Review suchen"
       }
     }
   },
