@@ -196,3 +196,8 @@ Added `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md` as the pre-mig
 - Proposal-only output, retry/quarantine policy, retention candidates, additive 0.1.23 migration plan and acceptance test matrix.
 
 This is documentation only. Schema remains 0.1.22; no table, migration or worker is implemented. Product decisions remain open for task types, input/result caps, retention, lease/heartbeat/timeouts, Proposal creation transaction boundary, source-message FK/delete behavior and manual replay UX. The suggested retry and retention values are unapproved defaults. Do not begin migration until these decisions are confirmed.
+
+
+## 2026-12-23 — P1 queue implementation-readiness findings
+
+The pre-migration audit confirmed that message deletion is a lifecycle tombstone, not a physical row deletion; current message/revision references do not cascade. No branch-delete API was found in Branch Manager. The outbox should therefore use explicit RESTRICT references and retain its audit rows. Existing Canon Proposal creation requires an immutable Candidate draft and owns a transaction/version bump, so the first extraction task should be Candidate-scoped. Atomic Proposal creation plus task completion needs a transaction-aware Proposal helper; otherwise a result-ready/promotion state is required. Recommended limits, lease/retry/retention defaults and the Proposal boundary are recorded in the queue contract proposal, but remain unapproved. Schema stays 0.1.22; no migration or worker is implemented pending owner approval.
