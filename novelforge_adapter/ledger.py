@@ -674,6 +674,12 @@ class LedgerMixin:
                 # share this transaction even when the Ledger payload is idempotent.
                 if _finalize is not None:
                     _finalize()
+                    cur = self.db.exec(
+                        "UPDATE branches SET state_version=state_version+1 "
+                        "WHERE branch_uid=? AND state_version=?",
+                        (branch_uid, expected_version))
+                    if cur.rowcount != 1:
+                        raise VersionConflict("version bump failed while finalizing idempotent Ledger commit")
                 self.db.commit()
                 return "noop"
 
@@ -712,6 +718,11 @@ class LedgerMixin:
                 return "rolled_back"
             self._wal(txid, "verified", branch_uid, payload)
 
+            # Finalize caller-owned state before the single branch-version
+            # increment. Any failure still rolls back the staged Ledger rows.
+            if _finalize is not None:
+                _finalize()
+
             cur = self.db.exec("UPDATE branches SET state_version = state_version + 1 WHERE branch_uid=? AND state_version=?",
                                (branch_uid, expected_version))
             if cur.rowcount != 1:
@@ -720,10 +731,6 @@ class LedgerMixin:
                 self.db.commit()
                 raise VersionConflict("version bump failed (rowcount=%d)" % cur.rowcount)
 
-            # Keep any caller-owned state transition in the same SQLite
-            # transaction as the Ledger write and branch version increment.
-            if _finalize is not None:
-                _finalize()
             self._wal(txid, "committed", branch_uid, {"pre_image": pre_image})
             self.db.commit()
             return "committed"
