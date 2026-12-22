@@ -1297,7 +1297,7 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
 _dependency_impact_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "continuity.js").read_text(encoding="utf-8")
 _dependency_impact_keys = (
     "title", "subtitle", "note", "recordUid", "placeholder", "run", "loading",
-    "empty", "target", "version", "prerequisites", "dependents", "none",
+    "empty", "required", "target", "version", "prerequisites", "dependents", "none",
     "truncated", "ready",
 )
 for _element_id in ("dependencyImpactRecordUid", "runDependencyImpactPreview",
