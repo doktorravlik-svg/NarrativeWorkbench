@@ -1669,3 +1669,15 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 
 - [x] Targeted regression gate corrections: update stale export test expectations to include already-supported DOCX/PDF; fix the literal-newline import fixture; make the Canon Extract concurrency test mutate branch state_version directly; supply preserved prose in the Auto-Repair diagnostics fixture.
+
+## 2026-12-22 — Review recommendations 3
+
+- [x] Read the complete 1,306-line `ревью и рекомендаций3.txt` and create `docs/REVIEW_RECOMMENDATIONS3_AUDIT_2026-12-22.md` with confirmed fixes separated from hypotheses and deferred work.
+- [x] Fix Lore initial-anchor draft UID extraction for both empty-target creation paths (`createdDraft.draft.draft_uid`, with compatibility fallback).
+- [x] Guard optional Continuity controls so absent DOM IDs do not abort `continuity.bind()`.
+- [x] Replace ASCII-only Scene HUD `\\b` name matching with Unicode letter/mark/number boundaries.
+- [x] Fix Highlights block-boundary flattening so inline wrappers do not split phrases; continue synonym search after a false prefix hit inside a longer word.
+- [x] Harden the shared prompt dialog against re-entry and stale return values; Enter form submission now marks confirmation and close/submit listeners are cleaned up.
+- [x] Rebuild Plot Grid as one row per unique POV across chapters plus a separate no-POV row, retaining scenes in mixed-POV chapters.
+- [ ] Add focused browser regressions for each changed UI path and run exact-HEAD Adapter + Visual E2E CI. Do not mark this review pass fully verified until CI completes.
+- [ ] Remaining app lifecycle, generation cancellation, stale navigation, CSS cascade, additional modules, SQLite cherry-pick, and performance items remain open as catalogued in the audit document. No broad mechanical rewrite or unsafe database snippet was applied.
