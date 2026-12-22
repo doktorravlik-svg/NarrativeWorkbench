@@ -89,6 +89,96 @@ class LedgerMixin:
                 pass
             raise
 
+    def preview_record_dependency_impact(self, branch_uid, record_uid,
+                                          expected_version, limit=100):
+        """Return a read-only, version-fenced view of prerequisites and dependents.
+
+        Recursive CTEs use UNION over record_uid only, so cycles/self-edges
+        terminate. Every traversed endpoint is filtered to active records in
+        the requested branch. A before/after state_version fence rejects a
+        preview if any branch mutation races the multi-query read.
+        """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not isinstance(record_uid, str) or not record_uid.strip():
+            raise StorageError("record_uid is required")
+        if not isinstance(expected_version, int) or isinstance(expected_version, bool) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
+            raise StorageError("limit must be an integer between 1 and 500")
+
+        current = self.get_state_version(branch_uid)
+        if current != expected_version:
+            raise VersionConflict("expected %d, got %d" % (expected_version, current))
+        targets = self.db.query(
+            "SELECT record_uid,rec_type,field_path,scope,cause,when_day,when_clock,"
+            "certainty,assertion_status,lifecycle_state FROM ledger "
+            "WHERE record_uid=? AND branch_uid=?",
+            (record_uid, branch_uid))
+        if not targets:
+            raise NotFoundError("unknown Ledger record in branch")
+        target = dict(targets[0])
+        if target["lifecycle_state"] != "active":
+            raise StorageError("dependency impact target is not lifecycle-active")
+
+        columns = ("record_uid,rec_type,field_path,scope,cause,when_day,when_clock,"
+                   "certainty,assertion_status,lifecycle_state")
+        downstream_rows = self.db.query(
+            "WITH RECURSIVE walk(record_uid) AS ("
+            " SELECT rd.child_record_uid FROM record_deps rd "
+            " JOIN ledger child ON child.record_uid=rd.child_record_uid "
+            " WHERE rd.parent_record_uid=? AND child.branch_uid=? "
+            " AND child.lifecycle_state='active'"
+            " UNION "
+            " SELECT rd.child_record_uid FROM record_deps rd "
+            " JOIN walk w ON rd.parent_record_uid=w.record_uid "
+            " JOIN ledger parent ON parent.record_uid=rd.parent_record_uid "
+            " JOIN ledger child ON child.record_uid=rd.child_record_uid "
+            " WHERE parent.branch_uid=? AND parent.lifecycle_state='active' "
+            " AND child.branch_uid=? AND child.lifecycle_state='active'"
+            ") SELECT " + columns + " FROM walk JOIN ledger l ON l.record_uid=walk.record_uid "
+            "WHERE l.record_uid<>? ORDER BY l.record_uid LIMIT ?",
+            (record_uid, branch_uid, branch_uid, branch_uid, record_uid, limit + 1))
+        upstream_rows = self.db.query(
+            "WITH RECURSIVE walk(record_uid) AS ("
+            " SELECT rd.parent_record_uid FROM record_deps rd "
+            " JOIN ledger parent ON parent.record_uid=rd.parent_record_uid "
+            " WHERE rd.child_record_uid=? AND parent.branch_uid=? "
+            " AND parent.lifecycle_state='active'"
+            " UNION "
+            " SELECT rd.parent_record_uid FROM record_deps rd "
+            " JOIN walk w ON rd.child_record_uid=w.record_uid "
+            " JOIN ledger child ON child.record_uid=rd.child_record_uid "
+            " JOIN ledger parent ON parent.record_uid=rd.parent_record_uid "
+            " WHERE child.branch_uid=? AND child.lifecycle_state='active' "
+            " AND parent.branch_uid=? AND parent.lifecycle_state='active'"
+            ") SELECT " + columns + " FROM walk JOIN ledger l ON l.record_uid=walk.record_uid "
+            "WHERE l.record_uid<>? ORDER BY l.record_uid LIMIT ?",
+            (record_uid, branch_uid, branch_uid, branch_uid, record_uid, limit + 1))
+
+        # A version change between any of the SELECTs invalidates the whole
+        # response. A write after this final check simply means this preview
+        # is an older, explicitly labelled snapshot and must be refreshed.
+        final_version = self.get_state_version(branch_uid)
+        if final_version != expected_version:
+            raise VersionConflict("branch changed while dependency impact was being read")
+
+        downstream = [dict(row) for row in downstream_rows[:limit]]
+        upstream = [dict(row) for row in upstream_rows[:limit]]
+        return {
+            "branch_uid": branch_uid,
+            "record_uid": record_uid,
+            "state_version": expected_version,
+            "target": target,
+            "prerequisites": upstream,
+            "affected_dependents": downstream,
+            "truncated": {
+                "prerequisites": len(upstream_rows) > limit,
+                "affected_dependents": len(downstream_rows) > limit,
+            },
+            "read_only": True,
+        }
+
     # ---------- WAL ----------
     def _wal(self, txid, state, branch_uid, payload):
         seq = len(self.db.query("SELECT seq FROM wal WHERE txid=?", (txid,))) + 1
