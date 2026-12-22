@@ -278,3 +278,8 @@ The 0.1.23 schema + queue service implementation passed all required workflows a
 - Visual E2E `51188626672`: SUCCESS.
 
 The queue is storage/service-ready, but it does not start a provider worker or scheduler. A host worker must claim, call its configured extractor outside any SQLite transaction, heartbeat at the documented cadence, then complete/retry/quarantine through the Adapter APIs. Worker integration is intentionally separate from this schema/service milestone.
+
+
+## SillyTavern local bridge
+
+The persistent JSONL worker now exposes the queue service operations needed by a host: enqueue Candidate extraction, claim, heartbeat, retry, quarantine, complete, cancel stale tasks and replay a quarantined task. The integration test exercises this API end-to-end without invoking a provider. The bridge remains synchronous request/response; no polling loop, scheduler or model call is enabled. A future SillyTavern-side runner must call the provider outside SQLite transactions and use heartbeat at the documented cadence.
