@@ -547,7 +547,10 @@ class NovelForgeVisualE2E(unittest.TestCase):
                   ? '<button id="' + id + '"></button>'
                   : id === "findReplacePreview" || id === "findReplaceStatus"
                     ? '<div id="' + id + '"></div>'
-                    : '<input id="' + id + '">').join(""));
+                    : '<input id="' + id + '"' +
+                      (["findReplaceWholeWord", "findReplaceRegex", "findReplaceFreeform"].includes(id) ? ' type="checkbox"' : '') +
+                      '>').join(""));
+              document.querySelector("#findReplaceFreeform").checked = true;
               document.querySelector("#findReplaceFind").value = "Ada";
               document.querySelector("#findReplaceReplace").value = "Mira";
               const calls = [];
