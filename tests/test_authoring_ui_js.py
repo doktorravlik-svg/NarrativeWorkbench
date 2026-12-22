@@ -1335,3 +1335,14 @@ assert "let quickIdeaMutationInFlight = false" in _navigator_js, "Quick Idea Inb
 assert "async function withQuickIdeaMutation(output, action)" in _navigator_js and "if (quickIdeaMutationInFlight) return" in _navigator_js, "Quick Idea Inbox mutations must serialize across all action buttons"
 assert 'output.querySelectorAll("[data-promote-quick-idea], [data-quick-idea-lifecycle]")' in _navigator_js and 'controls.forEach(control => { control.disabled = true; })' in _navigator_js, "Quick Idea Inbox must disable visible mutation controls while a write is active"
 assert _navigator_js.count("withQuickIdeaMutation(output, async () =>") >= 3, "Capture, promotion, and lifecycle actions must all use the shared mutation lock"
+
+
+# Language switches must preserve composed Note/Beat entry buffers, while
+# overlapping detail refreshes must not let an older response overwrite newer UI.
+_app_lifecycle_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+_details_lifecycle_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8")
+assert '"noteType", "noteContent", "beatType", "beatContent"' in _app_lifecycle_js, "Language refresh must preserve in-progress Note and Beat entry fields"
+assert "let languageRefreshSequence = 0" in _app_lifecycle_js and "languageSequence !== languageRefreshSequence" in _app_lifecycle_js, "Only the newest language refresh may restore its saved form values"
+assert "let detailsLoadSequence = 0" in _details_lifecycle_js and "const loadSequence = ++detailsLoadSequence" in _details_lifecycle_js, "Details refreshes must have a monotonic request sequence"
+assert "loadSequence !== detailsLoadSequence || !isNavigationContextCurrent(state, context)" in _details_lifecycle_js, "A stale details response must not overwrite the active target"
+assert "loadSequence === detailsLoadSequence && (!context || isNavigationContextCurrent(state, context))" in _details_lifecycle_js, "A stale details failure must not replace the current target status"
