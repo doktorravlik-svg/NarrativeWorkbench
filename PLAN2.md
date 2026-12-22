@@ -2075,3 +2075,6 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Refactored Canon Proposal insertion to optionally join the caller transaction while preserving existing standalone transaction behavior.
 - [x] Added queue service tests for idempotency, retry, lease rotation, atomic Proposal completion, stale-version cancellation and two-connection claim serialization.
 - [ ] Exact-HEAD Adapter + Windows + Visual E2E CI remains pending. No provider worker or automatic scheduler is enabled; next slice is worker host integration, explicit quarantine replay lineage and lifecycle-triggered eager cancellation.
+
+- [x] Added explicit `replay_quarantined_memory_task()`: new task UID/idempotency generation, source revalidation, `replay_of_task_uid` + `replay_actor` lineage; original quarantine row remains immutable in identity/status.
+- [x] Retention respects replay lineage and does not purge a quarantined parent while a child task remains.
