@@ -226,3 +226,8 @@ Windows locking is not yet verified because the Adapter jobs run on Ubuntu. SQLi
 ### Windows verification gate
 
 Added a dedicated Windows CI job (`windows-latest`, Python 3.13) for the cross-process storage tests and Runtime Profile tests. This is intended to exercise the `msvcrt.locking` implementation; its exact-HEAD result is pending. Cross-platform closure is not claimed until that job passes.
+
+
+### Windows backend verified
+
+The dedicated Windows job `157921212485` in PR workflow `51136657659` completed **SUCCESS** on `windows-latest` / Python 3.13. The process-lock, concurrent provider/profile/telemetry, retention and profile tests passed, providing direct coverage for `msvcrt.locking`. The Linux Adapter job from that workflow was still in progress when this note was added; its final status is tracked separately in PLAN2.md.
