@@ -1121,6 +1121,23 @@
           "verify": "확인",
           "later": "나중에"
         }
+      },
+      "dependencyImpact": {
+        "title": "Ledger 종속성 그래프",
+        "subtitle": "읽기 전용 · 버전 고정",
+        "note": "record_deps의 선행 조건과 영향을 받는 종속 레코드만 미리 봅니다. Canon, Entity, Event 참조와 더 넓은 연속성 영향 분석은 포함하지 않습니다.",
+        "recordUid": "Ledger 레코드 UID",
+        "placeholder": "레코드 UID 입력",
+        "run": "종속성 미리 보기",
+        "loading": "종속성 그래프를 읽는 중…",
+        "empty": "활성 Ledger 레코드 UID를 입력하고 미리 보기를 실행하세요.",
+        "target": "선택한 레코드",
+        "version": "원본 상태 버전: {version}",
+        "prerequisites": "선행 조건(상위)",
+        "dependents": "영향을 받는 종속 레코드(하위)",
+        "none": "이 방향에 연결된 레코드가 없습니다.",
+        "truncated": "이 방향은 최대 {limit}개 레코드로 제한됩니다. 범위를 좁히거나 연결된 레코드를 따로 확인하세요.",
+        "ready": "미리 보기 완료 · 읽기 전용"
       }
     }
   },
@@ -1603,7 +1620,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save",
-      "autoConnect": "자동 연결 프로바이더 {provider} · {model}",      "applyBeforeCapabilities": "기능 상태를 보기 전에 선택한 모델을 적용하세요.",
+      "autoConnect": "자동 연결 프로바이더 {provider} · {model}",
+      "applyBeforeCapabilities": "기능 상태를 보기 전에 선택한 모델을 적용하세요.",
       "applyBeforeProbe": "테스트 전에 선택한 모델을 적용하세요.",
       "capabilitiesLoading": "공급자 기능 정보를 확인하는 중…",
       "capabilitiesUnavailable": "기능 정보를 사용할 수 없습니다.",
@@ -1632,7 +1650,6 @@
         "websearch": "웹 검색",
         "mcp": "MCP"
       }
-
     },
     "directConnection": {
       "title": "Direct connection",
