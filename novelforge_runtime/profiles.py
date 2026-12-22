@@ -1,10 +1,10 @@
 """Named, validated sampling profiles for the standalone KoboldCPP runtime."""
 import json
-import os
-import tempfile
+import functools
 from pathlib import Path
 
 from .runtime import DEFAULT_PROFILE
+from .file_lock import interprocess_lock, atomic_write_text
 
 
 BUILTIN_PROFILES = {
@@ -94,6 +94,15 @@ def get_profile(path, name="stable"):
     return dict(profiles[name])
 
 
+def _profile_file_locked(function):
+    @functools.wraps(function)
+    def wrapped(path, *args, **kwargs):
+        with interprocess_lock(path):
+            return function(path, *args, **kwargs)
+    return wrapped
+
+
+@_profile_file_locked
 def save_profile(path, name, profile):
     if name in BUILTIN_PROFILES:
         raise ProfileError("built-in profiles are read-only; choose a custom name")
@@ -107,21 +116,11 @@ def save_profile(path, name, profile):
             raise ProfileError("existing profile file has an invalid format")
         custom = dict(data["profiles"])
     custom[name] = validated
-    fd, temporary = tempfile.mkstemp(prefix=file_path.name + ".", suffix=".tmp", dir=str(file_path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump({"version": 1, "profiles": custom}, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
-        os.replace(temporary, file_path)
-    except Exception:
-        try:
-            os.unlink(temporary)
-        except OSError:
-            pass
-        raise
+    atomic_write_text(file_path, json.dumps({"version": 1, "profiles": custom}, ensure_ascii=False, indent=2) + "\n")
     return {**DEFAULT_PROFILE, **validated}
 
 
+@_profile_file_locked
 def delete_profile(path, name):
     if name in BUILTIN_PROFILES:
         raise ProfileError("built-in profiles cannot be deleted")
@@ -138,15 +137,4 @@ def delete_profile(path, name):
     if name not in profiles:
         raise ProfileError("custom profile does not exist: %s" % name)
     del profiles[name]
-    fd, temporary = tempfile.mkstemp(prefix=file_path.name + ".", suffix=".tmp", dir=str(file_path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump({"version": 1, "profiles": profiles}, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
-        os.replace(temporary, file_path)
-    except Exception:
-        try:
-            os.unlink(temporary)
-        except OSError:
-            pass
-        raise
+    atomic_write_text(file_path, json.dumps({"version": 1, "profiles": profiles}, ensure_ascii=False, indent=2) + "\n")
