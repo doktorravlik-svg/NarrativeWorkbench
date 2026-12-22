@@ -1865,3 +1865,12 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [x] Windows cross-process storage job on `windows-latest` / Python 3.13 passed: PR workflow run `51136657659`, job `157921212485`, step `Test Windows process locking, atomic profiles and telemetry retention` = **SUCCESS**.
 - This is direct evidence that the Windows `msvcrt.locking` path, spawned concurrent provider/profile/JSONL tests, bounded telemetry retention and Runtime Profile regression pass on Windows.
 - Adapter Linux job in the same run is still running at the time of this update; its final conclusion must be checked separately.
+
+
+### 2026-12-22 — Character Appearance Heatmap implementation (exact-HEAD CI pending)
+
+- Added an optional, collapsed-by-default Plot Grid subview rendered from the existing `/api/plot-grid` response; no additional request, endpoint, storage, inference or dependency.
+- Backend adds an additive `character_labels` map while preserving the existing `characters` UID array. Missing display names fall back to the UID.
+- Heatmap aggregates distinct scenes per character/chapter. POV scenes and explicit Event Link scenes are shown separately; set-based aggregation deduplicates repeated links and overlap in the same scene. Orphan links and links to scenes outside the current hierarchy are ignored.
+- Wording explicitly identifies this as declared scene presence, not verified physical appearance in prose. Includes a legend, empty state, keyboard-focusable scrolling and native disclosure control.
+- Added browser coverage for POV plus duplicate Event Link deduplication and empty-state rendering, and backend assertions for additive character labels. Exact-head Adapter and Visual E2E runs are required before marking this implementation verified.
