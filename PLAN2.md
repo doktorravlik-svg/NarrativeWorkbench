@@ -1577,3 +1577,15 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] Define a versioned, machine-readable reveal-condition grammar and evaluation context (story time, event/record prerequisites, branch scope, actor identity); reject unknown operators and missing inputs by default.
 - [ ] Apply the evaluator consistently to direct context injection, impact-context serialization, search results, summaries and any prompt/export path; add adversarial direct/indirect reachability tests.
 - [ ] Define temporal conflict semantics (calendar normalization, precision, uncertainty, branch-locality, precedence) and a stable diagnostic schema before implementation.
+
+
+## Security and temporal enforcement audit (2026-12-22)
+
+- [x] Audited direct context construction and FTS narrative search: both apply `known_by` through the ACL; neither evaluates `reveal_condition`.
+- [x] Confirmed omniscient POV mode explicitly bypasses `known_by`; limited-POV guarantees must not be attributed to omniscient mode.
+- [x] Confirmed summaries are suppressed wholesale in limited POV when hidden knowledge is detected, because summary text has no per-fact ACL metadata.
+- [x] Distinguished declared location/event timeline projections from a general temporal contradiction detector.
+- [x] Added `docs/KNOWLEDGE_ACL_REVEAL_AND_TEMPORAL_AUDIT_2026-12-22.md` with audited paths, current guarantees and implementation contract.
+- [ ] Implement versioned reveal-condition grammar/evaluator and enforce it before every direct/indirect serialization path.
+- [ ] Add direct + indirect disclosure tests for context, writing context, search, summaries, impact packs and export.
+- [ ] Define temporal conflict classes and stable diagnostics before implementing general conflict detection.
