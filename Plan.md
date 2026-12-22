@@ -1081,3 +1081,5 @@ CI: source revision a9fe61839a39f5b458ddd112a46e75a70d1b5160 passed Adapter push
 
 
 CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed Adapter push and PR, targeted review regression tests, full regression, compatibility, contract smoke, and Visual E2E. No merge performed.
+
+2026-12-22 — **Review recommendations 3:** read the full 1,306-line review file and audited its recommendations against the working branch. Implemented targeted fixes in Lore draft-envelope handling, optional Continuity button binding, Unicode Scene HUD boundaries, Highlights inline text flattening/synonym scanning, native prompt dialog Enter/Escape/re-entry handling, and the Plot Grid POV-by-chapter matrix. Added `docs/REVIEW_RECOMMENDATIONS3_AUDIT_2026-12-22.md`, separating implemented findings from unverified hypotheses and deferred work. Focused browser regressions and exact-HEAD CI are still pending; no PR merge performed.
