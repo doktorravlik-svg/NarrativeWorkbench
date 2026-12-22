@@ -1681,3 +1681,7 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] Rebuild Plot Grid as one row per unique POV across chapters plus a separate no-POV row, retaining scenes in mixed-POV chapters.
 - [ ] Add focused browser regressions for each changed UI path and run exact-HEAD Adapter + Visual E2E CI. Do not mark this review pass fully verified until CI completes.
 - [ ] Remaining app lifecycle, generation cancellation, stale navigation, CSS cascade, additional modules, SQLite cherry-pick, and performance items remain open as catalogued in the audit document. No broad mechanical rewrite or unsafe database snippet was applied.
+
+- [x] Follow-up app.js fixes: remove double HTML escaping before Context Inspector `textContent`; make an empty Author Voice Sample an explicit clear operation; synchronize the in-memory project metadata cache; guard duplicate saves and navigation races.
+- [x] Serialize three-variant generation; enable cancellation and track the exact active per-variant request UID; record the prompt in history and propagate the final variant's truncation state to Continue.
+- [ ] Exact-HEAD CI for these additional app.js changes is pending.
