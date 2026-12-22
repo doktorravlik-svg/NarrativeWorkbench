@@ -102,3 +102,14 @@ The first corrected code run reached the UI i18n tests and found three new Find 
 | `details.js:loadDetails()` | Two details refreshes for the same branch/target could resolve out of order; navigation-context checks alone do not distinguish them. | Add a monotonically increasing request sequence and discard stale success/failure paths. Recheck after the awaited Character Arc load before writing the remaining detail UI. |
 
 The latest previous block's CI completed successfully on HEAD `8c219dc7`: Adapter Push `51081584415`, Adapter PR `51081606591`, Visual E2E `51081606522` (all success). The current App Lifecycle changes are in a new commit and require their own exact-HEAD CI.
+
+
+## Navigator/editor lifecycle follow-up — stale restore and hierarchy responses (2026-12-22)
+
+| Area | Risk | Change |
+|---|---|---|
+| `editor.js:attemptRestoreEditorBuffer()` | A restore confirmation for target A could remain open while navigation moved to target B. The global in-flight guard caused B's restore attempt to return immediately; after A closed, B's saved buffer was never offered. | Retain the latest pending navigation context while a prompt is active. After the old prompt closes, retry restoration only when the pending context still matches the active navigation epoch. The old prompt still cannot apply content to a stale target. |
+| `navigator.js:loadHierarchy()` | Two refreshes for the same branch could resolve out of order and let the older response replace the newer tree. | Add a monotonic hierarchy-load sequence in addition to the branch snapshot check. |
+| `navigator.js:setBookGoal()` | A delayed goal dialog could write a localStorage entry for a book removed while the dialog was open. | Revalidate the book against the active hierarchy cache after the dialog returns and before writing. |
+
+Added static regression assertions for these cases. No server schema or dependency changes. Rename/Breadcrumb editing is not present in the reviewed Navigator UI path, so no speculative rename behavior was added. Full exact-HEAD CI is required before marking this block verified.
