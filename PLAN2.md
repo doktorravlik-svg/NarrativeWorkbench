@@ -1694,3 +1694,6 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 
 2026-12-22 — **CI correction:** first Adapter Push/PR attempts for the Find & Replace / Quick Idea follow-up failed at `py_compile tests/test_authoring_ui_js.py` because two appended explanatory comments used JavaScript `//` syntax in Python. Corrected to `#`; this is an intermediate test-file syntax failure, not a passing run. Exact corrected HEAD CI remains pending.
+
+
+2026-12-22 — **Find & Replace localization gate:** the first syntax-corrected run passed the review follow-up test step but the i18n suite caught three missing Find & Replace status keys. Added all three keys to EN/RU/UK/DE/FR/JA/KO/ZH. Exact-final-HEAD Adapter Push/PR and Visual E2E are pending; earlier failed attempts remain documented and are not counted as passing.
