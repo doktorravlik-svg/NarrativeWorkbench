@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code HEAD `c5a06e88a5ee8cd537484401c5c51d8b2db917de` (этот Plan 2 update — docs-only commit). Capability Layer Stage 3 включён; Adapter обновлён до 0.1.21 / Schema 0.1.21. Exact-HEAD Adapter CI run `50933493072` и Visual E2E run `50933493118` запущены; на момент обновления Plan 2 оба ещё выполняются. Предыдущие прогоны выявили устаревшие ожидания Adapter 0.1.20 в `tests/test_behavioral_runner_contract.py` и `tests/test_sillytavern_worker.py`; оба исправлены в текущем code HEAD. PR #3 открыт, не слит; `main` SHA `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1` не изменён.
+> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `20c1545c1cd13217ce15d42b57ddb10a1c3b20a3`; последующие docs-only commits: README `240a00514c4300ffd8b59029a670a3fcf39e1514`, Adapter Module Map / текущий PR HEAD `8e6aa59184b5cdc3a6a50d2e6035db56cc5268bb`. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Visual E2E на предыдущем docs-only HEAD `f756ba5` прошёл; Adapter CI на нём упал из-за оставшегося assertion 0.1.20 в `tests/test_sillytavern_worker.py`, исправленного в code/test HEAD `d8b1624`. На code/test HEAD `20c1545` запущен новый Adapter CI run `50934569812`; результат ещё ожидается. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1350,3 +1350,16 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [ ] Exact-HEAD Visual E2E completion is still pending.
 
 - [x] Дополнительно исправлены четыре устаревших schema-version assertions в SillyTavern worker tests; соответствующий exact-code CI run `50933743759` поставлен в очередь.
+
+
+## 2026-12-22 — Pass 2B: Runtime dependency-ingestion endpoint
+
+- [x] Added loopback Runtime route `POST /api/ledger/dependencies` over the canonical Adapter `add_record_dependency()` method; no duplicate graph persistence or HTTP-side endpoint validation was introduced.
+- [x] Required `branch_uid`, `parent_record_uid`, `child_record_uid` and non-negative integer `expected_version`; optional audit reason defaults to `authoring dependency`, must be non-empty and is capped at 1000 characters.
+- [x] Route returns HTTP 201 for a newly committed edge and HTTP 200 for an idempotent no-op, including the current branch state version. Existing centralized error mapping gives malformed payloads 400, stale versions 409 and Adapter domain/storage rejections 422; unexpected faults remain sanitized 500.
+- [x] Added HTTP regression tests for commit, no-op, stale version, cross-branch/domain rejection and malformed requests. Adapter-level tests remain responsible for real SQLite transaction, endpoint ownership/lifecycle and concurrency semantics.
+- [x] Updated README and `docs/ADAPTER_MODULE_MAP.md` with the HTTP contract.
+- [ ] Verify the route and tests on the exact code/test HEAD `20c1545c1cd13217ce15d42b57ddb10a1c3b20a3`; Adapter CI run `50934569812` is still in progress at the time of this update.
+- [ ] Add read-only, version-bound dependency impact preview; it must report its source `state_version`, be non-mutating, and require refresh rather than applying stale previews.
+- [ ] Finish whole-repository legacy-data/consumer scan before considering DB-level same-branch/lifecycle triggers. Existing `record_deps` rows must remain readable and preserved; do not reinterpret `ledger.links`.
+- [ ] Do not mark Pass 2 complete until exact-HEAD migration, dependency ingestion, HTTP route, full regression, compatibility checker and contract smoke all pass.
