@@ -89,7 +89,7 @@ class CanonProposalTests(unittest.TestCase):
 
         self.adapter.db.exec = fail_proposal_audit
         try:
-            with self.assertRaises(__import__("sqlite3").OperationalError):
+            with self.assertRaises(sqlite3.OperationalError):
                 self.adapter.apply_canon_proposal("branch-a", proposal_uid, version)
         finally:
             self.adapter.db.exec = original_exec
