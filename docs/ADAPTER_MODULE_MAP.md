@@ -98,7 +98,7 @@ Agent Report persistence is implemented in novelforge_adapter/agent_reports.py w
 | agent_reports.py | Immutable Agent Report storage, branch/source provenance, stale detection, idempotent save/read/list; no Canon or manuscript mutation |
 
 
-## Search, morphology and analytics (introduced in schema 0.1.14 / 0.1.15; current DB schema 0.1.20)
+## Search, morphology and analytics (introduced in schema 0.1.14 / 0.1.15; current DB schema 0.1.21)
 
 - `fts_narrative` (FTS5, `prefix='2 3 4'`, `unicode61 remove_diacritics 2`) is populated by `AFTER INSERT/UPDATE/DELETE` triggers on accepted drafts, active scene notes and active ledger rows (`_mig_0114`/`_mig_0115`). It is derived state: never hashed, never forked, never counted in integrity checks.
 - `SearchMixin.search_narrative(branch_uid, query, pov_char, participants, kinds, limit, lang)` ranks with `bm25(fts_narrative, 0,0,0,0, 2.0, 1.0)` (title 2x body), returns a native `snippet()`, over-fetches `limit*4` before ACL filtering so secrets cannot crowd out visible rows, and expands character short-names to canonical ids via `story_aliases`.
@@ -167,7 +167,7 @@ Each Book node can store an optional word goal in browser-local preferences. The
 
 The modular Adapter was reviewed against its public API, SQLite schema/release constants, branch-scoped storage, lifecycle transitions, Candidate acceptance, Canon proposals, Context Builder, search, analytics and the CI test inventory.
 
-- **Version contract:** `novelforge_adapter.common` is the source of truth for database `SCHEMA_VERSION=0.1.20` and `ADAPTER_RELEASE=0.1.20.0-rc1`. The raw Core output parser's `novelforge_output_contract.SCHEMA_VERSION=0.1.9` is a separate parser-schema version, not the SQLite schema version. The contract smoke check now prints the actual package release/schema rather than historical hard-coded 0.1.4/0.1.6 labels.
+- **Version contract:** `novelforge_adapter.common` is the source of truth for database `SCHEMA_VERSION=0.1.21` and `ADAPTER_RELEASE=0.1.21.0-rc1`. The raw Core output parser's `novelforge_output_contract.SCHEMA_VERSION=0.1.9` is a separate parser-schema version, not the SQLite schema version. The contract smoke check now prints the actual package release/schema rather than historical hard-coded 0.1.4/0.1.6 labels.
 - **SQLite transaction ownership:** the Adapter deliberately uses explicit `BEGIN IMMEDIATE` with `isolation_level=None`. On Python 3.12+, it now pins `sqlite3.LEGACY_TRANSACTION_CONTROL` explicitly so a future Python default change cannot silently override the manual transaction strategy. Python 3.11 keeps the compatible `isolation_level=None` path. The transaction wrapper still serializes access with an RLock and thread-local active state.
 - **Branch isolation:** branch snapshots/materialization and writing ownership are branch/story scoped; Candidate, accepted-pointer, note/beat, freeform and Agent Report operations check branch ownership. Branch-scoped tombstones hide merged-away scenes without physically deleting their history.
 - **Candidate / Canon boundary:** accepting a Candidate verifies its content hash, updates exactly one branch-local accepted pointer under optimistic locking, archives the prior accepted version and records audit provenance. Canon Proposals remain a separate explicit approve/apply workflow; Candidate creation itself does not mutate Canon.
@@ -183,7 +183,7 @@ The modular Adapter was reviewed against its public API, SQLite schema/release c
 - Agent Reports are immutable branch-scoped auxiliary artifacts and are not copied into forks; they are not Canon or manuscript drafts.
 - Search uses a derived FTS5 index; triggers own index maintenance. Rebuild/repair remains a schema/runtime concern, not SearchMixin.
 - Context privacy filtering is key-based. It prevents structured nested private fields from being injected but cannot reliably classify arbitrary free-form prose hidden inside a public string field.
-- The current schema/release is 0.1.20 / 0.1.20.0-rc1; do not label the parser's independent 0.1.9 version as the database schema.
+- The current schema/release is 0.1.21 / 0.1.21.0-rc1; do not label the parser's independent 0.1.9 version as the database schema.
 
 
 Python transaction-control reference: [Python 3.14 sqlite3 documentation](https://docs.python.org/3.14/library/sqlite3.html#transaction-control).
@@ -209,6 +209,16 @@ that no table references `writing_audit`; its rebuild is therefore safe with
 foreign-key enforcement left ON. Both rebuilds retain the mandatory
 `PRAGMA foreign_key_check` gate. Regression coverage executes both migrations
 inside a transaction and checks FK enforcement and referential integrity.
+
+### Ledger dependency-edge ingestion — Adapter 0.1.21
+
+- `Adapter.add_record_dependency(branch_uid, parent_record_uid, child_record_uid, expected_version, reason)` is the canonical normal-authoring edge writer.
+- Direction is prerequisite/cause → dependent/effect. Both endpoints must exist, be lifecycle-active and belong to the requested branch.
+- The method uses `BEGIN IMMEDIATE`, checks the exact branch `state_version`, and atomically inserts the edge, an append-only `record_dep_audit` row and exactly one branch version increment.
+- An exact existing edge is an idempotent no-op: no new audit row and no version bump. The public API does not expose edge update/delete.
+- Cycles and self-edges are deliberately permitted; recursive consumers use `UNION` and terminate. Do not add a prohibition without an explicit product decision.
+- Free-text `ledger.links` remains independent metadata and is not auto-converted into graph edges.
+- Migration `_mig_0121` creates the audit table/index and immutable audit triggers while preserving all pre-existing `record_deps` rows. Database-level same-branch/lifecycle edge guards are still deferred pending whole-repository legacy-data and migration-compatibility review.
 
 ### Ledger cherry-pick contract — Adapter 0.1.20
 
