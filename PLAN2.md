@@ -1835,3 +1835,19 @@ No source changes or new test passes are claimed in this inspection.
 - [ ] Consider RuntimeDiagnostics JSONL separately: it also has process-local coordination and must not be assumed fixed by the token-usage change unless it is deliberately migrated and tested.
 
 Implementation commits currently on this branch: `05ef274` (lock primitive), `53f754a` (provider transactions), `02eb8ce` (profile transactions), `710c2eb` / `79684c0` / `3c02c63` (token journal locking/retention and newline correction), `926e2dc` / `01c7d64` (multiprocess and rotation tests). Exact current branch HEAD and CI status must be fetched before close-out.
+
+
+### 2026-12-22 — P1 first-pass exact-HEAD CI evidence
+
+Exact PR HEAD: `b28eab28538ac8a23f8a578174643cfa9f4a78d5` (PR #3 open, unmerged; `main` untouched).
+
+- [x] Adapter push run `51135982480`: **SUCCESS**.
+- [x] Adapter PR run `51135997921`: **SUCCESS**.
+- [x] New `Test cross-process provider/profile/telemetry storage` step passed in both Adapter runs. It executes the spawned-process lost-update tests for provider/profile JSON, 120 concurrent JSONL appends, and bounded valid-record rotation.
+- [x] Visual E2E PR run `51135997770`: **SUCCESS** (responsive UI visual regression and provider catalog/VRAM-selection E2E).
+- [ ] Cross-platform caveat: both Adapter runs execute on `ubuntu-latest`; Windows `msvcrt.locking` behavior is implemented but not yet exercised by a Windows runner. Keep Windows-specific process/timeout verification open.
+- [ ] SQLite WAL/SHM stale-sidecar recovery remains open and fail-closed.
+- [ ] RuntimeDiagnostics JSONL remains outside this implementation.
+- [ ] Heatmap implementation remains a separate next UI task; the design decision above is unchanged.
+
+This closes the first Linux/POSIX implementation-and-CI pass, not the entire cross-platform P1 storage work.
