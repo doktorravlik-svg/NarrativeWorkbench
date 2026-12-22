@@ -135,3 +135,8 @@ Evidence currently available is partial:
 ## 2026-12-22 — Find & Replace behavioral test implementation
 
 Added a real-browser test, `test_find_replace_preview_counts_and_partial_apply_are_behavioral`, which drives the exported production `createFindReplaceFeature` in Chromium with a controlled API boundary. The fixture includes Scene, Chapter and Freeform targets; one draft-read failure; exact accepted-text occurrence assertions; a successful Candidate write and a failed Candidate write; and checks the created Candidate's replacement content and accepted parent UID. The Freeform checkbox is explicitly enabled in the fixture. GitHub Actions returned no run for the latest test/docs commits, therefore this test has not yet been executed in CI and remains pending verification. This does not close the other lifecycle acceptance gates.
+
+
+## 2026-12-22 — Find & Replace CI status correction
+
+The earlier note that GitHub Actions returned no run was too broad. The behavioral-test commit `2cfda7754ae2c8ec7e7663547a2735745f2621dd` did receive successful Adapter push (`51102653606`) and Adapter PR (`51102672964`) runs, but its dedicated Visual E2E run (`51102672297`) was cancelled. The fixture correction commit `aa41ab1442358c962e1d3ed7aa7b3524bb6d8323` received successful Adapter push run `51102737831`; this does not establish that the browser test executed. Therefore the test remains pending, and no lifecycle acceptance gate is closed by these Adapter-only results.
