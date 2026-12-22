@@ -123,3 +123,13 @@ At branch HEAD `fa9594333ae8d0cdac458e8ff1e64512b167da07`:
 The remaining dry-run design gate is to extract a pure activation/selection function from `ContextMixin.build_context()` and call that same function from dry-run. The State Condition Evaluator remains isolated and must not be connected directly to World Info in this step. No schema migration.
 
 Lifecycle P0 remains test-first. Existing swipe/edit/delete lifecycle handlers invalidate old projections, but there is no durable worker completion/apply API yet. Do not claim stale asynchronous output is fenced until a completion path exists and revalidates branch, message, swipe, revision, hash, lifecycle and captured state version inside the same write transaction.
+
+## 2026-12-22 — Shared World Info activation / dry-run and stale completion regressions
+
+- Implemented pure `novelforge_adapter/world_info.py`: `evaluate_world_info_activation` owns matching, selective logic, scanDepth and deterministic order; `select_world_info_entries` is the production selection API; `dry_run_world_info` reports the same decisions. No DB, provider, network or state-condition dependency.
+- `ContextMixin.build_context()` now uses the shared selector. Scan text is assembled only from the current scene and already POV-filtered events. This keeps ACL enforcement outside the activation evaluator and before scan text is supplied.
+- Tests cover selector/dry-run parity, ordering, constant/keyword/disabled/no-match reasons, malformed book input, immutability and Context Builder parity.
+- Added delayed completion tests for swipe/edit/delete. They capture the pre-change branch version, execute the lifecycle transition, then attempt a late `orchestrate()` write with the old version. The transaction rejects it with `VersionConflict`; prior projections stay inactive, invalidated or tombstoned.
+- **Boundary:** the delayed-result tests prove the existing transactional version gate, not a persistent background queue. Before a durable outbox exists, the queue worker's final apply contract must revalidate branch UID, message UID, current swipe UID, revision, content hash, lifecycle state and branch state version in the same write transaction. A worker's prior read or lease is not authorization to apply.
+- No schema migration. `state_conditions.py` remains isolated. Dry-run is currently an internal pure Python API, not an HTTP/UI endpoint; any later endpoint must enforce caller/POV authorization and accept only authorized scan inputs.
+- Exact-HEAD Adapter Linux/Windows and Visual E2E CI pending.
