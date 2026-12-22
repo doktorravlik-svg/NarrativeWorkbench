@@ -6,12 +6,14 @@ The portable transport supports OpenAI-compatible Chat Completions endpoints.
 import json
 import os
 import hashlib
+import functools
 import re
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import urlsplit
 from .koboldcpp_client import KoboldCPPClient, OpenAICompatibleClient, ProviderError
+from .file_lock import interprocess_lock, atomic_write_text
 
 
 class ProviderConfigError(ValueError):
@@ -366,6 +368,20 @@ def _load_raw_provider_data(path, environ):
     return {"version": 1, "providers": {}}
 
 
+def _provider_file_locked(function):
+    """Serialize complete provider JSON read-modify-write operations."""
+    @functools.wraps(function)
+    def wrapped(*args, **kwargs):
+        path = kwargs.get("path", args[1] if len(args) > 1 else None)
+        environ = kwargs.get("environ", args[2] if len(args) > 2 else None)
+        env = os.environ if environ is None else environ
+        target = _resolve_providers_path(path, env)
+        with interprocess_lock(target):
+            return function(*args, **kwargs)
+    return wrapped
+
+
+@_provider_file_locked
 def save_provider_config(data, path=None, environ=None):
     """Save the full provider configuration to data/providers.json.
     
@@ -391,9 +407,10 @@ def save_provider_config(data, path=None, environ=None):
             cfg.get("sampling_overrides"), provider_id,
             native_parameters=bool(cfg.get("native_parameters", False)) or cfg.get("type") == "koboldcpp")
         _validate_declared_capabilities(cfg.get("capabilities"), provider_id)
-    write_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_text(write_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+@_provider_file_locked
 def save_active_provider(active_id, path=None, environ=None):
     """Update only the active provider id in the config file."""
     environ = os.environ if environ is None else environ
@@ -402,6 +419,7 @@ def save_active_provider(active_id, path=None, environ=None):
     save_provider_config(data, path, environ)
 
 
+@_provider_file_locked
 def save_provider_model(provider_id, model, path=None, environ=None):
     """Update the model for a specific provider in the config file."""
     if not isinstance(provider_id, str) or not provider_id.strip():
@@ -418,6 +436,7 @@ def save_provider_model(provider_id, model, path=None, environ=None):
     save_provider_config(data, path, environ)
 
 
+@_provider_file_locked
 def save_provider_entry(provider_id, entry, path=None, environ=None):
     """Update or add a provider entry in the config file.
     
@@ -447,6 +466,7 @@ def save_provider_entry(provider_id, entry, path=None, environ=None):
     save_provider_config(data, path, environ)
 
 
+@_provider_file_locked
 def delete_provider_entry(provider_id, path=None, environ=None):
     """Remove a provider entry from the config file (cannot delete active)."""
     if not isinstance(provider_id, str) or not provider_id.strip():
