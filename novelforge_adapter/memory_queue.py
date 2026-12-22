@@ -378,7 +378,7 @@ class MemoryQueueMixin:
                     continue
                 cur = self.db.exec(
                     "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
-                    "heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
                     "WHERE task_uid=? AND status IN ('pending','retry_wait','leased')",
                     (now, now, task["task_uid"]))
                 cancelled += cur.rowcount
