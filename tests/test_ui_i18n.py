@@ -144,6 +144,7 @@ class I18nTests(unittest.TestCase):
             "editor": "Added Words",
             "checks": "record_deps",
             "project": "Settings → Modules",
+            "referenceProject": "Entities",
         }
         for code, data in self.locales.items():
             for section, phrase in required.items():
