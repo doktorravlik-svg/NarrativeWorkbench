@@ -546,6 +546,7 @@ class SchemaMixin:
                 available_at INTEGER NOT NULL,
                 lease_token TEXT,
                 lease_expires_at INTEGER,
+                hard_deadline_at INTEGER,
                 heartbeat_at INTEGER,
                 result_payload TEXT CHECK(result_payload IS NULL OR
                     (json_valid(result_payload)=1 AND length(CAST(result_payload AS BLOB))<=131072)),
@@ -556,8 +557,10 @@ class SchemaMixin:
                 updated_at INTEGER NOT NULL,
                 completed_at INTEGER,
                 cancelled_at INTEGER,
-                CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL)
-                   OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL AND heartbeat_at IS NULL)),
+                CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL
+                       AND hard_deadline_at IS NOT NULL AND lease_expires_at<=hard_deadline_at)
+                   OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL
+                       AND hard_deadline_at IS NULL AND heartbeat_at IS NULL)),
                 CHECK(status<>'completed' OR (result_payload IS NOT NULL AND result_hash IS NOT NULL AND completed_at IS NOT NULL)),
                 CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)
             )""",
@@ -673,7 +676,7 @@ class SchemaMixin:
             "writing_freeform_state": {"branch_uid","document_uid","status","accepted_draft_uid","metadata","updated_at"},
             "writing_freeform_audit": {"audit_uid","branch_uid","document_uid","draft_uid","action","before_hash","after_hash","reason","actor","source_message_uid","source_swipe_uid","source_revision","is_baseline","created_at"},
             "writing_character_arcs": {"branch_uid","character_uid","ghost","lie","truth","want","need","scope","provenance","version","lifecycle_state","created_at","updated_at"},
-            "memory_outbox": {"task_uid","branch_uid","source_message_uid","source_swipe_uid","source_revision","source_content_hash","source_state_version","task_type","task_schema_version","result_schema_version","target_type","target_uid","source_draft_uid","source_draft_hash","profile_id","profile_version","idempotency_key","input_payload","input_hash","status","attempts","max_attempts","available_at","lease_token","lease_expires_at","heartbeat_at","result_payload","result_hash","last_error","quarantine_reason","created_at","updated_at","completed_at","cancelled_at"},
+            "memory_outbox": {"task_uid","branch_uid","source_message_uid","source_swipe_uid","source_revision","source_content_hash","source_state_version","task_type","task_schema_version","result_schema_version","target_type","target_uid","source_draft_uid","source_draft_hash","profile_id","profile_version","idempotency_key","input_payload","input_hash","status","attempts","max_attempts","available_at","lease_token","lease_expires_at","hard_deadline_at","heartbeat_at","result_payload","result_hash","last_error","quarantine_reason","created_at","updated_at","completed_at","cancelled_at"},
         }
         for table, need in required_cols.items():
             have = {r["name"] for r in self.db.query("PRAGMA table_info(%s)" % table)}
