@@ -2034,7 +2034,7 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Preserved branch snapshot isolation and multi-swipe candidate ingestion. The first full run exposed the valid `delete → edit` callback sequence in `test_parent_lifecycle_does_not_mutate_child_snapshot`; implementation was refined to ignore that late edit rather than reject it.
 - Commits: `3c01020b701077a94f76eac348d13cccac05f2a1`, `7d95f0eea59d14f5ba32b7bf8a655f95e823b550`, `deaf7de004bf363e6565edf2a1948b32634e0b32`, `4f8ec5562eabe6cd29ca902a02c8556961d20b83`.
 - Exact code/test HEAD `4f8ec5562eabe6cd29ca902a02c8556961d20b83`: Adapter Push `51180467530` SUCCESS; Adapter PR `51180475375` SUCCESS; Visual E2E `51180475389` SUCCESS. Both Adapter runs passed source provenance, Branch Manager snapshots/isolation, full regression suite, compatibility checker and contract smoke check. Windows cross-process tests passed in both.
-- No DB schema migration. P0 synchronous lifecycle fences are now covered by the full CI matrix. P1 Durable Memory Queue remains unimplemented; do not infer worker/outbox completion from these synchronous API tests.
+- P0 synchronous lifecycle fences are covered by the full CI matrix. P1 queue schema/service/JSONL bridge are implemented in Schema 0.1.23; the host runner is now added as a first integration slice, with exact-HEAD CI and live ST/provider verification pending.
 - PR #3 remains open/unmerged; `main` untouched.
 
 
@@ -2104,3 +2104,17 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Added persistent-worker integration regression covering Candidate enqueue, claim, heartbeat, completion, quarantine and replay through JSONL requests.
 - [x] Exact code HEAD `c4538326d071b900854763975cc0057f76a7f7cf`: Adapter Push `51189351068` SUCCESS; Adapter PR `51189366689` SUCCESS (including Windows cross-process storage). Visual E2E `51189366819` was still in progress at documentation update.
 - Boundary: this is the local control bridge, not an autonomous worker loop. SillyTavern/provider-side polling and model invocation remain disabled; provider work must run outside SQLite transactions.
+
+
+## 2026-12-23 — P1 SillyTavern Memory Queue Runner (implementation slice; CI pending)
+
+- [x] Added `sillytavern-server-plugin/memory-runner.mjs`: serial claim/poll loop, separate inference child, 30s heartbeat, lease-loss result fencing, retry/quarantine/complete dispatch and shutdown lease expiry.
+- [x] Added `memory_inference.py`: shared NovelForge provider factory/client, Candidate-only extraction prompt, bounded JSON-array response and no SQLite access.
+- [x] Added queue operations to the server-plugin RPC allowlist; provider config path supports `NOVELFORGE_PROVIDERS_PATH`, with KoboldCPP environment fallback through the existing loader.
+- [x] Added Node runner tests (completion, malformed output quarantine, lease-loss fencing) and fake-provider Python tests; wired both into Adapter CI.
+- [x] Documented runtime behavior and exact boundaries in the queue contract and SillyTavern plugin README.
+- [ ] Exact-HEAD Adapter Push/PR, Windows storage and Visual E2E CI pending.
+- [ ] Pin provider/model/config fingerprint in task identity before production use; currently provider resolution occurs when the child starts, so a retry after provider hot-swap can use a different model.
+- [ ] Add operator enable/disable/status controls; runner currently starts automatically with the server plugin and runs serially.
+- [ ] Verify live SillyTavern 1.19.1 + Windows + KoboldCPP 1.126 cancellation/abort and LM Studio compatibility.
+- PR #3 remains open/unmerged; `main` untouched.
