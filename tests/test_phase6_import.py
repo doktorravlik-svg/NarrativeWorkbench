@@ -71,6 +71,11 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(split[1]["title"], "")
         self.assertIn("Body two.", split[1]["content"])
 
+    def test_whole_mode_still_uses_any_heading_as_title(self):
+        parts = parse_manuscript("### Existing section\\nBody text", mode="whole")
+        self.assertEqual(parts[0]["title"], "Existing section")
+        self.assertEqual(parts[0]["heading_level"], 1)
+
     def test_whole_mode_single_part(self):
         parts = parse_manuscript(SAMPLE, mode="whole")
         self.assertEqual(len(parts), 1)
