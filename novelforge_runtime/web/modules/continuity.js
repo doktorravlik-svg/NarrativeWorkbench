@@ -185,7 +185,7 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
   async function runDependencyImpactPreview() {
     if (!state.branch) throw new Error(i18n.t("app.selectBranchFirst"));
     const recordUid = $("dependencyImpactRecordUid").value.trim();
-    if (!recordUid) throw new Error(i18n.t("inspector.checks.dependencyImpact.recordUid"));
+    if (!recordUid) throw new Error(i18n.t("inspector.checks.dependencyImpact.required"));
     const context = captureNavigationContext(state);
     $("dependencyImpactStatus").textContent = "";
     $("dependencyImpactOutput").textContent = i18n.t("inspector.checks.dependencyImpact.loading");
