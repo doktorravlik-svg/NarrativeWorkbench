@@ -210,6 +210,46 @@ class RecordDependencyIngestionTests(unittest.TestCase):
         self.assertEqual(preview["stale_or_unknown_references"][0]["status"], "cross_branch")
         self.assertEqual(preview["nodes"]["entities"], [])
 
+
+    def test_cross_domain_actor_resolution_uses_bounded_query_batches(self):
+        actors = ["Actor-%02d" % index for index in range(40)]
+        for index, actor in enumerate(actors):
+            self.adapter.db.exec(
+                "INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+                "VALUES(?, 'main', 'character', ?)",
+                ("actor-uid-%02d" % index, actor))
+            self._insert_record("actor-record-%02d" % index, "main")
+            self.adapter.db.exec(
+                "UPDATE ledger SET entity_uid=? WHERE record_uid=?",
+                ("actor-uid-%02d" % index, "actor-record-%02d" % index))
+        self.adapter.db.exec(
+            "INSERT INTO events(event_uid,branch_uid,seq,actors,action,content_hash) "
+            "VALUES('large-cast-event','main',1,?,'Large cast','event-hash')",
+            (json.dumps(actors),))
+        self.adapter.db.exec(
+            "UPDATE ledger SET ref_event_uid='large-cast-event' WHERE record_uid='parent'")
+
+        original_query = self.adapter.db.query
+        query_count = [0]
+
+        def counted_query(sql, params=()):
+            query_count[0] += 1
+            return original_query(sql, params)
+
+        self.adapter.db.query = counted_query
+        try:
+            preview = self.adapter.preview_cross_domain_impact("main", "parent", 0)
+        finally:
+            self.adapter.db.query = original_query
+
+        self.assertEqual(len(preview["actor_resolution"]), 40)
+        self.assertTrue(all(item["status"] == "resolved"
+                            for item in preview["actor_resolution"]))
+        self.assertEqual(len(preview["indirect_cross_domain_records"]), 40)
+        self.assertLessEqual(
+            query_count[0], 18,
+            "actor graph query count should be batch-bounded, not proportional to actor count")
+
     def test_two_independent_connections_have_one_version_winner(self):
         second = Adapter(self.path, REGISTRY)
         barrier = threading.Barrier(2)
