@@ -1713,7 +1713,7 @@ The source-level checks added for editor buffer restore, Navigator hierarchy seq
 - [ ] **Book Goal + book lifecycle:** set a goal for a populated book, archive the book, verify the archived node is unavailable and the goal is not applied to another book/branch, restore the book, and verify the same branch/book-scoped goal and accepted-word progress reappear. Also verify a delayed goal dialog cannot save after the book is archived or removed.
 - [ ] **Navigator structural lifecycle:** add/move/archive/restore chapters and scenes in a populated book; verify hierarchy, breadcrumbs, active target, Book/Chapter/Scene counts and progress refresh; issue overlapping hierarchy requests and confirm the older response cannot repaint the latest tree. Include branch switch and selected-child archive cases.
 - [ ] **Find & Replace partial failures and counts:**
-- [x] Added a real-browser behavioral test `test_find_replace_preview_counts_and_partial_apply_are_behavioral` to `tests/test_authoring_ui_visual_e2e.py`: three target types, one preview draft-read failure, exact accepted-text match counts, one successful Candidate creation and one failed Candidate write, including parent UID and generated content assertions. **Execution remains pending**: GitHub Actions has not reported a run for commit `2cfda7754ae2c8ec7e7663547a2735745f2621dd`; do not treat the test as passed.
+- [x] Added a real-browser behavioral test `test_find_replace_preview_counts_and_partial_apply_are_behavioral` to `tests/test_authoring_ui_visual_e2e.py`: three target types, one preview draft-read failure, exact accepted-text match counts, one successful Candidate creation and one failed Candidate write, including parent UID and generated content assertions. **Execution remains pending**: Adapter CI push run `51102653606` and Adapter PR run `51102672964` succeeded, but the dedicated Visual E2E run `51102672297` was cancelled. The later fixture-correction commit `aa41ab1` has Adapter push run `51102737831` success; no matching Visual E2E success has been identified. Do not treat the browser test as passed.
  exercise multiple target types with one target's draft read failing while other targets succeed; assert per-target failure is visible, successful counts are exact, zero-match and capped-preview states are accurate, stale preview is rejected, Apply is single-flight, and only successful targets create child Candidates. Confirm accepted text is unchanged and partial failures are reported without claiming full success.
 - [ ] **Find & Replace application semantics:** verify literal, whole-word, Unicode and replacement-group semantics in local mode; global regex remains explicitly unsupported until the backend can enumerate regex-complete candidates. Verify Candidate content, parent UID, status and branch state-version after successful and failed writes.
 
@@ -1723,3 +1723,11 @@ Current evidence boundary:
 - Existing Scene/Chapter archive/restore coverage does not prove Book Goal persistence or rapid Freeform/Chapter/Scene editor-buffer restoration.
 - Existing Find & Replace coverage is control-presence/static wiring; the real partial-failure/count/apply cases above remain unverified.
 - Do not change these items to DONE based only on the generic Adapter regression workflow. Require exact-HEAD Visual E2E and the focused behavioral test names in the run summary.
+
+
+## 2026-12-22 — CI status correction for Find & Replace browser test
+
+- Confirmed Adapter push run `51102653606` and Adapter PR run `51102672964` completed successfully for test commit `2cfda7754ae2c8ec7e7663547a2735745f2621dd`.
+- The corresponding dedicated Visual E2E run `51102672297` completed with `cancelled`, not success.
+- Fixture correction commit `aa41ab1442358c962e1d3ed7aa7b3524bb6d8323` has successful Adapter push run `51102737831`; this workflow does not establish that `tests/test_authoring_ui_visual_e2e.py` ran.
+- The browser test and the rapid buffer, Book Goal archive/restore, Navigator lifecycle and Find & Replace semantic acceptance gates remain open until the focused browser test is observed in a successful Visual E2E run.
