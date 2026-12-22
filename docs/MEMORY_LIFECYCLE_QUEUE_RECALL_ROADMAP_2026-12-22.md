@@ -135,3 +135,11 @@ Lifecycle P0 remains test-first. Existing swipe/edit/delete lifecycle handlers i
 - Exact-HEAD Adapter Linux/Windows and Visual E2E CI pending.
 
 ACL regression was strengthened to include an off-screen Bob-only Event containing the Lorebook keyword plus the Bob-only L4 secret. The Event must be removed by POV filtering before World Info scan text is built; the shared selector must not activate Alice's lore entry.
+
+### Exact-HEAD validation status — d85b703b1d27f92fba96ebe5f8a5d196b334cda7
+
+- Adapter Push run `51175152037`: in progress at documentation close-out.
+- Adapter PR run `51175162234`: in progress.
+- Visual E2E run `51175162231`: in progress.
+- These runs include the shared World Info selector/dry-run and the swipe/edit/delete delayed-result regression tests. Do not mark them passed until all three exact-HEAD workflows conclude successfully.
+- PR #3 remains open/unmerged; `main` untouched.
