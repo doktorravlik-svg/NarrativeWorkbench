@@ -6,7 +6,7 @@ KoboldCPP поддерживается напрямую, без обязател
 
 ## Reference test project
 
-A deterministic fictional lore project is available at [`examples/estaran_reference_project.json`](examples/estaran_reference_project.json). It includes characters, locations, faction lore, events, knowledge boundaries, Ledger records and dependency links. See [`docs/ESTARAN_REFERENCE_PROJECT.md`](docs/ESTARAN_REFERENCE_PROJECT.md) for loading it into a disposable local SQLite database and checking its expected state, and [`docs/ESTARAN_REFERENCE_GUIDE_RU.md`](docs/ESTARAN_REFERENCE_GUIDE_RU.md) for a field-by-field Russian walkthrough, recommended entry order, examples and common mistakes.
+A deterministic fictional lore project is available at [`examples/estaran_reference_project.json`](examples/estaran_reference_project.json). It includes characters, locations, faction lore, events, knowledge boundaries, Ledger records and dependency links. See [`docs/ESTARAN_REFERENCE_PROJECT.md`](docs/ESTARAN_REFERENCE_PROJECT.md) for loading it into a disposable local SQLite database and checking its expected state, and [`docs/ESTARAN_REFERENCE_GUIDE_RU.md`](docs/ESTARAN_REFERENCE_GUIDE_RU.md) for a field-by-field Russian walkthrough, recommended entry order, examples and common mistakes. The planned next expansion (UI-grounded walkthrough, isolated invalid fixtures and separate scale fixtures) is specified in [`docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md`](docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md).
 
 ## About
 
