@@ -1758,3 +1758,28 @@ Current evidence boundary:
 - `test_editor_buffer_restore_latest_navigation_wins_across_freeform_chapter_scene` errored because its test-only `NF_I18N` stub omitted the `t()` method used by production `editor.js`; added a key-returning `t` stub.
 - Existing `test_find_replace_preview_counts_and_partial_apply_are_behavioral` failed because its fake locale omitted `findReplace.occurrences`, leaving the fallback `{count}` placeholder literal; added the missing occurrence template.
 - Both test-fixture corrections are in commit `4a1fc041c35fc195c854f88e2163c67ec4336390`. Await exact-head Visual E2E before closing either test.
+
+
+## 2026-12-22 — Authoritative close-out ledger (supersedes earlier pending notes below)
+
+Exact PR HEAD verified: `250d4ce60881473f8177401d053ef390e4dd1b6a` (PR #3 remains OPEN; no merge; `main` untouched).
+
+### Closed — do not reopen without new contradictory evidence or a new regression
+- [x] Editor buffer latest-wins behavioral regression: `test_editor_buffer_restore_latest_navigation_wins_across_freeform_chapter_scene` passed in Visual E2E rerun `51105908534` (job `157817471715`). Confirms stale Freeform prompt isolation, latest Scene restoration, dirty baseline and separate Freeform/Chapter/Scene buffers.
+- [x] Find & Replace partial-failure/count behavioral regression: `test_find_replace_preview_counts_and_partial_apply_are_behavioral` passed in the same run. Confirms Scene/Chapter/Freeform coverage, one draft-read failure, exact accepted-text occurrence display, one successful Candidate and one failed Candidate write, plus generated content and parent UID assertions. This closes only the behavior exercised by this test, not every Find & Replace semantic edge case.
+- [x] Navigator Chapter archive/restore behavioral regression: `test_navigator_refreshes_after_chapter_archive_restore` passed in the same run. Confirms populated Chapter + child Scene archive/restore through real UI, active/archived hierarchy refresh, Book Goal control presence, accepted-word progress and SQLite FK integrity.
+- [x] Visual E2E suite: 23 tests passed; additional provider/VRAM E2E group: 6 tests passed; job successful in run `51105908534`.
+- [x] Adapter + Strict Contract workflow: run `51105908572` successful on the same exact PR HEAD; all listed workflow steps completed successfully, including full regression, compatibility and contract smoke checks.
+- [x] Previous cancellation/fixture failure is resolved: corrected fixtures in `4a1fc041c35fc195c854f88e2163c67ec4336390` were exercised successfully by the exact-HEAD rerun. Earlier cancelled/failed runs remain historical evidence only and must not be used as current status.
+
+### Still open — do not mark complete from the tests above
+- [ ] Book-level archive/restore and Book Goal persistence across that lifecycle. Current Navigator lifecycle supports Scene and Chapter only; there is no Book lifecycle operation to test. This is a product-surface gap, not a failed test.
+- [ ] Full Navigator structural lifecycle coverage for add/move/reorder and combined Scene/Chapter operations, branch switching, breadcrumbs and active-target/progress refresh under overlapping responses. Chapter archive/restore and the targeted stale-response source guard are not equivalent to this full matrix.
+- [ ] Find & Replace edge semantics not covered by the passing behavioral test: stale-preview rejection under changed controls/branch, Apply single-flight under concurrent interaction, zero-match/cap behavior, Unicode/whole-word/replacement-group semantics, and branch state-version/error-detail assertions.
+- [ ] Global regex search remains intentionally unsupported/fail-closed until the backend can enumerate a regex-complete candidate set. Do not silently relax this guard.
+- [ ] P1: cross-process provider/profile JSON locking; token-usage journal retention; safe stale-WAL restore recovery design.
+- [ ] P2: FTS5 trigram production CJK index remains a separately gated prototype (probe only); benchmark snowballstemmer; Pydantic deferred pending a single validation authority.
+- [ ] Additional review-3 behavioral cases (dialog re-entry/Enter/Escape, Lore empty-branch anchor, Unicode HUD, inline Highlights, Plot Grid mixed/no-POV) are not individually closed by generic CI unless a named behavioral test is added and observed passing.
+
+### Close-out rule
+The three named browser regressions and the two workflows above are CLOSED for this PR HEAD. Do not repeat their implementation or re-investigate their original fixture failures. Reopen only for a new failing run, changed implementation, or a new reproducible defect. For each remaining item, require a named acceptance test and exact-HEAD evidence before checking it off. Update this ledger instead of appending another contradictory pending note.
