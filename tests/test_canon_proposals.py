@@ -1,8 +1,10 @@
 import os
 import tempfile
+import threading
 import unittest
 
-from novelforge_adapter import Adapter, StorageError
+
+from novelforge_adapter import Adapter, StorageError, VersionConflict
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
             "fields": {"item.owner": "mutable"}}
@@ -61,6 +63,84 @@ class CanonProposalTests(unittest.TestCase):
             "SELECT action FROM writing_canon_proposal_audit WHERE proposal_uid=? ORDER BY created_at,audit_uid",
             (proposal_uid,))]
         self.assertEqual(set(actions), {"created", "approved", "applied"})
+
+    def _create_approved_proposal(self):
+        version = self.adapter.get_state_version("branch-a")
+        created = self.adapter.create_canon_proposals_from_candidate(
+            "branch-a", "freeform", self.doc["document_uid"], self.draft["draft_uid"], version)
+        proposal_uid = created["created"][0]
+        version = self.adapter.get_state_version("branch-a")
+        self.adapter.review_canon_proposal(
+            "branch-a", proposal_uid, "approved", version, reason="Ready for atomic apply")
+        return proposal_uid, self.adapter.get_state_version("branch-a")
+
+    def test_apply_failure_rolls_back_ledger_and_proposal_finalization(self):
+        proposal_uid, version = self._create_approved_proposal()
+        original_exec = self.adapter.db.exec
+        injected = {"raised": False}
+
+        def fail_proposal_audit(sql, params=()):
+            if ("INSERT INTO writing_canon_proposal_audit" in sql
+                    and not injected["raised"]):
+                injected["raised"] = True
+                raise __import__("sqlite3").OperationalError("injected proposal audit failure")
+            return original_exec(sql, params)
+
+        self.adapter.db.exec = fail_proposal_audit
+        try:
+            with self.assertRaises(__import__("sqlite3").OperationalError):
+                self.adapter.apply_canon_proposal("branch-a", proposal_uid, version)
+        finally:
+            self.adapter.db.exec = original_exec
+
+        self.assertTrue(injected["raised"])
+        self.assertEqual(self.adapter.get_state_version("branch-a"), version)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid='branch-a'")[0]["n"], 0)
+        self.assertEqual(self.adapter.list_canon_proposals(
+            "branch-a", status="approved")[0]["proposal_uid"], proposal_uid)
+        self.assertEqual([x["action"] for x in self.adapter.db.query(
+            "SELECT action FROM writing_canon_proposal_audit WHERE proposal_uid=?",
+            (proposal_uid,))].count("applied"), 0)
+
+    def test_apply_is_serialized_across_independent_adapter_connections(self):
+        proposal_uid, version = self._create_approved_proposal()
+        other = Adapter(self.path, REGISTRY)
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+
+        def apply(adapter):
+            barrier.wait()
+            try:
+                result = adapter.apply_canon_proposal("branch-a", proposal_uid, version)
+                value = ("applied", result["record_uid"])
+            except VersionConflict:
+                value = ("conflict", None)
+            with lock:
+                outcomes.append(value)
+
+        threads = [
+            threading.Thread(target=apply, args=(self.adapter,)),
+            threading.Thread(target=apply, args=(other,)),
+        ]
+        try:
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+        finally:
+            other.close()
+
+        self.assertEqual(sorted(x[0] for x in outcomes), ["applied", "conflict"])
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid='branch-a'")[0]["n"], 1)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_canon_proposal_audit "
+            "WHERE proposal_uid=? AND action='applied'", (proposal_uid,))[0]["n"], 1)
+        self.assertEqual(self.adapter.list_canon_proposals(
+            "branch-a", status="applied")[0]["proposal_uid"], proposal_uid)
 
     def test_rejected_proposal_cannot_be_applied(self):
         version = self.adapter.get_state_version("branch-a")
