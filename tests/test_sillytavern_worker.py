@@ -168,6 +168,67 @@ status: active
             self.assertEqual(db.execute("SELECT COUNT(*) FROM writing_freeform_drafts WHERE branch_uid='rp-branch'").fetchone()[0], 0)
         self.assertEqual(self.process.poll(), None)
 
+
+    def test_worker_exposes_durable_memory_queue_operations(self):
+        self.call("ensure_branch", {"branch_uid":"queue-branch", "story_uid":"queue-story", "chat_uid":"queue-chat"})
+        with sqlite3.connect(self.db_path) as db:
+            db.execute(
+                "INSERT INTO messages(message_uid,branch_uid,current_revision,current_swipe_uid,content_hash) "
+                "VALUES('queue-message','queue-branch',1,'queue-swipe',?)", ("a" * 64,))
+            db.execute(
+                "INSERT INTO message_revisions(message_uid,branch_uid,swipe_uid,revision,source_state_version,"
+                "content_hash,parsed_payload,lifecycle_state,created_at) "
+                "VALUES('queue-message','queue-branch','queue-swipe',1,0,?,'{}','active',1)", ("a" * 64,))
+        document = self.call("create_freeform_document", {
+            "branch_uid":"queue-branch", "document_uid":"queue-doc", "title":"Queue test"})
+        self.assertEqual(document["document_uid"], "queue-doc")
+        version = self.call("get_state_version", {"branch_uid":"queue-branch"})["state_version"]
+        candidate = self.call("create_candidate_from_raw", {
+            "branch_uid":"queue-branch", "object_type":"freeform", "object_uid":"queue-doc",
+            "raw_text":"The traveller found a brass key.",
+            "expected_version":version, "mode":"Novel", "task":"freeform_generation",
+            "source_message_uid":"queue-message", "source_swipe_uid":"queue-swipe", "source_revision":1})
+        self.assertEqual(candidate["status"], "candidate_created")
+        drafts = self.call("list_freeform_drafts", {
+            "branch_uid":"queue-branch", "document_uid":"queue-doc"})
+        draft_uid = drafts["drafts"][0]["draft_uid"]
+        version = self.call("get_state_version", {"branch_uid":"queue-branch"})["state_version"]
+        queued = self.call("enqueue_memory_extraction", {
+            "branch_uid":"queue-branch", "target_type":"freeform", "target_uid":"queue-doc",
+            "draft_uid":draft_uid, "source_message_uid":"queue-message",
+            "source_swipe_uid":"queue-swipe", "source_revision":1,
+            "source_content_hash":"a" * 64, "expected_version":version,
+            "profile_id":"queue-test", "profile_version":"1"})
+        self.assertTrue(queued["created"])
+        claimed = self.call("claim_memory_task")
+        self.assertEqual(claimed["task_uid"], queued["task_uid"])
+        self.assertTrue(self.call("heartbeat_memory_task", {
+            "task_uid":claimed["task_uid"], "lease_token":claimed["lease_token"]})["renewed"])
+        completed = self.call("complete_memory_task", {
+            "task_uid":claimed["task_uid"], "lease_token":claimed["lease_token"],
+            "result":{"records":[],"rationale":"No state changes proposed"}})
+        self.assertEqual(completed["status"], "completed")
+
+        version = self.call("get_state_version", {"branch_uid":"queue-branch"})["state_version"]
+        queued2 = self.call("enqueue_memory_extraction", {
+            "branch_uid":"queue-branch", "target_type":"freeform", "target_uid":"queue-doc",
+            "draft_uid":draft_uid, "source_message_uid":"queue-message",
+            "source_swipe_uid":"queue-swipe", "source_revision":1,
+            "source_content_hash":"a" * 64, "expected_version":version,
+            "profile_id":"queue-test", "profile_version":"2"})
+        claimed2 = self.call("claim_memory_task")
+        self.assertEqual(claimed2["task_uid"], queued2["task_uid"])
+        quarantined = self.call("quarantine_memory_task", {
+            "task_uid":claimed2["task_uid"], "lease_token":claimed2["lease_token"],
+            "reason":"invalid test output"})
+        self.assertTrue(quarantined["quarantined"])
+        replay = self.call("replay_quarantined_memory_task", {
+            "task_uid":claimed2["task_uid"], "actor":"local-test-admin"})
+        self.assertEqual(replay["replay_of_task_uid"], claimed2["task_uid"])
+        self.assertEqual(replay["status"], "pending")
+        self.assertEqual(self.call("cancel_stale_memory_tasks", {
+            "branch_uid":"queue-branch"})["cancelled"], 0)
+
     def test_worker_rejects_unknown_operation(self):
         self.process.stdin.write(json.dumps({"id":99,"op":"shell","args":{}}) + "\n")
         self.process.stdin.flush()
