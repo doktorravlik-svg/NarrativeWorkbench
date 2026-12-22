@@ -168,3 +168,18 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - Added a deterministic independent-connection regression: an interleaved competing edit advances the message to revision 3 after the first connection's preflight read; the delayed revision-2 edit must raise `VersionConflict` and leave revision 3/state version intact.
 - Commits: `817a20f0432813c174e4ec7d3a0f17b1d0afa5e3`, `d925cd86ab6cec54185455034e2e79c3985ece3a`.
 - Exact-HEAD CI pending; no pass claimed. No schema migration.
+
+
+## 2026-12-22 — P0 lifecycle tombstone race follow-up (verified)
+
+- `on_swipe()` now re-reads the message's current revision under the write transaction and rejects the transition if that revision is tombstoned.
+- `on_swipe_delete()` performs the same in-transaction tombstone check, rejects identical deleted/active swipe IDs, and retains the existing branch-local projection updates.
+- `on_edit()` re-checks current revision under `BEGIN IMMEDIATE`; if a concurrent delete has already tombstoned the current revision, the late edit callback is ignored as a no-op. It does not advance revision/state version or revive projections. This is necessary because the established Branch Manager regression exercises `delete → edit` callback order.
+- Added independent-connection interleaving tests for delete racing with swipe, swipe-delete and edit; retained the monotonic edit revision race and delayed worker-result tests. The first CI run caught the host callback compatibility case; the no-op refinement fixed it.
+- Exact code/test HEAD `4f8ec5562eabe6cd29ca902a02c8556961d20b83` passed:
+  - Adapter Push `51180467530` — SUCCESS (including source provenance, branch snapshot isolation, full regression, compatibility checker, contract smoke).
+  - Adapter PR `51180475375` — SUCCESS (same gates).
+  - Visual E2E `51180475389` — SUCCESS (responsive UI visual regression and provider catalog/VRAM E2E).
+  - Windows cross-process storage passed in both Adapter workflows.
+- Commits: `3c01020b701077a94f76eac348d13cccac05f2a1`, `7d95f0eea59d14f5ba32b7bf8a655f95e823b550`, `deaf7de004bf363e6565edf2a1948b32634e0b32`, `4f8ec5562eabe6cd29ca902a02c8556961d20b83`.
+- No DB migration. This closes the current synchronous P0 lifecycle fence slice, not the future async queue. P1 still needs durable outbox, immutable task envelope, leases, retries, cancellation, idempotency and quarantine. PR #3 remains open/unmerged; `main` untouched.
