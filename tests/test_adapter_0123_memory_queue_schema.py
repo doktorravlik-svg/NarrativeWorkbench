@@ -1,0 +1,281 @@
+"""Adapter 0.1.23 durable memory outbox schema and migration tests.
+
+Run: python tests/test_adapter_0123_memory_queue_schema.py
+"""
+import os
+import sqlite3
+import tempfile
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from novelforge_adapter import Adapter, SCHEMA_VERSION, StorageError
+
+REGISTRY = {
+    "default_scope_policy": "quarantine",
+    "dynamic_path_rules": [],
+    "fields": {"item.owner": "mutable"},
+}
+
+
+def temp_db():
+    f = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    f.close()
+    return f.name
+
+
+def cleanup(path):
+    for suffix in ("", "-wal", "-shm"):
+        try:
+            os.unlink(path + suffix)
+        except OSError:
+            pass
+
+
+def check(value, message):
+    if not value:
+        raise AssertionError(message)
+    print("PASS", message)
+
+
+def setup_candidate(adapter):
+    adapter.ensure_branch("b1", "story1", "chat1")
+    adapter.ensure_branch("b2", "story2", "chat2")
+    adapter.db.exec(
+        "INSERT INTO messages(message_uid,branch_uid,current_revision,current_swipe_uid,content_hash) "
+        "VALUES('m1','b1',1,'sw1',?)", ("a" * 64,))
+    adapter.db.exec(
+        "INSERT INTO messages(message_uid,branch_uid,current_revision,current_swipe_uid,content_hash) "
+        "VALUES('m2','b2',1,'sw2',?)", ("b" * 64,))
+    adapter.db.exec(
+        "INSERT INTO writing_freeform_documents(document_uid,story_uid,title,metadata,created_at,updated_at) "
+        "VALUES('doc1','story1','Doc','{}',1,1)")
+    adapter.db.exec(
+        "INSERT INTO writing_freeform_drafts "
+        "(draft_uid,branch_uid,document_uid,version_no,content,content_hash,status,source_type,created_at) "
+        "VALUES('draft1','b1','doc1',1,'Candidate text',?,'candidate','manual',1)",
+        ("c" * 64,))
+
+
+def insert_task(adapter, **overrides):
+    values = {
+        "task_uid": "task1",
+        "branch_uid": "b1",
+        "source_message_uid": "m1",
+        "source_swipe_uid": "sw1",
+        "source_revision": 1,
+        "source_content_hash": "a" * 64,
+        "source_state_version": adapter.get_state_version("b1"),
+        "task_type": "extract_proposals_from_candidate",
+        "task_schema_version": 1,
+        "result_schema_version": 1,
+        "target_type": "freeform",
+        "target_uid": "doc1",
+        "source_draft_uid": "draft1",
+        "source_draft_hash": "c" * 64,
+        "profile_id": "default",
+        "profile_version": "1",
+        "idempotency_key": "d" * 64,
+        "input_payload": '{"candidate":"Candidate text"}',
+        "input_hash": "e" * 64,
+        "status": "pending",
+        "attempts": 0,
+        "max_attempts": 5,
+        "available_at": 100,
+        "created_at": 100,
+        "updated_at": 100,
+    }
+    values.update(overrides)
+    cols = list(values)
+    sql = "INSERT INTO memory_outbox (%s) VALUES (%s)" % (
+        ",".join(cols), ",".join("?" for _ in cols))
+    adapter.db.exec(sql, tuple(values[k] for k in cols))
+
+
+def test_fresh_and_upgrade_schema():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            check(SCHEMA_VERSION == "0.1.23", "Adapter version is 0.1.23")
+            version = adapter.db.query(
+                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+            check(version == "0.1.23", "fresh database records schema 0.1.23")
+            adapter._verify_structure()
+            check(True, "fresh schema and foreign keys verify")
+            table = adapter.db.query(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='memory_outbox'")[0]["sql"]
+            check("ON DELETE RESTRICT" in table and "262144" in table and "131072" in table,
+                  "outbox schema has RESTRICT references and payload byte bounds")
+            # Simulate an existing 0.1.22 DB by removing only the new objects and lowering the marker.
+            adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
+            adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
+            adapter.db.exec("DROP TRIGGER trg_memory_outbox_source_owner_insert")
+            for index in ("idx_memory_outbox_claim","idx_memory_outbox_lease",
+                          "idx_memory_outbox_source","idx_memory_outbox_branch_status"):
+                adapter.db.exec("DROP INDEX " + index)
+            adapter.db.exec("DROP TABLE memory_outbox")
+            adapter.db.exec("UPDATE meta SET value='0.1.22' WHERE key='schema_version'")
+            adapter.db.commit()
+            adapter._migrate()
+            adapter._verify_structure()
+            version = adapter.db.query(
+                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+            check(version == "0.1.22", "direct _migrate keeps marker ownership with _ensure_schema")
+            adapter.db.exec("UPDATE meta SET value='0.1.23' WHERE key='schema_version'")
+            adapter.db.commit()
+            check(bool(adapter.db.query(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_outbox'")),
+                "0.1.22 to 0.1.23 migration recreates outbox")
+            adapter._migrate()
+            check(True, "0.1.23 migration is idempotent")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+def test_owner_identity_and_fk_guards():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            insert_task(adapter)
+            duplicate_failed = False
+            try:
+                insert_task(adapter, task_uid="task2")
+            except sqlite3.IntegrityError:
+                duplicate_failed = True
+            check(duplicate_failed, "idempotency key is unique")
+            wrong_owner_failed = False
+            try:
+                insert_task(adapter, task_uid="task3", idempotency_key="f" * 64,
+                            branch_uid="b2", source_message_uid="m2",
+                            source_swipe_uid="sw2")
+            except sqlite3.IntegrityError:
+                wrong_owner_failed = True
+            check(wrong_owner_failed, "source Candidate cannot cross branch boundaries")
+            identity_failed = False
+            try:
+                adapter.db.exec("UPDATE memory_outbox SET source_swipe_uid='sw-other' WHERE task_uid='task1'")
+            except sqlite3.IntegrityError:
+                identity_failed = True
+            check(identity_failed, "immutable task source identity is enforced")
+            delete_message_failed = False
+            try:
+                adapter.db.exec("DELETE FROM messages WHERE message_uid='m1'")
+            except sqlite3.IntegrityError:
+                delete_message_failed = True
+            check(delete_message_failed, "outbox prevents physical source-message deletion")
+            delete_branch_failed = False
+            try:
+                adapter.db.exec("DELETE FROM branches WHERE branch_uid='b1'")
+            except sqlite3.IntegrityError:
+                delete_branch_failed = True
+            check(delete_branch_failed, "outbox/branch references are RESTRICT, not cascading")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+def test_state_machine_and_payload_limits():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            insert_task(adapter)
+            adapter.db.exec(
+                "UPDATE memory_outbox SET status='leased',attempts=1,lease_token='lease-1',"
+                "lease_expires_at=220,heartbeat_at=130,updated_at=130 WHERE task_uid='task1'")
+            adapter.db.exec(
+                "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,"
+                "heartbeat_at=NULL,available_at=140,last_error='temporary',updated_at=140 "
+                "WHERE task_uid='task1'")
+            check(adapter.db.query(
+                "SELECT status FROM memory_outbox WHERE task_uid='task1'")[0]["status"] == "retry_wait",
+                "leased task can enter retry_wait after releasing lease")
+            invalid_transition = False
+            try:
+                adapter.db.exec("UPDATE memory_outbox SET status='completed' WHERE task_uid='task1'")
+            except sqlite3.IntegrityError:
+                invalid_transition = True
+            check(invalid_transition, "invalid transition and incomplete completion are rejected")
+            oversized = False
+            try:
+                insert_task(adapter, task_uid="task-large", idempotency_key="1" * 64,
+                            input_payload='{"x":"' + ("z" * 262144) + '"}')
+            except sqlite3.IntegrityError:
+                oversized = True
+            check(oversized, "input payload byte cap is enforced by SQLite")
+            invalid_json = False
+            try:
+                insert_task(adapter, task_uid="task-json", idempotency_key="2" * 64,
+                            input_payload="{not-json}")
+            except sqlite3.IntegrityError:
+                invalid_json = True
+            check(invalid_json, "input payload must be valid JSON")
+            quarantine_failed = False
+            try:
+                adapter.db.exec(
+                    "UPDATE memory_outbox SET status='quarantined' WHERE task_uid='task1'")
+            except sqlite3.IntegrityError:
+                quarantine_failed = True
+            check(quarantine_failed, "quarantine requires a non-empty reason")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+def test_migration_failure_rolls_back():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
+            adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
+            adapter.db.exec("DROP TRIGGER trg_memory_outbox_source_owner_insert")
+            for index in ("idx_memory_outbox_claim","idx_memory_outbox_lease",
+                          "idx_memory_outbox_source","idx_memory_outbox_branch_status"):
+                adapter.db.exec("DROP INDEX " + index)
+            adapter.db.exec("DROP TABLE memory_outbox")
+            adapter.db.exec("UPDATE meta SET value='0.1.22' WHERE key='schema_version'")
+            adapter.db.commit()
+
+            original = adapter._mig_0123
+            def fail_after_ddl():
+                original()
+                raise StorageError("injected 0.1.23 failure")
+            adapter._mig_0123 = fail_after_ddl
+            failed = False
+            try:
+                adapter._migrate()
+            except StorageError as exc:
+                failed = "injected 0.1.23 failure" in str(exc)
+            tables = {r["name"] for r in adapter.db.query(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            marker = adapter.db.query(
+                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+            check(failed and "memory_outbox" not in tables,
+                  "failed 0.1.23 migration rolls back table and indexes")
+            check(marker == "0.1.22", "failed migration preserves prior version marker")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+if __name__ == "__main__":
+    test_fresh_and_upgrade_schema()
+    test_owner_identity_and_fk_guards()
+    test_state_machine_and_payload_limits()
+    test_migration_failure_rolls_back()
+    print("All Adapter 0.1.23 memory outbox schema tests passed.")
+
+
+load_tests = __import__("helpers").make_load_tests()
