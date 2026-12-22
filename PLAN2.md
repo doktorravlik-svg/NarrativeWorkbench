@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; проверенный PR HEAD `878700cf50fd21dcef94cbeed58cd98465cd270b`. Capability Layer Stage 3 и локализации всех восьми UI-локалей включены. Exact-HEAD Adapter CI run `50924928488` — success (все 60 шагов); Visual E2E run `50924928417` — success (все 11 шагов). PR #3 открыт, не слит; `main` SHA `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1` подтверждён повторным чтением ref. См. запись «2026-12-22 — Capability Layer exact-HEAD verification and Plan 2 reconciliation» в конце файла.
+> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; текущий HEAD `6697234abc6de54a52b787d7dd5ce727fafa25bc`. Capability Layer Stage 3 включён; Adapter обновлён до 0.1.21 / Schema 0.1.21. Exact-HEAD Adapter CI run `50933493072` и Visual E2E run `50933493118` запущены; на момент обновления Plan 2 оба ещё выполняются. Предыдущий прогон выявил только устаревшее ожидание Adapter 0.1.20 в `tests/test_behavioral_runner_contract.py`; исправлено в текущем HEAD. PR #3 открыт, не слит; `main` SHA `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1` не изменён.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -16,7 +16,7 @@
 - Не вводить тяжёлый build pipeline и не ослаблять CSP.
 
 ## 1. Уже имеющееся — не реализовывать повторно
-- [x] Core 2.2.4, Schema 0.1.19, Adapter 0.1.19.0-rc1 и SQLite.
+- [x] Core 2.2.4, Schema 0.1.21, Adapter 0.1.21.0-rc1 и SQLite.
 - [x] Standalone Runtime, KoboldCPP, OpenAI-compatible transport, streaming/cancellation.
 - [x] Authoring Desk: Navigator / Writing Surface / Inspector, branches, writing hierarchy, Freeform.
 - [x] Candidate workflow, immutable drafts, explicit acceptance; Draft ≠ Accepted Canon.
@@ -1339,3 +1339,12 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [ ] Run migration + new dependency tests, full regression, compatibility checker and Visual E2E on the exact implementation HEAD. No hosted run for the implementation HEAD is claimed yet.
 - [ ] Add DB-level same-branch/lifecycle edge guards only after the whole-repository legacy-data scan and fail-closed migration matrix are complete.
 - [ ] Add a read-only, version-bound dependency-impact preview after the canonical mutation path is verified.
+
+
+## 2026-12-22 — CI reconciliation after Adapter 0.1.21
+
+- [x] CI release metadata assertion updated from 0.1.20 to 0.1.21 in `.github/workflows/adapter-tests.yml`; the workflow now compiles and executes `tests/test_record_dependency_ingestion.py`.
+- [x] Updated the Agent Report migration tests and Behavioral Runner release assertion to expect the current Adapter 0.1.21 release. The prior 0.1.20 expectations caused early CI failures and were corrected; do not count those superseded failures as current code failures.
+- [x] Adapter CI has passed release metadata installation, serializer benchmark smoke, module compilation, Agent Report persistence, Canon Proposal, provider-neutral Runtime/KoboldCPP, Agent Roles, provider transport, SSE/cancellation, backup/restore, Runtime profiles, Markdown safety/E2E and Help localization on the latest in-progress run.
+- [ ] Exact-HEAD Adapter CI completion, including the new schema migration and dependency-ingestion tests, full regression, Compatibility Checker and Contract Smoke Check, is still pending.
+- [ ] Exact-HEAD Visual E2E completion is still pending.
