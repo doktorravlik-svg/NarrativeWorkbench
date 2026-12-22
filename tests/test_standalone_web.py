@@ -848,6 +848,24 @@ class AuthoringWebTests(unittest.TestCase):
         override = self.runtime.calls[-1][2]["profile_override"]
         self.assertEqual(override, {"temperature": 1.1, "top_p": 0.91})
 
+    def test_profile_delete_uses_runtime_path_and_resets_active_profile(self):
+        configured_path = str(Path(tempfile.gettempdir()) / "custom-novelforge-profiles.json")
+        self.runtime.profiles_path = configured_path
+        self.runtime.profile_name = "balanced"
+        self.runtime.profile = {"temperature": 0.95}
+        self.runtime.profiles = {"stable": {"temperature": 0.7},
+                                 "balanced": {"temperature": 0.95}}
+        with patch("novelforge_runtime.web.delete_profile") as delete, patch(
+                "novelforge_runtime.web.load_profiles",
+                return_value={"stable": {"temperature": 0.7}}):
+            _status, payload = self.request(
+                "/api/profiles", {"action": "delete", "name": "balanced"})
+        self.assertTrue(payload["ok"])
+        delete.assert_called_once_with(configured_path, "balanced")
+        self.assertEqual(self.runtime.profile_name, "stable")
+        self.assertEqual(self.runtime.profile, {"temperature": 0.7})
+        self.assertEqual(self.runtime.profiles, {"stable": {"temperature": 0.7}})
+
     def test_profiles_api_lists_loaded_profiles(self):
         self.runtime.profile_name = "balanced"
         self.runtime.profiles = {"stable": {"temperature": 0.7}, "balanced": {"temperature": 0.95}}
