@@ -121,7 +121,7 @@ def test_fresh_and_upgrade_schema():
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_source_owner_insert")
             for index in ("idx_memory_outbox_claim","idx_memory_outbox_lease",
-                          "idx_memory_outbox_source","idx_memory_outbox_branch_status"):
+                          "idx_memory_outbox_source","idx_memory_outbox_branch_status","idx_memory_outbox_replay"):
                 adapter.db.exec("DROP INDEX " + index)
             adapter.db.exec("DROP TABLE memory_outbox")
             adapter.db.exec("UPDATE meta SET value='0.1.22' WHERE key='schema_version'")
