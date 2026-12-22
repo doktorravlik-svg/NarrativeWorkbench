@@ -185,9 +185,20 @@ class CandidateMixin:
         )
         validation = validation_result.get("validation", {})
         if not validation.get("valid") or validation_result.get("commit") not in ("noop", "validated_no_persist"):
+            preserved_prose = "".join(
+                processed_text[item["start"]:item["end"]]
+                for item in validation.get("prose_ranges", [])
+                if isinstance(item, dict)
+                and isinstance(item.get("start"), int)
+                and isinstance(item.get("end"), int)
+                and 0 <= item["start"] <= item["end"] <= len(processed_text)
+            )
             return {
                 "status": "rejected", "candidate": None,
                 "validation": validation, "errors": validation_result.get("errors", []),
+                # Auto-Repair is instructed to return service blocks only.
+                # Preserve the validated prose separately so repair cannot erase it.
+                "preserved_prose": preserved_prose,
             }
 
         prose = "".join(
