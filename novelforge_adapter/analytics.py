@@ -811,7 +811,9 @@ class AnalyticsMixin:
             [l.get("character_uid") for l in links] +
             [s.get("pov_uid") for s in ordered_scenes]
         ) if isinstance(c, str) and c.strip()})
-        name_map = self._compile_name_map(branch_uid)\n        character_labels = {uid: name_map.get(uid, uid) for uid in characters}\n        return {
+        name_map = self._compile_name_map(branch_uid)
+        character_labels = {uid: name_map.get(uid, uid) for uid in characters}
+        return {
             "branch_uid": branch_uid,
             "scope": "explicit_declarations_and_accepted_text_only",
             "natural_language_inference": False,
