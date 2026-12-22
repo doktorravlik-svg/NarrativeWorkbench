@@ -1,6 +1,6 @@
 # Durable Memory Queue — Contract Proposal (2026-12-22)
 
-Status: design proposal only. No queue table, migration, worker or runtime behavior is implemented by this document. The proposal must be reviewed before schema work begins.
+Status: implemented contract; see the implementation and verification notes appended below. The original proposal sections are retained as the design rationale; their statements that no implementation exists are historical, not current status.
 
 ## 1. Scope and non-goals
 
@@ -283,3 +283,24 @@ The queue is storage/service-ready, but it does not start a provider worker or s
 ## SillyTavern local bridge
 
 The persistent JSONL worker now exposes the queue service operations needed by a host: enqueue Candidate extraction, claim, heartbeat, retry, quarantine, complete, cancel stale tasks and replay a quarantined task. The integration test exercises this API end-to-end without invoking a provider. The bridge remains synchronous request/response; no polling loop, scheduler or model call is enabled. A future SillyTavern-side runner must call the provider outside SQLite transactions and use heartbeat at the documented cadence.
+
+
+## 10. Implemented contract and runtime status (2026-12-23)
+
+The original proposal has been implemented in Schema 0.1.23 and the Adapter queue service. See `novelforge_adapter/memory_queue.py`, `novelforge_adapter/schema.py`, `novelforge_adapter.sql` and `tests/test_adapter_0123_memory_queue_schema.py`.
+
+The SillyTavern bridge now includes an opt-in-style background runner that starts with the server plugin:
+- `memory-runner.mjs` polls the existing JSONL Adapter worker, claims one task at a time and sends inference to a separate Python child process.
+- The child process calls the shared provider factory/client from `novelforge_runtime.providers` / `koboldcpp_client`; it does not open SQLite.
+- The Node runner renews the lease every 30 seconds while inference is active. A failed heartbeat fences the result and terminates the child. On plugin shutdown, the child is stopped and the lease is intentionally left to expire for safe retry.
+- Successful model output is passed to `complete_memory_task`; malformed extraction output is quarantined; provider/process failures are retried. The Adapter validates every Canon record and atomically creates pending Proposals only.
+- Queue RPC operations are included in the server plugin allowlist.
+
+Current boundaries / remaining gates:
+- Provider selection is resolved from the configured NovelForge provider configuration when the inference child starts. Provider/model identity is not yet captured as a first-class immutable field in the outbox row; pinning provider identity across retries is a follow-up before calling the runner production-ready.
+- Cancellation is process-fenced and the child forwards SIGTERM/SIGINT to the shared client cancellation API. KoboldCPP native abort behavior still requires live ST/KoboldCPP verification; generic OpenAI-compatible endpoints may only observe connection closure.
+- The runner is serial (one inference task at a time) by design. No autonomous parallel agent pool is introduced.
+- The queue is started by the server plugin; installations that do not want background extraction should keep the plugin disabled. A dedicated runtime enable/disable setting and operator status surface remain follow-up work.
+- CI tests cover runner completion, malformed-output quarantine and lease-loss fencing, plus provider extraction with a fake client. Live Windows/KoboldCPP/LM Studio runs are not replaced by CI.
+
+Retention implemented by Adapter constants: completed 30 days, cancelled 7 days, quarantined 30 days (not the earlier 90-day proposal).
