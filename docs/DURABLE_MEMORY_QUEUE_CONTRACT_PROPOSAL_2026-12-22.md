@@ -254,3 +254,7 @@ The storage migration is now paired with a provider-neutral queue service in `no
 - No provider calls, prompt execution, worker thread, automatic scheduler or background task runner is started by Adapter. Host integration remains a separate step; provider work must happen outside SQLite write transactions.
 
 Tests now cover enqueue idempotency, claim/heartbeat/retry, lease-token rotation, atomic Proposal + task completion, stale-source cancellation and independent-connection concurrent claim. Exact-HEAD CI is still required before treating this slice as validated.
+
+### Replay lineage refinement
+
+Quarantined-task replay is explicit and creates a **new** pending task with a new idempotency generation. The new row stores `replay_of_task_uid` (self-FK with `ON DELETE RESTRICT`) and `replay_actor`; the original quarantined row is never reset or overwritten. Replay is rejected if the source envelope is no longer current. Retention does not purge a quarantined parent while a replay child still references it. The operation is an Adapter API for a host-authorized administrative surface; the Adapter does not itself authenticate a UI user.
