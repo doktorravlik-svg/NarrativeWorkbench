@@ -2045,3 +2045,15 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] No schema table, migration, worker, provider call or runtime behavior added. Current schema remains 0.1.22.
 - [ ] Product decisions required before implementation: initial task types, input/result byte and depth caps, retention periods, lease/heartbeat/timeouts, Proposal creation transaction boundary, message FK/delete semantics and manual replay UX.
 - Proposed retry defaults (5 attempts; 5s→15m bounded exponential backoff) and retention candidates (completed 30d, cancelled 7d, quarantined 90d) are proposals only, not approved behavior.
+
+
+## 2026-12-23 — P1 Durable Memory Queue implementation-readiness audit
+
+- [x] Inspected `LifecycleMixin.on_delete()`: it tombstones projections/revisions and clears the message's active pointer; it does not physically delete the `messages` row.
+- [x] Inspected current message/revision FK declarations: no cascade is present. Recommended outbox FKs are explicit `ON DELETE RESTRICT`, including branch ownership; no cascading deletion of queue/audit data.
+- [x] Inspected Branch Manager: fork/snapshot/cherry-pick are present; no branch-delete API was found. Treat branch deletion as unsupported until a separately designed archival/purge lifecycle exists.
+- [x] Inspected Canon Proposal API: proposal creation requires an immutable Candidate draft, validates records, deduplicates by source draft/hash and owns a transaction/version bump. Therefore the initial queue task should extract from an existing immutable Candidate, not arbitrary host chat.
+- [x] Identified transaction integration issue: current Proposal insertion opens its own transaction. Atomic outbox completion + Proposal creation requires a transaction-aware internal helper; otherwise define a durable result-ready/promotion phase with idempotent recovery.
+- [ ] Obtain approval for conservative first-slice defaults recorded in `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md` (Candidate-only task; 256 KiB input / 128 KiB result; JSON depth 12; 120s lease / 30s heartbeat / 15m hard timeout; retry 5; 30d completed / 7d cancelled / 30d quarantined; atomic Proposal boundary; explicit admin replay).
+- [ ] Only after approval: implement additive 0.1.23 migration, structural verifier, fresh-install SQL and migration/rollback/FK tests. No worker/provider calls until queue storage and lifecycle cancellation tests pass.
+- Current schema remains 0.1.22. No code/schema behavior changed in this audit. PR #3 remains open/unmerged; `main` untouched.
