@@ -2239,6 +2239,10 @@
       "shortcuts": {
         "title": "Keyboard shortcuts",
         "body": "The full hotkey table lives in the ⌘ reference (header, next to this help). Highlights: Ctrl+K palette (commands and full-text search), Ctrl+S save, Alt+↑/↓ step between scenes of the chapter, Escape closes popovers and returns focus.\nShortcuts never intercept typing inside the editor sheet or during IME composition."
+      },
+      "referenceProject": {
+        "title": "참조 프로젝트 — 무엇을 어디에 입력하나요?",
+        "body": "Estaran 예제는 모든 내용을 한 입력란에 붙여 넣는 문서가 아니라 입력 방법을 익히는 안내도로 사용하세요. Entities는 인물·장소·집단을 식별하고, Lore 카드는 비교적 변하지 않는 설명을 담습니다. Events는 사건, Ledger는 사실·변경·출처·인지 인물, Dependencies는 사실 간 의존성, Scene은 현재 작업 상황만 기록합니다. 먼저 안정적인 엔터티 ID를 만들고 Lore 카드, Events, 출처가 있는 Ledger 사실을 추가한 뒤 현재 Scene과 POV를 설정하세요. 비밀은 공개 설명과 분리하고 선택한 POV가 무엇을 알 수 있는지 확인하세요. Candidate는 아직 승인된 원고가 아니며 Proposal도 명시적으로 적용하기 전에는 Canon이 아닙니다. 저장소의 Estaran 가이드에서 각 필드와 흔한 실수를 확인할 수 있습니다. 저장소의 JSON 예제는 개발·테스트용 fixture이며 일반 프로젝트 가져오기 형식이 아닙니다."
       }
     }
   },
