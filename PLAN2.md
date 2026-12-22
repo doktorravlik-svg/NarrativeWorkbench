@@ -2096,3 +2096,11 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Rechecked legacy schema-version assertions across the workflow's test files and updated remaining 0.1.22 expectations to 0.1.23.
 - Boundary: no provider worker/scheduler is launched. Queue storage/service is ready; host worker/provider integration remains the next slice. Worker output remains pending Canon Proposals only.
 - PR #3 remains open/unmerged; `main` untouched.
+
+
+## 2026-12-23 — P1 SillyTavern JSONL queue bridge
+
+- [x] Exposed Adapter queue operations through `sillytavern-server-plugin/worker.py`: enqueue, claim, heartbeat, retry, quarantine, complete, cancel stale tasks and replay quarantined tasks.
+- [x] Added persistent-worker integration regression covering Candidate enqueue, claim, heartbeat, completion, quarantine and replay through JSONL requests.
+- [x] Exact code HEAD `c4538326d071b900854763975cc0057f76a7f7cf`: Adapter Push `51189351068` SUCCESS; Adapter PR `51189366689` SUCCESS (including Windows cross-process storage). Visual E2E `51189366819` was still in progress at documentation update.
+- Boundary: this is the local control bridge, not an autonomous worker loop. SillyTavern/provider-side polling and model invocation remain disabled; provider work must run outside SQLite transactions.
