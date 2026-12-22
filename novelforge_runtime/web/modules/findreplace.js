@@ -171,6 +171,7 @@ export function createFindReplaceFeature(deps) {
     const replacement = $("findReplaceReplace")?.value || "";
     const opts = readOptions();
     if (opts.regexMode) {
+      previewSeq += 1;
       // /api/search is an FTS literal/token query, not a regex engine. Sending
       // regex syntax there silently drops valid matches (for example foo.*bar).
       // Keep regex available in the local buffer, but fail closed globally.
@@ -328,7 +329,7 @@ export function createFindReplaceFeature(deps) {
   function syncApplyButton() {
     const btn = $("findReplaceApply");
     if (!btn) return;
-    btn.disabled = !previewRows.some(r => r.occurrences > 0);
+    btn.disabled = applyInFlight || !previewRows.some(r => r.occurrences > 0);
   }
 
   // --- Global apply ------------------------------------------------------
