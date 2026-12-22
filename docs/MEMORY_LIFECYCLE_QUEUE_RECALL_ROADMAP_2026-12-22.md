@@ -1,0 +1,101 @@
+# Memory Lifecycle, Queue and Recall Roadmap — 2026-12-22
+
+Status: architecture and implementation gates. This document does not claim the features below are implemented.
+
+## Baseline and exact-HEAD verification
+
+Working branch: `work/novelforge-output-contract-e1-e8`; PR #3 remains open and unmerged; base is `main`. HEAD `6e75890d81fde643947de516282d1f5e173ea223` passed:
+- Adapter push run [51160164698](https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/51160164698): Adapter job and Windows cross-process storage job SUCCESS; full regression suite, compatibility checker and contract smoke SUCCESS.
+- Adapter PR run [51160178132](https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/51160178132): Adapter and Windows jobs SUCCESS.
+- Visual E2E run [51160177954](https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/51160177954): responsive UI and provider catalog/VRAM E2E SUCCESS.
+
+These runs verify the current HEAD only. They do not close the new World Info P0 gaps or any of the lifecycle/queue/summary/sticky/recall features below.
+
+## Shared invariants (apply to every phase)
+
+1. SQLite Adapter remains the only canonical durable store. Do not add a second canon DB, IndexedDB authority, or an independent lore truth table.
+2. Every derived/background result carries `branch_uid`, source message UID, swipe UID, revision, source content hash, captured branch state version, task kind/schema version and deterministic idempotency key.
+3. Before applying any result, re-read and validate all source identities and current lifecycle state in the same `BEGIN IMMEDIATE` transaction as the write. Reject stale swipe/revision/hash, tombstoned or invalidated sources, wrong branch, and conflicting state version. A worker's successful model response is not permission to mutate Canon.
+4. Preserve Draft ≠ Accepted Canon. Extraction writes validated proposals/quarantine records; only the existing explicit Proposal → Approve → Apply flow mutates Canon/INIT/Ledger.
+5. Enforce POV/knowledge ACL independently at enqueue, retrieval, graph traversal and final context injection. A lore scope or a state condition must never grant character knowledge.
+6. Branch fork copies only explicitly selected durable state and remaps branch-owned identities; jobs, leases, sticky activations and cache entries must never cross branches.
+7. No network, provider, LLM, or expensive computation inside SQLite write transactions. Use short claims/commits and revalidate before final application.
+8. All queues and caches are derived/rebuildable. No background worker may silently restore stale state after swipe/edit/delete.
+
+## A. Memory lifecycle and background extraction
+
+### P0 — stale-result rejection (test-first)
+
+Add deterministic race tests for a worker that starts on source revision R/swipe S, then:
+- message is swiped to S2 before worker completion;
+- message is edited to revision R+1;
+- source message or swipe is deleted/tombstoned;
+- branch is forked or switched;
+- a newer extraction for the same source wins.
+
+In every case, completion must be rejected or quarantined and must not reactivate old Ledger/INIT/SUMMARY/scene state or overwrite a newer proposal. Assert both durable rows and `build_context()` output. Include same-branch and cross-branch collisions. Test the race by separating claim/compute/complete phases with barriers; do not use sleeps as the correctness mechanism.
+
+Existing `on_swipe`, `on_swipe_delete`, and `on_edit` already invalidate branch-scoped projections. This is not proof that an asynchronous completion path is fenced: no durable queue contract has yet been established. P0 is therefore open until the tests exercise the eventual worker completion API.
+
+### P1 — durable SQLite outbox
+
+Use a single branch-scoped outbox table, not a separate queue database. Proposed fields:
+- `task_uid` primary key; `idempotency_key` unique;
+- `task_type`, `schema_version`, `status` (`pending`, `leased`, `retry_wait`, `completed`, `cancelled`, `quarantined`);
+- source branch/message/swipe/revision/hash/state_version and optional target identity;
+- bounded JSON payload and result envelope, provider/model metadata, attempts/max_attempts;
+- `available_at`, lease owner/token/expiry, created/updated/completed timestamps, last error code (sanitized).
+
+Claim atomically in a short `BEGIN IMMEDIATE`: select due pending/retry task or expired lease, set fresh lease token and expiry, increment attempts only on actual claim. Complete with compare-and-set on task UID + lease token + status. A worker with an expired/replaced lease cannot complete. Use deterministic idempotency key over task type + branch + source identity/revision/swipe/hash + extraction profile/version; duplicate enqueue returns existing task. Retry only classified transient errors with bounded exponential backoff/jitter and max attempts; permanent schema/validation/ACL errors go to quarantine. Cancel stale tasks in lifecycle transactions where possible, but completion-time source revalidation remains mandatory. Keep provider calls outside transactions. Add crash/restart, lease-expiry, duplicate-enqueue, two-worker, retry, cancellation, quarantine and stale-source tests on Linux and Windows.
+
+Do not implement the table until task identity, payload schema, retention and migration/version policy are agreed. No arbitrary serialized executable payloads.
+
+## B. Summary layers
+
+### P2 — One-line + Detailed
+
+Keep summary as derived, versioned projections over accepted text/events, not canon. Model two granularities: `one_line` (short navigation/recall cue) and `detailed` (bounded narrative continuity summary). Each summary records branch, target/span, source accepted draft UID and content hash, source event range/version, generator/profile/schema version, provenance and freshness state.
+
+Hierarchy: scene → chapter → book → project. Parent summaries may consume only fresh child summaries and their accepted-source references. A stale/missing child marks ancestors stale; it must not be silently treated as current. Editing/swiping/deleting invalidates only affected source spans and descendants. Fork copies summaries only when their source references are valid in the fork snapshot; otherwise rebuild lazily. Recovery is deterministic from accepted drafts + active events; summary text is never used as authority to overwrite Canon. UI should expose stale/queued/ready/failed and provide explicit regenerate.
+
+## C. World Info and lore activation
+
+### P0 — finish existing World Info tests
+
+Current L6 resolver supports disable, constant, primary keyword match, scanDepth, selective secondary-key logic and order sorting during candidate iteration. Unsupported probability/sticky/cooldown/delay/recursion are round-tripped but not executed. Complete tests for:
+- branch-specific project metadata (same UID/content collision across branches);
+- POV/secret isolation (World Info cannot bypass Ledger ACL or make hidden summaries visible);
+- final emitted order (not just candidate iteration order);
+- scanDepth 0, 1, global fallback, per-entry override, malformed/bool/negative/oversized values;
+- resolver exception and invalid/missing resolver fail-closed behavior;
+- token budget / global context budget, including deterministic dropping and no NEVER_DROP/ACL regression.
+
+Audit note: `tokenBudget` is preserved by the mapper but current `build_context()` uses the global context budget; a separate World Info token-budget contract is not yet proven. The final `kept.sort()` must also be tested for preserving authored `order`, since sorting candidates alone does not establish final prompt order. Do not claim full SillyTavern runtime parity.
+
+### P1 — state condition evaluator and dry-run (no DB migration)
+
+Implement as a pure module first. Versioned JSON AST only; allowlisted typed paths resolved from one immutable branch-scoped state snapshot. Operators: `eq`, `ne`, `in`, `not_in`, numeric `gt/gte/lt/lte`, and bounded `and/or/not`. Reject unknown path/operator, excessive depth/node count, invalid type coercion and malformed input; no Python eval, JS, SQL fragments, arbitrary functions or model-authored code. Missing path is an explicit false/unknown result (never implicit truth). Conditions are activation filters only and never change ACL.
+
+Dry-run calls the same pure resolver path as Context Builder, but performs no writes, no queue enqueue and no activation mutation. Report matched/skipped entries with deterministic reason codes, unsupported ST flags, invalid conditions, branch/POV filtering, graph expansion cap and estimated token cost. Add property/boundary tests and compare dry-run output with actual context selection.
+
+### P3 — sticky lorebook
+
+Implement only after lifecycle identity is stable. Store branch-scoped activation records as derived state keyed by branch + lorebook revision + entry UID + activating turn/message identity. Remaining K is decremented only by a defined accepted turn transition, not by retries, preview, generation failure or arbitrary event sequence. Swipe/edit/delete invalidates activations derived from the affected turn; branch fork follows an explicit copy/reset policy. Recheck entry revision and POV ACL on every injection. Define K=0, duplicate activation, reactivation and turn identity before schema work. Existing ST `sticky` metadata is preserved but currently not executed.
+
+## D. Controlled Recall
+
+### P4 / optional typed lookup and bounded graph recall
+
+Start with existing FTS5 `fts_narrative` and current Adapter search/ACL, not a second index. Define read-only typed APIs (`list_lore`, `lookup_lore`) with allowlisted IDs, labels, tags and short summaries; full content is fetched only after branch + POV ACL recheck. Add source refs, deterministic ranking, hard result/fanout/depth/token budgets and audit reason codes. Graph recall should reuse `ledger.links` only after confirming its direction/type/provenance/branch semantics; otherwise add a projection, never a second truth source. Default graph depth 1, hard maximum 2, bounded fanout, ACL at every hop, cycle detection and deterministic provider fallback when tool calling is unavailable. No model SQL or unbounded traversal.
+
+## Implementation order and exit gates
+
+1. Finish World Info P0 tests and add lifecycle stale-worker P0 tests before any new queue schema.
+2. Specify source/turn identity and task envelope; implement outbox only after race tests define the acceptance boundary.
+3. Prototype pure State Condition Evaluator + dry-run without migration.
+4. Integrate extraction proposals with the outbox and existing Canon Proposal review.
+5. Add One-line/Detailed summary projections and invalidation/rebuild tests.
+6. Add Sticky Lorebook after accepted-turn identity and branch/swipe semantics are proven.
+7. Add typed lookup and graph recall last, reusing FTS5, Ledger links and ACL.
+
+Do not bundle all phases into one migration. Each phase requires focused unit/integration tests, migration tests where applicable, full regression, compatibility checker and exact-HEAD Adapter + Visual E2E evidence.
