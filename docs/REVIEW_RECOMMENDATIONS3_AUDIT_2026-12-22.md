@@ -147,3 +147,10 @@ The earlier note that GitHub Actions returned no run was too broad. The behavior
 Added `test_editor_buffer_restore_latest_wins_across_freeform_chapter_scene` to the real Chromium Visual E2E suite. The test imports production `createEditor` and exercises `attemptRestoreEditorBuffer()` with a held Freeform confirmation while the active target changes through Chapter to Scene. It asserts that the stale confirmation cannot apply Freeform content to Scene, that only the latest pending target is prompted, that Scene's pre-restore baseline remains intact, and that all three target-specific localStorage buffers remain isolated. This test is added but not yet executed successfully in exact-head Visual E2E.
 
 The Book Goal archive/restore request has a prerequisite gap: current Navigator `changeWritingLifecycle()` explicitly accepts only `scene` and `chapter`; it does not expose book-level archive/restore. Existing book goal storage is branch/book scoped, but that is not evidence of persistence across a book lifecycle that the UI/API currently does not support. Keep this acceptance gate open rather than simulating a nonexistent operation.
+
+
+## 2026-12-22 — Navigator chapter archive/restore browser regression
+
+Added `test_navigator_refreshes_after_chapter_archive_restore`. This test uses a real temporary SQLite Adapter, the production loopback server, and Chromium. It builds a Book → Chapter → Scene hierarchy with accepted Scene text; drives the actual Navigator Archive and Restore controls and required reason dialogs; checks the chapter/scene disappear from and return to the active hierarchy; checks the Archived section; verifies the Book Goal control/progress remains available; and confirms accepted-text totals and SQLite foreign-key integrity after restore. The test is added but awaits exact-final-HEAD Visual E2E.
+
+Scope clarification: this test exercises Chapter archive/restore only. Current `changeWritingLifecycle()` and Navigator action controls accept Scene and Chapter, not Book. Book Goal persistence across Book archive/restore remains an open feature gap, not a verified scenario.
