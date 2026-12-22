@@ -30,6 +30,7 @@ export function createNavigator(deps) {
   let quickIdeaMutationInFlight = false;
   let moveDrag = null;
   let branchLoadSeq = 0;
+  let hierarchyLoadSeq = 0;
   async function loadBranches() {
     const seq = ++branchLoadSeq;
     const d = await api("/api/branches");
@@ -125,6 +126,7 @@ export function createNavigator(deps) {
     } catch (error) { notify(error?.message || String(error), true); try { await loadHierarchy(); await loadBranches(); } catch (_) { /* keep the lifecycle error visible */ } }
   }
   async function loadHierarchy() {
+    const loadSeq = ++hierarchyLoadSeq;
     if (!state.branch) {
       $("hierarchy").innerHTML = "";
       const statsHost = $("navigatorStats");
@@ -133,7 +135,7 @@ export function createNavigator(deps) {
     }
     const branchSnapshot = state.branch;
     const d = await api("/api/hierarchy?branch_uid=" + encodeURIComponent(branchSnapshot));
-    if (state.branch !== branchSnapshot) return;
+    if (loadSeq !== hierarchyLoadSeq || state.branch !== branchSnapshot) return;
     const rawHierarchy = d?.hierarchy && typeof d.hierarchy === "object" ? d.hierarchy : {};
     // API fixtures and older/partial databases may omit collections or return
     // null. Keep the renderer's internal hierarchy shape iterable at all times.
@@ -251,6 +253,12 @@ export function createNavigator(deps) {
       initial: current ? String(current) : "50000",
     });
     if (answer == null || state.branch !== branchUid) return;
+    // A delayed dialog must not write a goal for a book that was removed or
+    // became unavailable while the prompt was open.
+    if (!(state.hierarchyCache?.books || []).some(book => book.book_uid === bookUid)) {
+      notify(mt("navigator.bookProgress.bookUnavailable", "This book is no longer available in the active branch."), true);
+      return;
+    }
     const raw = String(answer).trim();
     const parsed = Number(raw);
     if (!/^\\d+$/.test(raw) || !Number.isSafeInteger(parsed) || parsed < 0 || parsed > 100000000) {
