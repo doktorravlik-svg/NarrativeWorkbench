@@ -153,6 +153,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
                     "() => document.querySelector('#branchSelector')?.value === 'impact-branch'"
                 )
                 page.locator("#tabChecks").click()
+                page.locator("#panelChecks details").filter(has_text="Cross-domain impact graph").locator("summary").click()
                 page.locator("#crossDomainImpactRecordUid").fill("rec-target")
                 page.locator("#runCrossDomainImpactPreview").click()
                 page.wait_for_function(
