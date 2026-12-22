@@ -379,6 +379,13 @@
 <button type="button" class="secondary" id="runImpactAnalysis" data-i18n="inspector.checks.impact.run">Analyze selected Scene / Chapter</button><div id="impactOutput" class="stack"><div class="empty" data-i18n="inspector.checks.impact.empty">Select a Scene or Chapter to analyze impact.</div></div>
 </details></section>
 <section class="panel stack"><details>
+<summary><span data-i18n="inspector.checks.dependencyImpact.title">Ledger dependency graph</span><span class="pill" data-i18n="inspector.checks.dependencyImpact.subtitle">Read-only · version-bound</span></summary>
+<p class="muted" data-i18n="inspector.checks.dependencyImpact.note">Preview prerequisite and affected-dependent chains from record_deps only. This does not include Canon / Entity / Event references or the broader continuity impact analysis.</p>
+<div><label for="dependencyImpactRecordUid" data-i18n="inspector.checks.dependencyImpact.recordUid">Ledger record UID</label><input id="dependencyImpactRecordUid" autocomplete="off" spellcheck="false" translate="no" placeholder="Enter a record UID" data-i18n="inspector.checks.dependencyImpact.placeholder" data-i18n-attr="placeholder"></div>
+<div class="toolbar"><button type="button" class="secondary" id="runDependencyImpactPreview" data-i18n="inspector.checks.dependencyImpact.run">Preview dependencies</button><span id="dependencyImpactStatus" class="status" role="status" aria-live="polite"></span></div>
+<div id="dependencyImpactOutput" class="stack"><div class="empty" data-i18n="inspector.checks.dependencyImpact.empty">Enter an active Ledger record UID and run the preview.</div></div>
+</details></section>
+<section class="panel stack"><details>
 <summary><span data-i18n="inspector.checks.contextPack.title">Context Pack inspector</span><span class="pill" data-i18n="inspector.checks.contextPack.subtitle">Preview only — does not call the model</span></summary>
 <div class="split"><div><label for="contextBudget" data-i18n="inspector.checks.contextPack.budget">Context budget (tokens)</label><input id="contextBudget" type="number" min="256" max="50000" value="6000"></div><div><label for="contextMode" data-i18n="inspector.checks.contextPack.mode">Preview mode</label><select id="contextMode"><option value="universal" data-i18n="editor.generate.modes.universal">Universal</option><option value="novel" data-i18n="editor.generate.modes.novel">Novel</option><option value="co_writer" data-i18n="editor.generate.modes.coWriter">Co-writer</option></select></div></div>
 <div class="toolbar"><button type="button" class="secondary" id="previewContext" data-i18n="inspector.checks.contextPack.preview">Preview context</button><span id="contextStatus" class="status"></span></div>
