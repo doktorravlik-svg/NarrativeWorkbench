@@ -283,7 +283,8 @@ Schema 0.1.21; Adapter release — 0.1.21.0-rc1. Для Freeform/Scene/Chapter �
 
 ## 9. Версии
 
-- **Adapter 0.1.21.0-rc1** — Schema 0.1.21: добавлены audited Ledger cherry-pick mappings и append-only audit (миграция `_mig_0120`); совместимый shim `novelforge_adapter0_1_10.py` принимает Schema/Adapter 0.1.10–0.1.21.
+- **Adapter 0.1.20.0-rc1** — Schema 0.1.20: добавлены audited Ledger cherry-pick mappings и append-only audit (миграция `_mig_0120`); исторический релиз.
+- **Adapter 0.1.21.0-rc1** — Schema 0.1.21: добавлен `add_record_dependency()` с branch/version/lifecycle checks, идемпотентным append-only edge insert и отдельным `record_dep_audit` (миграция `_mig_0121`). `ledger.links` не преобразуется автоматически; DB-level edge guards остаются отложенными до завершения legacy-data scan.
 - **Adapter 0.1.18.0-rc1** — Schema 0.1.18: расширена append-only `writing_audit` (новые действия `chapter_moved`/`scene_moved` для структурных перемещений в Phase 8.1); миграция `_mig_0117` пересоздаёт CHECK-constraint и восстанавливает owner/immutability triggers с `foreign_key_check`;
 - **Adapter 0.1.16.0-rc1** — Schema 0.1.15: multilingual FTS5 search (`search_narrative`, `morphology.py`), `AnalyticsMixin` (Markdown export, sentence diff, metrics, point-in-time state, thread audit, repetition), story aliases, auto-RAG for continuity_editor/planner, freeform draft integrity triggers (`_mig_0113`–`_mig_0115`). Пакет 2026-12-13 (`a318e1a`, без изменения Schema/Adapter release): Tier-0 fold, pinned facts, extractor `target_lang`, Lore audit-alias proposal, editor `Intl.Segmenter` fallback, MCP write-lite. Дополнительно пакет 2026-12-19 (`12a0eda`, без изменения Schema/Adapter release): универсальная поддержка провайдеров (auto-detect при serve, chat-модель-фильтр, max_tokens probe, `//localhost` нормализация) и CSS-компактность в Authoring Desk.
 - **Adapter 0.1.13.0-rc1** — Schema 0.1.12: modular Adapter, Freeform documents/Candidates, explicit revision ancestry, strict raw Output Contract validation, Standalone KoboldCPP Runtime and optional SillyTavern bridge.
@@ -418,7 +419,7 @@ Preset management now includes project-level Manual, Semi-auto and Automatic mod
 
 Chapter and Scene nodes can be archived from the Navigator after an impact preview and an audit reason. Archive is branch-local and reversible: it hides the selected item in the active branch, preserves accepted text and Candidate history, and leaves sibling branches unchanged. Archiving a Chapter also hides its child Scenes; restoring the Chapter restores only those Scenes that were archived as part of that Chapter, not independently archived Scenes. The Archived in this branch section provides Restore actions. Physical deletion of shared manuscript structure is intentionally not exposed.
 
-### Ledger cherry-pick (Adapter 0.1.21)
+### Ledger cherry-pick (Adapter 0.1.20)
 
 Cross-branch Ledger cherry-pick copies the complete active dependency component,
 remaps Entity and Event references using stable identities, and records an
