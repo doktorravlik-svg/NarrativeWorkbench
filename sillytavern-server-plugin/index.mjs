@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { MemoryQueueRunner } from './memory-runner.mjs';
 
 const pluginDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(pluginDir, '..');
@@ -17,6 +18,9 @@ const allowedOperations = new Set([
     'create_freeform_document', 'create_candidate_from_raw', 'list_freeform_drafts',
     'create_freeform_draft', 'review_freeform_draft', 'reject_freeform_draft',
     'accept_freeform_draft', 'on_swipe', 'on_swipe_delete', 'on_edit', 'on_delete',
+    'enqueue_memory_extraction', 'claim_memory_task', 'heartbeat_memory_task',
+    'retry_memory_task', 'quarantine_memory_task', 'complete_memory_task',
+    'cancel_stale_memory_tasks', 'replay_quarantined_memory_task',
 ]);
 
 export const info = {
@@ -30,6 +34,7 @@ let lineReader = null;
 let nextRequestId = 1;
 const pending = new Map();
 let workerReady = null;
+let memoryQueueRunner = null;
 
 function failPending(error) {
     for (const [, entry] of pending) entry.reject(error);
@@ -124,10 +129,20 @@ export async function init(router) {
             response.status(status).json({ ok: false, error: { type: error.name, message: error.message } });
         }
     });
+    memoryQueueRunner = new MemoryQueueRunner({
+        pythonCommand,
+        workerCall: callWorker,
+        cwd: repoRoot,
+        scriptPath: path.join(pluginDir, 'memory_inference.py'),
+        env: { ...process.env, NOVELFORGE_PROVIDERS_PATH: process.env.NOVELFORGE_PROVIDERS_PATH || path.join(repoRoot, 'data', 'providers.json') },
+    });
+    memoryQueueRunner.start();
     console.log(`[NovelForge] Local Adapter bridge ready; DB: ${databasePath}`);
 }
 
 export async function exit() {
+    await memoryQueueRunner?.stop();
+    memoryQueueRunner = null;
     if (!worker) return;
     const current = worker;
     worker = null;
