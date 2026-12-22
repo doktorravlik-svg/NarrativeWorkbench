@@ -300,6 +300,26 @@ class StorageActivationTests(unittest.TestCase):
         self.assertEqual(sum(1 for _, reason in ctx["dropped"] if reason == "world_info_budget_dropped"), 2)
 
 
+    def test_world_info_scan_depth_invalid_values_are_bounded_and_fail_safe(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"scanDepth": 1, "entries": [
+            {"uid": 1, "key": ["trigger"], "scanDepth": True, "content": "bool-falls-back"},
+            {"uid": 2, "key": ["trigger"], "scanDepth": -1, "content": "negative-is-zero"},
+            {"uid": 3, "key": ["trigger"], "scanDepth": 101, "content": "oversized-is-capped"},
+            {"uid": 4, "key": ["trigger"], "scanDepth": "2", "content": "string-falls-back"},
+            {"uid": 5, "key": ["trigger"], "scanDepth": 0, "content": "explicit-zero"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-depth-bounds', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(set(texts), {"bool-falls-back", "oversized-is-capped", "string-falls-back"})
+
+
 
 class _Client:
     provider_name = "mock-provider"
