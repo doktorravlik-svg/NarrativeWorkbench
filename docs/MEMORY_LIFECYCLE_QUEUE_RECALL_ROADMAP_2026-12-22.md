@@ -159,3 +159,12 @@ ACL regression was strengthened to include an off-screen Bob-only Event containi
 ### Compatibility refinement — first-seen swipe candidates
 
 A follow-up review found that rejecting every incoming swipe that differs from `messages.current_swipe_uid` would break the existing multi-swipe ingestion contract: a new, previously unseen swipe can be persisted as a candidate before the host's explicit selection transition. The guard was narrowed to reject only replay of a **previously persisted** swipe when another swipe is current; first-seen candidates remain ingestible. The existing `test_identical_fact_across_swipes_survives_switch` covers this compatibility path. Commit: `5b91d6d1087161e8d4cef15c449f38294d4d7e44`. Exact-HEAD CI is pending.
+
+
+### P0 lifecycle transaction revalidation — edit revision race
+
+- `on_edit()` now re-reads `current_revision` after `BEGIN IMMEDIATE` and enforces monotonicity while holding the write transaction. A late edit cannot move revision 3 back to revision 2 after a competing connection commits first.
+- `on_swipe_delete()` now reads the current revision inside its write transaction before selecting the replacement swipe's content hash; it no longer relies on a pre-lock revision snapshot.
+- Added a deterministic independent-connection regression: an interleaved competing edit advances the message to revision 3 after the first connection's preflight read; the delayed revision-2 edit must raise `VersionConflict` and leave revision 3/state version intact.
+- Commits: `817a20f0432813c174e4ec7d3a0f17b1d0afa5e3`, `d925cd86ab6cec54185455034e2e79c3985ece3a`.
+- Exact-HEAD CI pending; no pass claimed. No schema migration.
