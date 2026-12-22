@@ -119,6 +119,24 @@ class HandleRequestTests(unittest.TestCase):
         self.assertEqual(response["result"], {})
 
 
+class MakeFetchValidationTests(unittest.TestCase):
+    def test_loopback_http_and_ipv6_urls_are_accepted(self):
+        self.assertTrue(callable(mcp_server.make_fetch("http://127.0.0.1:8765")))
+        self.assertTrue(callable(mcp_server.make_fetch("https://[::1]:8765/api")))
+
+    def test_remote_and_non_http_urls_are_rejected_by_default(self):
+        for url in ("https://example.com", "http://10.0.0.5:8765",
+                    "file:///etc/passwd", "ftp://localhost/resource",
+                    "http://user:pass@127.0.0.1:8765", "http://127.0.0.1:99999"):
+            with self.subTest(url=url):
+                with self.assertRaises(ValueError):
+                    mcp_server.make_fetch(url)
+
+    def test_remote_url_requires_explicit_opt_in(self):
+        self.assertTrue(callable(mcp_server.make_fetch(
+            "https://example.com/api", allow_remote=True)))
+
+
 class ServeTests(unittest.TestCase):
     def test_serve_reads_lines_and_writes_responses(self):
         lines = [
