@@ -1957,8 +1957,9 @@ This closes the previous pending-CI note for that HEAD only; new roadmap tasks r
 - [x] Runtime now preserves authored World Info `order` in the final Context Pack ordering (not only during activation iteration).
 - [x] Runtime enforces the book-level `tokenBudget` independently of the global context budget; invalid/missing values retain the existing global-budget-only behavior. Entries rejected by this cap report `world_info_budget_dropped`.
 - [x] Added regressions for branch-scoped project metadata, final output order, global scanDepth=0 with per-entry override, resolver exception fail-closed behavior, and independent World Info token budget.
-- [ ] Exact-HEAD CI is queued for code/test HEAD `bfbcc2f57cfb3531ab4b07e3894275aae15b0770`; do not mark these tests verified until Adapter Push/PR and Visual E2E finish.
-- [ ] Remaining World Info P0: POV/secret isolation test specifically asserting World Info cannot expose L4 hidden knowledge; scanDepth malformed/bool/negative/oversized boundaries; invalid/missing resolver variants; test global-budget interaction and NEVER_DROP/ACL invariants.
+- [x] Exact-HEAD CI for runtime/order/token-budget HEAD `e0ba662c8683be30d846e6467f9ee4fa1eeefbb1`: Adapter Push `51163660195`, Adapter PR `51163672442`, Visual E2E `51163672391` all SUCCESS.
+- [x] Added scanDepth malformed/bool/negative/oversized boundary regression in commit `7c79fd63dd5bea109172675477f87bb60d22df1d`; exact-HEAD CI for this newest test commit is pending.
+- [ ] Remaining World Info P0: direct POV/secret isolation test proving L6 cannot bypass L4 ACL; missing/invalid resolver variants; global-budget interaction and NEVER_DROP/ACL invariants.
 - No schema migration was introduced. Sticky/cooldown/delay/probability/recursion remain preserved but not executed.
 ### State Condition Evaluator prototype — 2026-12-22
 
