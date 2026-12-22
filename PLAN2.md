@@ -1893,3 +1893,17 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [x] Added `tests/test_runtime_diagnostics_process.py`: six spawned writers append 150 unique complete JSONL rows; rotation checks active-file bounds, valid JSONL and snapshot behavior.
 - [x] Added the focused test to Linux Adapter CI and Windows storage CI, plus compile coverage.
 - [ ] Exact-HEAD Linux and Windows CI must pass before this item is closed. SQLite WAL/SHM restore recovery remains intentionally fail-closed and is not changed here.
+
+
+## 2026-12-22 — RuntimeDiagnostics exact-HEAD CI close-out
+
+- [x] Exact HEAD `4763d45fca2d653867df345fc214e2ae9484bf3e`: Adapter PR run `51149062165` passed; Linux Adapter job `157964419817` and Windows cross-process storage job `157964419129` both SUCCESS.
+- [x] Adapter step `Test process-safe RuntimeDiagnostics JSONL` passed on Linux; the Windows job compiled diagnostics and executed the multiprocessing/rotation tests.
+- [x] Adapter push run `51149054983` passed; Visual E2E PR run `51149062193` passed (job `157964428591`). This closes RuntimeDiagnostics at that exact HEAD; later commits need their own exact-HEAD CI.
+
+## 2026-12-22 — SQLite restore safety boundary and regression coverage
+
+- SQLite restore remains fail-closed when target `-wal` or `-shm` exists. Never infer stale ownership from age, size or PID file, and never delete sidecars automatically.
+- Important limitation: absence of WAL/SHM does NOT prove that no process has the database open (for example, an idle connection in rollback-journal mode). The current sidecar check is conservative, not a complete live-owner detector. A complete protocol requires coordinated maintenance ownership across every Adapter open/close path and cross-platform process tests.
+- [x] Added regression coverage for each sidecar variant: restore refuses, preserves database and sidecar bytes, and creates no pre-restore file.
+- [ ] Design/implement coordinated maintenance ownership only as a separately reviewed cross-cutting change. Until then require all NovelForge processes closed before restore.
