@@ -2242,7 +2242,16 @@
       },
       "referenceProject": {
         "title": "Reference project — what goes where",
-        "body": "Use the Estaran example as a learning map, not as a form to paste into one field. Entities identify people, places and groups; Lore cards hold relatively stable descriptions; Events record what happened; Ledger records facts, changes, sources and who knows them; Dependencies explain which facts rely on others; Scene holds only the current working situation. Start with stable entity IDs, add Lore cards, then Events and sourced Ledger facts, and finally set the current Scene and POV. Keep secrets separate from public descriptions and verify what the selected POV can know. Candidate text is not Accepted Manuscript, and a Proposal is not Canon until you explicitly apply it. The repository's Estaran guide explains every field and common mistakes. The JSON sample is a developer/test fixture, not a general project-import format."
+        "body": "Follow this route with the controls below. 1) In Story branches, select an existing branch or open Create branch and provide a unique Branch UID; create a branch before entering project data. 2) Open Navigator → Lore → + New Entity. Choose Kind, enter a stable ID and Name / Label, add Aliases and a useful Description / Cause. The form's Create proposal action creates a pending Canon Proposal; it does not silently apply Canon. 3) Open Navigator → Manuscript, select a Chapter or Scene in Manuscript hierarchy, then use the Chapter / Scene details in Inspector to set the scene's current facts and POV. 4) In the Scene details continuity editor, use Knowledge for required and established knowledge, Character presence and movement for arrivals/departures, and Events for required/established events and event links. Save continuity declarations. These are author-declared facts; NovelForge does not infer them from prose. 5) Return to Navigator → Lore and run Lore audit. Use Inspector → Checks for the chapter timeline, chronology and impact checks; these checks are read-only unless a control explicitly says otherwise. 6) Write in Candidate editor and use Save as new Candidate. Review Candidates separately: a Candidate is an immutable draft version, not accepted manuscript text. 7) In Canon Review, inspect each pending proposal and use its explicit Apply action only when the change is correct. Keep the Estaran secret out of Lyra's POV; test POV visibility rather than assuming every stored fact is known by every character."
+      }
+    },
+    "reference": {
+      "actions": {
+        "manuscript": "Open manuscript tree",
+        "lore": "Open Lore",
+        "entityForm": "Open new Entity form",
+        "loreAudit": "Find Lore audit",
+        "canonReview": "Find Canon Review"
       }
     }
   },
