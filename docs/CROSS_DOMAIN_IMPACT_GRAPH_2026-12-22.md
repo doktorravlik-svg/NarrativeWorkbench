@@ -1,0 +1,42 @@
+# Cross-domain Impact Graph — 2026-12-22
+
+## Purpose
+
+Provide one read-only impact projection across existing, explicit NarrativeWorkbench relationships without creating a second graph store or changing Canon. The graph is a derived view over the existing SQLite Adapter tables.
+
+## Contract
+
+- Adapter: `preview_cross_domain_impact(branch_uid, record_uid, expected_version, limit=100)`.
+- HTTP: `GET /api/impact/cross-domain?branch_uid=...&record_uid=...&expected_version=...&limit=...`.
+- The target must be an active Ledger record owned by the requested branch.
+- The supplied branch `state_version` is checked before reading and again after all graph reads. A concurrent mutation rejects the preview with `VersionConflict`; callers must refresh.
+- `limit` is an integer from 1 through 500. Returned record/node collections are bounded and truncation is explicit.
+- The endpoint is read-only. It creates no edges, audit rows, proposals or mutations and does not call a model.
+
+## Included relationship types
+
+1. Directed `record_deps`: existing prerequisite ancestors and affected-dependent descendants. This layer retains the established cycle-safe, same-branch semantics and remains separately labelled.
+2. Ledger → Entity: explicit `ledger.entity_uid`.
+3. Ledger → Event: explicit `ledger.ref_event_uid`.
+4. Shared references: other active same-branch Ledger records with the same explicit Entity or Event reference.
+5. Event → Entity: `events.actors` resolves only by exact Entity UID or exact `normalized_name` within the same branch. A unique exact match is resolved; multiple matches are ambiguous; no match is unresolved. No fuzzy matching or substring inference.
+6. Entity → INIT Canon: active `init_cards` whose `entity_id` exactly equals the resolved entity UID or normalized name.
+7. Indirect records: one-hop Event → uniquely resolved actor Entity → active Ledger records.
+
+## Stale and unknown references
+
+Unknown, cross-branch and inactive Entity/Event references are returned as diagnostics and are not traversed into another branch. Malformed actor JSON, invalid actor entries, ambiguous names and unresolved names are also reported. These diagnostics do not become guessed graph edges.
+
+## Explicit exclusions
+
+- `ledger.links` is free-text/JSON metadata, not a dependency graph.
+- Pending/approved Canon Proposals are workflow records, not accepted Canon.
+- Character Arc, scene notes and arbitrary prose mentions are not graph edges.
+- No DB triggers or schema migration are introduced by this feature. Legacy cross-branch fixtures remain readable and are handled fail-closed by the projection.
+- The endpoint does not apply changes, invalidate records, or change Accepted Manuscript / Canon.
+
+## Verification status
+
+Backend implementation and focused Adapter regressions were added at code HEAD `13cbfb8a0d31732c60b39495d555f99e296fc1c4`. Exact-head Adapter CI run `50946695492` and Visual E2E run `50946695430` were running when this document was authored. Local Windows/provider testing is not claimed.
+
+Still required: HTTP route tests, localized Checks UI, populated browser E2E, Help translations, and completed exact-head CI.

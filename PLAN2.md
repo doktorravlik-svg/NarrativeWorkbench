@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `becfd562ac98c2d5b2bf2a2bb92fa7461957c2d3`; текущий docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385`. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
+> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `13cbfb8a0d31732c60b39495d555f99e296fc1c4`; docs/plan HEAD обновляется в текущем проходе. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1387,7 +1387,7 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 ### 2026-12-22 source audit reconciliation
 - [x] Extended the previous Python/SQL scan to all 111 tracked non-vendored JavaScript/JSON/Markdown files. The only non-Adapter hits are schema/table-name documentation and historical audit/plan text; no frontend or SillyTavern code directly reads or writes the graph.
 - [x] Updated `docs/RECORD_DEPENDENCY_GRAPH_AUDIT_2026-12-21.md` with the source inventory, exact reader/writer paths, preview contract and explicit exclusions.
-- [ ] The record-dependency preview covers the `record_deps` closure only. The broader cross-domain impact graph (Canon references, Entity/Event links and indirect dependencies) remains open and must not be marked complete by this narrower API.
+- [x] Added a separate backend `preview_cross_domain_impact()` and `GET /api/impact/cross-domain`, combining the existing `record_deps` closure with explicit Ledger → Entity/Event references, exact Event actor resolution, same-branch INIT card references, and related Ledger records. It reports ambiguous/unresolved actors and cross-branch/inactive/unknown references without guessing. `ledger.links` remains excluded. Adapter/Visual CI is pending on exact code HEAD `13cbfb8`; no UI is claimed yet.
 
  
 ### 2026-12-22 — Checks panel Dependency Preview UI
@@ -1397,3 +1397,20 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Added translations and built-in Help copy in all eight shipped locales (en, ru, uk, de, fr, ja, ko, zh); README, Adapter Module Map and dependency audit documentation updated.
 - [x] Added UI static/i18n contract assertions in `tests/test_authoring_ui_js.py`.
 - [ ] Exact-head UI syntax/i18n, standalone API tests, full regression, Compatibility Checker, Contract Smoke and Visual E2E still need to pass on the new UI code/test HEAD.
+
+
+## 2026-12-22 — Pass 2D: Cross-domain Impact Graph (backend implementation; exact-head CI pending)
+
+- [x] Added `Adapter.preview_cross_domain_impact(branch_uid, record_uid, expected_version, limit=100)` as a read-only projection over the existing SQLite sources; no new table, migration, or second graph store.
+- [x] Kept the existing directed `record_deps` prerequisite/dependent closure as a separately labelled layer.
+- [x] Added explicit Ledger → Entity (`entity_uid`) and Ledger → Event (`ref_event_uid`) references, same-branch related Ledger records, and matching active INIT cards.
+- [x] Added Event actor resolution using exact entity UID or exact normalized name only. Ambiguous, unresolved, invalid and malformed actor payloads are reported; no fuzzy/name-substring inference is used.
+- [x] Cross-branch, unknown and inactive Entity/Event references are surfaced as stale/unknown diagnostics and are never traversed into another branch.
+- [x] Added an additional indirect path from target Event → uniquely resolved actor Entity → active Ledger records. Direct and indirect records are deduplicated and bounded.
+- [x] Added `GET /api/impact/cross-domain` with required branch/record/version, bounded `limit` (1–500), and the same optimistic before/after `state_version` fence. The route is read-only; no apply or mutation path exists.
+- [x] Added Adapter regressions for explicit Entity/Event/INIT links, exact actor resolution, ambiguous/unresolved actors, cross-branch reference diagnostics, stale versions and non-mutation.
+- [ ] Adapter CI run `50946695492` and Visual E2E run `50946695430` are running on exact code HEAD `13cbfb8a0d31732c60b39495d555f99e296fc1c4`; do not mark verified until both complete and failures (if any) are reconciled.
+- [ ] Add localized Checks UI disclosure for the cross-domain endpoint, reusing the existing dependency preview UI patterns; escape all server fields, discard stale navigation responses, and display graph layers/ambiguity/stale-reference diagnostics.
+- [ ] Add HTTP route tests for success, missing/invalid params, stale version and read-only behavior; add populated Playwright coverage after the UI exists.
+- [ ] Update all eight Help locales and `docs/ADAPTER_MODULE_MAP.md` after UI contract stabilizes.
+- [ ] Keep database-level same-branch/lifecycle triggers deferred until legacy fixtures/import/fork/snapshot migration matrix is complete. Keep `ledger.links` as metadata and never infer graph edges from it.

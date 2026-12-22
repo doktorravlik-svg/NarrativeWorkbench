@@ -70,3 +70,18 @@ The current Adapter package scan found all `record_deps` references in those fiv
 - The existing `/api/impact` continuity projection is not the same feature as the Ledger dependency preview. The new preview covers only `record_deps`; it does not yet traverse Canon references, Entity/Event relationships or indirect non-Ledger dependencies. Keep the broader cross-domain impact graph open in PLAN2.
 - DB-level same-branch/lifecycle and edge immutability triggers remain deferred. The legacy table has no branch column; existing malformed cross-branch fixture edges are used to prove that lifecycle/cherry-pick readers fail closed. A DB trigger must be introduced only with an explicit migration policy for those legacy rows.
 - `ledger.links` remains a free-text/JSON metadata field, not a directed causal graph.
+
+
+## 2026-12-22 follow-up — Cross-domain impact backend
+
+The broader graph is now implemented as a separate read-only projection (code HEAD `13cbfb8`; exact-head CI pending), while the existing record-dependency preview remains unchanged.
+
+- Adapter method: `preview_cross_domain_impact(branch_uid, record_uid, expected_version, limit=100)`.
+- Runtime route: `GET /api/impact/cross-domain` with `branch_uid`, `record_uid`, `expected_version`, optional `limit`.
+- Included explicit sources: directed `record_deps` closures; Ledger `entity_uid` and `ref_event_uid`; other active same-branch Ledger records sharing those explicit references; Event `actors` resolved only by exact entity UID or exact normalized name; matching active INIT cards; and one-hop indirect Event → actor Entity → Ledger records.
+- Actor matches that are ambiguous/unresolved, malformed actor payloads, and unknown/cross-branch/inactive referenced Entity/Event rows are returned as diagnostics rather than guessed or traversed.
+- The response is bounded, read-only, and version-fenced before and after all reads. It does not create edges, audit rows, proposals or mutations and does not change `state_version`.
+- `ledger.links` remains uninterpreted metadata. Canon proposals are not treated as accepted Canon; only persisted Ledger/INIT/Event projections are read.
+- No new schema, migration, table, or canonical database was added.
+
+**Not yet complete:** localized Checks UI, HTTP route regression tests, populated browser E2E, Help translations and final exact-head CI. The current backend implementation is not yet a user-facing completion of the broader feature.
