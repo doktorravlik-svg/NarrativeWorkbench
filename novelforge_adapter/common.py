@@ -494,9 +494,11 @@ class SQLiteStore:
                 self._transaction_state.active = False
                 read_only = getattr(self._transaction_state, "read_only", False)
                 self._transaction_state.read_only = False
-                if read_only:
-                    self.conn.execute("PRAGMA query_only=OFF")
-                self.lock.release()
+                try:
+                    if read_only:
+                        self.conn.execute("PRAGMA query_only=OFF")
+                finally:
+                    self.lock.release()
         else:
             # Preserve compatibility with callers that commit an autocommit
             # statement without having opened an explicit transaction.
