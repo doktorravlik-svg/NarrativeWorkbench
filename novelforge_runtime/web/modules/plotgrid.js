@@ -249,7 +249,7 @@ export function createPlotGridFeature(deps) {
 
   // Declared scene presence only: Set-based aggregation deduplicates repeated
   // Event Links and the overlap between POV and Event Link signals.
-  export function buildAppearanceHeatmap(grid) {
+  function buildAppearanceHeatmap(grid) {
     const chapters = Array.isArray(grid?.hierarchy?.chapters) ? grid.hierarchy.chapters : [];
     const scenes = Array.isArray(grid?.hierarchy?.scenes) ? grid.hierarchy.scenes : [];
     const sceneByUid = new Map(scenes.filter(s => s?.scene_uid).map(s => [s.scene_uid, s]));
@@ -390,7 +390,8 @@ export function createPlotGridFeature(deps) {
     const spark = $("plotGridSpark");
     const matrix = $("plotGridMatrix");
     const guns = $("plotGridGuns");
-    if (!spark || !matrix || !guns) return;
+    const heatmap = $("plotGridHeatmap");
+    if (!spark || !matrix || !guns || !heatmap) return;
     const context = captureNavigationContext(state);
     try {
       if (!context.branch) {
@@ -398,6 +399,7 @@ export function createPlotGridFeature(deps) {
           t("app.writingViews.plotgrid.empty", "Select a branch to view its Plot Grid.")));
         matrix.replaceChildren();
         guns.replaceChildren();
+        heatmap.replaceChildren();
         setStatus("");
         return;
       }
@@ -406,6 +408,7 @@ export function createPlotGridFeature(deps) {
       const grid = data?.grid || {};
       renderSparkline(spark, grid.book_shape || []);
       renderMatrix(matrix, grid);
+      renderAppearanceHeatmap(heatmap, grid);
       renderHanging(guns, grid);
       const gunCount = (grid.hanging_guns || []).length;
       const threadCount = grid.unpaid_thread_count ?? (grid.unpaid_threads || []).length;
@@ -417,6 +420,7 @@ export function createPlotGridFeature(deps) {
         spark.replaceChildren(el("div", "empty", e.message));
         matrix.replaceChildren();
         guns.replaceChildren();
+        heatmap.replaceChildren();
         setStatus(e.message, true);
       }
     }
