@@ -1,0 +1,106 @@
+"""Pure SillyTavern-compatible World Info activation shared by runtime and dry-run.
+
+This module deliberately has no Adapter, database, provider, or ACL dependency.
+Callers must build scan text only from data already authorized for the active POV.
+"""
+from __future__ import annotations
+
+
+def _valid_scan_depth(value, fallback):
+    if isinstance(value, bool) or not isinstance(value, int):
+        value = fallback
+    if isinstance(value, bool) or not isinstance(value, int):
+        value = 4
+    return max(0, min(value, 100))
+
+
+def _entry_matches(entry, book_scan_depth, scan_texts):
+    def match(key):
+        if not isinstance(key, str) or not key.strip():
+            return False
+        needle = key.strip()
+        depth = _valid_scan_depth(entry.get("scanDepth"), book_scan_depth)
+        messages = scan_texts[-depth:] if depth else ()
+        for message in messages:
+            message = str(message)
+            if entry.get("caseSensitive"):
+                if needle in message:
+                    return True
+            elif needle.casefold() in message.casefold():
+                return True
+        return False
+
+    primary = entry.get("key") or []
+    if not isinstance(primary, (list, tuple)):
+        primary = []
+    if not primary:
+        return False
+    primary_hit = any(match(key) for key in primary)
+    if not primary_hit or not entry.get("selective"):
+        return primary_hit
+
+    secondary = entry.get("keysecondary") or []
+    if not isinstance(secondary, (list, tuple)) or not secondary:
+        return primary_hit
+    logic = entry.get("selectiveLogic")
+    if isinstance(logic, bool) or not isinstance(logic, int):
+        logic = 0
+    hits = [match(key) for key in secondary]
+    if logic == 3:  # AND_ALL
+        return all(hits)
+    if logic == 1:  # NOT_ALL
+        return not all(hits)
+    if logic == 2:  # NOT_ANY
+        return not any(hits)
+    return any(hits)  # AND_ANY (default)
+
+
+def evaluate_world_info_activation(world_info, scan_texts):
+    """Return deterministic per-entry dry-run decisions without mutating input."""
+    if not isinstance(world_info, dict) or not isinstance(world_info.get("entries"), list):
+        return []
+    texts = [str(item) for item in (scan_texts or [])]
+    book_depth = world_info.get("scanDepth")
+    if isinstance(book_depth, bool) or not isinstance(book_depth, int):
+        book_depth = 4
+    decisions = []
+    entries = [entry for entry in world_info["entries"] if isinstance(entry, dict)]
+    entries.sort(key=lambda entry: (
+        entry.get("order", 100)
+        if isinstance(entry.get("order"), int) and not isinstance(entry.get("order"), bool)
+        else 100
+    ))
+    for entry in entries:
+        uid = entry.get("uid")
+        if entry.get("disable"):
+            reason = "disabled"
+        elif not isinstance(entry.get("content"), str) or not entry["content"].strip():
+            reason = "empty_content"
+        elif entry.get("constant"):
+            reason = "constant"
+        elif _entry_matches(entry, book_depth, texts):
+            reason = "keyword_match"
+        else:
+            reason = "no_match"
+        decisions.append({
+            "uid": uid,
+            "order": entry.get("order") if isinstance(entry.get("order"), int)
+                     and not isinstance(entry.get("order"), bool) else 100,
+            "activated": reason in ("constant", "keyword_match"),
+            "reason": reason,
+            "content": entry.get("content", "") if reason in ("constant", "keyword_match") else "",
+        })
+    return decisions
+
+
+def select_world_info_entries(world_info, scan_texts):
+    """The single activation path used by Context Builder and dry-run."""
+    return [
+        decision for decision in evaluate_world_info_activation(world_info, scan_texts)
+        if decision["activated"]
+    ]
+
+
+def dry_run_world_info(world_info, scan_texts):
+    """Explain activation using the exact same evaluator as production selection."""
+    return evaluate_world_info_activation(world_info, scan_texts)
