@@ -64,6 +64,7 @@ The current Adapter package scan found all `record_deps` references in those fiv
 - The limit is independently applied to each direction (1–500), with explicit truncation flags.
 - The method checks branch version before reading and after both closures. A mutation during the read produces `VersionConflict`; the preview does not mutate graph/audit/version state.
 - Runtime endpoint: `GET /api/ledger/dependencies/impact?branch_uid=...&record_uid=...&expected_version=...&limit=...`. There is no apply or mutation action associated with this GET route.
+- The Authoring Desk Checks panel now provides a localized read-only UI for this endpoint. It fetches the current branch version before requesting the preview, discards results if the user navigates to another branch/target, escapes all Ledger fields before rendering, and clearly labels the output as `record_deps`-only. The existing `/api/impact` Continuity / Stale Analysis remains a separate feature.
 
 ### Deliberate boundaries
 - The existing `/api/impact` continuity projection is not the same feature as the Ledger dependency preview. The new preview covers only `record_deps`; it does not yet traverse Canon references, Entity/Event relationships or indirect non-Ledger dependencies. Keep the broader cross-domain impact graph open in PLAN2.
