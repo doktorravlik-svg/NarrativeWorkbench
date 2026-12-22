@@ -269,6 +269,7 @@ class LedgerMixin:
 
         event_uid = target.get("ref_event_uid")
         actor_matches = []
+        actor_truncated = False
         if event_uid:
             event_rows = self.db.query(
                 "SELECT event_uid,branch_uid,seq,when_day,when_clock,actors,action,"
@@ -296,6 +297,7 @@ class LedgerMixin:
                     stale_refs.append({"kind": "event_actors", "uid": event_uid,
                                        "status": "malformed_or_unknown"})
                     actors = []
+                actor_truncated = len(actors) > limit
                 for actor in actors[:limit]:
                     if not isinstance(actor, str) or not actor.strip():
                         actor_matches.append({"actor": actor, "status": "invalid"})
@@ -369,6 +371,7 @@ class LedgerMixin:
             "truncated": {
                 "direct_cross_domain_records": len(direct_records) > limit,
                 "indirect_cross_domain_records": len(indirect_records) > limit,
+                "actor_resolution": actor_truncated,
                 "nodes": (len(entity_nodes) > limit or len(event_nodes) > limit
                           or len(canon_by_uid) > limit),
             },
