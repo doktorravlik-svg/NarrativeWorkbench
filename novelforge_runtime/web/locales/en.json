@@ -2239,6 +2239,10 @@
       "shortcuts": {
         "title": "Keyboard shortcuts",
         "body": "The full hotkey table lives in the ⌘ reference (header, next to this help). Highlights: Ctrl+K palette (commands and full-text search), Ctrl+S save, Alt+↑/↓ step between scenes of the chapter, Escape closes popovers and returns focus.\nShortcuts never intercept typing inside the editor sheet or during IME composition."
+      },
+      "referenceProject": {
+        "title": "Reference project — what goes where",
+        "body": "Use the Estaran example as a learning map, not as a form to paste into one field. Entities identify people, places and groups; Lore cards hold relatively stable descriptions; Events record what happened; Ledger records facts, changes, sources and who knows them; Dependencies explain which facts rely on others; Scene holds only the current working situation. Start with stable entity IDs, add Lore cards, then Events and sourced Ledger facts, and finally set the current Scene and POV. Keep secrets separate from public descriptions and verify what the selected POV can know. Candidate text is not Accepted Manuscript, and a Proposal is not Canon until you explicitly apply it. The repository's Estaran guide explains every field and common mistakes. The JSON sample is a developer/test fixture, not a general project-import format."
       }
     }
   },
