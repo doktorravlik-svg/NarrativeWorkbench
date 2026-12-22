@@ -6,7 +6,9 @@ owns atomic completion into pending Canon Proposals.
 """
 import json
 import os
+import signal
 import sys
+import threading
 
 from novelforge_runtime.canon_extract import CANON_EXTRACTOR_INSTRUCTION, _extract_json_array
 from novelforge_runtime.providers import create_provider, load_provider_config
@@ -15,6 +17,18 @@ from novelforge_runtime.providers import create_provider, load_provider_config
 MAX_INPUT_CHARS = 200_000
 MAX_RECORDS = 100
 MAX_OUTPUT_CHARS = 128 * 1024
+_ACTIVE_CLIENT = None
+_ACTIVE_REQUEST_UID = None
+_CANCEL_EVENT = threading.Event()
+
+
+def _handle_shutdown(_signum, _frame):
+    _CANCEL_EVENT.set()
+    if _ACTIVE_CLIENT is not None and _ACTIVE_REQUEST_UID:
+        try:
+            _ACTIVE_CLIENT.cancel(_ACTIVE_REQUEST_UID)
+        except Exception:
+            pass
 
 
 def extract(task, client_factory=None):
@@ -35,6 +49,9 @@ def extract(task, client_factory=None):
 
     config = load_provider_config()
     client = (client_factory or create_provider)(config)
+    global _ACTIVE_CLIENT, _ACTIVE_REQUEST_UID
+    _ACTIVE_CLIENT = client
+    _ACTIVE_REQUEST_UID = "nf-memory-" + str(task.get("task_uid", ""))
     system = CANON_EXTRACTOR_INSTRUCTION + (
         "\nThis is asynchronous extraction from an immutable Candidate snapshot. "
         "Return ONLY a JSON array, with at most 100 records. Do not claim approval "
@@ -53,7 +70,8 @@ def extract(task, client_factory=None):
         model=config["model"],
         profile={"temperature": 0.2, "max_tokens": 4096},
         stream=False,
-        request_uid="nf-memory-" + str(task.get("task_uid", "")),
+        cancel_event=_CANCEL_EVENT,
+        request_uid=_ACTIVE_REQUEST_UID,
     )
     if not isinstance(raw, str) or len(raw) > MAX_OUTPUT_CHARS:
         raise ValueError("invalid_or_oversized_model_response")
@@ -69,6 +87,10 @@ def extract(task, client_factory=None):
 
 
 def main():
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _handle_shutdown)
+    if hasattr(signal, "SIGINT"):
+        signal.signal(signal.SIGINT, _handle_shutdown)
     try:
         line = sys.stdin.readline(MAX_INPUT_CHARS * 2 + 1024)
         if not line or len(line) >= MAX_INPUT_CHARS * 2 + 1024:
