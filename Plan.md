@@ -1099,3 +1099,6 @@ CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed
 
 
 2026-12-22 — **App Lifecycle follow-up:** language changes now preserve in-progress Note/Beat entry fields as well as existing metadata/outline fields, and only the latest language refresh may restore the snapshot in the same navigation context. `details.loadDetails()` now fences overlapping requests with a monotonic sequence so stale responses/errors cannot overwrite the current target UI. Added focused static regression assertions. Previous block exact-HEAD CI passed on `8c219dc7` (Adapter Push `51081584415`, Adapter PR `51081606591`, Visual E2E `51081606522`). Current HEAD verification pending.
+
+
+2026-12-22 — **Navigator/editor lifecycle hardening:** queued the latest target context when a draft-buffer restore prompt is already open, then retried restoration after the stale prompt closes only if the queued navigation epoch is still active. Added a hierarchy request sequence to prevent out-of-order same-branch responses from repainting the tree, and revalidated Book Goal target existence after the dialog returns. Added focused regression assertions. Rename/Breadcrumb mutation was not implemented because no corresponding rename action exists in the reviewed Navigator path. Exact-HEAD CI pending.
