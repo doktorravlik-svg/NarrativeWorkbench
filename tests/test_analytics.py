@@ -414,3 +414,15 @@ def test_export_branch_markdown_excludes_tombstoned_chapter():
         assert "### Scene" not in md
     finally:
         cleanup(a, p)
+
+
+def test_export_mention_expansion_does_not_rewrite_email_addresses():
+    a, p = new_adapter()
+    try:
+        expanded = a._expand_mentions(
+            "Contact john@example.com or write to @char_id.",
+            {"char_id": "Alice"})
+        assert "john@example.com" in expanded, expanded
+        assert "@Alice" in expanded, expanded
+    finally:
+        cleanup(a, p)
