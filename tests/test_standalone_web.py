@@ -197,6 +197,16 @@ class _Adapter:
     def get_state_version(self, branch_uid):
         return self.version
 
+    def add_record_dependency(self, branch_uid, parent_record_uid, child_record_uid,
+                              expected_version, reason="authoring dependency"):
+        self.dependency_calls = getattr(self, "dependency_calls", [])
+        self.dependency_calls.append({
+            "branch_uid": branch_uid, "parent_record_uid": parent_record_uid,
+            "child_record_uid": child_record_uid, "expected_version": expected_version,
+            "reason": reason})
+        self.version += 1
+        return "committed"
+
     def save_agent_report(self, report):
         item = dict(report)
         item["report_uid"] = "areport-" + str(len(self.agent_reports) + 1)
@@ -1072,6 +1082,69 @@ class AuthoringWebTests(unittest.TestCase):
         body = json.loads(failure.exception.read().decode("utf-8"))
         self.assertEqual(body["error"]["message"], "internal server error")
         self.assertNotIn("unexpected", json.dumps(body))
+
+    def test_ledger_dependency_post_commits_and_returns_current_version(self):
+        self.adapter.add_record_dependency = lambda *args, **kwargs: (
+            self.adapter.dependency_calls.append({
+                "args": args, "kwargs": kwargs}) or
+            setattr(self.adapter, "version", self.adapter.version + 1) or "committed")
+        self.adapter.dependency_calls = []
+        status, body = self.request("/api/ledger/dependencies", {
+            "branch_uid": "b1", "parent_record_uid": "rec-parent",
+            "child_record_uid": "rec-child", "expected_version": 1,
+            "reason": "causal prerequisite"})
+        self.assertEqual(status, 201)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["result"], "committed")
+        self.assertEqual(body["state_version"], 2)
+        self.assertEqual(self.adapter.dependency_calls[0]["args"],
+                         ("b1", "rec-parent", "rec-child", 1))
+        self.assertEqual(self.adapter.dependency_calls[0]["kwargs"],
+                         {"reason": "causal prerequisite"})
+
+    def test_ledger_dependency_post_returns_noop_without_version_change(self):
+        self.adapter.add_record_dependency = lambda *args, **kwargs: "noop"
+        status, body = self.request("/api/ledger/dependencies", {
+            "branch_uid": "b1", "parent_record_uid": "rec-parent",
+            "child_record_uid": "rec-child", "expected_version": 1})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["result"], "noop")
+        self.assertEqual(body["state_version"], 1)
+
+    def test_ledger_dependency_post_maps_stale_and_invalid_endpoints(self):
+        from novelforge_adapter.common import StorageError, VersionConflict
+        payload = {"branch_uid": "b1", "parent_record_uid": "rec-parent",
+                   "child_record_uid": "rec-child", "expected_version": 1}
+        self.adapter.add_record_dependency = lambda *args, **kwargs: (
+            (_ for _ in ()).throw(VersionConflict("stale")))
+        with self.assertRaises(HTTPError) as stale:
+            self.request("/api/ledger/dependencies", payload)
+        self.assertEqual(stale.exception.code, 409)
+        stale.exception.read()
+        self.adapter.add_record_dependency = lambda *args, **kwargs: (
+            (_ for _ in ()).throw(StorageError("dependency endpoint belongs to another branch")))
+        with self.assertRaises(HTTPError) as invalid:
+            self.request("/api/ledger/dependencies", payload)
+        self.assertEqual(invalid.exception.code, 422)
+        invalid_body = json.loads(invalid.exception.read().decode("utf-8"))
+        self.assertIn("another branch", invalid_body["error"]["message"])
+
+    def test_ledger_dependency_post_rejects_malformed_payload_before_adapter(self):
+        self.adapter.add_record_dependency = lambda *args, **kwargs: self.fail(
+            "malformed dependency request reached Adapter")
+        cases = [
+            ({"branch_uid": "b1"}, "branch_uid"),
+            ({"branch_uid": "b1", "parent_record_uid": "p",
+              "child_record_uid": "c", "expected_version": True}, "expected_version"),
+            ({"branch_uid": "b1", "parent_record_uid": "p",
+              "child_record_uid": "c", "expected_version": 1, "reason": " "}, "reason"),
+        ]
+        for payload, message in cases:
+            with self.subTest(message=message), self.assertRaises(HTTPError) as caught:
+                self.request("/api/ledger/dependencies", payload)
+            self.assertEqual(caught.exception.code, 400)
+            body = json.loads(caught.exception.read().decode("utf-8"))
+            self.assertIn(message, body["error"]["message"])
 
     def test_non_integer_limit_and_budget_return_stable_400(self):
         for path, needle in (("/api/agent-reports?branch_uid=b1&limit=abc", "limit must be an integer"),
