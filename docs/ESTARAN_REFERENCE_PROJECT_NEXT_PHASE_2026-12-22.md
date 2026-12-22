@@ -18,7 +18,7 @@ Keep the small, deterministic Estaran fixture as the canonical happy-path exampl
 
 - Draft is not Accepted Canon; pending Proposal is not Accepted Canon.
 - Never mutate events.actors to resolve a name. Any future disambiguation is an explicit, audited, branch-versioned append-only decision.
-- Secret/Knowledge/Clue visibility is fail-closed and governed by selected POV, participant visibility, ACL/known_by and reveal conditions.
+- Secret/Knowledge/Clue context injection is currently gated by selected POV and `known_by`; `reveal_condition` is validated/stored but is not evaluated by Context Builder. Do not claim reveal-condition enforcement. Formal evaluator and fail-closed behavior remain open.
 - Indirect dependency traversal must not leak a hidden record into serialized context or prompt text.
 - Branch fork tests must prove parent immutability and remap all child-owned references.
 - Fixture loaders write only to an explicitly selected disposable DB; --reset remains explicit and must never target the user's production DB by default.
@@ -79,4 +79,4 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - Added `tests/test_ledger_actor_resolution_negative.py` to exercise the implemented cross-domain impact actor resolver, not a proposed future API.
 - Three cases assert the existing contract: a name present only in a different branch is unresolved in the requested branch; duplicate normalized names in the requested branch are ambiguous; a unique exact normalized-name match resolves to its entity UID.
 - The resolver is not allowed to guess between ambiguous candidates. Each case uses a temporary database and leaves the Estaran baseline fixture untouched.
-- Temporal conflict detection and unauthorized secret reachability are not marked implemented: their deterministic public diagnostics and enforcement contract need a separate audit before tests can assert them safely.
+- Audit correction (2026-12-22): `known_by` POV filtering is implemented and covered by Estaran, but `reveal_condition` is not evaluated. Temporal conflict detection and unauthorized indirect secret reachability remain unimplemented/unverified; do not infer them from stored metadata or graph traversal alone.
