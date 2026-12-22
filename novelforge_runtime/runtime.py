@@ -2,6 +2,7 @@
 import json
 import re
 import threading
+from functools import wraps
 import uuid
 import time
 from contextlib import nullcontext
@@ -217,6 +218,22 @@ def _format_repair_issues(errors):
         message = str(issue.get("message") or "")
         lines.append("block=%s code=%s: %s" % (block, code, message.strip()))
     return "\n".join(lines)
+
+
+def _generation_guard(method):
+    """Hold the provider/model lease for the complete generation lifecycle."""
+    @wraps(method)
+    def guarded(self, *args, **kwargs):
+        with self._provider_lock:
+            if self._generation_active:
+                raise GenerationInProgress("a generation is already active")
+            self._generation_active = True
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            with self._provider_lock:
+                self._generation_active = False
+    return guarded
 
 
 class NovelForgeRuntime:
@@ -506,6 +523,7 @@ class NovelForgeRuntime:
         except Exception:
             return None
 
+    @_generation_guard
     def generate(self, branch_uid, prompt, mode="Universal", task="scene_generation",
                  target_type="freeform", target_uid=None, title="Untitled NovelForge Draft",
                  pov_char=None, participants=None, context_budget=None, stream=False,
@@ -718,21 +736,17 @@ class NovelForgeRuntime:
         # version checks are cached by the provider client; a changed server
         # version clears optional capability gates before constructing payload.
         self.current_model_capability_report()
-        self._generation_active = True
         try:
-            try:
-                raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
-                self._record_token_usage(self.client, getattr(self, "profile_name", ""),
-                                         self.model, request_uid)
-            except Exception as exc:
-                if type(exc).__name__ == "GenerationCancelled":
-                    diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
-                               error_type=type(exc).__name__)
-                else:
-                    diagnostic("runtime_generation_failed", stage="provider", error_type=type(exc).__name__)
-                raise
-        finally:
-            self._generation_active = False
+            raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
+            self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                     self.model, request_uid)
+        except Exception as exc:
+            if type(exc).__name__ == "GenerationCancelled":
+                diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
+                           error_type=type(exc).__name__)
+            else:
+                diagnostic("runtime_generation_failed", stage="provider", error_type=type(exc).__name__)
+            raise
         if cancel_event is not None and cancel_event.is_set():
             diagnostic("runtime_generation_cancelled", stage="before_candidate_persist", cancelled=True)
             from .koboldcpp_client import GenerationCancelled
@@ -805,25 +819,21 @@ class NovelForgeRuntime:
                 ]
                 diagnostic("runtime_auto_repair_started", attempt=attempt,
                            error_count=len(previous_errors))
-                self._generation_active = True
                 try:
-                    try:
-                        repaired_raw = self.client.chat(
-                            repair_messages, model=self.model, profile=repair_profile,
-                            stream=False, on_update=None, request_uid=request_uid,
-                            **({"cancel_event": cancel_event} if cancel_event is not None else {}))
-                        self._record_token_usage(self.client, getattr(self, "profile_name", ""),
-                                                 self.model, request_uid)
-                    except Exception as exc:
-                        if type(exc).__name__ == "GenerationCancelled":
-                            diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
-                                       cancelled=True, error_type=type(exc).__name__)
-                        else:
-                            diagnostic("runtime_generation_failed", stage="auto_repair_provider",
-                                       error_type=type(exc).__name__)
-                        raise
-                finally:
-                    self._generation_active = False
+                    repaired_raw = self.client.chat(
+                        repair_messages, model=self.model, profile=repair_profile,
+                        stream=False, on_update=None, request_uid=request_uid,
+                        **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+                    self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                             self.model, request_uid)
+                except Exception as exc:
+                    if type(exc).__name__ == "GenerationCancelled":
+                        diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
+                                   cancelled=True, error_type=type(exc).__name__)
+                    else:
+                        diagnostic("runtime_generation_failed", stage="auto_repair_provider",
+                                   error_type=type(exc).__name__)
+                    raise
                 if cancel_event is not None and cancel_event.is_set():
                     diagnostic("runtime_generation_cancelled", stage="auto_repair_before_persist",
                                cancelled=True)
