@@ -202,3 +202,31 @@ Before migration, confirm:
 - retry defaults and operator/manual replay UX.
 
 Until these are decided, keep the design at documentation level and do not add schema objects.
+
+
+## 2026-12-23 — Implementation-readiness audit (no schema change)
+
+The current branch implementation was inspected before choosing the queue foreign-key and proposal boundary:
+
+- `LifecycleMixin.on_delete()` is a logical deletion: it clears `messages.current_swipe_uid` / `content_hash`, tombstones message-owned Events, Ledger, INIT, summaries, Scene State and message revisions, and bumps the owning branch version. It does **not** execute `DELETE FROM messages`.
+- The `messages` row has a primary key on `message_uid`; its branch reference has no cascading delete action. `message_revisions` also references the message without cascade. The queue must not introduce a cascade.
+- The current Branch Manager module has fork/snapshot/cherry-pick operations but no branch-delete API was found. Existing newer branch-owned/audit tables increasingly use `ON DELETE RESTRICT`. This is not a promise that branch deletion is supported; a future delete API must be designed as an explicit archival/purge workflow.
+- Recommended queue FK policy: `branch_uid REFERENCES branches(branch_uid) ON DELETE RESTRICT`; source message reference also `ON DELETE RESTRICT`. Enforce that the source message belongs to the same branch at enqueue and completion; preferably encode the pair with a unique parent index and composite FK if the migration review confirms no compatibility issue. Never cascade-delete queue/audit rows.
+- Existing Canon Proposal creation is not a generic direct insert API: `create_canon_proposals_from_records()` requires an immutable Candidate draft, validates each record, deduplicates by branch + source draft + source hash, and owns its own transaction/version bump. Therefore the first worker should be scoped to extracting proposals **from an existing immutable Candidate**, not arbitrary raw chat text. It must carry target type/UID and draft UID/hash in addition to the message provenance envelope.
+- The current Proposal insertion helper starts its own transaction. If queue completion must atomically create Proposals and mark the outbox task completed, this helper needs a transaction-aware internal path; do not nest `BEGIN` or bypass Proposal validation/audit. The alternative is an explicit durable `result_ready`/promotion phase with idempotent recovery. This remains a design decision, not implemented.
+
+### Conservative defaults recommended for approval
+
+| Gate | Recommended first-slice default | Rationale |
+|---|---|---|
+| Task types | Only `extract_proposals_from_candidate` | Matches existing immutable Candidate → Proposal contract |
+| Input payload | 256 KiB maximum; JSON depth 12; reject, never truncate | Bounded restart-safe snapshot without arbitrary history |
+| Result payload | 128 KiB maximum; JSON depth 12; strict allowlisted result schema | Keeps queue rows bounded and validation deterministic |
+| Lease | 120 seconds; heartbeat every 30 seconds; hard task timeout 15 minutes | Allows ordinary local inference while bounding abandoned claims |
+| Retry | 5 attempts; exponential 5 seconds to 15 minutes with deterministic jitter | Reuses the proposal values already documented |
+| Retention | completed 30 days; cancelled 7 days; quarantined 30 days | Shorter quarantine retention reduces retention of novel text; export before purge |
+| Proposal boundary | Prefer atomic Proposal insert + outbox completion in one transaction, after refactoring the existing helper to join the caller transaction | Avoids a completed task with missing Proposals |
+| Manual replay | Explicit Adapter/admin operation; create a new linked task generation; no automatic retry of quarantined rows | Auditable and prevents poison-task loops |
+| Foreign keys | RESTRICT for branch and message; no cascade; verify branch/message pair | Preserves audit and prevents cross-branch source references |
+
+These are recommendations only, not user-approved product policy. Schema remains 0.1.22; no table, migration, worker or runtime behavior was added. Before 0.1.23 DDL, the owner must approve or change these defaults, especially the Candidate-only task scope and atomic Proposal boundary.
