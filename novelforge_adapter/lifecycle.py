@@ -83,6 +83,7 @@ class LifecycleMixin:
             affected += cur.rowcount
             if affected:
                 self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",(branch_uid,))
+                self._cancel_memory_tasks_for_source_in_transaction(branch_uid, message_uid)
             self.db.commit()
         except Exception:
             try: self.db.rollback()
@@ -158,6 +159,7 @@ class LifecycleMixin:
             if affected:
                 self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",
                              (branch_uid,))
+                self._cancel_memory_tasks_for_source_in_transaction(branch_uid, message_uid)
             self.db.commit()
         except Exception:
             try: self.db.rollback()
@@ -190,6 +192,7 @@ class LifecycleMixin:
             affected += self._invalidate_dependents(branch_uid, message_uid)
             if affected:
                 self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",(branch_uid,))
+                self._cancel_memory_tasks_for_source_in_transaction(branch_uid, message_uid)
             self.db.commit()
         except Exception:
             try: self.db.rollback()
@@ -247,6 +250,7 @@ class LifecycleMixin:
             self.db.exec("UPDATE messages SET current_revision=?,current_swipe_uid=NULL,content_hash=NULL "
                          "WHERE message_uid=? AND branch_uid=?",(new_revision,message_uid,branch_uid))
             self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",(branch_uid,))
+            self._cancel_memory_tasks_for_source_in_transaction(branch_uid, message_uid)
             self.db.commit()
         except Exception:
             try: self.db.rollback()
