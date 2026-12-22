@@ -17,6 +17,9 @@ dependencies = [
     "reportlab>=4.2.0",
 ]
 [project.optional-dependencies]
+graph = [
+    "networkx>=3.4,<4",
+]
 performance = [
     "orjson>=3.11.8,<4",
     "msgspec>=0.22,<1",
