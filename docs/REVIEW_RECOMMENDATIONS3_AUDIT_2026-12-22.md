@@ -1,0 +1,65 @@
+# Review recommendations 3 — audit and implementation log (2026-12-22)
+
+Source: user-provided `ревью и рекомендаций3.txt` (1,306 lines). This is an implementation ledger, not an assertion that every claim in the source is correct. Each remaining item must be checked against the current branch and reproduced before code changes.
+
+## Confirmed and implemented in this pass
+
+| Area | Verified defect | Change |
+|---|---|---|
+| `lore.js` | `POST /api/drafts/manual` is wrapped as `{ok: true, draft: ...}`; both initial-anchor paths read the UID from the wrong level. | Read `createdDraft.draft.draft_uid`, retaining the direct-field fallback for compatibility. |
+| `continuity.js` | `bind()` dereferenced five optional buttons unconditionally and could abort module binding when an optional control was absent. | Guard each control before assigning its handler. |
+| `scenehud.js` | JavaScript `\\b` is ASCII-centric and fails to detect many Cyrillic/Ukrainian names. | Use Unicode letter/mark/number boundaries without lookbehind. |
+| `highlights.js` | Text flattening inserted separators at inline wrappers, splitting phrases; synonym search stopped after a prefix match inside a longer word. | Add separators only when the nearest block ancestor changes; continue scanning until a whole-word occurrence is found. |
+| `dom.js` | Shared prompt dialog could be opened twice; Enter/Escape could reuse stale `returnValue`; form submission by Enter did not reliably mark confirmation. | Guard re-entry, clear `returnValue`, set it on form submit, and remove close/submit listeners on completion. |
+| `plotgrid.js` | Matrix emitted a new row per character per chapter and omitted no-POV scenes in chapters that also contained POV scenes. | Render one row per unique POV across all chapters plus a dedicated no-POV row. Keep scene/event/hanging-thread badges in their chapter cells. |
+
+## Still open — must be verified before implementation
+
+### App state, generation and navigation
+- `app.js`: double escaping in Context Inspector text nodes; Author Voice Sample clear/save/cache/version behavior; 3-variant generation lock and per-variant cancellation UID; prompt history and truncated continuation metadata; language-switch preservation of unsaved note/beat/continuity fields; navigation epoch fencing for async reloads; editor language application after dirty-buffer resolution; reset of Context Inspector mutes on branch/target change; planner-vector timeout and cancellation.
+- `editor.js`: restored-buffer race against initial draft loading; caret/selection offsets across inline markup and block boundaries; split-anchor behavior; paragraph handling for soft breaks.
+- `navigator.js`: book-goal validation; quick-idea mutation locks; unsaved-buffer confirmation before branch/target changes; drag/drop inside-vs-before semantics; target types unsupported by draft listing; breadcrumbs after rename; restored UI target normalization.
+- `workspace.js`: resize pointer-cancel cleanup, animation-frame batching, saved-vs-temporary pane widths and absent-handle guards.
+
+### Lore, Canon, writing and checks
+- `lore.js`: event-reference validation (entity UID must not be used as event ref); stable round-trip of structured entity metadata instead of concatenating opaque `cause` strings; async polling bounds/navigation fencing; submit lock and branch snapshot fencing.
+- `canon.js`, `agents.js`, `sceneblueprint.js`: bounded polling with cancellation; pipeline report retention by role; safe report-save lifecycle; surrogate-safe prompt truncation; busy guards for candidate/template actions; large reports rendered in a proper report panel rather than a status line.
+- `details.js`: blank summary reason validation; lock metadata/continuity/outline writes; avoid redundant timeline fetches; use the already-loaded state version when valid.
+- `findreplace.js`: regex preview must not be silently narrowed by literal FTS search; expose truncated result counts; invalidate previews when all relevant controls change; guard apply before opening confirmation; report per-target failures; Unicode regex flag and replacement-group semantics.
+- `rewrite.js`: caret occurrence/Markdown offset mapping; ensure parent draft and base text still match after LLM response; add cancellation only if the existing backend contract is confirmed.
+- `receipts.js` / `entities.js`: sequence-fence overlapping opens, await navigation completion rather than polling a stale target, add lifecycle cleanup, and close popovers on outside clicks without stealing focus.
+- `branchcompare.js`: preserve choices when switching display mode; distinguish absent rows from intentionally blank rows.
+- `relationshipmatrix.js`, `tensioncurve.js`, `semanticsearch.js`, `branchgraph.js`, `exportreadiness.js`: branch/target lifecycle refresh and stale-result clearing.
+- `corkboard.js`: cross-chapter drag/drop only after defining Sortable group and backend parent-change invariants.
+- `worldinfo.js`: branch-bound preview state and single parse of imported JSON.
+- `statusboard.js` / `settings.js`: preserve model identity and test-failure state; avoid probing every provider on unrelated settings visits; verified backup download error handling; avoid destructive overwrite of an existing custom profile.
+- `api.js`: explicit same-origin credentials and bounded diagnostics requests; preserve useful server messages for 4xx/429 errors.
+- `import.js`, `markdown.js`, `export.js`, `dom.js`: import-mode preview invalidation, Ruby restoration in code blocks, Unicode filename path, and dialog tests beyond the fixes above.
+
+### CSS and accessibility
+- Audit duplicated UI consistency rules across `style.css` and `modern-layer.css`; remove only after comparing selector intent and visual snapshots.
+- Reconcile `theme-refinement.css` overrides with OKLCH/fallback tokens; do not delete fallback palettes without checking supported browsers and contrast.
+- Test sticky inspector headings with `overflow:auto` and container queries on Chromium/Safari; prefer a non-negative sticky offset if reproducible.
+- Fix mobile AutumnNote toolbar height/safe-area interaction only after checking actual cascade and device emulation. Safe-area padding belongs at the viewport edge, not automatically on a top toolbar.
+- Review `content-visibility:auto` on long report accordions for find-in-page, focus and scroll stability.
+
+### Runtime, SQLite and performance
+- Verify the proposed `BranchMixin.cherry_pick_scene` accepted-draft archival against current trigger, state-pointer, branch-isolation and transaction contracts before adoption. The supplied snippet is not yet accepted as a safe patch.
+- Benchmark AnalyticsMixin N+1 paths and AgentReport stale checks with query-count tests before batching.
+- Consider `PRAGMA optimize` / quarantine retention only with lifecycle, concurrency and recovery tests; do not add unbounded cleanup at `close()`.
+- Keep the existing deterministic context ordering work; measure actual prompt/KV stability before further reordering.
+- Use event delegation and requestAnimationFrame only where profiling or listener-count tests show a benefit; do not mechanically rewrite stable modules.
+
+## Important cautions about the source recommendations
+
+- The source mixes reproducible-looking code observations with hypotheses (browser jitter, mobile safe-area behavior, memory leaks, stale responses, and some security claims). These are not confirmed solely by the text.
+- The proposed Plot Grid replacement was adapted to the current module API rather than copied verbatim.
+- The proposed dialog replacement was adapted to the existing `dom.js` helper contract; no new `dialog_safe.js` file was introduced.
+- The supplied cherry-pick SQL is not applied: accepted-draft status and `writing_object_state.accepted_draft_uid` are coupled to database triggers and must be handled atomically under the current storage contract.
+- No dependency, server framework, schema migration, or second canonical store was introduced.
+
+## Verification status
+
+- The source fixes above have been committed to the working PR branch. Exact-head CI must finish before this pass is called green.
+- No merge was performed.
+- Next priority: add focused browser regressions for dialog Enter/Escape/re-entry, Lore empty-branch anchor creation, Unicode Scene HUD matching, inline-wrapped highlight phrases, and Plot Grid mixed/no-POV rows; then address generation cancellation and stale-navigation fencing.
