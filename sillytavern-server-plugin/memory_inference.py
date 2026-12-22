@@ -9,6 +9,11 @@ import os
 import signal
 import sys
 import threading
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from novelforge_runtime.canon_extract import CANON_EXTRACTOR_INSTRUCTION, _extract_json_array
 from novelforge_runtime.providers import create_provider, load_provider_config
