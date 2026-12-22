@@ -72,3 +72,20 @@ contract, not a wall-clock benchmark; it avoids flaky timing assertions.
 
 Exact-head Adapter CI and Visual E2E are pending for this refinement. No large
 production-project benchmark or Windows/provider smoke test is claimed.
+
+
+## SQLite consistency and populated-project hardening (Adapter 0.1.22)
+
+- Added migration `0.1.22` with branch-leading composite indexes:
+  - `entities(branch_uid, normalized_name, entity_uid)`
+  - `ledger(branch_uid, lifecycle_state, entity_uid, record_uid)`
+  - `ledger(branch_uid, lifecycle_state, ref_event_uid, record_uid)`
+  - `init_cards(branch_uid, lifecycle_state, entity_id, card_uid)`
+  - reverse dependency lookup `record_deps(child_record_uid, parent_record_uid)`; the primary key already covers parent-first traversal.
+- Every actor `IN` query now derives a safe chunk size from the active SQLite connection's `SQLITE_LIMIT_VARIABLE_NUMBER` (with a conservative 999 fallback), accounting for fixed parameters and the two actor-key lists in the Entity query.
+- Indirect actor Ledger results are capped across all batches, not independently per batch. The API reports truncation when the aggregate bound is reached.
+- The public preview now runs all graph SELECTs, including the nested prerequisite/dependent CTEs and both state-version checks, inside one `BEGIN` read snapshot. `PRAGMA query_only=ON` prevents accidental writes for the duration; the store's transaction lock prevents same-connection interleaving. WAL readers retain a stable snapshot while other connections commit.
+- This is intentionally a deferred read transaction, not `BEGIN IMMEDIATE`: the preview must not reserve the single SQLite writer slot. The snapshot begins at the first SELECT; a concurrent commit after that point remains invisible to this preview, which is consistent and labelled with its snapshot version. A later request will observe the new version.
+- Migration tests assert the exact composite index column order. Adapter tests cover query-only enforcement, cleanup after rollback, and a concurrent WAL writer committing after the read snapshot is established.
+
+The read-only snapshot and index migration are implemented; exact-head CI is pending. This hardening does not yet claim a wall-clock benchmark against a user's populated production project.
