@@ -1133,7 +1133,7 @@ class AuthoringWebTests(unittest.TestCase):
         self.adapter.add_record_dependency = lambda *args, **kwargs: self.fail(
             "malformed dependency request reached Adapter")
         cases = [
-            ({"branch_uid": "b1"}, "branch_uid"),
+            ({}, "branch_uid"),
             ({"branch_uid": "b1", "parent_record_uid": "p",
               "child_record_uid": "c", "expected_version": True}, "expected_version"),
             ({"branch_uid": "b1", "parent_record_uid": "p",
