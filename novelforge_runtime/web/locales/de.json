@@ -1139,6 +1139,29 @@
         "truncated": "Diese Richtung ist auf {limit} Datensätze begrenzt; grenzen Sie den Umfang ein oder prüfen Sie verknüpfte Datensätze separat.",
         "ready": "Vorschau abgeschlossen · schreibgeschützt",
         "required": "Geben Sie eine Ledger-Datensatz-UID ein."
+      },
+      "crossDomainImpact": {
+        "title": "Domänenübergreifender Einflussgraph",
+        "subtitle": "Nur Lesen · versionsgebunden",
+        "note": "Verknüpft explizite Ledger-, Entity-, Event- und INIT-Referenzen mit bestehenden Abhängigkeiten. Mehrdeutige oder veraltete Verweise werden gemeldet, nicht erraten.",
+        "run": "Domänenübergreifende Auswirkungen anzeigen",
+        "empty": "Oben eine Ledger-Datensatz-UID eingeben und die Vorschau starten.",
+        "loading": "Domänenübergreifende Verweise werden gelesen…",
+        "ready": "Vorschau abgeschlossen · nur Lesen",
+        "required": "Eine Ledger-Datensatz-UID eingeben.",
+        "target": "Ausgewählter Ledger-Datensatz",
+        "version": "Quellzustandsversion: {version}",
+        "entities": "Entity-Referenzen",
+        "events": "Event-Referenzen",
+        "initCards": "INIT-Canon-Karten",
+        "direct": "Direkt verknüpfte Datensätze",
+        "indirect": "Indirekte Verknüpfungen über Akteure",
+        "dependencies": "Gerichtete Datensatzabhängigkeiten",
+        "prerequisites": "Voraussetzungen",
+        "dependents": "Betroffene abhängige Datensätze",
+        "actorResolution": "Auflösung der Event-Akteure",
+        "stale": "Veraltete oder unbekannte Verweise",
+        "none": "Keine passenden Verweise."
       }
     }
   },

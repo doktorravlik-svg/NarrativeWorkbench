@@ -1139,6 +1139,29 @@
         "truncated": "이 방향은 최대 {limit}개 레코드로 제한됩니다. 범위를 좁히거나 연결된 레코드를 따로 확인하세요.",
         "ready": "미리 보기 완료 · 읽기 전용",
         "required": "Ledger 레코드 UID를 입력하세요."
+      },
+      "crossDomainImpact": {
+        "title": "교차 도메인 영향 그래프",
+        "subtitle": "읽기 전용 · 버전 고정",
+        "note": "명시적인 Ledger, Entity, Event, INIT 참조를 기존 종속성과 결합합니다. 모호하거나 오래된 링크는 추측하지 않고 보고합니다.",
+        "run": "교차 도메인 영향 미리보기",
+        "empty": "위에 Ledger 레코드 UID를 입력한 뒤 미리보기를 실행하세요.",
+        "loading": "교차 도메인 참조를 읽는 중…",
+        "ready": "미리보기 완료 · 읽기 전용",
+        "required": "Ledger 레코드 UID를 입력하세요.",
+        "target": "선택한 Ledger 레코드",
+        "version": "기준 상태 버전: {version}",
+        "entities": "Entity 참조",
+        "events": "Event 참조",
+        "initCards": "INIT Canon 카드",
+        "direct": "직접 연결된 레코드",
+        "indirect": "이벤트 참여자 경유 간접 연결",
+        "dependencies": "방향성 레코드 종속성",
+        "prerequisites": "선행 종속성",
+        "dependents": "영향받는 종속 레코드",
+        "actorResolution": "이벤트 참여자 확인",
+        "stale": "오래되었거나 알 수 없는 참조",
+        "none": "일치하는 참조가 없습니다."
       }
     }
   },

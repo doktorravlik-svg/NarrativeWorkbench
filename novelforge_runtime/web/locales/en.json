@@ -1139,6 +1139,29 @@
         "truncated": "This direction is capped at {limit} records; narrow the scope or inspect linked records separately.",
         "ready": "Preview complete · read-only",
         "required": "Enter a Ledger record UID."
+      },
+      "crossDomainImpact": {
+        "title": "Cross-domain impact graph",
+        "subtitle": "Read-only · version-bound",
+        "note": "Combines explicit Ledger, Entity, Event and INIT references with the existing dependency closure. Ambiguous or stale links are reported, never guessed.",
+        "run": "Preview cross-domain impact",
+        "empty": "Enter a Ledger record UID above and run the cross-domain preview.",
+        "loading": "Reading cross-domain references…",
+        "ready": "Cross-domain preview complete · read-only",
+        "required": "Enter a Ledger record UID.",
+        "target": "Selected Ledger record",
+        "version": "Source state version: {version}",
+        "entities": "Entity references",
+        "events": "Event references",
+        "initCards": "INIT Canon cards",
+        "direct": "Direct cross-domain records",
+        "indirect": "Indirect actor-linked records",
+        "dependencies": "Directed record dependencies",
+        "prerequisites": "Prerequisites",
+        "dependents": "Affected dependents",
+        "actorResolution": "Event actor resolution",
+        "stale": "Stale or unknown references",
+        "none": "No matching references."
       }
     }
   },

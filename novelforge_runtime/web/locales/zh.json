@@ -1139,6 +1139,29 @@
         "truncated": "此方向最多显示 {limit} 条记录；请缩小范围或单独检查关联记录。",
         "ready": "预览完成 · 只读",
         "required": "请输入 Ledger 记录 UID。"
+      },
+      "crossDomainImpact": {
+        "title": "跨域影响图",
+        "subtitle": "只读 · 版本绑定",
+        "note": "将明确的 Ledger、Entity、Event 和 INIT 引用与现有依赖关系结合。对含糊或过期的链接只报告，不进行猜测。",
+        "run": "预览跨域影响",
+        "empty": "请在上方输入 Ledger 记录 UID，然后运行预览。",
+        "loading": "正在读取跨域引用…",
+        "ready": "预览完成 · 只读",
+        "required": "请输入 Ledger 记录 UID。",
+        "target": "选中的 Ledger 记录",
+        "version": "来源状态版本：{version}",
+        "entities": "实体引用",
+        "events": "事件引用",
+        "initCards": "INIT Canon 卡片",
+        "direct": "直接关联记录",
+        "indirect": "通过事件参与者产生的间接关联",
+        "dependencies": "有向记录依赖",
+        "prerequisites": "前置依赖",
+        "dependents": "受影响的下游记录",
+        "actorResolution": "事件参与者解析",
+        "stale": "过期或未知引用",
+        "none": "没有匹配的引用。"
       }
     }
   },

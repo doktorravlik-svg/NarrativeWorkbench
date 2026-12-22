@@ -1139,6 +1139,29 @@
         "truncated": "Cette direction est limitée à {limit} enregistrements ; réduisez le périmètre ou examinez séparément les enregistrements liés.",
         "ready": "Aperçu terminé · lecture seule",
         "required": "Saisissez l’UID d’un enregistrement Ledger."
+      },
+      "crossDomainImpact": {
+        "title": "Graphe d’impact inter-domaines",
+        "subtitle": "Lecture seule · lié à la version",
+        "note": "Combine les références explicites Ledger, Entity, Event et INIT avec les dépendances existantes. Les liens ambigus ou obsolètes sont signalés, jamais devinés.",
+        "run": "Prévisualiser l’impact inter-domaines",
+        "empty": "Saisissez ci-dessus l’UID d’un enregistrement Ledger puis lancez l’analyse.",
+        "loading": "Lecture des références inter-domaines…",
+        "ready": "Analyse terminée · lecture seule",
+        "required": "Saisissez un UID d’enregistrement Ledger.",
+        "target": "Enregistrement Ledger sélectionné",
+        "version": "Version d’état source : {version}",
+        "entities": "Références d’entités",
+        "events": "Références d’événements",
+        "initCards": "Cartes Canon INIT",
+        "direct": "Enregistrements directement liés",
+        "indirect": "Liens indirects via les acteurs",
+        "dependencies": "Dépendances dirigées des enregistrements",
+        "prerequisites": "Prérequis",
+        "dependents": "Enregistrements dépendants concernés",
+        "actorResolution": "Résolution des acteurs d’événement",
+        "stale": "Références obsolètes ou inconnues",
+        "none": "Aucune référence correspondante."
       }
     }
   },

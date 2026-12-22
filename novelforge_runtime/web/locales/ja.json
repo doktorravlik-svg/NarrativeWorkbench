@@ -1139,6 +1139,29 @@
         "truncated": "この方向の表示は{limit}件までです。対象を絞るか、関連レコードを個別に確認してください。",
         "ready": "プレビュー完了・読み取り専用",
         "required": "LedgerレコードUIDを入力してください。"
+      },
+      "crossDomainImpact": {
+        "title": "クロスドメイン影響グラフ",
+        "subtitle": "読み取り専用・バージョン固定",
+        "note": "明示的なLedger、Entity、Event、INIT参照と既存の依存関係を統合します。不明確または古い参照は推測せず報告します。",
+        "run": "クロスドメイン影響をプレビュー",
+        "empty": "上のLedgerレコードUIDを入力してプレビューを実行してください。",
+        "loading": "クロスドメイン参照を読み込み中…",
+        "ready": "プレビュー完了・読み取り専用",
+        "required": "LedgerレコードUIDを入力してください。",
+        "target": "選択したLedgerレコード",
+        "version": "参照状態バージョン: {version}",
+        "entities": "Entity参照",
+        "events": "Event参照",
+        "initCards": "INIT Canonカード",
+        "direct": "直接関連するレコード",
+        "indirect": "イベント参加者経由の間接リンク",
+        "dependencies": "有向レコード依存関係",
+        "prerequisites": "前提依存",
+        "dependents": "影響を受ける依存レコード",
+        "actorResolution": "イベント参加者の解決",
+        "stale": "古い参照または不明な参照",
+        "none": "一致する参照はありません。"
       }
     }
   },
