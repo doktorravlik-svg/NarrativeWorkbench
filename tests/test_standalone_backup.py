@@ -49,6 +49,27 @@ class BackupTests(unittest.TestCase):
             finally:
                 adapter.close()
 
+    def test_restore_refuses_each_sqlite_sidecar_without_mutating_anything(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            original = db.read_bytes()
+            for suffix in ("-wal", "-shm"):
+                with self.subTest(sidecar=suffix):
+                    sidecar = Path(str(db) + suffix)
+                    marker_bytes = b"do-not-delete-or-rewrite"
+                    sidecar.write_bytes(marker_bytes)
+                    with self.assertRaisesRegex(BackupError, "sidecars prevent safe restore"):
+                        restore_backup(db, backup)
+                    self.assertEqual(db.read_bytes(), original)
+                    self.assertEqual(sidecar.read_bytes(), marker_bytes)
+                    self.assertFalse(Path(str(db) + ".pre-restore").exists())
+                    sidecar.unlink()
+
 
 if __name__ == "__main__":
     unittest.main()
