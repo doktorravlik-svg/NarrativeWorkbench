@@ -217,6 +217,21 @@ class _Adapter:
                 "truncated": {"prerequisites": False, "affected_dependents": False},
                 "read_only": True, "limit": limit}
 
+    def preview_cross_domain_impact(self, branch_uid, record_uid,
+                                    expected_version, limit=100):
+        if expected_version != self.version:
+            raise VersionConflict("cross-domain preview is stale")
+        return {"branch_uid": branch_uid, "record_uid": record_uid,
+                "state_version": expected_version, "read_only": True,
+                "nodes": {"entities": [], "events": [], "init_cards": []},
+                "direct_cross_domain_records": [], "indirect_cross_domain_records": [],
+                "record_dependencies": {"prerequisites": [], "affected_dependents": [],
+                    "truncated": {"prerequisites": False, "affected_dependents": False}},
+                "actor_resolution": [], "stale_or_unknown_references": [],
+                "truncated": {"direct_cross_domain_records": False,
+                    "indirect_cross_domain_records": False, "nodes": False},
+                "graph_contract": "explicit-refs-only; no ledger.links inference"}
+
     def save_agent_report(self, report):
         item = dict(report)
         item["report_uid"] = "areport-" + str(len(self.agent_reports) + 1)
@@ -1109,6 +1124,28 @@ class AuthoringWebTests(unittest.TestCase):
                 ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1&expected_version=-1", 400),
                 ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1&expected_version=1&limit=501", 400),
                 ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1&expected_version=0", 409)):
+            with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
+                self.request(path)
+            self.assertEqual(caught.exception.code, code, path)
+            caught.exception.read()
+
+    def test_cross_domain_impact_get_is_read_only_and_version_bound(self):
+        status, body = self.request(
+            "/api/impact/cross-domain?branch_uid=b1&record_uid=rec-1&expected_version=1&limit=25")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["preview"]["read_only"])
+        self.assertEqual(body["preview"]["state_version"], 1)
+        self.assertEqual(body["preview"]["record_uid"], "rec-1")
+        self.assertEqual(body["preview"]["graph_contract"],
+                         "explicit-refs-only; no ledger.links inference")
+        self.assertEqual(self.adapter.version, 1)
+
+    def test_cross_domain_impact_get_rejects_bad_or_stale_parameters(self):
+        for path, code in (
+                ("/api/impact/cross-domain?branch_uid=b1&record_uid=r1", 400),
+                ("/api/impact/cross-domain?branch_uid=b1&record_uid=r1&expected_version=-1", 400),
+                ("/api/impact/cross-domain?branch_uid=b1&record_uid=r1&expected_version=1&limit=501", 400),
+                ("/api/impact/cross-domain?branch_uid=b1&record_uid=r1&expected_version=0", 409)):
             with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
                 self.request(path)
             self.assertEqual(caught.exception.code, code, path)
