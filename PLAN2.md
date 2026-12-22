@@ -1,4 +1,4 @@
-> Актуальный срез: 2026-12-23 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; PR #3 открыт, не слит, base `main`. Adapter/Schema: 0.1.23 / 0.1.23.0-rc1. Текущий HEAD до следующего документационного commit: `9db3fcb1f23ab31b6ec5c06dece80ee5a57cce02`. Для нового Memory Queue Runner добавлены CI-гейты; exact-HEAD workflows ожидают запуска. Не менять `main` и не сливать PR #3.
+> Актуальный срез: 2026-12-23 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; PR #3 открыт, не слит, base `main`. Adapter/Schema: 0.1.23 / 0.1.23.0-rc1. Последний проверенный code/test HEAD: `e642ddeb43163e0a066ea3a8230898067aa1c04e`. Adapter Push `51192106662`, Adapter PR `51192116195` и Visual E2E `51192116157` — SUCCESS; Windows cross-process storage также PASS. Последующие commits этого блока — только синхронизация документации. Не менять `main` и не сливать PR #3. Не менять `main` и не сливать PR #3.
 > Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `aa41ab1442358c962e1d3ed7aa7b3524bb6d8323`; docs/plan HEAD после behavioral Find & Replace test: `8cdc0681c9a3cbcaaf6eab1007c94373000b16b0` (документационные commits после code/test HEAD; exact-head CI для этих docs commits ещё не подтверждён). Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
@@ -2038,7 +2038,7 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - PR #3 remains open/unmerged; `main` untouched.
 
 
-## P1 design-only deliverable — Durable Memory Queue contract
+## P1 design-only deliverable — Durable Memory Queue contract (historical design checkpoint; superseded by implementation below)
 
 - [x] Added `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md`: source identity envelope, idempotency key, one-table outbox shape, state machine, lease/CAS rules, claim/compute/complete boundary, retry/quarantine, lifecycle cancellation, branch isolation, retention proposal, additive 0.1.23 migration policy and acceptance tests.
 - [x] Explicitly keeps worker output as a validated Proposal; accepted Canon still requires existing explicit Proposal → Approve → Apply.
@@ -2055,7 +2055,7 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Inspected Canon Proposal API: proposal creation requires an immutable Candidate draft, validates records, deduplicates by source draft/hash and owns a transaction/version bump. Therefore the initial queue task should extract from an existing immutable Candidate, not arbitrary host chat.
 - [x] Identified transaction integration issue: current Proposal insertion opens its own transaction. Atomic outbox completion + Proposal creation requires a transaction-aware internal helper; otherwise define a durable result-ready/promotion phase with idempotent recovery.
 - [ ] Obtain approval for conservative first-slice defaults recorded in `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md` (Candidate-only task; 256 KiB input / 128 KiB result; JSON depth 12; 120s lease / 30s heartbeat / 15m hard timeout; retry 5; 30d completed / 7d cancelled / 30d quarantined; atomic Proposal boundary; explicit admin replay).
-- [ ] Only after approval: implement additive 0.1.23 migration, structural verifier, fresh-install SQL and migration/rollback/FK tests. No worker/provider calls until queue storage and lifecycle cancellation tests pass.
+- Historical status at this checkpoint: implementation had not started. This line is superseded by the completed Schema 0.1.23 migration, queue service, lifecycle cancellation, JSONL bridge and SillyTavern runner sections below.
 - Current schema remains 0.1.22. No code/schema behavior changed in this audit. PR #3 remains open/unmerged; `main` untouched.
 
 
@@ -2118,3 +2118,13 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Add operator enable/disable/status controls; runner currently starts automatically with the server plugin and runs serially.
 - [ ] Verify live SillyTavern 1.19.1 + Windows + KoboldCPP 1.126 cancellation/abort and LM Studio compatibility.
 - PR #3 remains open/unmerged; `main` untouched.
+
+
+### Verified host runner slice — exact code/test HEAD 2026-12-23
+
+- [x] `sillytavern-server-plugin/memory-runner.mjs` serially polls/claims the SQLite outbox via the JSONL worker, renews leases every 30 seconds, fences lease-loss results, and routes completion/retry/quarantine.
+- [x] `sillytavern-server-plugin/memory_inference.py` runs provider inference in a separate child through the shared provider factory/client; no SQLite connection or second store is created.
+- [x] Added fake-provider Python tests and Node tests for successful completion, malformed-output quarantine and lease-loss cancellation; wired them into Adapter CI.
+- [x] Exact code/test HEAD `e642ddeb43163e0a066ea3a8230898067aa1c04e`: Adapter Push `51192106662` SUCCESS, Adapter PR `51192116195` SUCCESS, Visual E2E `51192116157` SUCCESS; Windows cross-process storage PASS.
+- [ ] Provider/model fingerprint pinning across retries remains open; current provider config is resolved when the child starts.
+- [ ] Runtime enable/disable/status controls and live ST/KoboldCPP/LM Studio verification remain open.
