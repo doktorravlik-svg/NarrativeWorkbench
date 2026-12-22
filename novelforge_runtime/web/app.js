@@ -773,31 +773,51 @@ async function runOneVariant(prompt, context, requestUid, temperature, index) {
 
 const generateVariantsBtn = $("generateVariants");
 if (generateVariantsBtn) generateVariantsBtn.onclick = async () => {
+  if (generateVariantsBtn.disabled) return;
   let context = null;
+  generateVariantsBtn.disabled = true;
+  const cancelBtn = $("cancelGenerate");
+  if (cancelBtn) cancelBtn.disabled = false;
   try {
     if (!uiState.branch || !uiState.targetUid) throw new Error(window.NF_I18N?.t("forms.selectOrCreateBranch") || "Select a branch and a Freeform document, Chapter or Scene first");
     const prompt = $("prompt")?.value.trim();
     if (!prompt) throw new Error(window.NF_I18N?.t("forms.enterGenerationInstruction") || "Enter a generation instruction");
+    promptHistoryRecord(prompt);
     context = captureNavigationContext(uiState);
     const baseUid = "ui-" + Date.now() + "-" + Math.random().toString(16).slice(2);
     uiState.activeRequestUid = baseUid;
     const created = [];
+    let lastGeneration = null;
     for (let i = 0; i < TEMPERATURE_VARIANTS.length; i += 1) {
-      if (uiState.activeRequestUid !== baseUid) break; // cancelled
+      if (uiState.activeRequestUid == null) break; // cancelled by user or navigation
+      const requestUid = baseUid + "-" + String(i);
+      uiState.activeRequestUid = requestUid;
       status("genStatus", window.NF_I18N?.t("editor.generate.variantsRunning", { n: i + 1 }) || ("Generating variant " + String(i + 1) + " of 3…"));
-      const d = await runOneVariant(prompt, context, baseUid + "-" + String(i), TEMPERATURE_VARIANTS[i], i + 1);
-      if (!isNavigationContextCurrent(uiState, context)) return;
-      const res = (d && d.generation && d.generation.result) || {};
+      const d = await runOneVariant(prompt, context, requestUid, TEMPERATURE_VARIANTS[i], i + 1);
+      if (uiState.activeRequestUid !== requestUid || !isNavigationContextCurrent(uiState, context)) return;
+      lastGeneration = d?.generation || null;
+      const res = (lastGeneration && lastGeneration.result) || {};
       if (res.draft_uid) created.push(res.draft_uid);
+      uiState.activeRequestUid = baseUid; // sentinel between sequential requests
     }
     if (!isNavigationContextCurrent(uiState, context)) return;
+    uiState.activeRequestUid = null;
     await loadDrafts(); await details.loadTimeline();
+    if (lastGeneration) {
+      const result = lastGeneration.result || {};
+      lastGenDraftUid = result.draft_uid || null;
+      lastGenText = lastGeneration.raw_response || "";
+      lastGenTruncated = !!lastGeneration.truncated;
+      showContinueButton(lastGenTruncated && !!lastGenDraftUid);
+    }
     status("genStatus", (window.NF_I18N?.t("editor.generate.variantsDone", { n: created.length }) || String(created.length) + " variants created — swipe to compare"));
     notify((window.NF_I18N?.t("editor.generate.variantsDone", { n: created.length }) || String(created.length) + " variants created — swipe to compare"), false);
   } catch (e) {
     if (context && uiState.activeRequestUid && isNavigationContextCurrent(uiState, context)) { status("genStatus", e.message, true); notify(e.message, true); }
   } finally {
     uiState.activeRequestUid = null;
+    generateVariantsBtn.disabled = false;
+    if (cancelBtn) cancelBtn.disabled = true;
   }
 };
 const cancelGenerateBtn = $("cancelGenerate"); if (cancelGenerateBtn) cancelGenerateBtn.onclick = async () => {
