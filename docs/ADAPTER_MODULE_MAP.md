@@ -257,3 +257,8 @@ The standalone GET /api/health endpoint feature-detects get_recovery_status(limi
 ### Performance and serialization boundary
 
 The standard library remains the canonical JSON implementation for SHA-256 inputs and persisted Ledger/WAL compatibility. Optional `orjson` and `msgspec` are available only through the `performance` extra for local synthetic benchmarking. The standalone HTTP handler's centralized response serializer is the first isolated production candidate, but no runtime switch is approved until measured gains and contract parity are demonstrated. Runtime diagnostics are small/bounded and are not a priority hotspot. See `docs/PERFORMANCE_DEPENDENCIES_AUDIT_2026-12-21.md`.
+
+
+### Cross-domain impact preview — Adapter 0.1.21
+
+`LedgerMixin.preview_cross_domain_impact(branch_uid, record_uid, expected_version, limit=100)` is a read-only, version-fenced projection over the existing graph and Canon projections. It keeps the directed `record_deps` closure separate, follows explicit Ledger `entity_uid` / `ref_event_uid` references, resolves Event actors only by exact unique entity UID or normalized name, includes exact-matching active INIT cards, and reports ambiguous/unresolved/stale/cross-branch references without guessing. The Runtime route is `GET /api/impact/cross-domain`; the Checks UI is an HTTP client only and does not access SQLite directly. No schema migration, second graph store, edge writer, or `ledger.links` inference is introduced. Exact-head Adapter/Visual CI is pending; see `docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md`.

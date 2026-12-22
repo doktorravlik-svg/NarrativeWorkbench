@@ -455,6 +455,6 @@ Ledger WAL and API payloads; it does not read manuscript or database contents. N
 before considering production adoption.
 
 
-### Cross-domain impact preview (backend)
+### Cross-domain impact preview
 
 The read-only `GET /api/impact/cross-domain` endpoint provides a version-bound impact view for an active Ledger record. It combines the existing directed `record_deps` closure with explicit Entity and Event references, uniquely resolved Event actors, related active Ledger records and matching INIT cards. Actor names resolve only by exact UID or exact normalized name; ambiguous/unresolved references are reported instead of guessed. The endpoint never mutates Canon or branch state, and it never interprets free-text `ledger.links` as dependency edges. The localized Checks UI and browser-level coverage are tracked separately in [Plan 2](PLAN2.md).

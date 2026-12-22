@@ -39,4 +39,8 @@ Unknown, cross-branch and inactive Entity/Event references are returned as diagn
 
 Backend implementation and focused Adapter regressions were added at code HEAD `13cbfb8a0d31732c60b39495d555f99e296fc1c4`. Exact-head Adapter CI run `50946695492` and Visual E2E run `50946695430` were running when this document was authored. Local Windows/provider testing is not claimed.
 
-Still required: HTTP route tests, localized Checks UI, populated browser E2E, Help translations, and completed exact-head CI.
+Implemented after the initial backend pass: HTTP route tests, localized Checks UI, eight-locale strings and Help translations. Still required: populated Playwright interaction coverage and completed exact-head CI.
+
+## UI behavior
+
+The Checks panel reuses the Ledger record UID input from the narrower dependency preview. It fetches the current branch version, requests the cross-domain projection, and discards results if navigation context changes while the request is in flight. Server-derived values are escaped before insertion. The UI displays Entity/Event/INIT nodes, direct and indirect records, dependency counts, actor resolution and stale/unknown reference diagnostics. It does not expose mutation actions.

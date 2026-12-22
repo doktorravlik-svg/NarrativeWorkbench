@@ -85,3 +85,12 @@ The broader graph is now implemented as a separate read-only projection (code HE
 - No new schema, migration, table, or canonical database was added.
 
 **Not yet complete:** localized Checks UI, HTTP route regression tests, populated browser E2E, Help translations and final exact-head CI. The current backend implementation is not yet a user-facing completion of the broader feature.
+
+
+### UI and Runtime integration follow-up — 2026-12-22
+
+- The Runtime exposes `GET /api/impact/cross-domain`; route tests cover success, required/malformed parameters, stale-version conflict and read-only behavior.
+- Checks now contains a localized Cross-domain Impact Graph disclosure. It uses the existing Ledger record UID field, obtains the current branch version before the request, and discards a response after branch/target navigation changes.
+- All server-derived values are HTML-escaped before rendering: target, Entity/Event nodes, INIT cards, direct/indirect Ledger records, actor resolution and stale/unknown diagnostics.
+- Added the new control strings and Help explanation in all eight locales (EN/RU/UK/DE/FR/JA/KO/ZH).
+- Static UI contract and route tests are wired into Adapter CI. A populated Playwright interaction test is still pending; exact-head CI is running on code HEAD `5ff2cfc` at the time of this update.
