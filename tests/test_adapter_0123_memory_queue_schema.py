@@ -450,6 +450,38 @@ def test_quarantine_replay_is_explicit_and_linked():
         cleanup(path)
 
 
+
+
+def test_lifecycle_edit_eagerly_cancels_leased_task():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            version = adapter.get_state_version("b1")
+            queued = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version)
+            now = int(time.time())
+            claimed = adapter.claim_memory_task(now=now)
+            check(claimed is not None, "task is leased before lifecycle edit")
+            adapter.on_edit("m1", 2)
+            row = adapter.db.query(
+                "SELECT status,lease_token,lease_expires_at,hard_deadline_at,cancelled_at "
+                "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+            check(row["status"] == "cancelled" and row["lease_token"] is None and
+                  row["lease_expires_at"] is None and row["hard_deadline_at"] is None and
+                  row["cancelled_at"] is not None,
+                  "on_edit cancels a leased task inside the lifecycle transaction")
+            check(not adapter.heartbeat_memory_task(
+                claimed["task_uid"], claimed["lease_token"], now=now + 1),
+                "worker cannot heartbeat after lifecycle cancellation")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
@@ -459,6 +491,7 @@ if __name__ == "__main__":
     test_queue_cancels_stale_source_before_claim()
     test_concurrent_queue_claim_is_single_winner()
     test_quarantine_replay_is_explicit_and_linked()
+    test_lifecycle_edit_eagerly_cancels_leased_task()
     print("All Adapter 0.1.23 memory outbox schema tests passed.")
 
 
