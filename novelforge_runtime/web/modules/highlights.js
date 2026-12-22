@@ -76,22 +76,25 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
   // document order. Block boundaries between paragraphs/breaks contribute a
   // single "\n" separator so flat offsets stay meaningful across blocks.
   function collectTextNodes(root) {
-    const nodes = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         return node.nodeValue && node.nodeValue.length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       },
     });
+    const blockSelector = "p,div,li,blockquote,h1,h2,h3,h4,h5,h6,pre";
     let node;
     let flat = "";
+    let previousBlock = null;
     const segments = [];
     while ((node = walker.nextNode())) {
-      const parent = node.parentElement;
-      const atBlockStart = parent && (parent !== root) && parent.firstChild === node;
-      if (atBlockStart && flat && !flat.endsWith("\n")) flat += "\n";
+      // Inline wrappers (<span>, <b>, <i>, mentions) must not split a phrase.
+      // Add a separator only when the nearest actual block ancestor changes.
+      const block = node.parentElement?.closest(blockSelector) || root;
+      if (previousBlock && block !== previousBlock && flat && !flat.endsWith("\\n")) flat += "\\n";
       const start = flat.length;
       flat += node.nodeValue;
       segments.push({ node, start, end: flat.length });
+      previousBlock = block;
     }
     return { flat, segments };
   }
@@ -428,16 +431,25 @@ export function createHighlightFeature({ $, api, state, status, esc, getEditorRo
     for (const term of terms) {
       const syn = SYNONYM_MAP[term];
       if (!syn || syn === term) continue;
-      const idx = full.toLowerCase().indexOf(term);
-      if (idx < 0) continue;
-      const prev = idx > 0 ? full[idx - 1] : "";
-      const next = full[idx + term.length] || "";
-      if ((!prev || !WORD_CHAR.test(prev)) && (!next || !WORD_CHAR.test(next))) {
-        const newText = synonymReplace(full, term);
-        if (newText === null) continue;
-        editor.replaceBufferKeepingBaseline(newText);
-        return true;
+      const lower = full.toLowerCase();
+      let idx = lower.indexOf(term);
+      let matched = false;
+      while (idx >= 0) {
+        const prev = idx > 0 ? full[idx - 1] : "";
+        const after = full[idx + term.length] || "";
+        if ((!prev || !WORD_CHAR.test(prev)) && (!after || !WORD_CHAR.test(after))) {
+          matched = true;
+          break;
+        }
+        // A prefix inside another word (e.g. "just" in "justice") must not
+        // hide a later standalone occurrence of the same term.
+        idx = lower.indexOf(term, idx + Math.max(1, term.length));
       }
+      if (!matched) continue;
+      const newText = full.slice(0, idx) + SYNONYM_MAP[term] + full.slice(idx + term.length);
+      if (newText === full) continue;
+      editor.replaceBufferKeepingBaseline(newText);
+      return true;
     }
     return false;
   }
