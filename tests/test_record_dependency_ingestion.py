@@ -48,10 +48,9 @@ class RecordDependencyIngestionTests(unittest.TestCase):
             "committed",
         )
         self.assertEqual(self.adapter.get_state_version("main"), 1)
-        self.assertEqual(
-            self.adapter.db.query("SELECT parent_record_uid,child_record_uid FROM record_deps"),
-            [{"parent_record_uid": "parent", "child_record_uid": "child"}],
-        )
+        edges = self.adapter.db.query("SELECT parent_record_uid,child_record_uid FROM record_deps")
+        self.assertEqual([dict(row) for row in edges],
+                         [{"parent_record_uid": "parent", "child_record_uid": "child"}])
         audit = self.adapter.db.query("SELECT * FROM record_dep_audit")
         self.assertEqual(len(audit), 1)
         self.assertEqual(audit[0]["branch_uid"], "main")
