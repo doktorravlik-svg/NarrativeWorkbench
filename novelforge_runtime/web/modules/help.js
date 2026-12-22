@@ -19,6 +19,7 @@ const SECTION_IDS = [
   "lore",
   "generation",
   "project",
+  "referenceProject",
   "shortcuts",
 ];
 
@@ -65,6 +66,8 @@ export function createHelpFeature(deps) {
         return { title: t("help.sections.generation.title", "Generation"), body: t("help.sections.generation.body", "") };
       case "project":
         return { title: t("help.sections.project.title", "Project"), body: t("help.sections.project.body", "") };
+      case "referenceProject":
+        return { title: t("help.sections.referenceProject.title", "Reference project"), body: t("help.sections.referenceProject.body", "") };
       case "shortcuts":
         return { title: t("help.sections.shortcuts.title", "Keyboard shortcuts"), body: t("help.sections.shortcuts.body", "") };
       default:
