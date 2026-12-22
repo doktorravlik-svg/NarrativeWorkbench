@@ -126,6 +126,14 @@ class AgentRoleTests(unittest.TestCase):
         self.assertEqual(kwargs["pov_char"], "chr_watson")
         self.assertEqual(kwargs["output_lang"], "Russian")
 
+    def test_freeform_analysis_role_preserves_explicit_pov_for_acl(self):
+        self.runner.run("continuity_editor", "branch-1", "Check secrets visible to this POV.",
+                        target_type="freeform", target_uid="doc-1",
+                        source_draft_uid="draft-1", pov_char=" chr_watson ")
+        call = next(item for item in self.runtime.adapter.calls
+                    if item[0] == "build_writing_context")
+        self.assertEqual(call[2]["pov_char"], "chr_watson")
+
     def test_freeform_writer_forces_pov_none(self):
         # Phase 4: Freeform Agent Roles never carry a structural POV, even
         # when the UI passes a stale scene value.
