@@ -1502,5 +1502,40 @@ class NovelForgeVisualE2E(unittest.TestCase):
         # editor warnings may be benign and should not create false negatives.
 
 
+    def test_editor_buffer_restore_latest_navigation_wins_across_freeform_chapter_scene(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            result = page.evaluate("""async () => {
+              document.body.insertAdjacentHTML("beforeend", '<textarea id="editor"></textarea><span id="editorWordCount"></span><div id="editorBufferStatus"></div><button id="extractCanon"></button><button id="extractCanonLlm"></button><button id="saveRevision"></button><span id="editParentLabel"></span><progress id="editorTargetProgress"></progress><div id="editorTargetHint"></div>');
+              window.NF_I18N = {getRegionProfile:() => ({wordDisplay:true,characterDisplay:false})};
+              const state = {branch:"buffer-branch",targetType:"freeform",targetUid:"doc-1",navigationEpoch:1,editorOriginalContent:"FREEFORM BASELINE",editorBufferVersion:1,editorDirty:false,editorBufferConflict:null,editorFixedVersion:null,editorBufferSavedAt:null};
+              const key = (type,uid) => "nf_draft_buffer:buffer-branch:" + type + ":" + uid;
+              const seed = (type,uid,content) => localStorage.setItem(key(type,uid),JSON.stringify({content,saved_at:"2026-12-22T10:00:00.000Z",version:1}));
+              seed("freeform","doc-1","FREEFORM BUFFER"); seed("chapter","chapter-1","CHAPTER BUFFER"); seed("scene","scene-1","SCENE BUFFER");
+              let editorContent = "FREEFORM BASELINE"; const pending = [];
+              const $ = id => document.getElementById(id);
+              const context = () => ({branch:state.branch,targetType:state.targetType,targetUid:state.targetUid,epoch:state.navigationEpoch});
+              const current = (_state,ctx) => ctx.branch===state.branch && ctx.targetType===state.targetType && ctx.targetUid===state.targetUid && ctx.epoch===state.navigationEpoch;
+              const feature = (await import("/modules/editor.js")).createEditor({api:async()=>({}),$: $, $:selector=>[...document.querySelectorAll(selector)],esc:value=>String(value),status:()=>{},notify:()=>{},state,captureNavigationContext:context,isNavigationContextCurrent:current,diff:()=>"",getEditorContent:()=>editorContent,setEditorContent:value=>{editorContent=String(value);$("editor").value=editorContent;state.editorOriginalContent=editorContent;},withLock:async(_id,fn)=>fn(),toolbarLangFor:()=>"en",onCandidateAccepted:()=>{},askConfirm:()=>new Promise(resolve=>pending.push(resolve))});
+              const first = feature.attemptRestoreEditorBuffer(context()); await Promise.resolve(); const promptsAfterFreeform=pending.length;
+              state.targetType="chapter";state.targetUid="chapter-1";state.navigationEpoch=2;state.editorOriginalContent="CHAPTER BASELINE";editorContent="CHAPTER BASELINE";await feature.attemptRestoreEditorBuffer(context());
+              state.targetType="scene";state.targetUid="scene-1";state.navigationEpoch=3;state.editorOriginalContent="SCENE BASELINE";editorContent="SCENE BASELINE";await feature.attemptRestoreEditorBuffer(context());
+              pending[0](true);await first;for(let i=0;i<20&&pending.length<2;i++)await new Promise(r=>setTimeout(r,0));const promptsAfterStaleResolution=pending.length;if(pending[1])pending[1](true);for(let i=0;i<30&&editorContent!=="SCENE BUFFER";i++)await new Promise(r=>setTimeout(r,0));
+              return {promptsAfterFreeform,promptsAfterStaleResolution,finalTarget:state.targetType+":"+state.targetUid,editorContent,editorOriginalContent:state.editorOriginalContent,editorDirty:state.editorDirty,freeformBufferRetained:!!localStorage.getItem(key("freeform","doc-1")),chapterBufferRetained:!!localStorage.getItem(key("chapter","chapter-1")),sceneBufferRetained:!!localStorage.getItem(key("scene","scene-1"))};
+            }""")
+            self.assertEqual(result["promptsAfterFreeform"], 1)
+            self.assertEqual(result["promptsAfterStaleResolution"], 2, "only the latest queued target should be prompted after stale confirmation")
+            self.assertEqual(result["finalTarget"], "scene:scene-1")
+            self.assertEqual(result["editorContent"], "SCENE BUFFER", "the stale Freeform confirmation must not paint its text into Scene")
+            self.assertEqual(result["editorOriginalContent"], "SCENE BASELINE", "restoring a buffer must preserve the target's original dirty baseline")
+            self.assertTrue(result["editorDirty"])
+            self.assertTrue(result["freeformBufferRetained"])
+            self.assertTrue(result["chapterBufferRetained"])
+            self.assertTrue(result["sceneBufferRetained"])
+        finally:
+            page.close()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
