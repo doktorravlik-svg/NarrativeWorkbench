@@ -380,8 +380,20 @@ GRID = {
          "character_uid": "mirra", "location_uid": None, "story_time": "Day 1",
          "scene_uid": SCENE_A, "scene_title": "Alpha", "chapter_uid": CH1,
          "chapter_title": "Opening", "book_uid": BOOK, "book_title": "Book One"},
+        {"event_id": "evt_tavi_a", "link_type": "establishes_events",
+         "character_uid": "tavi", "location_uid": None, "story_time": "Day 4",
+         "scene_uid": SCENE_C, "scene_title": "Gamma", "chapter_uid": CH2,
+         "chapter_title": "<i>Finale</i>", "book_uid": BOOK, "book_title": "Book One"},
+        {"event_id": "evt_tavi_b", "link_type": "requires_events",
+         "character_uid": "tavi", "location_uid": None, "story_time": "Day 4",
+         "scene_uid": SCENE_C, "scene_title": "Gamma", "chapter_uid": CH2,
+         "chapter_title": "<i>Finale</i>", "book_uid": BOOK, "book_title": "Book One"},
+        {"event_id": "evt_orphan", "link_type": "requires_events",
+         "character_uid": "ghost", "location_uid": None, "story_time": "Day 5",
+         "scene_uid": "missing-scene", "scene_title": "Missing", "chapter_uid": CH2,
+         "chapter_title": "<i>Finale</i>", "book_uid": BOOK, "book_title": "Book One"},
     ],
-    "link_count": 3,
+    "link_count": 6,
     "metadata_issues": [],
     "hanging_guns": [
         {"kind": "event", "event_id": "evt_key", "scene_uid": SCENE_A,
@@ -551,7 +563,7 @@ class PlotGridBrowserTests(unittest.TestCase):
             self.assertTrue(any("gun_new" in t for t in gun_items), gun_items)
             status = page.evaluate("""() => document.getElementById(
                 'plotGridStatus')?.textContent || ''""")
-            self.assertIn("3 event links", status)
+            self.assertIn("6 event links", status)
             self.assertIn("2 hanging guns", status)
             self.assertEqual(self.page_errors, [])
         finally:
@@ -567,6 +579,23 @@ class PlotGridBrowserTests(unittest.TestCase):
               return row ? [...row.querySelectorAll('td')].map(td => td.textContent.trim()) : [];
             }""")
             self.assertEqual(cells, ["2POV 2 · Event Links 1", "—"])
+            self.assertEqual(self.page_errors, [])
+        finally:
+            page.close()
+
+    def test_heatmap_link_only_and_orphan_link_handling(self):
+        page = self._open()
+        try:
+            self._open_plotgrid(page)
+            rows = page.evaluate("""() => [...document.querySelectorAll(
+              '#plotGridHeatmap tbody tr')].map(tr => ({
+                name: tr.querySelector('th')?.textContent,
+                cells: [...tr.querySelectorAll('td')].map(td => td.textContent.trim())
+              }))""")
+            tavi = next((row for row in rows if row["name"] === "tavi"), None)
+            self.assertIsNotNone(tavi, rows)
+            self.assertEqual(tavi["cells"], ["—", "1POV 0 · Event Links 1"])
+            self.assertFalse(any(row["name"] === "ghost" for row in rows), rows)
             self.assertEqual(self.page_errors, [])
         finally:
             page.close()
