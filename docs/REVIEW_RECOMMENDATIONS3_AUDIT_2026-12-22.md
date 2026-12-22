@@ -186,3 +186,8 @@ The prior sections above contain historical pending notes written before the fix
 - Individually named behavior-level browser tests for dialog, Lore, Unicode HUD, Highlights and Plot Grid edge cases.
 
 No PR merge was performed and `main` was not changed. The authoritative task ledger is maintained in `PLAN2.md`; do not append contradictory pending status for the three closed browser tests.
+
+
+## 2026-12-22 — Later CI confirmation
+
+The subsequent exact commit `c8c4dafe0bdfc5d5eed0c50dfc54fa5e992509a5` also has successful Adapter 0.1.22 + Strict Contract run `51107982885` (job `157820407355`) and Visual E2E run `51107983010` (job `157820411049`). The Adapter job's listed regression, compatibility and contract steps all succeeded; the Visual E2E job's responsive UI and provider/VRAM suites succeeded. This later run confirms CI only and does not close the remaining feature/edge-case backlog. See the latest ledger in `PLAN2.md`.
