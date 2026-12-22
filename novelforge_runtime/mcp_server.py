@@ -9,11 +9,12 @@ Run it as a subprocess of an MCP client (Claude Code, local agents, ...):
 
     python -m novelforge_runtime.mcp_server --api-base http://127.0.0.1:8765
 """
+import ipaddress
 import json
 import os
 import sys
 import urllib.request
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "novelforge"
@@ -194,9 +195,37 @@ def handle_request(request, fetch):
     return _error(request_id, -32601, "Method not found: " + str(method))
 
 
-def make_fetch(base_url, timeout=10):
-    """Return a ``fetch(method, path, body)`` that talks to the loopback server."""
-    base = base_url.rstrip("/")
+def _validate_api_base(base_url, allow_remote=False):
+    """Validate the MCP REST target; remote hosts require an explicit opt-in."""
+    if not isinstance(base_url, str) or not base_url or base_url != base_url.strip():
+        raise ValueError("API base must be a non-empty URL without surrounding whitespace")
+    try:
+        parsed = urlsplit(base_url)
+        port = parsed.port  # force validation of malformed/out-of-range ports
+    except ValueError as exc:
+        raise ValueError("API base contains an invalid host or port") from exc
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise ValueError("API base must use an http or https URL with a hostname")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("API base must not contain URL credentials")
+    if parsed.query or parsed.fragment:
+        raise ValueError("API base must not contain a query or fragment")
+    if not allow_remote:
+        hostname = parsed.hostname.rstrip(".").lower()
+        is_loopback = hostname == "localhost"
+        if not is_loopback:
+            try:
+                is_loopback = ipaddress.ip_address(hostname).is_loopback
+            except ValueError:
+                is_loopback = False
+        if not is_loopback:
+            raise ValueError("remote API hosts require --allow-remote-api")
+    return parsed.geturl().rstrip("/")
+
+
+def make_fetch(base_url, timeout=10, allow_remote=False):
+    """Return a fetcher restricted to loopback unless remote access is explicit."""
+    base = _validate_api_base(base_url, allow_remote=allow_remote)
 
     def fetch(method, path, body=None):
         data = None
@@ -237,8 +266,10 @@ def main(argv=None):
     parser.add_argument("--api-base",
                         default=os.environ.get("NOVELFORGE_API", "http://127.0.0.1:8765"),
                         help="Base URL of the running NovelForge authoring server.")
+    parser.add_argument("--allow-remote-api", action="store_true",
+                        help="Allow a non-loopback API host (explicitly opt in to remote access).")
     args = parser.parse_args(argv)
-    serve(sys.stdin, sys.stdout, make_fetch(args.api_base))
+    serve(sys.stdin, sys.stdout, make_fetch(args.api_base, allow_remote=args.allow_remote_api))
 
 
 if __name__ == "__main__":
