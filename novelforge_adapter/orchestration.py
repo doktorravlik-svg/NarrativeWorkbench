@@ -242,13 +242,16 @@ class OrchestrationMixin:
                 if source_revision < current_message["current_revision"]:
                     raise VersionConflict("stale message revision %d < current %d" %
                                            (source_revision, current_message["current_revision"]))
-                if (current_message["current_swipe_uid"] is not None
-                        and current_message["current_swipe_uid"] != source_swipe_uid):
-                    raise VersionConflict("source swipe is no longer the current message swipe")
                 existing_source = self.db.query(
                     "SELECT content_hash,parsed_payload,lifecycle_state FROM message_revisions "
                     "WHERE message_uid=? AND swipe_uid=? AND revision=?",
                     (message_uid, source_swipe_uid, source_revision))
+                # A first-seen swipe may be ingested as a new candidate before
+                # ST emits/selects its lifecycle transition. But a previously
+                # persisted swipe cannot be replayed after another swipe became current.
+                if (existing_source and current_message["current_swipe_uid"] is not None
+                        and current_message["current_swipe_uid"] != source_swipe_uid):
+                    raise VersionConflict("persisted source swipe is no longer the current message swipe")
                 if existing_source and existing_source[0]["lifecycle_state"] != "active":
                     raise VersionConflict("source message revision is no longer active")
                 # on_delete clears current_swipe_uid; distinguish that tombstone from
