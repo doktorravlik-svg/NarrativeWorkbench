@@ -87,3 +87,8 @@ The following findings remain open rather than being claimed fixed: regex-comple
 ### CI correction note
 
 The first workflow attempt caught a Python syntax error in the newly appended regression test comments (JavaScript-style `//` in a Python file), not in the application modules. The comments were corrected to Python `#` syntax. The failed run is retained as a real intermediate failure; the corrected exact-HEAD workflow must pass before this block is marked verified.
+
+
+### Localization and exact-head verification gate
+
+The first corrected code run reached the UI i18n tests and found three new Find & Replace status keys missing from locale dictionaries. Added `globalRegexUnsupported`, `previewStale`, and `previewTruncated` to EN/RU/UK/DE/FR/JA/KO/ZH. The branch is not marked verified until the full Adapter Push + PR and Visual E2E workflows pass on the final branch HEAD.
