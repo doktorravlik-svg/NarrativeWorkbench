@@ -167,9 +167,10 @@ class CanonExtractTests(unittest.TestCase):
         original_chat = runtime.client.chat
 
         def mutate_during_chat(*args, **kwargs):
-            version = self.adapter.get_state_version("branch-a")
-            self.adapter.update_project_metadata(
-                "branch-a", {"during_canon_extract": True}, version)
+            self.adapter.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",
+                ("branch-a",))
+            self.adapter.db.commit()
             return original_chat(*args, **kwargs)
 
         runtime.client.chat = mutate_during_chat
