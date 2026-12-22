@@ -82,3 +82,8 @@ Source: user-provided `ревью и рекомендаций3.txt` (1,306 lines
 Quick Idea Inbox capture, promotion, archive, and restore now share a client-side single-flight guard. Visible action controls are disabled while a mutation is active; the shared guard also protects newly rendered controls during a refresh. This is a UI duplicate-submit guard, not a replacement for the Adapter's SQLite concurrency/version checks.
 
 The following findings remain open rather than being claimed fixed: regex-complete global search requires a backend search contract capable of enumerating candidates without an FTS-literal prefilter; Find & Replace per-target error details and exact result-count semantics need a behavioral test; Navigator book-goal validation, drag/drop semantics, restored target normalization and rename breadcrumb refresh still require separate reproduction and tests.
+
+
+### CI correction note
+
+The first workflow attempt caught a Python syntax error in the newly appended regression test comments (JavaScript-style `//` in a Python file), not in the application modules. The comments were corrected to Python `#` syntax. The failed run is retained as a real intermediate failure; the corrected exact-HEAD workflow must pass before this block is marked verified.
