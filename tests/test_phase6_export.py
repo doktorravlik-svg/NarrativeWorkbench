@@ -277,6 +277,15 @@ class ExporterRenderTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("<script>alert(1)</script>", html)
 
+    def test_export_filename_preserves_ukrainian_and_avoids_windows_reserved_names(self):
+        self.assertEqual(safe_export_filename("Історія Києва", "epub"),
+                         "Історія-Києва.epub")
+        self.assertEqual(safe_export_filename("Ґанок і Їжак", "md"),
+                         "Ґанок-і-Їжак.md")
+        self.assertNotEqual(safe_export_filename("CON", "txt").split(".")[0].casefold(),
+                            "con")
+        self.assertEqual(safe_export_filename("../../etc", "md"), "etc.md")
+
     def test_html_and_epub_strip_dangerous_markdown_urls(self):
         from novelforge_runtime.exporter import markdown_to_html_body
         body = markdown_to_html_body(
