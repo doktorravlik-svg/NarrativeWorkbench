@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from novelforge_adapter import Adapter, StorageError, SCHEMA_VERSION, ADAPTER_RELEASE
+from novelforge_adapter.context import _stable_context_key
 
 REGISTRY={"default_scope_policy":"quarantine","dynamic_path_rules":[],"fields":{"item.owner":"mutable"}}
 
@@ -235,3 +236,13 @@ if __name__=="__main__":
     print("All P1.7-D Writing Context tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
+def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
+    first = {"idempotency_key": "branch|character:chr_a|name|E1",
+             "record_uid": "rec-aaaaaaaa"}
+    later = {"idempotency_key": "branch|character:chr_b|name|E2",
+             "record_uid": "rec-00000000"}
+    self_sorted = sorted([later, first], key=_stable_context_key)
+    assert [item["idempotency_key"] for item in self_sorted] == [
+        "branch|character:chr_a|name|E1",
+        "branch|character:chr_b|name|E2",
+    ]
