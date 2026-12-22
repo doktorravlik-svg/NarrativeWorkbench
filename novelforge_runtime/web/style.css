@@ -2127,3 +2127,17 @@ header.header-compact #providerTestStatus.bad{
 #inspector .callout,#inspector .warning,#inspector .alert,#inspector [role="alert"],#inspectorPane .callout,#inspectorPane .warning,#inspectorPane .alert,#inspectorPane [role="alert"],.inspector-pane .callout,.inspector-pane .warning,.inspector-pane .alert{display:flex;flex-direction:column;gap:4px}
 #loreKindFilters button,#loreKindFilters .lore-kind-chip,.lore-kind-chip{display:inline-flex;align-items:center;gap:6px}
 #loreKindFilters button .count,#loreKindFilters button .counter,#loreKindFilters .count,#loreKindFilters .counter,.lore-kind-chip .count,.lore-kind-chip .counter,#loreKindFilters button [class*="count"],#loreKindFilters button [class*="badge"]{position:static;inset:auto;transform:none;margin:0}
+\n
+/* Plot Grid character heatmap: declared POV/Event Link signals only. */
+.plotgrid-heatmap{border:1px solid var(--field-line);border-radius:10px;background:var(--panel);padding:8px}
+.plotgrid-heatmap>summary{cursor:pointer;font-weight:650;color:var(--text);padding:4px}
+.plotgrid-heatmap>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.plotgrid-heatmap-content{padding-top:8px}
+.plotgrid-heatmap-legend{font-size:12px;margin:2px 0 8px}
+.plotgrid-heatmap-scroll{max-height:48vh;max-height:48dvh}
+.plotgrid-heatmap-table th,.plotgrid-heatmap-table td{min-width:116px}
+.plotgrid-heatmap-character{font-size:12px;font-weight:650}
+.plotgrid-heatmap-cell{min-width:116px}
+.plotgrid-heatmap-total{display:block;font-size:17px;line-height:1.2}
+.plotgrid-heatmap-detail{display:block;font-size:10px;white-space:nowrap;margin-top:3px}
+.plotgrid-heatmap-empty{margin:4px 0}
