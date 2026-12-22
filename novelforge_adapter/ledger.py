@@ -235,6 +235,18 @@ class LedgerMixin:
         indirect_records = {}
         resolved_actor_entities = {}
 
+        # Derive safe IN-list sizes from this SQLite build's actual bind limit.
+        # The fallback is SQLite's historical default (999), not a guessed modern cap.
+        try:
+            variable_limit = self.db.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
+        except (AttributeError, TypeError):
+            variable_limit = 999
+        variable_limit = max(8, int(variable_limit or 999))
+        entity_actor_chunk = max(1, min(400, (variable_limit - 1) // 2))
+        ledger_actor_chunk = max(1, min(400, variable_limit - 3))
+        canon_actor_chunk = max(1, min(400, variable_limit - 2))
+        indirect_truncated = False
+
         def add_record(bucket, row, via):
             uid = row["record_uid"]
             if uid == record_uid:
@@ -319,8 +331,8 @@ class LedgerMixin:
                     actor for actor in actor_values
                     if isinstance(actor, str) and actor.strip()))
                 entity_matches = {}
-                for offset in range(0, len(valid_actors), 400):
-                    batch = valid_actors[offset:offset + 400]
+                for offset in range(0, len(valid_actors), entity_actor_chunk):
+                    batch = valid_actors[offset:offset + entity_actor_chunk]
                     marks = ",".join("?" for _ in batch)
                     found_entities = self.db.query(
                         "SELECT entity_uid,entity_type,normalized_name FROM entities "
@@ -349,27 +361,33 @@ class LedgerMixin:
                                               "status": "ambiguous" if unique else "unresolved"})
 
                 actor_entity_ids = sorted(resolved_actor_entities)
-                actor_entity_rows = []
-                for offset in range(0, len(actor_entity_ids), 400):
-                    batch = actor_entity_ids[offset:offset + 400]
+                for offset in range(0, len(actor_entity_ids), ledger_actor_chunk):
+                    batch = actor_entity_ids[offset:offset + ledger_actor_chunk]
                     marks = ",".join("?" for _ in batch)
-                    actor_entity_rows.extend(self.db.query(
+                    remaining = max(0, limit + 1 - len(indirect_records))
+                    if remaining == 0:
+                        indirect_truncated = True
+                        break
+                    found_actor_records = self.db.query(
                         "SELECT record_uid,rec_type,field_path,entity_uid,ref_event_uid,"
                         "assertion_status,lifecycle_state FROM ledger "
                         "WHERE branch_uid=? AND lifecycle_state='active' "
                         "AND entity_uid IN (" + marks + ") AND record_uid<>? "
                         "ORDER BY record_uid LIMIT ?",
-                        (branch_uid, *batch, record_uid, limit + 1)))
-                for row in actor_entity_rows:
-                    add_record(indirect_records, dict(row), "event_actor_entity")
+                        (branch_uid, *batch, record_uid, remaining))
+                    for row in found_actor_records:
+                        add_record(indirect_records, dict(row), "event_actor_entity")
+                    if len(indirect_records) > limit:
+                        indirect_truncated = True
+                        break
 
                 actor_entity_names = sorted({
                     row["normalized_name"] for row in resolved_actor_entities.values()
                     if row.get("normalized_name")
                 })
                 canon_entity_keys = actor_entity_ids + actor_entity_names
-                for offset in range(0, len(canon_entity_keys), 400):
-                    batch = canon_entity_keys[offset:offset + 400]
+                for offset in range(0, len(canon_entity_keys), canon_actor_chunk):
+                    batch = canon_entity_keys[offset:offset + canon_actor_chunk]
                     marks = ",".join("?" for _ in batch)
                     canon_refs.extend([dict(r) for r in self.db.query(
                         "SELECT card_uid,card_type,entity_id,lifecycle_state,source_state_version "
@@ -422,7 +440,7 @@ class LedgerMixin:
             "stale_or_unknown_references": stale_refs,
             "truncated": {
                 "direct_cross_domain_records": len(direct_records) > limit,
-                "indirect_cross_domain_records": len(indirect_records) > limit,
+                "indirect_cross_domain_records": indirect_truncated or len(indirect_records) > limit,
                 "actor_resolution": actor_truncated,
                 "nodes": (len(entity_nodes) > limit or len(event_nodes) > limit
                           or len(canon_by_uid) > limit),
