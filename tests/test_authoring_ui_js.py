@@ -544,7 +544,7 @@ for (const [before, after] of cases) {
   assert.strictEqual(edits.filter(x => x.type !== "insert").map(x => x.value).join("\\n"), before);
   assert.strictEqual(edits.filter(x => x.type !== "delete").map(x => x.value).join("\\n"), after);
 }
-// Phase 7 slice 6: token-level diffRich reconstruction + word granularity.
+# Phase 7 slice 6: token-level diffRich reconstruction + word granularity.
 const richCases = [
   ["opening\\nold paragraph\\nclosing", "opening\\nnew paragraph one\\nnew paragraph two\\nclosing"],
   ["The brave knight entered.", "The new knight entered."],
@@ -1317,8 +1317,8 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     assert not _missing, f"Ledger dependency preview translations missing in {_locale}: {_missing}"
 
 
-// Global Find & Replace must not present an FTS literal query as a complete
-// regex search, and Apply must be tied to the exact preview inputs/branch.
+# Global Find & Replace must not present an FTS literal query as a complete
+# regex search, and Apply must be tied to the exact preview inputs/branch.
 _findreplace_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "findreplace.js").read_text(encoding="utf-8")
 assert 'Global regex preview is not supported by the FTS search endpoint' in _findreplace_js, "Global regex must fail closed rather than silently narrow regex matches through FTS"
 assert 'previewOptions = { ...opts }' in _findreplace_js and 'previewBranch = context.branch' in _findreplace_js, "Find & Replace preview must snapshot all search options and its branch"
@@ -1329,8 +1329,8 @@ assert 'if (applyInFlight) return' in _findreplace_js and 'btn.disabled = applyI
 assert '(regexMode ? "gu" : "gi")' in _findreplace_js, "Local regex mode must use Unicode-aware matching"
 
 
-// Quick Idea Inbox mutations are single-flight in the UI so rapid double
-// clicks cannot launch duplicate capture/promote/archive/restore requests.
+# Quick Idea Inbox mutations are single-flight in the UI so rapid double
+# clicks cannot launch duplicate capture/promote/archive/restore requests.
 assert "let quickIdeaMutationInFlight = false" in _navigator_js, "Quick Idea Inbox must keep a shared mutation lock"
 assert "async function withQuickIdeaMutation(output, action)" in _navigator_js and "if (quickIdeaMutationInFlight) return" in _navigator_js, "Quick Idea Inbox mutations must serialize across all action buttons"
 assert 'output.querySelectorAll("[data-promote-quick-idea], [data-quick-idea-lifecycle]")' in _navigator_js and 'controls.forEach(control => { control.disabled = true; })' in _navigator_js, "Quick Idea Inbox must disable visible mutation controls while a write is active"
