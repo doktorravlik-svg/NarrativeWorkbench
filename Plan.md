@@ -1,5 +1,7 @@
 # NovelForge — живой план разработки
 
+- 2026-12-22 — **Estaran in-app Help:** Added a new Help accordion section in `modules/help.js` and translated it into all eight shipped UI locales. It explains the data model and safe entry order, distinguishes Candidate / Proposal / Canon, and explicitly warns that the repository JSON fixture is not a general project import format. Help E2E now checks the section, EN/RU copy and the 10-section count; i18n test requires the key in every locale. CI pending.
+
 - 2026-12-22 — **Estaran reference guide:** Added `docs/ESTARAN_REFERENCE_GUIDE_RU.md` with a field-by-field explanation of Project, Entities, Lore/INIT, Events, Ledger, dependencies and Scene; recommended authoring order; POV/secret example; common mistakes; fixture boundaries and extension roadmap. Linked the guide from README and the technical fixture page. The clean fixture and its test counts remain unchanged. In-app localized walkthrough, invalid-data fixtures, richer story hierarchy/lifecycle and separate stress data remain open in PLAN2.
 
 > **Последний code HEAD:** `693eb4e526b6932791028cae16e2ef92cb9a44a2`; exact-head Adapter CI `50948542928` PASS and Visual E2E `50948543012` PASS (includes populated Cross-domain Impact Graph UI test). Local Windows/provider smoke tests remain open. Рабочая ветка `work/novelforge-output-contract-e1-e8`; PR #3 открыт, не слит. Новые изменения блока B ожидают CI; `main` не менялся в этом блоке.
