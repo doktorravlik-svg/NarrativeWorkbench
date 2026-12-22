@@ -63,6 +63,17 @@ def test_fresh_schema():
             }
             check(required_graph_indexes.issubset(graph_indexes),
                   "0.1.22 creates all branch-leading cross-domain graph indexes")
+            expected_columns = {
+                "idx_entities_branch_name": ["branch_uid", "normalized_name", "entity_uid"],
+                "idx_ledger_branch_entity_lifecycle": ["branch_uid", "lifecycle_state", "entity_uid", "record_uid"],
+                "idx_ledger_branch_event_lifecycle": ["branch_uid", "lifecycle_state", "ref_event_uid", "record_uid"],
+                "idx_init_branch_entity_lifecycle": ["branch_uid", "lifecycle_state", "entity_id", "card_uid"],
+                "idx_record_deps_child_parent": ["child_record_uid", "parent_record_uid"],
+            }
+            for index_name, columns in expected_columns.items():
+                actual = [row["name"] for row in adapter.db.query(
+                    "PRAGMA index_info(" + index_name + ")")]
+                check(actual == columns, index_name + " has the expected composite column order")
             tables = {r["name"] for r in adapter.db.query(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )}
