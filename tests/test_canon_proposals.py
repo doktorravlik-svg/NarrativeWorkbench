@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -83,7 +84,7 @@ class CanonProposalTests(unittest.TestCase):
             if ("INSERT INTO writing_canon_proposal_audit" in sql
                     and not injected["raised"]):
                 injected["raised"] = True
-                raise __import__("sqlite3").OperationalError("injected proposal audit failure")
+                raise sqlite3.OperationalError("injected proposal audit failure")
             return original_exec(sql, params)
 
         self.adapter.db.exec = fail_proposal_audit
