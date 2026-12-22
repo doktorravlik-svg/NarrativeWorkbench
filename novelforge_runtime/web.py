@@ -2966,9 +2966,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         name = (body.get("name") or "").strip()
                         if not name:
                             raise ValueError("profile name is required")
-                        profiles_path = str(Path(os.environ.get("NOVELFORGE_PROFILES_PATH", "data/runtime_profiles.json")).expanduser().resolve())
+                        profiles_path = str(Path(
+                            getattr(runtime, "profiles_path", None)
+                            or os.environ.get("NOVELFORGE_PROFILES_PATH", "data/runtime_profiles.json")
+                        ).expanduser().resolve())
                         if action == "delete":
                             delete_profile(profiles_path, name)
+                            runtime.profiles = load_profiles(profiles_path)
+                            if getattr(runtime, "profile_name", None) == name:
+                                fallback_name = "stable"
+                                runtime.profile_name = fallback_name
+                                runtime.profile = dict(runtime.profiles[fallback_name])
                             self._send(200, {"ok": True, "deleted": name})
                         else:
                             profile = body.get("profile")
