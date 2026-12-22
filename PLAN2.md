@@ -1517,3 +1517,8 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [ ] Run exact-head Adapter CI and Visual E2E after implementation/documentation changes; only then close the corresponding items.
 
 The reference project remains a small happy-path teaching fixture. Invalid and scale datasets must stay separate and must never be loaded into the default local DB. The detailed expansion contract is in `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md`.
+### Walkthrough E2E correction
+
+- [x] First CI run exposed a stale assertion in `tests/test_help_dialog_e2e.py`: it still expected the previous one-paragraph Help copy after the new walkthrough replaced it. The implementation rendered the new copy correctly; the assertion was updated to preserve the fixture-import warning and verify all five action controls.
+- [x] Fixed the E2E navigation sequence to respect the native dialog's retained accordion state after close/reopen.
+- [ ] Re-run Help Playwright E2E, UI i18n parity and full Adapter CI on the latest exact HEAD before marking the walkthrough complete.
