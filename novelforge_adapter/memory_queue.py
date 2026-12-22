@@ -445,7 +445,8 @@ class MemoryQueueMixin:
                 "DELETE FROM memory_outbox WHERE status='cancelled' AND cancelled_at<=?",
                 (now - self.MEMORY_CANCELLED_RETENTION,)).rowcount
             quarantined = self.db.exec(
-                "DELETE FROM memory_outbox WHERE status='quarantined' AND updated_at<=?",
+                "DELETE FROM memory_outbox WHERE status='quarantined' AND updated_at<=? "
+                "AND NOT EXISTS (SELECT 1 FROM memory_outbox child WHERE child.replay_of_task_uid=memory_outbox.task_uid)",
                 (now - self.MEMORY_QUARANTINE_RETENTION,)).rowcount
             self.db.commit()
             return {"completed": completed, "cancelled": cancelled, "quarantined": quarantined}
