@@ -277,6 +277,26 @@ class ExporterRenderTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("<script>alert(1)</script>", html)
 
+    def test_html_and_epub_strip_dangerous_markdown_urls(self):
+        from novelforge_runtime.exporter import markdown_to_html_body
+        body = markdown_to_html_body(
+            '[bad](javascript:alert(1)) [local](file:///etc/passwd) '
+            '[good](https://example.com) ![bad image](data:text/html,evil)')
+        self.assertIn("bad", body)
+        self.assertIn('href="https://example.com"', body)
+        self.assertNotIn("javascript:", body)
+        self.assertNotIn("file:", body)
+        self.assertNotIn("data:", body)
+
+        model = _model()
+        model["books"][0]["chapters"][0]["scenes"][0]["content"] = (
+            '[bad](javascript:alert(1)) [good](https://example.com)')
+        payload, _name, _content_type, _meta = render_export(model, "epub")
+        archive = zipfile.ZipFile(io.BytesIO(payload))
+        chapter = archive.read("OEBPS/ch1.xhtml").decode("utf-8")
+        self.assertNotIn("javascript:", chapter)
+        self.assertIn('href="https://example.com"', chapter)
+
     def test_epub_package_is_well_formed(self):
         payload, filename, content_type, _meta = render_export(_model(), "epub")
         self.assertTrue(filename.endswith(".epub"))
