@@ -1558,3 +1558,12 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] No wall-clock threshold is used: the test is deterministic and checks integrity rather than making machine-dependent performance claims.
 - [ ] Larger thousands-of-rows stress profiles, query-count instrumentation, and low SQLite bind-limit graph tests remain open.
 - [ ] Exact-head Adapter CI and Visual E2E for this test commit and the following documentation commit must pass before marking the scale test CI-verified.
+
+
+### Negative Ledger actor-resolution fixtures — 2026-12-22
+
+- [x] Added `tests/test_ledger_actor_resolution_negative.py` against the real `preview_cross_domain_impact()` contract.
+- [x] Covers a same-name actor entity existing only in another branch (reported unresolved), duplicate normalized names in the active branch (reported ambiguous, never guessed), and one unique exact normalized-name match (resolved).
+- [x] Uses isolated temporary SQLite databases and supported Ledger commit/impact APIs; test-only entity rows are scoped to fixture branches.
+- [ ] Temporal conflict and secret reachability cases remain open: no deterministic public diagnostic/quarantine contract has yet been verified for those paths, so no expected behavior is fabricated.
+- [ ] Exact-head Adapter CI and Visual E2E must pass before marking this block CI-verified.
