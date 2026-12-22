@@ -1998,3 +1998,14 @@ This closes the previous pending-CI note for that HEAD only; new roadmap tasks r
 - Visual E2E run `51175162231`: in progress.
 - These runs include the shared World Info selector/dry-run and the swipe/edit/delete delayed-result regression tests. Do not mark them passed until all three exact-HEAD workflows conclude successfully.
 - PR #3 remains open/unmerged; `main` untouched.
+
+
+## 2026-12-22 — P0 source-identity fence strengthened
+
+- [x] Hardened `orchestrate()` inside its existing `BEGIN IMMEDIATE` transaction: reject a source whose swipe differs from the message's current swipe; reject an existing message revision whose lifecycle is not active; reject a deleted current revision (tombstoned) even if the caller supplies a fresh branch state version.
+- [x] Added fresh-version regressions for late completion after swipe and delete. These specifically prove that refreshing `expected_version` cannot authorize an old swipe or resurrect a deleted source.
+- [x] The earlier stale-version tests for swipe/edit/delete remain. The edit path also rejects an old revision because it is lower than the message's current revision.
+- Commits: orchestration fence `0d9588f057d8f0c7aa2e26c7a9a9c5d6aced08d3`; regression tests `84a20ab6a3c21996757c7f95e31f27a64ce021df`.
+- [ ] Exact-HEAD CI for `84a20ab6a3c21996757c7f95e31f27a64ce021df` pending. No pass claimed.
+- Boundary: this hardens the synchronous transactional apply API; there is still no durable worker/outbox or independent worker-completion API. A future worker must carry immutable source identity and captured state version, and must call the guarded apply path without replacing its captured version with a fresh one. Existing revision hash/payload collisions are rejected; task-level hash validation and queue idempotency remain part of P1.
+- No schema migration. PR #3 remains open/unmerged; `main` untouched.
