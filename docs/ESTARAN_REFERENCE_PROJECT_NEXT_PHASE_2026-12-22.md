@@ -64,3 +64,11 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - Added a fixture-specific integration test to `tests/test_estaran_extended_reference.py`. It creates an immutable Freeform Candidate carrying a proposed item-ownership record, extracts a Canon Proposal, verifies that neither proposal creation nor approval writes to the Ledger, and then verifies that explicit author application writes exactly one Ledger record and marks the proposal applied.
 - This complements the existing general lifecycle suite in `tests/test_canon_proposals.py` and `tests/test_canon_extract.py`; the Estaran test proves that the workflow is exercised with Estaran branch/story context, not that the UI exposes a universal Ledger editor.
 - The earlier open PLAN2 item for Candidate → Proposal → explicit acceptance is now covered at both generic workflow and Estaran fixture levels. UI-level authoring affordances and broader entity/relationship examples remain separate work.
+
+
+## Generated manuscript scale fixture — 2026-12-22
+
+- Added `tests/test_generated_manuscript_scale.py` as a separate generated dataset; it does not modify or enlarge the human-readable Estaran JSON or loader.
+- The default CI profile creates a project/book hierarchy with 12 Chapters and 120 Scenes through the public Adapter writing APIs. Assertions cover exact hierarchy counts, scene-to-chapter membership and the deterministic state-version delta.
+- The test intentionally avoids elapsed-time thresholds. It is a reproducible structural/integrity baseline, not a benchmark claim.
+- Larger profiles (thousands of rows), SQL query-count ceilings, branch-fork stress and low-bind-limit graph traversal remain future work. Local provider prompt capture remains a Windows-only validation gate.
