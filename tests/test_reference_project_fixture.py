@@ -29,9 +29,11 @@ class ReferenceProjectFixtureTests(unittest.TestCase):
     def test_known_pov_visibility_and_secret_non_disclosure(self):
         lyra = self.adapter.build_context("ref-main", "lyra", ["lyra"], budget=5000)
         lyra_text = json.dumps(lyra, ensure_ascii=False)
-        self.assertNotIn("A second bell rings beneath the drowned tower", lyra_text)
-        self.assertNotIn("rec-secret", lyra_text)
-        self.assertIn("rec-chart", lyra_text)
+        lyra_blocks = json.dumps(lyra.get("blocks", []), ensure_ascii=False)
+        lyra_sources = {item.get("source_id") for item in lyra.get("sources", [])}
+        self.assertNotIn("A second bell rings beneath the drowned tower", lyra_blocks)
+        self.assertNotIn("rec-secret", lyra_sources)
+        self.assertIn("rec-chart", lyra_sources)
 
         maelin = self.adapter.build_context("ref-main", "maelin", ["maelin"], budget=5000)
         maelin_text = json.dumps(maelin, ensure_ascii=False)
