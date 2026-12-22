@@ -1470,7 +1470,7 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 
 - [x] Adapter 0.1.22 / Schema 0.1.22: branch-leading composite indexes, adaptive SQLite bind-parameter chunking and one read-only SQLite snapshot for the cross-domain impact projection. Exact-head status must be checked after the version expectation fix below.
 - [x] Visual E2E for the cross-domain impact UI passed on code HEAD `95e6df71231f114aa94defe3f4b473a66c828485` (run `50990885678`).
-- [x] Corrected stale Adapter 0.1.21 expectations in `tests/test_adapter_017_writing_hierarchy.py`; this was the only failing step in Adapter runs `50990873472` and `50990885696`. A fresh exact-head run is required before marking Adapter CI green.
+- [x] Corrected stale Adapter 0.1.21 expectations across writing hierarchy/state/drafts, writing context, character arc and Quick Idea tests. Exact-head CI is the completion gate; later fixture test feedback is tracked separately.
 - [x] Added optional `graph` extra: `pip install 'novelforge[graph]'` installs NetworkX; base runtime remains free of this dependency.
 - [x] Documented Actor Resolution, Blast Radius and Impact Context Pack safety contracts in `docs/ACTOR_RESOLUTION_BLAST_RADIUS_CONTEXT_PACK_2026-12-22.md`.
 - [ ] Implement append-only `event_actor_resolutions` with branch/event/actor-position index, optimistic branch-version writes, immutable audit triggers and explicit fork snapshot UID remapping. No direct mutation of `events.actors`.
@@ -1490,7 +1490,7 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [x] Added expected counts and known POV visibility assertions; automated tests cover secret non-disclosure, Maelin's authorized visibility, FK integrity and branch fork isolation.
 - [x] Published the sample under `examples/estaran_reference_project.json` and documented local use in `docs/ESTARAN_REFERENCE_PROJECT.md`; README links to the sample.
 - [x] Added the reference fixture regression test to Adapter CI.
-- [ ] Run the fixture loader and regression test on the latest exact HEAD; repair any schema/API mismatch exposed by CI.
+- [ ] Run the fixture loader and regression test on the latest exact HEAD; repair any schema/API mismatch exposed by CI. Initial CI caught and corrected an inverted source-secret sentinel assertion; the corrected run is pending.
 - [ ] Add separate generated large-project fixtures for query scaling and load tests. Keep the readable Estaran reference project small and stable.
 - [ ] Extend the fixture after Actor Resolution and Impact Context Pack are implemented: ambiguous actor aliases, branch-local resolution, hidden secret reachability and expected Blast Radius counters.
 - [ ] Add local prompt capture/inspection against KoboldCPP and LM Studio, verifying that the exact serialized context matches the expected POV manifest.
