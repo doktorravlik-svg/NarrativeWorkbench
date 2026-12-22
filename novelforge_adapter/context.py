@@ -309,7 +309,7 @@ class ContextMixin:
         layer_counts = {}
         # KV-cache deterministic serialization: static canon/lore first,
         # dynamic/current-scene last, so the provider KV-cache prefix is stable.
-        kept.sort(key=lambda x: x.get("_kv_order", 999))
+        kept.sort(key=lambda x: (x.get("_kv_order", 999), _stable_context_key(x)))
         for rec in kept:
             layer = rec.get("_layer", "unknown")
             layer_counts[layer] = layer_counts.get(layer, 0) + 1
@@ -643,7 +643,7 @@ class ContextMixin:
             item["_cost"] = self._token_cost(item, tokenizer)
         candidates.sort(key=lambda x: (-int(x.get("_required", False)),
                                        -x.get("_layer_priority", 0),
-                                       str(x.get("_source_id") or "")))
+                                       _stable_context_key(x)))
         required_cost = sum(x["_cost"] for x in candidates if x["_required"])
         if required_cost > budget:
             return {"blocks": [], "fail_closed": True,
@@ -668,7 +668,7 @@ class ContextMixin:
         # dynamic/current-scene last, so the provider KV-cache prefix is stable
         # across generations of the same target. Budget semantics (retention)
         # are unchanged; only output order is re-sequenced.
-        kept_items.sort(key=lambda x: x.get("_kv_order", 999))
+        kept_items.sort(key=lambda x: (x.get("_kv_order", 999), _stable_context_key(x)))
         kept = [{k:v for k,v in item.items() if not k.startswith("_")} for item in kept_items]
         return {"blocks": kept, "fail_closed": False, "dropped": dropped,
                 "est_tokens": used, "layers": layers, "sources": sources,
@@ -688,6 +688,16 @@ _KV_ORDER = {
     "L4": 10, "L3": 20, "L5": 30, "W4": 40, "W1": 50, "W3": 60,
     "W2": 70, "W0": 80, "L2": 90, "W5": 100, "L6": 110, "L1": 120,
 }
+
+
+def _stable_context_key(item):
+    """Stable within-layer key that avoids random record UUID ordering."""
+    for field in ("idempotency_key", "entity_id", "field_path", "event_uid",
+                  "scene_uid", "chapter_uid", "object_uid", "_source_id", "record_uid"):
+        value = item.get(field)
+        if value is not None and str(value):
+            return str(value)
+    return ""
 
 
 def _kv_order_for(item):
