@@ -21,6 +21,7 @@ export function createEditor(deps) {
   const BUFFER_KEY_PREFIX = "nf_draft_buffer";
   let bufferSaveTimer = null;
   let bufferRestoreInFlight = false;
+  let pendingBufferRestoreContext = null;
 
   function draftBufferKeyFor(branch, targetType, targetUid) {
     if (!branch || !targetUid) return null;
@@ -71,12 +72,17 @@ export function createEditor(deps) {
   }
 
   async function attemptRestoreEditorBuffer(ctx = null) {
-    if (bufferRestoreInFlight) return null;
+    const context = ctx || (typeof captureNavigationContext === "function" ? captureNavigationContext(state) : null);
+    if (bufferRestoreInFlight) {
+      // Keep the latest requested target. The current dialog may belong to a
+      // target the user has already left; after it closes, retry the active one.
+      pendingBufferRestoreContext = context;
+      return null;
+    }
     const key = draftBufferKey();
     if (!key) return null;
     const saved = readEditorBuffer(key);
     if (!saved || !saved.savedAt || !saved.content.trim()) return null;
-    const context = ctx || (typeof captureNavigationContext === "function" ? captureNavigationContext(state) : null);
     const t = (k, vars) => { const v = window.NF_I18N?.t(k, vars); return typeof v === "string" && v ? v : null; };
     const time = bufferTimeString(saved.savedAt);
     const acceptedVersion = state.editorBufferVersion ?? null;
@@ -119,6 +125,13 @@ export function createEditor(deps) {
       return saved;
     } finally {
       bufferRestoreInFlight = false;
+      const pending = pendingBufferRestoreContext;
+      pendingBufferRestoreContext = null;
+      if (pending && (!context || pending.epoch !== context.epoch || pending.targetUid !== context.targetUid || pending.targetType !== context.targetType || pending.branch !== context.branch)) {
+        if (!pending.epoch || !state.navigationEpoch || pending.epoch === state.navigationEpoch) {
+          void attemptRestoreEditorBuffer(pending);
+        }
+      }
     }
   }
 
