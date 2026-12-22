@@ -42,14 +42,16 @@ def backups_dir(database_path):
     return Path(database_path).expanduser().resolve().parent / "backups"
 
 
-def _safe_token(value):
-    token = re.sub(r"[^a-z0-9_.-]+", "-", str(value or "").strip().lower())
-    return token.strip("-.")[:64]
+def _safe_token(value, trigger=False):
+    # Trigger is regex group 3 ([a-z0-9_]+); branch tokens allow dots/dashes.
+    pattern = r"[^a-z0-9_]+" if trigger else r"[^a-z0-9_.-]+"
+    token = re.sub(pattern, "_", str(value or "").strip().lower())
+    return token.strip("._-")[:64]
 
 
 def snapshot_name(trigger, branch_uid=None, when=None):
     when = when or datetime.now()
-    parts = [_PREFIX + when.strftime("%Y%m%d-%H%M%S") + "-" + _safe_token(trigger)]
+    parts = [_PREFIX + when.strftime("%Y%m%d-%H%M%S") + "-" + _safe_token(trigger, trigger=True)]
     branch = _safe_token(branch_uid)
     if branch:
         parts.append("-" + branch)
