@@ -169,12 +169,11 @@ export function createPlotGridFeature(deps) {
     }
     const arcByUid = new Map(arcs.map(a => [a.arc_uid, a]));
     const hanging = hangingByScene(grid);
-    const hangingIds = new Set((grid?.hanging_guns || [])
-      .map(g => `${g.event_id}@${g.scene_uid}`));
+    const hangingIds = new Set((grid?.hanging_guns || []).map(g => `${g.event_id}@${g.scene_uid}`));
     const scenesByChapter = new Map();
-    for (const s of scenes) {
-      if (!scenesByChapter.has(s.chapter_uid)) scenesByChapter.set(s.chapter_uid, []);
-      scenesByChapter.get(s.chapter_uid).push(s);
+    for (const scene of scenes) {
+      if (!scenesByChapter.has(scene.chapter_uid)) scenesByChapter.set(scene.chapter_uid, []);
+      scenesByChapter.get(scene.chapter_uid).push(scene);
     }
     const linksByScene = new Map();
     for (const link of grid?.links || []) {
@@ -182,24 +181,22 @@ export function createPlotGridFeature(deps) {
       if (!linksByScene.has(link.scene_uid)) linksByScene.set(link.scene_uid, []);
       linksByScene.get(link.scene_uid).push(link);
     }
-
     const wrap = el("div", "plotgrid-scroll");
     wrap.tabIndex = 0;
-    wrap.setAttribute("aria-label",
-      t("app.writingViews.plotgrid.matrixLabel", "Plot Grid matrix"));
+    wrap.setAttribute("aria-label", t("app.writingViews.plotgrid.matrixLabel", "Plot Grid matrix"));
     const table = el("table", "plotgrid-table");
     const head = el("thead");
     const headRow = el("tr");
     headRow.append(el("th", "plotgrid-corner sticky-col",
-      t("app.writingViews.plotgrid.axis", "Arc / Character")));
-    for (const ch of chapters) {
+      t("app.writingViews.plotgrid.axis", "Character / Arc")));
+    for (const chapter of chapters) {
       const th = el("th", "plotgrid-chapter-head");
       th.scope = "col";
-      th.dataset.plotChapter = ch.chapter_uid;
-      const arc = ch.arc_uid ? arcByUid.get(ch.arc_uid) : null;
-      const book = books.find(b => b.book_uid === ch.book_uid);
+      th.dataset.plotChapter = chapter.chapter_uid;
+      const arc = chapter.arc_uid ? arcByUid.get(chapter.arc_uid) : null;
+      const book = books.find(item => item.book_uid === chapter.book_uid);
       th.append(el("span", "plotgrid-chapter-title",
-        `${ch.chapter_number != null ? ch.chapter_number + ". " : ""}${ch.title || ch.chapter_uid}`));
+        `${chapter.chapter_number != null ? chapter.chapter_number + ". " : ""}${chapter.title || chapter.chapter_uid}`));
       const meta = [book?.title, arc?.title].filter(Boolean).join(" · ");
       if (meta) th.append(el("span", "muted plotgrid-chapter-meta", meta));
       headRow.append(th);
@@ -208,67 +205,38 @@ export function createPlotGridFeature(deps) {
     table.append(head);
     const body = el("tbody");
     table.append(body);
-    wrap.append(table);
-    container.append(wrap);
-
-    const characters = [...new Set([
-      ...(grid?.characters || []),
-      ...scenes.map(s => s.pov_uid).filter(Boolean),
-    ])].sort();
-    for (const ch of chapters) {
-      const chScenes = scenesByChapter.get(ch.chapter_uid) || [];
-      const povHere = new Set(chScenes.map(s => s.pov_uid).filter(Boolean));
-      for (const char of characters) {
-        if (!povHere.has(char)) continue;
-        const tr = el("tr");
-        const th = el("th", "plotgrid-row-head sticky-col");
-        th.scope = "row";
-        th.append(el("span", "plotgrid-row-label", char));
-        tr.append(th);
-        for (const col of chapters) {
-          const td = el("td", "plotgrid-cell");
-          if (col.chapter_uid === ch.chapter_uid) {
-            const cellScenes = chScenes.filter(s => s.pov_uid === char);
-            for (const scene of cellScenes) {
-              td.append(sceneButton(scene));
-              for (const link of linksByScene.get(scene.scene_uid) || []) {
-                td.append(linkBadge(link, hangingIds));
-              }
-              for (const gun of hanging.get(scene.scene_uid) || []) {
-                td.append(el("span", "pill plotgrid-gun",
-                  t("app.writingViews.plotgrid.gunBadge", "⚠ gun: {id}",
-                    { id: gun.event_id || "" })));
-              }
-            }
-            if (!cellScenes.length) td.append(el("span", "muted", "—"));
-          }
-          tr.append(td);
-        }
-        body.append(tr);
-      }
-    }
-    // Arc rows for chapters whose scenes declare no POV at all.
-    for (const ch of chapters) {
-      const chScenes = scenesByChapter.get(ch.chapter_uid) || [];
-      if (chScenes.some(s => s.pov_uid)) continue;
-      const arc = ch.arc_uid ? arcByUid.get(ch.arc_uid) : null;
+    const characters = [...new Set(scenes.map(scene => scene.pov_uid).filter(Boolean))].sort();
+    const rows = characters.map(uid => ({ uid, label: uid, matches: scene => scene.pov_uid === uid }));
+    rows.push({ uid: "__no_pov__", label: t("app.writingViews.plotgrid.noArc", "No POV assigned"), matches: scene => !scene.pov_uid });
+    for (const row of rows) {
       const tr = el("tr");
       const th = el("th", "plotgrid-row-head sticky-col");
       th.scope = "row";
-      th.append(el("span", "plotgrid-row-label",
-        arc?.title || t("app.writingViews.plotgrid.noArc", "No arc / POV")));
+      th.append(el("span", "plotgrid-row-label", row.label));
       tr.append(th);
-      for (const col of chapters) {
+      let hasAnyScene = false;
+      for (const chapter of chapters) {
         const td = el("td", "plotgrid-cell");
-        if (col.chapter_uid === ch.chapter_uid) {
-          for (const scene of chScenes) td.append(sceneButton(scene));
-          if (!chScenes.length) td.append(el("span", "muted", "—"));
+        const cellScenes = (scenesByChapter.get(chapter.chapter_uid) || []).filter(row.matches);
+        if (cellScenes.length) {
+          hasAnyScene = true;
+          for (const scene of cellScenes) {
+            td.append(sceneButton(scene));
+            for (const link of linksByScene.get(scene.scene_uid) || []) td.append(linkBadge(link, hangingIds));
+            for (const gun of hanging.get(scene.scene_uid) || []) {
+              td.append(el("span", "pill plotgrid-gun",
+                t("app.writingViews.plotgrid.gunBadge", "⚠ gun: {id}", { id: gun.event_id || "" })));
+            }
+          }
+        } else {
+          td.append(el("span", "muted", "—"));
         }
         tr.append(td);
       }
-      body.append(tr);
+      if (hasAnyScene) body.append(tr);
     }
-
+    wrap.append(table);
+    container.append(wrap);
     container.querySelectorAll("[data-plot-open]").forEach(btn => {
       btn.addEventListener("click", () => {
         void Promise.resolve(deps.openScene?.(btn.dataset.plotOpen))
