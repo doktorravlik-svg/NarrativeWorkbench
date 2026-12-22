@@ -80,3 +80,60 @@ Adopt selected patterns from Cairn Memory, Summaryception, Memory Graph and Deep
 - DeepLore: https://github.com/pixelnull/sillytavern-DeepLore
 
 These projects are inspiration and evidence of design patterns, not dependencies. NovelForge remains compatible with KoboldCPP standalone, SillyTavern integration and other providers.
+
+
+## Additional World Info plugin review — 2026-12-22
+
+This section corrects and extends the initial plugin idea matrix after checking the repositories' actual READMEs and the current Adapter implementation. Plugin descriptions in the proposal are not all accurate as written.
+
+### Source verification and corrections
+
+| Source | What the repository actually documents | NovelForge decision |
+|---|---|---|
+| [StatefulLore](https://github.com/cgstever/StatefulLore) | A programmable JavaScript lore engine. Lore modules own state and build authoritative prompt snapshots each turn; state persistence is via IndexedDB. This is more than a JSON requires_state field or a simple conditional Lorebook. | Adopt the separation of deterministic world-state authority from prose generation. Do not adopt its IndexedDB store or full replacement architecture. NovelForge's SQLite Ledger/INIT/scene state remains canonical. Add a constrained, declarative condition evaluator only after the state contract is explicit. |
+| [Extension-DynamicLore](https://github.com/AugieIsHere/Extension-DynamicLore) | Scans conversations and uses an LLM to suggest new or improved World Info entries; its README explicitly says suggestions are reviewed by the user before application. | Adopt proposal-first updates. Do not let a background model directly overwrite base content or mutate Canon. Route changes through existing draft/proposal/change-gate and accepted state updates, with source revision provenance. |
+| [DeepLore](https://github.com/pixelnull/sillytavern-DeepLore) | Combines keyword/BM25-style prefiltering with AI selection over summaries and gating; its documented source of lore is an Obsidian vault, not a SQLite-native lore graph. | Adopt bounded two-stage retrieval as an optional recall strategy. Keep SQLite as the sole canonical store. Do not require a separate Obsidian vault or an AI pass for every ordinary writing turn. |
+| World Info Function Call | The supplied description is an architectural pattern, not a verified repository reference. Tool calling depends on provider/runtime support and is not universally available in KoboldCPP-compatible paths. | Design a provider-neutral, read-only typed lookup_lore capability, but do not expose raw SQL or assume native function calling. Provide deterministic pre-injection fallback and explicit token/result limits. The lookup must enforce branch, POV and provenance ACL before returning content. |
+| [disable-global-lore](https://github.com/Hibanan/disable-global-lore) | Adds a per-character toggle that excludes global lorebooks from prompt context. It is not itself a general epistemic/visibility-scope engine. | Adopt per-character/per-scene exclusion controls as a useful UI/adapter concept. Model visibility as explicit scope + POV knowledge ACL; do not treat a toggle as sufficient secrecy enforcement. |
+| [SLAYlorebooks](https://github.com/wewwaistyping/SLAYlorebooks) | A two-pane editor with folders, search/filter/sort, token counts, readable keys, relationship/recurse visibility and a tester/checks. README does not substantiate the stronger claim of a complete cycle detector or exact runtime dry-run simulator. | Adopt editor usability, token accounting and a deterministic tester/linter. Treat recursion/cycle detection and runtime-equivalent token simulation as features to verify independently, not as proven plugin capabilities. |
+
+### Current implementation audit
+
+- novelforge_adapter/context.py already has L6 SillyTavern World Info resolution. It implements disable, constant, primary-key substring matching, scan depth and selective secondary-key logic. It sorts entries by order and gives L6 low priority (120), below summaries and canon.
+- The same code explicitly preserves but does not execute probability, sticky, cooldown, delay or recursion. This is an intentional compatibility boundary, not full ST runtime parity.
+- novelforge_adapter/search.py already uses the existing FTS5 fts_narrative index with branch isolation and POV ACL. The index is a narrative-search projection, not yet a World Info entry index or state-condition engine. FTS5 morphology cannot replace ST entry ordering, secondary-key logic or state gates.
+- novelforge_adapter/schema.py and novelforge_adapter.sql already maintain FTS5 through lifecycle-aware triggers for accepted drafts, notes and Ledger facts. Do not add a duplicate FTS table or lore_links graph until a concrete missing query is demonstrated. First inspect/reuse the existing Ledger links representation and typed entity IDs.
+- The current L3/L4 Ledger and INIT context already provide branch-scoped canon/state and POV/knowledge filtering. A separate lore_entries table with copied canon fields or a mutable dynamic_state tail would create competing truth sources.
+
+### Refined target design
+
+1. **State-gated lore:** represent conditions as a versioned, validated JSON AST over an allowlisted set of typed state paths/operators (equality, membership, numeric comparisons, boolean composition). Reject unknown paths/operators and malformed values. Evaluate in Python against a single branch-scoped state snapshot; never execute user/model-authored SQL or arbitrary code. Start with diagnostics/dry-run only. A condition must not itself grant knowledge to a POV.
+2. **Dynamic lore:** immutable authored description remains distinct from mutable canon state, but state changes belong in the existing Ledger/INIT/event proposal lifecycle—not an overwritten text tail. Model-extracted changes are proposals with source message/swipe/revision, confidence/evidence and conflict report. Only accepted changes update canonical state. Reconstruct branch state from branch-scoped accepted records; do not invent a turn counter from event sequence.
+3. **Graph recall:** reuse canonical typed IDs and existing ledger.links where semantics fit. Add a dedicated edge projection only if current links cannot represent direction, relation type, branch/lifecycle and provenance. Bound traversal depth (default 1, maximum 2), fan-out, token budget and ACL checks at every hop; never allow a public node to pull a hidden neighbor into context.
+4. **Function/tool lookup:** expose list_lore/lookup_lore as typed read-only Adapter capabilities. Return only entity IDs, safe labels/tags/summaries in the index; fetch full content after a request and re-run branch + POV ACL. If the provider cannot call tools, use deterministic retrieval. Do not make the model responsible for deciding whether it may see a secret.
+5. **Visibility scope:** use explicit scopes (world, faction, character/POV, scene, branch) in combination with existing known_by/ACL. Scope is a filter, not a replacement for epistemic knowledge. Default deny for unknown scope and ambiguous identity; test amnesia/outsider POV cases.
+6. **Lore lint/dry-run:** build a deterministic no-write evaluator over the exact Context Builder path. Report invalid IDs/references, unsupported ST flags, duplicate/ambiguous keys, inaccessible entries, state-condition failures, graph cycles/expansion caps and estimated token cost. Label estimates as tokenizer-dependent; use the configured tokenizer when available and a documented fallback otherwise. The dry-run must not mutate Canon or activation state.
+7. **Prompt layout:** preserve stable authored/static lore in a deterministic prefix; keep state-derived and turn-activated entries in a separate dynamic tail. Do not sort away author-defined ST order semantics. Cache behavior is provider-specific and must be measured, not promised.
+
+### Priority and gates
+
+- **P0 (no schema change):** add tests for the currently supported World Info semantics and explicitly unsupported flags; test order, disable, constant, scanDepth, selective logic, empty/invalid entries, branch resolver failure, POV/secret isolation and token-budget dropping. Add a dry-run report over the existing resolver before adding new condition fields.
+- **P1 (design + prototype):** define state-condition AST, scope vocabulary and graph traversal contract; reuse existing Ledger/INIT/links and FTS5. Prototype evaluation as pure functions with fixtures; no migration yet.
+- **P2 (accepted state updates):** connect DynamicLore-like suggestions to proposal-first Canon workflow and existing async extraction/outbox design. Stale message revisions/swipes must be rejected before commit.
+- **P3 (optional recall):** typed lookup capability and bounded graph expansion, with deterministic fallback for providers without tool calling.
+
+### Non-goals
+
+- No replacement of SQLite with IndexedDB or an external Obsidian vault.
+- No independent lore_entries copy of Ledger/INIT canon.
+- No direct LLM writes to canonical lore or state.
+- No arbitrary executable conditions, SQL tools, unbounded graph traversal or mandatory agentic retrieval.
+- No claim that SLAYlorebooks currently provides cycle-proof, exact runtime token simulation without separate verification.
+
+### Verified source repositories
+
+- https://github.com/cgstever/StatefulLore
+- https://github.com/AugieIsHere/Extension-DynamicLore
+- https://github.com/pixelnull/sillytavern-DeepLore
+- https://github.com/Hibanan/disable-global-lore
+- https://github.com/wewwaistyping/SLAYlorebooks
