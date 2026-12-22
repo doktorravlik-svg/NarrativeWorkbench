@@ -1121,6 +1121,23 @@
           "verify": "確認",
           "later": "後で"
         }
+      },
+      "dependencyImpact": {
+        "title": "Ledger依存関係グラフ",
+        "subtitle": "読み取り専用・バージョン固定",
+        "note": "record_deps にある前提条件と影響を受ける依存レコードのみを表示します。Canon、Entity、Event の参照や、より広範な連続性影響分析は含みません。",
+        "recordUid": "LedgerレコードUID",
+        "placeholder": "レコードUIDを入力",
+        "run": "依存関係をプレビュー",
+        "loading": "依存関係グラフを読み込んでいます…",
+        "empty": "有効なLedgerレコードUIDを入力してプレビューを実行してください。",
+        "target": "選択したレコード",
+        "version": "参照元の状態バージョン: {version}",
+        "prerequisites": "前提条件（上流）",
+        "dependents": "影響を受ける依存レコード（下流）",
+        "none": "この方向に関連レコードはありません。",
+        "truncated": "この方向の表示は{limit}件までです。対象を絞るか、関連レコードを個別に確認してください。",
+        "ready": "プレビュー完了・読み取り専用"
       }
     }
   },
@@ -1603,7 +1620,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save",
-      "autoConnect": "自動接続プロバイダ {provider} · {model}",      "applyBeforeCapabilities": "機能の状態を確認する前に、選択したモデルを適用してください。",
+      "autoConnect": "自動接続プロバイダ {provider} · {model}",
+      "applyBeforeCapabilities": "機能の状態を確認する前に、選択したモデルを適用してください。",
       "applyBeforeProbe": "テストの前に選択したモデルを適用してください。",
       "capabilitiesLoading": "プロバイダーの機能情報を確認しています…",
       "capabilitiesUnavailable": "機能情報を利用できません。",
@@ -1632,7 +1650,6 @@
         "websearch": "ウェブ検索",
         "mcp": "MCP"
       }
-
     },
     "directConnection": {
       "title": "Direct connection",
