@@ -1441,3 +1441,26 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Added a populated 40-actor regression that asserts all actors resolve, all indirect Ledger records are returned and SQL query count remains bounded (threshold 18).
 - [ ] Exact-head Adapter CI and Visual E2E for the batched graph-query optimization are pending; mark verified only after both workflows complete successfully.
 - [ ] Local Windows + LM Studio/KoboldCPP smoke tests remain a separate environment gate; no local provider test is claimed by GitHub CI.
+
+
+## 2026-12-22 — Cross-domain graph SQLite audit and hardening
+
+- [x] Audited every SELECT path in `preview_cross_domain_impact()`, including the nested `preview_record_dependency_impact()` CTE reads.
+- [x] Added a single read-only SQLite snapshot around the complete preview. `SQLiteStore.begin_read_only()` uses deferred `BEGIN`, enables `PRAGMA query_only`, holds the connection lock until commit/rollback, and reliably restores query mode.
+- [x] Kept the optimistic `state_version` fence inside the snapshot. In WAL mode, a concurrent commit after the first SELECT is intentionally invisible to the current consistent snapshot; a later preview sees the newer version.
+- [x] Added Adapter schema migration 0.1.22 with composite indexes for branch-scoped Entity name matching, active Ledger-by-Entity/Event, active INIT-by-entity and reverse dependency traversal.
+- [x] Replaced hard-coded IN chunk assumptions with sizes derived from the active SQLite host-variable limit, including fixed parameters and doubled actor-name parameters.
+- [x] Bounded indirect Ledger results across all actor batches, not separately per batch.
+- [x] Added exact index-column-order assertions and tests for query-only enforcement, read-snapshot consistency under a concurrent WAL commit, and query-only cleanup.
+- [ ] Exact-head Adapter CI, Visual E2E and migration/compatibility checks for Adapter 0.1.22 are pending.
+- [ ] Add an explain-query-plan assertion or benchmark harness against a synthetic large populated graph; keep wall-clock thresholds informational/non-gating.
+- [ ] Complete product-level populated-project validation for branch forks, tombstones/archive/restore and ambiguous actor data.
+
+### Planned follow-up UX and graph analytics (not implemented yet)
+
+- [ ] Split graph UI into explicit Upstream / Prerequisites and Downstream / Impact columns or trees, retaining direct/indirect cross-domain references as labelled subgroups.
+- [ ] Add audited one-click actor disambiguation. Do not rewrite event actor payloads without a branch-version fence, append-only provenance/audit record, and exact event/actor-slot identity. Unresolved names remain unresolved until explicit user choice.
+- [ ] Add transparent Blast Radius / Severity (Low/Medium/High) derived from bounded affected Canon cards, directed dependency depth and cross-branch/stale diagnostics; show the underlying counts and rules, not a mysterious score.
+- [ ] Evaluate optional NetworkX integration for graph metrics and bounded path queries. Keep SQLite canonical and make NetworkX an optional analysis dependency, not a required runtime dependency. Prefer BFS for simple unweighted paths when NetworkX would add no value.
+- [ ] Add an explicit LLM Subgraph Context Pack builder using only selected branch graph nodes, accepted Canon and active prerequisites; enforce POV/ACL filtering for Secret/Knowledge/Clue, token budgets, provenance and source-version labels. Do not inject raw preview diagnostics as lore.
+- [ ] User's numbered item 8 was left blank; clarify before adding another feature to the roadmap.
