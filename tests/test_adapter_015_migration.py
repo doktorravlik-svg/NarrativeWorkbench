@@ -48,10 +48,10 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.20", "adapter schema version is 0.1.20")
+            check(SCHEMA_VERSION == "0.1.21", "adapter schema version is 0.1.21")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.20", "fresh database version marker")
+            )[0]["value"] == "0.1.21", "fresh database version marker")
             adapter._verify_structure()
             check(True, "fresh schema structural and foreign-key verification")
             tables = {r["name"] for r in adapter.db.query(
@@ -92,7 +92,7 @@ def test_upgrade_014_preserves_rows():
         try:
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.20", "0.1.4 database upgrades to 0.1.20")
+            )[0]["value"] == "0.1.21", "0.1.4 database upgrades to 0.1.21")
             event = adapter.db.query(
                 "SELECT event_uid,content_hash,source_swipe_uid,source_revision "
                 "FROM events WHERE event_uid='evt-legacy'"
@@ -201,7 +201,7 @@ def test_cherry_pick_ledger_audit_migration_and_immutability():
             row = adapter.db.query(
                 "SELECT name FROM sqlite_master WHERE type='table' "
                 "AND name='cherry_pick_ledger_audit'")
-            check(bool(row), "0.1.20 creates Ledger cherry-pick audit table")
+            check(bool(row), "0.1.21 creates Ledger cherry-pick audit table")
             adapter.ensure_branch("b1", "story-audit", "chat-audit")
             adapter.db.exec(
                 "INSERT INTO cherry_pick_ledger_audit "
@@ -231,7 +231,7 @@ if __name__ == "__main__":
     test_migration_failure_rolls_back_ddl_and_version()
     test_writing_audit_rebuilds_keep_foreign_keys_enabled()
     test_cherry_pick_ledger_audit_migration_and_immutability()
-    print("All Adapter 0.1.20 migration tests passed.")
+    print("All Adapter 0.1.21 migration tests passed.")
 
 
 
