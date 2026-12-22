@@ -44,6 +44,18 @@ class LifecycleMixin:
         branch_uid = msg[0]["branch_uid"]
         self.db.begin()
         try:
+            current = self.db.query(
+                "SELECT current_revision FROM messages WHERE message_uid=? AND branch_uid=?",
+                (message_uid, branch_uid))
+            if not current:
+                self.db.commit()
+                return
+            deleted = self.db.query(
+                "SELECT 1 FROM message_revisions WHERE message_uid=? AND branch_uid=? "
+                "AND revision=? AND lifecycle_state='tombstoned' LIMIT 1",
+                (message_uid, branch_uid, current[0]["current_revision"]))
+            if deleted:
+                raise VersionConflict("cannot switch swipe on a deleted message")
             affected = self.db.exec(
                 "UPDATE messages SET current_swipe_uid=?,content_hash=COALESCE((SELECT content_hash FROM message_revisions "
                 "WHERE message_uid=? AND branch_uid=? AND swipe_uid=? AND revision=messages.current_revision),content_hash) "
@@ -95,6 +107,14 @@ class LifecycleMixin:
                 self.db.commit()
                 return
             current_revision = current[0]["current_revision"]
+            deleted = self.db.query(
+                "SELECT 1 FROM message_revisions WHERE message_uid=? AND branch_uid=? "
+                "AND revision=? AND lifecycle_state='tombstoned' LIMIT 1",
+                (message_uid, branch_uid, current_revision))
+            if deleted:
+                raise VersionConflict("cannot delete a swipe from an already deleted message")
+            if deleted_swipe_uid == active_swipe_uid:
+                raise StorageError("active swipe must differ from deleted swipe")
             affected = self.db.exec(
                 "UPDATE messages SET current_swipe_uid=?,content_hash=COALESCE((SELECT content_hash FROM message_revisions "
                 "WHERE message_uid=? AND branch_uid=? AND swipe_uid=? AND revision=?) ,content_hash) "
@@ -196,6 +216,12 @@ class LifecycleMixin:
                 self.db.commit()
                 return
             current_revision = current[0]["current_revision"]
+            deleted = self.db.query(
+                "SELECT 1 FROM message_revisions WHERE message_uid=? AND branch_uid=? "
+                "AND revision=? AND lifecycle_state='tombstoned' LIMIT 1",
+                (message_uid, branch_uid, current_revision))
+            if deleted:
+                raise VersionConflict("cannot edit a deleted message")
             if new_revision < current_revision:
                 raise VersionConflict("cannot move message revision backwards")
             if new_revision == current_revision:
