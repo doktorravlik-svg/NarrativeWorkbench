@@ -117,7 +117,7 @@ class HelpDialogE2ETest(unittest.TestCase):
                 self.assertTrue(page.locator("#navPanelManuscript").is_visible())
                 page.click("#helpBtn")
                 page.wait_for_selector("#helpDialog[open]")
-                page.locator("#helpBody summary").filter(has_text="Reference project").click()
+                # The accordion remains open when the native dialog closes.
                 page.locator("#helpBody button[data-help-action='entityForm']").click()
                 page.wait_for_selector("#loreEntityFormDialog[open]")
                 page.locator("#loreEntityFormCancel").click()
