@@ -573,6 +573,8 @@ END;
 --@@--
 CREATE TABLE IF NOT EXISTS memory_outbox (
     task_uid TEXT PRIMARY KEY,
+    replay_of_task_uid TEXT REFERENCES memory_outbox(task_uid) ON DELETE RESTRICT,
+    replay_actor TEXT NOT NULL DEFAULT '',
     branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
     source_message_uid TEXT NOT NULL REFERENCES messages(message_uid) ON DELETE RESTRICT,
     source_swipe_uid TEXT NOT NULL CHECK(length(trim(source_swipe_uid)) BETWEEN 1 AND 200),
@@ -624,6 +626,8 @@ CREATE INDEX IF NOT EXISTS idx_memory_outbox_lease ON memory_outbox(status,lease
 CREATE INDEX IF NOT EXISTS idx_memory_outbox_source ON memory_outbox(branch_uid,source_message_uid,source_swipe_uid,source_revision,status);
 --@@--
 CREATE INDEX IF NOT EXISTS idx_memory_outbox_branch_status ON memory_outbox(branch_uid,status,created_at);
+--@@--
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_replay ON memory_outbox(replay_of_task_uid,created_at);
 --@@--
 CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_source_owner_insert
 BEFORE INSERT ON memory_outbox BEGIN
