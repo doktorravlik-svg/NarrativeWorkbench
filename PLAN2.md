@@ -1490,7 +1490,9 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [x] Added expected counts and known POV visibility assertions; automated tests cover secret non-disclosure, Maelin's authorized visibility, FK integrity and branch fork isolation.
 - [x] Published the sample under `examples/estaran_reference_project.json` and documented local use in `docs/ESTARAN_REFERENCE_PROJECT.md`; README links to the sample.
 - [x] Added the reference fixture regression test to Adapter CI.
-- [ ] Run the fixture loader and regression test on the latest exact HEAD; repair any schema/API mismatch exposed by CI. Initial CI caught and corrected an inverted source-secret sentinel assertion; the corrected run is pending.
+- [x] Run the fixture loader and regression test: deterministic Estaran fixture passed in Adapter CI, including counts, FK integrity, POV non-disclosure and branch fork isolation. Initial CI caught an inverted source-secret sentinel assertion; corrected and rerun successfully.
 - [ ] Add separate generated large-project fixtures for query scaling and load tests. Keep the readable Estaran reference project small and stable.
 - [ ] Extend the fixture after Actor Resolution and Impact Context Pack are implemented: ambiguous actor aliases, branch-local resolution, hidden secret reachability and expected Blast Radius counters.
 - [ ] Add local prompt capture/inspection against KoboldCPP and LM Studio, verifying that the exact serialized context matches the expected POV manifest.
+
+- [x] Exact current HEAD `02d0ac42ab2b5f7f353b327c0b066884cd7b608d`: Adapter CI push run `51020933356` PASS; PR Adapter run `51020941050` PASS; Visual E2E run `51020940876` PASS.
