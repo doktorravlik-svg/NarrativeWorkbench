@@ -104,7 +104,9 @@ _IRREGULAR_GROUPS = [
 _IRREGULAR_MAP = {}
 for _grp in _IRREGULAR_GROUPS:
     for _form in _grp:
-        _IRREGULAR_MAP[_form] = tuple(sorted(_grp))
+        # Shared forms (e.g. люди/людей) must retain every language group.
+        # Replacing the previous tuple makes the last group silently win.
+        _IRREGULAR_MAP[_form] = tuple(sorted(set(_IRREGULAR_MAP.get(_form, ())) | _grp))
 
 # ---------- Stage 3: affix rules ----------
 _RU_UK_VOWELS = frozenset("аеёиоуыэюяіїєґ")
@@ -249,7 +251,12 @@ def build_fts5_match_query(raw_query):
             continue
 
         if len(token) < 3:
-            clauses.append('"' + token.replace('"', '""') + '"')
+            short_term = '"' + token.replace('"', '""') + '"'
+            clauses.append(short_term)
+            # Keep short, non-stopword names/words in NEAR; otherwise a query
+            # such as "Ян пошёл домой" builds proximity from only two terms.
+            if 2 <= len(meaningful) <= 4:
+                stem_terms.append(short_term)
             continue
 
         if idx > 0 and raw[:1].isupper() and _CYRILLIC_RE.match(token):
