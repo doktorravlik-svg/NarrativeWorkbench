@@ -658,7 +658,7 @@ BEFORE INSERT ON memory_outbox BEGIN
               AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
               AND d.content_hash=NEW.source_draft_hash))
     THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END;
-END
+END;
 --@@--
 SELECT CASE WHEN
         (NEW.target_type='freeform' AND NOT EXISTS (
