@@ -87,11 +87,12 @@ class HelpDialogE2ETest(unittest.TestCase):
                 page.click("#helpBtn")
                 page.wait_for_selector("#helpDialog[open]")
                 sections = page.query_selector_all("#helpBody details.help-section")
-                self.assertEqual(len(sections), 9)
+                self.assertEqual(len(sections), 10)
                 names = {s.get_attribute("name") for s in sections}
                 self.assertEqual(names, {"helpSections"})
                 titles = [s.query_selector("summary").inner_text() for s in sections]
                 self.assertTrue(any("Overview" in t or "Обзор" in t for t in titles), titles)
+                self.assertTrue(any("Reference project" in t or "Эталонный проект" in t for t in titles), titles)
                 # Language changes while the modal is already open must
                 # refresh the cached help copy without closing/reopening it.
                 page.select_option("#langSelect", "en")
@@ -100,12 +101,16 @@ class HelpDialogE2ETest(unittest.TestCase):
                 self.assertTrue(page.locator("#helpDialog").is_visible())
                 page.locator("#helpBody summary").filter(has_text="Manuscript").click()
                 self.assertIn("Scene planning is available", page.locator("#helpBody").inner_text())
+                page.locator("#helpBody summary").filter(has_text="Reference project").click()
+                self.assertIn("not a general project-import format", page.locator("#helpBody").inner_text())
                 page.select_option("#langSelect", "ru")
                 page.wait_for_selector("html[lang='ru']")
                 page.wait_for_selector("#helpBody details.help-section summary:has-text('Обзор')")
                 self.assertTrue(page.locator("#helpDialog").is_visible())
                 page.locator("#helpBody summary").filter(has_text="Рукопись").click()
                 self.assertIn("Для выбранной сцены доступно планирование", page.locator("#helpBody").inner_text())
+                page.locator("#helpBody summary").filter(has_text="Эталонный проект").click()
+                self.assertIn("не универсальный формат импорта проекта", page.locator("#helpBody").inner_text())
                 page.select_option("#langSelect", "uk")
                 page.wait_for_selector("html[lang='uk']")
                 page.wait_for_selector("#helpBody details.help-section summary:has-text('Огляд')")
