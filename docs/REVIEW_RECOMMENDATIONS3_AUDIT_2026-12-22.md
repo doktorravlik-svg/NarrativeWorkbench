@@ -191,3 +191,10 @@ No PR merge was performed and `main` was not changed. The authoritative task led
 ## 2026-12-22 — Later CI confirmation
 
 The subsequent exact commit `c8c4dafe0bdfc5d5eed0c50dfc54fa5e992509a5` also has successful Adapter 0.1.22 + Strict Contract run `51107982885` (job `157820407355`) and Visual E2E run `51107983010` (job `157820411049`). The Adapter job's listed regression, compatibility and contract steps all succeeded; the Visual E2E job's responsive UI and provider/VRAM suites succeeded. This later run confirms CI only and does not close the remaining feature/edge-case backlog. See the latest ledger in `PLAN2.md`.
+
+
+## 2026-12-22 — Proposed character appearance heatmap review
+
+The suggested `appearance_heatmap.js` is a good optional Plot Grid extension, but the supplied implementation should not be copied verbatim. The current Plot Grid aggregate already exposes chapter/scene hierarchy, explicit Event Linking rows and the branch character UID list, so a client-side view can reuse the existing response without another request. The proposed loop double-counts a character when the same scene is both POV and event-linked, and it counts multiple event links as multiple appearances. The correct primary metric is distinct scenes per character/chapter, with POV and Event Link scene counts shown separately. Event Links are declared associations and must not be described as verified physical appearances or inferred prose mentions. Display names can be included as an additive label map in the same payload with UID fallback; keep the existing `characters` string list compatible.
+
+Decision: implement later as a read-only, collapsible Plot Grid subview with a legend, accessible empty state, responsive scrolling and browser tests for deduplication, POV-only, link-only, both, orphan links, empty data and label fallback. No new endpoint, database table, model inference or Checks panel is warranted. This is a design assessment only; implementation and CI are not claimed. See the authoritative task criteria in `PLAN2.md`.
