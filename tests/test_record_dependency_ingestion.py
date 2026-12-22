@@ -1,6 +1,7 @@
 """Public Ledger dependency-edge ingestion contract and concurrency regressions."""
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -250,6 +251,60 @@ class RecordDependencyIngestionTests(unittest.TestCase):
         self.assertLessEqual(
             query_count[0], 18,
             "actor graph query count should be batch-bounded, not proportional to actor count")
+
+
+    def test_cross_domain_preview_uses_query_only_read_transaction(self):
+        original_query = self.adapter.db.query
+        observed = []
+
+        def inspect_query(sql, params=()):
+            if not observed:
+                observed.append(self.adapter.db.conn.execute("PRAGMA query_only").fetchone()[0])
+            return original_query(sql, params)
+
+        self.adapter.db.query = inspect_query
+        try:
+            self.adapter.preview_cross_domain_impact("main", "parent", 0)
+        finally:
+            self.adapter.db.query = original_query
+        self.assertEqual(observed, [1])
+        self.assertEqual(
+            self.adapter.db.query("PRAGMA query_only")[0][0], 0,
+            "query_only must be disabled after the read snapshot is closed")
+
+    def test_cross_domain_preview_holds_one_wal_snapshot_during_concurrent_commit(self):
+        external = sqlite3.connect(self.path, isolation_level=None)
+        original_query = self.adapter.db.query
+        injected = []
+
+        def concurrent_writer_after_snapshot(sql, params=()):
+            rows = original_query(sql, params)
+            if not injected:
+                injected.append(True)
+                external.execute("UPDATE branches SET state_version=1 WHERE branch_uid='main'")
+            return rows
+
+        self.adapter.db.query = concurrent_writer_after_snapshot
+        try:
+            preview = self.adapter.preview_cross_domain_impact("main", "parent", 0)
+        finally:
+            self.adapter.db.query = original_query
+            external.close()
+        self.assertEqual(preview["state_version"], 0)
+        self.assertEqual(self.adapter.get_state_version("main"), 1)
+        self.assertEqual(preview["target"]["record_uid"], "parent")
+
+    def test_read_only_transaction_rejects_writes_and_rolls_back_cleanly(self):
+        self.adapter.db.begin_read_only()
+        try:
+            with self.assertRaises(sqlite3.OperationalError):
+                self.adapter.db.exec(
+                    "UPDATE branches SET state_version=99 WHERE branch_uid='main'")
+        finally:
+            self.adapter.db.rollback()
+        self.assertEqual(self.adapter.get_state_version("main"), 0)
+        self.assertEqual(self.adapter.db.query("PRAGMA query_only")[0][0], 0)
+
 
     def test_two_independent_connections_have_one_version_winner(self):
         second = Adapter(self.path, REGISTRY)
