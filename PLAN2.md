@@ -1502,3 +1502,18 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [ ] Add local prompt capture/inspection against KoboldCPP and LM Studio, verifying that the exact serialized context matches the expected POV manifest.
 
 - [x] Exact current HEAD `02d0ac42ab2b5f7f353b327c0b066884cd7b608d`: Adapter CI push run `51020933356` PASS; PR Adapter run `51020941050` PASS; Visual E2E run `51020940876` PASS.
+
+
+## 2026-12-22 — Estaran reference project expansion audit
+
+- [x] Re-audited the existing Estaran fixture, loader, Russian field guide and localized Help section; did not duplicate the existing baseline project.
+- [x] Added `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md` with a gated expansion design: UI-grounded walkthrough, versioned richer story fixture, isolated negative fixtures, generated scale fixtures, security/canon invariants and completion criteria.
+- [x] Confirmed exact code/test HEAD `02d0ac42ab2b5f7f353b327c0b066884cd7b608d`: Adapter push run `51020933356` PASS; Adapter PR run `51020941050` PASS; Visual E2E run `51020940876` PASS. These runs verify the existing fixture and Help implementation at that code HEAD; they do not verify the newly added documentation commit.
+- [ ] Implement and browser-test the control-by-control Help walkthrough, naming actual Navigator / Lore / Inspector / Checks controls and preserving all eight locale dictionaries.
+- [ ] Add a separate, versioned extended fixture for aliases/relationships, second POV, Chapter → Scene hierarchy and Candidate → Proposal → explicit acceptance, only after runtime API and loader contracts are verified.
+- [ ] Add isolated negative fixture cases for unresolved/ambiguous IDs, cross-branch references, stale versions, temporal conflicts and unauthorized secret reachability, each with an asserted expected diagnostic/quarantine/rejection.
+- [ ] Add generated large-project fixtures for query scaling and branch-isolation tests; keep Estaran readable and deterministic.
+- [ ] Capture and inspect real serialized prompt/context against LM Studio and KoboldCPP on Windows; GitHub CI is not a substitute for this local provider gate.
+- [ ] Run exact-head Adapter CI and Visual E2E after implementation/documentation changes; only then close the corresponding items.
+
+The reference project remains a small happy-path teaching fixture. Invalid and scale datasets must stay separate and must never be loaded into the default local DB. The detailed expansion contract is in `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md`.
