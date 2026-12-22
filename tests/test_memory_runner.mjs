@@ -14,11 +14,25 @@ function fakeSpawn(output, code = 0, delayMs = 0) {
             queueMicrotask(() => child.emit('close', 1, 'SIGTERM'));
             return true;
         };
+        let timer = null;
+        let closed = false;
+        child.kill = () => {
+            if (closed) return false;
+            closed = true;
+            clearTimeout(timer);
+            queueMicrotask(() => child.emit('close', 1, 'SIGTERM'));
+            return true;
+        };
         child.stdin.on('finish', () => {
-            setTimeout(() => {
+            timer = setTimeout(() => {
+                if (closed) return;
                 child.stdout.end(output);
                 child.stderr.end();
-                child.emit('close', code, null);
+                setImmediate(() => {
+                    if (closed) return;
+                    closed = true;
+                    child.emit('close', code, null);
+                });
             }, delayMs);
         });
         return child;
