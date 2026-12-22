@@ -59,7 +59,7 @@ export function askText(opts) {
   const { title, message = "", label = "", initial = "", confirmText } = opts || {};
   return new Promise(resolve => {
     const dlg = $("promptDialog");
-    if (!dlg || typeof dlg.showModal !== "function") { resolve(null); return; }
+    if (!dlg || typeof dlg.showModal !== "function" || dlg.open) { resolve(null); return; }
     const strings = dialogStrings();
     $("promptDialogTitle").textContent = title || "";
     $("promptDialogMessage").textContent = message;
@@ -70,44 +70,56 @@ export function askText(opts) {
     $("promptDialogFieldText").textContent = label;
     input.value = initial;
     const ok = $("promptDialogOk"), cancel = $("promptDialogCancel");
+    const form = dlg.querySelector("form");
     ok.textContent = confirmText || strings.ok;
     cancel.textContent = strings.cancel;
+    dlg.returnValue = "";
     let done = false;
-    const finish = value => { if (done) return; done = true; dlg.removeEventListener("close", onClose); resolve(value); };
-    const onClose = () => finish(dlg.returnValue === "ok" && input.value.trim() ? input.value : (dlg.returnValue === "ok" ? input.value : null));
+    const cleanup = () => {
+      dlg.removeEventListener("close", onClose);
+      if (form) form.removeEventListener("submit", onSubmit);
+    };
+    const finish = value => { if (done) return; done = true; cleanup(); resolve(value); };
+    const onSubmit = () => { dlg.returnValue = "ok"; };
+    const onClose = () => finish(dlg.returnValue === "ok" ? input.value : null);
     ok.onclick = () => { dlg.returnValue = "ok"; dlg.close(); };
     cancel.onclick = () => { dlg.returnValue = "cancel"; dlg.close(); };
+    if (form) form.addEventListener("submit", onSubmit);
     dlg.addEventListener("close", onClose);
     dlg.showModal();
     if (label) input.focus(); else ok.focus();
   });
-}
-
-export function askConfirm(opts) {
+}export function askConfirm(opts) {
   const { title, message = "", confirmText, cancelText } = opts || {};
   return new Promise(resolve => {
     const dlg = $("promptDialog");
-    if (!dlg || typeof dlg.showModal !== "function") { resolve(false); return; }
+    if (!dlg || typeof dlg.showModal !== "function" || dlg.open) { resolve(false); return; }
     const strings = dialogStrings();
     $("promptDialogTitle").textContent = title || "";
     $("promptDialogMessage").textContent = message;
     $("promptDialogMessage").hidden = !message;
     $("promptDialogFieldLabel").hidden = true;
     const ok = $("promptDialogOk"), cancel = $("promptDialogCancel");
+    const form = dlg.querySelector("form");
     ok.textContent = confirmText || strings.ok;
     cancel.textContent = cancelText || strings.cancel;
+    dlg.returnValue = "";
     let done = false;
-    const finish = value => { if (done) return; done = true; dlg.removeEventListener("close", onClose); resolve(value); };
+    const cleanup = () => {
+      dlg.removeEventListener("close", onClose);
+      if (form) form.removeEventListener("submit", onSubmit);
+    };
+    const finish = value => { if (done) return; done = true; cleanup(); resolve(value); };
+    const onSubmit = () => { dlg.returnValue = "ok"; };
     const onClose = () => finish(dlg.returnValue === "ok");
     ok.onclick = () => { dlg.returnValue = "ok"; dlg.close(); };
     cancel.onclick = () => { dlg.returnValue = "cancel"; dlg.close(); };
+    if (form) form.addEventListener("submit", onSubmit);
     dlg.addEventListener("close", onClose);
     dlg.showModal();
     ok.focus();
   });
-}
-
-export async function withLock(buttonOrId, fn) {
+}export async function withLock(buttonOrId, fn) {
   const btn = typeof buttonOrId === "string" ? $(buttonOrId) : buttonOrId;
   if (btn?.disabled) return;
   if (btn) btn.disabled = true;
