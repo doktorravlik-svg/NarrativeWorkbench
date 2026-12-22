@@ -1069,3 +1069,6 @@
 
 
 2026-12-22: Canon Proposal apply now uses an internal Ledger transaction finalizer so Ledger mutation, proposal status/audit and branch version changes are atomic. Added rollback fault-injection and independent-connection race tests. Dependency decisions unchanged: SnowballStemmer remains optional pending corpus benchmark; Pydantic remains deferred; SQLite FTS5 trigram remains a separately gated CJK prototype. See PLAN2.md and docs/SEARCH_MORPHOLOGY_TRIGRAM_AND_VALIDATION_DEPENDENCIES_2026-12-22.md. CI verification pending for the resulting HEAD.
+
+
+CI follow-up (2026-12-22): the first atomic-apply failure-injection run exposed a branch-version increment ordering bug. The finalizer now runs before the single guarded version bump (including the idempotent no-op path); PLAN2.md records the correction and the intermediate failure. Exact-HEAD CI is pending.
