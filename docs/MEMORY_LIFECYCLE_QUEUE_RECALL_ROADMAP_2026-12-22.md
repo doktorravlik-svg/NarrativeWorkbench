@@ -133,3 +133,5 @@ Lifecycle P0 remains test-first. Existing swipe/edit/delete lifecycle handlers i
 - **Boundary:** the delayed-result tests prove the existing transactional version gate, not a persistent background queue. Before a durable outbox exists, the queue worker's final apply contract must revalidate branch UID, message UID, current swipe UID, revision, content hash, lifecycle state and branch state version in the same write transaction. A worker's prior read or lease is not authorization to apply.
 - No schema migration. `state_conditions.py` remains isolated. Dry-run is currently an internal pure Python API, not an HTTP/UI endpoint; any later endpoint must enforce caller/POV authorization and accept only authorized scan inputs.
 - Exact-HEAD Adapter Linux/Windows and Visual E2E CI pending.
+
+ACL regression was strengthened to include an off-screen Bob-only Event containing the Lorebook keyword plus the Bob-only L4 secret. The Event must be removed by POV filtering before World Info scan text is built; the shared selector must not activate Alice's lore entry.
