@@ -1075,3 +1075,6 @@ CI follow-up (2026-12-22): the first atomic-apply failure-injection run exposed 
 
 
 2026-12-22 review follow-up: read and audited the full `ревью и рекомендаций2.txt`. Implemented confirmed fixes for MCP URL validation, safe HTML/EPUB links, Unicode export names, H1/H2 import parsing, Canon Extract version fencing/JSON parsing, rolling backup names, freeform analysis POV, profile path/deletion sync, Auto-Repair prose preservation, full-lifecycle provider swap guard and deterministic KV ordering. Removed the stale duplicate CanonProposalMixin module/class block that shadowed the atomic implementation. Exact-HEAD CI is pending. Details and remaining items: `docs/REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md`.
+
+
+CI: source revision a9fe61839a39f5b458ddd112a46e75a70d1b5160 passed Adapter push/PR workflows and Visual E2E; full regression, compatibility and contract smoke checks passed. Added explicit CI execution for the new review-specific regression suites; the first run after this workflow change remains pending.
