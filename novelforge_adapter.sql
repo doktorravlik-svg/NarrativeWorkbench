@@ -109,6 +109,11 @@ CREATE TABLE IF NOT EXISTS record_deps (
     PRIMARY KEY (parent_record_uid, child_record_uid)
 );
 
+CREATE TABLE IF NOT EXISTS record_dep_audit (audit_uid TEXT PRIMARY KEY, branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT, parent_record_uid TEXT NOT NULL REFERENCES ledger(record_uid) ON DELETE RESTRICT, child_record_uid TEXT NOT NULL REFERENCES ledger(record_uid) ON DELETE RESTRICT, action TEXT NOT NULL CHECK(action='insert'), expected_version INTEGER NOT NULL CHECK(expected_version>=0), resulting_version INTEGER NOT NULL CHECK(resulting_version=expected_version+1), reason TEXT NOT NULL CHECK(length(trim(reason))>0), created_at INTEGER NOT NULL, UNIQUE(parent_record_uid,child_record_uid,action));
+CREATE INDEX IF NOT EXISTS idx_record_dep_audit_branch_time ON record_dep_audit(branch_uid,created_at);
+CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_update BEFORE UPDATE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_delete BEFORE DELETE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END;
+
 CREATE TABLE IF NOT EXISTS wal (
     txid TEXT NOT NULL,
     seq INTEGER NOT NULL,
