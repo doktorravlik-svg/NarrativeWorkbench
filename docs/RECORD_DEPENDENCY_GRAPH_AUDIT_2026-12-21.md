@@ -2,7 +2,7 @@
 
 ## Scope and result
 
-This audit covers the current `novelforge_adapter/*.py` package at the 2026-12-21 audit baseline; the follow-up implementation is tracked separately in PLAN2.md. It is a source-level audit, not a claim that every legacy/import/runtime file in the repository has been exhaustively scanned.
+The original 2026-12-21 audit covered `novelforge_adapter/*.py`. The 2026-12-22 follow-up expanded the source scan to all 155 tracked Python/SQL files and 111 tracked non-vendored JavaScript/JSON/Markdown files (excluding vendored assets, locale bundles and generated data). Direct graph references remain confined to Adapter persistence/reader paths, SQL/schema validation, compatibility checks and regression fixtures/tests; no direct `record_deps` consumer was found in Runtime, SillyTavern integration or Authoring UI JavaScript modules. This is a source-level audit; generated/external user databases and untracked local data are outside its scope.
 
 The canonical graph is the SQLite `record_deps(parent_record_uid, child_record_uid)` table. Both endpoints have foreign keys to `ledger(record_uid)`; the composite primary key prevents duplicate directed edges. The table has no `branch_uid` column and no database-level same-branch constraint. There is no CHECK forbidding self-edges, and no product contract currently justifies adding one.
 
@@ -32,7 +32,7 @@ The canonical graph is the SQLite `record_deps(parent_record_uid, child_record_u
 2. Add database-level same-branch/lifecycle INSERT guards and immutable edge UPDATE/DELETE guards only after repository-wide legacy-data and migration compatibility checks.
 3. Keep cycles and self-edges permitted unless a product-level decision changes this explicit contract.
 4. Keep edge creation append-only, audited and branch-version-bound; if a future removal/reversal operation is required, define a separate audited action and concurrency contract rather than deleting rows silently.
-5. Add a read-only, version-bound dependency-impact preview derived from the same graph; do not introduce a second graph store.
+5. [x] Add a read-only, version-bound dependency-impact preview derived from the same graph; do not introduce a second graph store. Adapter `preview_record_dependency_impact()` and Runtime `GET /api/ledger/dependencies/impact` return prerequisites/dependents, use cycle-safe UID-only `UNION`, enforce same-branch active endpoints, cap results and reject a changed `state_version`.
 6. Continue repository-wide scanning outside `novelforge_adapter/*.py` (runtime, legacy shims, SQL fixtures, tests, generated/import paths) before calling the entire repository audited.
 
 ## Evidence
@@ -45,3 +45,27 @@ Inspected source paths:
 - `novelforge_adapter/schema.py`
 
 The current Adapter package scan found all `record_deps` references in those five files. Tests for branch fork, cherry-pick, lifecycle invalidation and analytics are the relevant existing regression suites; no new mutation API was added by this audit.
+
+
+## 2026-12-22 follow-up — expanded source scan and impact preview
+
+### Additional consumers and fixtures
+- `novelforge_adapter/branches.py`: fork snapshot materialization, branch read-back verification and undirected connected-component cherry-pick/copy.
+- `novelforge_adapter/lifecycle.py`: directed recursive descendant invalidation for tombstoned records.
+- `novelforge_adapter/analytics.py`: branch-aware active child/dependency counts for narrative-thread analytics.
+- `novelforge_adapter/ledger.py`: normal-authoring append-only edge writer, read-only impact preview and independent `links` metadata persistence.
+- `novelforge_adapter/schema.py` and `novelforge_adapter.sql`: migration, schema verification and fresh-install schema.
+- Compatibility and test coverage: `compat_check.py`, `test_novelforge_complete.py`, `tests/test_adapter_016_branch_manager.py`, `tests/test_analytics.py`, `tests/test_phase6_cherry_pick.py`, `tests/test_record_dependency_ingestion.py`, and the legacy SQL fixture. The UI i18n test has a literal schema/table-name check only; it is not a graph consumer.
+- The additional scan found no direct graph access in non-vendored frontend JavaScript modules, MCP/Runtime modules or SillyTavern extension/server-plugin code. Documentation references are explanatory only.
+
+### Impact Preview contract
+- `preview_record_dependency_impact(branch_uid, record_uid, expected_version, limit=100)` is read-only. It returns the target row, all active same-branch prerequisite ancestors, and all active same-branch affected-dependent descendants.
+- The target is excluded from both closures. Cycles/self-edges terminate because recursive CTE identity is UID-only and uses `UNION`; diamonds are deduplicated.
+- The limit is independently applied to each direction (1–500), with explicit truncation flags.
+- The method checks branch version before reading and after both closures. A mutation during the read produces `VersionConflict`; the preview does not mutate graph/audit/version state.
+- Runtime endpoint: `GET /api/ledger/dependencies/impact?branch_uid=...&record_uid=...&expected_version=...&limit=...`. There is no apply or mutation action associated with this GET route.
+
+### Deliberate boundaries
+- The existing `/api/impact` continuity projection is not the same feature as the Ledger dependency preview. The new preview covers only `record_deps`; it does not yet traverse Canon references, Entity/Event relationships or indirect non-Ledger dependencies. Keep the broader cross-domain impact graph open in PLAN2.
+- DB-level same-branch/lifecycle and edge immutability triggers remain deferred. The legacy table has no branch column; existing malformed cross-branch fixture edges are used to prove that lifecycle/cherry-pick readers fail closed. A DB trigger must be introduced only with an explicit migration policy for those legacy rows.
+- `ledger.links` remains a free-text/JSON metadata field, not a directed causal graph.
