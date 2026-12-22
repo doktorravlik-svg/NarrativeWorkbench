@@ -1,0 +1,204 @@
+# Durable Memory Queue — Contract Proposal (2026-12-22)
+
+Status: design proposal only. No queue table, migration, worker or runtime behavior is implemented by this document. The proposal must be reviewed before schema work begins.
+
+## 1. Scope and non-goals
+
+The first queue slice is a durable SQLite outbox for asynchronous extraction that produces **Canon Proposals**, not accepted Canon. It must use the existing Adapter database as its only durable store and the existing Proposal Manager / Change Gate for approval and application.
+
+In scope:
+- crash-safe enqueue, claim, retry and completion;
+- branch/source identity fencing and lifecycle cancellation;
+- lease fencing across multiple workers/processes;
+- deterministic idempotency;
+- strict, versioned JSON input/result envelopes;
+- quarantine for permanent invalid results and unsupported schemas;
+- bounded retention and recovery diagnostics.
+
+Out of scope for the first slice:
+- a second queue database, IndexedDB authority, independent Lorebook store;
+- direct writes to accepted Events, Ledger, INIT, scene state or summaries from a worker;
+- provider/LLM calls inside SQLite write transactions;
+- arbitrary executable payloads, model-authored code, unbounded graph jobs;
+- summary refresh, Sticky Lorebook, graph recall and generalized workflow orchestration.
+
+## 2. Source identity envelope
+
+Every task must persist this immutable source envelope:
+
+| Field | Meaning |
+|---|---|
+| branch_uid | Owning branch; never inferred from a worker's current selection |
+| source_message_uid | Originating host message |
+| source_swipe_uid | Exact source swipe; normalize host null to the established __default__ sentinel |
+| source_revision | Positive source revision |
+| source_content_hash | SHA-256 of the exact immutable input snapshot used for extraction |
+| source_state_version | Branch version captured when enqueued; never refreshed by the worker |
+| task_type | Allowlisted operation, initially extract_proposals |
+| task_schema_version | Version of the persisted task/input envelope |
+| result_schema_version | Expected output schema version |
+| profile_id, profile_version | Extraction profile identity and immutable version |
+
+The task also stores a bounded input snapshot sufficient to resume after process restart. The snapshot is not Canon and is not a second source of truth; it is a derived, TTL-bounded work input. It contains only the source text/data required by the task and the versioned extraction configuration, not unrelated chat history. Enqueue must reject inputs over the configured byte limit rather than silently truncate them.
+
+The worker must never replace the captured source_state_version, source hash or source identities with values read later. A fresh read is used only to compare against the captured envelope during completion.
+
+## 3. Idempotency and task identity
+
+- task_uid: random opaque UUID generated once at enqueue.
+- idempotency_key: SHA-256 over canonical JSON containing task_type, branch_uid, source_message_uid, source_swipe_uid, source_revision, source_content_hash, profile_id, profile_version, task_schema_version and result_schema_version.
+- source_state_version is stored and validated, but excluded from the idempotency key. An unrelated branch write must not create duplicate extraction work for the same immutable source.
+- A unique constraint on idempotency_key makes duplicate enqueue return the existing task. It must not reset attempts, lease, terminal status or result.
+- A profile/schema change creates a different key. A manual replay of a quarantined task creates a new task with an explicit retry_generation and retry_of_task_uid; the original quarantined row remains immutable/auditable.
+
+## 4. Proposed single-table shape
+
+One table, tentatively memory_outbox, plus narrow indexes. No attempt-history table in v1; the row retains current status, attempt count, last sanitized error and final result envelope.
+
+Required columns:
+- identity: task_uid PK, idempotency_key UNIQUE, task_type, task_schema_version, result_schema_version;
+- provenance: all source envelope fields in §2;
+- profile: profile_id, profile_version;
+- payloads: bounded input_payload_json, nullable validated result_payload_json;
+- state: status, attempts, max_attempts, available_at;
+- lease: nullable lease_owner, lease_token, lease_expires_at;
+- diagnostics: nullable last_error_code, nullable bounded last_error_detail;
+- audit times: created_at, updated_at, nullable completed_at, nullable cancelled_at, nullable purge_after;
+- optional retry provenance: nullable retry_of_task_uid, retry_generation.
+
+Constraints:
+- status is one of pending, leased, retry_wait, completed, cancelled, quarantined;
+- attempts are non-negative; max attempts is positive; schema versions and source revision are positive;
+- a leased row must have owner, token and expiry; non-leased rows must have those fields cleared;
+- completed rows require a validated result and completed_at;
+- cancelled rows require cancelled_at;
+- result payload and input payload are bounded by application-level byte limits before SQL writes;
+- foreign keys bind the task to its owning branch and source message where compatible with existing delete semantics. Do not use cascading deletes: source deletion must cancel/tombstone work explicitly and retain audit state until retention expiry.
+
+Indexes:
+- (status, available_at, created_at) for due work;
+- (status, lease_expires_at) for expired leases;
+- (branch_uid, source_message_uid, source_swipe_uid, source_revision) for lifecycle cancellation/source checks;
+- unique idempotency_key.
+
+Exact DDL and FK actions are a migration-stage deliverable after this proposal is accepted and checked against existing branch/message deletion semantics.
+
+## 5. State machine
+
+Allowed transitions:
+
+| From | To | Trigger |
+|---|---|---|
+| pending | leased | successful atomic claim |
+| retry_wait | leased | due retry claim |
+| leased | leased | expired lease reclaimed with a new token |
+| leased | completed | valid result + current source identity revalidated |
+| leased | retry_wait | classified transient failure and attempts remain |
+| leased | quarantined | permanent failure, invalid schema, ACL violation, unsupported result |
+| pending / retry_wait / leased | cancelled | lifecycle source invalidated, deleted or superseded |
+| quarantined | — | terminal; explicit replay creates a new linked task |
+| completed / cancelled | — | terminal |
+
+A worker may complete only when all compare-and-set predicates still hold: task_uid, status='leased', exact lease_token, and lease_expires_at > now. An expired worker is rejected even if no other worker has reclaimed the row yet. Reclaiming a lease rotates the token; the old worker can never complete.
+
+## 6. Claim, compute, complete
+
+### Claim (short write transaction)
+1. BEGIN IMMEDIATE.
+2. Select one due pending / retry_wait task or one expired leased task, in deterministic order (available_at, created_at, task_uid).
+3. Generate a cryptographically random lease token; set owner, token, expiry, status leased, increment attempts.
+4. Commit and return the immutable envelope plus lease token.
+
+No provider/network/model call occurs inside this transaction.
+
+### Compute (outside transaction)
+- Validate task schema and supported profile version before calling the provider.
+- Use only the bounded task input snapshot.
+- Validate output against the declared result schema, ACL constraints and size/depth limits before completion.
+- Do not write accepted Canon or alter source lifecycle.
+
+### Complete (short write transaction)
+1. BEGIN IMMEDIATE.
+2. Compare-and-set the live lease using task UID + lease token + unexpired lease.
+3. Re-read branch/message/current swipe/current revision/current source hash/current lifecycle and branch state version.
+4. Require exact equality with the immutable captured envelope. A mismatch transitions the task to cancelled (or a typed stale-source quarantine if the row itself is inconsistent); no result is applied.
+5. Persist the validated result envelope and transition to completed. If Proposal creation is performed here, it must use the existing Canon Proposal tables and remain a Draft/Proposal; approval and apply stay explicit and separate.
+6. Commit.
+
+Any source mismatch, ACL failure or invalid result must leave accepted Canon and derived context unchanged.
+
+## 7. Retry and quarantine policy
+
+- Retry only classified transient failures (network timeout, provider 429/5xx, recoverable worker interruption).
+- Proposed initial max_attempts: 5.
+- Proposed backoff: exponential from 5 seconds, capped at 15 minutes, with bounded deterministic jitter derived from task_uid.
+- Permanent failures (invalid JSON/schema, unsupported task/result schema, malformed identity, ACL violation, oversized output) go directly to quarantined.
+- Source lifecycle mismatch is cancelled, not retried.
+- Store a stable sanitized error code and bounded safe detail; never store API keys, credentials, full stack traces or raw provider headers.
+- Process restart recovery is lease expiry + normal claim; no in-memory queue is authoritative.
+
+The attempt/backoff numbers are proposed defaults, not frozen product behavior.
+
+## 8. Lifecycle integration and branch isolation
+
+Inside the same lifecycle transaction that handles swipe/edit/delete:
+- cancel matching pending and retry_wait tasks whose source swipe/revision is no longer current;
+- cancel matching leased tasks and clear their lease fields, so completion CAS fails;
+- retain the task row and audit metadata until retention expiry.
+
+Completion-time revalidation remains mandatory even if eager cancellation succeeds. A fork never copies tasks, leases, task results or cache rows. A child branch may enqueue its own task only after its own source message identity exists in that branch.
+
+The synchronous lifecycle guards currently verified in lifecycle.py and orchestration.py are the baseline; they do not substitute for the future worker completion fence.
+
+## 9. Retention proposal
+
+Proposed defaults for review:
+- completed: retain 30 days;
+- cancelled: retain 7 days;
+- quarantined: retain 90 days, with manual export/review before purge;
+- active pending/leased/retry_wait: never purge automatically;
+- purge only bounded task input/result payloads and task rows after purge_after; never purge accepted Canon or Proposal audit records.
+
+Retention must be configurable at project/runtime level with a safe global ceiling. If payload data is purged earlier than task metadata, retain identity hashes, terminal status and error code for idempotency/audit. A later enqueue with the same idempotency key must not silently duplicate work while the tombstone metadata remains.
+
+These retention periods require product-owner confirmation before implementation.
+
+## 10. Migration and compatibility policy
+
+- Current Adapter schema is 0.1.22. If approved, the outbox is an additive migration to 0.1.23: one table and indexes only.
+- Add _mig_0123 to the ordered migration chain; update the fresh-install SQL and structural verifier in the same change.
+- Migration remains inside the existing all-steps transaction; schema version advances only after successful DDL + _verify_structure().
+- No destructive table rewrite, no backfill of historical chat into tasks, no migration-time provider call.
+- Test fresh install, 0.1.22 → 0.1.23 upgrade, idempotent re-open, failed-migration rollback, foreign-key integrity, old DB preservation and backup/restore.
+- Workers must declare supported task/result schema versions. Unknown versions quarantine safely; do not guess/auto-upgrade payloads.
+- Rollback means restore a verified backup made before migration; do not implement destructive downgrade SQL.
+
+## 11. Required acceptance tests before enabling workers
+
+1. duplicate enqueue from two connections returns one task and does not reset terminal/lease state;
+2. two workers cannot own the same live lease;
+3. expired lease is reclaimable with a rotated token; old worker completion fails;
+4. lease expires during provider compute; late completion fails;
+5. process crash after claim recovers after expiry;
+6. transient retry/backoff/max attempts; permanent failure quarantine;
+7. lifecycle swipe/edit/delete cancels matching tasks transactionally;
+8. late result after swipe/edit/delete is rejected even with a freshly read branch version;
+9. source hash mismatch, revision mismatch, wrong branch, missing source and ACL violation cannot create proposals;
+10. proposal creation never mutates accepted Canon; only explicit approval/apply does;
+11. branch fork has no copied jobs/leases/results;
+12. deterministic behavior across independent SQLite connections on Linux and Windows;
+13. input/result size, JSON depth, unknown fields and schema-version boundaries are enforced;
+14. retention cleanup never purges active work or canonical/proposal audit data.
+
+## 12. Decision gates still open
+
+Before migration, confirm:
+- whether initial worker type is only extract_proposals or includes another operation;
+- maximum input/result byte sizes and JSON nesting limits;
+- retention periods and whether quarantine payloads may contain novel text for 90 days;
+- lease duration, heartbeat policy and maximum compute timeout;
+- whether Proposal creation happens in completion transaction or in a separate idempotent promotion step;
+- whether the task row's FK to messages is RESTRICT or whether host message deletion leaves a tombstone row (no cascade);
+- retry defaults and operator/manual replay UX.
+
+Until these are decided, keep the design at documentation level and do not add schema objects.
