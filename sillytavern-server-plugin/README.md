@@ -10,6 +10,7 @@ This folder is a server-side plugin for the NovelForge repository. It starts one
 4. Restart SillyTavern. The plugin creates its SQLite database under DATA_ROOT/novelforge/novelforge.sqlite3 by default.
 
 Optional environment overrides:
+- NOVELFORGE_REPO_ROOT: absolute path to the NovelForge repository root (required when copying plugin files into SillyTavern's plugins/novelforge directory; defaults to the plugin's parent directory when kept inside the repository)
 - NOVELFORGE_PYTHON: Python executable
 - NOVELFORGE_DB_PATH: SQLite database path
 - NOVELFORGE_REGISTRY_PATH: field Registry JSON path
