@@ -410,6 +410,46 @@ def test_concurrent_queue_claim_is_single_winner():
         cleanup(path)
 
 
+
+
+def test_quarantine_replay_is_explicit_and_linked():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            version = adapter.get_state_version("b1")
+            queued = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version)
+            now = int(time.time())
+            claimed = adapter.claim_memory_task(now=now)
+            check(adapter.quarantine_memory_task(
+                claimed["task_uid"], claimed["lease_token"], "invalid model output", now=now + 1),
+                "worker can explicitly quarantine an invalid result")
+            replay = adapter.replay_quarantined_memory_task(
+                claimed["task_uid"], actor="test-admin", now=now + 2)
+            row = adapter.db.query(
+                "SELECT status,replay_of_task_uid,replay_actor,idempotency_key "
+                "FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0]
+            check(replay["created"] and row["status"] == "pending" and
+                  row["replay_of_task_uid"] == claimed["task_uid"] and
+                  row["replay_actor"] == "test-admin",
+                  "manual replay creates a new linked pending task with actor provenance")
+            check(row["idempotency_key"] != adapter.db.query(
+                "SELECT idempotency_key FROM memory_outbox WHERE task_uid=?",
+                (claimed["task_uid"],))[0]["idempotency_key"],
+                "replay receives a new idempotency generation")
+            purged = adapter.purge_memory_outbox(now=now + 40 * 86400)
+            check(purged["quarantined"] == 0 and bool(adapter.db.query(
+                "SELECT 1 FROM memory_outbox WHERE task_uid=?", (claimed["task_uid"],))),
+                "retention does not purge a replay parent while its child exists")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
@@ -418,6 +458,7 @@ if __name__ == "__main__":
     test_queue_enqueue_lease_retry_and_atomic_proposal_completion()
     test_queue_cancels_stale_source_before_claim()
     test_concurrent_queue_claim_is_single_winner()
+    test_quarantine_replay_is_explicit_and_linked()
     print("All Adapter 0.1.23 memory outbox schema tests passed.")
 
 
