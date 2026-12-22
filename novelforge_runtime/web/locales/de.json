@@ -1137,7 +1137,8 @@
         "dependents": "Betroffene abhängige Datensätze (nachgelagert)",
         "none": "In dieser Richtung sind keine verknüpften Datensätze vorhanden.",
         "truncated": "Diese Richtung ist auf {limit} Datensätze begrenzt; grenzen Sie den Umfang ein oder prüfen Sie verknüpfte Datensätze separat.",
-        "ready": "Vorschau abgeschlossen · schreibgeschützt"
+        "ready": "Vorschau abgeschlossen · schreibgeschützt",
+        "required": "Geben Sie eine Ledger-Datensatz-UID ein."
       }
     }
   },
