@@ -1960,3 +1960,10 @@ This closes the previous pending-CI note for that HEAD only; new roadmap tasks r
 - [ ] Exact-HEAD CI is queued for code/test HEAD `bfbcc2f57cfb3531ab4b07e3894275aae15b0770`; do not mark these tests verified until Adapter Push/PR and Visual E2E finish.
 - [ ] Remaining World Info P0: POV/secret isolation test specifically asserting World Info cannot expose L4 hidden knowledge; scanDepth malformed/bool/negative/oversized boundaries; invalid/missing resolver variants; test global-budget interaction and NEVER_DROP/ACL invariants.
 - No schema migration was introduced. Sticky/cooldown/delay/probability/recursion remain preserved but not executed.
+### State Condition Evaluator prototype — 2026-12-22
+
+- [x] Added pure module `novelforge_adapter/state_conditions.py` with v1 JSON AST, exact allowlisted paths, strict type behavior, bounded depth/node count, and operators `eq/ne/in/not_in/gt/gte/lt/lte/and/or/not`.
+- [x] Missing paths return false (including negative operators); unknown paths/operators, malformed AST and complexity-limit violations raise `ConditionValidationError`.
+- [x] Added `tests/test_state_conditions.py` for boolean composition, type strictness, missing paths, malformed inputs and bounds.
+- [ ] Not wired into World Info or Context Builder yet; no database migration and no ACL behavior is delegated to this evaluator. Callers must independently enforce branch/POV/knowledge ACL.
+- [ ] Exact-HEAD CI pending; no test pass is claimed yet.
