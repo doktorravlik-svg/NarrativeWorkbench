@@ -308,9 +308,20 @@ def test_queue_enqueue_lease_retry_and_atomic_proposal_completion():
             claimed = adapter.claim_memory_task(now=now)
             check(claimed is not None and claimed["status"] == "leased" and claimed["attempts"] == 1,
                   "claim creates a lease and increments attempts")
+            check(claimed["hard_deadline_at"] == now + 900,
+                  "claim establishes a non-extendable 15-minute hard deadline")
             old_token = claimed["lease_token"]
+            # Simulate the final heartbeat window: a renewal may not pass the hard deadline.
+            adapter.db.exec(
+                "UPDATE memory_outbox SET hard_deadline_at=?,lease_expires_at=? WHERE task_uid=?",
+                (now + 60, now + 60, claimed["task_uid"]))
             check(adapter.heartbeat_memory_task(claimed["task_uid"], old_token, now=now + 20),
                   "valid lease heartbeat extends the lease")
+            renewed = adapter.db.query(
+                "SELECT lease_expires_at,hard_deadline_at FROM memory_outbox WHERE task_uid=?",
+                (claimed["task_uid"],))[0]
+            check(renewed["lease_expires_at"] == renewed["hard_deadline_at"] == now + 60,
+                  "heartbeat is capped at the hard deadline")
             check(adapter.retry_memory_task(claimed["task_uid"], old_token, "temporary provider error", now=now + 21),
                   "retry releases the current lease")
             row = adapter.db.query(
