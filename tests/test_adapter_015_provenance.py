@@ -218,6 +218,52 @@ def _seed_stale_worker_source(adapter):
     return adapter.get_state_version("b1")
 
 
+def test_on_edit_rechecks_revision_after_write_lock_with_independent_connection():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        seed = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "edit-race-message", "swipe-a", 0, seed)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+
+        def interleave_competing_edit():
+            # This runs after on_edit's preflight SELECT but before its BEGIN.
+            competing.db.begin()
+            competing.db.exec(
+                "UPDATE messages SET current_revision=3,current_swipe_uid=NULL,content_hash=NULL "
+                "WHERE message_uid=? AND branch_uid=?",
+                ("edit-race-message", "b1"))
+            competing.db.exec(
+                "UPDATE message_revisions SET lifecycle_state='invalidated' "
+                "WHERE message_uid=? AND revision<3",
+                ("edit-race-message",))
+            competing.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid='b1'")
+            competing.db.commit()
+            return original_begin()
+
+        adapter.db.begin = interleave_competing_edit
+        try:
+            adapter.on_edit("edit-race-message", 2)
+            raise AssertionError("stale revision 2 edit unexpectedly overwrote revision 3")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        finally:
+            adapter.db.begin = original_begin
+
+        row = adapter.db.query(
+            "SELECT current_revision,current_swipe_uid FROM messages WHERE message_uid=?",
+            ("edit-race-message",))[0]
+        assert row["current_revision"] == 3 and row["current_swipe_uid"] is None
+        assert adapter.get_state_version("b1") == 2
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
 def test_late_worker_result_after_swipe_is_rejected():
     adapter, path = new_adapter()
     try:
@@ -469,6 +515,7 @@ if __name__ == "__main__":
     test_all_layers_have_source_identity()
     test_revision_two_does_not_overwrite_revision_one_ledger()
     test_revision_identity_collision_is_rejected_atomically()
+    test_on_edit_rechecks_revision_after_write_lock_with_independent_connection()
     test_late_worker_result_after_swipe_is_rejected()
     test_late_worker_result_after_swipe_is_rejected_with_fresh_branch_version()
     test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version()
