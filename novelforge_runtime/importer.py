@@ -15,6 +15,7 @@ IMPORT_MODES = ("whole", "headings")
 
 _HEADING1 = re.compile(r"^#\s+(\S.*?)\s*$")
 _HEADING2 = re.compile(r"^##\s+(\S.*?)\s*$")
+_HEADING_ANY = re.compile(r"^#{1,6}\s+(\S.*?)\s*$")
 _SEPARATOR = re.compile(r"^(?:\*{3,}|-{3,}|_{3,})\s*$")
 
 
