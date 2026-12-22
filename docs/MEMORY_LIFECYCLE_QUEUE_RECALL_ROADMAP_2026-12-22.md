@@ -220,3 +220,17 @@ At `d2241019363f6d4bcc7d46a3cff9cb60ef140fd1`, Adapter Push `51188618205`, Adapt
 
 
 The local SillyTavern JSONL worker now exposes queue enqueue/claim/heartbeat/retry/quarantine/complete/cancel/replay operations, with an integration regression. This is only the control bridge; no provider polling loop or scheduler is enabled.
+
+
+## 2026-12-23 — P1 SillyTavern Memory Queue Runner (first host integration)
+
+The previous “design only / no worker” paragraphs above are historical checkpoints and are superseded by the 0.1.23 outbox, queue service, JSONL bridge and runner implementation.
+
+- The ST server plugin now starts a serial background poller (`memory-runner.mjs`) that claims work through the existing persistent JSONL Adapter worker.
+- Provider inference runs in a separate Python subprocess using the shared NovelForge provider factory/client. It does not open SQLite; the Adapter worker remains free to service 30-second lease heartbeats and lifecycle operations.
+- The runner sends completion, retry or quarantine through the existing queue API. Lease loss kills the child and discards its output. SIGTERM/SIGINT is forwarded to the shared client cancellation API; KoboldCPP's client performs its request-scoped `/api/extra/abort` attempt.
+- Model output is bounded, parsed as a JSON record array and then validated again by the Adapter. Successful completion atomically creates pending Canon Proposals; it never applies accepted Canon.
+- Provider-neutral behavior is implemented via the existing provider factory (KoboldCPP or configured OpenAI-compatible provider). The provider config path is `NOVELFORGE_PROVIDERS_PATH`; copied plugin installations must set `NOVELFORGE_REPO_ROOT`.
+- Exact code/test HEAD `e642ddeb43163e0a066ea3a8230898067aa1c04e`: Adapter Push `51192106662` SUCCESS; Adapter PR `51192116195` SUCCESS (including Windows cross-process storage); Visual E2E `51192116157` SUCCESS. New Python fake-provider and Node runner lifecycle tests both passed.
+- Remaining gates: pin provider/model/config fingerprint to each task so retries cannot silently switch models; operator enable/disable/status controls; live Windows + SillyTavern 1.19.1 + KoboldCPP 1.126 / LM Studio testing. The runner is serial and should not yet be described as production-verified.
+- PR #3 remains open/unmerged; `main` untouched.
