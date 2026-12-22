@@ -445,14 +445,31 @@ class SQLiteStore:
 
     def begin(self):
         # Hold the re-entrant lock for the full transaction, not only BEGIN.
-        # Adapter methods issue multiple exec/query calls between begin/commit;
-        # per-call locking alone lets another HTTP/background thread interleave
-        # statements on this shared SQLite connection.
         self.lock.acquire()
         try:
             self._ensure_usable()
             self.conn.execute("BEGIN IMMEDIATE")
             self._transaction_state.active = True
+            self._transaction_state.read_only = False
+        except Exception:
+            self.lock.release()
+            raise
+
+    def begin_read_only(self):
+        """Start a stable SQLite read snapshot and prohibit writes on this connection."""
+        self.lock.acquire()
+        try:
+            self._ensure_usable()
+            if getattr(self._transaction_state, "active", False):
+                raise StorageError("nested SQLite transactions are not supported")
+            self.conn.execute("PRAGMA query_only=ON")
+            try:
+                self.conn.execute("BEGIN")
+            except Exception:
+                self.conn.execute("PRAGMA query_only=OFF")
+                raise
+            self._transaction_state.active = True
+            self._transaction_state.read_only = True
         except Exception:
             self.lock.release()
             raise
@@ -475,6 +492,10 @@ class SQLiteStore:
                 raise
             finally:
                 self._transaction_state.active = False
+                read_only = getattr(self._transaction_state, "read_only", False)
+                self._transaction_state.read_only = False
+                if read_only:
+                    self.conn.execute("PRAGMA query_only=OFF")
                 self.lock.release()
         else:
             # Preserve compatibility with callers that commit an autocommit
@@ -493,6 +514,10 @@ class SQLiteStore:
                     "SQLiteStore quarantined: ROLLBACK failed; connection state is unknown") from rollback_error
             finally:
                 self._transaction_state.active = False
+                read_only = getattr(self._transaction_state, "read_only", False)
+                self._transaction_state.read_only = False
+                if read_only:
+                    self.conn.execute("PRAGMA query_only=OFF")
                 self.lock.release()
         else:
             with self.lock:
