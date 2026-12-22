@@ -233,23 +233,37 @@ class OrchestrationMixin:
             if message_uid is not None:
                 self.db.exec("INSERT OR IGNORE INTO messages (message_uid, branch_uid, current_revision) VALUES (?,?,1)",
                              (message_uid, branch_uid))
-                msg = self.db.query("SELECT branch_uid,current_revision FROM messages WHERE message_uid=?", (message_uid,))
+                msg = self.db.query(
+                    "SELECT branch_uid,current_revision,current_swipe_uid FROM messages WHERE message_uid=?",
+                    (message_uid,))
                 if not msg or msg[0]["branch_uid"] != branch_uid:
                     raise StorageError("message_uid belongs to another branch")
-                if source_revision < msg[0]["current_revision"]:
+                current_message = msg[0]
+                if source_revision < current_message["current_revision"]:
                     raise VersionConflict("stale message revision %d < current %d" %
-                                           (source_revision, msg[0]["current_revision"]))
+                                           (source_revision, current_message["current_revision"]))
+                if (current_message["current_swipe_uid"] is not None
+                        and current_message["current_swipe_uid"] != source_swipe_uid):
+                    raise VersionConflict("source swipe is no longer the current message swipe")
                 existing_source = self.db.query(
-                    "SELECT content_hash,parsed_payload FROM message_revisions "
+                    "SELECT content_hash,parsed_payload,lifecycle_state FROM message_revisions "
                     "WHERE message_uid=? AND swipe_uid=? AND revision=?",
                     (message_uid, source_swipe_uid, source_revision))
+                if existing_source and existing_source[0]["lifecycle_state"] != "active":
+                    raise VersionConflict("source message revision is no longer active")
+                # on_delete clears current_swipe_uid; distinguish that tombstone from
+                # the unset swipe after on_edit by checking the current revision row.
+                if current_message["current_swipe_uid"] is None:
+                    deleted_source = self.db.query(
+                        "SELECT 1 FROM message_revisions WHERE message_uid=? AND revision=? "
+                        "AND lifecycle_state='tombstoned' LIMIT 1",
+                        (message_uid, current_message["current_revision"]))
+                    if deleted_source:
+                        raise VersionConflict("source message was deleted")
                 payload_json = json.dumps(parsed_payload, ensure_ascii=False, sort_keys=True)
                 if existing_source:
                     if existing_source[0]["content_hash"] != source_hash or existing_source[0]["parsed_payload"] != payload_json:
                         raise VersionConflict("message/swipe/revision already exists with different source content")
-                    self.db.exec("UPDATE message_revisions SET lifecycle_state='active' "
-                                 "WHERE message_uid=? AND swipe_uid=? AND revision=?",
-                                 (message_uid, source_swipe_uid, source_revision))
                 else:
                     self.db.exec(
                         "INSERT INTO message_revisions (message_uid,branch_uid,swipe_uid,revision,"
