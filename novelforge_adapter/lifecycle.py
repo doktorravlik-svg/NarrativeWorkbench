@@ -221,7 +221,11 @@ class LifecycleMixin:
                 "AND revision=? AND lifecycle_state='tombstoned' LIMIT 1",
                 (message_uid, branch_uid, current_revision))
             if deleted:
-                raise VersionConflict("cannot edit a deleted message")
+                # Host lifecycle callbacks can arrive out of order: an edit
+                # notification may follow deletion. Treat it as a stale no-op;
+                # never advance the revision or make the tombstoned source writable.
+                self.db.commit()
+                return
             if new_revision < current_revision:
                 raise VersionConflict("cannot move message revision backwards")
             if new_revision == current_revision:
