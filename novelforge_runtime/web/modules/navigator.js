@@ -27,6 +27,7 @@ export function createNavigator(deps) {
   };
   const moveParentType = (type) => (type === "chapter" ? "book" : "chapter");
   let moveInFlight = false;
+  let quickIdeaMutationInFlight = false;
   let moveDrag = null;
   let branchLoadSeq = 0;
   async function loadBranches() {
@@ -595,6 +596,24 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     await loadQuickIdeas();
   }
 
+  async function withQuickIdeaMutation(output, action) {
+    if (quickIdeaMutationInFlight) return;
+    quickIdeaMutationInFlight = true;
+    const controls = [
+      ...$("[data-promote-quick-idea], [data-quick-idea-lifecycle]", output),
+      $("captureQuickIdea"),
+    ].filter(Boolean);
+    controls.forEach(control => { control.disabled = true; });
+    try {
+      await action();
+    } finally {
+      quickIdeaMutationInFlight = false;
+      // The render after a successful mutation may have replaced these nodes;
+      // the shared guard still protects newly rendered controls until here.
+      controls.forEach(control => { if (control.isConnected) control.disabled = false; });
+    }
+  }
+
   async function loadQuickIdeas() {
     const output = $("quickIdeaList");
     if (!output) return;
@@ -649,6 +668,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
         $$("[data-promote-quick-idea]", output).forEach(button => {
           button.onclick = async () => {
             try {
+              await withQuickIdeaMutation(output, async () => {
               const sceneUid = ($("quickIdeaSceneUid")?.value || "").trim();
               if (!sceneUid) throw new Error(t("navigator.quickIdeaInbox.enterSceneUid", "Enter the target Scene UID first."));
               const branches = await api("/api/branches");
@@ -662,12 +682,14 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
               status("quickIdeaStatus", result.result?.duplicate
                 ? t("navigator.quickIdeaInbox.duplicate", "This idea was already promoted to that Scene.")
                 : t("navigator.quickIdeaInbox.promoted", "Idea copied to Scene Notes; inbox Candidate retained."));
+              });
             } catch (error) { status("quickIdeaStatus", error.message, true); }
           };
         });
         $$("[data-quick-idea-lifecycle]", output).forEach(button => {
           button.onclick = async () => {
             try {
+              await withQuickIdeaMutation(output, async () => {
               const branches = await api("/api/branches");
               const branch = (branches.branches || []).find(x => x.branch_uid === branchSnapshot);
               if (!branch) throw new Error(t("navigator.quickIdeaInbox.branchGone", "Branch no longer exists."));
@@ -684,6 +706,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
                 : t(duplicate ? "navigator.quickIdeaInbox.restoreDuplicate" : "navigator.quickIdeaInbox.restored",
                     duplicate ? "This idea is already restored." : "Idea restored as a Candidate."));
               if (state.branch === branchSnapshot) await loadQuickIdeas();
+              });
             } catch (error) { status("quickIdeaStatus", error.message, true); }
           };
         });
@@ -702,6 +725,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     if ($("captureQuickIdea")) {
       $("captureQuickIdea").onclick = async () => {
         try {
+          await withQuickIdeaMutation(output, async () => {
           const title = ($("quickIdeaTitle")?.value || "").trim();
           const idea = ($("quickIdeaContent")?.value || "").trim();
           if (!title || !idea) throw new Error(t("navigator.quickIdeaInbox.required", "Enter both an idea title and its content."));
@@ -716,6 +740,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
           $("quickIdeaContent").value = "";
           status("quickIdeaStatus", t("navigator.quickIdeaInbox.captured", "Idea captured as an immutable Candidate."));
           await loadQuickIdeas();
+          });
         } catch (error) { status("quickIdeaStatus", error.message, true); }
       };
     }
