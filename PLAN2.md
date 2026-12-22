@@ -1979,3 +1979,13 @@ This closes the previous pending-CI note for that HEAD only; new roadmap tasks r
 - [ ] Remaining World Info P0 review: ensure ACL coverage for summary redaction and inspect the final reason codes/order under mixed budget pressure.
 - [ ] State Condition dry-run remains a separate follow-up: first extract one pure World Info activation/selection function used by both Context Builder and dry-run; do not wire `state_conditions.py` into World Info yet.
 - [ ] Lifecycle stale-result P0 remains open. Existing `on_swipe`, `on_swipe_delete`, `on_edit` invalidate projections, but no durable worker completion/apply API exists to prove stale asynchronous output is rejected. Define/test the source identity fence before adding an outbox migration.
+
+## 2026-12-22 — Shared World Info activation and stale-result lifecycle tests
+
+- [x] Extracted the pure activation path to `novelforge_adapter/world_info.py`. `select_world_info_entries()` is now the single selector used by `ContextMixin.build_context()`; `dry_run_world_info()` delegates to the same evaluator and reports UID/order/activated/reason/content without mutation.
+- [x] Kept the evaluator separate from `state_conditions.py`; no direct World Info integration, no provider call, no database access and no schema migration.
+- [x] Added parity tests covering deterministic order, constant/keyword/disabled/no-match decisions, Context Builder vs dry-run selection, malformed book input and input immutability.
+- [x] Added three delayed-result regression tests. Each captures the branch state version and source identity, performs swipe/edit/delete, then attempts the late `orchestrate()` write using the captured version. The stale completion is rejected with `VersionConflict`, and the post-lifecycle projection remains inactive/invalidated/tombstoned.
+- [ ] Scope note: these tests exercise the existing transactional `orchestrate()` write gate, not a durable background worker/outbox (none exists yet). Before outbox implementation, completion must also compare message current swipe/revision/hash and branch identity inside the same transaction as apply; do not rely on an earlier read.
+- [ ] Exact-HEAD Adapter Linux/Windows and Visual E2E CI required for the new code/tests. No pass is claimed until those workflows complete.
+- [ ] Dry-run is currently a pure Python engine API, not an HTTP/UI endpoint. Expose it to UI only after a permission-aware API contract is designed; it must receive only POV-authorized scan text.
