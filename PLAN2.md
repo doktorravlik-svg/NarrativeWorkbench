@@ -2082,3 +2082,5 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 
 - [x] Integrated eager cancellation into on_swipe, on_swipe_delete, on_edit and on_delete inside each existing lifecycle transaction; leased tasks lose their lease token/deadline atomically with cancellation.
 - [x] Added regression proving on_edit cancels an already leased task and its worker cannot heartbeat afterward.
+
+- [x] Added terminal row immutability, mandatory lease heartbeat + hard deadline, result/hash pairing, terminal timestamp/reason checks, and replay-parent/actor pair constraints.
