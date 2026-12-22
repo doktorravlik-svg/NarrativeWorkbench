@@ -46,6 +46,17 @@ class _Fixture:
 
 
 class ParserTests(unittest.TestCase):
+    def test_h3_to_h6_remain_inside_their_h1_h2_part(self):
+        source = "# Part One\nIntro\n### Subheading\nDeep text\n#### More\nStill same part\n## Part Two\nNext text"
+        parts = parse_manuscript(source, mode="headings")
+        self.assertEqual(len(parts), 2)
+        self.assertEqual(parts[0]["title"], "Part One")
+        self.assertEqual(parts[0]["heading_level"], 1)
+        self.assertIn("### Subheading", parts[0]["content"])
+        self.assertIn("#### More", parts[0]["content"])
+        self.assertEqual(parts[1]["title"], "Part Two")
+        self.assertEqual(parts[1]["heading_level"], 2)
+
     def test_headings_split_and_separator(self):
         parts = parse_manuscript(SAMPLE)
         self.assertEqual([p["title"] for p in parts],
