@@ -241,7 +241,9 @@ class LedgerMixin:
             variable_limit = self.db.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
         except (AttributeError, TypeError):
             variable_limit = 999
-        variable_limit = max(8, int(variable_limit or 999))
+        variable_limit = int(variable_limit or 999)
+        if variable_limit < 4:
+            raise StorageError("SQLite host-parameter limit is too small for cross-domain graph queries")
         entity_actor_chunk = max(1, min(400, (variable_limit - 1) // 2))
         ledger_actor_chunk = max(1, min(400, variable_limit - 3))
         canon_actor_chunk = max(1, min(400, variable_limit - 2))
