@@ -273,9 +273,45 @@ def _escape_raw_html_outside_code(markdown):
     return "".join(chunks)
 
 
+class _SafeExportRenderer(mistune.HTMLRenderer):
+    """Mistune renderer that strips active and local-file URL schemes."""
+
+    @staticmethod
+    def _safe_url(url, image=False):
+        if not isinstance(url, str) or not url or any(ord(ch) < 0x20 for ch in url):
+            return False
+        clean = url.strip()
+        if clean.startswith("#"):
+            return True
+        try:
+            from urllib.parse import urlsplit
+            parsed = urlsplit(clean)
+        except ValueError:
+            return False
+        scheme = parsed.scheme.lower()
+        allowed = ("http", "https") if image else ("http", "https", "mailto")
+        return scheme in allowed and bool(parsed.netloc if scheme in ("http", "https") else parsed.path)
+
+    def link(self, text, url, title=None):
+        if not self._safe_url(url):
+            return text
+        return super().link(text, url, title)
+
+    def image(self, text, url, title=None):
+        if not self._safe_url(url, image=True):
+            return text
+        return super().image(text, url, title)
+
+
+_SAFE_EXPORT_MARKDOWN = mistune.create_markdown(
+    renderer=_SafeExportRenderer(escape=False),
+    plugins=["table", "strikethrough"],
+)
+
+
 def markdown_to_html_body(markdown):
-    """Render Markdown to an HTML body fragment with raw HTML escaped."""
-    return mistune.html(_escape_raw_html_outside_code(markdown or ""))
+    """Render safe Markdown; only http(s), mailto and fragment links survive."""
+    return _SAFE_EXPORT_MARKDOWN(_escape_raw_html_outside_code(markdown or ""))
 
 
 _HTML_CSS = """body { font-family: Georgia, serif; line-height: 1.7; max-width: 42em; margin: 2em auto; padding: 0 1em; color: #111; }
