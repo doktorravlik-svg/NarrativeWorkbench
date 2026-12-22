@@ -88,6 +88,27 @@ class MemoryQueueMixin:
             int(draft["source_revision"] or 0) == int(task["source_revision"])
         )
 
+    def _cancel_memory_tasks_for_source_in_transaction(self, branch_uid, source_message_uid, now=None):
+        """Lifecycle hook; caller already owns the branch's BEGIN IMMEDIATE transaction."""
+        now = now_ts() if now is None else int(now)
+        rows = self.db.query(
+            "SELECT * FROM memory_outbox WHERE branch_uid=? AND source_message_uid=? "
+            "AND status IN ('pending','retry_wait','leased')",
+            (branch_uid, source_message_uid))
+        cancelled = 0
+        for row in rows:
+            task = dict(row)
+            if self._memory_task_source_is_current(task):
+                continue
+            cur = self.db.exec(
+                "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,"
+                "last_error='source lifecycle transition',updated_at=? "
+                "WHERE task_uid=? AND status IN ('pending','retry_wait','leased')",
+                (now, now, task["task_uid"]))
+            cancelled += cur.rowcount
+        return cancelled
+
     def enqueue_memory_extraction(self, branch_uid, target_type, target_uid, draft_uid,
                                   source_message_uid, source_swipe_uid, source_revision,
                                   source_content_hash, expected_version, profile_id="default",
