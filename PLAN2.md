@@ -1934,7 +1934,8 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [x] Подтверждено, что FTS5 `fts_narrative` уже существует и синхронизируется lifecycle triggers; это не готовый World Info graph или state-condition engine. Перед отдельной `lore_links` таблицей проверить reuse `ledger.links`.
 - [x] Зафиксировано: state conditions — только validated declarative AST; DynamicLore — proposal-first, без прямого overwrite; graph traversal — bounded + ACL на каждом hop; tool lookup — typed read-only с fallback; visibility scope дополняет, но не заменяет POV/knowledge ACL.
 - [x] Добавлен P0–P3 порядок без немедленной миграции.
-- [ ] P0: добавить behavioral tests для World Info supported/unsupported semantics, branch/POV isolation, ordering and token budget.
+- [x] P0 (частично): добавлены regression tests для всех четырёх ST selectiveLogic режимов и подтверждения, что probability/sticky/cooldown/delay/recursion сохраняются, но пока не исполняются.
+- [ ] P0 (остаток): branch/POV isolation, ordering, scanDepth edge cases, invalid resolver behavior and token-budget dropping; затем прогнать exact-HEAD CI.
 - [ ] P1: pure-function prototype for state-condition evaluator and dry-run; no schema migration until contract review.
 - [ ] P2/P3: proposal integration and optional typed recall only after stale-source and ACL tests.
-- Documentation update commit: `16651d40a7fc72a8c9d26f9adfe9d7e2f94c245a`; exact-HEAD CI pending.
+- Documentation commits: `16651d40a7fc72a8c9d26f9adfe9d7e2f94c245a`, `78d5133c24423292edfbe1be664405efd86843ff`; P0 test commit: `a08875ea5f7ca766624f3a0249335498f1ea9ff5`. Exact-HEAD CI for current HEAD pending; do not mark tests verified until workflow success.
