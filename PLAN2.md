@@ -1805,3 +1805,18 @@ The three named browser regressions and the two workflows above are CLOSED for t
 - [ ] Implementation remains **not started**: add a small zero-dependency renderer module, integrate it as a collapsible/secondary Plot Grid section, add an accessible legend/empty state and responsive scroll, and add backend + browser tests for deduplication, POV-only, link-only, both, orphan links, empty data and label fallback. No implementation or CI pass is claimed in this assessment.
 - [ ] Do not add the feature to Checks until user testing shows it belongs there; Plot Grid is the natural home because its axes are chapter × character and its existing payload already supplies the data.
 
+
+
+## 2026-12-22 — P1 storage source inspection (no code changes)
+
+Inspected current implementations in `novelforge_runtime/providers.py`, `profiles.py`, `token_usage.py`, and `backup.py` plus their focused tests.
+
+- **Provider JSON — confirmed gap:** `save_provider_config()` writes directly with `Path.write_text()`; the read-modify-write helpers (`save_active_provider`, `save_provider_model`, `save_provider_entry`, `delete_provider_entry`) have no cross-process lock and can overwrite another process's update. Atomic replacement is also absent. This is stronger than a generic “locking” concern: both lost updates and truncated JSON after interruption need coverage.
+- **Runtime profile JSON — confirmed gap:** `save_profile()` and `delete_profile()` use a same-directory temporary file + `os.replace()`, which protects against partial target-file writes, but they do not serialize the read-modify-write cycle across processes. Two independent writers can still lose one another's changes.
+- **Token usage — confirmed gap:** `token_usage.py` has only a module-local `threading.Lock`; there is no retention/rotation/size policy. Separate processes are not coordinated. Any rotation design must preserve valid JSONL records and ensure readers see a consistent active journal.
+- **SQLite restore — current safety guard confirmed:** `restore_backup()` refuses to proceed when target `-wal` or `-shm` exists, with an instruction to close all NovelForge processes. It does not delete sidecars. Keep this fail-closed behavior; do not attempt automatic stale-sidecar deletion. The remaining design question is how to distinguish genuinely stale sidecars from a live owner safely, not how to bypass the guard.
+- **Test gap:** current focused profile tests are sequential; token usage tests cover same-process behavior but no multiprocess writers/rotation; provider tests do not prove two-process read-modify-write serialization. Add deterministic process-level tests before claiming closure.
+
+Next implementation should introduce one small cross-platform inter-process file-lock primitive (Windows + POSIX, bounded timeout, process-crash release by OS, lock file separate from replaced JSON target), use it around the **entire** provider/profile read-modify-write transaction, and write JSON through same-directory temp + flush/fsync + atomic replace. Token journal should have an explicit configurable bounded retention policy and process-safe rotation; do not reuse JSON config lock semantics blindly for append-only telemetry. Preserve existing no-content/no-secret telemetry contract. SQLite restore remains fail-closed pending a separately reviewed ownership/recovery protocol.
+
+No source changes or new test passes are claimed in this inspection.
