@@ -2023,3 +2023,16 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - Added a deterministic independent-connection regression: an interleaved competing edit advances the message to revision 3 after the first connection's preflight read; the delayed revision-2 edit must raise `VersionConflict` and leave revision 3/state version intact.
 - Commits: `817a20f0432813c174e4ec7d3a0f17b1d0afa5e3`, `d925cd86ab6cec54185455034e2e79c3985ece3a`.
 - Exact-HEAD CI pending; no pass claimed. No schema migration.
+
+
+## 2026-12-22 — P0 lifecycle delete/edit/swipe race closure
+
+- [x] Guarded `on_swipe()` and `on_swipe_delete()` after `BEGIN IMMEDIATE`: re-read the current message revision and reject lifecycle transitions if that current revision is tombstoned. A late swipe callback can no longer repopulate `current_swipe_uid` after deletion.
+- [x] `on_swipe_delete()` rejects a request whose active and deleted swipe IDs are identical.
+- [x] `on_edit()` revalidates revision monotonicity under the write lock. If deletion won the race, a later host edit callback is a no-op: it does not advance the revision/state version or clear tombstones. This preserves the established host callback order where `delete` may be followed by `edit`.
+- [x] Added independent-connection interleaving regressions for delete racing with swipe, swipe-delete and edit; added a monotonic revision race regression. Existing source-provenance tests cover stale extraction attempts after swipe/edit/delete, including callers presenting a refreshed branch version.
+- [x] Preserved branch snapshot isolation and multi-swipe candidate ingestion. The first full run exposed the valid `delete → edit` callback sequence in `test_parent_lifecycle_does_not_mutate_child_snapshot`; implementation was refined to ignore that late edit rather than reject it.
+- Commits: `3c01020b701077a94f76eac348d13cccac05f2a1`, `7d95f0eea59d14f5ba32b7bf8a655f95e823b550`, `deaf7de004bf363e6565edf2a1948b32634e0b32`, `4f8ec5562eabe6cd29ca902a02c8556961d20b83`.
+- Exact code/test HEAD `4f8ec5562eabe6cd29ca902a02c8556961d20b83`: Adapter Push `51180467530` SUCCESS; Adapter PR `51180475375` SUCCESS; Visual E2E `51180475389` SUCCESS. Both Adapter runs passed source provenance, Branch Manager snapshots/isolation, full regression suite, compatibility checker and contract smoke check. Windows cross-process tests passed in both.
+- No DB schema migration. P0 synchronous lifecycle fences are now covered by the full CI matrix. P1 Durable Memory Queue remains unimplemented; do not infer worker/outbox completion from these synchronous API tests.
+- PR #3 remains open/unmerged; `main` untouched.
