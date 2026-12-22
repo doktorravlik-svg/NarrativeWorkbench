@@ -553,6 +553,37 @@ class PlotGridBrowserTests(unittest.TestCase):
         finally:
             page.close()
 
+    def test_heatmap_deduplicates_pov_and_repeated_event_links(self):
+        page = self._open()
+        try:
+            self._open_plotgrid(page)
+            cells = page.evaluate("""() => {
+              const row = [...document.querySelectorAll('#plotGridHeatmap tbody tr')]
+                .find(tr => tr.querySelector('th')?.textContent === 'Mirra');
+              return row ? [...row.querySelectorAll('td')].map(td => td.textContent.trim()) : [];
+            }""")
+            self.assertEqual(cells, ["2POV 2 · Event Links 1", "—"])
+            self.assertEqual(self.page_errors, [])
+        finally:
+            page.close()
+
+    def test_heatmap_accessible_empty_state(self):
+        page = self._open()
+        try:
+            page.route("**/api/plot-grid", lambda route: _fulfill(route, {
+                "ok": True, "grid": {**GRID, "links": [], "characters": [],
+                    "character_labels": {},
+                    "hierarchy": {**HIERARCHY, "scenes": [
+                        {**scene, "pov_uid": None} for scene in HIERARCHY["scenes"]]}
+                }}))
+            self._open_plotgrid(page)
+            page.locator("#plotGridHeatmapDetails > summary").click()
+            self.assertIn("No declared character scene presence",
+                          page.locator("#plotGridHeatmap").inner_text())
+            self.assertEqual(self.page_errors, [])
+        finally:
+            page.close()
+
     def test_gun_click_navigates_to_editor(self):
         page = self._open()
         try:
