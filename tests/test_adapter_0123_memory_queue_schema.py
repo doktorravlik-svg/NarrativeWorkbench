@@ -198,9 +198,9 @@ def test_state_machine_and_payload_limits():
             insert_task(adapter)
             adapter.db.exec(
                 "UPDATE memory_outbox SET status='leased',attempts=1,lease_token='lease-1',"
-                "lease_expires_at=220,heartbeat_at=130,updated_at=130 WHERE task_uid='task1'")
+                "lease_expires_at=220,hard_deadline_at=1000,heartbeat_at=130,updated_at=130 WHERE task_uid='task1'")
             adapter.db.exec(
-                "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,"
+                "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
                 "heartbeat_at=NULL,available_at=140,last_error='temporary',updated_at=140 "
                 "WHERE task_uid='task1'")
             check(adapter.db.query(
