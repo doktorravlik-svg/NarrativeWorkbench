@@ -255,3 +255,12 @@ Corrected Heatmap HEAD `2840cf158b3da7aaa74e685854a03d568d47b8b7` passed Adapter
 - Preserved the allowlist and endpoint-path redaction; lock/filesystem failures remain best-effort and must not interrupt authoring.
 - Added six-process / 150-row append test and bounded valid-JSONL rotation test; wired Linux Adapter and Windows CI.
 - Exact-HEAD CI is pending. SQLite WAL/SHM restore remains fail-closed; no sidecar deletion or automatic recovery was introduced.
+
+
+## 2026-12-22 — RuntimeDiagnostics exact-HEAD CI close-out
+
+Exact HEAD `4763d45fca2d653867df345fc214e2ae9484bf3e` passed Adapter PR run `51149062165` (Linux Adapter job `157964419817` and Windows storage job `157964419129`), Adapter push `51149054983`, and Visual E2E PR run `51149062193`. The Linux process-safe RuntimeDiagnostics step succeeded; Windows executed the diagnostics multiprocessing/rotation tests. Later commits need their own exact-HEAD verification.
+
+## 2026-12-22 — SQLite restore safety boundary
+
+Restore refuses if target `-wal` or `-shm` exists; neither may be deleted automatically. This is not a complete live-owner detector: an idle open SQLite connection may have no sidecars. Until every Adapter database lifecycle path participates in a reviewed maintenance-ownership protocol, restore must be performed only after all NovelForge processes are closed. Regression tests now assert both sidecar variants remain untouched and the target DB is not replaced.
