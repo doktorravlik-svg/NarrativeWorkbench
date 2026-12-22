@@ -811,7 +811,7 @@ class AnalyticsMixin:
             [l.get("character_uid") for l in links] +
             [s.get("pov_uid") for s in ordered_scenes]
         ) if isinstance(c, str) and c.strip()})
-        return {
+        name_map = self._compile_name_map(branch_uid)\n        character_labels = {uid: name_map.get(uid, uid) for uid in characters}\n        return {
             "branch_uid": branch_uid,
             "scope": "explicit_declarations_and_accepted_text_only",
             "natural_language_inference": False,
@@ -828,7 +828,7 @@ class AnalyticsMixin:
             "hanging_guns": hanging,
             "unpaid_threads": unpaid_threads,
             "unpaid_thread_count": len(unpaid_threads),
-            "characters": characters,
+            "characters":\n            "character_labels": character_labels, characters,
         }
 
     def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4):
