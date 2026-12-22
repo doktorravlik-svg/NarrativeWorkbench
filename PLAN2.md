@@ -1635,3 +1635,11 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] The idempotent `noop` path now performs the finalizer and exactly one guarded branch-version increment in the same transaction.
 - [x] Simplified the failure-injection test to use the explicit `sqlite3.OperationalError` import.
 - [ ] Re-run exact-HEAD Adapter/Strict Contract CI and Visual E2E after the correction; the earlier intermediate failure is not a pass and must remain visible in history.
+
+
+### Atomic apply — unresolved rollback verification (2026-12-22)
+
+- [x] Added diagnostics to the failure-injection test to capture whether the audit failure occurs inside an open SQLite transaction, the branch version at the failure point, and the uncommitted Ledger row count.
+- [ ] **P0 remains open:** CI runs `51058415181` and `51058704498` still report `test_apply_failure_rolls_back_ledger_and_proposal_finalization` failing because the observed branch version is 5 rather than the expected 4 after the injected audit failure. The implementation must not be marked atomic or complete until this is resolved.
+- [ ] Diagnostic run `51059010574` is queued for commit `e113d1af7d6cf25cfbfab03c4a8b8ad8a26f8b8c`; inspect its captured in-transaction state/version and ledger count before changing the implementation again.
+- [ ] Visual E2E is secondary while this Adapter P0 is failing.
