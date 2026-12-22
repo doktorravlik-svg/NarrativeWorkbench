@@ -122,6 +122,8 @@ class HelpDialogE2ETest(unittest.TestCase):
                 page.wait_for_selector("#loreEntityFormDialog[open]")
                 page.locator("#loreEntityFormCancel").click()
                 page.wait_for_selector("#loreEntityFormDialog:not([open])")
+                page.click("#helpBtn")
+                page.wait_for_selector("#helpDialog[open]")
                 page.select_option("#langSelect", "ru")
                 page.wait_for_selector("html[lang='ru']")
                 page.wait_for_selector("#helpBody details.help-section summary:has-text('Обзор')")
