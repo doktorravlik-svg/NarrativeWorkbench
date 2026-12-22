@@ -1290,3 +1290,28 @@ for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
                        "reasonMessage", "reasonRequired", "archived", "restored")
     assert all(isinstance(_lifecycle.get(k), str) and _lifecycle[k] for k in _lifecycle_keys), f"Archive/Restore translations missing in {_locale}"
     assert _lifecycle["help"] in _lifecycle_locale["help"]["sections"]["manuscript"]["body"], f"Built-in Help archive instructions missing in {_locale}"
+
+
+# Ledger dependency impact preview is a separate, read-only, version-fenced
+# view over record_deps; it must not be conflated with continuity /api/impact.
+_dependency_impact_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "continuity.js").read_text(encoding="utf-8")
+_dependency_impact_keys = (
+    "title", "subtitle", "note", "recordUid", "placeholder", "run", "loading",
+    "empty", "target", "version", "prerequisites", "dependents", "none",
+    "truncated", "ready",
+)
+for _element_id in ("dependencyImpactRecordUid", "runDependencyImpactPreview",
+                    "dependencyImpactStatus", "dependencyImpactOutput"):
+    assert f'id="{_element_id}"' in html, f"Ledger dependency impact UI control {_element_id} missing"
+assert '"/api/state/version?branch_uid="' in _dependency_impact_js, "Dependency preview must fetch the current branch version before reading"
+assert '"/api/ledger/dependencies/impact?branch_uid="' in _dependency_impact_js, "Dependency preview must call the dedicated read-only graph endpoint"
+assert "expected_version=" in _dependency_impact_js and "isNavigationContextCurrent(state, context)" in _dependency_impact_js, "Dependency preview must be version-bound and discard stale navigation responses"
+assert 'esc(record.record_uid)' in _dependency_impact_js and 'esc(record.cause)' in _dependency_impact_js, "Dependency preview must escape all Ledger record text before rendering"
+assert "preview.prerequisites" in _dependency_impact_js and "preview.affected_dependents" in _dependency_impact_js, "Dependency preview must show both upstream and downstream closures"
+assert "preview.truncated.prerequisites" in _dependency_impact_js and "preview.truncated.affected_dependents" in _dependency_impact_js, "Dependency preview must disclose capped results in both directions"
+assert "runImpactAnalysis" in _dependency_impact_js and "/api/impact?" in _dependency_impact_js, "The existing continuity impact analysis must remain a separate operation"
+for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+    _data = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
+    _impact = _data["inspector"]["checks"]["dependencyImpact"]
+    _missing = [key for key in _dependency_impact_keys if not isinstance(_impact.get(key), str) or not _impact[key]]
+    assert not _missing, f"Ledger dependency preview translations missing in {_locale}: {_missing}"
