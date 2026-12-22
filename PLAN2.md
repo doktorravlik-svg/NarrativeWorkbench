@@ -1525,3 +1525,16 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] Second CI pass: Help Playwright E2E and standalone UI JavaScript syntax both PASS.
 - [x] i18n parity test exposed the existing Help-content guard requiring the literal UI term `Entities` in every locale. Preserved the domain glossary terms (`Entities`, `Lore`, `Events`, `Ledger`, `Dependencies`, `Scene`) in all eight walkthrough translations instead of weakening/removing the guard.
 - [ ] Confirm the latest exact-head Adapter push/PR workflows and Visual E2E; only then close the walkthrough item.
+
+
+### Extended Estaran Adapter coverage — 2026-12-22
+
+- [x] Added `tests/test_estaran_extended_reference.py`: two POV assignments across a two-Chapter/two-Scene manuscript hierarchy, using the supported Adapter API.
+- [x] Added branch-fork assertion proving the child POV edit does not alter the parent branch.
+- [x] Added negative-path checks for cross-story hierarchy references, stale branch versions and unsupported metadata keys.
+- [ ] Add persisted alias/relationship fixture examples only after a supported contract/API is identified; current direct-SQL fixture loader does not import those domains.
+- [ ] Add end-to-end Candidate → Proposal → explicit acceptance fixture coverage.
+- [ ] Add isolated negative Ledger fixtures for unresolved/ambiguous actors, temporal conflicts and unauthorized secret reachability.
+- [ ] Add generated scale fixture and performance/integrity tests; keep the readable Estaran baseline unchanged.
+- [ ] Capture real prompt/context on Windows against LM Studio and KoboldCPP; hosted CI cannot satisfy this local gate.
+- [ ] Exact-head CI for the new Adapter tests and documentation is pending; do not mark the new tests green until the workflow completes.
