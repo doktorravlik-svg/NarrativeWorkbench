@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 from novelforge_runtime.web import create_server
 from novelforge_runtime.diagnostics import RuntimeDiagnostics
-from novelforge_adapter.common import SQLiteStore, NotFoundError
+from novelforge_adapter.common import SQLiteStore, NotFoundError, VersionConflict
 
 
 class _Adapter:
