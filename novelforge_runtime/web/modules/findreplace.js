@@ -193,19 +193,20 @@ export function createFindReplaceFeature(deps) {
       ? "scene_draft,chapter_draft,freeform_draft"
       : "scene_draft,chapter_draft";
     let results = [];
+    let searchData = null;
     try {
-      const data = await api("/api/search?branch_uid=" + encodeURIComponent(context.branch)
+      searchData = await api("/api/search?branch_uid=" + encodeURIComponent(context.branch)
         + "&q=" + encodeURIComponent(find)
         + "&limit=" + SEARCH_LIMIT + "&kinds=" + kinds);
       if (!isNavigationContextCurrent(state, context) || seq !== previewSeq) return;
-      results = Array.isArray(data?.results) ? data.results : [];
+      results = Array.isArray(searchData?.results) ? searchData.results : [];
     } catch (e) {
       if (isNavigationContextCurrent(state, context) && seq === previewSeq) {
         setStatus(e.message, true);
       }
       return;
     }
-    previewTruncated = !!data?.truncated || results.length >= SEARCH_LIMIT;
+    previewTruncated = !!searchData?.truncated || results.length >= SEARCH_LIMIT;
     const byTarget = new Map();
     for (const hit of results) {
       const kind = hit.source_kind || "";
