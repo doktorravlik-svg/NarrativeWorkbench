@@ -2,6 +2,7 @@ import os
 import sqlite3
 import tempfile
 import threading
+import traceback
 import unittest
 
 
@@ -95,7 +96,7 @@ class CanonProposalTests(unittest.TestCase):
             after = self.adapter.db.conn.execute(
                 "SELECT state_version FROM branches WHERE branch_uid='branch-a'").fetchone()[0]
             if before != after:
-                injected["trace"].append((sql[:140], before, after, self.adapter.db.conn.in_transaction))
+                injected["trace"].append((sql[:140], before, after, self.adapter.db.conn.in_transaction, traceback.format_stack(limit=8)))
             return result
 
         self.adapter.db.exec = fail_proposal_audit
