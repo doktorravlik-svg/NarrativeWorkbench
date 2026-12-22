@@ -1659,3 +1659,10 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 - [x] Added a non-production SQLite FTS5 `trigram` capability/substring probe to `tests/test_morphology.py`; it skips only when the linked SQLite build lacks the tokenizer. This validates the installed SQLite build without enabling a production table or migration.
 - [x] Verified against official SQLite docs: trigram is built into FTS5 (SQLite 3.34.0+ when FTS5 is present); MATCH queries under 3 Unicode characters need a fallback. See `docs/REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md`.
+
+
+### CI follow-up — targeted review test gate
+
+- [x] Source revision `a9fe61839a39f5b458ddd112a46e75a70d1b5160`: Adapter push CI PASS; Adapter PR CI PASS; Visual E2E PASS. Full regression suite, compatibility checker and contract smoke check all passed on that source revision.
+- [x] Added a dedicated workflow step to explicitly execute the review-specific suites: MCP server, export, import, Canon Extract, Auto-Repair, rolling backup and morphology (including the optional SQLite FTS5 trigram probe).
+- [ ] Run the new targeted step on the workflow-updated HEAD and confirm all new regression tests pass; do not reuse the prior CI pass as evidence for the new workflow definition.
