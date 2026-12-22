@@ -570,17 +570,25 @@ class SchemaMixin:
                 SELECT CASE WHEN NOT EXISTS (
                     SELECT 1 FROM messages m
                     WHERE m.message_uid=NEW.source_message_uid AND m.branch_uid=NEW.branch_uid
-                ) THEN RAISE(ABORT,'outbox source message does not belong to branch') END;
+                          AND m.current_revision=NEW.source_revision
+                          AND m.current_swipe_uid=NEW.source_swipe_uid
+                          AND m.content_hash=NEW.source_content_hash
+                    ) THEN RAISE(ABORT,'outbox source message does not belong to branch') END;
+                SELECT CASE WHEN NOT EXISTS (
+                    SELECT 1 FROM branches b WHERE b.branch_uid=NEW.branch_uid AND b.state_version=NEW.source_state_version
+                ) THEN RAISE(ABORT,'outbox source branch state version is stale') END;
                 SELECT CASE WHEN
                     (NEW.target_type='freeform' AND NOT EXISTS (
                         SELECT 1 FROM writing_freeform_drafts d
                         WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-                          AND d.document_uid=NEW.target_uid AND d.status IN ('candidate','review')
+                          AND d.document_uid=NEW.target_uid AND d.status<>'rejected' AND d.source_message_uid=NEW.source_message_uid
+                          AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
                           AND d.content_hash=NEW.source_draft_hash))
                     OR (NEW.target_type='scene' AND NOT EXISTS (
                         SELECT 1 FROM writing_scene_drafts d
                         WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
-                          AND d.scene_uid=NEW.target_uid AND d.status IN ('candidate','review')
+                          AND d.scene_uid=NEW.target_uid AND d.status<>'rejected' AND d.source_message_uid=NEW.source_message_uid
+                          AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
                           AND d.content_hash=NEW.source_draft_hash))
                     OR (NEW.target_type='chapter' AND NOT EXISTS (
                         SELECT 1 FROM writing_chapter_drafts d
