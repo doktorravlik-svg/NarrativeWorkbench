@@ -1141,3 +1141,12 @@ CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed
 
 
 2026-12-22 — **Windows storage tests passed.** Dedicated `windows-latest` / Python 3.13 job `157921212485` in PR workflow `51136657659` passed the spawned-process provider/profile/telemetry tests, JSONL retention and Runtime Profile suite. This verifies the `msvcrt.locking` path on Windows. The parallel Linux Adapter job was still running when this note was written; see PLAN2.md for its final status.
+
+
+### 2026-12-22 — Character Appearance Heatmap implementation (exact-HEAD CI pending)
+
+- Added an optional, collapsed-by-default Plot Grid subview rendered from the existing `/api/plot-grid` response; no additional request, endpoint, storage, inference or dependency.
+- Backend adds an additive `character_labels` map while preserving the existing `characters` UID array. Missing display names fall back to the UID.
+- Heatmap aggregates distinct scenes per character/chapter. POV scenes and explicit Event Link scenes are shown separately; set-based aggregation deduplicates repeated links and overlap in the same scene. Orphan links and links to scenes outside the current hierarchy are ignored.
+- Wording explicitly identifies this as declared scene presence, not verified physical appearance in prose. Includes a legend, empty state, keyboard-focusable scrolling and native disclosure control.
+- Added browser coverage for POV plus duplicate Event Link deduplication and empty-state rendering, and backend assertions for additive character labels. Exact-head Adapter and Visual E2E runs are required before marking this implementation verified.
