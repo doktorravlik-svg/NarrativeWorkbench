@@ -1626,3 +1626,12 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] Run focused tests, full Adapter/Strict Contract CI and Visual E2E against the exact resulting HEAD; do not mark this block CI-verified until the workflows complete successfully.
 - [ ] Recheck WAL recovery semantics and crash injection around the combined commit; the callback runs before the existing Ledger transaction commits, so SQLite transaction rollback is the atomicity boundary.
 - [ ] Trigram CJK index remains a separately gated prototype; no production FTS schema or dependency change is included in this transaction-integrity block.
+
+
+### Atomic apply CI correction — 2026-12-22
+
+- [x] The first failure-injection run exposed that proposal finalization happened after the Ledger branch-version bump; the injected audit failure test detected an unexpected persisted version change.
+- [x] Moved the proposal finalizer before the single optimistic branch-version increment inside the Ledger transaction. The finalizer no longer performs its own version bump.
+- [x] The idempotent `noop` path now performs the finalizer and exactly one guarded branch-version increment in the same transaction.
+- [x] Simplified the failure-injection test to use the explicit `sqlite3.OperationalError` import.
+- [ ] Re-run exact-HEAD Adapter/Strict Contract CI and Visual E2E after the correction; the earlier intermediate failure is not a pass and must remain visible in history.
