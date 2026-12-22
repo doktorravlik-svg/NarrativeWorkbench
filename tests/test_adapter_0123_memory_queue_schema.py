@@ -54,8 +54,8 @@ def setup_candidate(adapter):
         "VALUES('doc1','story1','Doc','{}',1,1)")
     adapter.db.exec(
         "INSERT INTO writing_freeform_drafts "
-        "(draft_uid,branch_uid,document_uid,version_no,content,content_hash,status,source_type,created_at) "
-        "VALUES('draft1','b1','doc1',1,'Candidate text',?,'candidate','manual',1)",
+        "(draft_uid,branch_uid,document_uid,version_no,content,content_hash,status,source_type,source_message_uid,source_swipe_uid,source_revision,created_at) "
+        "VALUES('draft1','b1','doc1',1,'Candidate text',?,'candidate','manual','m1','sw1',1,1)",
         ("c" * 64,))
 
 
