@@ -183,6 +183,19 @@ class LedgerMixin:
 
     def preview_cross_domain_impact(self, branch_uid, record_uid,
                                     expected_version, limit=100):
+        """Read-only graph projection pinned to one SQLite snapshot."""
+        self.db.begin_read_only()
+        try:
+            result = self._preview_cross_domain_impact_snapshot(
+                branch_uid, record_uid, expected_version, limit=limit)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _preview_cross_domain_impact_snapshot(self, branch_uid, record_uid,
+                                              expected_version, limit=100):
         """Read-only, version-fenced impact projection across explicit Canon links.
 
         The graph is derived from existing rows only: record_deps, Ledger
