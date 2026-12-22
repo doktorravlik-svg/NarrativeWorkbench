@@ -201,3 +201,22 @@ Ledger — не второй пересказ сцены. Это структу�
 5. Реальные Actor Resolution, Blast Radius и Impact Context Pack с проверками на этом же сюжетном мире.
 6. Импорт/экспорт полного проекта с round-trip тестом; JSON fixture пока не является таким форматом.
 
+## 10. Пошаговая работа в интерфейсе
+
+Этот маршрут привязан к фактическим элементам `novelforge_runtime/web/index.html`. Названия ниже соответствуют английским подписям интерфейса; при смене языка они переводятся.
+
+1. **Story branches.** В Navigator выберите существующую ветку. Если её нет, раскройте Create branch, заполните Branch UID и создайте ветку. UID должен быть стабильным и уникальным. Не начинайте заполнение, пока ветка не выбрана.
+2. **Navigator → Lore → + New Entity.** Выберите Kind (Characters / Locations / Items / Events / Facts), задайте стабильный ID и Name / Label, добавьте Aliases и Subcategory. Заполните доступные kind-specific поля и Description / Cause. Кнопка **Create proposal** создаёт предложение для Canon Review; это ещё не применённый Канон.
+3. **Navigator → Manuscript → Manuscript hierarchy.** Выберите Chapter или Scene. После выбора откройте сведения выбранного узла в Inspector → Chapter / Scene details. Заполните только данные текущей сцены, в том числе POV, место и story-time, если эти поля доступны для выбранного типа узла.
+4. **Scene details → continuity editor.** Раздел Knowledge содержит Required knowledge и Established knowledge. Character presence and movement описывает присутствие, прибытия и уходы. Events позволяет указать Required event, Established event и Event links. Нажмите **Save continuity declarations**. Это явные декларации автора: приложение не извлекает достоверные события или перемещения автоматически из прозы.
+5. **Navigator → Lore → Lore audit (preflight).** Нажмите **Run Lore audit** для поиска дубликатов, пустых карточек и пересекающихся имён. В Inspector → Checks используйте timeline, chronology и impact checks как диагностические инструменты; они не заменяют авторскую проверку.
+6. **Candidate editor.** Создайте или выберите документ/Scene, внесите текст и сохраните его кнопкой **Save as new Candidate**. Кандидат — отдельная неизменяемая версия черновика. Само сохранение Candidate не меняет Accepted Manuscript и не применяет Canon.
+7. **Canon Review.** Вернитесь в Navigator → Lore → Canon Review. Проверьте каждое предложение, его источник и последствия. Используйте **Apply** только после явного решения автора. Не считайте Candidate или ожидающее Proposal уже принятым Каноном.
+
+### Важное ограничение модели данных и UI
+
+JSON Estaran — разработческий fixture, а не файл импорта проекта. Его Ledger records не следует механически переносить в одно текстовое поле: текущий UI отдельно предоставляет Lore Entity → Canon Proposal и авторские continuity declarations (Knowledge / Events / presence). Не следует утверждать, что continuity declarations являются полноценным редактором всех Ledger record types. Если конкретный тип Ledger нельзя создать через видимую форму, используйте поддерживаемый API/инструмент только после проверки контракта; не подменяйте его полем Lore Description.
+
+### Быстрые переходы из Help
+
+В Help → Reference project доступны действия Open manuscript tree, Open Lore, Open new Entity form, Find Lore audit и Find Canon Review. Они переключают существующую вкладку Navigator, прокручивают к реальному элементу интерфейса или открывают существующую форму. Эти действия не создают данные и не применяют предложения автоматически.
