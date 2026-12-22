@@ -1121,6 +1121,23 @@
           "verify": "核实",
           "later": "稍后"
         }
+      },
+      "dependencyImpact": {
+        "title": "Ledger 依赖关系图",
+        "subtitle": "只读 · 绑定版本",
+        "note": "仅预览 record_deps 中的前置条件和受影响的依赖记录，不包含 Canon、Entity 或 Event 引用，也不包含更广泛的连续性影响分析。",
+        "recordUid": "Ledger 记录 UID",
+        "placeholder": "输入记录 UID",
+        "run": "预览依赖关系",
+        "loading": "正在读取依赖关系图…",
+        "empty": "请输入一个处于活动状态的 Ledger 记录 UID，然后运行预览。",
+        "target": "所选记录",
+        "version": "源状态版本：{version}",
+        "prerequisites": "前置条件（上游）",
+        "dependents": "受影响的依赖记录（下游）",
+        "none": "此方向没有关联记录。",
+        "truncated": "此方向最多显示 {limit} 条记录；请缩小范围或单独检查关联记录。",
+        "ready": "预览完成 · 只读"
       }
     }
   },
@@ -1603,7 +1620,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save",
-      "autoConnect": "自动连接提供商 {provider} · {model}",      "applyBeforeCapabilities": "查看能力状态前，请先应用所选模型。",
+      "autoConnect": "自动连接提供商 {provider} · {model}",
+      "applyBeforeCapabilities": "查看能力状态前，请先应用所选模型。",
       "applyBeforeProbe": "测试前请先应用所选模型。",
       "capabilitiesLoading": "正在检查提供方能力信息…",
       "capabilitiesUnavailable": "能力信息不可用。",
@@ -1632,7 +1650,6 @@
         "websearch": "网络搜索",
         "mcp": "MCP"
       }
-
     },
     "directConnection": {
       "title": "Direct connection",
