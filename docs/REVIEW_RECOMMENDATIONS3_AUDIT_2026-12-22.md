@@ -69,3 +69,16 @@ Source: user-provided `ревью и рекомендаций3.txt` (1,306 lines
 - An earlier run (`51070229537`) failed only because a static test asserted the old direct Continuity binding syntax. The test was updated to assert the new guarded binding contract; the later Adapter push and PR runs passed.
 - No merge was performed.
 - Next priority: add focused behavior-level browser regressions for dialog Enter/Escape/re-entry, Lore empty-branch anchor creation, Unicode Scene HUD matching, inline-wrapped highlight phrases, and Plot Grid mixed/no-POV rows; then address remaining stale-navigation and editor lifecycle findings.
+
+
+## Follow-up implementation — Find & Replace and Quick Idea lifecycle (2026-12-22)
+
+| Area | Confirmed issue | Change |
+|---|---|---|
+| `findreplace.js` | Global regex syntax was sent to the FTS literal search endpoint, which cannot guarantee regex-complete results. | Global regex preview now fails closed with an explicit explanation; local-buffer regex remains available and uses Unicode-aware matching. |
+| `findreplace.js` | Apply could use preview rows after Find, Replace, whole-word, regex, freeform scope, or branch had changed. | Snapshot preview options and branch; reject Apply unless current Find/Replace/options/branch still match the preview. All relevant control changes invalidate the preview and advance the preview sequence. |
+| `findreplace.js` | Search results could hit the fixed 100-result cap without warning; Apply could be clicked repeatedly while confirmation/writes were in flight. | Disclose a capped result set, use a single-flight Apply lock from confirmation through writes, and keep Apply disabled while active. |
+
+Quick Idea Inbox capture, promotion, archive, and restore now share a client-side single-flight guard. Visible action controls are disabled while a mutation is active; the shared guard also protects newly rendered controls during a refresh. This is a UI duplicate-submit guard, not a replacement for the Adapter's SQLite concurrency/version checks.
+
+The following findings remain open rather than being claimed fixed: regex-complete global search requires a backend search contract capable of enumerating candidates without an FTS-literal prefilter; Find & Replace per-target error details and exact result-count semantics need a behavioral test; Navigator book-goal validation, drag/drop semantics, restored target normalization and rename breadcrumb refresh still require separate reproduction and tests.
