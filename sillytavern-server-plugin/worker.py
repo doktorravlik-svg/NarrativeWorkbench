@@ -111,6 +111,42 @@ def _dispatch(adapter, op, args):
             args.get("expected_version") if args.get("expected_version") is not None
             else adapter.get_state_version(_required(args, "branch_uid")),
             reason=args.get("reason", ""), actor=args.get("actor", "user"))
+    if op == "enqueue_memory_extraction":
+        branch_uid = _required(args, "branch_uid")
+        expected_version = args.get("expected_version")
+        if expected_version is None:
+            expected_version = adapter.get_state_version(branch_uid)
+        return adapter.enqueue_memory_extraction(
+            branch_uid, _required(args, "target_type"), _required(args, "target_uid"),
+            _required(args, "draft_uid"), _required(args, "source_message_uid"),
+            _required(args, "source_swipe_uid"), _required(args, "source_revision"),
+            _required(args, "source_content_hash"), expected_version,
+            profile_id=args.get("profile_id", "default"),
+            profile_version=args.get("profile_version", "1"))
+    if op == "claim_memory_task":
+        return adapter.claim_memory_task()
+    if op == "heartbeat_memory_task":
+        return {"renewed": adapter.heartbeat_memory_task(
+            _required(args, "task_uid"), _required(args, "lease_token"))}
+    if op == "retry_memory_task":
+        return {"retried": adapter.retry_memory_task(
+            _required(args, "task_uid"), _required(args, "lease_token"),
+            args.get("error", "worker failure"))}
+    if op == "quarantine_memory_task":
+        return {"quarantined": adapter.quarantine_memory_task(
+            _required(args, "task_uid"), _required(args, "lease_token"),
+            _required(args, "reason"))}
+    if op == "complete_memory_task":
+        result = args.get("result")
+        if not isinstance(result, dict):
+            raise StorageError("result must be a JSON object")
+        return adapter.complete_memory_task(
+            _required(args, "task_uid"), _required(args, "lease_token"), result)
+    if op == "cancel_stale_memory_tasks":
+        return {"cancelled": adapter.cancel_stale_memory_tasks(args.get("branch_uid"))}
+    if op == "replay_quarantined_memory_task":
+        return adapter.replay_quarantined_memory_task(
+            _required(args, "task_uid"), _required(args, "actor"))
     if op == "on_swipe":
         adapter.on_swipe(_required(args, "message_uid"), _required(args, "active_swipe_uid"))
         return {"status": "updated"}
