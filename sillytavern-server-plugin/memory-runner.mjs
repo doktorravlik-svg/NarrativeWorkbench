@@ -149,7 +149,7 @@ export class MemoryQueueRunner {
             });
         } catch (error) {
             if (leaseLost || this.stopping) return;
-            if (error?.permanent) {
+            if (error?.permanent || error?.name === 'StorageError') {
                 try {
                     await this.workerCall('quarantine_memory_task', {
                         task_uid: task.task_uid, lease_token: task.lease_token,
