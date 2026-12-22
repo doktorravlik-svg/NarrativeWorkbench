@@ -263,3 +263,8 @@ Quarantined-task replay is explicit and creates a **new** pending task with a ne
 ### Eager lifecycle cancellation
 
 The Adapter lifecycle transaction now calls the queue's transaction-aware cancellation hook after the branch state version and source lifecycle are updated. Swipe switch, swipe delete, message edit and message delete cancel matching pending/retry/leased tasks before their lifecycle transaction commits. Lease fields are cleared in the same transaction. Claim, heartbeat and completion still independently revalidate as defense in depth.
+
+
+### Final state-integrity guards
+
+The schema now requires a heartbeat and a hard deadline for every leased row, requires lease expiry not to exceed that deadline, pairs result payload/hash, and requires completion/cancellation/quarantine metadata for terminal statuses. Completed, cancelled and quarantined rows are immutable under UPDATE; retention uses DELETE only. Replay parent and actor must be supplied together, and self-replay is rejected.
