@@ -147,10 +147,15 @@ ACL regression was strengthened to include an off-screen Bob-only Event containi
 
 ## 2026-12-22 — P0 transactional source-identity fence follow-up
 
-- `orchestrate()` now reads `branch_uid`, `current_revision` and `current_swipe_uid` after acquiring its write transaction. It rejects a different current swipe, a non-active existing source revision, and a tombstoned current revision when the message has been deleted. This closes the case where a caller could otherwise supply a fresh branch version and reactivate an old swipe or deleted source.
+- `orchestrate()` now reads `branch_uid`, `current_revision` and `current_swipe_uid` after acquiring its write transaction. It rejects replay of a previously persisted swipe when another swipe is current, a non-active existing source revision, and a tombstoned current revision when the message has been deleted. A first-seen swipe is still accepted as a new candidate, preserving the existing multi-swipe ingestion contract. This closes the case where a caller could otherwise supply a fresh branch version and reactivate an old swipe or deleted source.
 - Added regressions that deliberately obtain a fresh branch version after swipe/delete and then attempt to apply the old source identity. Both must raise `VersionConflict` and leave the previous event projection and message lifecycle unchanged.
 - Earlier stale captured-version tests after swipe/edit/delete remain in place.
 - Commits: `0d9588f057d8f0c7aa2e26c7a9a9c5d6aced08d3` and `84a20ab6a3c21996757c7f95e31f27a64ce021df`.
 - Exact-HEAD CI for the new commit is pending; do not mark this pass verified until Adapter Linux/full regression, Windows storage and Visual E2E conclude.
 - This is a guard on the current synchronous `orchestrate()` apply path. There is still no durable outbox or independent worker completion API. A future worker must preserve its immutable captured branch/message/swipe/revision/hash/state-version envelope and must not refresh the captured version immediately before apply. Queue lease/idempotency and task-result hash checks remain P1 work.
 - No schema migration.
+
+
+### Compatibility refinement — first-seen swipe candidates
+
+A follow-up review found that rejecting every incoming swipe that differs from `messages.current_swipe_uid` would break the existing multi-swipe ingestion contract: a new, previously unseen swipe can be persisted as a candidate before the host's explicit selection transition. The guard was narrowed to reject only replay of a **previously persisted** swipe when another swipe is current; first-seen candidates remain ingestible. The existing `test_identical_fact_across_swipes_survives_switch` covers this compatibility path. Commit: `5b91d6d1087161e8d4cef15c449f38294d4d7e44`. Exact-HEAD CI is pending.
