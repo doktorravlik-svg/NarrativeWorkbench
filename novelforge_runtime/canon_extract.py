@@ -80,23 +80,16 @@ def extract_after_accept(adapter, branch_uid, target_type, target_uid, draft_uid
 
 
 def _extract_json_array(text):
-    """Pull the first JSON array out of a model reply (fence-aware)."""
+    """Decode the first complete JSON array embedded in a model reply."""
     if not isinstance(text, str):
         return None
     stripped = text.strip()
-    candidates = []
-    fenced = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", stripped,
-                       re.DOTALL | re.IGNORECASE)
-    if fenced:
-        candidates.append(fenced.group(1))
-    candidates.append(stripped)
-    start = stripped.find("[")
-    end = stripped.rfind("]")
-    if start >= 0 and end > start:
-        candidates.append(stripped[start:end + 1])
-    for candidate in candidates:
+    decoder = json.JSONDecoder()
+    for index, char in enumerate(stripped):
+        if char != "[":
+            continue
         try:
-            value = json.loads(candidate)
+            value, _end = decoder.raw_decode(stripped, index)
         except (ValueError, TypeError):
             continue
         if isinstance(value, list):
@@ -163,6 +156,9 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
     candidate = _load_candidate(adapter, branch_uid, target_type, target_uid, draft_uid)
     if candidate.get("status") not in ("accepted", "candidate", "review"):
         raise ValueError("Canon Extract requires an accepted Candidate (or candidate/review)")
+    # Snapshot before the provider call: stale extraction must not attach to a
+    # newer branch state after a long-running LLM request.
+    start_version = adapter.get_state_version(branch_uid)
     aliases = []
     story_aliases = getattr(adapter, "story_aliases", None)
     if story_aliases is not None:
@@ -240,9 +236,8 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
                              "expects '%s'; proposals kept for review"
                              % (actual_script, target_lang, expected_script))
     if valid:
-        version = adapter.get_state_version(branch_uid)
         result = adapter.create_canon_proposals_from_records(
-            branch_uid, target_type, target_uid, draft_uid, valid, version,
+            branch_uid, target_type, target_uid, draft_uid, valid, start_version,
             actor="canon_extractor")
     else:
         result = {"created": [], "count": 0, "existing": 0}
