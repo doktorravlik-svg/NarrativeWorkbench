@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { MemoryQueueRunner } from './memory-runner.mjs';
 
 const pluginDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(pluginDir, '..');
+const repoRoot = path.resolve(process.env.NOVELFORGE_REPO_ROOT || path.join(pluginDir, '..'));
 const workerPath = path.join(pluginDir, 'worker.py');
 const pythonCommand = process.env.NOVELFORGE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const dataRoot = globalThis.DATA_ROOT || process.cwd();
