@@ -6,6 +6,8 @@ import os
 import sqlite3
 import tempfile
 import sys
+import time
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +51,10 @@ def setup_candidate(adapter):
     adapter.db.exec(
         "INSERT INTO messages(message_uid,branch_uid,current_revision,current_swipe_uid,content_hash) "
         "VALUES('m2','b2',1,'sw2',?)", ("b" * 64,))
+    adapter.db.exec(
+        "INSERT INTO message_revisions(message_uid,branch_uid,swipe_uid,revision,source_state_version,content_hash,parsed_payload,lifecycle_state,created_at) "
+        "VALUES('m1','b1','sw1',1,?,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','{}','active',1)",
+        (adapter.get_state_version("b1"),))
     adapter.db.exec(
         "INSERT INTO writing_freeform_documents(document_uid,story_uid,title,metadata,created_at,updated_at) "
         "VALUES('doc1','story1','Doc','{}',1,1)")
@@ -270,11 +276,147 @@ def test_migration_failure_rolls_back():
         cleanup(path)
 
 
+
+
+def test_queue_enqueue_lease_retry_and_atomic_proposal_completion():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            adapter.ingest_events("b1", [{
+                "seq": 1, "when": "Day 1, 10:00", "actors": ["chr_a"],
+                "action": "found a key", "outcome": "key found",
+                "consequence": "key is with hero", "priority": "P1",
+            }], None)
+            version = adapter.get_state_version("b1")
+            adapter.db.exec(
+                "UPDATE message_revisions SET source_state_version=? WHERE message_uid='m1'",
+                (version,))
+            queued = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version, profile_id="default", profile_version="1")
+            check(queued["created"] and queued["status"] == "pending",
+                  "enqueue persists a Candidate-scoped pending task")
+            duplicate = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version, profile_id="default", profile_version="1")
+            check(not duplicate["created"] and duplicate["task_uid"] == queued["task_uid"],
+                  "enqueue idempotency returns the existing task")
+            now = int(time.time())
+            claimed = adapter.claim_memory_task(now=now)
+            check(claimed is not None and claimed["status"] == "leased" and claimed["attempts"] == 1,
+                  "claim creates a lease and increments attempts")
+            old_token = claimed["lease_token"]
+            check(adapter.heartbeat_memory_task(claimed["task_uid"], old_token, now=now + 20),
+                  "valid lease heartbeat extends the lease")
+            check(adapter.retry_memory_task(claimed["task_uid"], old_token, "temporary provider error", now=now + 21),
+                  "retry releases the current lease")
+            row = adapter.db.query(
+                "SELECT status,available_at,attempts FROM memory_outbox WHERE task_uid=?",
+                (claimed["task_uid"],))[0]
+            check(row["status"] == "retry_wait" and row["attempts"] == 1 and row["available_at"] > now + 21,
+                  "retry_wait uses bounded backoff and retains attempt count")
+            claimed2 = adapter.claim_memory_task(now=row["available_at"])
+            check(claimed2 is not None and claimed2["attempts"] == 2 and claimed2["lease_token"] != old_token,
+                  "retry task is re-leased with a rotated token")
+            record = {"type": "item", "id": "key_a", "field": "owner", "scope": "mutable",
+                      "ref": "E1", "was": "nobody", "now": "chr_a", "cause": "hero picked up key",
+                      "when": "Day 1, 10:01", "certainty": "confirmed", "status": "active"}
+            completed = adapter.complete_memory_task(
+                claimed2["task_uid"], claimed2["lease_token"],
+                {"records": [record], "rationale": "Candidate extraction"}, now=row["available_at"] + 1)
+            check(completed["status"] == "completed" and completed["created_count"] == 1,
+                  "completion atomically creates a Canon Proposal and completes the outbox task")
+            check(adapter.db.query(
+                "SELECT status FROM memory_outbox WHERE task_uid=?",
+                (claimed2["task_uid"],))[0]["status"] == "completed",
+                "completed task has terminal status")
+            check(adapter.db.query(
+                "SELECT COUNT(*) AS n FROM writing_canon_proposals WHERE branch_uid='b1' AND status='pending'")[0]["n"] == 1,
+                "worker result creates a pending Proposal, not accepted Canon")
+            check(adapter.db.query(
+                "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid='b1'")[0]["n"] == 0,
+                "worker completion never writes directly to Canon Ledger")
+            stale_lease = adapter.heartbeat_memory_task(claimed2["task_uid"], old_token, now=row["available_at"] + 2)
+            check(not stale_lease, "previous lease token cannot heartbeat a re-leased/completed task")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+def test_queue_cancels_stale_source_before_claim():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            version = adapter.get_state_version("b1")
+            queued = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version)
+            adapter.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid='b1'")
+            claimed = adapter.claim_memory_task(now=int(time.time()) + 1)
+            row = adapter.db.query(
+                "SELECT status,cancelled_at FROM memory_outbox WHERE task_uid=?",
+                (queued["task_uid"],))[0]
+            check(claimed is None and row["status"] == "cancelled" and row["cancelled_at"] is not None,
+                  "stale branch version cancels task before worker claim")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+def test_concurrent_queue_claim_is_single_winner():
+    path = temp_db()
+    try:
+        first = Adapter(path, REGISTRY)
+        second = None
+        try:
+            setup_candidate(first)
+            version = first.get_state_version("b1")
+            first.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version)
+            second = Adapter(path, REGISTRY)
+            now = int(time.time())
+            barrier = threading.Barrier(2)
+            outcomes = []
+            lock = threading.Lock()
+            def claim(adapter):
+                barrier.wait()
+                result = adapter.claim_memory_task(now=now)
+                with lock:
+                    outcomes.append(result)
+            threads = [
+                threading.Thread(target=claim, args=(first,)),
+                threading.Thread(target=claim, args=(second,)),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            check(all(not t.is_alive() for t in threads), "concurrent claim threads finish")
+            winners = [x for x in outcomes if x is not None]
+            check(len(winners) == 1, "BEGIN IMMEDIATE permits exactly one concurrent queue claimant")
+        finally:
+            if second:
+                second.close()
+            first.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
     test_state_machine_and_payload_limits()
     test_migration_failure_rolls_back()
+    test_queue_enqueue_lease_retry_and_atomic_proposal_completion()
+    test_queue_cancels_stale_source_before_claim()
+    test_concurrent_queue_claim_is_single_winner()
     print("All Adapter 0.1.23 memory outbox schema tests passed.")
 
 
