@@ -97,6 +97,45 @@ class RecordDependencyIngestionTests(unittest.TestCase):
         self.assertEqual(self.adapter.get_state_version("main"), 3)
         self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_deps")), 3)
 
+    def test_impact_preview_returns_branch_scoped_prerequisites_and_dependents(self):
+        self.adapter.add_record_dependency("main", "parent", "child", 0)
+        preview = self.adapter.preview_record_dependency_impact("main", "parent", 1)
+        self.assertTrue(preview["read_only"])
+        self.assertEqual(preview["state_version"], 1)
+        self.assertEqual(preview["target"]["record_uid"], "parent")
+        self.assertEqual(preview["prerequisites"], [])
+        self.assertEqual([row["record_uid"] for row in preview["affected_dependents"]],
+                         ["child"])
+        self.assertEqual(preview["truncated"],
+                         {"prerequisites": False, "affected_dependents": False})
+        child_preview = self.adapter.preview_record_dependency_impact("main", "child", 1)
+        self.assertEqual([row["record_uid"] for row in child_preview["prerequisites"]],
+                         ["parent"])
+        self.assertEqual(child_preview["affected_dependents"], [])
+        self.assertEqual(self.adapter.get_state_version("main"), 1)
+
+    def test_impact_preview_cycles_terminate_and_exclude_target(self):
+        self.adapter.add_record_dependency("main", "parent", "child", 0)
+        self.adapter.add_record_dependency("main", "child", "parent", 1)
+        preview = self.adapter.preview_record_dependency_impact("main", "parent", 2)
+        self.assertEqual([row["record_uid"] for row in preview["affected_dependents"]],
+                         ["child"])
+        self.assertEqual([row["record_uid"] for row in preview["prerequisites"]],
+                         ["child"])
+        self.assertNotIn("parent", [row["record_uid"] for row in preview["affected_dependents"]])
+        self.assertNotIn("parent", [row["record_uid"] for row in preview["prerequisites"]])
+
+    def test_impact_preview_is_version_bound_and_rejects_wrong_branch_or_inactive(self):
+        with self.assertRaises(VersionConflict):
+            self.adapter.preview_record_dependency_impact("main", "parent", 1)
+        with self.assertRaises(StorageError):
+            self.adapter.preview_record_dependency_impact("main", "foreign", 0)
+        self._insert_record("inactive-target", "main", lifecycle="inactive")
+        with self.assertRaises(StorageError):
+            self.adapter.preview_record_dependency_impact("main", "inactive-target", 0)
+        with self.assertRaises(StorageError):
+            self.adapter.preview_record_dependency_impact("main", "parent", 0, limit=0)
+
     def test_audit_rows_are_append_only(self):
         self.adapter.add_record_dependency("main", "parent", "child", 0)
         with self.assertRaises(Exception):
