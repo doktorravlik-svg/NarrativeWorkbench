@@ -348,11 +348,13 @@ class MemoryQueueMixin:
                 indexed, int(task["source_state_version"]), "memory-worker",
                 str(result.get("rationale") or "Extracted from immutable Candidate")[:1000],
                 transaction_open=True)
-            self.db.exec(
+            completed = self.db.exec(
                 "UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,"
                 "completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? "
                 "WHERE task_uid=? AND status='leased' AND lease_token=?",
                 (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
+            if completed.rowcount != 1:
+                raise VersionConflict("memory task lease changed during completion")
             self.db.commit()
             return {"status": "completed", "task_uid": task_uid, "proposals": proposals["created"],
                     "created_count": proposals["count"], "existing_count": proposals["existing"]}
