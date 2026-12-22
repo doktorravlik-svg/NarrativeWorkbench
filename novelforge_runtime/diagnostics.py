@@ -69,7 +69,7 @@ class RuntimeDiagnostics:
                 with self.path.open("ab") as stream:
                     stream.write(encoded)
                     stream.flush()
-        except OSError:
+        except (OSError, TimeoutError):
             # Diagnostics are best-effort and must never interrupt authoring.
             return
 
@@ -78,7 +78,7 @@ class RuntimeDiagnostics:
         try:
             with interprocess_lock(self.path):
                 lines = self.path.read_text(encoding="utf-8").splitlines()[-limit:]
-        except OSError:
+        except (OSError, TimeoutError):
             lines = []
         events = []
         for line in lines:
