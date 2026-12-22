@@ -77,9 +77,10 @@ class CanonProposalMixin:
             expected_version, actor, rationale or "Extracted by Canon Extractor")
 
     def _insert_canon_proposals(self, branch_uid, target_type, target_uid, draft_uid,
-                                indexed_records, expected_version, actor, rationale):
-        """Shared insertion core: source_hash dedup + one version bump per batch."""
-        self.db.begin()
+                                indexed_records, expected_version, actor, rationale, transaction_open=False):
+        """Shared insertion core; can join an outer atomic queue-completion transaction."""
+        if not transaction_open:
+            self.db.begin()
         try:
             if self.get_state_version(branch_uid) != expected_version:
                 raise VersionConflict("branch state changed")
@@ -109,10 +110,12 @@ class CanonProposalMixin:
                             "WHERE branch_uid=? AND state_version=?",
                             (branch_uid, expected_version)).rowcount != 1:
                 raise VersionConflict("branch state changed while creating Canon Proposals")
-            self.db.commit()
+            if not transaction_open:
+                self.db.commit()
             return {"created": created, "count": new_count, "existing": len(created) - new_count}
         except Exception:
-            self.db.rollback()
+            if not transaction_open:
+                self.db.rollback()
             raise
 
     def _canon_proposal_audit(self, proposal_uid, branch_uid, action, actor, reason):
