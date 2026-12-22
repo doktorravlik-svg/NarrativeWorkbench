@@ -217,6 +217,7 @@ inside a transaction and checks FK enforcement and referential integrity.
 - The method uses `BEGIN IMMEDIATE`, checks the exact branch `state_version`, and atomically inserts the edge, an append-only `record_dep_audit` row and exactly one branch version increment.
 - An exact existing edge is an idempotent no-op: no new audit row and no version bump. The public API does not expose edge update/delete.
 - Cycles and self-edges are deliberately permitted; recursive consumers use `UNION` and terminate. Do not add a prohibition without an explicit product decision.
+- Standalone Runtime exposes `POST /api/ledger/dependencies`; it requires `branch_uid`, both record UIDs and `expected_version`, accepts an optional non-empty audit `reason`, returns 201 for a new edge and 200 for an idempotent no-op, maps stale versions to 409, malformed requests to 400 and Adapter domain/storage rejections to 422. The HTTP layer does not duplicate endpoint ownership or lifecycle logic.
 - Free-text `ledger.links` remains independent metadata and is not auto-converted into graph edges.
 - Migration `_mig_0121` creates the audit table/index and immutable audit triggers while preserving all pre-existing `record_deps` rows. Database-level same-branch/lifecycle edge guards are still deferred pending whole-repository legacy-data and migration-compatibility review.
 
