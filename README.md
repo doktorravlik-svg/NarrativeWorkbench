@@ -4,6 +4,10 @@ NovelForge предназначен прежде всего для длинно�
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
 KoboldCPP поддерживается напрямую, без обязательного SillyTavern; SillyTavern остаётся дополнительным интерфейсом.
 
+## Reference test project
+
+A deterministic fictional lore project is available at [`examples/estaran_reference_project.json`](examples/estaran_reference_project.json). It includes characters, locations, faction lore, events, knowledge boundaries, Ledger records and dependency links. See [`docs/ESTARAN_REFERENCE_PROJECT.md`](docs/ESTARAN_REFERENCE_PROJECT.md) for loading it into a disposable local SQLite database and checking its expected state.
+
 ## About
 
 NovelForge is a local-first authoring workspace for long-form fiction. It combines a structured manuscript, branch-aware drafting, candidate review, continuity tools, story planning, and configurable AI-assisted writing. The model proposes text; the author remains in control: Candidates stay separate from the Accepted Manuscript and Canon until explicitly reviewed and accepted or applied.
