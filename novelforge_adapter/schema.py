@@ -68,6 +68,7 @@ class SchemaMixin:
                 ("0.1.20", self._mig_0120),
                 ("0.1.21", self._mig_0121),
                 ("0.1.22", self._mig_0122),
+                ("0.1.23", self._mig_0123),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -515,6 +516,15 @@ class SchemaMixin:
         if fk_errors:
             raise StorageError("foreign_key_check failed after freeform audit migration: %d violation(s)" % len(fk_errors))
 
+    def _mig_0123(self):
+        """Durable, Candidate-scoped memory extraction outbox (no provider work here)."""
+        statements = ["CREATE TABLE IF NOT EXISTS memory_outbox (\n    task_uid TEXT PRIMARY KEY,\n    branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,\n    source_message_uid TEXT NOT NULL REFERENCES messages(message_uid) ON DELETE RESTRICT,\n    source_swipe_uid TEXT NOT NULL CHECK(length(trim(source_swipe_uid)) BETWEEN 1 AND 200),\n    source_revision INTEGER NOT NULL CHECK(source_revision >= 1),\n    source_content_hash TEXT NOT NULL CHECK(length(source_content_hash)=64),\n    source_state_version INTEGER NOT NULL CHECK(source_state_version >= 0),\n    task_type TEXT NOT NULL CHECK(task_type='extract_proposals_from_candidate'),\n    task_schema_version INTEGER NOT NULL DEFAULT 1 CHECK(task_schema_version=1),\n    result_schema_version INTEGER NOT NULL DEFAULT 1 CHECK(result_schema_version=1),\n    target_type TEXT NOT NULL CHECK(target_type IN ('freeform','scene','chapter')),\n    target_uid TEXT NOT NULL CHECK(length(trim(target_uid)) BETWEEN 1 AND 200),\n    source_draft_uid TEXT NOT NULL CHECK(length(trim(source_draft_uid)) BETWEEN 1 AND 200),\n    source_draft_hash TEXT NOT NULL CHECK(length(source_draft_hash)=64),\n    profile_id TEXT NOT NULL CHECK(length(trim(profile_id)) BETWEEN 1 AND 120),\n    profile_version TEXT NOT NULL CHECK(length(trim(profile_version)) BETWEEN 1 AND 80),\n    idempotency_key TEXT NOT NULL UNIQUE CHECK(length(idempotency_key)=64),\n    input_payload TEXT NOT NULL CHECK(json_valid(input_payload)=1 AND length(CAST(input_payload AS BLOB))<=262144),\n    input_hash TEXT NOT NULL CHECK(length(input_hash)=64),\n    status TEXT NOT NULL DEFAULT 'pending'\n        CHECK(status IN ('pending','leased','retry_wait','completed','cancelled','quarantined')),\n    attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts BETWEEN 0 AND 5),\n    max_attempts INTEGER NOT NULL DEFAULT 5 CHECK(max_attempts=5),\n    available_at INTEGER NOT NULL,\n    lease_token TEXT,\n    lease_expires_at INTEGER,\n    heartbeat_at INTEGER,\n    result_payload TEXT CHECK(result_payload IS NULL OR\n        (json_valid(result_payload)=1 AND length(CAST(result_payload AS BLOB))<=131072)),\n    result_hash TEXT CHECK(result_hash IS NULL OR length(result_hash)=64),\n    last_error TEXT NOT NULL DEFAULT '',\n    quarantine_reason TEXT NOT NULL DEFAULT '',\n    created_at INTEGER NOT NULL,\n    updated_at INTEGER NOT NULL,\n    completed_at INTEGER,\n    cancelled_at INTEGER,\n    CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL)\n       OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL AND heartbeat_at IS NULL)),\n    CHECK(status<>'completed' OR (result_payload IS NOT NULL AND result_hash IS NOT NULL AND completed_at IS NOT NULL)),\n    CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)\n)","CREATE INDEX IF NOT EXISTS idx_memory_outbox_claim\n    ON memory_outbox(status,available_at,created_at,task_uid)","CREATE INDEX IF NOT EXISTS idx_memory_outbox_lease\n    ON memory_outbox(status,lease_expires_at)","CREATE INDEX IF NOT EXISTS idx_memory_outbox_source\n    ON memory_outbox(branch_uid,source_message_uid,source_swipe_uid,source_revision,status)","CREATE INDEX IF NOT EXISTS idx_memory_outbox_branch_status\n    ON memory_outbox(branch_uid,status,created_at)","CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_source_owner_insert\nBEFORE INSERT ON memory_outbox BEGIN\n    SELECT CASE WHEN NOT EXISTS (\n        SELECT 1 FROM messages m\n        WHERE m.message_uid=NEW.source_message_uid AND m.branch_uid=NEW.branch_uid\n    ) THEN RAISE(ABORT,'outbox source message does not belong to branch') END","SELECT CASE WHEN\n        (NEW.target_type='freeform' AND NOT EXISTS (\n            SELECT 1 FROM writing_freeform_drafts d\n            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid\n              AND d.document_uid=NEW.target_uid AND d.status IN ('candidate','review')\n              AND d.content_hash=NEW.source_draft_hash))\n        OR (NEW.target_type='scene' AND NOT EXISTS (\n            SELECT 1 FROM writing_scene_drafts d\n            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid\n              AND d.scene_uid=NEW.target_uid AND d.status IN ('candidate','review')\n              AND d.content_hash=NEW.source_draft_hash))\n        OR (NEW.target_type='chapter' AND NOT EXISTS (\n            SELECT 1 FROM writing_chapter_drafts d\n            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid\n              AND d.chapter_uid=NEW.target_uid AND d.status IN ('candidate','review')\n              AND d.content_hash=NEW.source_draft_hash))\n    THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END","END","CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_identity_immutable\nBEFORE UPDATE OF task_uid,branch_uid,source_message_uid,source_swipe_uid,source_revision,\n source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,\n target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,\n idempotency_key,input_payload,input_hash,created_at ON memory_outbox\nBEGIN SELECT RAISE(ABORT,'memory outbox task identity is immutable')","END","CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_status_transition\nBEFORE UPDATE OF status ON memory_outbox WHEN NEW.status<>OLD.status BEGIN\n    SELECT CASE WHEN NOT (\n        (OLD.status='pending' AND NEW.status IN ('leased','cancelled','quarantined')) OR\n        (OLD.status='retry_wait' AND NEW.status IN ('leased','cancelled','quarantined')) OR\n        (OLD.status='leased' AND NEW.status IN ('retry_wait','completed','cancelled','quarantined'))\n    ) THEN RAISE(ABORT,'invalid memory outbox status transition') END","END"].map(statement => statement + ";")
+        for statement in statements:
+            self.db.exec(statement)
+        fk_errors = self.db.query("PRAGMA foreign_key_check")
+        if fk_errors:
+            raise StorageError("foreign_key_check failed after memory outbox migration: %d violation(s)" % len(fk_errors))
+
     def _verify_structure(self):
         """Проверяет наличие всех таблиц и ключевых колонок. Бросает StorageError."""
         required_tables = {"meta","branches","messages","entities","events","ledger","cherry_pick_ledger_audit",
@@ -524,7 +534,7 @@ class SchemaMixin:
                             "writing_chapters","writing_scenes","writing_object_state","writing_scene_notes","writing_scene_beats",
                             "writing_scene_drafts","writing_chapter_drafts","writing_audit","writing_canon_proposals","writing_canon_proposal_audit","agent_reports",
                             "writing_freeform_documents","writing_freeform_drafts","writing_freeform_state","writing_freeform_audit",
-                            "writing_character_arcs",
+                            "writing_character_arcs","memory_outbox",
                             "fts_narrative"}
         present = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='table'")}
         missing = required_tables - present
@@ -569,6 +579,7 @@ class SchemaMixin:
             "writing_freeform_state": {"branch_uid","document_uid","status","accepted_draft_uid","metadata","updated_at"},
             "writing_freeform_audit": {"audit_uid","branch_uid","document_uid","draft_uid","action","before_hash","after_hash","reason","actor","source_message_uid","source_swipe_uid","source_revision","is_baseline","created_at"},
             "writing_character_arcs": {"branch_uid","character_uid","ghost","lie","truth","want","need","scope","provenance","version","lifecycle_state","created_at","updated_at"},
+            "memory_outbox": {"task_uid","branch_uid","source_message_uid","source_swipe_uid","source_revision","source_content_hash","source_state_version","task_type","task_schema_version","result_schema_version","target_type","target_uid","source_draft_uid","source_draft_hash","profile_id","profile_version","idempotency_key","input_payload","input_hash","status","attempts","max_attempts","available_at","lease_token","lease_expires_at","heartbeat_at","result_payload","result_hash","last_error","quarantine_reason","created_at","updated_at","completed_at","cancelled_at"},
         }
         for table, need in required_cols.items():
             have = {r["name"] for r in self.db.query("PRAGMA table_info(%s)" % table)}
@@ -591,7 +602,7 @@ class SchemaMixin:
                             "idx_writing_character_arcs_branch",
                              "idx_entities_branch_name","idx_ledger_branch_entity_lifecycle",
                              "idx_ledger_branch_event_lifecycle","idx_init_branch_entity_lifecycle",
-                             "idx_record_deps_child_parent"}
+                             "idx_record_deps_child_parent","idx_memory_outbox_claim","idx_memory_outbox_lease","idx_memory_outbox_source","idx_memory_outbox_branch_status"}
         indexes = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='index'")}
         missing_indexes = required_indexes - indexes
         if missing_indexes:
@@ -619,7 +630,8 @@ class SchemaMixin:
                              "trg_fts_scene_note_insert","trg_fts_scene_note_update",
                              "trg_fts_ledger_insert","trg_fts_ledger_update",
                              "trg_fts_scene_draft_delete","trg_fts_chapter_draft_delete",
-                             "trg_fts_freeform_draft_delete","trg_fts_scene_note_delete","trg_fts_ledger_delete"}
+                             "trg_fts_freeform_draft_delete","trg_fts_scene_note_delete","trg_fts_ledger_delete",
+                             "trg_memory_outbox_source_owner_insert","trg_memory_outbox_identity_immutable","trg_memory_outbox_status_transition"}
         triggers = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='trigger'")}
         if required_triggers - triggers:
             raise StorageError("missing writing ownership triggers: " + ",".join(sorted(required_triggers - triggers)))
