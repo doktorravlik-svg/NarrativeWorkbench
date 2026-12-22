@@ -1691,3 +1691,6 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 
 2026-12-22 — **Review 3 follow-up — Find & Replace + Quick Idea Inbox:** Global regex preview now fails closed because the current FTS endpoint cannot guarantee regex-complete results; local regex remains supported. Find & Replace snapshots branch and all relevant controls, invalidates stale previews, warns when the 100-result search cap is reached, and serializes Apply through confirmation and writes. Quick Idea capture/promote/archive/restore now share a single-flight UI mutation guard. Added focused static regression assertions. Exact-HEAD CI is pending; no merge performed.
+
+
+2026-12-22 — **CI correction:** first Adapter Push/PR attempts for the Find & Replace / Quick Idea follow-up failed at `py_compile tests/test_authoring_ui_js.py` because two appended explanatory comments used JavaScript `//` syntax in Python. Corrected to `#`; this is an intermediate test-file syntax failure, not a passing run. Exact corrected HEAD CI remains pending.
