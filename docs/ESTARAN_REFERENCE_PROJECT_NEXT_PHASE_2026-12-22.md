@@ -72,3 +72,11 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - The default CI profile creates a project/book hierarchy with 12 Chapters and 120 Scenes through the public Adapter writing APIs. Assertions cover exact hierarchy counts, scene-to-chapter membership and the deterministic state-version delta.
 - The test intentionally avoids elapsed-time thresholds. It is a reproducible structural/integrity baseline, not a benchmark claim.
 - Larger profiles (thousands of rows), SQL query-count ceilings, branch-fork stress and low-bind-limit graph traversal remain future work. Local provider prompt capture remains a Windows-only validation gate.
+
+
+## Negative Ledger actor-resolution fixtures — 2026-12-22
+
+- Added `tests/test_ledger_actor_resolution_negative.py` to exercise the implemented cross-domain impact actor resolver, not a proposed future API.
+- Three cases assert the existing contract: a name present only in a different branch is unresolved in the requested branch; duplicate normalized names in the requested branch are ambiguous; a unique exact normalized-name match resolves to its entity UID.
+- The resolver is not allowed to guess between ambiguous candidates. Each case uses a temporary database and leaves the Estaran baseline fixture untouched.
+- Temporal conflict detection and unauthorized secret reachability are not marked implemented: their deterministic public diagnostics and enforcement contract need a separate audit before tests can assert them safely.
