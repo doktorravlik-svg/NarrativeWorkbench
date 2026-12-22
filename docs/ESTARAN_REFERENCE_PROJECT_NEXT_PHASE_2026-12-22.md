@@ -48,3 +48,12 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - [x] Extended the Help Playwright test to verify the manuscript tab and New Entity dialog navigation.
 - [x] Exact-head CI verification passed on `b7edcb61e2c00c435fb5a6718374465f23d0bcdb`: Adapter Push `51044506830` PASS; Adapter PR `51044523072` PASS; Visual E2E `51044523173` PASS. Help E2E, UI JavaScript syntax, i18n parity, Estaran fixture, full regression, compatibility checker and contract smoke all passed.
 - [ ] The extended fixture, isolated negative fixtures, scale generator and local LM Studio/KoboldCPP prompt capture remain open.
+
+
+## Extended hierarchy and negative-path tests — 2026-12-22
+
+- Added `tests/test_estaran_extended_reference.py` as a separate Adapter-level extension. It builds an Estaran Book with two Chapters and two Scenes, assigns Lyra and Maelin as distinct scene POVs through the supported writing metadata API, and verifies the hierarchy read-back.
+- The test forks the story branch and changes the second Scene POV in the child; the parent remains Maelin while the child becomes Lyra. This verifies branch-local metadata isolation without mutating the canonical baseline JSON or its stable row counts.
+- Added negative checks for cross-story parent references, stale branch state versions and unsupported metadata keys. These are executable Adapter rejection tests, not claims that every invalid Ledger/actor/secret fixture has been implemented.
+- Scope deliberately excludes aliases/relationship persistence and Candidate → Proposal → acceptance because the current fixture loader is a direct deterministic SQL loader and does not import those domains; no unsupported JSON keys or pseudo-import behavior were introduced.
+- Exact-head CI is required before this block can be marked verified. Local LM Studio/KoboldCPP prompt capture and generated scale tests remain open.
