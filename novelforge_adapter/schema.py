@@ -559,6 +559,9 @@ class SchemaMixin:
                 updated_at INTEGER NOT NULL,
                 completed_at INTEGER,
                 cancelled_at INTEGER,
+                CHECK(replay_of_task_uid IS NULL OR replay_of_task_uid<>task_uid),
+                CHECK((replay_of_task_uid IS NULL AND replay_actor='') OR
+                      (replay_of_task_uid IS NOT NULL AND length(trim(replay_actor))>0)),
                 CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL
                        AND hard_deadline_at IS NOT NULL AND heartbeat_at IS NOT NULL
                        AND lease_expires_at<=hard_deadline_at)
