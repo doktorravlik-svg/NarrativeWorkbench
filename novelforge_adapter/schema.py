@@ -521,6 +521,8 @@ class SchemaMixin:
         statements = [
             """CREATE TABLE IF NOT EXISTS memory_outbox (
                 task_uid TEXT PRIMARY KEY,
+                replay_of_task_uid TEXT REFERENCES memory_outbox(task_uid) ON DELETE RESTRICT,
+                replay_actor TEXT NOT NULL DEFAULT '',
                 branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
                 source_message_uid TEXT NOT NULL REFERENCES messages(message_uid) ON DELETE RESTRICT,
                 source_swipe_uid TEXT NOT NULL CHECK(length(trim(source_swipe_uid)) BETWEEN 1 AND 200),
@@ -568,6 +570,7 @@ class SchemaMixin:
             "CREATE INDEX IF NOT EXISTS idx_memory_outbox_lease ON memory_outbox(status,lease_expires_at)",
             "CREATE INDEX IF NOT EXISTS idx_memory_outbox_source ON memory_outbox(branch_uid,source_message_uid,source_swipe_uid,source_revision,status)",
             "CREATE INDEX IF NOT EXISTS idx_memory_outbox_branch_status ON memory_outbox(branch_uid,status,created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_memory_outbox_replay ON memory_outbox(replay_of_task_uid,created_at)",
             """CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_source_owner_insert
             BEFORE INSERT ON memory_outbox BEGIN
                 SELECT CASE WHEN NOT EXISTS (
@@ -602,7 +605,7 @@ class SchemaMixin:
                 THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END;
             END""",
             """CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_identity_immutable
-            BEFORE UPDATE OF task_uid,branch_uid,source_message_uid,source_swipe_uid,source_revision,
+            BEFORE UPDATE OF task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,source_revision,
              source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,
              target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,
              idempotency_key,input_payload,input_hash,created_at ON memory_outbox
@@ -676,7 +679,7 @@ class SchemaMixin:
             "writing_freeform_state": {"branch_uid","document_uid","status","accepted_draft_uid","metadata","updated_at"},
             "writing_freeform_audit": {"audit_uid","branch_uid","document_uid","draft_uid","action","before_hash","after_hash","reason","actor","source_message_uid","source_swipe_uid","source_revision","is_baseline","created_at"},
             "writing_character_arcs": {"branch_uid","character_uid","ghost","lie","truth","want","need","scope","provenance","version","lifecycle_state","created_at","updated_at"},
-            "memory_outbox": {"task_uid","branch_uid","source_message_uid","source_swipe_uid","source_revision","source_content_hash","source_state_version","task_type","task_schema_version","result_schema_version","target_type","target_uid","source_draft_uid","source_draft_hash","profile_id","profile_version","idempotency_key","input_payload","input_hash","status","attempts","max_attempts","available_at","lease_token","lease_expires_at","hard_deadline_at","heartbeat_at","result_payload","result_hash","last_error","quarantine_reason","created_at","updated_at","completed_at","cancelled_at"},
+            "memory_outbox": {"task_uid","replay_of_task_uid","replay_actor","branch_uid","source_message_uid","source_swipe_uid","source_revision","source_content_hash","source_state_version","task_type","task_schema_version","result_schema_version","target_type","target_uid","source_draft_uid","source_draft_hash","profile_id","profile_version","idempotency_key","input_payload","input_hash","status","attempts","max_attempts","available_at","lease_token","lease_expires_at","hard_deadline_at","heartbeat_at","result_payload","result_hash","last_error","quarantine_reason","created_at","updated_at","completed_at","cancelled_at"},
         }
         for table, need in required_cols.items():
             have = {r["name"] for r in self.db.query("PRAGMA table_info(%s)" % table)}
@@ -699,7 +702,7 @@ class SchemaMixin:
                             "idx_writing_character_arcs_branch",
                              "idx_entities_branch_name","idx_ledger_branch_entity_lifecycle",
                              "idx_ledger_branch_event_lifecycle","idx_init_branch_entity_lifecycle",
-                             "idx_record_deps_child_parent","idx_memory_outbox_claim","idx_memory_outbox_lease","idx_memory_outbox_source","idx_memory_outbox_branch_status"}
+                             "idx_record_deps_child_parent","idx_memory_outbox_claim","idx_memory_outbox_lease","idx_memory_outbox_source","idx_memory_outbox_branch_status","idx_memory_outbox_replay"}
         indexes = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='index'")}
         missing_indexes = required_indexes - indexes
         if missing_indexes:
