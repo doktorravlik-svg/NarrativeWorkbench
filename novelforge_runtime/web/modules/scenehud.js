@@ -36,7 +36,7 @@ export function createSceneHudFeature(deps) {
   function wordRegex(name) {
     // JavaScript \\b is ASCII-centric and misses Cyrillic/Ukrainian names.
     // Use Unicode boundaries without lookbehind for the supported browser baseline.
-    const safe = String(name).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+    const safe = [...String(name)].map(char => "\\\\.^$|?*+()[]{}".includes(char) ? "\\\\" + char : char).join("");
     return new RegExp("(^|[^\\\\p{L}\\\\p{M}\\\\p{N}_])" + safe
       + "(?=$|[^\\\\p{L}\\\\p{M}\\\\p{N}_])", "iu");
   }
