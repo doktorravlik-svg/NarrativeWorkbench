@@ -47,3 +47,8 @@ The uploaded `ревью и рекомендаций2.txt` was read in full (553
 1. Finish exact-HEAD CI for Canon Proposal atomic apply, Auto-Repair, generation hot-swap guard, MCP URL validation, export/import, and context ordering.
 2. If Canon Proposal failure remains, use the captured stack to identify the exact overriding call path; do not weaken rollback assertions.
 3. Then handle provider/profile file locking and telemetry retention, followed by the guarded restore-backup design.
+
+
+## 2026-12-22 — Superseding P1 storage status
+
+The earlier “Provider/profile JSON concurrency” and “Cross-process telemetry” pending notes above are superseded by the first implementation pass now on the working branch. Provider/profile read-modify-write operations use a shared cross-platform process lock and atomic replacement; token-usage append/read are process-locked and bounded retention is configurable. Spawned-process regression tests were added in `tests/test_file_lock.py`. Exact-head CI is pending, so these findings are **implemented but not yet verified**. RuntimeDiagnostics remains outside this change. SQLite restore sidecar ownership/recovery remains open and fail-closed. See `PLAN2.md` for the authoritative gate.
