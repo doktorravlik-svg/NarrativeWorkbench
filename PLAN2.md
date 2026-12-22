@@ -1792,3 +1792,16 @@ The three named browser regressions and the two workflows above are CLOSED for t
 - Visual E2E job `157820411049` completed responsive UI visual regression and provider catalog/VRAM-selection E2E successfully. This confirms the workflow gates at this exact commit; it does not close the separately listed P1/P2 product and design tasks.
 - No source behavior was changed by this verification. The next implementation block remains P1: inspect and test cross-process provider/profile JSON locking, token-usage journal retention, and stale-WAL restore recovery. Preserve the safety rule: never remove WAL/SHM sidecars without proving exclusive database ownership.
 - PR #3 remains open and unmerged; `main` was not modified.
+
+
+## 2026-12-22 — Plot Grid character appearance heatmap assessment
+
+- [x] Reviewed the proposed `appearance_heatmap.js` against the current `plotgrid.js`, `AnalyticsMixin.get_plot_grid()`, `relationshipmatrix.js`, and `tests/test_phase8_plotgrid_e2e.py`.
+- [x] Decision: **useful as an optional Plot Grid subview**, not as a replacement for the existing POV/arc matrix and not as a new Checks panel. It answers a distinct writing question: which characters appear across which chapters, including non-POV characters, and where are their gaps or concentration points.
+- [x] Keep it read-only and client-rendered from the existing `/api/plot-grid` response. Do not add a second fetch, a new endpoint, a database table, or an inference pass.
+- [x] Correct the proposed counting model before implementation: count **distinct scenes per character/chapter** as the primary intensity value; track POV-scene count and explicit Event Linking scene count separately in the cell tooltip/secondary marker. A scene that is both POV and event-linked must count once in total presence, not twice. Multiple event declarations for the same character in the same scene must not inflate scene presence.
+- [x] Preserve epistemic boundaries: Event Linking is explicit declared association, not proof that a character physically appears in prose. Label the metric as **declared scene presence (POV / Event Links)**, never as inferred actual appearances. Do not count natural-language mentions.
+- [x] Existing payload already contains `hierarchy.chapters`, `hierarchy.scenes`, `links`, and `characters`; it is sufficient for a first implementation. `characters` currently contains UIDs only, so a follow-up display-name map may be added to the same payload from the branch continuity index (no extra HTTP request), with UID fallback. Keep current string-array compatibility.
+- [ ] Implementation remains **not started**: add a small zero-dependency renderer module, integrate it as a collapsible/secondary Plot Grid section, add an accessible legend/empty state and responsive scroll, and add backend + browser tests for deduplication, POV-only, link-only, both, orphan links, empty data and label fallback. No implementation or CI pass is claimed in this assessment.
+- [ ] Do not add the feature to Checks until user testing shows it belongs there; Plot Grid is the natural home because its axes are chapter × character and its existing payload already supplies the data.
+
