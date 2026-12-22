@@ -17,13 +17,13 @@ The uploaded `ревью и рекомендаций2.txt` was read in full (553
 9. **Auto-Repair prose preservation** — `candidates.py` now returns the validated prose separately on rejection. `runtime.py` combines that prose with the model's repaired service blocks before revalidation; it does not replace prose with the repair model's output. Already-applied prose regex rules are not run a second time. If no preserved prose is available, repair does not persist a service-block-only Candidate. Added regression tests.
 10. **Provider hot-swap race** — `runtime.py` now holds a provider/model generation lease from entry to exit of the complete generation lifecycle, including context construction and Auto-Repair. Hot-swap is rejected during the whole interval, not only while the HTTP chat call is active. Added a context-build concurrency test.
 11. **KV-prefix ordering** — `context.py` uses stable content identity (Ledger idempotency key, entity/field identity) as the within-layer tie-breaker rather than a random record UID. Added a stable-key test.
-12. **Canon Proposal apply override** — removed a stale second definition of `apply_canon_proposal()` at the end of `canon_proposals.py`. It had overridden the newer atomic-finalizer implementation, which explains why the version increment appeared before the audit insert despite the earlier method being ordered correctly. The active definition now routes Ledger mutation and Proposal finalization through the same transaction callback. The failure-injection test also records a stack trace when a pre-audit version mutation occurs.
+12. **Canon Proposal apply override** — removed a duplicated second module/class definition from `canon_proposals.py`. Python had bound the later `CanonProposalMixin`, which shadowed the first class containing the atomic-finalizer implementation, which explains why the version increment appeared before the audit insert despite the earlier method being ordered correctly. The active definition now routes Ledger mutation and Proposal finalization through the same transaction callback. The failure-injection test also records a stack trace when a pre-audit version mutation occurs.
 
 ## Verification status
 
 - The above source and regression-test changes are committed to the working branch.
 - Exact-HEAD Adapter/Strict Contract CI and Visual E2E are still required. Do not mark this review block CI-passed until the current HEAD workflows finish successfully.
-- The earlier Canon Proposal failure was traced to the duplicate method override, not to SQLite's transaction ordering. The current exact-HEAD run is the first one that tests removal of that override.
+- The earlier Canon Proposal failure was traced to the duplicate module/class override, not to SQLite's transaction ordering. The current exact-HEAD run is the first one that tests removal of that override.
 
 ## Recommendations deliberately not implemented yet
 
