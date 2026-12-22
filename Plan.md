@@ -1111,3 +1111,6 @@ CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed
 
 
 2026-12-22 — **Find & Replace browser-test CI status correction.** Rechecked GitHub Actions: Adapter push `51102653606` and Adapter PR `51102672964` passed for the behavioral test commit; its dedicated Visual E2E run `51102672297` was cancelled. The fixture correction commit `aa41ab1` has Adapter push run `51102737831` success, but that is not proof the Playwright test executed. The test remains unverified. Rapid editor-buffer switching, Book Goal archive/restore and Navigator structural lifecycle browser scenarios remain open. No PR merge or `main` change.
+
+
+2026-12-22 — **Latest-wins editor buffer restore regression added.** Added a Chromium test that imports production `createEditor`, holds a Freeform restore prompt while navigation advances through Chapter to Scene, then verifies stale-confirmation isolation, latest-target restoration, dirty-baseline preservation and three independent storage keys. Exact-head Visual E2E is pending; no pass claimed. Audit also confirmed Navigator lifecycle currently permits only Scene and Chapter, so Book Goal archive/restore cannot be truthfully tested until book-level lifecycle support exists.
