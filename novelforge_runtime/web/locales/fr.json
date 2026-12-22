@@ -1121,6 +1121,23 @@
           "verify": "Vérification",
           "later": "Plus tard"
         }
+      },
+      "dependencyImpact": {
+        "title": "Graphe des dépendances Ledger",
+        "subtitle": "Lecture seule · lié à une version",
+        "note": "Affiche les prérequis et les enregistrements dépendants concernés à partir de record_deps uniquement. Les références Canon, Entity ou Event et l’analyse globale de continuité ne sont pas incluses.",
+        "recordUid": "UID de l’enregistrement Ledger",
+        "placeholder": "Saisissez un UID d’enregistrement",
+        "run": "Afficher les dépendances",
+        "loading": "Lecture du graphe des dépendances…",
+        "empty": "Saisissez l’UID d’un enregistrement Ledger actif, puis lancez l’aperçu.",
+        "target": "Enregistrement sélectionné",
+        "version": "Version d’état source : {version}",
+        "prerequisites": "Prérequis (en amont)",
+        "dependents": "Enregistrements dépendants concernés (en aval)",
+        "none": "Aucun enregistrement lié dans cette direction.",
+        "truncated": "Cette direction est limitée à {limit} enregistrements ; réduisez le périmètre ou examinez séparément les enregistrements liés.",
+        "ready": "Aperçu terminé · lecture seule"
       }
     }
   },
@@ -1603,7 +1620,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save",
-      "autoConnect": "Fournisseur connecté automatiquement {provider} · {model}",      "applyBeforeCapabilities": "Appliquez le modèle sélectionné avant de consulter son état de capacités.",
+      "autoConnect": "Fournisseur connecté automatiquement {provider} · {model}",
+      "applyBeforeCapabilities": "Appliquez le modèle sélectionné avant de consulter son état de capacités.",
       "applyBeforeProbe": "Appliquez le modèle sélectionné avant le test.",
       "capabilitiesLoading": "Vérification des informations de capacités du fournisseur…",
       "capabilitiesUnavailable": "Les informations de capacités sont indisponibles.",
@@ -1632,7 +1650,6 @@
         "websearch": "Recherche Web",
         "mcp": "MCP"
       }
-
     },
     "directConnection": {
       "title": "Direct connection",
