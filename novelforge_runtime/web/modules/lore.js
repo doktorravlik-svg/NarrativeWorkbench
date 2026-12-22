@@ -916,7 +916,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           parent_draft_uid: null,
           reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
         });
-        sourceDraft = createdDraft?.draft_uid;
+        sourceDraft = createdDraft?.draft?.draft_uid || createdDraft?.draft_uid;
       } else {
         // Target exists but has 0 drafts: create initial Candidate
         const confirmed = await askConfirm({
@@ -933,7 +933,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           parent_draft_uid: null,
           reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
         });
-        sourceDraft = createdDraft?.draft_uid;
+        sourceDraft = createdDraft?.draft?.draft_uid || createdDraft?.draft_uid;
       }
       if (!sourceDraft) {
         return fail(t("navigator.lore.ooc.noSourceDraft", "Select a Candidate first; a proposal needs an immutable source Candidate."));
