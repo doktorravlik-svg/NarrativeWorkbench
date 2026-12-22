@@ -48,7 +48,7 @@ def parse_manuscript(text, mode="headings", fallback_title=""):
             return []
         title = ""
         for line in content.splitlines():
-            m = _HEADING1.match(line.strip())
+            m = _HEADING_ANY.match(line.strip())
             if m:
                 title = _clean_title(m.group(1))
                 break
