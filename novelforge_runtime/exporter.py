@@ -86,7 +86,7 @@ _CONTENT_TYPES = {
     "zip": "application/zip",
 }
 
-_FILENAME_SAFE_RE = re.compile(r"[^\\w-]+", re.UNICODE)
+_FILENAME_SAFE_RE = re.compile(r"[^\w-]+", re.UNICODE)
 _CODE_FENCE_RE = re.compile(r"(```.*?```)", re.DOTALL)
 
 
