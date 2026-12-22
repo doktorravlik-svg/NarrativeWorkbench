@@ -264,3 +264,12 @@ Exact HEAD `4763d45fca2d653867df345fc214e2ae9484bf3e` passed Adapter PR run `511
 ## 2026-12-22 — SQLite restore safety boundary
 
 Restore refuses if target `-wal` or `-shm` exists; neither may be deleted automatically. This is not a complete live-owner detector: an idle open SQLite connection may have no sidecars. Until every Adapter database lifecycle path participates in a reviewed maintenance-ownership protocol, restore must be performed only after all NovelForge processes are closed. Regression tests now assert both sidecar variants remain untouched and the target DB is not replaced.
+
+
+## 2026-12-22 — SQLite lifecycle audit and online-backup test
+
+The canonical open/close path was traced through Adapter.__init__, SQLiteStore, SchemaMixin migrations and Adapter.close(). The store owns one connection, enables WAL and uses its per-connection re-entrant lock for transactions and close. The standalone CLI backup path uses SQLite's online backup API directly; restore is a separate explicitly confirmed command.
+
+Added test_online_backup_works_while_adapter_connection_remains_open to cover the online-backup promise while a live Adapter connection exists, including isolation from subsequent source writes. Exact-HEAD CI is pending.
+
+No unsafe restore protocol was introduced. The WAL/SHM existence check remains a conservative guard, not proof that no live process owns the DB. A process-wide exclusive lock held by every Adapter would break legitimate concurrent authoring; a correct shared-reader/exclusive-maintenance protocol requires a dedicated cross-platform design covering all open/close entry points. Until then, require all NovelForge processes to be closed before restore and never remove sidecars automatically.
