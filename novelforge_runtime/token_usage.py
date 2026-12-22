@@ -120,7 +120,7 @@ def record_usage(path, provider, profile, model, usage, request_uid=None):
                     size += len(line) + 1
                 kept.reverse()
                 atomic_write_text(path, b"".join(
-                    line + b"\\n" for line in kept).decode("utf-8"))
+                    line + b"\n" for line in kept).decode("utf-8"))
             with path.open("ab") as stream:
                 stream.write(encoded)
                 stream.flush()
