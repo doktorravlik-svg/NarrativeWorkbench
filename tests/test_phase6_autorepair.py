@@ -262,7 +262,8 @@ class AutoRepairTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "runtime.jsonl"
             diagnostics = RuntimeDiagnostics(path)
-            secret_rejected = {"status": "rejected", "candidate": None, "errors": [
+            secret_rejected = {"status": "rejected", "candidate": None,
+                               "preserved_prose": "SECRET PROSE", "errors": [
                 {"code": "pattern", "block": "EVENT",
                  "message": "SECRET ERROR DETAIL"}]}
             adapter = _Adapter([secret_rejected, {"status": "candidate_created"}])
