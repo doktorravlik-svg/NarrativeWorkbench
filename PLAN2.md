@@ -2036,3 +2036,12 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - Exact code/test HEAD `4f8ec5562eabe6cd29ca902a02c8556961d20b83`: Adapter Push `51180467530` SUCCESS; Adapter PR `51180475375` SUCCESS; Visual E2E `51180475389` SUCCESS. Both Adapter runs passed source provenance, Branch Manager snapshots/isolation, full regression suite, compatibility checker and contract smoke check. Windows cross-process tests passed in both.
 - No DB schema migration. P0 synchronous lifecycle fences are now covered by the full CI matrix. P1 Durable Memory Queue remains unimplemented; do not infer worker/outbox completion from these synchronous API tests.
 - PR #3 remains open/unmerged; `main` untouched.
+
+
+## P1 design-only deliverable — Durable Memory Queue contract
+
+- [x] Added `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md`: source identity envelope, idempotency key, one-table outbox shape, state machine, lease/CAS rules, claim/compute/complete boundary, retry/quarantine, lifecycle cancellation, branch isolation, retention proposal, additive 0.1.23 migration policy and acceptance tests.
+- [x] Explicitly keeps worker output as a validated Proposal; accepted Canon still requires existing explicit Proposal → Approve → Apply.
+- [x] No schema table, migration, worker, provider call or runtime behavior added. Current schema remains 0.1.22.
+- [ ] Product decisions required before implementation: initial task types, input/result byte and depth caps, retention periods, lease/heartbeat/timeouts, Proposal creation transaction boundary, message FK/delete semantics and manual replay UX.
+- Proposed retry defaults (5 attempts; 5s→15m bounded exponential backoff) and retention candidates (completed 30d, cancelled 7d, quarantined 90d) are proposals only, not approved behavior.
