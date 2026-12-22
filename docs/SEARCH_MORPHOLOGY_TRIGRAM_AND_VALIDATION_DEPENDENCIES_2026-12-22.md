@@ -90,3 +90,14 @@ Do not attempt to wrap the existing `commit()` naively in another transaction: i
 - Snowball is approved for an optional A/B quality evaluation.
 - Pydantic is deferred pending a concrete schema/DTO consolidation case.
 - Canon Proposal atomicity remains open and is a higher priority than adding search dependencies.
+
+
+## 5. Canon Proposal atomicity — implementation follow-up (2026-12-22)
+
+The previously documented two-commit gap has now been addressed in the working branch:
+
+- `LedgerMixin.commit(..., _finalize=...)` invokes the internal finalizer before committing the Ledger transaction. It also invokes it on the idempotent `noop` path.
+- `apply_canon_proposal()` now performs proposal status/audit finalization and the associated branch-version bump from that callback. The Ledger row and proposal state therefore share one `BEGIN IMMEDIATE` transaction.
+- Regression tests inject an audit-write failure and race two independent Adapter connections. Expected outcomes are full rollback on injected failure and exactly one successful apply under concurrency.
+
+This is implemented in source and tests but is **not CI-verified yet**. Exact-HEAD Adapter/Strict Contract CI and Visual E2E remain required. This change does not implement the separate trigram FTS table.
