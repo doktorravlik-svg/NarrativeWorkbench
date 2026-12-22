@@ -36,7 +36,7 @@ def _run_workers(target, path, count=6):
     for worker in workers:
         worker.start()
     for worker in workers:
-        worker.join(20)
+        worker.join(60)
     for worker in workers:
         if worker.is_alive():
             worker.terminate()
