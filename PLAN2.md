@@ -1589,3 +1589,12 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] Implement versioned reveal-condition grammar/evaluator and enforce it before every direct/indirect serialization path.
 - [ ] Add direct + indirect disclosure tests for context, writing context, search, summaries, impact packs and export.
 - [ ] Define temporal conflict classes and stable diagnostics before implementing general conflict detection.
+
+
+## 2026-12-22 — Review follow-up: analytics mentions and morphology
+
+- [x] Mention expansion no longer expands @uid inside email addresses; mention tokens require a non-word boundary. Added a regression test preserving john@example.com while expanding a standalone @char_id.
+- [x] Shared suppletive forms in the Russian/Ukrainian morphology map now merge language groups instead of letting the last group overwrite earlier mappings. Added coverage for the shared form люди.
+- [x] Short non-stopword tokens are retained in the FTS5 NEAR clause for 2–4-term queries, preventing short names such as Ян from being silently omitted from proximity matching. Added a query-construction regression test.
+- [ ] Run the full Adapter/Strict Contract workflow and Visual E2E on the exact resulting HEAD; do not mark these changes CI-verified until both complete successfully.
+- [ ] Remaining review items (transaction atomicity, branch/candidate concurrency, restore semantics, ACL/reveal-condition execution, timeline ordering, arcs in export, FTS aliases/CJK, ReDoS, integrity audit and query batching) require separate source-level verification and focused tests; they are not closed by this correction block.
