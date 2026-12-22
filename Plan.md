@@ -1233,3 +1233,5 @@ Replay lineage is also implemented: `replay_quarantined_memory_task()` creates a
 
 
 Lifecycle integration now eagerly cancels matching pending/retry/leased queue tasks inside the existing on_swipe, on_swipe_delete, on_edit and on_delete transactions; claim/heartbeat/completion retain independent source revalidation. Added a leased-task edit regression.
+
+Queue schema integrity was tightened further: leased rows require heartbeat and non-extendable deadline; result payload/hash must be paired; terminal timestamps/reasons are mandatory; completed/cancelled/quarantined rows reject UPDATE; replay lineage requires a distinct parent plus non-empty actor.
