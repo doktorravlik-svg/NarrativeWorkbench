@@ -58,3 +58,17 @@ The Checks disclosure owns a separate target UID input, so it can be used withou
 - Verified code HEAD: `693eb4e526b6932791028cae16e2ef92cb9a44a2`.
 - The browser scenario uses a temporary real SQLite Adapter and deterministic fixture data, opens the Checks disclosure, runs the preview and asserts rendered Entity/Event/INIT nodes, direct/indirect Ledger records, prerequisite dependencies, actor resolution and stale-reference diagnostics.
 - Local Windows and live LM Studio/KoboldCPP provider smoke tests are not covered by these GitHub workflows and remain open.
+
+
+## Populated-project query scaling refinement
+
+The actor traversal now resolves actor Entity rows in bounded batches and then fetches
+matching active Ledger rows and INIT cards in bounded batches (maximum 400 lookup
+keys per query). This removes the former three-query-per-actor pattern while retaining
+exact UID/normalized-name matching and the existing ambiguous/unresolved behavior.
+The regression fixture contains 40 actors and checks complete resolution, indirect
+Ledger coverage and a deterministic SQL query-count ceiling. This is a query-count
+contract, not a wall-clock benchmark; it avoids flaky timing assertions.
+
+Exact-head Adapter CI and Visual E2E are pending for this refinement. No large
+production-project benchmark or Windows/provider smoke test is claimed.
