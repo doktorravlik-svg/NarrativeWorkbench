@@ -1108,3 +1108,6 @@ CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed
 
 
 2026-12-22 — **Find & Replace behavioral E2E added:** added `test_find_replace_preview_counts_and_partial_apply_are_behavioral` to the real Chromium/Playwright suite. It covers Scene/Chapter/Freeform preview, one draft-read failure, exact occurrence display, one successful Candidate write and one failed write, and checks Candidate content plus accepted-parent UID. The fixture was corrected to use actual checkbox controls and explicitly enable Freeform. This is test implementation only: no GitHub Actions run is currently associated with the resulting commit, so execution is pending and no pass is claimed. Rapid buffer switching, Book Goal archive/restore and Navigator structural lifecycle tests remain open.
+
+
+2026-12-22 — **Find & Replace browser-test CI status correction.** Rechecked GitHub Actions: Adapter push `51102653606` and Adapter PR `51102672964` passed for the behavioral test commit; its dedicated Visual E2E run `51102672297` was cancelled. The fixture correction commit `aa41ab1` has Adapter push run `51102737831` success, but that is not proof the Playwright test executed. The test remains unverified. Rapid editor-buffer switching, Book Goal archive/restore and Navigator structural lifecycle browser scenarios remain open. No PR merge or `main` change.
