@@ -39,3 +39,12 @@ A sub-item is DONE only when the exact working-branch HEAD contains implementati
 ## Current audit result
 
 The existing baseline fixture, loader, Russian field guide and localized conceptual Help section are present. The 2026-12-22 exact-head push Adapter run 51020933356 and PR Adapter run 51020941050 passed; Visual E2E run 51020940876 passed. The following are still open: control-by-control in-app walkthrough, validated extended sample, isolated negative fixtures, generated scale fixtures, and local prompt capture against LM Studio/KoboldCPP. This document records a plan, not completion of those runtime items.
+
+## Implementation progress — 2026-12-22
+
+- [x] Added a control-by-control walkthrough to the Russian reference guide, based on the actual Navigator/Lore/Scene details/continuity/Candidate/Canon Review UI.
+- [x] Expanded the existing Help reference-project section in all eight shipped locale dictionaries (EN/RU/UK/DE/FR/JA/KO/ZH).
+- [x] Added five real Help shortcuts: Manuscript hierarchy, Lore, New Entity form, Lore audit, and Canon Review. Actions use existing element IDs, restore a collapsed Navigator when needed, and do not apply proposals or run destructive operations.
+- [x] Extended the Help Playwright test to verify the manuscript tab and New Entity dialog navigation.
+- [ ] Exact-head CI verification is pending. Do not mark the walkthrough fully complete until the Help E2E, i18n parity and full Adapter workflow pass on the implementation HEAD.
+- [ ] The extended fixture, isolated negative fixtures, scale generator and local LM Studio/KoboldCPP prompt capture remain open.
