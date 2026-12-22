@@ -1,5 +1,6 @@
 """ContextMixin: extracted Adapter subsystem; behavior-preserving modularization."""
 from .common import *
+from .world_info import select_world_info_entries
 
 class ContextMixin:
     @staticmethod
@@ -229,70 +230,17 @@ class ContextMixin:
             for ev in reversed(selected_events[-10:]):
                 scan_texts.append(json.dumps(ev, ensure_ascii=False))
 
-            def _fold(text):
-                return text.casefold()
-
-            def _match(key, entry):
-                if not isinstance(key, str) or not key.strip():
-                    return False
-                needle = _fold(key.strip())
-                window = entry.get("scanDepth")
-                if isinstance(window, bool) or not isinstance(window, int):
-                    window = world_info.get("scanDepth")
-                if isinstance(window, bool) or not isinstance(window, int):
-                    window = 4
-                window = max(0, min(window, 100))
-                messages = scan_texts[-window:] if window else []
-                for message in messages:
-                    haystack = _fold(message)
-                    if entry.get("caseSensitive"):
-                        if key.strip() in message:
-                            return True
-                    elif needle in haystack:
-                        return True
-                return False
-
-            def _matches(entry):
-                primary = entry.get("key") or []
-                if not primary:
-                    return False
-                primary_hit = any(_match(k, entry) for k in primary)
-                if not entry.get("selective"):
-                    return primary_hit
-                secondary = entry.get("keysecondary") or []
-                if not secondary:
-                    return primary_hit
-                logic = entry.get("selectiveLogic")
-                if isinstance(logic, bool) or not isinstance(logic, int):
-                    logic = 0
-                hits = [_match(k, entry) for k in secondary]
-                if logic == 3:  # AND_ALL
-                    secondary_ok = all(hits)
-                elif logic == 1:  # NOT_ALL
-                    secondary_ok = not all(hits)
-                elif logic == 2:  # NOT_ANY
-                    secondary_ok = not any(hits)
-                else:  # AND_ANY
-                    secondary_ok = any(hits)
-                return primary_hit and secondary_ok
-
-            for entry in sorted(world_info.get("entries") or [],
-                                key=lambda e: e.get("order", 100) if isinstance(e.get("order"), int) else 100):
-                if not isinstance(entry, dict) or entry.get("disable"):
-                    continue
-                content = entry.get("content")
-                if not isinstance(content, str) or not content.strip():
-                    continue
-                if not entry.get("constant") and not _matches(entry):
-                    continue
-                uid = entry.get("uid")
+            # One pure selector is shared with dry-run. Scan text above is built
+            # only from the current scene and POV-approved events.
+            for decision in select_world_info_entries(world_info, scan_texts):
+                uid = decision["uid"]
+                entry_order = decision["order"]
                 block = {"rec_type": "world_info",
                          "field_path": "world_info:%s" % (uid if uid is not None else "?"),
                          "branch_uid": branch_uid, "scope": "immutable",
                          "assertion_status": "active",
-                         "now_value": content.strip(),
-                         "_world_info_order": (entry.get("order") if isinstance(entry.get("order"), int)
-                                               and not isinstance(entry.get("order"), bool) else 100)}
+                         "now_value": decision["content"].strip(),
+                         "_world_info_order": entry_order}
                 add_block(block, "L6", 120, "world_info:%s" % uid)
 
         def rank(rec):
