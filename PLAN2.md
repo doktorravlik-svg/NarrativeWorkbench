@@ -1851,3 +1851,10 @@ Exact PR HEAD: `b28eab28538ac8a23f8a578174643cfa9f4a78d5` (PR #3 open, unmerged;
 - [ ] Heatmap implementation remains a separate next UI task; the design decision above is unchanged.
 
 This closes the first Linux/POSIX implementation-and-CI pass, not the entire cross-platform P1 storage work.
+
+
+### 2026-12-22 — Windows verification gate added
+
+- [x] Added a dedicated `windows-storage-tests` job on `windows-latest` / Python 3.13 to compile the storage modules and execute `tests/test_file_lock.py` plus `tests/test_runtime_profiles.py`. This exercises the `msvcrt.locking` backend, concurrent spawned writers, JSONL retention and profile persistence on Windows.
+- [x] Increased spawned worker join timeout from 20 to 60 seconds to avoid false timeouts during Windows process startup.
+- [ ] This Windows job has not yet run on the current HEAD; do not close cross-platform P1 until its exact-head result is SUCCESS.
