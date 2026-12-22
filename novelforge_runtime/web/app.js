@@ -425,7 +425,9 @@ document.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 2
     return true;
   },
 });});
+let languageRefreshSequence = 0;
 async function setLang(lang) {
+  const languageSequence = ++languageRefreshSequence;
   if (!(await i18n.setLang(lang))) {
     $("langSelect").value = i18n.getLang();
     return;
@@ -452,7 +454,13 @@ async function setLang(lang) {
       // loadDetails() rewrites the form from server state — preserve unsaved
       // metadata/outline text across the language switch.
       // 1. В setLang(): не перезатирать поля, если пользователь начал их править после запуска loadDetails()
-      const formIds = ["metaTitle", "metaPov", "metaLocation", "metaTime", "metaTargetWords", "metaTargetChars", "outline"];
+      const formIds = [
+        "metaTitle", "metaPov", "metaLocation", "metaTime",
+        "metaTargetWords", "metaTargetChars", "outline",
+        // These are entry buffers, not persisted Notes/Beats. loadDetails()
+        // rebuilds the lists but must not erase text the author is composing.
+        "noteType", "noteContent", "beatType", "beatContent",
+      ];
       const savedForm = Object.fromEntries(formIds.map(id => [id, $(id)?.value ?? ""]));
       const touchedIds = new Set();
       const pendingListeners = [];
@@ -469,7 +477,7 @@ async function setLang(lang) {
         for (const { el, handler } of pendingListeners) {
           el.removeEventListener("input", handler);
         }
-        if (!isNavigationContextCurrent(uiState, langContext)) return;
+        if (languageSequence !== languageRefreshSequence || !isNavigationContextCurrent(uiState, langContext)) return;
         for (const [id, v] of Object.entries(savedForm)) {
           if ($(id) && !touchedIds.has(id)) $(id).value = v;
         }
