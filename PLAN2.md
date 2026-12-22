@@ -1509,12 +1509,12 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [x] Re-audited the existing Estaran fixture, loader, Russian field guide and localized Help section; did not duplicate the existing baseline project.
 - [x] Added `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md` with a gated expansion design: UI-grounded walkthrough, versioned richer story fixture, isolated negative fixtures, generated scale fixtures, security/canon invariants and completion criteria.
 - [x] Confirmed exact code/test HEAD `02d0ac42ab2b5f7f353b327c0b066884cd7b608d`: Adapter push run `51020933356` PASS; Adapter PR run `51020941050` PASS; Visual E2E run `51020940876` PASS. These runs verify the existing fixture and Help implementation at that code HEAD; they do not verify the newly added documentation commit.
-- [ ] Browser-test the control-by-control Help walkthrough, naming verified Navigator / Lore / Inspector / Checks controls and preserving all eight locale dictionaries. Implementation is committed in `modules/help.js`, all eight locale dictionaries and `tests/test_help_dialog_e2e.py`; exact-head CI is pending.
+- [x] Implemented and browser-tested the control-by-control Help walkthrough using verified Navigator / Lore / Inspector / Checks controls; all eight locale dictionaries are synchronized. Help E2E, UI JavaScript syntax and i18n parity PASS.
 - [ ] Add a separate, versioned extended fixture for aliases/relationships, second POV, Chapter → Scene hierarchy and Candidate → Proposal → explicit acceptance, only after runtime API and loader contracts are verified.
 - [ ] Add isolated negative fixture cases for unresolved/ambiguous IDs, cross-branch references, stale versions, temporal conflicts and unauthorized secret reachability, each with an asserted expected diagnostic/quarantine/rejection.
 - [ ] Add generated large-project fixtures for query scaling and branch-isolation tests; keep Estaran readable and deterministic.
 - [ ] Capture and inspect real serialized prompt/context against LM Studio and KoboldCPP on Windows; GitHub CI is not a substitute for this local provider gate.
-- [ ] Run exact-head Adapter CI and Visual E2E after implementation/documentation changes; only then close the corresponding items.
+- [x] Exact HEAD `b7edcb61e2c00c435fb5a6718374465f23d0bcdb`: Adapter Push `51044506830` PASS; Adapter PR `51044523072` PASS; Visual E2E `51044523173` PASS. Help E2E, JS syntax, i18n parity, Estaran fixture, full regression, compatibility checker and contract smoke all passed.
 
 The reference project remains a small happy-path teaching fixture. Invalid and scale datasets must stay separate and must never be loaded into the default local DB. The detailed expansion contract is in `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md`.
 ### Walkthrough E2E correction
