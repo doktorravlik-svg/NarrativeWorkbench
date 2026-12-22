@@ -607,6 +607,7 @@ class SchemaMixin:
                              "trg_freeform_draft_owner_insert","trg_freeform_state_owner_insert","trg_freeform_draft_immutable",
                              "trg_freeform_audit_immutable_update","trg_freeform_audit_immutable_delete",
                              "trg_freeform_draft_no_delete","trg_freeform_draft_status_transition",
+                             "trg_record_dep_audit_immutable_update","trg_record_dep_audit_immutable_delete",
                              "trg_writing_accept_freeform_insert","trg_writing_accept_freeform_update",
                              "trg_fts_scene_draft_insert","trg_fts_scene_draft_update",
                              "trg_fts_chapter_draft_insert","trg_fts_chapter_draft_update",
