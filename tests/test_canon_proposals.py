@@ -78,17 +78,25 @@ class CanonProposalTests(unittest.TestCase):
     def test_apply_failure_rolls_back_ledger_and_proposal_finalization(self):
         proposal_uid, version = self._create_approved_proposal()
         original_exec = self.adapter.db.exec
-        injected = {"raised": False, "in_transaction": None, "version_at_failure": None, "ledger_count_at_failure": None}
+        injected = {"raised": False, "in_transaction": None, "version_at_failure": None, "ledger_count_at_failure": None, "trace": []}
 
         def fail_proposal_audit(sql, params=()):
+            before = self.adapter.db.conn.execute(
+                "SELECT state_version FROM branches WHERE branch_uid='branch-a'").fetchone()[0]
             if ("INSERT INTO writing_canon_proposal_audit" in sql
                     and not injected["raised"]):
                 injected["raised"] = True
                 injected["in_transaction"] = self.adapter.db.conn.in_transaction
-                injected["version_at_failure"] = self.adapter.get_state_version("branch-a")
-                injected["ledger_count_at_failure"] = self.adapter.db.query("SELECT COUNT(*) AS n FROM ledger WHERE branch_uid=?", ("branch-a",))[0]["n"]
+                injected["version_at_failure"] = before
+                injected["ledger_count_at_failure"] = self.adapter.db.conn.execute(
+                    "SELECT COUNT(*) FROM ledger WHERE branch_uid='branch-a'").fetchone()[0]
                 raise sqlite3.OperationalError("injected proposal audit failure")
-            return original_exec(sql, params)
+            result = original_exec(sql, params)
+            after = self.adapter.db.conn.execute(
+                "SELECT state_version FROM branches WHERE branch_uid='branch-a'").fetchone()[0]
+            if before != after:
+                injected["trace"].append((sql[:140], before, after, self.adapter.db.conn.in_transaction))
+            return result
 
         self.adapter.db.exec = fail_proposal_audit
         try:
@@ -99,7 +107,7 @@ class CanonProposalTests(unittest.TestCase):
 
         self.assertTrue(injected["raised"])
         self.assertTrue(injected["in_transaction"], "proposal audit must fail inside the Ledger transaction")
-        self.assertEqual(injected["version_at_failure"], version, "branch version must not be bumped before finalizer succeeds")
+        self.assertEqual(injected["version_at_failure"], version, "branch version changed before audit insert: %r" % (injected["trace"],))
         self.assertEqual(injected["ledger_count_at_failure"], 1, "staged Ledger row should exist only inside the open transaction")
         self.assertFalse(self.adapter.db.conn.in_transaction, "failed apply must leave no open transaction")
         self.assertEqual(self.adapter.get_state_version("branch-a"), version)
