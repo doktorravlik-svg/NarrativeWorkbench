@@ -92,6 +92,14 @@ class RollingBackupTests(unittest.TestCase):
         self.assertEqual(
             name, "novelforge-20261213-193005-cherry_pick-branch-1.db")
 
+    def test_trigger_names_are_sanitized_to_snapshot_regex(self):
+        from novelforge_runtime.rolling_backup import _SNAPSHOT_RE
+        for trigger in ("find-replace", "pre.migration", "A strange trigger"):
+            with self.subTest(trigger=trigger):
+                name = snapshot_name(trigger, "branch-1",
+                                     when=datetime(2026, 12, 13, 19, 30, 5))
+                self.assertIsNotNone(_SNAPSHOT_RE.match(name))
+
     def test_daily_snapshot_once_per_day_and_fail_soft(self):
         diag = _FakeDiagnostics()
         when = datetime(2026, 12, 13, 9, 0, 0)
