@@ -206,6 +206,108 @@ def test_swipe_delete_tombstones_only_removed_swipe():
         cleanup(adapter, path)
 
 
+def _seed_stale_worker_source(adapter):
+    source = (
+        "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]\n"
+        "[SCENE]\nCastle / Hall / Day 1, 10:00 / clear\n"
+        "present: chr_a\ngoal: wait\n[/SCENE]"
+    )
+    result = adapter.orchestrate(
+        "b1", "late-worker-message", "swipe-a", 0, source, source_revision=1)
+    assert result["commit"] == "committed", result
+    return adapter.get_state_version("b1")
+
+
+def test_late_worker_result_after_swipe_is_rejected():
+    adapter, path = new_adapter()
+    try:
+        captured_version = _seed_stale_worker_source(adapter)
+        adapter.on_swipe("late-worker-message", "swipe-b")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert before and all(row["lifecycle_state"] == "inactive" for row in before)
+        stale = (
+            "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        )
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", captured_version,
+                stale, source_revision=1)
+            raise AssertionError("late swipe result unexpectedly committed")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        after = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert after == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] == "swipe-b"
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_edit_is_rejected():
+    adapter, path = new_adapter()
+    try:
+        captured_version = _seed_stale_worker_source(adapter)
+        adapter.on_edit("late-worker-message", 2)
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert before and all(row["lifecycle_state"] == "invalidated" for row in before)
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", captured_version,
+                stale, source_revision=1)
+            raise AssertionError("late pre-edit result unexpectedly committed")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        after = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert after == before
+        msg = adapter.db.query(
+            "SELECT current_revision,current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]
+        assert msg["current_revision"] == 2 and msg["current_swipe_uid"] is None
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_delete_is_rejected():
+    adapter, path = new_adapter()
+    try:
+        captured_version = _seed_stale_worker_source(adapter)
+        adapter.on_delete("late-worker-message")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert before and all(row["lifecycle_state"] == "tombstoned" for row in before)
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", captured_version,
+                stale, source_revision=1)
+            raise AssertionError("late post-delete result unexpectedly committed")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        after = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert after == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] is None
+    finally:
+        cleanup(adapter, path)
+
+
 def test_context_builder_restores_l1_to_l5_with_pov_filters():
     adapter, path = new_adapter()
     try:
@@ -311,6 +413,9 @@ if __name__ == "__main__":
     test_all_layers_have_source_identity()
     test_revision_two_does_not_overwrite_revision_one_ledger()
     test_revision_identity_collision_is_rejected_atomically()
+    test_late_worker_result_after_swipe_is_rejected()
+    test_late_worker_result_after_edit_is_rejected()
+    test_late_worker_result_after_delete_is_rejected()
     test_swipe_edit_delete_lifecycle_across_all_layers()
     test_context_builder_restores_l1_to_l5_with_pov_filters()
     test_soft_entity_name_resolution_in_stage()
