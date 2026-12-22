@@ -246,6 +246,81 @@ export function createPlotGridFeature(deps) {
     });
   }
 
+
+  // Declared scene presence only: Set-based aggregation deduplicates repeated
+  // Event Links and the overlap between POV and Event Link signals.
+  export function buildAppearanceHeatmap(grid) {
+    const chapters = Array.isArray(grid?.hierarchy?.chapters) ? grid.hierarchy.chapters : [];
+    const scenes = Array.isArray(grid?.hierarchy?.scenes) ? grid.hierarchy.scenes : [];
+    const sceneByUid = new Map(scenes.filter(s => s?.scene_uid).map(s => [s.scene_uid, s]));
+    const chapterIds = new Set(chapters.map(c => c?.chapter_uid).filter(Boolean));
+    const labels = grid?.character_labels && typeof grid.character_labels === "object" ? grid.character_labels : {};
+    const rows = new Map();
+    const cell = (uid, chapterUid) => {
+      if (!rows.has(uid)) rows.set(uid, {uid, label: String(labels[uid] || uid), chapters: new Map()});
+      const row = rows.get(uid);
+      if (!row.chapters.has(chapterUid)) row.chapters.set(chapterUid, {scenes:new Set(), pov:new Set(), event:new Set()});
+      return row.chapters.get(chapterUid);
+    };
+    for (const scene of scenes) {
+      if (!scene?.scene_uid || !chapterIds.has(scene.chapter_uid)) continue;
+      const uid = typeof scene.pov_uid === "string" ? scene.pov_uid.trim() : "";
+      if (uid) { const c=cell(uid,scene.chapter_uid); c.scenes.add(scene.scene_uid); c.pov.add(scene.scene_uid); }
+    }
+    for (const link of Array.isArray(grid?.links) ? grid.links : []) {
+      const uid = typeof link?.character_uid === "string" ? link.character_uid.trim() : "";
+      const scene = sceneByUid.get(link?.scene_uid);
+      if (!uid || !scene || !chapterIds.has(scene.chapter_uid)) continue;
+      const c=cell(uid,scene.chapter_uid); c.scenes.add(scene.scene_uid); c.event.add(scene.scene_uid);
+    }
+    return [...rows.values()].sort((a,b)=>a.label.localeCompare(b.label)||a.uid.localeCompare(b.uid))
+      .map(row=>({...row,chapters:chapters.map(ch=>{
+        const c=row.chapters.get(ch.chapter_uid);
+        return {chapter_uid:ch.chapter_uid,total:c?.scenes.size||0,pov:c?.pov.size||0,event:c?.event.size||0};
+      })}));
+  }
+
+  function renderAppearanceHeatmap(container, grid) {
+    container.replaceChildren();
+    const chapters=grid?.hierarchy?.chapters||[], rows=buildAppearanceHeatmap(grid);
+    if (!chapters.length || !rows.length) {
+      container.append(el("div","empty plotgrid-heatmap-empty",
+        "No declared character scene presence yet. POV and explicit Event Links will appear here."));
+      return;
+    }
+    container.append(el("p","muted plotgrid-heatmap-legend",
+      "Cell = distinct scenes · details = POV scenes / Event Link scenes. A scene with both signals counts once."));
+    const wrap=el("div","plotgrid-scroll plotgrid-heatmap-scroll");
+    wrap.tabIndex=0; wrap.setAttribute("aria-label","Character declared scene presence by chapter");
+    const table=el("table","plotgrid-table plotgrid-heatmap-table");
+    const head=el("thead"), hr=el("tr"), corner=el("th","sticky-col","Character");
+    corner.scope="col"; hr.append(corner);
+    for (const ch of chapters) {
+      const th=el("th","plotgrid-chapter-head",(ch.chapter_number!=null?ch.chapter_number+". ":"")+(ch.title||ch.chapter_uid));
+      th.scope="col"; hr.append(th);
+    }
+    head.append(hr); table.append(head);
+    const body=el("tbody");
+    for (const row of rows) {
+      const tr=el("tr"), name=el("th","sticky-col plotgrid-heatmap-character",row.label);
+      name.scope="row"; name.title=row.uid; tr.append(name);
+      for (const value of row.chapters) {
+        const td=el("td","plotgrid-heatmap-cell");
+        if (!value.total) td.append(el("span","muted","—"));
+        else {
+          td.append(el("strong","plotgrid-heatmap-total",String(value.total)));
+          td.append(el("span","muted plotgrid-heatmap-detail","POV "+value.pov+" · Event Links "+value.event));
+          const chapter=chapters.find(ch=>ch.chapter_uid===value.chapter_uid);
+          td.setAttribute("aria-label",row.label+", "+(chapter?.title||value.chapter_uid)+
+            ": "+value.total+" distinct scenes; "+value.pov+" POV scenes; "+value.event+" Event Link scenes");
+        }
+        tr.append(td);
+      }
+      body.append(tr);
+    }
+    table.append(body); wrap.append(table); container.append(wrap);
+  }
+
   function renderHanging(container, grid) {
     container.replaceChildren();
     const guns = grid?.hanging_guns || [];
