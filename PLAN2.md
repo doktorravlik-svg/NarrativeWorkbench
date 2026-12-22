@@ -2009,3 +2009,8 @@ This closes the previous pending-CI note for that HEAD only; new roadmap tasks r
 - [ ] Exact-HEAD CI for `84a20ab6a3c21996757c7f95e31f27a64ce021df` pending. No pass claimed.
 - Boundary: this hardens the synchronous transactional apply API; there is still no durable worker/outbox or independent worker-completion API. A future worker must carry immutable source identity and captured state version, and must call the guarded apply path without replacing its captured version with a fresh one. Existing revision hash/payload collisions are rejected; task-level hash validation and queue idempotency remain part of P1.
 - No schema migration. PR #3 remains open/unmerged; `main` untouched.
+
+
+### Compatibility refinement — first-seen swipe candidates
+
+A follow-up review found that rejecting every incoming swipe that differs from `messages.current_swipe_uid` would break the existing multi-swipe ingestion contract: a new, previously unseen swipe can be persisted as a candidate before the host's explicit selection transition. The guard was narrowed to reject only replay of a **previously persisted** swipe when another swipe is current; first-seen candidates remain ingestible. The existing `test_identical_fact_across_swipes_survives_switch` covers this compatibility path. Commit: `5b91d6d1087161e8d4cef15c449f38294d4d7e44`. Exact-HEAD CI is pending.
