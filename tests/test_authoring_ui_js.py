@@ -544,7 +544,7 @@ for (const [before, after] of cases) {
   assert.strictEqual(edits.filter(x => x.type !== "insert").map(x => x.value).join("\\n"), before);
   assert.strictEqual(edits.filter(x => x.type !== "delete").map(x => x.value).join("\\n"), after);
 }
-# Phase 7 slice 6: token-level diffRich reconstruction + word granularity.
+// Phase 7 slice 6: token-level diffRich reconstruction + word granularity.
 const richCases = [
   ["opening\\nold paragraph\\nclosing", "opening\\nnew paragraph one\\nnew paragraph two\\nclosing"],
   ["The brave knight entered.", "The new knight entered."],
