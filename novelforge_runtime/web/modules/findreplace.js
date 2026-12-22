@@ -30,6 +30,10 @@ export function createFindReplaceFeature(deps) {
   let previewFind = "";
   let previewReplace = "";
   let previewSeq = 0;
+  let previewOptions = null;
+  let previewBranch = null;
+  let previewTruncated = false;
+  let applyInFlight = false;
 
   const t = (key, fallback, params) => {
     const text = window.NF_I18N?.t?.(key, params);
@@ -75,7 +79,7 @@ export function createFindReplaceFeature(deps) {
     try {
       const source = regexMode ? find : escapeLiteral(find);
       const wrapped = wholeWord ? "(" + source + ")" : source;
-      return { regex: new RegExp(wrapped, wholeWord ? "giu" : (regexMode ? "g" : "gi")), error: null };
+      return { regex: new RegExp(wrapped, wholeWord ? "giu" : (regexMode ? "gu" : "gi")), error: null };
     } catch (e) {
       return { regex: null, error: t("findReplace.invalidRegex", "Invalid pattern: {error}", { error: e.message }) };
     }
@@ -166,6 +170,21 @@ export function createFindReplaceFeature(deps) {
     const find = ($("findReplaceFind")?.value || "").trim();
     const replacement = $("findReplaceReplace")?.value || "";
     const opts = readOptions();
+    if (opts.regexMode) {
+      // /api/search is an FTS literal/token query, not a regex engine. Sending
+      // regex syntax there silently drops valid matches (for example foo.*bar).
+      // Keep regex available in the local buffer, but fail closed globally.
+      previewRows = [];
+      previewFind = "";
+      previewReplace = "";
+      previewOptions = null;
+      previewBranch = null;
+      previewTruncated = false;
+      renderPreview();
+      setStatus(t("findReplace.globalRegexUnsupported",
+        "Global regex preview is not supported by the FTS search endpoint. Use Local Replace for regex, or turn Regex off for global search."), true);
+      return;
+    }
     const compiled = compileFind(find, opts);
     if (compiled.error) { setStatus(compiled.error, true); return; }
     const seq = ++previewSeq;
@@ -186,6 +205,7 @@ export function createFindReplaceFeature(deps) {
       }
       return;
     }
+    previewTruncated = !!data?.truncated || results.length >= SEARCH_LIMIT;
     const byTarget = new Map();
     for (const hit of results) {
       const kind = hit.source_kind || "";
@@ -209,6 +229,8 @@ export function createFindReplaceFeature(deps) {
     previewRows = [...byTarget.values()];
     previewFind = find;
     previewReplace = replacement;
+    previewOptions = { ...opts };
+    previewBranch = context.branch;
     for (const row of previewRows) {
       try {
         const d = await api("/api/drafts?branch_uid=" + encodeURIComponent(context.branch)
@@ -231,9 +253,14 @@ export function createFindReplaceFeature(deps) {
     if (!isNavigationContextCurrent(state, context) || seq !== previewSeq) return;
     renderPreview();
     const actionable = previewRows.filter(r => r.occurrences > 0).length;
-    setStatus(t("findReplace.previewStatus",
+    const summary = t("findReplace.previewStatus",
       "{scenes} scene(s) in preview · {hits} with matches in accepted text.",
-      { scenes: previewRows.length, hits: actionable }));
+      { scenes: previewRows.length, hits: actionable });
+    setStatus(previewTruncated
+      ? summary + " " + t("findReplace.previewTruncated",
+          "Search results reached the {limit}-item cap; narrow the query for a complete preview.",
+          { limit: SEARCH_LIMIT })
+      : summary);
   }
 
   function renderPreview() {
@@ -305,12 +332,31 @@ export function createFindReplaceFeature(deps) {
 
   // --- Global apply ------------------------------------------------------
   async function runApply() {
+    if (applyInFlight) return;
     const context = captureNavigationContext(state);
     if (!context.branch) {
       setStatus(t("findReplace.selectBranch", "Select a branch first."), true);
       return;
     }
     const opts = readOptions();
+    const currentFind = ($("findReplaceFind")?.value || "").trim();
+    const currentReplace = $("findReplaceReplace")?.value || "";
+    if (!previewOptions || previewBranch !== context.branch ||
+        currentFind !== previewFind || currentReplace !== previewReplace ||
+        JSON.stringify(opts) !== JSON.stringify(previewOptions)) {
+      previewRows = [];
+      previewOptions = null;
+      previewBranch = null;
+      renderPreview();
+      setStatus(t("findReplace.previewStale",
+        "The search settings changed or the preview belongs to another branch. Run Preview again."), true);
+      return;
+    }
+    if (opts.regexMode) {
+      setStatus(t("findReplace.globalRegexUnsupported",
+        "Global regex preview is not supported by the FTS search endpoint. Use Local Replace for regex, or turn Regex off for global search."), true);
+      return;
+    }
     const compiled = compileFind(previewFind, opts);
     if (compiled.error) { setStatus(compiled.error, true); return; }
     const actionable = previewRows.filter(r => r.occurrences > 0);
@@ -323,17 +369,31 @@ export function createFindReplaceFeature(deps) {
         "Too many scenes ({count}). Narrow the search.", { count: actionable.length }), true);
       return;
     }
-    const confirmed = await askConfirm({
+    applyInFlight = true;
+    const applyBtn = $("findReplaceApply");
+    if (applyBtn) applyBtn.disabled = true;
+    let confirmed = false;
+    try { confirmed = await askConfirm({
       title: t("findReplace.applyTitle", "Apply global replace?"),
       message: t("findReplace.applyMessage",
         "Create one new child Candidate per scene ({scenes} scene(s), {hits} match(es)). Accepted text stays untouched; each Candidate needs your Accept to land.",
         { scenes: actionable.length, hits: actionable.reduce((s, r) => s + r.occurrences, 0) }),
       confirmText: t("findReplace.applyConfirm", "Create Candidates"),
-    });
+    }); } catch (error) {
+      setStatus(error?.message || String(error), true);
+      return;
+    } finally {
+      if (!confirmed) {
+        applyInFlight = false;
+        if (applyBtn) syncApplyButton();
+      }
+    }
     if (!confirmed) return;
-    if (!isNavigationContextCurrent(state, context)) return;
-    const applyBtn = $("findReplaceApply");
-    if (applyBtn) applyBtn.disabled = true;
+    if (!isNavigationContextCurrent(state, context)) {
+      applyInFlight = false;
+      if (applyBtn) syncApplyButton();
+      return;
+    }
     let created = 0;
     let failed = 0;
     for (const row of actionable) {
@@ -371,7 +431,8 @@ export function createFindReplaceFeature(deps) {
         failed += 1;
       }
     }
-    if (applyBtn) applyBtn.disabled = false;
+    applyInFlight = false;
+    if (applyBtn) syncApplyButton();
     if (!isNavigationContextCurrent(state, context)) return;
     setStatus(
       failed
@@ -390,10 +451,14 @@ export function createFindReplaceFeature(deps) {
     if (previewBtn) previewBtn.addEventListener("click", () => { void runPreview(); });
     if (applyBtn) applyBtn.addEventListener("click", () => { void runApply(); });
     if (localBtn) localBtn.addEventListener("click", () => runLocalReplace());
-    ["findReplaceFind", "findReplaceWholeWord", "findReplaceRegex"].forEach(id => {
+    ["findReplaceFind", "findReplaceReplace", "findReplaceWholeWord", "findReplaceRegex", "findReplaceFreeform"].forEach(id => {
       const input = $(id);
       if (input) input.addEventListener("input", () => {
+        previewSeq += 1;
         previewRows = [];
+        previewOptions = null;
+        previewBranch = null;
+        previewTruncated = false;
         renderPreview();
       });
     });
