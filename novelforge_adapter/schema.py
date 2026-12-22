@@ -66,6 +66,7 @@ class SchemaMixin:
                 ("0.1.18", self._mig_0118),
                 ("0.1.19", self._mig_0119),
                 ("0.1.20", self._mig_0120),
+                ("0.1.21", self._mig_0121),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -543,6 +544,7 @@ class SchemaMixin:
                        "scope","known_by","links","content_hash","record_version","source_message_uid",
                        "source_swipe_uid","source_revision","source_state_version"},
             "record_deps": {"parent_record_uid","child_record_uid"},
+            "record_dep_audit": {"audit_uid","branch_uid","parent_record_uid","child_record_uid","action","expected_version","resulting_version","reason","created_at"},
             "cherry_pick_ledger_audit": {"audit_uid","source_branch_uid","target_branch_uid","source_record_uid","target_record_uid","source_component_hash","target_record_map","reason","created_at"},
             "wal": {"txid","seq","state","payload"},
             "quarantine": {"reason","payload","created_at"},
@@ -1129,3 +1131,22 @@ class SchemaMixin:
                 raise StorageError("foreign_key_check failed after writing_audit rebuild: %d violation(s)" % len(fk_errors))
         finally:
             self.db.exec("PRAGMA foreign_keys=ON")
+
+
+    def _mig_0121(self):
+        """Add append-only audit for branch-versioned Ledger dependency edges."""
+        self.db.exec(
+            "CREATE TABLE IF NOT EXISTS record_dep_audit ("
+            "audit_uid TEXT PRIMARY KEY,"
+            "branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
+            "parent_record_uid TEXT NOT NULL REFERENCES ledger(record_uid) ON DELETE RESTRICT,"
+            "child_record_uid TEXT NOT NULL REFERENCES ledger(record_uid) ON DELETE RESTRICT,"
+            "action TEXT NOT NULL CHECK(action='insert'),"
+            "expected_version INTEGER NOT NULL CHECK(expected_version>=0),"
+            "resulting_version INTEGER NOT NULL CHECK(resulting_version=expected_version+1),"
+            "reason TEXT NOT NULL CHECK(length(trim(reason))>0),"
+            "created_at INTEGER NOT NULL,"
+            "UNIQUE(parent_record_uid,child_record_uid,action))")
+        self.db.exec("CREATE INDEX IF NOT EXISTS idx_record_dep_audit_branch_time ON record_dep_audit(branch_uid,created_at)")
+        self.db.exec("CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_update BEFORE UPDATE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END")
+        self.db.exec("CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_delete BEFORE DELETE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END")
