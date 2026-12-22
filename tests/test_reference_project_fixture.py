@@ -55,6 +55,19 @@ class ReferenceProjectFixtureTests(unittest.TestCase):
             "SELECT goal FROM scene_state WHERE branch_uid='ref-main'")[0]["goal"]
         self.assertEqual(parent_goal, "Identify the missing register page")
 
+    def test_public_example_and_authoring_guide_stay_aligned(self):
+        public_example = json.loads(
+            (ROOT / "examples" / "estaran_reference_project.json").read_text(encoding="utf-8"))
+        test_fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "novelforge_reference_project.json").read_text(encoding="utf-8"))
+        self.assertEqual(public_example, test_fixture)
+
+        guide = (ROOT / "docs" / "ESTARAN_REFERENCE_GUIDE_RU.md").read_text(encoding="utf-8")
+        for required in ("Entities", "Lore / INIT", "Events", "Ledger", "Dependencies",
+                         "Scene", "known_by", "reveal_condition", "POV", "Candidate",
+                         "не является таким форматом", "нагруз"):
+            self.assertIn(required, guide)
+
     def test_fixture_has_stable_counts_and_foreign_keys(self):
         for table, expected in (("entities", 6), ("init_cards", 5), ("events", 3), ("ledger", 4)):
             actual = self.adapter.db.query(
