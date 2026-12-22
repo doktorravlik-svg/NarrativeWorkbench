@@ -335,6 +335,14 @@ class StorageActivationTests(unittest.TestCase):
         self._insert_ledger_fact(
             "secret-bob-only", "secret",
             "The hidden passphrase is Moonwell and only Bob knows it.", ["Bob"])
+        # The only narrative mention is an off-screen Bob event. It must be
+        # filtered before the shared World Info selector receives scan text.
+        a.ingest_events("b1", [{
+            "seq": 1, "when": "Day 1, 10:00", "actors": "Bob",
+            "action": "hides Moonwell", "outcome": "passphrase concealed",
+            "consequence": "Alice remains unaware", "priority": "P1",
+            "offscreen": True, "channel": "private",
+        }], "bob-secret-source")
         book = normalize_world_info({"scanDepth": 4, "entries": [{
             "uid": 71, "key": ["Moonwell"],
             "content": "World Info leaked Bob's secret.", "constant": False,
@@ -345,6 +353,9 @@ class StorageActivationTests(unittest.TestCase):
         rendered = "\\n".join(str(block.get("now_value", "")) for block in ctx["blocks"])
         self.assertNotIn("Moonwell", rendered)
         self.assertNotIn("World Info leaked Bob's secret.", rendered)
+        self.assertFalse([block for block in ctx["blocks"]
+                          if block.get("rec_type") == "event"
+                          and "Moonwell" in str(block.get("now_value", ""))])
         self.assertIn(("secret-bob-only", "pov_filtered"), ctx["dropped"])
 
     def test_world_info_missing_and_invalid_resolver_fail_closed(self):
