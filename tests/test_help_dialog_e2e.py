@@ -103,6 +103,11 @@ class HelpDialogE2ETest(unittest.TestCase):
                 self.assertIn("Scene planning is available", page.locator("#helpBody").inner_text())
                 page.locator("#helpBody summary").filter(has_text="Reference project").click()
                 self.assertIn("not a general project-import format", page.locator("#helpBody").inner_text())
+                self.assertEqual(
+                    page.locator("#helpBody .help-reference-action").count(), 5)
+                self.assertEqual(
+                    page.locator("#helpBody button[data-help-action='entityForm']").inner_text(),
+                    "Open new Entity form")
                 action_buttons = page.locator("#helpBody .help-reference-action")
                 self.assertEqual(action_buttons.count(), 5)
                 # Guided actions must use real workspace controls, not stale
