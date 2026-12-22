@@ -1939,3 +1939,15 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [ ] P1: pure-function prototype for state-condition evaluator and dry-run; no schema migration until contract review.
 - [ ] P2/P3: proposal integration and optional typed recall only after stale-source and ACL tests.
 - Documentation commits: `16651d40a7fc72a8c9d26f9adfe9d7e2f94c245a`, `78d5133c24423292edfbe1be664405efd86843ff`; P0 test commit: `a08875ea5f7ca766624f3a0249335498f1ea9ff5`. Exact-HEAD CI for current HEAD pending; do not mark tests verified until workflow success.
+
+## 2026-12-22 — Unified memory lifecycle / queue / World Info roadmap
+
+Added [MEMORY_LIFECYCLE_QUEUE_RECALL_ROADMAP_2026-12-22.md](docs/MEMORY_LIFECYCLE_QUEUE_RECALL_ROADMAP_2026-12-22.md), consolidating the requested P0–P4 lifecycle/outbox/summary/sticky/recall work with the World Info P0–P3 evaluator/proposal/typed-recall plan. Shared invariants: SQLite remains the only canonical store; all derived tasks carry branch + source message/swipe/revision/hash/state-version provenance; completion revalidates source state transactionally; stale worker output cannot reactivate old canon; ACL is enforced independently of state conditions and on every recall hop. No queue schema, runtime behavior, or DB migration was added in this documentation/design pass.
+
+World Info audit gaps are explicitly open: branch/POV isolation, final emitted order, scanDepth edge cases, resolver failure, and token-budget semantics. `tokenBudget` is preserved by import/export but the existing Context Builder currently enforces the global context budget; authored order is sorted during candidate iteration but final prompt order still needs a regression test. Existing `sticky` is preserved but not executed.
+
+Exact HEAD `6e75890d81fde643947de516282d1f5e173ea223` now has confirmed CI:
+- Adapter push `51160164698`: Adapter/full regression, compatibility checker, contract smoke and Windows cross-process storage all SUCCESS.
+- Adapter PR `51160178132`: Adapter/full regression and Windows storage SUCCESS.
+- Visual E2E `51160177954`: responsive UI and provider catalog/VRAM E2E SUCCESS.
+This closes the previous pending-CI note for that HEAD only; new roadmap tasks remain open. PR #3 remains open/unmerged; `main` untouched.
