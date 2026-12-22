@@ -663,6 +663,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
               window.NF_I18N = {t:(key, params) => {
                 const templates = {
                   "findReplace.applyPartial":"Created {created} Candidate(s); {failed} scene(s) failed.",
+                  "findReplace.occurrences":"{count} match(es) in accepted text",
                   "findReplace.previewStatus":"{scenes} scene(s) in preview · {hits} with matches in accepted text."
                 };
                 let value = templates[key] || key;
@@ -1591,7 +1592,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.goto(self.base + "/", wait_until="networkidle")
             result = page.evaluate("""async () => {
               document.body.insertAdjacentHTML("beforeend", '<textarea id="editor"></textarea><span id="editorWordCount"></span><div id="editorBufferStatus"></div><button id="extractCanon"></button><button id="extractCanonLlm"></button><button id="saveRevision"></button><span id="editParentLabel"></span><progress id="editorTargetProgress"></progress><div id="editorTargetHint"></div>');
-              window.NF_I18N = {getRegionProfile:() => ({wordDisplay:true,characterDisplay:false})};
+              window.NF_I18N = {t:(key) => key, getRegionProfile:() => ({wordDisplay:true,characterDisplay:false})};
               const state = {branch:"buffer-branch",targetType:"freeform",targetUid:"doc-1",navigationEpoch:1,editorOriginalContent:"FREEFORM BASELINE",editorBufferVersion:1,editorDirty:false,editorBufferConflict:null,editorFixedVersion:null,editorBufferSavedAt:null};
               const key = (type,uid) => "nf_draft_buffer:buffer-branch:" + type + ":" + uid;
               const seed = (type,uid,content) => localStorage.setItem(key(type,uid),JSON.stringify({content,saved_at:"2026-12-22T10:00:00.000Z",version:1}));
