@@ -290,6 +290,7 @@ def main(argv=None):
                                         is_reasoning=bool(pcfg.get("reasoning", False)))
             runtime.profile_name = args.profile_name
             runtime.providers_path = cfg["providers"]
+            runtime.profiles_path = cfg["profiles"]
             runtime.profiles = load_profiles(cfg["profiles"])
             server = create_server(adapter, runtime, host=args.host, port=args.port)
             diagnostics = getattr(client, "diagnostics", None)
