@@ -48,12 +48,21 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.21", "adapter schema version is 0.1.21")
+            check(SCHEMA_VERSION == "0.1.22", "adapter schema version is 0.1.21")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.21", "fresh database version marker")
+            )[0]["value"] == "0.1.22", "fresh database version marker")
             adapter._verify_structure()
             check(True, "fresh schema structural and foreign-key verification")
+            graph_indexes = {r["name"] for r in adapter.db.query(
+                "SELECT name FROM sqlite_master WHERE type='index'")}
+            required_graph_indexes = {
+                "idx_entities_branch_name", "idx_ledger_branch_entity_lifecycle",
+                "idx_ledger_branch_event_lifecycle", "idx_init_branch_entity_lifecycle",
+                "idx_record_deps_child_parent",
+            }
+            check(required_graph_indexes.issubset(graph_indexes),
+                  "0.1.22 creates all branch-leading cross-domain graph indexes")
             tables = {r["name"] for r in adapter.db.query(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )}
@@ -92,7 +101,7 @@ def test_upgrade_014_preserves_rows():
         try:
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.21", "0.1.4 database upgrades to 0.1.21")
+            )[0]["value"] == "0.1.22", "0.1.4 database upgrades to 0.1.22")
             event = adapter.db.query(
                 "SELECT event_uid,content_hash,source_swipe_uid,source_revision "
                 "FROM events WHERE event_uid='evt-legacy'"
@@ -231,7 +240,7 @@ if __name__ == "__main__":
     test_migration_failure_rolls_back_ddl_and_version()
     test_writing_audit_rebuilds_keep_foreign_keys_enabled()
     test_cherry_pick_ledger_audit_migration_and_immutability()
-    print("All Adapter 0.1.21 migration tests passed.")
+    print("All Adapter 0.1.22 migration tests passed.")
 
 
 
