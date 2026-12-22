@@ -1,9 +1,14 @@
 """Public Ledger dependency-edge ingestion contract and concurrency regressions."""
 import os
+import sys
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from novelforge_adapter import Adapter, StorageError, VersionConflict
 
@@ -105,7 +110,6 @@ class RecordDependencyIngestionTests(unittest.TestCase):
 
     def test_two_independent_connections_have_one_version_winner(self):
         second = Adapter(self.path, REGISTRY)
-        self.addCleanup(second.close)
         barrier = threading.Barrier(2)
         outcomes = []
         errors = []
@@ -124,20 +128,23 @@ class RecordDependencyIngestionTests(unittest.TestCase):
                 with lock:
                     errors.append(repr(exc))
 
-        threads = [
-            threading.Thread(target=writer, args=(self.adapter, "parent", "child")),
-            threading.Thread(target=writer, args=(second, "child", "parent")),
-        ]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join(timeout=15)
-            self.assertFalse(thread.is_alive(), "dependency writer did not finish")
-        self.assertEqual(errors, [])
-        self.assertCountEqual(outcomes, ["committed", "conflict"])
-        self.assertEqual(self.adapter.get_state_version("main"), 1)
-        self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_deps")), 1)
-        self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_dep_audit")), 1)
+        try:
+            threads = [
+                threading.Thread(target=writer, args=(self.adapter, "parent", "child")),
+                threading.Thread(target=writer, args=(second, "child", "parent")),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=15)
+                self.assertFalse(thread.is_alive(), "dependency writer did not finish")
+            self.assertEqual(errors, [])
+            self.assertCountEqual(outcomes, ["committed", "conflict"])
+            self.assertEqual(self.adapter.get_state_version("main"), 1)
+            self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_deps")), 1)
+            self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_dep_audit")), 1)
+        finally:
+            second.close()
 
 
 if __name__ == "__main__":
