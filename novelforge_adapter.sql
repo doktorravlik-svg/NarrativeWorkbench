@@ -667,7 +667,7 @@ BEFORE INSERT ON memory_outbox BEGIN
 END;
 --@@--
 CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_identity_immutable
-BEFORE UPDATE OF task_uid,branch_uid,source_message_uid,source_swipe_uid,source_revision,
+BEFORE UPDATE OF task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,source_revision,
  source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,
  target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,
  idempotency_key,input_payload,input_hash,created_at ON memory_outbox
