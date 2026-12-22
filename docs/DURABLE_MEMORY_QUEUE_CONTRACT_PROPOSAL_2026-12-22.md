@@ -241,3 +241,16 @@ The owner approved the conservative defaults listed above. The first additive mi
 - fresh-install SQL and ordered `_mig_0123` migration both create the same table/index/trigger contract; structural verification requires all of them.
 
 The schema layer does not yet expose worker operations and does not call providers. Lease durations, heartbeat, retries/backoff, retention and cancellation are enforced by the forthcoming queue service, not by schema DDL. Completion still must be wired to the transaction-aware Canon Proposal insertion path before a worker is enabled. Migration/schema tests are added in `tests/test_adapter_0123_memory_queue_schema.py`; full exact-HEAD CI is pending.
+## 2026-12-23 — Queue service implementation slice
+
+The storage migration is now paired with a provider-neutral queue service in `novelforge_adapter/memory_queue.py`:
+
+- `enqueue_memory_extraction()` captures an immutable Candidate content/metadata snapshot, validates its source message + swipe + revision + content hash and branch state version, enforces the 256 KiB / depth-12 input bounds, and deduplicates by deterministic SHA-256 identity.
+- `claim_memory_task()` uses `BEGIN IMMEDIATE`, one lease token, 120-second lease and five-attempt limit. Expired leases enter deterministic bounded backoff or quarantine.
+- `heartbeat_memory_task()` can extend only the current live lease and is capped by an immutable 15-minute hard deadline; it cannot keep a task alive forever.
+- `retry_memory_task()`, `quarantine_memory_task()`, `cancel_stale_memory_tasks()` and `purge_memory_outbox()` implement retry, quarantine, lifecycle/version cancellation and approved terminal retention.
+- `complete_memory_task()` validates a bounded allowlisted result and, in one transaction, inserts Canon Proposals through the existing Proposal validation/audit path and marks the task completed. `CanonProposalMixin._insert_canon_proposals()` now supports joining an outer transaction; it retains its existing standalone transaction behavior for normal callers.
+- Completion revalidates lease token/expiry, branch state version, current message revision/swipe/hash/lifecycle and Candidate provenance/hash. Stale results are cancelled; a worker cannot write Ledger/accepted Canon.
+- No provider calls, prompt execution, worker thread, automatic scheduler or background task runner is started by Adapter. Host integration remains a separate step; provider work must happen outside SQLite write transactions.
+
+Tests now cover enqueue idempotency, claim/heartbeat/retry, lease-token rotation, atomic Proposal + task completion, stale-source cancellation and independent-connection concurrent claim. Exact-HEAD CI is still required before treating this slice as validated.
