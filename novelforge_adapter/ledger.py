@@ -298,32 +298,71 @@ class LedgerMixin:
                                        "status": "malformed_or_unknown"})
                     actors = []
                 actor_truncated = len(actors) > limit
-                for actor in actors[:limit]:
+                # Resolve actors in bounded batches. The former per-actor
+                # Entity + Ledger + INIT queries made large cast events scale
+                # as three SQL round-trips per actor.
+                actor_values = actors[:limit]
+                valid_actors = list(dict.fromkeys(
+                    actor for actor in actor_values
+                    if isinstance(actor, str) and actor.strip()))
+                entity_matches = {}
+                for offset in range(0, len(valid_actors), 400):
+                    batch = valid_actors[offset:offset + 400]
+                    marks = ",".join("?" for _ in batch)
+                    found_entities = self.db.query(
+                        "SELECT entity_uid,entity_type,normalized_name FROM entities "
+                        "WHERE branch_uid=? AND (entity_uid IN (" + marks +
+                        ") OR normalized_name IN (" + marks + ")) ORDER BY entity_uid",
+                        (branch_uid, *batch, *batch))
+                    for actor in batch:
+                        entity_matches[actor] = {
+                            row["entity_uid"]: dict(row) for row in found_entities
+                            if row["entity_uid"] == actor or row["normalized_name"] == actor
+                        }
+
+                resolved_actor_entities = {}
+                for actor in actor_values:
                     if not isinstance(actor, str) or not actor.strip():
                         actor_matches.append({"actor": actor, "status": "invalid"})
                         continue
-                    matches = self.db.query(
-                        "SELECT entity_uid,entity_type,normalized_name FROM entities "
-                        "WHERE branch_uid=? AND (entity_uid=? OR normalized_name=?) "
-                        "ORDER BY entity_uid LIMIT 3",
-                        (branch_uid, actor, actor))
-                    unique = {r["entity_uid"]: dict(r) for r in matches}
+                    unique = entity_matches.get(actor, {})
                     if len(unique) == 1:
                         resolved = next(iter(unique.values()))
                         resolved_actor_entities[resolved["entity_uid"]] = resolved
                         actor_matches.append({"actor": actor, "status": "resolved",
                                               "entity_uid": resolved["entity_uid"]})
-                        records_for_entity(resolved["entity_uid"],
-                                           "event_actor_entity", indirect_records)
-                        canon_refs.extend([dict(r) for r in self.db.query(
-                            "SELECT card_uid,card_type,entity_id,lifecycle_state,source_state_version "
-                            "FROM init_cards WHERE branch_uid=? AND lifecycle_state='active' "
-                            "AND entity_id IN (?,?) ORDER BY card_uid LIMIT ?",
-                            (branch_uid, resolved["entity_uid"], resolved["normalized_name"],
-                             limit + 1))[:limit]])
                     else:
                         actor_matches.append({"actor": actor,
                                               "status": "ambiguous" if unique else "unresolved"})
+
+                actor_entity_ids = sorted(resolved_actor_entities)
+                actor_entity_rows = []
+                for offset in range(0, len(actor_entity_ids), 400):
+                    batch = actor_entity_ids[offset:offset + 400]
+                    marks = ",".join("?" for _ in batch)
+                    actor_entity_rows.extend(self.db.query(
+                        "SELECT record_uid,rec_type,field_path,entity_uid,ref_event_uid,"
+                        "assertion_status,lifecycle_state FROM ledger "
+                        "WHERE branch_uid=? AND lifecycle_state='active' "
+                        "AND entity_uid IN (" + marks + ") AND record_uid<>? "
+                        "ORDER BY record_uid",
+                        (branch_uid, *batch, record_uid)))
+                for row in actor_entity_rows:
+                    add_record(indirect_records, dict(row), "event_actor_entity")
+
+                actor_entity_names = sorted({
+                    row["normalized_name"] for row in resolved_actor_entities.values()
+                    if row.get("normalized_name")
+                })
+                canon_entity_keys = actor_entity_ids + actor_entity_names
+                for offset in range(0, len(canon_entity_keys), 400):
+                    batch = canon_entity_keys[offset:offset + 400]
+                    marks = ",".join("?" for _ in batch)
+                    canon_refs.extend([dict(r) for r in self.db.query(
+                        "SELECT card_uid,card_type,entity_id,lifecycle_state,source_state_version "
+                        "FROM init_cards WHERE branch_uid=? AND lifecycle_state='active' "
+                        "AND entity_id IN (" + marks + ") ORDER BY card_uid LIMIT ?",
+                        (branch_uid, *batch, limit + 1))[:limit]])
             else:
                 foreign = self.db.query(
                     "SELECT branch_uid,lifecycle_state FROM events WHERE event_uid=?", (event_uid,))
