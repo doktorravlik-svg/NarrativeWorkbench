@@ -1,4 +1,4 @@
-name: Adapter 0.1.20 + Strict Contract tests (Schema 0.1.20)
+name: Adapter 0.1.21 + Strict Contract tests (Schema 0.1.21)
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
       - name: Verify editable package installation and release metadata
         run: |
           python -m pip install --no-deps -e .
-          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; assert version('novelforge') == '0.1.20.0rc1'; assert SCHEMA_VERSION == '0.1.20'; assert ADAPTER_RELEASE == '0.1.20.0-rc1'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
+          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; assert version('novelforge') == '0.1.21.0rc1'; assert SCHEMA_VERSION == '0.1.21'; assert ADAPTER_RELEASE == '0.1.21.0-rc1'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
       - name: Install optional JSON performance codecs
         run: python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
       - name: Smoke-test serializer benchmark
@@ -29,7 +29,7 @@ jobs:
         run: |
           python -m py_compile novelforge_adapter/freeform.py novelforge_adapter/agent_reports.py novelforge_adapter/writing.py novelforge_adapter/continuity_review.py novelforge_adapter/editorial_review.py tests/test_editorial_review.py novelforge_adapter/canon_proposals.py tests/test_declared_continuity.py tests/test_canon_proposals.py tests/test_writing_hierarchy_api.py novelforge_runtime/providers.py novelforge_runtime/agent_roles.py tests/test_agent_roles.py novelforge_runtime/__init__.py novelforge_runtime/koboldcpp_client.py novelforge_runtime/core_prompt.py novelforge_runtime/runtime.py novelforge_runtime/cli.py novelforge_runtime/backup.py novelforge_runtime/profiles.py novelforge_runtime/web.py novelforge_runtime/__main__.py tests/test_windows_launcher.py tests/test_standalone_runtime.py tests/test_provider_runtime.py tests/test_provider_streaming.py tests/test_standalone_backup.py tests/test_runtime_profiles.py tests/test_standalone_web.py tests/test_agent_reports.py tests/test_authoring_ui_js.py tests/test_authoring_lists.py tests/test_writing_hierarchy_api.py run_behavioral_tests.py tests/test_behavioral_runner_contract.py novelforge_output_contract.py tests/test_output_contract_raw.py tests/test_output_contract_adapter.py novelforge_adapter0.1.4.py novelforge_adapter0_1_10.py
           python -m py_compile tests/test_presets.py tests/test_presets_http.py tests/test_extended_style_preset_catalog.py tests/test_block_c_lore_backup_voice.py tests/test_exporter_metadata.py tests/test_docx_export.py
-          python -m py_compile tests/test_adapter_015_migration.py tests/test_adapter_015_provenance.py tests/test_adapter_016_branch_manager.py tests/test_adapter_017_writing_hierarchy.py tests/test_adapter_018_writing_state.py tests/test_adapter_019_writing_drafts.py tests/test_adapter_0110_writing_context.py tests/test_adapter_018_character_arc.py tests/test_author_notes_audit.py tests/test_quick_idea_inbox.py
+          python -m py_compile tests/test_adapter_015_migration.py tests/test_record_dependency_ingestion.py tests/test_adapter_015_provenance.py tests/test_adapter_016_branch_manager.py tests/test_adapter_017_writing_hierarchy.py tests/test_adapter_018_writing_state.py tests/test_adapter_019_writing_drafts.py tests/test_adapter_0110_writing_context.py tests/test_adapter_018_character_arc.py tests/test_author_notes_audit.py tests/test_quick_idea_inbox.py
           python -m py_compile test_novelforge_complete.py compat_check.py contract_smoke_check.py sillytavern-server-plugin/worker.py tests/test_sillytavern_worker.py
           node --check sillytavern-server-plugin/index.mjs
           node --check sillytavern-extension/index.js
@@ -110,7 +110,9 @@ jobs:
         run: PYTHONPATH=. python tests/test_sillytavern_worker.py
       - name: Test schema migration
         run: python tests/test_adapter_015_migration.py
-      - name: Test Writing hierarchy migration to 0.1.20
+      - name: Test branch-versioned dependency edge ingestion
+        run: PYTHONPATH=. python tests/test_record_dependency_ingestion.py
+      - name: Test Writing hierarchy migration to current schema
         run: python tests/test_adapter_017_writing_hierarchy.py
       - name: Test Writing state and snapshot isolation 0.1.8
         run: python tests/test_adapter_018_writing_state.py
