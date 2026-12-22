@@ -1,0 +1,145 @@
+"""Public Ledger dependency-edge ingestion contract and concurrency regressions."""
+import os
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from novelforge_adapter import Adapter, StorageError, VersionConflict
+
+REGISTRY = {
+    "default_scope_policy": "quarantine",
+    "dynamic_path_rules": [],
+    "fields": {"item.owner": "mutable"},
+}
+
+
+class RecordDependencyIngestionTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        self.adapter = Adapter(self.path, REGISTRY)
+        self.adapter.ensure_branch("main", "story", "chat")
+        self.adapter.ensure_branch("other", "story", "other-chat")
+        self._insert_record("parent", "main")
+        self._insert_record("child", "main")
+        self._insert_record("foreign", "other")
+
+    def tearDown(self):
+        self.adapter.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def _insert_record(self, uid, branch, lifecycle="active"):
+        self.adapter.db.exec(
+            "INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,"
+            "cause,certainty,assertion_status,lifecycle_state,content_hash) "
+            "VALUES(?,?,?,'item','item.owner','mutable','test','confirmed','active',?,?)",
+            (uid, branch, branch + "|" + uid, lifecycle, "hash-" + uid),
+        )
+
+    def test_insert_is_branch_scoped_versioned_audited_and_idempotent(self):
+        self.assertEqual(
+            self.adapter.add_record_dependency("main", "parent", "child", 0, "causal prerequisite"),
+            "committed",
+        )
+        self.assertEqual(self.adapter.get_state_version("main"), 1)
+        self.assertEqual(
+            self.adapter.db.query("SELECT parent_record_uid,child_record_uid FROM record_deps"),
+            [{"parent_record_uid": "parent", "child_record_uid": "child"}],
+        )
+        audit = self.adapter.db.query("SELECT * FROM record_dep_audit")
+        self.assertEqual(len(audit), 1)
+        self.assertEqual(audit[0]["branch_uid"], "main")
+        self.assertEqual(audit[0]["expected_version"], 0)
+        self.assertEqual(audit[0]["resulting_version"], 1)
+        self.assertEqual(audit[0]["reason"], "causal prerequisite")
+
+        self.assertEqual(
+            self.adapter.add_record_dependency("main", "parent", "child", 1, "retry"),
+            "noop",
+        )
+        self.assertEqual(self.adapter.get_state_version("main"), 1)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_dep_audit")), 1)
+
+    def test_rejects_cross_branch_missing_and_inactive_endpoints(self):
+        with self.assertRaises(StorageError):
+            self.adapter.add_record_dependency("main", "parent", "foreign", 0)
+        with self.assertRaises(StorageError):
+            self.adapter.add_record_dependency("main", "parent", "missing", 0)
+        self._insert_record("inactive", "main", lifecycle="inactive")
+        with self.assertRaises(StorageError):
+            self.adapter.add_record_dependency("main", "parent", "inactive", 0)
+        self.assertEqual(self.adapter.get_state_version("main"), 0)
+        self.assertEqual(self.adapter.db.query("SELECT * FROM record_deps"), [])
+        self.assertEqual(self.adapter.db.query("SELECT * FROM record_dep_audit"), [])
+
+    def test_stale_version_and_invalid_reason_fail_without_partial_write(self):
+        with self.assertRaises(VersionConflict):
+            self.adapter.add_record_dependency("main", "parent", "child", 1)
+        with self.assertRaises(StorageError):
+            self.adapter.add_record_dependency("main", "parent", "child", 0, "  ")
+        self.assertEqual(self.adapter.get_state_version("main"), 0)
+        self.assertEqual(self.adapter.db.query("SELECT * FROM record_deps"), [])
+
+    def test_cycles_and_self_edges_remain_permitted(self):
+        self.assertEqual(self.adapter.add_record_dependency("main", "parent", "child", 0), "committed")
+        self.assertEqual(self.adapter.add_record_dependency("main", "child", "parent", 1), "committed")
+        self.assertEqual(self.adapter.add_record_dependency("main", "parent", "parent", 2), "committed")
+        self.assertEqual(self.adapter.get_state_version("main"), 3)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_deps")), 3)
+
+    def test_audit_rows_are_append_only(self):
+        self.adapter.add_record_dependency("main", "parent", "child", 0)
+        with self.assertRaises(Exception):
+            self.adapter.db.exec(
+                "UPDATE record_dep_audit SET reason='tampered' WHERE parent_record_uid='parent'"
+            )
+        with self.assertRaises(Exception):
+            self.adapter.db.exec(
+                "DELETE FROM record_dep_audit WHERE parent_record_uid='parent'"
+            )
+
+    def test_two_independent_connections_have_one_version_winner(self):
+        second = Adapter(self.path, REGISTRY)
+        self.addCleanup(second.close)
+        barrier = threading.Barrier(2)
+        outcomes = []
+        errors = []
+        lock = threading.Lock()
+
+        def writer(adapter, parent, child):
+            try:
+                barrier.wait(timeout=5)
+                result = adapter.add_record_dependency("main", parent, child, 0)
+                with lock:
+                    outcomes.append(result)
+            except VersionConflict:
+                with lock:
+                    outcomes.append("conflict")
+            except Exception as exc:
+                with lock:
+                    errors.append(repr(exc))
+
+        threads = [
+            threading.Thread(target=writer, args=(self.adapter, "parent", "child")),
+            threading.Thread(target=writer, args=(second, "child", "parent")),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=15)
+            self.assertFalse(thread.is_alive(), "dependency writer did not finish")
+        self.assertEqual(errors, [])
+        self.assertCountEqual(outcomes, ["committed", "conflict"])
+        self.assertEqual(self.adapter.get_state_version("main"), 1)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_deps")), 1)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM record_dep_audit")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
