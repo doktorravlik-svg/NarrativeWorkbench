@@ -4,10 +4,10 @@ import os
 import tempfile
 import unittest
 
-from novelforge_adapter import Adapter, StorageError
+from novelforge_adapter import Adapter, StorageError, VersionConflict
 from novelforge_runtime.canon_extract import (
     extract_after_accept,
-    run_llm_canon_extract,
+    run_llm_canon_extract, _extract_json_array,
 )
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
@@ -155,6 +155,29 @@ class CanonExtractTests(unittest.TestCase):
             self.adapter.db.query("SELECT COUNT(*) AS n FROM ledger")[0]["n"], 0)
         self.assertEqual(runtime.client.calls[0][0]["role"], "system")
         self.assertIn("JSON array", runtime.client.calls[0][0]["content"])
+
+    def test_extract_json_array_handles_nested_arrays_and_trailing_brackets(self):
+        payload = [{"type": "secret", "known_by": ["chr_a", "chr_b"],
+                    "cause": "door label [west]"}]
+        reply = "Model output: " + json.dumps(payload) + " Note: [no more records]"
+        self.assertEqual(_extract_json_array(reply), payload)
+
+    def test_llm_extract_rejects_branch_changes_during_provider_request(self):
+        runtime = _Runtime(json.dumps([RECORD]))
+        original_chat = runtime.client.chat
+
+        def mutate_during_chat(*args, **kwargs):
+            version = self.adapter.get_state_version("branch-a")
+            self.adapter.update_project_metadata(
+                "branch-a", {"during_canon_extract": True}, version)
+            return original_chat(*args, **kwargs)
+
+        runtime.client.chat = mutate_during_chat
+        with self.assertRaises(VersionConflict):
+            run_llm_canon_extract(
+                runtime, self.adapter, "branch-a", "freeform",
+                self.doc["document_uid"], self.draft["draft_uid"])
+        self.assertEqual(self._proposals(), [])
 
     def test_llm_extract_rejects_non_json_reply(self):
         runtime = _Runtime("no json here")
