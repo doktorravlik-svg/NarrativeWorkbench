@@ -210,3 +210,14 @@ Implemented a first cross-process storage hardening pass:
 - Added spawned-process regression coverage in `tests/test_file_lock.py` for provider/profile lost-update races, telemetry append integrity and retention.
 
 This is implementation evidence only. Exact-head test execution is pending. Windows-specific lock behavior still requires CI evidence. SQLite restore remains fail-closed on WAL/SHM sidecars; no stale-sidecar deletion was introduced. RuntimeDiagnostics journal is not covered by this change. The authoritative checklist is in `PLAN2.md`.
+
+
+### Exact-HEAD verification update
+
+The first POSIX implementation pass is verified at PR HEAD `b28eab28538ac8a23f8a578174643cfa9f4a78d5`:
+- Adapter push `51135982480`: **SUCCESS**.
+- Adapter PR `51135997921`: **SUCCESS**.
+- The new cross-process provider/profile/telemetry test step passed in both runs.
+- Visual E2E `51135997770`: **SUCCESS**.
+
+Windows locking is not yet verified because the Adapter jobs run on Ubuntu. SQLite sidecar recovery remains open; RuntimeDiagnostics is not covered. Refer to PLAN2.md for the authoritative remaining gates.
