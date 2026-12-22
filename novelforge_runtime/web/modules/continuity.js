@@ -114,6 +114,15 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
         catch (e) { $("eventLinksOutput").textContent = e.message; }
       });
     };
+    $("runCrossDomainImpactPreview").onclick = async () => {
+      await withButtonBusy("runCrossDomainImpactPreview", async () => {
+        try { await runCrossDomainImpactPreview(); }
+        catch (e) {
+          $("crossDomainImpactOutput").textContent = e.message;
+          $("crossDomainImpactStatus").textContent = "";
+        }
+      });
+    };
     $("runImpactAnalysis").onclick = async () => {
       await withButtonBusy("runImpactAnalysis", async () => {
         try { await runImpactAnalysis(); }
@@ -224,6 +233,60 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
     $("dependencyImpactStatus").textContent = i18n.t("inspector.checks.dependencyImpact.ready");
   }
 
+
+  async function runCrossDomainImpactPreview() {
+    if (!state.branch) throw new Error(i18n.t("app.selectBranchFirst"));
+    const recordUid = $("dependencyImpactRecordUid").value.trim();
+    if (!recordUid) throw new Error(i18n.t("inspector.checks.crossDomainImpact.required"));
+    const context = captureNavigationContext(state);
+    $("crossDomainImpactStatus").textContent = "";
+    $("crossDomainImpactOutput").textContent = i18n.t("inspector.checks.crossDomainImpact.loading");
+    const version = await api("/api/state/version?branch_uid=" + encodeURIComponent(context.branch));
+    if (!isNavigationContextCurrent(state, context)) return;
+    const q = "/api/impact/cross-domain?branch_uid=" + encodeURIComponent(context.branch)
+      + "&record_uid=" + encodeURIComponent(recordUid)
+      + "&expected_version=" + encodeURIComponent(version.state_version)
+      + "&limit=100";
+    const response = await api(q);
+    if (!isNavigationContextCurrent(state, context)) return;
+    const p = response.preview;
+    const records = (items) => items.length ? items.map(x =>
+      '<article class="item"><b>' + esc(x.rec_type || "Ledger") + " · " + esc(x.record_uid) + '</b>'
+      + '<p class="muted">' + esc(x.field_path || "") + " · " + esc((x.via || []).join(", ")) + '</p></article>'
+    ).join("") : '<p class="muted">' + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + '</p>';
+    const entities = (p.nodes.entities || []).map(x =>
+      '<li>' + esc(x.entity_type) + " · " + esc(x.normalized_name) + " · " + esc(x.entity_uid) + '</li>'
+    ).join("");
+    const events = (p.nodes.events || []).map(x =>
+      '<li>' + esc(x.event_uid) + " · #" + esc(x.seq) + " · " + esc(x.action || "") + '</li>'
+    ).join("");
+    const cards = (p.nodes.init_cards || []).map(x =>
+      '<li>' + esc(x.card_type) + " · " + esc(x.entity_id) + " · " + esc(x.card_uid) + '</li>'
+    ).join("");
+    const actors = (p.actor_resolution || []).map(x =>
+      '<li>' + esc(String(x.actor ?? "")) + " · " + esc(x.status) + (x.entity_uid ? " · " + esc(x.entity_uid) : "") + '</li>'
+    ).join("");
+    const stale = (p.stale_or_unknown_references || []).map(x =>
+      '<li>' + esc(x.kind) + " · " + esc(x.uid) + " · " + esc(x.status) + '</li>'
+    ).join("");
+    const deps = p.record_dependencies || {};
+    $("crossDomainImpactOutput").innerHTML =
+      '<div class="item"><b>' + esc(i18n.t("inspector.checks.crossDomainImpact.target")) + ": "
+      + esc(p.target.rec_type) + " · " + esc(p.target.record_uid) + '</b><p class="muted">'
+      + esc(i18n.t("inspector.checks.crossDomainImpact.version", {version:p.state_version})) + '</p></div>'
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.entities")) + '</h3><ul>' + (entities || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>'
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.events")) + '</h3><ul>' + (events || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>'
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.initCards")) + '</h3><ul>' + (cards || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>'
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.direct")) + '</h3>' + records(p.direct_cross_domain_records || [])
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.indirect")) + '</h3>' + records(p.indirect_cross_domain_records || [])
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.dependencies")) + '</h3>'
+      + '<p class="muted">' + esc(i18n.t("inspector.checks.crossDomainImpact.prerequisites")) + ": " + esc((deps.prerequisites || []).length)
+      + " · " + esc(i18n.t("inspector.checks.crossDomainImpact.dependents")) + ": " + esc((deps.affected_dependents || []).length) + '</p>'
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.actorResolution")) + '</h3><ul>' + (actors || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>'
+      + '<h3>' + esc(i18n.t("inspector.checks.crossDomainImpact.stale")) + '</h3><ul>' + (stale || "<li>" + esc(i18n.t("inspector.checks.crossDomainImpact.none")) + "</li>") + '</ul>';
+    $("crossDomainImpactStatus").textContent = i18n.t("inspector.checks.crossDomainImpact.ready");
+  }
+
   async function runImpactAnalysis() {
     if (!state.branch || !state.targetUid || !["scene", "chapter"].includes(state.targetType)) throw new Error(window.NF_I18N?.t("app.selectTargetFirst") || "Select a target first");
     const context = captureNavigationContext(state);
@@ -258,5 +321,5 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
       + "<h3>" + i18n.t("common.savedAgentReports") + "</h3>" + reportsMarkup;
   }
 
-  return { bind, buildContinuityDefinitions, continuityRowMarkup, addContinuityRow, validateContinuityValue, renderContinuityForm, updateContinuityCounts, collectContinuityForm, loadLocationTimeline, loadEventLinks, runImpactAnalysis, runDependencyImpactPreview, refresh: loadLocationTimeline };
+  return { bind, buildContinuityDefinitions, continuityRowMarkup, addContinuityRow, validateContinuityValue, renderContinuityForm, updateContinuityCounts, collectContinuityForm, loadLocationTimeline, loadEventLinks, runImpactAnalysis, runDependencyImpactPreview, runCrossDomainImpactPreview, refresh: loadLocationTimeline };
 }
