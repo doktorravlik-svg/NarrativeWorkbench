@@ -69,13 +69,16 @@ export function createDetailsFeature(deps) {
     return result;
   }
 
+  let detailsLoadSequence = 0;
+
   async function loadDetails() {
+    const loadSequence = ++detailsLoadSequence;
     let context = null;
     try {
       if (!state.branch || !state.targetUid || !["chapter", "scene"].includes(state.targetType)) throw new Error(window.NF_I18N?.t("forms.selectChapterOrScene") || "Select a Chapter or Scene first");
       context = captureNavigationContext(state);
       const d = await api("/api/writing/details?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + context.targetType + "&target_uid=" + encodeURIComponent(context.targetUid));
-      if (!isNavigationContextCurrent(state, context)) return;
+      if (loadSequence !== detailsLoadSequence || !isNavigationContextCurrent(state, context)) return;
       state.details = d.details;
       const o = state.details.object, st = state.details.state || {};
       $("metaTitle").value = o.title || "";
@@ -122,6 +125,7 @@ export function createDetailsFeature(deps) {
       const continuityValue = meta.continuity_review || {};
       continuity.renderContinuityForm(continuityValue);
       await loadCharacterArc(context, (o.pov_uid || "").trim());
+      if (loadSequence !== detailsLoadSequence || !isNavigationContextCurrent(state, context)) return;
       $("continuityJson").value = JSON.stringify(continuityValue, null, 2);
       $("continuityEditor").classList.toggle("hidden", state.targetType !== "scene");
       // #sceneExtras visibility is owned solely by renderTarget() in
@@ -137,7 +141,7 @@ export function createDetailsFeature(deps) {
       refreshTargetProgress();
       await loadTimeline();
     } catch (e) {
-      if (!context || isNavigationContextCurrent(state, context)) status("detailsStatus", e.message, true);
+      if (loadSequence === detailsLoadSequence && (!context || isNavigationContextCurrent(state, context))) status("detailsStatus", e.message, true);
     }
   }
 
