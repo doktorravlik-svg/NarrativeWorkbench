@@ -1437,4 +1437,7 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Populated cross-domain UI Playwright test passed in Visual E2E run `50948543012` on code HEAD `693eb4e`.
 - [x] Adapter CI run `50948542928` passed on the same code HEAD: compile, UI syntax/i18n, standalone HTTP/API route tests, focused Ledger dependency ingestion tests, full regression suite, Compatibility Checker and Contract Smoke all succeeded.
 - [x] Visual E2E run `50948543012` passed on the same code HEAD, including responsive geometry, populated cross-domain preview and provider/VRAM UI suite.
+- [x] Replaced per-actor Entity/Ledger/INIT SQL lookups with bounded batch queries (chunks of 400) while preserving exact UID/name matching, ambiguous/unresolved reporting, branch scoping and output caps.
+- [x] Added a populated 40-actor regression that asserts all actors resolve, all indirect Ledger records are returned and SQL query count remains bounded (threshold 18).
+- [ ] Exact-head Adapter CI and Visual E2E for the batched graph-query optimization are pending; mark verified only after both workflows complete successfully.
 - [ ] Local Windows + LM Studio/KoboldCPP smoke tests remain a separate environment gate; no local provider test is claimed by GitHub CI.
