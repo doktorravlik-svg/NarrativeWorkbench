@@ -1346,3 +1346,13 @@ assert "let languageRefreshSequence = 0" in _app_lifecycle_js and "languageSeque
 assert "let detailsLoadSequence = 0" in _details_lifecycle_js and "const loadSequence = ++detailsLoadSequence" in _details_lifecycle_js, "Details refreshes must have a monotonic request sequence"
 assert "loadSequence !== detailsLoadSequence || !isNavigationContextCurrent(state, context)" in _details_lifecycle_js, "A stale details response must not overwrite the active target"
 assert "loadSequence === detailsLoadSequence && (!context || isNavigationContextCurrent(state, context))" in _details_lifecycle_js, "A stale details failure must not replace the current target status"
+
+
+# Navigator/editor lifecycle: a stale buffer-restore prompt must not suppress
+# the latest target's restore, and stale hierarchy responses cannot repaint.
+_editor_lifecycle_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8")
+_navigator_lifecycle_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+assert "let pendingBufferRestoreContext = null" in _editor_lifecycle_js, "Editor must queue the latest buffer-restore target while a previous prompt is open"
+assert "pendingBufferRestoreContext = context" in _editor_lifecycle_js and "void attemptRestoreEditorBuffer(pending)" in _editor_lifecycle_js, "After a stale restore prompt closes, retry the current target's buffer restore"
+assert "let hierarchyLoadSeq = 0" in _navigator_lifecycle_js and "loadSeq !== hierarchyLoadSeq || state.branch !== branchSnapshot" in _navigator_lifecycle_js, "Older hierarchy responses must not overwrite a newer hierarchy refresh on the same branch"
+assert 'book => book.book_uid === bookUid' in _navigator_lifecycle_js, "Book goal must be rejected if its book disappeared while the prompt was open"
