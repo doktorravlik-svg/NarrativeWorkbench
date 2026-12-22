@@ -1858,3 +1858,10 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [x] Added a dedicated `windows-storage-tests` job on `windows-latest` / Python 3.13 to compile the storage modules and execute `tests/test_file_lock.py` plus `tests/test_runtime_profiles.py`. This exercises the `msvcrt.locking` backend, concurrent spawned writers, JSONL retention and profile persistence on Windows.
 - [x] Increased spawned worker join timeout from 20 to 60 seconds to avoid false timeouts during Windows process startup.
 - [ ] This Windows job has not yet run on the current HEAD; do not close cross-platform P1 until its exact-head result is SUCCESS.
+
+
+### Windows exact-HEAD result
+
+- [x] Windows cross-process storage job on `windows-latest` / Python 3.13 passed: PR workflow run `51136657659`, job `157921212485`, step `Test Windows process locking, atomic profiles and telemetry retention` = **SUCCESS**.
+- This is direct evidence that the Windows `msvcrt.locking` path, spawned concurrent provider/profile/JSONL tests, bounded telemetry retention and Runtime Profile regression pass on Windows.
+- Adapter Linux job in the same run is still running at the time of this update; its final conclusion must be checked separately.
