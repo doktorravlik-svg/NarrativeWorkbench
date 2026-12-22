@@ -389,6 +389,71 @@ class StorageActivationTests(unittest.TestCase):
 
 
 
+class SharedWorldInfoActivationTests(unittest.TestCase):
+    def test_dry_run_and_selector_share_exact_activation_decisions(self):
+        from novelforge_adapter.world_info import (
+            dry_run_world_info, select_world_info_entries,
+        )
+        book = {
+            "scanDepth": 2,
+            "entries": [
+                {"uid": 8, "order": 20, "key": ["moon"], "content": "Moon lore."},
+                {"uid": 9, "order": 10, "constant": True, "content": "Always lore."},
+                {"uid": 10, "order": 30, "key": ["sun"], "content": "Sun lore.",
+                 "disable": True},
+                {"uid": 11, "order": 40, "key": ["absent"], "content": "No lore."},
+            ],
+        }
+        scan = ["old moon", "current sun"]
+        dry = dry_run_world_info(book, scan)
+        selected = select_world_info_entries(book, scan)
+        self.assertEqual([x["uid"] for x in selected], [9, 8])
+        self.assertEqual([x["uid"] for x in selected],
+                         [x["uid"] for x in dry if x["activated"]])
+        self.assertEqual([x["reason"] for x in dry],
+                         ["constant", "keyword_match", "disabled", "no_match"])
+        self.assertEqual(dry[2]["content"], "")
+        self.assertEqual(dry[3]["content"], "")
+
+    def test_context_builder_uses_shared_selector_for_constant_entries(self):
+        from novelforge_adapter.world_info import dry_run_world_info
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            book = normalize_world_info({"entries": [
+                {"uid": 21, "order": 2, "constant": True,
+                 "content": "Shared selector constant entry."},
+                {"uid": 22, "order": 1, "key": ["not-in-context"],
+                 "content": "Must not activate."},
+            ]})
+            a.update_project_metadata("b1", {"world_info": book},
+                                      a.get_state_version("b1"))
+            dry = dry_run_world_info(book, [])
+            ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+            actual = [x for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+            self.assertEqual(
+                [x["field_path"] for x in actual],
+                ["world_info:21"])
+            self.assertEqual(
+                [x["now_value"] for x in actual],
+                [x["content"] for x in dry if x["activated"]])
+        finally:
+            fx.close()
+
+    def test_dry_run_is_pure_and_handles_invalid_book(self):
+        from copy import deepcopy
+        from novelforge_adapter.world_info import dry_run_world_info
+        book = {"scanDepth": 1, "entries": [
+            {"uid": 1, "key": ["x"], "content": "X"},
+            "malformed",
+        ]}
+        before = deepcopy(book)
+        result = dry_run_world_info(book, ["x"])
+        self.assertEqual(book, before)
+        self.assertEqual([x["uid"] for x in result], [1])
+        self.assertEqual(dry_run_world_info({"entries": None}, ["x"]), [])
+
+
 class _Client:
     provider_name = "mock-provider"
 
