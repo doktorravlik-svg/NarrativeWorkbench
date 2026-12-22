@@ -130,3 +130,8 @@ Evidence currently available is partial:
 - Populated Book Progress Playwright coverage checks accepted-only counts and branch isolation, but not book archive/restore.
 - Existing lifecycle and Find & Replace wiring checks do not exercise the combined race/partial-failure scenarios above.
 - No exact-head Visual E2E result has yet been identified for these new behavioral acceptance gates. Do not claim them as passed.
+
+
+## 2026-12-22 — Find & Replace behavioral test implementation
+
+Added a real-browser test, `test_find_replace_preview_counts_and_partial_apply_are_behavioral`, which drives the exported production `createFindReplaceFeature` in Chromium with a controlled API boundary. The fixture includes Scene, Chapter and Freeform targets; one draft-read failure; exact accepted-text occurrence assertions; a successful Candidate write and a failed Candidate write; and checks the created Candidate's replacement content and accepted parent UID. The Freeform checkbox is explicitly enabled in the fixture. GitHub Actions returned no run for the latest test/docs commits, therefore this test has not yet been executed in CI and remains pending verification. This does not close the other lifecycle acceptance gates.
