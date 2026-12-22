@@ -100,6 +100,24 @@ export function createHelpFeature(deps) {
       for (const para of text.split("\n").map((s) => s.trim()).filter(Boolean)) {
         details.append(el("p", null, para));
       }
+      if (id === "referenceProject") {
+        const actions = el("div", "toolbar help-reference-actions");
+        const actionDefs = [
+          ["manuscript", "help.reference.actions.manuscript", "Open manuscript tree"],
+          ["lore", "help.reference.actions.lore", "Open Lore"],
+          ["entityForm", "help.reference.actions.entityForm", "Open new Entity form"],
+          ["loreAudit", "help.reference.actions.loreAudit", "Find Lore audit"],
+          ["canonReview", "help.reference.actions.canonReview", "Find Canon Review"],
+        ];
+        for (const [action, key, fallback] of actionDefs) {
+          const button = el("button", "secondary help-reference-action", t(key, fallback));
+          button.type = "button";
+          button.dataset.helpAction = action;
+          button.addEventListener("click", () => openReferenceTarget(action, dialog));
+          actions.append(button);
+        }
+        details.append(actions);
+      }
       if (id === "shortcuts") {
         const openBtn = el("button", "secondary help-shortcuts-btn",
           t("help.openShortcuts", "Open the hotkeys reference"));
@@ -138,6 +156,30 @@ export function createHelpFeature(deps) {
     body.append(about);
     rendered = true;
     renderedLanguage = document.documentElement.lang || "en";
+  }
+
+  function openReferenceTarget(action, dialog) {
+    const targets = {
+      manuscript: { tab: "navTabManuscript", target: "hierarchy" },
+      lore: { tab: "navTabLore", target: "loreAddEntity" },
+      entityForm: { tab: "navTabLore", target: "loreAddEntity", invoke: true },
+      loreAudit: { tab: "navTabLore", target: "runLoreAudit" },
+      canonReview: { tab: "navTabLore", target: "canonReviewPanel" },
+    };
+    const route = targets[action];
+    if (!route) return;
+    const tab = $(route.tab);
+    const target = $(route.target);
+    if (!target) return;
+    dialog.close();
+    const restore = $("restoreNavigator");
+    if (restore && !restore.hidden) restore.click();
+    if (tab) tab.click();
+    if (route.invoke) target.click();
+    else target.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!route.invoke && typeof target.focus === "function" && target.matches("button, input, select, textarea, [tabindex]")) {
+      target.focus({ preventScroll: true });
+    }
   }
 
   function openHelp() {
