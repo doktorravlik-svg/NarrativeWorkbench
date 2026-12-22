@@ -1697,3 +1697,6 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 
 2026-12-22 — **Find & Replace localization gate:** the first syntax-corrected run passed the review follow-up test step but the i18n suite caught three missing Find & Replace status keys. Added all three keys to EN/RU/UK/DE/FR/JA/KO/ZH. Exact-final-HEAD Adapter Push/PR and Visual E2E are pending; earlier failed attempts remain documented and are not counted as passing.
+
+
+2026-12-22 — **App Lifecycle follow-up:** language changes now preserve in-progress Note/Beat entry fields as well as existing metadata/outline fields, and only the latest language refresh may restore the snapshot in the same navigation context. `details.loadDetails()` now fences overlapping requests with a monotonic sequence so stale responses/errors cannot overwrite the current target UI. Added focused static regression assertions. Previous block exact-HEAD CI passed on `8c219dc7` (Adapter Push `51081584415`, Adapter PR `51081606591`, Visual E2E `51081606522`). Current HEAD verification pending.
