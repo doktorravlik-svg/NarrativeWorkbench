@@ -37,18 +37,20 @@ class LedgerActorResolutionNegativeTests(unittest.TestCase):
 
     def _target_record(self):
         version = self.adapter.get_state_version("main")
-        result = self.adapter.commit("main", [{
+        self.adapter.commit("main", [{
             "type": "item", "id": "archive-key", "field": "owner", "scope": "mutable",
             "ref": "E1", "was": "unknown", "now": "unassigned",
             "cause": "reference record for actor graph test",
             "when": "Day 1, 10:01", "certainty": "confirmed", "status": "active",
         }], "target-message", "target-swipe", expected_version=version)
-        return result
+        rows = self.adapter.db.query("SELECT record_uid FROM ledger WHERE branch_uid='main' ORDER BY record_uid")
+        self.assertEqual(len(rows), 1)
+        return rows[0]["record_uid"]
 
     def _actor_status(self):
-        record = self._target_record()
+        record_uid = self._target_record()
         result = self.adapter.preview_cross_domain_impact(
-            "main", record["records"][0]["record_uid"],
+            "main", record_uid,
             self.adapter.get_state_version("main"))
         return result["actor_resolution"]
 
