@@ -501,6 +501,78 @@ def test_lifecycle_edit_eagerly_cancels_leased_task():
         cleanup(path)
 
 
+
+
+def test_expired_lease_is_reclaimed_with_rotated_token_and_backoff():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            version = adapter.get_state_version("b1")
+            queued = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version)
+            now = int(time.time())
+            first = adapter.claim_memory_task(now=now)
+            check(first is not None, "first worker claims task")
+            expired_at = first["lease_expires_at"] + 1
+            none = adapter.claim_memory_task(now=expired_at)
+            row = adapter.db.query(
+                "SELECT status,available_at,lease_token,attempts FROM memory_outbox WHERE task_uid=?",
+                (queued["task_uid"],))[0]
+            check(none is None and row["status"] == "retry_wait" and row["lease_token"] is None and
+                  row["available_at"] > expired_at,
+                  "expired lease is released into bounded retry backoff")
+            second = adapter.claim_memory_task(now=row["available_at"])
+            check(second is not None and second["attempts"] == 2 and
+                  second["lease_token"] != first["lease_token"],
+                  "expired lease is reclaimed only with a new token")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
+def test_retry_limit_quarantines_after_five_attempts():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            version = adapter.get_state_version("b1")
+            queued = adapter.enqueue_memory_extraction(
+                "b1", "freeform", "doc1", "draft1", "m1", "sw1", 1,
+                "a" * 64, version)
+            now = int(time.time())
+            current_time = now
+            last = None
+            for attempt in range(1, 6):
+                claimed = adapter.claim_memory_task(now=current_time)
+                check(claimed is not None and claimed["attempts"] == attempt,
+                      "attempt %d is claimed" % attempt)
+                last = claimed
+                adapter.retry_memory_task(
+                    claimed["task_uid"], claimed["lease_token"], "provider failure",
+                    now=current_time + 1)
+                row = adapter.db.query(
+                    "SELECT status,attempts,quarantine_reason FROM memory_outbox WHERE task_uid=?",
+                    (queued["task_uid"],))[0]
+                if attempt < 5:
+                    check(row["status"] == "retry_wait", "attempt %d enters retry_wait" % attempt)
+                    current_time = adapter.db.query(
+                        "SELECT available_at FROM memory_outbox WHERE task_uid=?",
+                        (queued["task_uid"],))[0]["available_at"]
+                else:
+                    check(row["status"] == "quarantined" and row["attempts"] == 5 and
+                          row["quarantine_reason"] == "provider failure",
+                          "fifth failed attempt moves task to quarantine")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
@@ -511,6 +583,8 @@ if __name__ == "__main__":
     test_concurrent_queue_claim_is_single_winner()
     test_quarantine_replay_is_explicit_and_linked()
     test_lifecycle_edit_eagerly_cancels_leased_task()
+    test_expired_lease_is_reclaimed_with_rotated_token_and_backoff()
+    test_retry_limit_quarantines_after_five_attempts()
     print("All Adapter 0.1.23 memory outbox schema tests passed.")
 
 
