@@ -13,6 +13,7 @@ Optional environment overrides:
 - NOVELFORGE_PYTHON: Python executable
 - NOVELFORGE_DB_PATH: SQLite database path
 - NOVELFORGE_REGISTRY_PATH: field Registry JSON path
+- NOVELFORGE_PROVIDERS_PATH: provider configuration JSON path (defaults to repository data/providers.json; if absent, the built-in KoboldCPP environment configuration is used)
 
 ## API
 
@@ -25,10 +26,20 @@ The route is mounted by the ST server plugin loader after its login middleware. 
 
 - One persistent Python worker owns the SQLite Adapter connection.
 - Requests use newline-delimited JSON over stdin/stdout; stderr is reserved for diagnostics.
-- The worker serializes operations and never starts a model or makes cloud requests.
+- The Adapter worker serializes database operations and never starts a model or makes provider requests.
+- The separate queue runner polls the durable outbox, starts one provider-inference child at a time and renews its lease while the child runs.
+- Inference uses the shared provider-neutral NovelForge transport (KoboldCPP or configured OpenAI-compatible provider); it runs outside SQLite transactions and returns validated Proposal candidates only.
 - Only explicitly allowlisted operations are accepted.
-- The browser must never access the SQLite file directly. The allowlisted operations include strict RP orchestration, Freeform and Scene/Chapter Candidate creation, target discovery, Candidate listing/review/rejection/acceptance, and message/swipe lifecycle notifications.
+- The browser must never access the SQLite file directly. The allowlisted operations include strict RP orchestration, Freeform and Scene/Chapter Candidate creation, target discovery, Candidate listing/review/rejection/acceptance, message/swipe lifecycle notifications, and durable memory queue operations (enqueue/claim/heartbeat/retry/quarantine/complete/cancel/replay).
 
 ## Current limitation
 
 This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. Neither part has yet been runtime-tested inside a running ST 1.19.1 instance; the integration is not considered production-verified until the capture lifecycle acceptance tests in docs/SILLYTAVERN_1_19_1_INTEGRATION_AUDIT.md pass.
+
+## Memory extraction runner
+
+The runner is started by the server plugin and claims at most one task at a time. The Python inference child loads the configured provider through the same provider factory used by Standalone NovelForge; it does not create a second provider implementation or access the Adapter database. A 30-second heartbeat keeps the 120-second lease alive. If the lease is lost, the result is discarded. On graceful plugin shutdown, in-flight work is stopped and the lease is allowed to expire so another process can retry it.
+
+The default provider file is `data/providers.json` under the repository root. Set `NOVELFORGE_PROVIDERS_PATH` when the SillyTavern installation stores provider configuration elsewhere. If no provider file exists, the shared provider loader falls back to the configured KoboldCPP environment defaults. Do not put API keys in command-line arguments or task payloads; use the provider config's `api_key_env` mechanism.
+
+This first runner is intentionally serial. It is an integration slice, not a production readiness claim: provider/model identity pinning across retries, operator enable/disable/status controls, live KoboldCPP abort verification and Windows SillyTavern runtime tests remain open.
