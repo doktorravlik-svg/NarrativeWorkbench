@@ -1643,3 +1643,15 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] **P0 remains open:** CI runs `51058415181` and `51058704498` still report `test_apply_failure_rolls_back_ledger_and_proposal_finalization` failing because the observed branch version is 5 rather than the expected 4 after the injected audit failure. The implementation must not be marked atomic or complete until this is resolved.
 - [ ] Diagnostic run `51059010574` is queued for commit `e113d1af7d6cf25cfbfab03c4a8b8ad8a26f8b8c`; inspect its captured in-transaction state/version and ledger count before changing the implementation again.
 - [ ] Visual E2E is secondary while this Adapter P0 is failing.
+
+
+## 2026-12-22 — Review recommendations2.txt: source audit and implementation
+
+- [x] Read the complete 553-line review file and audit claims against the current module layout.
+- [x] Implement the confirmed security/correctness fixes listed in `docs/REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md`: MCP loopback target validation, export URL filtering, Unicode-safe filenames, H1/H2 import splitting, stale Canon Extract version fencing and robust JSON-array decoding, rolling-backup token grammar, freeform analysis POV preservation, profile path/cache synchronization, Auto-Repair prose preservation, full-lifecycle hot-swap guard, and stable KV-prefix ordering.
+- [x] Remove the stale duplicate `apply_canon_proposal()` definition that overrode the atomic-finalizer implementation. The earlier CI stack trace showed the stale definition at the end of `canon_proposals.py` was the actual path used.
+- [ ] Exact-HEAD Adapter/Strict Contract CI and Visual E2E remain pending; no pass claim until workflows complete.
+- [ ] P1 open: cross-process provider/profile JSON locking and token-usage journal retention.
+- [ ] P1 open: safe stale-WAL restore recovery design; never delete sidecars without an exclusive database ownership proof.
+- [ ] P2 open: evaluate FTS5 trigram as a separate CJK index with backfill, ACL parity and integrity audit; no production migration yet.
+- [ ] P2 open: benchmark snowballstemmer against current morphology; Pydantic remains deferred until a single validation authority is designed.
