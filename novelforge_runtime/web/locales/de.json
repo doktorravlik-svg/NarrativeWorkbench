@@ -1121,6 +1121,23 @@
           "verify": "Prüfen",
           "later": "Später"
         }
+      },
+      "dependencyImpact": {
+        "title": "Ledger-Abhängigkeitsgraph",
+        "subtitle": "Schreibgeschützt · versionsgebunden",
+        "note": "Zeigt Voraussetzungen und betroffene abhängige Datensätze ausschließlich aus record_deps. Canon-, Entity- oder Event-Referenzen sowie die umfassendere Kontinuitätsanalyse sind nicht enthalten.",
+        "recordUid": "Ledger-Datensatz-UID",
+        "placeholder": "Datensatz-UID eingeben",
+        "run": "Abhängigkeiten anzeigen",
+        "loading": "Abhängigkeitsgraph wird gelesen…",
+        "empty": "Geben Sie eine aktive Ledger-Datensatz-UID ein und starten Sie die Vorschau.",
+        "target": "Ausgewählter Datensatz",
+        "version": "Quell-State-Version: {version}",
+        "prerequisites": "Voraussetzungen (vorgelagert)",
+        "dependents": "Betroffene abhängige Datensätze (nachgelagert)",
+        "none": "In dieser Richtung sind keine verknüpften Datensätze vorhanden.",
+        "truncated": "Diese Richtung ist auf {limit} Datensätze begrenzt; grenzen Sie den Umfang ein oder prüfen Sie verknüpfte Datensätze separat.",
+        "ready": "Vorschau abgeschlossen · schreibgeschützt"
       }
     }
   },
@@ -1603,7 +1620,8 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save",
-      "autoConnect": "Auto-connected provider {provider} · {model}",      "applyBeforeCapabilities": "Wende das ausgewählte Modell an, bevor du den Fähigkeitsstatus ansiehst.",
+      "autoConnect": "Auto-connected provider {provider} · {model}",
+      "applyBeforeCapabilities": "Wende das ausgewählte Modell an, bevor du den Fähigkeitsstatus ansiehst.",
       "applyBeforeProbe": "Wende das ausgewählte Modell vor dem Test an.",
       "capabilitiesLoading": "Provider-Fähigkeitsdaten werden geprüft…",
       "capabilitiesUnavailable": "Fähigkeitsinformationen sind nicht verfügbar.",
@@ -1632,7 +1650,6 @@
         "websearch": "Websuche",
         "mcp": "MCP"
       }
-
     },
     "directConnection": {
       "title": "Direct connection",
