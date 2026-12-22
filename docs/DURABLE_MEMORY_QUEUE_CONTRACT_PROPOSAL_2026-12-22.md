@@ -268,3 +268,13 @@ The Adapter lifecycle transaction now calls the queue's transaction-aware cancel
 ### Final state-integrity guards
 
 The schema now requires a heartbeat and a hard deadline for every leased row, requires lease expiry not to exceed that deadline, pairs result payload/hash, and requires completion/cancellation/quarantine metadata for terminal statuses. Completed, cancelled and quarantined rows are immutable under UPDATE; retention uses DELETE only. Replay parent and actor must be supplied together, and self-replay is rejected.
+
+
+## Exact-HEAD validation — 2026-12-23
+
+The 0.1.23 schema + queue service implementation passed all required workflows at `d2241019363f6d4bcc7d46a3cff9cb60ef140fd1`:
+- Adapter Push `51188618205`: SUCCESS.
+- Adapter PR `51188626612`: SUCCESS.
+- Visual E2E `51188626672`: SUCCESS.
+
+The queue is storage/service-ready, but it does not start a provider worker or scheduler. A host worker must claim, call its configured extractor outside any SQLite transaction, heartbeat at the documented cadence, then complete/retry/quarantine through the Adapter APIs. Worker integration is intentionally separate from this schema/service milestone.
