@@ -640,7 +640,7 @@ class LedgerMixin:
 
     # ---------- commit (атомарный, optimistic locking, read-back) ----------
     def commit(self, branch_uid, records, message_uid, swipe_uid, expected_version,
-               user_correction=False, source_revision=None):
+               user_correction=False, source_revision=None, _finalize=None):
         if branch_uid is None:
             for r in records:
                 self.db.exec("INSERT INTO quarantine (reason,payload,created_at) VALUES ('unknown_branch',?,?)",
@@ -670,6 +670,10 @@ class LedgerMixin:
                 raise VersionConflict("expected %d, got %d" % (expected_version, current))
 
             if not staged:
+                # Internal finalizers (e.g. Canon Proposal state transition) must
+                # share this transaction even when the Ledger payload is idempotent.
+                if _finalize is not None:
+                    _finalize()
                 self.db.commit()
                 return "noop"
 
@@ -716,6 +720,10 @@ class LedgerMixin:
                 self.db.commit()
                 raise VersionConflict("version bump failed (rowcount=%d)" % cur.rowcount)
 
+            # Keep any caller-owned state transition in the same SQLite
+            # transaction as the Ledger write and branch version increment.
+            if _finalize is not None:
+                _finalize()
             self._wal(txid, "committed", branch_uid, {"pre_image": pre_image})
             self.db.commit()
             return "committed"
