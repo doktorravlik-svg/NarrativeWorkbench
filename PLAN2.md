@@ -1907,3 +1907,12 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - Important limitation: absence of WAL/SHM does NOT prove that no process has the database open (for example, an idle connection in rollback-journal mode). The current sidecar check is conservative, not a complete live-owner detector. A complete protocol requires coordinated maintenance ownership across every Adapter open/close path and cross-platform process tests.
 - [x] Added regression coverage for each sidecar variant: restore refuses, preserves database and sidecar bytes, and creates no pre-restore file.
 - [ ] Design/implement coordinated maintenance ownership only as a separately reviewed cross-cutting change. Until then require all NovelForge processes closed before restore.
+
+
+## 2026-12-22 — SQLite lifecycle audit and online-backup regression
+
+- [x] Audited the canonical Adapter lifecycle: Adapter.__init__ creates one SQLiteStore; SQLiteStore enables WAL, sets synchronous=NORMAL, foreign keys and a 5-second busy timeout; Adapter.close() delegates to the store's locked, idempotent close. Schema migration runs during initialization under the store transaction lock.
+- [x] Audited standalone CLI paths: backup calls SQLite's online backup API without constructing another Adapter; restore is a separate destructive command gated by --confirm-restore and does not open the target DB through Adapter first.
+- [x] Confirmed the restore sidecar check is not a complete live-owner protocol. A file-existence guard cannot prove absence of all live connections. Do not add an exclusive process lock around ordinary Adapter lifetime: that would serialize/block legitimate multi-process authoring. A correct shared-reader/exclusive-maintenance protocol needs a separately designed cross-platform lifecycle primitive and coordinated coverage of every Adapter entry point.
+- [x] Added test_online_backup_works_while_adapter_connection_remains_open: create a verified backup while the source Adapter is still open, read the snapshot through a second Adapter, then mutate the source and assert the already-created snapshot remains a consistent point-in-time copy.
+- [ ] Exact-HEAD CI for this new online-backup regression is pending. Keep restore documented as requiring all NovelForge processes closed; retain the WAL/SHM refusal and never delete sidecars automatically.
