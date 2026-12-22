@@ -14,11 +14,13 @@ it is ``None`` (not shown) when no such entry exists.
 """
 
 import json
-import threading
+import os
 import time
 from pathlib import Path
 
-_LOCK = threading.Lock()
+from .file_lock import interprocess_lock, atomic_write_text
+
+_DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 
 
 def usage_path(database_path):
@@ -90,15 +92,41 @@ def record_usage(path, provider, profile, model, usage, request_uid=None):
     }
     encoded = (json.dumps(row, ensure_ascii=False, separators=(",", ":"))
                + "\n").encode("utf-8")
-    with _LOCK:
+    try:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            path = Path(path)
-            path.parent.mkdir(parents=True, exist_ok=True)
+            max_bytes = int(os.environ.get(
+                "NOVELFORGE_TOKEN_USAGE_MAX_BYTES", _DEFAULT_MAX_BYTES))
+        except (TypeError, ValueError):
+            max_bytes = _DEFAULT_MAX_BYTES
+        max_bytes = max(64 * 1024, max_bytes)
+        with interprocess_lock(path):
+            if path.exists() and path.stat().st_size + len(encoded) > max_bytes:
+                # Keep newest complete, valid JSONL rows; never split a record.
+                lines = path.read_bytes().splitlines()
+                kept = []
+                size = 0
+                for line in reversed(lines):
+                    if not line:
+                        continue
+                    try:
+                        item = json.loads(line.decode("utf-8"))
+                    except (UnicodeDecodeError, ValueError):
+                        continue
+                    if not isinstance(item, dict) or size + len(line) + 1 > max_bytes - len(encoded):
+                        continue
+                    kept.append(line)
+                    size += len(line) + 1
+                kept.reverse()
+                atomic_write_text(path, b"".join(
+                    line + b"\\n" for line in kept).decode("utf-8"))
             with path.open("ab") as stream:
                 stream.write(encoded)
-        except OSError:
-            # Telemetry is best-effort and must never interrupt generation.
-            return None
+                stream.flush()
+    except OSError:
+        # Telemetry is best-effort and must never interrupt generation.
+        return None
     return row
 
 
@@ -150,14 +178,15 @@ def summarize_usage(rows):
 
 
 def load_usage_summary(path):
-    """Read the journal and return per-provider/profile aggregates."""
+    """Read a consistent JSONL snapshot under the writer's process lock."""
     path = Path(path)
     rows = []
     try:
-        text = path.read_text(encoding="utf-8")
+        with interprocess_lock(path):
+            content = path.read_text(encoding="utf-8") if path.exists() else ""
     except OSError:
-        text = ""
-    for line in text.splitlines():
+        content = ""
+    for line in content.splitlines():
         line = line.strip()
         if not line:
             continue
