@@ -178,7 +178,9 @@ class AgentRoleRunner:
         if pov_char is not None and not isinstance(pov_char, str):
             raise AgentRoleError("pov_char must be text")
         pov_char = (pov_char.strip() or None) if isinstance(pov_char, str) else None
-        if target_type == "freeform":
+        if target_type == "freeform" and role_id == "writer":
+            # Writer freeform has no structural POV; analysis roles retain an
+            # explicitly supplied POV so the limited-POV ACL can filter facts.
             pov_char = None
 
         if role_id == "writer":
