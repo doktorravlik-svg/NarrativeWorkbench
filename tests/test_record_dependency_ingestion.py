@@ -239,9 +239,13 @@ class RecordDependencyIngestionTests(unittest.TestCase):
             return original_query(sql, params)
 
         self.adapter.db.query = counted_query
+        connection = self.adapter.db.conn
+        original_limit = connection.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
+        connection.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 32)
         try:
             preview = self.adapter.preview_cross_domain_impact("main", "parent", 0)
         finally:
+            connection.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, original_limit)
             self.adapter.db.query = original_query
 
         self.assertEqual(len(preview["actor_resolution"]), 40)
