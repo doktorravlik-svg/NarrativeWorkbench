@@ -1685,3 +1685,6 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [x] Follow-up app.js fixes: remove double HTML escaping before Context Inspector `textContent`; make an empty Author Voice Sample an explicit clear operation; synchronize the in-memory project metadata cache; guard duplicate saves and navigation races.
 - [x] Serialize three-variant generation; enable cancellation and track the exact active per-variant request UID; record the prompt in history and propagate the final variant's truncation state to Continue.
 - [ ] Exact-HEAD CI for these additional app.js changes is pending.
+
+- [x] CI verification for the review 3 source fixes: Adapter push run `51071109555` PASS on code commit `fff5d67367a55ff89ace89d7b42d4348031d280d`; Adapter PR run `51071234132` PASS on PR-head `c5488fecf6a931a09faa8bb0ab0cab475975b913`; Visual E2E run `51071234270` PASS. JavaScript syntax, targeted review regressions, full regression, compatibility and contract smoke passed.
+- [ ] Behavior-level tests for each new frontend edge case remain a follow-up; current CI confirms existing suite/syntax/E2E, not exhaustive per-feature coverage.
