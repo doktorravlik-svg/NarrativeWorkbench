@@ -534,6 +534,89 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_navigator_refreshes_after_chapter_archive_restore(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        adapter = Adapter(handle.name, _INBOX_REGISTRY)
+        server = None
+        thread = None
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            adapter.ensure_branch("nav-life", "nav-life-story", "nav-life-chat")
+            c = adapter.db.conn
+            c.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                      ("nav-project", "nav-life-story", "Navigator Lifecycle", "", "{}", 1, 1))
+            c.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",
+                      ("nav-book", "nav-project", None, "Lifecycle Book", 0, "planned", "{}", 1, 1))
+            c.execute("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      ("nav-chapter", "nav-book", None, 1, 0, "Lifecycle Chapter", "planned", None, None, None, "{}", 1, 1))
+            c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                      ("nav-scene", "nav-chapter", 1, 0, "Lifecycle Scene", "planned", None, None, None, "{}", 1, 1))
+            c.commit()
+            accepted = adapter.create_draft(
+                "nav-life", "scene", "nav-scene", "Accepted scene words stay preserved.",
+                adapter.get_state_version("nav-life"))
+            adapter.accept_draft("nav-life", "scene", "nav-scene", accepted["draft_uid"],
+                                 adapter.get_state_version("nav-life"))
+            server = create_server(adapter, _Runtime(), port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
+                JSON.stringify({branchUid:'nav-life',navTab:'manuscript'}));
+                localStorage.setItem('nf.book-progress.goal.v1:nav-life:nav-book','100');""")
+            page.goto(base + "/", wait_until="networkidle")
+            page.wait_for_function("() => document.querySelector('#branchSelector')?.value === 'nav-life'")
+            page.wait_for_selector('#hierarchy [data-lifecycle-action="archive"][data-lifecycle-id="nav-chapter"]')
+            page.wait_for_selector('#hierarchy [data-node-select="scene"][data-node-select-id="nav-scene"]')
+            page.wait_for_selector('#hierarchy .book-progress progress[max="100"]')
+
+            page.locator('#hierarchy [data-lifecycle-action="archive"][data-lifecycle-type="chapter"][data-lifecycle-id="nav-chapter"]').click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogInput").fill("Verify chapter archive refresh")
+            page.locator("#promptDialogOk").click()
+
+            page.wait_for_selector('.navigator-archived-item [data-lifecycle-action="restore"][data-lifecycle-id="nav-chapter"]')
+            self.assertEqual(page.locator('#hierarchy [data-node-select-id="nav-chapter"]').count(), 0)
+            self.assertEqual(page.locator('#hierarchy [data-node-select-id="nav-scene"]').count(), 0)
+            self.assertTrue(page.locator('#hierarchy [data-book-goal="nav-book"]').is_visible())
+            page.wait_for_selector('#hierarchy .book-progress progress[max="100"]')
+
+            hierarchy_after_archive = page.request.get(base + "/api/hierarchy?branch_uid=nav-life").json()["hierarchy"]
+            self.assertFalse(any(x.get("chapter_uid") == "nav-chapter" for x in hierarchy_after_archive.get("chapters", [])))
+            self.assertTrue(any(x.get("chapter_uid") == "nav-chapter" for x in hierarchy_after_archive.get("archived", [])))
+
+            page.locator('.navigator-archived-item [data-lifecycle-action="restore"][data-lifecycle-id="nav-chapter"]').click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogInput").fill("Verify chapter restore refresh")
+            page.locator("#promptDialogOk").click()
+
+            page.wait_for_selector('#hierarchy [data-node-select="chapter"][data-node-select-id="nav-chapter"]')
+            page.wait_for_selector('#hierarchy [data-node-select="scene"][data-node-select-id="nav-scene"]')
+            self.assertEqual(page.locator('.navigator-archived-item').count(), 0)
+            self.assertTrue(page.locator('#hierarchy [data-book-goal="nav-book"]').is_visible())
+            page.wait_for_selector('#hierarchy .book-progress progress[max="100"]')
+            self.assertEqual(adapter.get_branch_manuscript_stats("nav-life")["totals"]["words"], 5)
+            self.assertEqual(adapter.db.query("PRAGMA foreign_key_check"), [])
+        finally:
+            page.close()
+            if server is not None:
+                server.shutdown()
+                server.server_close()
+            if thread is not None:
+                thread.join(timeout=3)
+            adapter.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.unlink(handle.name + suffix)
+                except OSError:
+                    pass
+
+
     def test_find_replace_preview_counts_and_partial_apply_are_behavioral(self):
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
         try:
