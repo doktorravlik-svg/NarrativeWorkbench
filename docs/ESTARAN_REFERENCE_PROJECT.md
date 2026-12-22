@@ -2,6 +2,10 @@
 
 The Estaran Archipelago is a deterministic, fictional NovelForge sample project. It is designed as both a reusable lore template and a regression fixture. All names, places, factions and events are invented.
 
+## Authoring guide
+
+For the practical, field-by-field explanation of what to enter in Project, Entities, Lore/INIT, Events, Ledger, Dependencies and Scene, see [`ESTARAN_REFERENCE_GUIDE_RU.md`](ESTARAN_REFERENCE_GUIDE_RU.md). It also explains the recommended entry order, POV/secret example, common mistakes and the boundary between this fixture and features that are not yet covered.
+
 ## Files
 
 - `examples/estaran_reference_project.json` — readable sample project data for authors and future fixture evolution.
