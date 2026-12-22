@@ -15,6 +15,7 @@ class MemoryQueueMixin:
     MEMORY_RESULT_MAX_BYTES = 128 * 1024
     MEMORY_JSON_MAX_DEPTH = 12
     MEMORY_LEASE_SECONDS = 120
+    MEMORY_HARD_TIMEOUT_SECONDS = 15 * 60
     MEMORY_MAX_ATTEMPTS = 5
     MEMORY_COMPLETED_RETENTION = 30 * 86400
     MEMORY_CANCELLED_RETENTION = 7 * 86400
@@ -181,20 +182,20 @@ class MemoryQueueMixin:
         self.db.begin()
         try:
             expired = self.db.query(
-                "SELECT task_uid,attempts FROM memory_outbox WHERE status='leased' AND lease_expires_at<=?",
-                (now,))
+                "SELECT task_uid,attempts FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?)",
+                (now, now))
             for row in expired:
                 if int(row["attempts"]) >= self.MEMORY_MAX_ATTEMPTS:
                     self.db.exec(
                         "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
-                        "heartbeat_at=NULL,quarantine_reason='lease expired after maximum attempts',"
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,quarantine_reason='lease expired after maximum attempts',"
                         "last_error='lease expired',updated_at=? WHERE task_uid=? AND status='leased'",
                         (now, row["task_uid"]))
                 else:
                     delay = self._memory_backoff(row["task_uid"], row["attempts"])
                     self.db.exec(
                         "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,"
-                        "heartbeat_at=NULL,available_at=?,last_error='lease expired',updated_at=? "
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,available_at=?,last_error='lease expired',updated_at=? "
                         "WHERE task_uid=? AND status='leased'",
                         (now + delay, now, row["task_uid"]))
             candidates = self.db.query(
@@ -206,7 +207,7 @@ class MemoryQueueMixin:
                 if not self._memory_task_source_is_current(task):
                     self.db.exec(
                         "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
-                        "heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
                         "WHERE task_uid=? AND status IN ('pending','retry_wait')",
                         (now, now, task["task_uid"]))
                     continue
@@ -237,7 +238,7 @@ class MemoryQueueMixin:
         try:
             rows = self.db.query(
                 "SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' "
-                "AND lease_token=? AND lease_expires_at>?", (task_uid, lease_token, now))
+                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
             if not rows:
                 self.db.commit()
                 return False
@@ -267,20 +268,20 @@ class MemoryQueueMixin:
         try:
             rows = self.db.query(
                 "SELECT attempts FROM memory_outbox WHERE task_uid=? AND status='leased' "
-                "AND lease_token=? AND lease_expires_at>?", (task_uid, lease_token, now))
+                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
             if not rows:
                 self.db.commit()
                 return False
             attempts = int(rows[0]["attempts"])
             if attempts >= self.MEMORY_MAX_ATTEMPTS:
                 self.db.exec(
-                    "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
+                    "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
                     "heartbeat_at=NULL,quarantine_reason=?,last_error=?,updated_at=? "
                     "WHERE task_uid=? AND status='leased' AND lease_token=?",
                     (message, message, now, task_uid, lease_token))
             else:
                 self.db.exec(
-                    "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,"
+                    "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
                     "heartbeat_at=NULL,available_at=?,last_error=?,updated_at=? "
                     "WHERE task_uid=? AND status='leased' AND lease_token=?",
                     (now + self._memory_backoff(task_uid, attempts), message, now, task_uid, lease_token))
@@ -296,7 +297,7 @@ class MemoryQueueMixin:
         self.db.begin()
         try:
             cur = self.db.exec(
-                "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
+                "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
                 "heartbeat_at=NULL,quarantine_reason=?,last_error=?,updated_at=? "
                 "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>?",
                 (reason, reason, now, task_uid, lease_token, now))
@@ -349,7 +350,7 @@ class MemoryQueueMixin:
                 transaction_open=True)
             self.db.exec(
                 "UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,"
-                "completed_at=?,lease_token=NULL,lease_expires_at=NULL,heartbeat_at=NULL,updated_at=? "
+                "completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? "
                 "WHERE task_uid=? AND status='leased' AND lease_token=?",
                 (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
             self.db.commit()
