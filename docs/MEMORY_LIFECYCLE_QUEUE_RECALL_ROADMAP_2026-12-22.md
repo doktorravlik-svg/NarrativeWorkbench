@@ -108,3 +108,6 @@ Implemented a narrow runtime slice in `novelforge_adapter/context.py`:
 - cap rejections are reported with reason `world_info_budget_dropped`.
 
 Added tests in `tests/test_phase6_worldinfo.py` for branch-scoped project metadata, final emitted order, global scanDepth=0 with per-entry override, resolver exception fail-closed behavior, and independent book token budget. No schema migration. Exact code/test HEAD `bfbcc2f57cfb3531ab4b07e3894275aae15b0770` is awaiting CI; these tests are not yet marked verified. Remaining P0 includes explicit POV/secret isolation, malformed scanDepth boundaries, missing/invalid resolver cases, and interaction with the global budget/NEVER_DROP/ACL.
+## State Condition Evaluator prototype status — 2026-12-22
+
+Added `novelforge_adapter/state_conditions.py` and `tests/test_state_conditions.py`. The pure v1 evaluator supports allowlisted exact paths, typed `eq/ne/in/not_in/gt/gte/lt/lte`, bounded `and/or/not`, strict type behavior, and explicit validation errors for unknown paths/operators, malformed ASTs and depth/node-limit violations. Missing paths evaluate false, including under negative operators. The evaluator has no DB/provider/runtime side effects and is not yet wired into World Info. ACL remains a separate mandatory caller responsibility. No schema migration. Exact-HEAD CI is pending.
