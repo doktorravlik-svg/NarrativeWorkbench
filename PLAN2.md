@@ -1951,3 +1951,12 @@ Exact HEAD `6e75890d81fde643947de516282d1f5e173ea223` now has confirmed CI:
 - Adapter PR `51160178132`: Adapter/full regression and Windows storage SUCCESS.
 - Visual E2E `51160177954`: responsive UI and provider catalog/VRAM E2E SUCCESS.
 This closes the previous pending-CI note for that HEAD only; new roadmap tasks remain open. PR #3 remains open/unmerged; `main` untouched.
+
+### World Info P0 implementation update — 2026-12-22
+
+- [x] Runtime now preserves authored World Info `order` in the final Context Pack ordering (not only during activation iteration).
+- [x] Runtime enforces the book-level `tokenBudget` independently of the global context budget; invalid/missing values retain the existing global-budget-only behavior. Entries rejected by this cap report `world_info_budget_dropped`.
+- [x] Added regressions for branch-scoped project metadata, final output order, global scanDepth=0 with per-entry override, resolver exception fail-closed behavior, and independent World Info token budget.
+- [ ] Exact-HEAD CI is queued for code/test HEAD `bfbcc2f57cfb3531ab4b07e3894275aae15b0770`; do not mark these tests verified until Adapter Push/PR and Visual E2E finish.
+- [ ] Remaining World Info P0: POV/secret isolation test specifically asserting World Info cannot expose L4 hidden knowledge; scanDepth malformed/bool/negative/oversized boundaries; invalid/missing resolver variants; test global-budget interaction and NEVER_DROP/ACL invariants.
+- No schema migration was introduced. Sticky/cooldown/delay/probability/recursion remain preserved but not executed.
