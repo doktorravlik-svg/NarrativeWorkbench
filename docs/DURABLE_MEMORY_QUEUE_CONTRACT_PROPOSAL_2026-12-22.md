@@ -230,3 +230,14 @@ The current branch implementation was inspected before choosing the queue foreig
 | Foreign keys | RESTRICT for branch and message; no cascade; verify branch/message pair | Preserves audit and prevents cross-branch source references |
 
 These are recommendations only, not user-approved product policy. Schema remains 0.1.22; no table, migration, worker or runtime behavior was added. Before 0.1.23 DDL, the owner must approve or change these defaults, especially the Candidate-only task scope and atomic Proposal boundary.
+## 2026-12-23 — 0.1.23 schema implementation (approved defaults)
+
+The owner approved the conservative defaults listed above. The first additive migration is now implemented as Adapter schema 0.1.23:
+
+- one `memory_outbox` table, four bounded-claim/source indexes, and three integrity triggers;
+- source and branch FKs use `ON DELETE RESTRICT`; a source-owner trigger rejects cross-branch message or Candidate references;
+- immutable source/task identity, unique idempotency key, strict task/schema allowlist, JSON validity and UTF-8 byte caps (256 KiB input / 128 KiB result);
+- statuses and transition guard for pending, leased, retry_wait, completed, cancelled and quarantined; attempts capped at five; completed/quarantined rows require their corresponding result/reason fields;
+- fresh-install SQL and ordered `_mig_0123` migration both create the same table/index/trigger contract; structural verification requires all of them.
+
+The schema layer does not yet expose worker operations and does not call providers. Lease durations, heartbeat, retries/backoff, retention and cancellation are enforced by the forthcoming queue service, not by schema DDL. Completion still must be wired to the transaction-aware Canon Proposal insertion path before a worker is enabled. Migration/schema tests are added in `tests/test_adapter_0123_memory_queue_schema.py`; full exact-HEAD CI is pending.
