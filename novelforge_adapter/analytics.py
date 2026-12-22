@@ -23,7 +23,7 @@ _COMPILE_PROVENANCE_DESCRIPTIONS = {
     "mixed": "AI basis + author revision", "ai": "AI Candidate",
     "import": "Imported", "human": "Human", "unknown": "Unknown origin",
 }
-_MENTION_RE = re.compile(r"@([\w][\w\-.:]*)", re.UNICODE)
+_MENTION_RE = re.compile(r"(?<!\\w)@([\\w][\\w\\-.:]*)", re.UNICODE)
 
 
 class AnalyticsMixin:
