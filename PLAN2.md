@@ -1968,3 +1968,14 @@ This closes the previous pending-CI note for that HEAD only; new roadmap tasks r
 - [x] Added `tests/test_state_conditions.py` for boolean composition, type strictness, missing paths, malformed inputs and bounds.
 - [ ] Not wired into World Info or Context Builder yet; no database migration and no ACL behavior is delegated to this evaluator. Callers must independently enforce branch/POV/knowledge ACL.
 - [ ] Exact-HEAD CI pending; no test pass is claimed yet.
+
+## 2026-12-22 — World Info ACL / resolver / budget regressions
+
+- [x] `build_context()` now validates the World Info resolver result as an object containing an entries list; absent, throwing, or malformed resolver results fail closed. Non-object entry items are discarded before sorting/activation.
+- [x] Added a direct L4 ACL regression: a secret known only by Bob contains a Lorebook keyword, but Alice's context contains neither the hidden L4 fact nor the World Info entry it could otherwise activate.
+- [x] Added missing-resolver and malformed-result cases (non-object result, missing entries list, malformed entry items).
+- [x] Added global-budget interaction coverage: allowed `NEVER_DROP` secret/promise facts survive a tiny global budget; a hidden secret remains excluded by ACL; lower-priority World Info is dropped by the global budget.
+- [ ] These tests are committed but exact-HEAD CI is not yet available. Do not mark the P0 suite complete until Adapter/Windows and Visual E2E checks pass.
+- [ ] Remaining World Info P0 review: ensure ACL coverage for summary redaction and inspect the final reason codes/order under mixed budget pressure.
+- [ ] State Condition dry-run remains a separate follow-up: first extract one pure World Info activation/selection function used by both Context Builder and dry-run; do not wire `state_conditions.py` into World Info yet.
+- [ ] Lifecycle stale-result P0 remains open. Existing `on_swipe`, `on_swipe_delete`, `on_edit` invalidate projections, but no durable worker completion/apply API exists to prove stale asynchronous output is rejected. Define/test the source identity fence before adding an outbox migration.
