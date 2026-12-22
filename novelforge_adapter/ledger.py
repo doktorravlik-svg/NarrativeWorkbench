@@ -180,6 +180,202 @@ class LedgerMixin:
             "read_only": True,
         }
 
+
+    def preview_cross_domain_impact(self, branch_uid, record_uid,
+                                    expected_version, limit=100):
+        """Read-only, version-fenced impact projection across explicit Canon links.
+
+        The graph is derived from existing rows only: record_deps, Ledger
+        entity_uid/ref_event_uid references, Event actors, and matching INIT
+        cards. It never interprets free-text ledger.links or invents edges.
+        Actor names resolve only by exact entity UID or exact normalized name;
+        ambiguous/unresolved names are reported, not guessed.
+        """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not isinstance(record_uid, str) or not record_uid.strip():
+            raise StorageError("record_uid is required")
+        if not isinstance(expected_version, int) or isinstance(expected_version, bool) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
+            raise StorageError("limit must be an integer between 1 and 500")
+
+        if self.get_state_version(branch_uid) != expected_version:
+            raise VersionConflict("cross-domain impact preview is stale; refresh before reading")
+        rows = self.db.query(
+            "SELECT l.record_uid,l.branch_uid,l.rec_type,l.field_path,l.scope,"
+            "l.entity_uid,l.ref_event_uid,l.assertion_status,l.lifecycle_state "
+            "FROM ledger l WHERE l.record_uid=? AND l.branch_uid=?",
+            (record_uid, branch_uid))
+        if not rows:
+            raise NotFoundError("unknown Ledger record in branch")
+        target = dict(rows[0])
+        if target["lifecycle_state"] != "active":
+            raise StorageError("cross-domain impact target is not lifecycle-active")
+
+        # Keep the existing directed dependency closure as a distinct layer.
+        dependency = self.preview_record_dependency_impact(
+            branch_uid, record_uid, expected_version, limit=limit)
+
+        entity_nodes, event_nodes, canon_refs, stale_refs = [], [], [], []
+        direct_records = {}
+        indirect_records = {}
+        resolved_actor_entities = {}
+
+        def add_record(bucket, row, via):
+            uid = row["record_uid"]
+            if uid == record_uid:
+                return
+            item = bucket.setdefault(uid, dict(row))
+            item.setdefault("via", [])
+            if via not in item["via"]:
+                item["via"].append(via)
+
+        def records_for_entity(entity_uid, via, bucket):
+            found = self.db.query(
+                "SELECT record_uid,rec_type,field_path,entity_uid,ref_event_uid,"
+                "assertion_status,lifecycle_state FROM ledger "
+                "WHERE branch_uid=? AND lifecycle_state='active' AND entity_uid=? "
+                "AND record_uid<>? ORDER BY record_uid LIMIT ?",
+                (branch_uid, entity_uid, record_uid, limit + 1))
+            for row in found[:limit]:
+                add_record(bucket, dict(row), via)
+            return len(found) > limit
+
+        entity_uid = target.get("entity_uid")
+        if entity_uid:
+            entity_rows = self.db.query(
+                "SELECT entity_uid,branch_uid,entity_type,normalized_name FROM entities "
+                "WHERE entity_uid=? AND branch_uid=?", (entity_uid, branch_uid))
+            if entity_rows:
+                entity = dict(entity_rows[0])
+                entity["node_type"] = "entity"
+                entity_nodes.append(entity)
+                canon_refs.extend([dict(r) for r in self.db.query(
+                    "SELECT card_uid,card_type,entity_id,lifecycle_state,source_state_version "
+                    "FROM init_cards WHERE branch_uid=? AND lifecycle_state='active' "
+                    "AND entity_id IN (?,?) ORDER BY card_uid LIMIT ?",
+                    (branch_uid, entity_uid, entity["normalized_name"], limit + 1))[:limit]])
+                records_for_entity(entity_uid, "shared_entity", direct_records)
+            else:
+                foreign = self.db.query(
+                    "SELECT branch_uid,entity_type,normalized_name FROM entities WHERE entity_uid=?",
+                    (entity_uid,))
+                stale_refs.append({
+                    "kind": "ledger_entity_ref", "uid": entity_uid,
+                    "status": "cross_branch" if foreign else "unknown",
+                    "actual_branch_uid": foreign[0]["branch_uid"] if foreign else None,
+                })
+
+        event_uid = target.get("ref_event_uid")
+        actor_matches = []
+        if event_uid:
+            event_rows = self.db.query(
+                "SELECT event_uid,branch_uid,seq,when_day,when_clock,actors,action,"
+                "lifecycle_state,source_state_version FROM events "
+                "WHERE event_uid=? AND branch_uid=?", (event_uid, branch_uid))
+            if event_rows and event_rows[0]["lifecycle_state"] == "active":
+                event = dict(event_rows[0])
+                event["node_type"] = "event"
+                event.pop("actors", None)
+                event_nodes.append(event)
+                found = self.db.query(
+                    "SELECT record_uid,rec_type,field_path,entity_uid,ref_event_uid,"
+                    "assertion_status,lifecycle_state FROM ledger "
+                    "WHERE branch_uid=? AND lifecycle_state='active' AND ref_event_uid=? "
+                    "AND record_uid<>? ORDER BY record_uid LIMIT ?",
+                    (branch_uid, event_uid, record_uid, limit + 1))
+                for row in found[:limit]:
+                    add_record(direct_records, dict(row), "shared_event")
+                raw_actors = event_rows[0]["actors"]
+                try:
+                    actors = json.loads(raw_actors) if raw_actors else []
+                except (TypeError, ValueError):
+                    actors = None
+                if not isinstance(actors, list):
+                    stale_refs.append({"kind": "event_actors", "uid": event_uid,
+                                       "status": "malformed_or_unknown"})
+                    actors = []
+                for actor in actors[:limit]:
+                    if not isinstance(actor, str) or not actor.strip():
+                        actor_matches.append({"actor": actor, "status": "invalid"})
+                        continue
+                    matches = self.db.query(
+                        "SELECT entity_uid,entity_type,normalized_name FROM entities "
+                        "WHERE branch_uid=? AND (entity_uid=? OR normalized_name=?) "
+                        "ORDER BY entity_uid LIMIT 3",
+                        (branch_uid, actor, actor))
+                    unique = {r["entity_uid"]: dict(r) for r in matches}
+                    if len(unique) == 1:
+                        resolved = next(iter(unique.values()))
+                        resolved_actor_entities[resolved["entity_uid"]] = resolved
+                        actor_matches.append({"actor": actor, "status": "resolved",
+                                              "entity_uid": resolved["entity_uid"]})
+                        records_for_entity(resolved["entity_uid"],
+                                           "event_actor_entity", indirect_records)
+                        canon_refs.extend([dict(r) for r in self.db.query(
+                            "SELECT card_uid,card_type,entity_id,lifecycle_state,source_state_version "
+                            "FROM init_cards WHERE branch_uid=? AND lifecycle_state='active' "
+                            "AND entity_id IN (?,?) ORDER BY card_uid LIMIT ?",
+                            (branch_uid, resolved["entity_uid"], resolved["normalized_name"],
+                             limit + 1))[:limit]])
+                    else:
+                        actor_matches.append({"actor": actor,
+                                              "status": "ambiguous" if unique else "unresolved"})
+            else:
+                foreign = self.db.query(
+                    "SELECT branch_uid,lifecycle_state FROM events WHERE event_uid=?", (event_uid,))
+                stale_refs.append({
+                    "kind": "ledger_event_ref", "uid": event_uid,
+                    "status": ("cross_branch" if foreign and foreign[0]["branch_uid"] != branch_uid
+                               else "inactive" if foreign else "unknown"),
+                    "actual_branch_uid": foreign[0]["branch_uid"] if foreign else None,
+                })
+
+        # Include Actor entities as graph nodes, without implying that a prose
+        # name match is certain unless it was an exact, unique normalized key.
+        for uid, entity in resolved_actor_entities.items():
+            if not any(x["entity_uid"] == uid for x in entity_nodes):
+                node = dict(entity)
+                node.update({"branch_uid": branch_uid, "node_type": "entity",
+                             "resolution": "exact_actor_match"})
+                entity_nodes.append(node)
+
+        # Deduplicate INIT cards reached through multiple explicit entity paths.
+        canon_by_uid = {r["card_uid"]: r for r in canon_refs}
+        direct_list = [direct_records[k] for k in sorted(direct_records)[:limit]]
+        indirect_list = [indirect_records[k] for k in sorted(indirect_records)
+                         if k not in direct_records][:limit]
+        final_version = self.get_state_version(branch_uid)
+        if final_version != expected_version:
+            raise VersionConflict("branch changed while cross-domain impact was being read")
+
+        return {
+            "branch_uid": branch_uid,
+            "record_uid": record_uid,
+            "state_version": expected_version,
+            "target": target,
+            "nodes": {"entities": entity_nodes[:limit], "events": event_nodes[:limit],
+                      "init_cards": list(canon_by_uid.values())[:limit]},
+            "direct_cross_domain_records": direct_list,
+            "indirect_cross_domain_records": indirect_list,
+            "record_dependencies": {
+                "prerequisites": dependency["prerequisites"],
+                "affected_dependents": dependency["affected_dependents"],
+                "truncated": dependency["truncated"],
+            },
+            "actor_resolution": actor_matches,
+            "stale_or_unknown_references": stale_refs,
+            "truncated": {
+                "direct_cross_domain_records": len(direct_records) > limit,
+                "indirect_cross_domain_records": len(indirect_records) > limit,
+                "nodes": (len(entity_nodes) > limit or len(event_nodes) > limit
+                          or len(canon_by_uid) > limit),
+            },
+            "read_only": True,
+            "graph_contract": "explicit-refs-only; no ledger.links inference",
+        }
+
     # ---------- WAL ----------
     def _wal(self, txid, state, branch_uid, payload):
         seq = len(self.db.query("SELECT seq FROM wal WHERE txid=?", (txid,))) + 1

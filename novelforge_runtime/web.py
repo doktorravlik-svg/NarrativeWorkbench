@@ -792,6 +792,33 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                     preview = adapter.preview_record_dependency_impact(
                         branch_uid, record_uid, expected_version, limit=limit)
                     self._send(200, {"ok": True, "preview": preview})
+
+                elif parsed.path == "/api/impact/cross-domain":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    record_uid = (query.get("record_uid") or [""])[0]
+                    raw_version = (query.get("expected_version") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    if not record_uid:
+                        raise ValueError("record_uid is required")
+                    if not raw_version:
+                        raise ValueError("expected_version is required")
+                    try:
+                        expected_version = int(raw_version)
+                    except (TypeError, ValueError):
+                        raise ValueError("expected_version must be a non-negative integer") from None
+                    if expected_version < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    raw_limit = (query.get("limit") or ["100"])[0]
+                    try:
+                        limit = int(raw_limit)
+                    except (TypeError, ValueError):
+                        raise ValueError("limit must be an integer between 1 and 500") from None
+                    if not 1 <= limit <= 500:
+                        raise ValueError("limit must be an integer between 1 and 500")
+                    preview = adapter.preview_cross_domain_impact(
+                        branch_uid, record_uid, expected_version, limit=limit)
+                    self._send(200, {"ok": True, "preview": preview})
                 elif parsed.path == "/api/state/version":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:

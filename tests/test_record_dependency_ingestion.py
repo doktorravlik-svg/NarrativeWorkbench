@@ -147,6 +147,69 @@ class RecordDependencyIngestionTests(unittest.TestCase):
                 "DELETE FROM record_dep_audit WHERE parent_record_uid='parent'"
             )
 
+
+    def test_cross_domain_impact_resolves_explicit_entity_event_and_init_links(self):
+        self.adapter.db.exec(
+            "INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+            "VALUES('entity-ada','main','character','Ada')")
+        self.adapter.db.exec(
+            "INSERT INTO events(event_uid,branch_uid,seq,actors,action,content_hash) "
+            "VALUES('event-1','main',1,?,'Ada opens the vault','event-hash')",
+            ('["Ada"]',))
+        self.adapter.db.exec(
+            "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,content_hash,payload) "
+            "VALUES('card-ada','main','character','Ada','card-hash','{}')")
+        self.adapter.db.exec(
+            "UPDATE ledger SET entity_uid='entity-ada',ref_event_uid='event-1' "
+            "WHERE record_uid='parent'")
+        self._insert_record("same-entity", "main")
+        self.adapter.db.exec(
+            "UPDATE ledger SET entity_uid='entity-ada' WHERE record_uid='same-entity'")
+        self._insert_record("same-event", "main")
+        self.adapter.db.exec(
+            "UPDATE ledger SET ref_event_uid='event-1' WHERE record_uid='same-event'")
+
+        preview = self.adapter.preview_cross_domain_impact("main", "parent", 0)
+        self.assertTrue(preview["read_only"])
+        self.assertEqual(preview["state_version"], 0)
+        self.assertEqual([r["record_uid"] for r in preview["direct_cross_domain_records"]],
+                         ["same-entity", "same-event"])
+        self.assertEqual(preview["nodes"]["entities"][0]["entity_uid"], "entity-ada")
+        self.assertEqual(preview["nodes"]["events"][0]["event_uid"], "event-1")
+        self.assertEqual(preview["nodes"]["init_cards"][0]["card_uid"], "card-ada")
+        self.assertEqual(preview["actor_resolution"][0]["status"], "resolved")
+        self.assertEqual(preview["indirect_cross_domain_records"], [])
+        self.assertEqual(self.adapter.get_state_version("main"), 0)
+
+    def test_cross_domain_impact_reports_unresolved_and_ambiguous_event_actors(self):
+        self.adapter.db.exec(
+            "INSERT INTO events(event_uid,branch_uid,seq,actors,action,content_hash) "
+            "VALUES('event-actors','main',1,?,'Actors','event-hash')",
+            ('["Unknown","Alex"]',))
+        self.adapter.db.exec(
+            "INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+            "VALUES('alex-1','main','character','Alex')")
+        self.adapter.db.exec(
+            "INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+            "VALUES('alex-2','main','location','Alex')")
+        self.adapter.db.exec(
+            "UPDATE ledger SET ref_event_uid='event-actors' WHERE record_uid='parent'")
+        preview = self.adapter.preview_cross_domain_impact("main", "parent", 0)
+        statuses = {item["actor"]: item["status"] for item in preview["actor_resolution"]}
+        self.assertEqual(statuses, {"Unknown": "unresolved", "Alex": "ambiguous"})
+
+    def test_cross_domain_impact_rejects_stale_and_cross_branch_references(self):
+        self.adapter.db.exec(
+            "INSERT INTO entities(entity_uid,branch_uid,entity_type,normalized_name) "
+            "VALUES('foreign-entity','other','character','Foreign')")
+        self.adapter.db.exec(
+            "UPDATE ledger SET entity_uid='foreign-entity' WHERE record_uid='parent'")
+        with self.assertRaises(VersionConflict):
+            self.adapter.preview_cross_domain_impact("main", "parent", 1)
+        preview = self.adapter.preview_cross_domain_impact("main", "parent", 0)
+        self.assertEqual(preview["stale_or_unknown_references"][0]["status"], "cross_branch")
+        self.assertEqual(preview["nodes"]["entities"], [])
+
     def test_two_independent_connections_have_one_version_winner(self):
         second = Adapter(self.path, REGISTRY)
         barrier = threading.Barrier(2)
