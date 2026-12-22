@@ -22,8 +22,9 @@ The uploaded `ревью и рекомендаций2.txt` was read in full (553
 ## Verification status
 
 - The above source and regression-test changes are committed to the working branch. A non-production FTS5 trigram capability probe was also added to the morphology tests; it skips only when the linked SQLite build does not provide the tokenizer.
-- Exact-HEAD Adapter/Strict Contract CI and Visual E2E are still required. Do not mark this review block CI-passed until the current HEAD workflows finish successfully.
-- The earlier Canon Proposal failure was traced to the duplicate module/class override, not to SQLite's transaction ordering. The current exact-HEAD run is the first one that tests removal of that override.
+- Source revision `a9fe61839a39f5b458ddd112a46e75a70d1b5160` passed Adapter/Strict Contract CI on both push and PR events; the Visual E2E run also passed. Canon Proposal workflow, provider/runtime, web, UI and full regression/compatibility/contract checks succeeded.
+- The workflow originally did not explicitly invoke all new review-specific test files. A dedicated `Test review follow-up regressions` step has now been added for MCP, export, import, Canon Extract, Auto-Repair, rolling backup and morphology. Its first run on the workflow-updated HEAD is pending; therefore the newest HEAD is not yet fully CI-verified.
+- The earlier Canon Proposal failure was traced to the duplicate module/class override, not to SQLite's transaction ordering. After removing the duplicate class, the Canon Proposal workflow passed.
 
 ## Recommendations deliberately not implemented yet
 
