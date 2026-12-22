@@ -223,19 +223,6 @@ def test_kv_cache_deterministic_block_order():
         assert order.index(("writing_note","continuity")) < order.index(("writing_target","scene"))
     finally: close(a,p)
 
-if __name__=="__main__":
-    assert SCHEMA_VERSION=="0.1.22" and ADAPTER_RELEASE=="0.1.22.0-rc1"
-    test_novel_context_selects_relevant_manuscript_data()
-    test_revision_injects_only_explicit_selected_draft()
-    test_freeform_revision_injects_only_explicit_same_branch_draft()
-    test_rp_has_no_unsolicited_manuscript_context_and_missing_outline_is_ok()
-    test_rp_uses_requested_budget_without_manuscript_lookup()
-    test_scene_window_validation_fails_closed()
-    test_budget_fail_closed_for_required_revision_and_branch_scope()
-    test_kv_cache_deterministic_block_order()
-    print("All P1.7-D Writing Context tests passed.")
-
-load_tests = __import__("helpers").make_load_tests()
 def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
     first = {"idempotency_key": "branch|character:chr_a|name|E1",
              "record_uid": "rec-aaaaaaaa"}
@@ -246,3 +233,19 @@ def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
         "branch|character:chr_a|name|E1",
         "branch|character:chr_b|name|E2",
     ]
+
+
+if __name__=="__main__":
+    assert SCHEMA_VERSION=="0.1.22" and ADAPTER_RELEASE=="0.1.22.0-rc1"
+    test_novel_context_selects_relevant_manuscript_data()
+    test_revision_injects_only_explicit_selected_draft()
+    test_freeform_revision_injects_only_explicit_same_branch_draft()
+    test_rp_has_no_unsolicited_manuscript_context_and_missing_outline_is_ok()
+    test_rp_uses_requested_budget_without_manuscript_lookup()
+    test_scene_window_validation_fails_closed()
+    test_budget_fail_closed_for_required_revision_and_branch_scope()
+    test_kv_cache_deterministic_block_order()
+    test_context_stable_sort_key_prefers_idempotency_over_random_record_uid()
+    print("All P1.7-D Writing Context tests passed.")
+
+load_tests = __import__("helpers").make_load_tests()
