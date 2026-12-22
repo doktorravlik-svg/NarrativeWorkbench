@@ -1138,3 +1138,6 @@ CI verification: source revision 7a1b7fa7c1d43bc5de91951eed2eafdca77353d9 passed
 
 
 2026-12-22 — **Windows storage verification gate added.** Added a dedicated `windows-latest` / Python 3.13 CI job to run the spawned-process storage regression and Runtime Profile tests against the `msvcrt.locking` backend. Worker startup timeout increased to 60 seconds. The job's exact-HEAD result is pending; cross-platform P1 remains open until it passes. See PLAN2.md.
+
+
+2026-12-22 — **Windows storage tests passed.** Dedicated `windows-latest` / Python 3.13 job `157921212485` in PR workflow `51136657659` passed the spawned-process provider/profile/telemetry tests, JSONL retention and Runtime Profile suite. This verifies the `msvcrt.locking` path on Windows. The parallel Linux Adapter job was still running when this note was written; see PLAN2.md for its final status.
