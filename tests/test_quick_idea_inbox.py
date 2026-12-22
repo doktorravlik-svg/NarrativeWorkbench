@@ -206,7 +206,7 @@ def test_schema_0119_migrates_existing_freeform_audit_rows():
         adapter.close()
         adapter = Adapter(path, REGISTRY)
         assert adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.20"
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.21"
         assert adapter.db.query(
             "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"] == old_count
         assert adapter.db.query(
