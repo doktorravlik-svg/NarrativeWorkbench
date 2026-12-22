@@ -113,3 +113,20 @@ The latest previous block's CI completed successfully on HEAD `8c219dc7`: Adapte
 | `navigator.js:setBookGoal()` | A delayed goal dialog could write a localStorage entry for a book removed while the dialog was open. | Revalidate the book against the active hierarchy cache after the dialog returns and before writing. |
 
 Added static regression assertions for these cases. No server schema or dependency changes. Rename/Breadcrumb editing is not present in the reviewed Navigator UI path, so no speculative rename behavior was added. Full exact-HEAD CI is required before marking this block verified.
+
+
+## Follow-up behavioral acceptance gates — 2026-12-22
+
+The recent source-level lifecycle assertions are useful guards but are not substitutes for behavior-level evidence. Keep these items open:
+
+1. Rapid Freeform → Chapter → Scene buffer switching while a restore dialog is pending, including latest-navigation-wins, independent storage keys, stale-dialog isolation and dirty-baseline preservation.
+2. Book Goal persistence after Book archive/restore, including branch/book scope and a delayed goal dialog racing with archive.
+3. Navigator refresh after add/move/archive/restore of chapters and scenes, including active target/breadcrumb/progress refresh and out-of-order hierarchy responses.
+4. Find & Replace with mixed successful/failed target reads and writes, exact per-target/aggregate counts, result-cap disclosure, stale-preview rejection, single-flight Apply, and verification that successful writes create Candidates while accepted text remains unchanged.
+5. Local replacement semantics for Unicode and replacement groups; global regex remains fail-closed because the current FTS search contract cannot promise complete regex candidate enumeration.
+
+Evidence currently available is partial:
+- Static assertions exist in tests/test_authoring_ui_js.py for queued buffer restoration, hierarchy request sequencing, Book Goal target revalidation, preview invalidation and Apply locking.
+- Populated Book Progress Playwright coverage checks accepted-only counts and branch isolation, but not book archive/restore.
+- Existing lifecycle and Find & Replace wiring checks do not exercise the combined race/partial-failure scenarios above.
+- No exact-head Visual E2E result has yet been identified for these new behavioral acceptance gates. Do not claim them as passed.
