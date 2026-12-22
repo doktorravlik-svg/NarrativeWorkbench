@@ -1549,3 +1549,12 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] Add broader negative Ledger fixtures (ambiguous actor resolution, temporal conflicts, secret reachability and branch isolation) where the contract has deterministic expected behavior.
 - [ ] Add a deterministic scale-fixture generator with reproducible sizes and integrity/performance baselines.
 - [ ] Capture actual prompt/context payloads on Windows against LM Studio and KoboldCPP; hosted CI is not a substitute for local-provider validation.
+
+
+### Generated scale fixture — 2026-12-22
+
+- [x] Added `tests/test_generated_manuscript_scale.py`, a deterministic generated manuscript fixture separate from the readable Estaran baseline.
+- [x] The normal CI test creates 1 Project, 1 Book, 12 Chapters and 120 Scenes using supported Adapter APIs; it checks hierarchy counts, scene membership, and the expected branch state-version progression.
+- [x] No wall-clock threshold is used: the test is deterministic and checks integrity rather than making machine-dependent performance claims.
+- [ ] Larger thousands-of-rows stress profiles, query-count instrumentation, and low SQLite bind-limit graph tests remain open.
+- [ ] Exact-head Adapter CI and Visual E2E for this test commit and the following documentation commit must pass before marking the scale test CI-verified.
