@@ -830,7 +830,8 @@ class AnalyticsMixin:
             "hanging_guns": hanging,
             "unpaid_threads": unpaid_threads,
             "unpaid_thread_count": len(unpaid_threads),
-            "characters":\n            "character_labels": character_labels, characters,
+            "characters": characters,
+            "character_labels": character_labels,
         }
 
     def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4):
