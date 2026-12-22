@@ -320,6 +320,74 @@ class StorageActivationTests(unittest.TestCase):
         self.assertEqual(set(texts), {"bool-falls-back", "oversized-is-capped", "string-falls-back"})
 
 
+    def _insert_ledger_fact(self, record_uid, rec_type, text, known_by):
+        self.fx.adapter.db.exec(
+            "INSERT INTO ledger (record_uid, branch_uid, idempotency_key, rec_type, "
+            "field_path, scope, was_value, now_value, cause, certainty, known_by, "
+            "content_hash) VALUES (?, 'b1', ?, ?, ?, 'immutable', NULL, ?, ?, "
+            "'certain', ?, ?)",
+            (record_uid, "test|" + record_uid, rec_type, rec_type + ".test",
+             text, "ACL regression fixture", json.dumps(known_by),
+             "hash-" + record_uid))
+
+    def test_world_info_cannot_activate_from_hidden_l4_knowledge(self):
+        a = self.fx.adapter
+        self._insert_ledger_fact(
+            "secret-bob-only", "secret",
+            "The hidden passphrase is Moonwell and only Bob knows it.", ["Bob"])
+        book = normalize_world_info({"scanDepth": 4, "entries": [{
+            "uid": 71, "key": ["Moonwell"],
+            "content": "World Info leaked Bob's secret.", "constant": False,
+        }]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        rendered = "\\n".join(str(block.get("now_value", "")) for block in ctx["blocks"])
+        self.assertNotIn("Moonwell", rendered)
+        self.assertNotIn("World Info leaked Bob's secret.", rendered)
+        self.assertIn(("secret-bob-only", "pov_filtered"), ctx["dropped"])
+
+    def test_world_info_missing_and_invalid_resolver_fail_closed(self):
+        a = self.fx.adapter
+        a.update_project_metadata("b1", {"world_info": normalize_world_info({
+            "entries": [{"uid": 72, "constant": True, "content": "must-not-appear"}]
+        })}, a.get_state_version("b1"))
+
+        a.resolve_world_info = None
+        missing = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        self.assertFalse([x for x in missing["blocks"] if x.get("rec_type") == "world_info"])
+
+        for invalid in ([], {"entries": None},
+                        {"entries": [None, "not-an-entry", 17]}):
+            a.resolve_world_info = lambda _branch_uid, value=invalid: value
+            ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+            self.assertFalse([x for x in ctx["blocks"] if x.get("rec_type") == "world_info"])
+
+    def test_global_budget_never_drop_and_acl_are_independent(self):
+        a = self.fx.adapter
+        self._insert_ledger_fact(
+            "secret-alice", "secret", "Alice knows the sealed archive location.", ["Alice"])
+        self._insert_ledger_fact(
+            "secret-bob", "secret", "Bob alone knows the hidden tunnel.", ["Bob"])
+        self._insert_ledger_fact(
+            "promise-alice", "promise", "Alice promised to return the key.", ["Alice"])
+        book = normalize_world_info({"tokenBudget": 5000, "entries": [{
+            "uid": 73, "constant": True, "content": "Low-priority World Info reference."
+        }]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=1)
+        blocks = [x for x in ctx["blocks"]]
+        rendered = "\\n".join(str(block.get("now_value", "")) for block in blocks)
+        self.assertIn("Alice knows the sealed archive location.", rendered)
+        self.assertIn("Alice promised to return the key.", rendered)
+        self.assertNotIn("Bob alone knows the hidden tunnel.", rendered)
+        self.assertNotIn("Low-priority World Info reference.", rendered)
+        self.assertIn(("secret-bob", "pov_filtered"), ctx["dropped"])
+        self.assertTrue(any(reason == "budget_dropped" and "world_info" in str(uid)
+                            for uid, reason in ctx["dropped"]))
+
+
 
 class _Client:
     provider_name = "mock-provider"
