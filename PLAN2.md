@@ -1491,6 +1491,9 @@ The three user-specified design refinements are accepted as mandatory implementa
 - [x] Published the sample under `examples/estaran_reference_project.json` and documented local use in `docs/ESTARAN_REFERENCE_PROJECT.md`; README links to the sample.
 - [x] Added the reference fixture regression test to Adapter CI.
 - [x] Added `docs/ESTARAN_REFERENCE_GUIDE_RU.md`: field-by-field instructions for Project, Entities, Lore/INIT, Events, Ledger, Dependencies and Scene; recommended entry order; examples; common mistakes; explicit fixture coverage boundaries. Linked it from README and the technical fixture page.
+- [x] Added an in-app Help section for the reference project, with EN/RU/UK/DE/FR/JA/KO/ZH copy; it explains the Entities → Lore → Events → Ledger → Dependencies → Scene mental model and Candidate / Proposal / Canon boundaries.
+- [x] Extended Help Playwright coverage for the new section and EN/RU content; extended i18n parity coverage to require the section in every locale. Exact-head CI pending.
+- [ ] Add an in-app step-by-step walkthrough that points to the actual Navigator / Lore / Inspector controls (not only the conceptual data model), including screenshots or guided empty-state prompts.
 - [ ] Add an in-app Help walkthrough that maps these concepts to the actual Navigator / Lore / Inspector forms and explains save/apply/accept boundaries in all supported locales.
 - [ ] Expand the readable sample with relationship/alias examples, more POVs, chapter/scene hierarchy and Candidate → Proposal → Accept lifecycle only after confirming the corresponding runtime APIs and fixture loader support.
 - [ ] Add deliberately invalid fixture variants for unresolved/ambiguous IDs, temporal conflicts, stale versions and unauthorized secret reachability; keep them separate from the clean happy-path sample.
