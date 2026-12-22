@@ -31,6 +31,7 @@ CORE = {
 
 REJECTED = {
     "status": "rejected", "candidate": None,
+    "preserved_prose": "Original manuscript prose.",
     "errors": [{"code": "pattern", "block": "EVENT",
                 "message": "when must match Day N, HH:MM"}],
 }
@@ -133,9 +134,23 @@ class AutoRepairTests(unittest.TestCase):
         self.assertIn("code=pattern", user)
         self.assertIn("when must match Day N, HH:MM", user)
         self.assertIn("bad [EVENT|E1|Day 1 10:00|x|a|o|c|P1]", user)
+        repaired_raw = adapter.created[1][0][3]
+        self.assertIn("Original manuscript prose.", repaired_raw)
+        self.assertIn("fixed blocks", repaired_raw)
         _, kwargs = adapter.created[1]
         self.assertEqual(kwargs["generation_metadata"]["auto_repair_attempt"], 1)
         self.assertIn("auto-repair", kwargs["reason"])
+
+    def test_repair_without_preserved_prose_does_not_create_candidate(self):
+        rejected = dict(REJECTED, preserved_prose="")
+        adapter = _Adapter([rejected])
+        client = _Client(["bad response", "fixed blocks"])
+        runtime = _runtime(adapter, client)
+        result = runtime.generate("b1", "Write.", mode="Novel",
+                                   target_type="scene", target_uid="sc1")
+        self.assertEqual(result["result"]["status"], "rejected")
+        self.assertEqual(len(client.calls), 2)
+        self.assertEqual(len(adapter.created), 1)
 
     def test_repair_exhausted_stays_rejected(self):
         adapter = _Adapter([dict(REJECTED), dict(REJECTED), dict(REJECTED)])
