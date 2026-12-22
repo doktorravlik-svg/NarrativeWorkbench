@@ -1731,3 +1731,12 @@ Current evidence boundary:
 - The corresponding dedicated Visual E2E run `51102672297` completed with `cancelled`, not success.
 - Fixture correction commit `aa41ab1442358c962e1d3ed7aa7b3524bb6d8323` has successful Adapter push run `51102737831`; this workflow does not establish that `tests/test_authoring_ui_visual_e2e.py` ran.
 - The browser test and the rapid buffer, Book Goal archive/restore, Navigator lifecycle and Find & Replace semantic acceptance gates remain open until the focused browser test is observed in a successful Visual E2E run.
+
+
+## 2026-12-22 — Latest-wins editor buffer restore browser regression
+
+- [x] Added `test_editor_buffer_restore_latest_wins_across_freeform_chapter_scene` to the real Chromium Visual E2E suite. It imports the production `createEditor` module and drives its actual `attemptRestoreEditorBuffer()` queue with three independently keyed localStorage buffers.
+- [x] Scenario: a Freeform restore confirmation is held open while navigation advances through Chapter to Scene. The stale Freeform confirmation resolves first; only the latest Scene target may then be prompted/restored.
+- [x] Assertions cover prompt count, final target/text, preservation of the Scene dirty baseline, dirty-state restoration, and isolation/retention of Freeform, Chapter and Scene buffer keys.
+- [ ] Test execution and exact-HEAD Visual E2E result pending. The new test is not marked passed until the workflow reports this exact test name as executed successfully.
+- [ ] Book Goal archive/restore remains blocked by a product-surface gap: the current Navigator lifecycle action accepts only `scene` and `chapter`, not `book`. Do not claim book archive/restore persistence coverage until a supported book lifecycle operation exists or the requested operation is identified.
