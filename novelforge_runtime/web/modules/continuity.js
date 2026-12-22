@@ -102,19 +102,22 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
   function bind() {
     // Continuity row add/remove delegation lives in details.bind()
     // ("#continuityEditor" click handler); this bind wires the Checks buttons.
-    $("loadLocationTimeline").onclick = async () => {
+    const loadLocationTimelineButton = $("loadLocationTimeline");
+    if (loadLocationTimelineButton) loadLocationTimelineButton.onclick = async () => {
       await withButtonBusy("loadLocationTimeline", async () => {
         try { await loadLocationTimeline(); }
         catch (e) { $("locationTimelineOutput").textContent = e.message; }
       });
     };
-    $("loadEventLinks").onclick = async () => {
+    const loadEventLinksButton = $("loadEventLinks");
+    if (loadEventLinksButton) loadEventLinksButton.onclick = async () => {
       await withButtonBusy("loadEventLinks", async () => {
         try { await loadEventLinks(); }
         catch (e) { $("eventLinksOutput").textContent = e.message; }
       });
     };
-    $("runCrossDomainImpactPreview").onclick = async () => {
+    const runCrossDomainImpactPreviewButton = $("runCrossDomainImpactPreview");
+    if (runCrossDomainImpactPreviewButton) runCrossDomainImpactPreviewButton.onclick = async () => {
       await withButtonBusy("runCrossDomainImpactPreview", async () => {
         try { await runCrossDomainImpactPreview(); }
         catch (e) {
@@ -123,13 +126,15 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
         }
       });
     };
-    $("runImpactAnalysis").onclick = async () => {
+    const runImpactAnalysisButton = $("runImpactAnalysis");
+    if (runImpactAnalysisButton) runImpactAnalysisButton.onclick = async () => {
       await withButtonBusy("runImpactAnalysis", async () => {
         try { await runImpactAnalysis(); }
         catch (e) { $("impactOutput").textContent = e.message; }
       });
     };
-    $("runDependencyImpactPreview").onclick = async () => {
+    const runDependencyImpactPreviewButton = $("runDependencyImpactPreview");
+    if (runDependencyImpactPreviewButton) runDependencyImpactPreviewButton.onclick = async () => {
       await withButtonBusy("runDependencyImpactPreview", async () => {
         try { await runDependencyImpactPreview(); }
         catch (e) {
