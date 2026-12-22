@@ -221,3 +221,8 @@ The first POSIX implementation pass is verified at PR HEAD `b28eab28538ac8a23f8a
 - Visual E2E `51135997770`: **SUCCESS**.
 
 Windows locking is not yet verified because the Adapter jobs run on Ubuntu. SQLite sidecar recovery remains open; RuntimeDiagnostics is not covered. Refer to PLAN2.md for the authoritative remaining gates.
+
+
+### Windows verification gate
+
+Added a dedicated Windows CI job (`windows-latest`, Python 3.13) for the cross-process storage tests and Runtime Profile tests. This is intended to exercise the `msvcrt.locking` implementation; its exact-HEAD result is pending. Cross-platform closure is not claimed until that job passes.
