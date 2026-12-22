@@ -1688,3 +1688,6 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 - [x] CI verification for the review 3 source fixes: Adapter push run `51071109555` PASS on code commit `fff5d67367a55ff89ace89d7b42d4348031d280d`; Adapter PR run `51071234132` PASS on PR-head `c5488fecf6a931a09faa8bb0ab0cab475975b913`; Visual E2E run `51071234270` PASS. JavaScript syntax, targeted review regressions, full regression, compatibility and contract smoke passed.
 - [ ] Behavior-level tests for each new frontend edge case remain a follow-up; current CI confirms existing suite/syntax/E2E, not exhaustive per-feature coverage.
+
+
+2026-12-22 — **Review 3 follow-up — Find & Replace + Quick Idea Inbox:** Global regex preview now fails closed because the current FTS endpoint cannot guarantee regex-complete results; local regex remains supported. Find & Replace snapshots branch and all relevant controls, invalidates stale previews, warns when the 100-result search cap is reached, and serializes Apply through confirmation and writes. Quick Idea capture/promote/archive/restore now share a single-flight UI mutation guard. Added focused static regression assertions. Exact-HEAD CI is pending; no merge performed.
