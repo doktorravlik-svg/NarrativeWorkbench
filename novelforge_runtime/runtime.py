@@ -834,9 +834,19 @@ class NovelForgeRuntime:
                                error_count=len(previous_errors))
                     repair_attempts = attempt
                     break
+                preserved_prose = str(result.get("preserved_prose") or "")
+                if not preserved_prose.strip():
+                    diagnostic("runtime_auto_repair_rejected", attempt=attempt,
+                               error_count=len(previous_errors))
+                    repair_attempts = attempt
+                    break
+                # The repair model returns service blocks only. Recombine them
+                # with the original validated prose; never replace manuscript
+                # prose with a repair-model paraphrase.
+                merged_raw = preserved_prose.rstrip() + "\n\n" + repaired_raw.strip()
                 try:
                     repaired_result = self.adapter.create_candidate_from_raw(
-                        branch_uid, target_type, target_uid, repaired_raw, expected_version,
+                        branch_uid, target_type, target_uid, merged_raw, expected_version,
                         mode=mode, task=task, source_message_uid=request_uid,
                         source_swipe_uid=swipe_uid, source_revision=1,
                         parent_draft_uid=parent_draft_uid or selected_draft_uid,
@@ -849,7 +859,9 @@ class NovelForgeRuntime:
                             "system_prompt_lang": self.system_prompt_lang,
                             "preset_uid": preset_uid,
                             "auto_repair_attempt": attempt},
-                        regex_post_rules=regex_post_rules)
+                        # Preserved prose was already passed through regex post-processing
+                        # during the initial validation; do not apply it a second time.
+                        regex_post_rules=None)
                 except Exception as exc:
                     diagnostic("runtime_generation_failed", stage="auto_repair_persistence",
                                error_type=type(exc).__name__)
@@ -861,7 +873,7 @@ class NovelForgeRuntime:
                     previous_errors = repaired_result.get("errors") or previous_errors
                     continue
                 result = repaired_result
-                raw_response = repaired_raw
+                raw_response = merged_raw
                 diagnostic("runtime_auto_repair_succeeded", attempt=attempt)
                 break
         diagnostic("runtime_candidate_persisted", result_kind="rp_turn" if mode == "RP" else "candidate",
