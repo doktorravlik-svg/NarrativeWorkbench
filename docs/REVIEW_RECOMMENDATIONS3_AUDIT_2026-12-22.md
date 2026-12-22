@@ -92,3 +92,13 @@ The first workflow attempt caught a Python syntax error in the newly appended re
 ### Localization and exact-head verification gate
 
 The first corrected code run reached the UI i18n tests and found three new Find & Replace status keys missing from locale dictionaries. Added `globalRegexUnsupported`, `previewStale`, and `previewTruncated` to EN/RU/UK/DE/FR/JA/KO/ZH. The branch is not marked verified until the full Adapter Push + PR and Visual E2E workflows pass on the final branch HEAD.
+
+
+## App Lifecycle follow-up — language/details refresh (2026-12-22)
+
+| Area | Confirmed risk | Change |
+|---|---|---|
+| `app.js:setLang()` | A language-triggered `loadDetails()` refresh rebuilds Notes/Beats lists and could erase text currently being composed in the Note/Beat entry controls. | Include `noteType`, `noteContent`, `beatType`, and `beatContent` in the form snapshot/restore set. Restore only untouched fields and only for the latest language refresh in the same navigation context. |
+| `details.js:loadDetails()` | Two details refreshes for the same branch/target could resolve out of order; navigation-context checks alone do not distinguish them. | Add a monotonically increasing request sequence and discard stale success/failure paths. Recheck after the awaited Character Arc load before writing the remaining detail UI. |
+
+The latest previous block's CI completed successfully on HEAD `8c219dc7`: Adapter Push `51081584415`, Adapter PR `51081606591`, Visual E2E `51081606522` (all success). The current App Lifecycle changes are in a new commit and require their own exact-HEAD CI.
