@@ -57,3 +57,10 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - Added negative checks for cross-story parent references, stale branch state versions and unsupported metadata keys. These are executable Adapter rejection tests, not claims that every invalid Ledger/actor/secret fixture has been implemented.
 - Scope deliberately excludes aliases/relationship persistence and Candidate → Proposal → acceptance because the current fixture loader is a direct deterministic SQL loader and does not import those domains; no unsupported JSON keys or pseudo-import behavior were introduced.
 - Exact-head CI is required before this block can be marked verified. Local LM Studio/KoboldCPP prompt capture and generated scale tests remain open.
+
+
+## Estaran Candidate → Canon acceptance integration — 2026-12-22
+
+- Added a fixture-specific integration test to `tests/test_estaran_extended_reference.py`. It creates an immutable Freeform Candidate carrying a proposed item-ownership record, extracts a Canon Proposal, verifies that neither proposal creation nor approval writes to the Ledger, and then verifies that explicit author application writes exactly one Ledger record and marks the proposal applied.
+- This complements the existing general lifecycle suite in `tests/test_canon_proposals.py` and `tests/test_canon_extract.py`; the Estaran test proves that the workflow is exercised with Estaran branch/story context, not that the UI exposes a universal Ledger editor.
+- The earlier open PLAN2 item for Candidate → Proposal → explicit acceptance is now covered at both generic workflow and Estaran fixture levels. UI-level authoring affordances and broader entity/relationship examples remain separate work.
