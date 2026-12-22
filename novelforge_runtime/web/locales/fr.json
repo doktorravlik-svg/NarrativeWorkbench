@@ -1137,7 +1137,8 @@
         "dependents": "Enregistrements dépendants concernés (en aval)",
         "none": "Aucun enregistrement lié dans cette direction.",
         "truncated": "Cette direction est limitée à {limit} enregistrements ; réduisez le périmètre ou examinez séparément les enregistrements liés.",
-        "ready": "Aperçu terminé · lecture seule"
+        "ready": "Aperçu terminé · lecture seule",
+        "required": "Saisissez l’UID d’un enregistrement Ledger."
       }
     }
   },
