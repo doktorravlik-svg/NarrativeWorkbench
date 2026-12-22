@@ -534,6 +534,86 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_find_replace_preview_counts_and_partial_apply_are_behavioral(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            result = page.evaluate("""async () => {
+              const ids = ["findReplaceFind", "findReplaceReplace", "findReplaceWholeWord",
+                "findReplaceRegex", "findReplaceFreeform", "findReplacePreviewBtn",
+                "findReplaceApply", "findReplaceLocal", "findReplacePreview", "findReplaceStatus"];
+              document.body.insertAdjacentHTML("beforeend",
+                ids.map(id => id.endsWith("Btn") || id === "findReplaceApply" || id === "findReplaceLocal"
+                  ? '<button id="' + id + '"></button>'
+                  : id === "findReplacePreview" || id === "findReplaceStatus"
+                    ? '<div id="' + id + '"></div>'
+                    : '<input id="' + id + '">').join(""));
+              document.querySelector("#findReplaceFind").value = "Ada";
+              document.querySelector("#findReplaceReplace").value = "Mira";
+              const calls = [];
+              let freeformApplyFailed = false;
+              const api = async (url, body) => {
+                calls.push({url, body});
+                if (url.startsWith("/api/search?")) return {results: [
+                  {source_kind:"scene_draft", parent_uid:"scene-a", source_uid:"accepted-scene", title:"Scene A", snippet:"Ada"},
+                  {source_kind:"chapter_draft", parent_uid:"chapter-b", source_uid:"accepted-chapter", title:"Chapter B", snippet:"Ada"},
+                  {source_kind:"freeform_draft", parent_uid:"freeform-c", source_uid:"accepted-freeform", title:"Freeform C", snippet:"Ada"}
+                ], truncated:false};
+                if (url.startsWith("/api/drafts?")) {
+                  const target = new URL("http://local" + url).searchParams.get("target_uid");
+                  if (target === "chapter-b") throw new Error("simulated draft read failure");
+                  return {drafts:[{draft_uid:"accepted-" + target, status:"accepted",
+                    content: target === "scene-a" ? "Ada meets Ada" : "Ada writes Ada"}]};
+                }
+                if (url === "/api/drafts/manual") {
+                  if (body.target_uid === "freeform-c" && !freeformApplyFailed) {
+                    freeformApplyFailed = true;
+                    throw new Error("simulated Candidate write failure");
+                  }
+                  return {draft_uid:"candidate-" + body.target_uid, status:"candidate"};
+                }
+                throw new Error("Unexpected API call: " + url);
+              };
+              window.NF_I18N = {t:(key, params) => {
+                const templates = {
+                  "findReplace.applyPartial":"Created {created} Candidate(s); {failed} scene(s) failed.",
+                  "findReplace.previewStatus":"{scenes} scene(s) in preview · {hits} with matches in accepted text."
+                };
+                let value = templates[key] || key;
+                for (const [name, val] of Object.entries(params || {}))
+                  value = value.replaceAll("{" + name + "}", String(val));
+                return value;
+              }};
+              const state = {branch:"behavior-branch", navigationEpoch:1};
+              const feature = (await import("/modules/findreplace.js")).createFindReplaceFeature({
+                $: id => document.getElementById(id), api, state,
+                editor:{getEditorContent:() => "", replaceBufferKeepingBaseline:() => {}},
+                captureNavigationContext:() => ({branch:"behavior-branch", epoch:1}),
+                isNavigationContextCurrent:() => true,
+                askConfirm:async () => true
+              });
+              await feature.runPreview();
+              const preview = document.querySelector("#findReplacePreview").innerText;
+              await feature.runApply();
+              return {
+                preview,
+                status:document.querySelector("#findReplaceStatus").textContent,
+                manualWrites:calls.filter(x => x.url === "/api/drafts/manual").map(x => x.body),
+                draftReads:calls.filter(x => x.url.startsWith("/api/drafts?")).length
+              };
+            }""")
+            self.assertIn("2 match(es) in accepted text", result["preview"])
+            self.assertIn("could not load accepted text", result["preview"])
+            self.assertIn("Created 1 Candidate(s); 1 scene(s) failed.", result["status"])
+            self.assertEqual(len(result["manualWrites"]), 2)
+            self.assertEqual(result["manualWrites"][0]["target_uid"], "scene-a")
+            self.assertEqual(result["manualWrites"][0]["content"], "Mira meets Mira")
+            self.assertEqual(result["manualWrites"][0]["parent_draft_uid"], "accepted-scene-a")
+            self.assertEqual(result["manualWrites"][1]["target_uid"], "freeform-c")
+            self.assertEqual(result["draftReads"], 5)
+        finally:
+            page.close()
+
     def test_author_notes_audit_renders_multilingual_markers_and_source_link(self):
         handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         handle.close()
