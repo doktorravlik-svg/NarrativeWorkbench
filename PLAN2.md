@@ -1649,7 +1649,7 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 - [x] Read the complete 553-line review file and audit claims against the current module layout.
 - [x] Implement the confirmed security/correctness fixes listed in `docs/REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md`: MCP loopback target validation, export URL filtering, Unicode-safe filenames, H1/H2 import splitting, stale Canon Extract version fencing and robust JSON-array decoding, rolling-backup token grammar, freeform analysis POV preservation, profile path/cache synchronization, Auto-Repair prose preservation, full-lifecycle hot-swap guard, and stable KV-prefix ordering.
-- [x] Remove the stale duplicate `apply_canon_proposal()` definition that overrode the atomic-finalizer implementation. The earlier CI stack trace showed the stale definition at the end of `canon_proposals.py` was the actual path used.
+- [x] Remove the stale duplicate `CanonProposalMixin` module/class block that shadowed the atomic-finalizer implementation. The earlier CI stack trace showed the stale definition at the end of `canon_proposals.py` was the actual path used.
 - [ ] Exact-HEAD Adapter/Strict Contract CI and Visual E2E remain pending; no pass claim until workflows complete.
 - [ ] P1 open: cross-process provider/profile JSON locking and token-usage journal retention.
 - [ ] P1 open: safe stale-WAL restore recovery design; never delete sidecars without an exclusive database ownership proof.
