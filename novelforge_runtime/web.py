@@ -1229,6 +1229,33 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                             raise ValueError(key + " is required")
                     adapter.ensure_branch(data["branch_uid"], data["story_uid"], data["chat_uid"])
                     self._send(201, {"ok": True, "branch_uid": data["branch_uid"]})
+                elif self.path == "/api/ledger/dependencies":
+                    # Pass 2B: append one canonical prerequisite -> dependent edge.
+                    # The Adapter performs branch ownership/lifecycle checks and
+                    # optimistic locking inside its BEGIN IMMEDIATE transaction.
+                    branch_uid = data.get("branch_uid")
+                    parent_uid = data.get("parent_record_uid")
+                    child_uid = data.get("child_record_uid")
+                    expected = data.get("expected_version")
+                    reason = data.get("reason", "authoring dependency")
+                    for key, value in (("branch_uid", branch_uid),
+                                       ("parent_record_uid", parent_uid),
+                                       ("child_record_uid", child_uid)):
+                        if not isinstance(value, str) or not value.strip():
+                            raise ValueError(key + " is required")
+                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
+                    if len(reason) > 1000:
+                        raise ValueError("reason exceeds 1000 characters")
+                    outcome = adapter.add_record_dependency(
+                        branch_uid, parent_uid, child_uid, expected, reason=reason)
+                    state_version = adapter.get_state_version(branch_uid)
+                    status = 201 if outcome == "committed" else 200
+                    self._send(status, {"ok": True, "result": outcome,
+                                        "branch_uid": branch_uid,
+                                        "state_version": state_version})
                 elif self.path == "/api/branches/cherry-pick":
                     # Phase 6 slice 14: move one accepted draft / scene chain /
                     # ledger record between branches in one transaction.
