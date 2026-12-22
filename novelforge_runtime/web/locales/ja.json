@@ -2239,6 +2239,10 @@
       "shortcuts": {
         "title": "Keyboard shortcuts",
         "body": "The full hotkey table lives in the ⌘ reference (header, next to this help). Highlights: Ctrl+K palette (commands and full-text search), Ctrl+S save, Alt+↑/↓ step between scenes of the chapter, Escape closes popovers and returns focus.\nShortcuts never intercept typing inside the editor sheet or during IME composition."
+      },
+      "referenceProject": {
+        "title": "参照プロジェクト — 入力先の考え方",
+        "body": "Estaran の例は、すべてを一つの欄に貼り付けるための文章ではなく、入力方法を学ぶための見取り図として使ってください。Entities は人物・場所・集団を識別し、Lore カードは比較的変わらない説明を保持します。Events は出来事、Ledger は事実・変更・出典・知っている人物、Dependencies は事実間の依存関係、Scene は現在の作業状況だけを記録します。まず安定したエンティティ ID を用意し、Lore カード、Events、出典付き Ledger facts の順に追加し、最後に現在の Scene と POV を設定します。秘密は公開説明と分け、選択した POV が何を知り得るか確認してください。Candidate はまだ採用済み原稿ではなく、Proposal も明示的に適用するまで Canon ではありません。リポジトリの Estaran ガイドで各項目とよくある誤りを確認できます。JSON サンプルは開発・テスト用 fixture であり、汎用プロジェクトインポート形式ではありません。"
       }
     }
   },
