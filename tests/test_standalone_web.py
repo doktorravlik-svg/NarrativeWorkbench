@@ -207,6 +207,16 @@ class _Adapter:
         self.version += 1
         return "committed"
 
+    def preview_record_dependency_impact(self, branch_uid, record_uid,
+                                         expected_version, limit=100):
+        if expected_version != self.version:
+            raise VersionConflict("expected %d, got %d" % (expected_version, self.version))
+        return {"branch_uid": branch_uid, "record_uid": record_uid,
+                "state_version": expected_version, "target": {"record_uid": record_uid},
+                "prerequisites": [], "affected_dependents": [],
+                "truncated": {"prerequisites": False, "affected_dependents": False},
+                "read_only": True, "limit": limit}
+
     def save_agent_report(self, report):
         item = dict(report)
         item["report_uid"] = "areport-" + str(len(self.agent_reports) + 1)
@@ -1082,6 +1092,27 @@ class AuthoringWebTests(unittest.TestCase):
         body = json.loads(failure.exception.read().decode("utf-8"))
         self.assertEqual(body["error"]["message"], "internal server error")
         self.assertNotIn("unexpected", json.dumps(body))
+
+    def test_ledger_dependency_impact_get_is_read_only_and_version_bound(self):
+        status, body = self.request(
+            "/api/ledger/dependencies/impact?branch_uid=b1&record_uid=rec-1&expected_version=1&limit=25")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["preview"]["read_only"])
+        self.assertEqual(body["preview"]["state_version"], 1)
+        self.assertEqual(body["preview"]["record_uid"], "rec-1")
+        self.assertEqual(body["preview"]["limit"], 25)
+        self.assertEqual(self.adapter.version, 1)
+
+    def test_ledger_dependency_impact_get_rejects_bad_or_stale_parameters(self):
+        for path, code in (
+                ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1", 400),
+                ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1&expected_version=-1", 400),
+                ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1&expected_version=1&limit=501", 400),
+                ("/api/ledger/dependencies/impact?branch_uid=b1&record_uid=r1&expected_version=0", 409)):
+            with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
+                self.request(path)
+            self.assertEqual(caught.exception.code, code, path)
+            caught.exception.read()
 
     def test_ledger_dependency_post_commits_and_returns_current_version(self):
         self.adapter.add_record_dependency = lambda *args, **kwargs: (
