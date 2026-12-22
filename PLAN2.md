@@ -1740,3 +1740,12 @@ Current evidence boundary:
 - [x] Assertions cover prompt count, final target/text, preservation of the Scene dirty baseline, dirty-state restoration, and isolation/retention of Freeform, Chapter and Scene buffer keys.
 - [ ] Test execution and exact-HEAD Visual E2E result pending. The new test is not marked passed until the workflow reports this exact test name as executed successfully.
 - [ ] Book Goal archive/restore remains blocked by a product-surface gap: the current Navigator lifecycle action accepts only `scene` and `chapter`, not `book`. Do not claim book archive/restore persistence coverage until a supported book lifecycle operation exists or the requested operation is identified.
+
+
+## 2026-12-22 — Navigator chapter archive/restore browser regression
+
+- [x] Added `test_navigator_refreshes_after_chapter_archive_restore` using a real temporary SQLite Adapter, production loopback server, and Chromium UI.
+- [x] The scenario creates a populated Book → Chapter → Scene hierarchy and accepted Scene text, archives the Chapter through the actual Navigator control and prompt/reason dialogs, checks the refreshed active/archived hierarchy, restores it through the Archived section, and verifies Chapter + Scene return.
+- [x] The test also checks the book Goal control/progress remains present and accepted-text statistics are restored after Chapter restore; SQLite foreign-key integrity is checked.
+- [ ] Exact-head Visual E2E execution remains pending. The editor buffer test's fixture helper was corrected to pass the production module's `$$` selector dependency; only a successful run on the final code HEAD can verify both scenarios.
+- [ ] This is Chapter lifecycle coverage, not Book archive/restore. Book-level lifecycle remains unsupported by current Navigator lifecycle code (only Scene and Chapter are accepted); keep the Book Goal archive/restore gate open.
