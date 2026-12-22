@@ -140,3 +140,10 @@ Added a real-browser test, `test_find_replace_preview_counts_and_partial_apply_a
 ## 2026-12-22 — Find & Replace CI status correction
 
 The earlier note that GitHub Actions returned no run was too broad. The behavioral-test commit `2cfda7754ae2c8ec7e7663547a2735745f2621dd` did receive successful Adapter push (`51102653606`) and Adapter PR (`51102672964`) runs, but its dedicated Visual E2E run (`51102672297`) was cancelled. The fixture correction commit `aa41ab1442358c962e1d3ed7aa7b3524bb6d8323` received successful Adapter push run `51102737831`; this does not establish that the browser test executed. Therefore the test remains pending, and no lifecycle acceptance gate is closed by these Adapter-only results.
+
+
+## 2026-12-22 — Latest-wins editor buffer restore regression
+
+Added `test_editor_buffer_restore_latest_wins_across_freeform_chapter_scene` to the real Chromium Visual E2E suite. The test imports production `createEditor` and exercises `attemptRestoreEditorBuffer()` with a held Freeform confirmation while the active target changes through Chapter to Scene. It asserts that the stale confirmation cannot apply Freeform content to Scene, that only the latest pending target is prompted, that Scene's pre-restore baseline remains intact, and that all three target-specific localStorage buffers remain isolated. This test is added but not yet executed successfully in exact-head Visual E2E.
+
+The Book Goal archive/restore request has a prerequisite gap: current Navigator `changeWritingLifecycle()` explicitly accepts only `scene` and `chapter`; it does not expose book-level archive/restore. Existing book goal storage is branch/book scoped, but that is not evidence of persistence across a book lifecycle that the UI/API currently does not support. Keep this acceptance gate open rather than simulating a nonexistent operation.
