@@ -265,3 +265,6 @@ The standard library remains the canonical JSON implementation for SHA-256 input
 
 
 Cross-domain preview response refinement: the Checks panel has a dedicated target UID field and renders prerequisite/dependent records plus an explicit truncation notice. The API's `truncated.actor_resolution` flag indicates when Event actor entries exceeded the requested cap. These follow-up changes are in `6cd6721` and await exact-head CI; previous complete UI/API/docs HEAD `2e4ef59` passed Adapter and Visual workflows.
+
+
+Exact-head verification for the cross-domain preview: Adapter CI `50948542928` and Visual E2E `50948543012` passed on code HEAD `693eb4e526b6932791028cae16e2ef92cb9a44a2`. The populated browser scenario uses a temporary real SQLite Adapter and deterministic response fixture; it exercises the Checks disclosure and validates all displayed graph layers. Live Windows/provider smoke testing remains separate.

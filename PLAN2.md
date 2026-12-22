@@ -1,6 +1,6 @@
 # NovelForge — Plan 2: единый backlog и критерии выполнения
 
-> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `6cd67218ebf61d6e347fadaec3456472c821ab3a`; docs/plan HEAD обновляется в текущем проходе. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
+> Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `693eb4e526b6932791028cae16e2ef92cb9a44a2`; docs/plan HEAD обновляется в текущем проходе. Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
@@ -1431,3 +1431,10 @@ The exact-HEAD hosted CI gate is green. Local Windows/provider gates and the lis
 - [x] Added explicit truncation notice for bounded graph results and included actor-resolution truncation in the API response.
 - [x] Added localized truncation copy in all eight locales.
 - [x] Exact-head Adapter CI `50947427464` and Visual E2E `50947427514` passed on `2e4ef59` before this small UI/API refinement. New exact-head runs on `6cd6721` are pending; do not transfer the earlier PASS to the later HEAD.
+
+
+### 2026-12-22 — Pass 2D exact-head verification
+- [x] Populated cross-domain UI Playwright test passed in Visual E2E run `50948543012` on code HEAD `693eb4e`.
+- [x] Adapter CI run `50948542928` passed on the same code HEAD: compile, UI syntax/i18n, standalone HTTP/API route tests, focused Ledger dependency ingestion tests, full regression suite, Compatibility Checker and Contract Smoke all succeeded.
+- [x] Visual E2E run `50948543012` passed on the same code HEAD, including responsive geometry, populated cross-domain preview and provider/VRAM UI suite.
+- [ ] Local Windows + LM Studio/KoboldCPP smoke tests remain a separate environment gate; no local provider test is claimed by GitHub CI.

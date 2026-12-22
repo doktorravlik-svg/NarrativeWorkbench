@@ -1,6 +1,6 @@
 # NovelForge — живой план разработки
 
-> **Последний code HEAD:** `6cd67218ebf61d6e347fadaec3456472c821ab3a`; exact-head CI for previous UI/API HEAD `2e4ef59` passed (Adapter `50947427464`, Visual E2E `50947427514`); the final target-input/truncation refinement is pending exact-head CI. Рабочая ветка `work/novelforge-output-contract-e1-e8`; PR #3 открыт, не слит. Новые изменения блока B ожидают CI; `main` не менялся в этом блоке.
+> **Последний code HEAD:** `693eb4e526b6932791028cae16e2ef92cb9a44a2`; exact-head Adapter CI `50948542928` PASS and Visual E2E `50948543012` PASS (includes populated Cross-domain Impact Graph UI test). Local Windows/provider smoke tests remain open. Рабочая ветка `work/novelforge-output-contract-e1-e8`; PR #3 открыт, не слит. Новые изменения блока B ожидают CI; `main` не менялся в этом блоке.
 
 - 2026-12-20 — **Block B: five prose styles + five specialist presets:** Core 2.2.4 дополнен `style_free_indirect`, `style_camera_objective`, `style_epistolary`, `style_wry_sardonic`, `style_pulp_adventure`; существующий `style_lyrical_sensory` повторно не добавлялся. Все пять новых стилей добавлены в `prompt_order` и `novelforge_meta.groups` как `style_module`, выключены по умолчанию. В `presets_catalog.json` добавлены `builtin_ultra_micro_local`, `builtin_deslop_surgical`, `builtin_genre_wry_adventure`, `builtin_cinematic_screenplay`, `builtin_epistolary_lore`; все module refs проверены по Core. Для style presets оставлен максимум один включённый стиль, чтобы не нарушать pick-one. Каталог и пять названий переведены в EN/RU/UK/DE/FR/JA/KO/ZH. Добавлен `tests/test_extended_style_preset_catalog.py` и шаг CI. Документация обновлена. **CI/current-head runtime verification pending**; локальный Windows/KoboldCPP/Gemma тест не запускался. Commits: `a1f32c4`, `d1345a6`, `da044b6`, locale commits, `d973620`, `aee55d9`, `437bd98`.
 
@@ -1033,3 +1033,6 @@
 
 
 | 2026-12-22 | **Cross-domain Impact Graph UI refinement.** The Checks panel now has its own target UID input, renders actual prerequisite/dependent lists, and shows an explicit truncation warning; actor-resolution truncation is surfaced by the backend and localized in all eight languages. Prior exact-head Adapter + Visual workflows passed on `2e4ef59`; final refinement HEAD `6cd6721` is pending exact-head CI. | Commits `b39015a`, `3566ee7`, `6cd6721`; [Cross-domain graph contract](docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md) |
+
+
+| 2026-12-22 | **Cross-domain Impact Graph — exact-head verification.** Populated Playwright test runs against a real temporary SQLite Adapter and deterministic graph fixture; verifies Entity/Event/INIT, direct/indirect Ledger records, dependency ancestors, actor resolution and stale-reference diagnostics. Adapter CI `50948542928` and Visual E2E `50948543012` both PASS on `693eb4e526b6932791028cae16e2ef92cb9a44a2`. | Commit `693eb4e`; [Cross-domain graph contract](docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md); [Plan 2](PLAN2.md) |

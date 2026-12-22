@@ -99,3 +99,11 @@ The broader graph is now implemented as a separate read-only projection (code HE
 ### Cross-domain panel refinement
 
 The Checks panel has its own target UID input (independent of the record_deps accordion), renders the actual prerequisite and affected-dependent records, and displays a localized truncation notice. The API now reports when the Event actor-resolution list itself was capped. These refinements are in code HEAD `6cd6721`; exact-head CI is pending. The preceding full UI/API/docs head `2e4ef59` passed Adapter CI `50947427464` and Visual E2E `50947427514`.
+
+
+### Exact-head verification — 2026-12-22
+
+- Populated UI scenario added in `tests/test_authoring_ui_visual_e2e.py`: it creates a temporary SQLite Adapter/branch, injects a deterministic read-only graph fixture, restores that branch in the browser, opens the Cross-domain Impact Graph disclosure, submits a target UID and checks rendered Entity/Event/INIT, direct/indirect Ledger records, dependency ancestors, actor resolution and stale-reference diagnostics.
+- Exact-head Adapter CI `50948542928` PASS and Visual E2E `50948543012` PASS on code HEAD `693eb4e526b6932791028cae16e2ef92cb9a44a2`.
+- The earlier Visual E2E failure on `b8a24fd` was caused by the test attempting to fill an input inside a collapsed `<details>` disclosure; the test now opens the correct summary before interacting. The corrected populated test passes.
+- Local Windows + live LM Studio/KoboldCPP smoke tests remain open.

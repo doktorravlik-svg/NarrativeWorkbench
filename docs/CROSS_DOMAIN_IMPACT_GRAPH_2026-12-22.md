@@ -49,3 +49,12 @@ The Checks panel reuses the Ledger record UID input from the narrower dependency
 ### Follow-up refinement
 
 The Checks disclosure owns a separate target UID input, so it can be used without expanding the record_deps accordion. It renders both prerequisite/dependent records and displays a localized warning whenever any bounded collection (including actor resolution) is truncated. The backend includes `truncated.actor_resolution`. These refinements are in HEAD `6cd6721`; exact-head CI is pending.
+
+
+## Exact-head verification — 2026-12-22
+
+- Adapter CI: `50948542928` — PASS.
+- Visual E2E: `50948543012` — PASS, including the populated Cross-domain Impact Graph browser scenario.
+- Verified code HEAD: `693eb4e526b6932791028cae16e2ef92cb9a44a2`.
+- The browser scenario uses a temporary real SQLite Adapter and deterministic fixture data, opens the Checks disclosure, runs the preview and asserts rendered Entity/Event/INIT nodes, direct/indirect Ledger records, prerequisite dependencies, actor resolution and stale-reference diagnostics.
+- Local Windows and live LM Studio/KoboldCPP provider smoke tests are not covered by these GitHub workflows and remain open.
