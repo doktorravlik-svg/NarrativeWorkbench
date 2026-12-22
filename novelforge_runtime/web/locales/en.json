@@ -1161,7 +1161,8 @@
         "dependents": "Affected dependents",
         "actorResolution": "Event actor resolution",
         "stale": "Stale or unknown references",
-        "none": "No matching references."
+        "none": "No matching references.",
+        "truncated": "Some graph results were capped by the preview limit. Narrow the target or inspect linked records separately."
       }
     }
   },

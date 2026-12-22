@@ -1161,7 +1161,8 @@
         "dependents": "Betroffene abhängige Datensätze",
         "actorResolution": "Auflösung der Event-Akteure",
         "stale": "Veraltete oder unbekannte Verweise",
-        "none": "Keine passenden Verweise."
+        "none": "Keine passenden Verweise.",
+        "truncated": "Einige Ergebnisse wurden durch das Vorschau-Limit begrenzt. Grenzen Sie das Ziel ein oder prüfen Sie verknüpfte Datensätze separat."
       }
     }
   },

@@ -1161,7 +1161,8 @@
         "dependents": "Enregistrements dépendants concernés",
         "actorResolution": "Résolution des acteurs d’événement",
         "stale": "Références obsolètes ou inconnues",
-        "none": "Aucune référence correspondante."
+        "none": "Aucune référence correspondante.",
+        "truncated": "Certains résultats sont limités par le plafond de l’aperçu. Réduisez le périmètre ou examinez séparément les enregistrements liés."
       }
     }
   },
