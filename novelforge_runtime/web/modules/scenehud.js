@@ -34,8 +34,11 @@ export function createSceneHudFeature(deps) {
   }
 
   function wordRegex(name) {
-    const safe = String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp("\\b" + safe + "\\b", "iu");
+    // JavaScript \\b is ASCII-centric and misses Cyrillic/Ukrainian names.
+    // Use Unicode boundaries without lookbehind for the supported browser baseline.
+    const safe = String(name).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+    return new RegExp("(^|[^\\\\p{L}\\\\p{M}\\\\p{N}_])" + safe
+      + "(?=$|[^\\\\p{L}\\\\p{M}\\\\p{N}_])", "iu");
   }
 
   function detectForgottenCharacters() {
