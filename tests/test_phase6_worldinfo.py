@@ -171,6 +171,68 @@ class StorageActivationTests(unittest.TestCase):
         self.assertIsNone(a.resolve_author_note("b1", "scene", scene_uid))
 
 
+    def test_selective_logic_matches_all_four_sillytavern_modes(self):
+        a = self.fx.adapter
+        entries = []
+        for logic in range(4):
+            entries.append({
+                "uid": logic, "key": ["trigger"],
+                "keysecondary": ["alpha", "beta"],
+                "content": "logic-%d" % logic,
+                "selective": True, "selectiveLogic": logic,
+            })
+        book = normalize_world_info({"entries": entries, "scanDepth": 4})
+        version = a.get_state_version("b1")
+        a.update_project_metadata("b1", {"world_info": book}, version)
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-selective', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger alpha"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        # AND_ANY and NOT_ALL both pass when one secondary key matches;
+        # NOT_ANY and AND_ALL fail.
+        self.assertEqual(set(texts), {"logic-0", "logic-1"})
+
+        a.db.exec(
+            "UPDATE scene_state SET payload=? WHERE branch_uid='b1'",
+            (json.dumps({"note": "trigger alpha beta"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        # With all secondary keys matching, AND_ANY and NOT_ANY pass,
+        # NOT_ALL fails, and AND_ALL passes.
+        self.assertEqual(set(texts), {"logic-0", "logic-3"})
+
+    def test_probability_sticky_cooldown_delay_and_recursion_are_preserved_but_not_executed(self):
+        a = self.fx.adapter
+        raw = {"name": "Unsupported semantics", "entries": [{
+            "uid": 91, "key": ["trigger"], "content": "still injected",
+            "useProbability": True, "probability": 0, "sticky": 4,
+            "cooldown": 3, "delay": 2, "preventRecursion": True,
+        }]}
+        normalized = normalize_world_info(raw)
+        entry = normalized["entries"][0]
+        self.assertEqual(entry["probability"], 0)
+        self.assertEqual(entry["sticky"], 4)
+        self.assertEqual(entry["cooldown"], 3)
+        self.assertEqual(entry["delay"], 2)
+        self.assertTrue(entry["preventRecursion"])
+        version = a.get_state_version("b1")
+        a.update_project_metadata("b1", {"world_info": normalized}, version)
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-unsupported', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        self.assertIn("still injected", texts)
+
+
 
 class _Client:
     provider_name = "mock-provider"
