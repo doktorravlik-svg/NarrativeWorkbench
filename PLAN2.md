@@ -1916,3 +1916,13 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [x] Confirmed the restore sidecar check is not a complete live-owner protocol. A file-existence guard cannot prove absence of all live connections. Do not add an exclusive process lock around ordinary Adapter lifetime: that would serialize/block legitimate multi-process authoring. A correct shared-reader/exclusive-maintenance protocol needs a separately designed cross-platform lifecycle primitive and coordinated coverage of every Adapter entry point.
 - [x] Added test_online_backup_works_while_adapter_connection_remains_open: create a verified backup while the source Adapter is still open, read the snapshot through a second Adapter, then mutate the source and assert the already-created snapshot remains a consistent point-in-time copy.
 - [ ] Exact-HEAD CI for this new online-backup regression is pending. Keep restore documented as requiring all NovelForge processes closed; retain the WAL/SHM refusal and never delete sidecars automatically.
+
+
+## 2026-12-22 — External memory-pattern review
+
+- [x] Compared Cairn Memory, Summaryception, Memory Graph and DeepLore patterns against the active Adapter schema and Context Builder.
+- [x] Confirmed existing foundations: per-message swipe/revision registry and provenance; branch lifecycle invalidation; L1-L6 context; POV-aware knowledge ACL; deterministic prompt ordering; existing chapter/arc/global summaries.
+- [x] Identified real gaps: World Info sticky/cooldown/delay/probability/recursion are preserved but not interpreted; current summaries are not per-message dual summaries and do not retain recursive source lineage; no durable background extraction job queue exists.
+- [x] Recorded architecture decisions and phased implementation/test plan in `docs/MEMORY_ARCHITECTURE_REVIEW_2026-12-22.md`.
+- [x] CI for exact code HEAD `173dcd25327792dbd92fef3559671d13b2bd7409` completed successfully: Adapter + Strict Contract PR run 51154933318; Visual E2E PR run 51154933302; Adapter push run 51154921786. This includes the live-connection online-backup regression.
+- [ ] Next code work: P0 stale-extraction lifecycle tests and World Info parity tests; then design durable outbox migration. No memory schema migration was added in this review because job lifecycle, ST turn identity and lineage contracts need to be fixed first.
