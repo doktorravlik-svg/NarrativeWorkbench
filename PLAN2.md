@@ -1,5 +1,4 @@
-# NovelForge — Plan 2: единый backlog и критерии выполнения
-
+> Актуальный срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; PR #3 открыт, не слит, base `main`. Adapter/Schema по последнему workflow — 0.1.22. Последний подтверждённый HEAD до текущего документационного обновления: `d51e88c2a6071c872ec7eeeff81a35545360a363`; на нём Adapter PR run `51158934364`, Adapter push run `51158918964` и Visual E2E run `51158934256` завершились SUCCESS. Новое обновление аудита World Info после этого HEAD требует exact-HEAD CI; до его завершения документационные статусы не считать закрытыми. Не менять `main` и не сливать PR.
 > Срез: 2026-12-22 (UTC+2). Рабочая ветка: `work/novelforge-output-contract-e1-e8`; последний code/test HEAD `aa41ab1442358c962e1d3ed7aa7b3524bb6d8323`; docs/plan HEAD после behavioral Find & Replace test: `8cdc0681c9a3cbcaaf6eab1007c94373000b16b0` (документационные commits после code/test HEAD; exact-head CI для этих docs commits ещё не подтверждён). Capability Layer Stage 3 включён; Adapter 0.1.21 / Schema 0.1.21. Exact-head Adapter CI на UI code/test HEAD `becfd56` прошёл полностью: run `50937677829` (61 steps, включая UI syntax/i18n, standalone API, full regression, Compatibility Checker и Contract Smoke). Exact-head Adapter CI на docs/plan HEAD `11366aa1a8edb0dab5b307660219d1274936b385` завершился успешно: run `50937773732` (все 59 шагов PASS). Visual E2E run `50937773409` завершился со статусом `cancelled`; его успешные отдельные шаги не засчитываются как завершённый workflow — требуется новый uncancelled exact-head run. PR #3 открыт, не слит; `main` не изменялся в этом проходе.
 > Операционная поправка: при создании `writerblock.js` один вызов создания файла по ошибке не указал рабочую ветку и временно добавил файл в `main`. Файл был немедленно удалён компенсирующим commit `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`; содержимое `main` восстановлено, но в истории `main` остались два компенсирующих commit (создание и удаление). Дальнейшие изменения выполнялись только в рабочей ветке.
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
@@ -1926,3 +1925,16 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 - [x] Recorded architecture decisions and phased implementation/test plan in `docs/MEMORY_ARCHITECTURE_REVIEW_2026-12-22.md`.
 - [x] CI for exact code HEAD `173dcd25327792dbd92fef3559671d13b2bd7409` completed successfully: Adapter + Strict Contract PR run 51154933318; Visual E2E PR run 51154933302; Adapter push run 51154921786. This includes the live-connection online-backup regression.
 - [ ] Next code work: P0 stale-extraction lifecycle tests and World Info parity tests; then design durable outbox migration. No memory schema migration was added in this review because job lifecycle, ST turn identity and lineage contracts need to be fixed first.
+
+
+## World Info plugin audit — 2026-12-22
+
+- [x] Проверены фактические README StatefulLore, DynamicLore, DeepLore, disable-global-lore и SLAYlorebooks; исходная сводка скорректирована там, где она преувеличивала функции источников.
+- [x] Сверен текущий L6 World Info path в `novelforge_adapter/context.py`: поддерживаются disable/constant/primary substring/scanDepth/selective secondary logic/order; probability, sticky, cooldown, delay и recursion не исполняются.
+- [x] Подтверждено, что FTS5 `fts_narrative` уже существует и синхронизируется lifecycle triggers; это не готовый World Info graph или state-condition engine. Перед отдельной `lore_links` таблицей проверить reuse `ledger.links`.
+- [x] Зафиксировано: state conditions — только validated declarative AST; DynamicLore — proposal-first, без прямого overwrite; graph traversal — bounded + ACL на каждом hop; tool lookup — typed read-only с fallback; visibility scope дополняет, но не заменяет POV/knowledge ACL.
+- [x] Добавлен P0–P3 порядок без немедленной миграции.
+- [ ] P0: добавить behavioral tests для World Info supported/unsupported semantics, branch/POV isolation, ordering and token budget.
+- [ ] P1: pure-function prototype for state-condition evaluator and dry-run; no schema migration until contract review.
+- [ ] P2/P3: proposal integration and optional typed recall only after stale-source and ACL tests.
+- Documentation update commit: `16651d40a7fc72a8c9d26f9adfe9d7e2f94c245a`; exact-HEAD CI pending.
