@@ -233,6 +233,73 @@ class StorageActivationTests(unittest.TestCase):
         self.assertIn("still injected", texts)
 
 
+    def test_world_info_is_branch_scoped(self):
+        a = self.fx.adapter
+        a.ensure_branch("b2", "story-2", "chat-2")
+        for branch, content in (("b1", "branch-one"), ("b2", "branch-two")):
+            version = a.get_state_version(branch)
+            a.update_project_metadata(branch, {"world_info": normalize_world_info({
+                "entries": [{"uid": 1, "constant": True, "content": content}]
+            })}, version)
+        one = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        two = a.build_context("b2", "Alice", ["Alice"], budget=5000)
+        text_one = [x["now_value"] for x in one["blocks"] if x.get("rec_type") == "world_info"]
+        text_two = [x["now_value"] for x in two["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(text_one, ["branch-one"])
+        self.assertEqual(text_two, ["branch-two"])
+
+    def test_world_info_final_output_preserves_authored_order(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"entries": [
+            {"uid": 30, "order": 30, "constant": True, "content": "third"},
+            {"uid": 10, "order": 10, "constant": True, "content": "first"},
+            {"uid": 20, "order": 20, "constant": True, "content": "second"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(texts, ["first", "second", "third"])
+
+    def test_world_info_scan_depth_zero_and_entry_override(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"scanDepth": 0, "entries": [
+            {"uid": 1, "key": ["trigger"], "content": "global-zero"},
+            {"uid": 2, "key": ["trigger"], "scanDepth": 1, "content": "entry-one"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-depth', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(texts, ["entry-one"])
+
+    def test_world_info_resolver_failure_fails_closed(self):
+        a = self.fx.adapter
+        a.update_project_metadata("b1", {"world_info": normalize_world_info({
+            "entries": [{"uid": 1, "constant": True, "content": "must-not-appear"}]
+        })}, a.get_state_version("b1"))
+        def broken_resolver(_branch_uid):
+            raise RuntimeError("resolver unavailable")
+        a.resolve_world_info = broken_resolver
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        self.assertFalse([x for x in ctx["blocks"] if x.get("rec_type") == "world_info"])
+
+    def test_world_info_token_budget_is_enforced_independently(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"tokenBudget": 1, "entries": [
+            {"uid": 1, "order": 1, "constant": True, "content": "a fairly long lore entry"},
+            {"uid": 2, "order": 2, "constant": True, "content": "another long lore entry"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(texts, [])
+        self.assertEqual(sum(1 for _, reason in ctx["dropped"] if reason == "world_info_budget_dropped"), 2)
+
+
 
 class _Client:
     provider_name = "mock-provider"
