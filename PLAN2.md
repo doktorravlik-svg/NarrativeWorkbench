@@ -1820,3 +1820,18 @@ Inspected current implementations in `novelforge_runtime/providers.py`, `profile
 Next implementation should introduce one small cross-platform inter-process file-lock primitive (Windows + POSIX, bounded timeout, process-crash release by OS, lock file separate from replaced JSON target), use it around the **entire** provider/profile read-modify-write transaction, and write JSON through same-directory temp + flush/fsync + atomic replace. Token journal should have an explicit configurable bounded retention policy and process-safe rotation; do not reuse JSON config lock semantics blindly for append-only telemetry. Preserve existing no-content/no-secret telemetry contract. SQLite restore remains fail-closed pending a separately reviewed ownership/recovery protocol.
 
 No source changes or new test passes are claimed in this inspection.
+
+
+## 2026-12-22 — P1 storage implementation (first pass; exact-HEAD CI pending)
+
+- [x] Added `novelforge_runtime/file_lock.py`: standard-library-only cross-platform inter-process locking (`fcntl.flock` on POSIX, `msvcrt.locking` on Windows), bounded 10-second default wait, stable sibling `.lock` file, OS release on process exit, same-thread nested acquisition, and same-directory atomic text replacement with flush/fsync/replace (plus best-effort directory fsync on POSIX).
+- [x] Provider config mutations now hold the lock over the complete read-modify-write operation: `save_active_provider`, `save_provider_model`, `save_provider_entry`, `delete_provider_entry`; direct `save_provider_config` is also locked. JSON writes use the atomic writer.
+- [x] Runtime profile save/delete now lock the full read-modify-write transaction and use the shared atomic writer. Read-only loads retain atomic old-or-new file semantics.
+- [x] Token usage append and summary snapshot now use the same stable inter-process lock. Added configurable bounded retention via `NOVELFORGE_TOKEN_USAGE_MAX_BYTES` (default 5 MiB; minimum 64 KiB); rotation retains newest complete valid JSONL rows and appends the new row while still holding the lock. Existing privacy contract remains unchanged: no prompts, completions or credentials.
+- [x] Added `tests/test_file_lock.py` with independent spawned-process races for profile writes, provider writes and JSONL append, plus a retention/valid-JSONL test.
+- [ ] Run focused tests and full Adapter/Strict Contract CI on this exact HEAD; do not mark the implementation verified until the new tests execute successfully on supported Windows and POSIX runners.
+- [ ] Review Windows lock behavior under actual Windows CI, including timeout and process termination; add an explicit Windows test if runner coverage does not exercise it.
+- [ ] SQLite restore recovery remains deliberately unchanged and fail-closed when target WAL/SHM sidecars exist. No sidecar is deleted automatically. A stale-vs-live ownership protocol is still open.
+- [ ] Consider RuntimeDiagnostics JSONL separately: it also has process-local coordination and must not be assumed fixed by the token-usage change unless it is deliberately migrated and tested.
+
+Implementation commits currently on this branch: `05ef274` (lock primitive), `53f754a` (provider transactions), `02eb8ce` (profile transactions), `710c2eb` / `79684c0` / `3c02c63` (token journal locking/retention and newline correction), `926e2dc` / `01c7d64` (multiprocess and rotation tests). Exact current branch HEAD and CI status must be fetched before close-out.
