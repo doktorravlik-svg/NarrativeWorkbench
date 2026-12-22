@@ -1036,3 +1036,6 @@
 
 
 | 2026-12-22 | **Cross-domain Impact Graph — exact-head verification.** Populated Playwright test runs against a real temporary SQLite Adapter and deterministic graph fixture; verifies Entity/Event/INIT, direct/indirect Ledger records, dependency ancestors, actor resolution and stale-reference diagnostics. Adapter CI `50948542928` and Visual E2E `50948543012` both PASS on `693eb4e526b6932791028cae16e2ef92cb9a44a2`. | Commit `693eb4e`; [Cross-domain graph contract](docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md); [Plan 2](PLAN2.md) |
+
+
+| 2026-12-22 | **Cross-domain graph populated-project query scaling.** Replaced per-actor Entity/Ledger/INIT SQL round-trips with bounded batch lookups (400 keys per query), preserving exact-match resolution and ambiguity behavior. Added a deterministic 40-actor populated regression with a query-count ceiling; no wall-clock threshold. Exact-head Adapter CI and Visual E2E are pending. | Commits `2c9818f`, `c94e090`, `0a508bb`; [Cross-domain graph contract](docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md); [Plan 2](PLAN2.md) |
