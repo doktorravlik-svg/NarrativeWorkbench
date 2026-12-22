@@ -1877,3 +1877,19 @@ This closes the first Linux/POSIX implementation-and-CI pass, not the entire cro
 
 
 **Validation note:** the first CI attempt on the initial heatmap commit exposed a malformed Python return line in the additive `character_labels` payload (Adapter import failed before tests). The return block was corrected in a follow-up commit, and coverage was expanded for link-only characters, duplicate Event Links and orphan links. The failed run is not evidence against the corrected HEAD; exact-HEAD CI remains unverified because no workflow run has yet appeared for the corrected branch head.
+
+
+## 2026-12-22 — Heatmap exact-HEAD CI close-out
+
+- [x] Corrected Heatmap HEAD `2840cf158b3da7aaa74e685854a03d568d47b8b7` passed Adapter PR run `51147178670` (job `157957848148`) and Visual E2E PR run `51147178657` (job `157958049925`). Adapter push run `51147167022` also succeeded.
+- [x] Backend + Strict Contract, Windows cross-process storage job, and Visual E2E all completed SUCCESS on the exact same PR HEAD. This supersedes the earlier “exact-head CI pending” Heatmap notes above.
+- PR #3 remains open and unmerged. GitHub currently reports `mergeable=true` / `mergeable_state=clean`; `main` remains untouched.
+
+
+## 2026-12-22 — RuntimeDiagnostics JSONL process-safety follow-up (CI pending)
+
+- [x] Replaced the process-local `threading.Lock` in `RuntimeDiagnostics` with the shared cross-process lock from `novelforge_runtime/file_lock.py`. Append and size-check/rotation now execute under one stable sibling lock; snapshot reads are coordinated with writers/rotation.
+- [x] Kept the existing bounded metadata allowlist and endpoint path redaction. Diagnostics remain best-effort: lock timeout or filesystem errors are swallowed rather than interrupting authoring.
+- [x] Added `tests/test_runtime_diagnostics_process.py`: six spawned writers append 150 unique complete JSONL rows; rotation checks active-file bounds, valid JSONL and snapshot behavior.
+- [x] Added the focused test to Linux Adapter CI and Windows storage CI, plus compile coverage.
+- [ ] Exact-HEAD Linux and Windows CI must pass before this item is closed. SQLite WAL/SHM restore recovery remains intentionally fail-closed and is not changed here.
