@@ -89,7 +89,9 @@ export function askText(opts) {
     dlg.showModal();
     if (label) input.focus(); else ok.focus();
   });
-}export function askConfirm(opts) {
+}
+
+export function askConfirm(opts) {
   const { title, message = "", confirmText, cancelText } = opts || {};
   return new Promise(resolve => {
     const dlg = $("promptDialog");
