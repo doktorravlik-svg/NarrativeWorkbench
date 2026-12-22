@@ -1538,3 +1538,14 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 - [ ] Add generated scale fixture and performance/integrity tests; keep the readable Estaran baseline unchanged.
 - [ ] Capture real prompt/context on Windows against LM Studio and KoboldCPP; hosted CI cannot satisfy this local gate.
 - [ ] Exact-head CI for the new Adapter tests and documentation is pending; do not mark the new tests green until the workflow completes.
+
+
+### Estaran Candidate / Canon lifecycle integration — 2026-12-22
+
+- [x] Added Estaran-specific Candidate → Canon Proposal → author approval → explicit Ledger apply test.
+- [x] Asserted that proposal creation and approval do not write Canon Ledger state; only explicit apply does.
+- [x] Confirmed the broader lifecycle is also covered by `tests/test_canon_proposals.py` and `tests/test_canon_extract.py`.
+- [ ] Extend Estaran fixture with aliases and relationships only through supported persistent APIs and schema fields; avoid illustrative JSON that is not actually imported.
+- [ ] Add broader negative Ledger fixtures (ambiguous actor resolution, temporal conflicts, secret reachability and branch isolation) where the contract has deterministic expected behavior.
+- [ ] Add a deterministic scale-fixture generator with reproducible sizes and integrity/performance baselines.
+- [ ] Capture actual prompt/context payloads on Windows against LM Studio and KoboldCPP; hosted CI is not a substitute for local-provider validation.
