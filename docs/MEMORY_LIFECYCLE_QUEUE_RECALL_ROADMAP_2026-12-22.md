@@ -210,3 +210,5 @@ Quarantine replay now creates a new linked task generation with a new idempotenc
 
 
 Swipe switch, swipe delete, edit and delete now eagerly cancel matching pending/retry/leased queue tasks in the same lifecycle transaction that advances the branch version. Worker heartbeat and completion still revalidate source identity independently.
+
+Terminal queue rows are now immutable under UPDATE, lease and terminal-state fields are checked by SQLite, and replay parent/actor lineage is constrained. Retention deletes eligible terminal rows only.
