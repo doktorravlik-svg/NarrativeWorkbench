@@ -1665,4 +1665,7 @@ The reference project remains a small happy-path teaching fixture. Invalid and s
 
 - [x] Source revision `a9fe61839a39f5b458ddd112a46e75a70d1b5160`: Adapter push CI PASS; Adapter PR CI PASS; Visual E2E PASS. Full regression suite, compatibility checker and contract smoke check all passed on that source revision.
 - [x] Added a dedicated workflow step to explicitly execute the review-specific suites: MCP server, export, import, Canon Extract, Auto-Repair, rolling backup and morphology (including the optional SQLite FTS5 trigram probe).
-- [ ] Run the new targeted step on the workflow-updated HEAD and confirm all new regression tests pass; do not reuse the prior CI pass as evidence for the new workflow definition.
+- [x] Source revision `7a1b7fa7c1d43bc5de91951eed2eafdca77353d9`: targeted review regressions PASS; Adapter push CI PASS; Adapter PR CI PASS; full regression suite PASS; compatibility checker PASS; contract smoke check PASS; Visual E2E PASS.
+
+
+- [x] Targeted regression gate corrections: update stale export test expectations to include already-supported DOCX/PDF; fix the literal-newline import fixture; make the Canon Extract concurrency test mutate branch state_version directly; supply preserved prose in the Auto-Repair diagnostics fixture.
