@@ -33,6 +33,31 @@ class BackupTests(unittest.TestCase):
             finally:
                 adapter.close()
 
+    def test_online_backup_works_while_adapter_connection_remains_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "backups" / "live-snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            snapshot_adapter = None
+            try:
+                adapter.ensure_branch("main", "story-a", "local")
+                result = create_backup(db, backup)
+                self.assertEqual(result["integrity"], "ok")
+                snapshot_adapter = Adapter(str(backup), REGISTRY)
+                self.assertEqual(
+                    [x["branch_uid"] for x in snapshot_adapter.list_branches()],
+                    ["main"],
+                )
+                adapter.ensure_branch("later", "story-b", "local")
+                self.assertEqual(
+                    [x["branch_uid"] for x in snapshot_adapter.list_branches()],
+                    ["main"],
+                )
+            finally:
+                if snapshot_adapter is not None:
+                    snapshot_adapter.close()
+                adapter.close()
+
     def test_invalid_backup_does_not_replace_database(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "novelforge.db"
