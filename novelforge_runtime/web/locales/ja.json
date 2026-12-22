@@ -2242,7 +2242,16 @@
       },
       "referenceProject": {
         "title": "参照プロジェクト — 入力先の考え方",
-        "body": "Estaran の例は、すべてを一つの欄に貼り付けるための文章ではなく、入力方法を学ぶための見取り図として使ってください。Entities は人物・場所・集団を識別し、Lore カードは比較的変わらない説明を保持します。Events は出来事、Ledger は事実・変更・出典・知っている人物、Dependencies は事実間の依存関係、Scene は現在の作業状況だけを記録します。まず安定したエンティティ ID を用意し、Lore カード、Events、出典付き Ledger facts の順に追加し、最後に現在の Scene と POV を設定します。秘密は公開説明と分け、選択した POV が何を知り得るか確認してください。Candidate はまだ採用済み原稿ではなく、Proposal も明示的に適用するまで Canon ではありません。リポジトリの Estaran ガイドで各項目とよくある誤りを確認できます。JSON サンプルは開発・テスト用 fixture であり、汎用プロジェクトインポート形式ではありません。"
+        "body": "下のボタンを使い、次の順序で進めてください。1) Story branches で既存ブランチを選ぶか Create branch を開き、一意の Branch UID を入力します。2) Navigator → Lore → + New Entity を開きます。Kind を選び、安定した ID と Name / Label を入力し、Aliases と説明的な Description / Cause を追加します。Create proposal は保留中の Canon 提案を作成するだけで、自動適用はしません。3) Navigator → Manuscript を開き、Manuscript hierarchy で Chapter または Scene を選択し、Inspector → Chapter / Scene details で現在のシーン情報と POV を設定します。4) Scene の continuity editor で Knowledge（必要な知識・新たに確立する知識）、Character presence and movement（登場・退場）、Events（必要/確立イベントとリンク）を設定し、Save continuity declarations を押します。これは作者が宣言する情報であり、NovelForge は本文から自動推測しません。5) Navigator → Lore で Lore audit を実行します。Inspector → Checks では章タイムライン、時系列、影響分析を確認できます。これらのチェックは読み取り専用です。6) Candidate editor で執筆し、Save as new Candidate を選びます。Candidate は変更不可の下書きバージョンであり、採用済み本文ではありません。7) Canon Review で保留中の提案を確認し、正しい場合だけ明示的に Apply します。Estaran の秘密を Lyra の POV に含めないでください。知識の可視性を必ず確認します。"
+      }
+    },
+    "reference": {
+      "actions": {
+        "manuscript": "原稿ツリーを開く",
+        "lore": "Lore を開く",
+        "entityForm": "新しい Entity フォームを開く",
+        "loreAudit": "Lore 監査へ移動",
+        "canonReview": "Canon Review へ移動"
       }
     }
   },
