@@ -326,7 +326,7 @@ def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
 
 
 if __name__=="__main__":
-    assert SCHEMA_VERSION=="0.1.25" and ADAPTER_RELEASE=="0.1.25.0-rc1"
+    assert SCHEMA_VERSION=="0.1.26" and ADAPTER_RELEASE=="0.1.26.0-rc1"
     test_novel_context_selects_relevant_manuscript_data()
     test_summary_projection_is_injected_into_novel_context_and_prefers_detailed()
     test_summary_projection_can_join_callers_atomic_transaction()
