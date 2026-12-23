@@ -48,7 +48,7 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.26", "adapter schema version is 0.1.25")
+            check(SCHEMA_VERSION == "0.1.26", "adapter schema version is 0.1.26")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
             )[0]["value"] == "0.1.26", "fresh database version marker")
@@ -112,7 +112,7 @@ def test_upgrade_014_preserves_rows():
         try:
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.26", "0.1.4 database upgrades to 0.1.25")
+            )[0]["value"] == "0.1.26", "0.1.4 database upgrades to 0.1.26")
             event = adapter.db.query(
                 "SELECT event_uid,content_hash,source_swipe_uid,source_revision "
                 "FROM events WHERE event_uid='evt-legacy'"
@@ -251,7 +251,7 @@ if __name__ == "__main__":
     test_migration_failure_rolls_back_ddl_and_version()
     test_writing_audit_rebuilds_keep_foreign_keys_enabled()
     test_cherry_pick_ledger_audit_migration_and_immutability()
-    print("All Adapter 0.1.25 migration tests passed.")
+    print("All Adapter 0.1.26 migration tests passed.")
 
 
 
