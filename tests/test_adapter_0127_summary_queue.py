@@ -248,16 +248,14 @@ class SummaryQueueTests(unittest.TestCase):
 
     def test_rollup_readiness_waits_without_exposing_partial_sources(self):
         first = self.accepted_scene("First accepted scene prose.")
-        self._add_second_accepted_scene()
+        second = self._add_second_accepted_scene()
         self._put_scene_summary("sc1", first, "First summary.")
         version = self.adapter.get_state_version("b1")
         result = self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version)
         self.assertEqual(result, {"status": "waiting_for_sources",
             "reason": "scene_summary_not_ready", "scene_uid": "sc2", "snapshot": None})
         self.assertFalse(self.adapter.db.conn.in_transaction)
-        self._put_scene_summary("sc2", self.adapter.db.query(
-            "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid='b1' "
-            "AND object_type='scene' AND object_uid='sc2'")[0]["accepted_draft_uid"], "Second summary.")
+        self._put_scene_summary("sc2", second, "Second summary.")
         result = self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version)
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["snapshot"]["mode"], "scene_summary_rollup")
@@ -270,7 +268,7 @@ class SummaryQueueTests(unittest.TestCase):
         with self.assertRaises(VersionConflict):
             self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version + 1)
         self.adapter.db.exec("UPDATE writing_scene_drafts SET content_hash=? WHERE draft_uid=?",
-                             ("0" * 64, draft))
+                             ("0" * 64, draft["draft_uid"]))
         self.adapter.db.commit()
         with self.assertRaises(StorageError):
             self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version)
