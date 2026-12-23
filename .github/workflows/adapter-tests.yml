@@ -128,6 +128,8 @@ jobs:
         run: PYTHONPATH=. python tests/test_sillytavern_worker.py
       - name: Test provider-neutral memory inference
         run: PYTHONPATH=. python tests/test_memory_inference.py
+      - name: Test Durable Summary Queue 0.1.26
+        run: PYTHONPATH=. python tests/test_adapter_0126_summary_queue.py
       - name: Test durable memory queue runner lifecycle
         run: node --test tests/test_memory_runner.mjs
       - name: Test schema migration
