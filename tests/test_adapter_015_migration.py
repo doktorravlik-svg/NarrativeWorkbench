@@ -48,10 +48,10 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.25", "adapter schema version is 0.1.25")
+            check(SCHEMA_VERSION == "0.1.26", "adapter schema version is 0.1.25")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.25", "fresh database version marker")
+            )[0]["value"] == "0.1.26", "fresh database version marker")
             adapter._verify_structure()
             check(True, "fresh schema structural and foreign-key verification")
             graph_indexes = {r["name"] for r in adapter.db.query(
@@ -62,7 +62,7 @@ def test_fresh_schema():
                 "idx_record_deps_child_parent",
             }
             check(required_graph_indexes.issubset(graph_indexes),
-                  "0.1.25 creates all branch-leading cross-domain graph indexes")
+                  "0.1.26 creates all branch-leading cross-domain graph indexes")
             expected_columns = {
                 "idx_entities_branch_name": ["branch_uid", "normalized_name", "entity_uid"],
                 "idx_ledger_branch_entity_lifecycle": ["branch_uid", "lifecycle_state", "entity_uid", "record_uid"],
@@ -112,7 +112,7 @@ def test_upgrade_014_preserves_rows():
         try:
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.25", "0.1.4 database upgrades to 0.1.25")
+            )[0]["value"] == "0.1.26", "0.1.4 database upgrades to 0.1.25")
             event = adapter.db.query(
                 "SELECT event_uid,content_hash,source_swipe_uid,source_revision "
                 "FROM events WHERE event_uid='evt-legacy'"
