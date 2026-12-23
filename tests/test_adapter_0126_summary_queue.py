@@ -249,7 +249,9 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertTrue(self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot))
         tampered = dict(snapshot)
         tampered["source_content"] += "\\nInjected text"
-        with self.assertRaises(StorageError):
+        # The manifest hash is intact, but the supplied source snapshot no longer
+        # matches the rebuilt live source set; classify this as source staleness.
+        with self.assertRaises(VersionConflict):
             self.adapter.validate_chapter_scene_summary_rollup_manifest(tampered)
 
     def test_rollup_manifest_revalidation_detects_projection_staleness_without_version_bump(self):
