@@ -437,9 +437,29 @@ class MemoryQueueMixin:
             if not self._memory_task_source_is_current(original):
                 raise VersionConflict("quarantined task source is stale; replay is not permitted")
             replay_uid = "mtask-" + uuid.uuid4().hex
+            # Explicit replay is the only automatic rebind path for legacy tasks.
+            # Strictly pinned tasks retain their original provider identity.
+            provider_pin = {
+                "provider_id": original["provider_id"],
+                "provider_type": original["provider_type"],
+                "model_id": original["model_id"],
+                "config_fingerprint": original["config_fingerprint"],
+                "provider_config_version": original["provider_config_version"],
+                "pin_policy": original["pin_policy"],
+            }
+            if original["pin_policy"] != "strict":
+                from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+                active = load_provider_config()
+                provider_pin = {
+                    "provider_id": str(active["id"]), "provider_type": str(active["type"]),
+                    "model_id": str(active["model"]),
+                    "config_fingerprint": provider_config_fingerprint(active),
+                    "provider_config_version": 1, "pin_policy": "strict",
+                }
             replay_key = sha256({
                 "replay_of": task_uid, "replay_uid": replay_uid,
                 "original_idempotency_key": original["idempotency_key"],
+                **provider_pin,
             })
             self.db.exec(
                 "INSERT INTO memory_outbox "
