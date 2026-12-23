@@ -205,6 +205,16 @@ class DraftMixin:
             # still performs its own source-current fence as the final authority.
             self._cancel_summary_tasks_for_target_in_transaction(
                 branch_uid, object_type, object_uid, draft_uid)
+            # A chapter Summary aggregates accepted scene sources. Replacing one
+            # scene invalidates any queued chapter aggregate immediately; its
+            # completion-time branch/source fence remains the final authority.
+            if object_type == "scene":
+                parent = self.db.query(
+                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?",
+                    (object_uid,))
+                if parent:
+                    self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                        branch_uid, parent[0]["chapter_uid"])
             # The previous accepted version is archived only after the pointer has moved.
             if old_uid:
                 self.db.exec("UPDATE %s SET status='archived' WHERE draft_uid=?" % table,(old_uid,))
