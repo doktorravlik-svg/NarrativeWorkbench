@@ -2591,3 +2591,12 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] UI Visual E2E run 51375729937 passed on the same HEAD. The new test opens the Scene HUD at 320, 360 and 390 CSS px and verifies all four context cells remain inside the HUD with no document horizontal overflow.
 - [x] AutumnNote Plus 4.3.2 provenance is recorded; binary assets and hashes remain unchanged per upstream release notes.
 - PR #3 remains open/unmerged; main untouched.
+
+
+## 2026-12-23 — Live Scene HUD refresh and final verification
+
+- [x] Added delegated document input listener so the Scene-at-a-glance dirty/unsaved indicator refreshes while typing, including after AutumnNote recreates its editable root during toolbar-language changes.
+- [x] Final code/test HEAD 04efb4d20e77618bd31f518ae4c642f527cf0399: Adapter CI run 51376549611 SUCCESS (Windows cross-process storage, standalone UI JavaScript, standalone UI/API, Summary Queue 0.1.26, full regression, compatibility checker and contract smoke); UI Visual E2E run 51376549598 SUCCESS.
+- [x] The Scene HUD layout test verifies no horizontal page overflow and all four context cells stay within the HUD at 320, 360 and 390 CSS px.
+- [x] AutumnNote Plus 4.3.2 is recorded in vendor provenance; published assets remain byte-identical as upstream changelog specifies.
+- PR #3 remains open/unmerged; main untouched.

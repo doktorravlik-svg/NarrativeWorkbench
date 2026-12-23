@@ -159,3 +159,6 @@ Added a compact, read-only second row to the Scene HUD. It shows the parent chap
 ## Scene-at-a-glance narrow-screen E2E result — 2026-12-23
 
 The new Playwright regression opens the Scene HUD and checks its four context cells at 320×844, 360×844 and 390×844. It asserts that the document has no horizontal overflow and every context cell remains inside the HUD bounds. Exact-HEAD UI Visual E2E run 51375729937 passed on 21daefd6895a20df99375b4fbc43b426175f117a. This is a focused layout regression, not a full accessibility certification.
+
+
+The unsaved-edit value is refreshed through a delegated document input listener rather than a direct reference to AutumnNote's generated editable node. This remains valid if the editor rebuilds its editable root after a toolbar language switch. The static UI contract check passed in Adapter CI run 51376549611; visual geometry passed in UI E2E run 51376549598, both on code/test HEAD 04efb4d20e77618bd31f518ae4c642f527cf0399.
