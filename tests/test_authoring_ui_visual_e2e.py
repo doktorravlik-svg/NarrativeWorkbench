@@ -1169,7 +1169,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
         try:
             page.goto(self.base + "/", wait_until="networkidle")
             result = page.evaluate("""() => {
-              const required = new Set(['agents', 'canon', 'continuity', 'details']);
+              const required = new Set(['editor', 'workspace', 'help', 'writer-block-helper', 'agents', 'canon', 'continuity', 'details', 'status-board', 'palette']);
               const entries = window.NF_FEATURE_REGISTRY.snapshot()
                 .filter(item => required.has(item.name));
               return entries.map(item => ({
@@ -1180,7 +1180,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
               }));
             }""")
             self.assertEqual({item["name"] for item in result},
-                             {"agents", "canon", "continuity", "details"})
+                             {"editor", "workspace", "help", "writer-block-helper", "agents", "canon", "continuity", "details", "status-board", "palette"})
             for item in result:
                 self.assertEqual(item["status"], "active", item["name"] + " must pass DOM preflight")
                 self.assertTrue(item["selectors"], item["name"] + " must declare mandatory bind targets")

@@ -263,16 +263,18 @@ def test_quick_idea_capture_serializes_across_independent_adapter_connections():
 
 def _accepted_summary(adapter, branch_uid, target_type, target_uid, draft_uid):
     content = "Accepted source for " + draft_uid
-    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
-    table, owner = (("writing_chapter_drafts", "chapter_uid") if target_type == "chapter"
-                    else ("writing_scene_drafts", "scene_uid"))
-    adapter.db.exec(
-        "INSERT INTO %s(draft_uid,branch_uid,%s,version_no,content,content_hash,status,source_type,created_at,accepted_at) "
-        "VALUES(?,?,?,?,?,?,'accepted','manual',1,1)" % (table, owner),
-        (draft_uid, branch_uid, target_uid, 1, content, digest))
+    draft = adapter.create_draft(
+        branch_uid, target_type, target_uid, content,
+        adapter.get_state_version(branch_uid),
+        reason="create accepted summary source")
+    accepted = adapter.accept_draft(
+        branch_uid, target_type, target_uid, draft["draft_uid"],
+        adapter.get_state_version(branch_uid),
+        reason="accept summary source")
     result = adapter.put_summary_projection(
-        branch_uid, target_type, target_uid, "one_line", draft_uid, digest,
-        adapter.get_state_version(branch_uid), "Summary for " + draft_uid)
+        branch_uid, target_type, target_uid, "one_line", accepted["draft_uid"],
+        accepted["content_hash"], adapter.get_state_version(branch_uid),
+        "Summary for " + draft_uid)
     return result["summary_uid"]
 
 

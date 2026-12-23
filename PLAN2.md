@@ -1,3 +1,13 @@
+## Summary current-accepted-pointer + Feature Registry preflight batch (2026-12-23)
+
+- [x] Summary persistence and reads now require source_draft_uid to equal the branch/object's current accepted_draft_uid, in addition to accepted status and SHA-256 validation.
+- [x] Summary lineage fixture helper now creates and accepts source drafts through the public immutable lifecycle API rather than inserting synthetic accepted rows without an accepted pointer.
+- [x] Audited registered module bind paths. Added mandatory preflight for Status Board's unguarded status-render targets and Command Palette's search/results surface; expanded browser preflight coverage to all ten registrations that declare requiredElements.
+- [ ] Exact-HEAD Adapter and Visual E2E must confirm Summary freshness and all declared module preflight selectors.
+- [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; main untouched.
+
 ## Summary Projection source validation SQL fix (2026-12-23)
 
 - [x] Fixed a production formatting bug in SummaryProjectionMixin.get_summary_projection(): SQL table/column identifiers are formatted separately; branch, target and source-draft values are passed as three bound parameters.

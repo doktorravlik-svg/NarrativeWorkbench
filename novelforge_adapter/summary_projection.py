@@ -27,8 +27,14 @@ class SummaryProjectionMixin:
                 raise StorageError("summary source draft not found")
             draft = rows[0]
             actual_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
-            if draft["status"] != "accepted" or actual_hash != source_content_hash or draft["content_hash"] != source_content_hash:
-                raise VersionConflict("summary source is not the accepted source revision")
+            accepted_state = self.db.query(
+                "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+                (branch_uid, target_type, target_uid))
+            current_accepted_uid = accepted_state[0]["accepted_draft_uid"] if accepted_state else None
+            if (draft["status"] != "accepted" or current_accepted_uid != source_draft_uid
+                    or actual_hash != source_content_hash or draft["content_hash"] != source_content_hash):
+                raise VersionConflict("summary source is not the current accepted source revision")
             found = self.db.query("SELECT summary_uid FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? AND source_draft_uid=? AND source_content_hash=?",
                                   (branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash))
             uid = found[0]["summary_uid"] if found else "nfsum-" + uuid.uuid4().hex
@@ -52,12 +58,19 @@ class SummaryProjectionMixin:
         ready = []
         table, owner = (("writing_scene_drafts","scene_uid") if target_type == "scene"
                         else ("writing_chapter_drafts","chapter_uid"))
+        accepted_state = self.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+            (branch_uid, target_type, target_uid))
+        current_accepted_uid = accepted_state[0]["accepted_draft_uid"] if accepted_state else None
         for row in rows:
             item = dict(row)
             source = self.db.query(
                 "SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner),
                 (branch_uid, target_uid, item["source_draft_uid"]))
-            valid = bool(source and source[0]["status"] == "accepted" and source[0]["content_hash"] == item["source_content_hash"]
+            valid = bool(current_accepted_uid == item["source_draft_uid"] and source
+                         and source[0]["status"] == "accepted"
+                         and source[0]["content_hash"] == item["source_content_hash"]
                          and hashlib.sha256(source[0]["content"].encode("utf-8")).hexdigest() == item["source_content_hash"])
             if not valid and item["status"] == "ready":
                 self.db.exec("UPDATE memory_summaries SET status='stale',updated_at=? WHERE summary_uid=?",(now_ts(),item["summary_uid"]))
