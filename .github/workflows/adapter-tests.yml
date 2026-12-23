@@ -150,6 +150,8 @@ jobs:
         run: python tests/test_adapter_018_character_arc.py
       - name: Test read-only Author Notes Audit
         run: PYTHONPATH=. python tests/test_author_notes_audit.py
+      - name: Test World Info resolver and L4 ACL fail-closed
+        run: PYTHONPATH=. python tests/test_phase6_worldinfo.py
       - name: Test Quick Idea Inbox capture and promotion
         run: PYTHONPATH=. python tests/test_quick_idea_inbox.py
       - name: Test source provenance

@@ -1,7 +1,20 @@
+## 2026-12-23 — Summary source integrity and Feature Registry preflight (exact code/test HEAD)
+
+- [x] Summary Projection write/read now requires the source draft to be the object's current accepted_draft_uid, as well as accepted status and matching SHA-256 content hash.
+- [x] Summary stale-source regression uses the actual accepted pointer and public create_draft()/accept_draft() lifecycle; replacing a scene's accepted draft invalidates the scene projection and its linked chapter projection.
+- [x] Added Status Board and Command Palette requiredElements preflight; expanded browser preflight coverage to all ten declared modules.
+- [x] Adapter push run `51314939435` and PR run `51314949860` passed on HEAD `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`, including Quick Idea/Summary lineage, durable provider pinning, full regression, Compatibility Checker 52/52 and Contract Smoke. Windows cross-process storage passed in both runs.
+- [x] Visual E2E PR run `51314949859` passed on the same HEAD: 23/23 responsive UI tests and 6/6 Provider Catalog/VRAM tests; the ten-module Feature Registry preflight test passed.
+- [x] Added an explicit Adapter CI step for `tests/test_phase6_worldinfo.py` so World Info resolver fail-closed and hidden L4 ACL regressions are directly exercised rather than relying on their presence in the repository. This workflow-only addition is pending its own CI run.
+- [ ] Context Builder injection/automatic Summary generation and rebuild scheduling remain open; Summary persistence, source validation and lineage are not the same as automatic generation.
+- [ ] Provider artifact hashes remain operator-supplied; NovelForge does not independently hash the model files loaded by a remote/local provider host.
+- [ ] Local LM Studio/KoboldCPP + Gemma live-provider smoke test remains separate from mock/CI verification.
+- PR #3 remains open/unmerged; `main` untouched.
+
 ## Summary stale-test parent pointer correction (2026-12-23)
 
 - [x] Stale-source test now reads the real current accepted_draft_uid from writing_object_state and uses it as the replacement Candidate's parent; no synthetic UID assumptions remain.
-- [ ] Exact-HEAD Adapter CI must confirm Summary current-pointer validation and linked chapter invalidation. Visual E2E/Provider Catalog passed on the prior code/test HEAD: 23/23 and 6/6.
+- [x] Exact-HEAD Summary current-pointer validation and linked chapter invalidation passed on `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`; Adapter push `51314939435` and PR `51314949860` passed, Visual E2E `51314949859` passed 23/23 UI + 6/6 Provider Catalog.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
 - [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
 - PR #3 remains open/unmerged; main untouched.
@@ -9,7 +22,7 @@
 ## Summary fixture API return-shape correction (2026-12-23)
 
 - [x] Corrected the accepted-source fixture helper to read the returned Draft from accept_draft()['draft']; the API also exposes accepted_draft_uid separately.
-- [ ] Exact-HEAD Adapter CI must confirm current-pointer validation and stale ancestor propagation; Visual E2E and Provider Catalog passed on the preceding code/test HEAD with 23/23 and 6/6.
+- [x] Exact-HEAD Adapter CI confirmed current-pointer validation and stale ancestor propagation on `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`; Adapter push `51314939435` and PR `51314949860` passed.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
 - [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
 - PR #3 remains open/unmerged; main untouched.
@@ -19,7 +32,7 @@
 - [x] Summary persistence and reads now require source_draft_uid to equal the branch/object's current accepted_draft_uid, in addition to accepted status and SHA-256 validation.
 - [x] Summary lineage fixture helper now creates and accepts source drafts through the public immutable lifecycle API rather than inserting synthetic accepted rows without an accepted pointer.
 - [x] Audited registered module bind paths. Added mandatory preflight for Status Board's unguarded status-render targets and Command Palette's search/results surface; expanded browser preflight coverage to all ten registrations that declare requiredElements.
-- [ ] Exact-HEAD Adapter and Visual E2E must confirm Summary freshness and all declared module preflight selectors.
+- [x] Summary freshness and all ten declared Feature Registry preflight selectors passed on `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`; Visual E2E `51314949859` passed 23/23 UI + 6/6 Provider Catalog.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
 - [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
 - PR #3 remains open/unmerged; main untouched.
@@ -27,7 +40,7 @@
 ## Summary Projection source validation SQL fix (2026-12-23)
 
 - [x] Fixed a production formatting bug in SummaryProjectionMixin.get_summary_projection(): SQL table/column identifiers are formatted separately; branch, target and source-draft values are passed as three bound parameters.
-- [ ] Exact-HEAD Adapter CI must confirm scene-summary freshness and ancestor invalidation, then complete the full regression/compatibility steps.
+- [x] Scene-summary freshness and ancestor invalidation passed; full regression, Compatibility Checker 52/52 and Contract Smoke passed in Adapter push `51314939435` and PR `51314949860`.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
 - [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
 - PR #3 remains open/unmerged; main untouched.
@@ -35,7 +48,7 @@
 ## Accepted-source freshness regression correction (2026-12-23)
 
 - [x] Corrected the stale Summary lineage test to respect immutable accepted-draft lifecycle: it now creates and accepts a replacement Candidate through create_draft() / accept_draft(), allowing the previous source to become archived through the supported transition.
-- [ ] Exact-HEAD Adapter CI must confirm this correction and all Summary lineage cases.
+- [x] Accepted-draft lifecycle fixture correction and all Summary lineage cases passed in Adapter push `51314939435` and PR `51314949860`.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
 - [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
 - PR #3 remains open/unmerged; main untouched.
@@ -43,7 +56,7 @@
 ## Summary lineage test fixture correction (2026-12-23 12:24 +02:00)
 
 - [x] Cross-branch Summary test now creates a branch-b-owned Project → Book → Chapter → Scene fixture, satisfying the Adapter's story ownership trigger before asserting that cross-branch lineage is rejected.
-- [ ] Exact-HEAD Adapter CI must confirm all lineage cases and the provider pin test step.
+- [x] All Summary lineage cases and explicit provider artifact pinning tests passed in Adapter push `51314939435` and PR `51314949860`.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
 - [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
 - PR #3 remains open/unmerged; `main` untouched.
