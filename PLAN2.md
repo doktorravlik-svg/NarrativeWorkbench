@@ -2194,4 +2194,4 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Exact-HEAD CI after `50d7ead` and documentation updates is still running; verify all migration/hierarchy/branch tests before closing the version assertion cleanup.
 - [ ] Keep the CI gate open until Adapter tests, Windows cross-process storage and Visual E2E all complete successfully on one current exact HEAD.
 
-- [x] License cross-check correction: Nexus has a checked-in AGPL-3.0 LICENSE, while its README says no open-source license has been granted. The landscape report records this contradiction and requires license/c copyleft review before any code reuse.
+- [x] License cross-check correction: Nexus has a checked-in AGPL-3.0 LICENSE, while its README says no open-source license has been granted. The landscape report records this contradiction and requires license/copyleft review before any code reuse.
