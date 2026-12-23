@@ -554,13 +554,14 @@ class ContextMixin:
 
             projection_added = _projection_block(
                 object_type, object_uid, object_type + "_summary_projection")
+            chapter_projection_added = False
             if object_type == "scene" and chapter:
-                projection_added = _projection_block(
-                    "chapter", chapter["chapter_uid"], "chapter_summary_projection") or projection_added
+                chapter_projection_added = _projection_block(
+                    "chapter", chapter["chapter_uid"], "chapter_summary_projection")
 
             resolve_summary = getattr(self, "resolve_summary", None)
             accepted_draft = getattr(self, "_summary_accepted_draft", None)
-            if not projection_added and callable(resolve_summary) and callable(accepted_draft):
+            if callable(resolve_summary) and callable(accepted_draft):
                 def _legacy_summary_block(obj_type, obj_uid, field_path):
                     try:
                         summary = resolve_summary(branch_uid, obj_type, obj_uid)
@@ -575,8 +576,9 @@ class ContextMixin:
                         return
                     add_writing_block("%s_summary" % obj_type, field_path, summary["text"],
                                       "W4", 500, obj_uid + ":summary", "accepted_text_summary")
-                _legacy_summary_block(object_type, object_uid, object_type + "_summary")
-                if object_type == "scene" and chapter:
+                if not projection_added:
+                    _legacy_summary_block(object_type, object_uid, object_type + "_summary")
+                if object_type == "scene" and chapter and not chapter_projection_added:
                     _legacy_summary_block("chapter", chapter["chapter_uid"], "chapter_summary")
 
         if selected_draft_uid is not None:
