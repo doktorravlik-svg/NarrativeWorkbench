@@ -1,7 +1,9 @@
 """SchemaMixin: extracted Adapter subsystem; behavior-preserving modularization."""
 from .common import *
 
-class SchemaMixin:
+from .chapter_rollup_archive import ChapterRollupArchiveMixin
+
+class SchemaMixin(ChapterRollupArchiveMixin):
     def _ensure_schema(self):
         schema_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "novelforge_adapter.sql")
         existing_tables = {r["name"] for r in self.db.query(
@@ -17,6 +19,7 @@ class SchemaMixin:
         self._migrate()
         # Проверка структуры всех таблиц (fail-closed при несоответствии).
         self._verify_structure()
+        self._verify_rollup_archive()
         self.db.exec("INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
         self.db.exec("INSERT OR REPLACE INTO meta VALUES ('core_compat', ?)", (CORE_COMPAT,))
 
@@ -73,6 +76,7 @@ class SchemaMixin:
                 ("0.1.25", self._mig_0125),
                 ("0.1.26", self._mig_0126),
                 ("0.1.27", self._mig_0127),
+                ("0.1.28", self._mig_0128),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -81,6 +85,7 @@ class SchemaMixin:
             if "links" not in cols:
                 raise StorageError("migration failed: ledger.links missing")
             self._verify_structure()
+            self._verify_rollup_archive()
             self.db.commit()
         except Exception:
             self.db.rollback()

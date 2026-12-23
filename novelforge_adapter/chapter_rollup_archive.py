@@ -1,0 +1,113 @@
+"""Additive immutable Chapter Rollup archive. No worker dispatch."""
+from .common import StorageError, VersionConflict, now_ts
+import hashlib
+import uuid
+
+class ChapterRollupArchiveMixin:
+    def _mig_0128(self):
+        statements = [
+            """CREATE TABLE chapter_rollup_projections (
+                projection_uid TEXT PRIMARY KEY,
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
+                summary_kind TEXT NOT NULL CHECK(summary_kind IN ('one_line','detailed')),
+                source_state_version INTEGER NOT NULL CHECK(source_state_version>=0),
+                manifest_hash TEXT NOT NULL CHECK(length(manifest_hash)=64),
+                manifest_json TEXT NOT NULL CHECK(json_valid(manifest_json)),
+                source_content TEXT NOT NULL CHECK(length(trim(source_content))>0),
+                created_at INTEGER NOT NULL,
+                UNIQUE(branch_uid,chapter_uid,summary_kind,manifest_hash))""",
+            """CREATE TABLE chapter_rollup_sources (
+                projection_uid TEXT NOT NULL REFERENCES chapter_rollup_projections(projection_uid) ON DELETE RESTRICT,
+                position INTEGER NOT NULL CHECK(position>=0),
+                scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
+                order_index INTEGER NOT NULL,
+                draft_uid TEXT NOT NULL REFERENCES writing_scene_drafts(draft_uid) ON DELETE RESTRICT,
+                draft_hash TEXT NOT NULL CHECK(length(draft_hash)=64),
+                summary_uid TEXT NOT NULL REFERENCES memory_summaries(summary_uid) ON DELETE RESTRICT,
+                summary_hash TEXT NOT NULL CHECK(length(summary_hash)=64),
+                PRIMARY KEY(projection_uid,position), UNIQUE(projection_uid,scene_uid))""",
+            "CREATE INDEX idx_rollup_lookup ON chapter_rollup_projections(branch_uid,chapter_uid,summary_kind,manifest_hash)",
+        ]
+        for sql in statements:
+            self.db.exec(sql)
+        for table in ("chapter_rollup_projections","chapter_rollup_sources"):
+            for action in ("UPDATE","DELETE"):
+                self.db.exec("CREATE TRIGGER "+table+"_no_"+action.lower()+" BEFORE "+action+
+                    " ON "+table+" BEGIN SELECT RAISE(ABORT,'Chapter rollup archive is immutable'); END")
+
+    def _verify_rollup_archive(self):
+        expected = {
+            "chapter_rollup_projections": {"projection_uid","branch_uid","chapter_uid","summary_kind","source_state_version","manifest_hash","manifest_json","source_content","created_at"},
+            "chapter_rollup_sources": {"projection_uid","position","scene_uid","order_index","draft_uid","draft_hash","summary_uid","summary_hash"},
+        }
+        for table, columns in expected.items():
+            actual = {r["name"] for r in self.db.query("PRAGMA table_info("+table+")")}
+            if actual != columns:
+                raise StorageError("invalid rollup archive columns: "+table)
+        for name in ("idx_rollup_lookup","chapter_rollup_projections_no_update","chapter_rollup_projections_no_delete","chapter_rollup_sources_no_update","chapter_rollup_sources_no_delete"):
+            if not self.db.query("SELECT name FROM sqlite_master WHERE name=?", (name,)):
+                raise StorageError("missing rollup archive object: "+name)
+
+    def _rollup_live(self, branch_uid, chapter_uid, expected_version, summary_kind):
+        return self._build_chapter_scene_summary_rollup_manifest_snapshot(
+            branch_uid,chapter_uid,expected_version,summary_kind)
+
+    def _rollup_archive_row(self, snapshot):
+        m = snapshot["manifest"]
+        rows = self.db.query("SELECT * FROM chapter_rollup_projections WHERE branch_uid=? AND chapter_uid=? AND summary_kind=? AND manifest_hash=?",
+            (m["branch_uid"],m["chapter_uid"],m["summary_kind"],snapshot["manifest_hash"]))
+        if not rows:
+            return None
+        row = dict(rows[0])
+        sources = [dict(r) for r in self.db.query("SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",(row["projection_uid"],))]
+        expected = [(i,s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]) for i,s in enumerate(m["scenes"])]
+        actual = [(s["position"],s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]) for s in sources]
+        if (row["manifest_json"] != self._memory_json_bytes(m).decode("utf-8")
+            or row["source_content"] != snapshot["source_content"] or actual != expected):
+            raise StorageError("rollup archive integrity mismatch")
+        return row
+
+    def persist_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version,
+                                              summary_kind="detailed", expected_manifest_hash=None):
+        self.db.begin()
+        try:
+            snapshot = self._rollup_live(branch_uid,chapter_uid,expected_version,summary_kind)
+            if expected_manifest_hash is not None and snapshot["manifest_hash"] != expected_manifest_hash:
+                raise VersionConflict("rollup manifest changed")
+            if snapshot["mode"] == "reuse_scene_projection":
+                self.db.commit()
+                return {"status":"reused_scene","snapshot":snapshot}
+            row = self._rollup_archive_row(snapshot)
+            if row:
+                self.db.commit()
+                return {"status":"reused","projection":row}
+            m = snapshot["manifest"]
+            uid = str(uuid.uuid4())
+            self.db.exec("INSERT INTO chapter_rollup_projections VALUES(?,?,?,?,?,?,?,?,?)",
+                (uid,branch_uid,chapter_uid,summary_kind,expected_version,snapshot["manifest_hash"],
+                 self._memory_json_bytes(m).decode("utf-8"),snapshot["source_content"],now_ts()))
+            for i,s in enumerate(m["scenes"]):
+                self.db.exec("INSERT INTO chapter_rollup_sources VALUES(?,?,?,?,?,?,?,?)",
+                    (uid,i,s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]))
+            row = self._rollup_archive_row(snapshot)
+            self.db.commit()
+            return {"status":"created","projection":row}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def get_current_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version, summary_kind="detailed"):
+        self.db.begin_read_only()
+        try:
+            snapshot = self._rollup_live(branch_uid,chapter_uid,expected_version,summary_kind)
+            if snapshot["mode"] == "reuse_scene_projection":
+                result = {"status":"reused_scene","snapshot":snapshot}
+            else:
+                row = self._rollup_archive_row(snapshot)
+                result = {"status":"current" if row else "missing","projection":row}
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
