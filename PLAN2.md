@@ -2195,3 +2195,5 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Keep the CI gate open until Adapter tests, Windows cross-process storage and Visual E2E all complete successfully on one current exact HEAD.
 
 - [x] License cross-check correction: Nexus has a checked-in AGPL-3.0 LICENSE, while its README says no open-source license has been granted. The landscape report records this contradiction and requires license/copyleft review before any code reuse.
+
+- [ ] Confirmed code gap: `provider_config_fingerprint()` currently hashes provider id/type, normalized endpoint, model name, timeouts, sampling and capability settings, but not a loaded model artifact digest or KoboldCpp `--ple/--shard` auxiliary-file identity. The outbox pins that fingerprint and model_id only. Design an additive, backward-compatible artifact/shard identity field (when discoverable/configured), then test retry/hot-swap mismatch fail-closed; do not guess a hash from a model display name.
