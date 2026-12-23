@@ -236,7 +236,7 @@ def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
 
 
 if __name__=="__main__":
-    assert SCHEMA_VERSION=="0.1.23" and ADAPTER_RELEASE=="0.1.23.0-rc1"
+    assert SCHEMA_VERSION=="0.1.25" and ADAPTER_RELEASE=="0.1.25.0-rc1"
     test_novel_context_selects_relevant_manuscript_data()
     test_revision_injects_only_explicit_selected_draft()
     test_freeform_revision_injects_only_explicit_same_branch_draft()
