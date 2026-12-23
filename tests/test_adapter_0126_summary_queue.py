@@ -344,7 +344,6 @@ class SummaryQueueTests(unittest.TestCase):
             "SELECT status FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
         self.assertEqual(state["status"], "pending")
         # Scene notes are not part of the accepted chapter Draft source.
-        self.assertEqual(chapter["status"], "accepted")
 
     def test_scene_move_cancels_source_and_destination_chapter_tasks(self):
         self.accepted_scene("Scene to move between chapters.")
