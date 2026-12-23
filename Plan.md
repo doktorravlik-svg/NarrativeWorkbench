@@ -1279,3 +1279,8 @@ Queue schema integrity was tightened further: leased rows require heartbeat and 
 ## Current verification close-out — 2026-12-23
 
 Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is CI-verified: Adapter Push `51357702785`, Adapter PR `51357718464`, and UI visual E2E `51357718453` all succeeded. The populated 0.1.25 migration test covers replay lineage, leased work, provider pin preservation and FK integrity. Remaining Summary work is explicitly not complete: chapter-level aggregate scene snapshot/rebuild scheduling and structural lifecycle invalidation require implementation and dedicated tests. Reported toolbar/revision/AutumnNote/save-button UI defects still need targeted verification rather than being inferred fixed from broad E2E success.
+
+
+
+
+2026-12-23 — **Summary lifecycle hardening exact-HEAD CI close-out.** Scene Draft acceptance now eagerly cancels queued/retry/leased chapter Summary tasks for the parent chapter in the same transaction, clears lease state, and retains completion-time source validation. Added regression for leased task cancellation and stale completion rejection. Exact HEAD `9bb683684305e17d5f012c2c16c9570635176ad3`: Adapter Push `51359435524`, Adapter PR `51359448451`, UI visual E2E `51359448359` all SUCCESS. Adapter runs include Windows cross-process storage, full regression, compatibility checker and contract smoke. This does not implement automatic chapter Summary rebuild: aggregate accepted-scene manifest, atomic scheduling and completion revalidation remain open. Archive/delete/move/split/merge invalidation and targeted UI defect verification remain open. PR #3 remains open/unmerged; `main` untouched.
