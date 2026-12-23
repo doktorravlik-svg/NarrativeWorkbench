@@ -17,6 +17,8 @@ The original `novelforge_adapter0.1.4.py` implementation was 3,471 lines. Its im
 | `orchestration.py` | Strict validation entry point, parser parity, atomic state orchestration | Model generation or prose rewriting |
 | `freeform.py` | Freeform document, draft, review/reject/accept and audit | Chapter/Scene hierarchy |
 | `candidates.py` | Raw response → validation → immutable prose Candidate | Direct model transport |
+| `memory_queue.py` | Durable SQLite outbox: enqueue, claim/lease, heartbeat, retry, quarantine, cancel stale, replay; strict provider pin metadata | Model inference, provider process management, direct Canon mutation |
+| `summary_projection.py` | One-line/detailed derived summaries bound to accepted draft hash and state version; branch-scoped lineage and stale propagation | Canon mutation, summary generation scheduling, automatic Context Builder injection |
 | `context.py` | L1-L5 and manuscript-aware Context Builder | Prompt ownership or persistence |
 | `canon_proposals.py` | Candidate-proposed state → pending Canon Proposals, explicit approve/reject/apply, audit | Automatic Canon mutation or LLM calls |
 | `continuity_review.py` | Author-declared scene prerequisites/establishments for knowledge, events and presence/location transitions | Semantic inference from prose or automatic manuscript edits |
@@ -61,12 +63,14 @@ Deleting a message or swipe recursively invalidates all Ledger descendants in `r
 
 ## Runtime package ownership
 
-The Runtime package is separate from Adapter storage and must remain provider-neutral.
+The Runtime package is separate from Adapter storage and must remain provider-neutral. The SillyTavern Memory Runner is a host-side worker around the Adapter's SQLite outbox; it does not introduce another canonical store.
 
 | Module | Owns | Must not own |
 |---|---|---|
 | runtime.py | One-call generation orchestration, context assembly, Candidate creation through public Adapter API | Provider-specific transport implementation |
-| providers.py | Provider config loading, environment-secret lookup, provider factory | API secret persistence |
+| providers.py | Provider config loading, environment-secret lookup, provider factory and non-secret configuration fingerprint | API secret persistence or durable task queue ownership |
+| memory_inference.py | One-task provider inference subprocess; validates strict provider pin, extracts bounded pending-proposal records | SQLite access, lease ownership, Canon approval/apply |
+| memory-runner.mjs | Serial queue polling/claim, lease heartbeat, child-process lifecycle, lease-loss fencing and retry/quarantine/complete dispatch | Canon SQL, inference prompt ownership, provider credentials persistence |
 | koboldcpp_client.py | KoboldCPP transport and generic OpenAI-compatible Chat Completions transport | Agent role policy or Adapter persistence |
 | agent_roles.py | Explicit role registry and execution; Writer delegates to Runtime Candidate workflow; review roles return ephemeral reports | Direct DB writes, Canon mutation, Candidate acceptance, hidden role chains |
 | diagnostics.py | Bounded operational JSONL diagnostics with redaction/field allowlist | Prompt, manuscript, model output or secret logging |
