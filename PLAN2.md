@@ -1,3 +1,11 @@
+## Summary fixture API return-shape correction (2026-12-23)
+
+- [x] Corrected the accepted-source fixture helper to read the returned Draft from accept_draft()['draft']; the API also exposes accepted_draft_uid separately.
+- [ ] Exact-HEAD Adapter CI must confirm current-pointer validation and stale ancestor propagation; Visual E2E and Provider Catalog passed on the preceding code/test HEAD with 23/23 and 6/6.
+- [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; main untouched.
+
 ## Summary current-accepted-pointer + Feature Registry preflight batch (2026-12-23)
 
 - [x] Summary persistence and reads now require source_draft_uid to equal the branch/object's current accepted_draft_uid, in addition to accepted status and SHA-256 validation.

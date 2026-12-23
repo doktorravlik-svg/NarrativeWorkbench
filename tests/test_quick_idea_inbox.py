@@ -272,8 +272,8 @@ def _accepted_summary(adapter, branch_uid, target_type, target_uid, draft_uid):
         adapter.get_state_version(branch_uid),
         reason="accept summary source")
     result = adapter.put_summary_projection(
-        branch_uid, target_type, target_uid, "one_line", accepted["draft_uid"],
-        accepted["content_hash"], adapter.get_state_version(branch_uid),
+        branch_uid, target_type, target_uid, "one_line", accepted["draft"]["draft_uid"],
+        accepted["draft"]["content_hash"], adapter.get_state_version(branch_uid),
         "Summary for " + draft_uid)
     return result["summary_uid"]
 
