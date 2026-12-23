@@ -1,8 +1,20 @@
+## 2026-12-23 — Final verification after World Info fixture correction
+
+- [x] Exact code/workflow HEAD `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f`: Adapter push `51316208230` PASS; Adapter PR `51316218384` PASS; Windows cross-process storage PASS in both.
+- [x] Explicit World Info resolver and L4 ACL test step passed 30/30, including branch scoping, resolver failure/missing/invalid values, hidden-L4 non-activation, and independent global-budget/ACL behavior.
+- [x] Full regression suite, Compatibility Checker 52/52 and Contract Smoke passed in both Adapter runs.
+- [x] Visual E2E PR run `51316218444` PASS: 23/23 UI tests and 6/6 Provider Catalog tests; Feature Registry preflight checks all ten declared modules.
+- [x] Summary current accepted-pointer + SHA-256 checks, stale scene-to-chapter lineage invalidation, provider artifact pinning, and lifecycle cancellation regressions passed.
+- [ ] Context Builder injection / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Provider artifact hashes remain operator-supplied; loaded-file verification on the provider host is not implemented.
+- [ ] Live LM Studio/KoboldCPP + Gemma smoke test and broader alternate context injection path audit remain open.
+- PR #3 remains open/unmerged; base is `main`; `main` was not modified.
+
 ## World Info CI fixture correction (2026-12-23)
 
 - [x] Explicit CI step now runs tests/test_phase6_worldinfo.py; first execution ran 30 tests and exposed one stale branch-scope fixture missing its second Writing Project. The other 29 tests passed, including hidden-L4 ACL and resolver fail-closed cases.
 - [x] Added the required second-branch Writing Project to the fixture; no production validation was relaxed.
-- [ ] Exact-HEAD Adapter CI must confirm all 30 World Info tests and then complete full regression/Compatibility Checker/Contract Smoke.
+- [x] Exact-HEAD World Info resolver/L4 ACL suite passed 30/30; Adapter push `51316208230` and PR `51316218384` both passed, including full regression, Compatibility Checker 52/52 and Contract Smoke.
 
 ## 2026-12-23 — Summary source integrity and Feature Registry preflight (exact code/test HEAD)
 
@@ -11,7 +23,7 @@
 - [x] Added Status Board and Command Palette requiredElements preflight; expanded browser preflight coverage to all ten declared modules.
 - [x] Adapter push run `51314939435` and PR run `51314949860` passed on HEAD `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`, including Quick Idea/Summary lineage, durable provider pinning, full regression, Compatibility Checker 52/52 and Contract Smoke. Windows cross-process storage passed in both runs.
 - [x] Visual E2E PR run `51314949859` passed on the same HEAD: 23/23 responsive UI tests and 6/6 Provider Catalog/VRAM tests; the ten-module Feature Registry preflight test passed.
-- [x] Added an explicit Adapter CI step for `tests/test_phase6_worldinfo.py` so World Info resolver fail-closed and hidden L4 ACL regressions are directly exercised rather than relying on their presence in the repository. This workflow-only addition is pending its own CI run.
+- [x] Added and passed an explicit Adapter CI step for `tests/test_phase6_worldinfo.py`: 30/30 tests, including branch scoping, missing/invalid resolver fail-closed, hidden L4 knowledge non-activation and independent ACL/budget behavior.
 - [ ] Context Builder injection/automatic Summary generation and rebuild scheduling remain open; Summary persistence, source validation and lineage are not the same as automatic generation.
 - [ ] Provider artifact hashes remain operator-supplied; NovelForge does not independently hash the model files loaded by a remote/local provider host.
 - [ ] Local LM Studio/KoboldCPP + Gemma live-provider smoke test remains separate from mock/CI verification.
@@ -22,7 +34,8 @@
 - [x] Stale-source test now reads the real current accepted_draft_uid from writing_object_state and uses it as the replacement Candidate's parent; no synthetic UID assumptions remain.
 - [x] Exact-HEAD Summary current-pointer validation and linked chapter invalidation passed on `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`; Adapter push `51314939435` and PR `51314949860` passed, Visual E2E `51314949859` passed 23/23 UI + 6/6 Provider Catalog.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; main untouched.
 
 ## Summary fixture API return-shape correction (2026-12-23)
@@ -30,7 +43,8 @@
 - [x] Corrected the accepted-source fixture helper to read the returned Draft from accept_draft()['draft']; the API also exposes accepted_draft_uid separately.
 - [x] Exact-HEAD Adapter CI confirmed current-pointer validation and stale ancestor propagation on `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`; Adapter push `51314939435` and PR `51314949860` passed.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; main untouched.
 
 ## Summary current-accepted-pointer + Feature Registry preflight batch (2026-12-23)
@@ -40,7 +54,8 @@
 - [x] Audited registered module bind paths. Added mandatory preflight for Status Board's unguarded status-render targets and Command Palette's search/results surface; expanded browser preflight coverage to all ten registrations that declare requiredElements.
 - [x] Summary freshness and all ten declared Feature Registry preflight selectors passed on `f362aeda1d5f7a7a71d24c89ce78c367fa4586ac`; Visual E2E `51314949859` passed 23/23 UI + 6/6 Provider Catalog.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; main untouched.
 
 ## Summary Projection source validation SQL fix (2026-12-23)
@@ -48,7 +63,8 @@
 - [x] Fixed a production formatting bug in SummaryProjectionMixin.get_summary_projection(): SQL table/column identifiers are formatted separately; branch, target and source-draft values are passed as three bound parameters.
 - [x] Scene-summary freshness and ancestor invalidation passed; full regression, Compatibility Checker 52/52 and Contract Smoke passed in Adapter push `51314939435` and PR `51314949860`.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; main untouched.
 
 ## Accepted-source freshness regression correction (2026-12-23)
@@ -56,7 +72,8 @@
 - [x] Corrected the stale Summary lineage test to respect immutable accepted-draft lifecycle: it now creates and accepts a replacement Candidate through create_draft() / accept_draft(), allowing the previous source to become archived through the supported transition.
 - [x] Accepted-draft lifecycle fixture correction and all Summary lineage cases passed in Adapter push `51314939435` and PR `51314949860`.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; main untouched.
 
 ## Summary lineage test fixture correction (2026-12-23 12:24 +02:00)
@@ -64,7 +81,8 @@
 - [x] Cross-branch Summary test now creates a branch-b-owned Project → Book → Chapter → Scene fixture, satisfying the Adapter's story ownership trigger before asserting that cross-branch lineage is rejected.
 - [x] All Summary lineage cases and explicit provider artifact pinning tests passed in Adapter push `51314939435` and PR `51314949860`.
 - [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; `main` untouched.
 
 ## CI wiring follow-up (2026-12-23 12:20 +02:00)
@@ -82,7 +100,8 @@
 - [x] Added Summary Projection lineage regressions for cross-branch rejection, chapter/scene ownership, cycle rejection and stale ancestor invalidation.
 - [ ] Exact-HEAD CI must confirm these tests; implementation is not considered closed until then.
 - [ ] Context Builder integration, automatic Summary generation and rebuild scheduling remain open.
-- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- [x] Direct World Info resolver/L4 ACL fail-closed tests passed 30/30 on `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f` (Adapter push `51316208230`, PR `51316218384`).
+- [ ] Broader alternate context injection path audit remains open.
 - PR #3 remains open/unmerged; do not modify `main`.
 
 ## Consolidated follow-up batch (2026-12-23 12:07 +02:00)
