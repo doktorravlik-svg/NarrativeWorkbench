@@ -93,11 +93,11 @@ NovelCraft (previously named Novelforge; unrelated to this repository) describes
 
 Repository: [Bermieee/Nexus](https://github.com/Bermieee/Nexus)
 
-Nexus describes scene scanning, Change Gate decisions, bounded tree-based lore retrieval, Summary and Memory Banks, Smart Context/vector paging, proposal review, mutation ownership, dual Sidecar scheduling and diagnostics. It is explicitly an experimental alpha. The README says LAN HTTP is not a fully supported environment because some coordination depends on secure-origin browser capabilities. The repository states that it has no open-source license.
+Nexus describes scene scanning, Change Gate decisions, bounded tree-based lore retrieval, Summary and Memory Banks, Smart Context/vector paging, proposal review, mutation ownership, dual Sidecar scheduling and diagnostics. It is explicitly an experimental alpha. The README says LAN HTTP is not a fully supported environment because some coordination depends on secure-origin browser capabilities. GitHub detects an AGPL-3.0 LICENSE file, but the README text says no open-source license has been granted; this is an internal documentation contradiction. Treat the source as AGPL-3.0 unless the project owner clarifies otherwise, and obtain a license review before incorporating or redistributing code.
 
 **Borrow only as test/reference concepts:** lifecycle gates, bounded lore selection, explicit mutation ownership, diagnostics export and secure-origin compatibility checks.
 
-**Do not copy code or redistribute it:** no license is granted. Do not install into the primary SillyTavern data directory; if evaluating, use a disposable profile and backup first. NovelForge should keep its own ACL and Proposal Manager authoritative.
+**Do not copy code into NovelForge without an explicit license review:** the checked-in LICENSE is AGPL-3.0, while the README contradicts it by claiming no license has been granted. This requires owner clarification and a copyleft compatibility review. Do not install into the primary SillyTavern data directory; if evaluating, use a disposable profile and backup first. NovelForge should keep its own ACL and Proposal Manager authoritative.
 
 ### 5. VectFox 4.0 — event-focused memory retrieval for very long RP histories
 
