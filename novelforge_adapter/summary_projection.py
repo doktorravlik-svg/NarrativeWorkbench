@@ -84,11 +84,18 @@ class SummaryProjectionMixin:
             if parent[0]["status"] != "ready" or child[0]["status"] != "ready":
                 raise VersionConflict("summary lineage requires fresh projections")
             details = self.db.query(
-                "SELECT (SELECT target_type FROM memory_summaries WHERE summary_uid=?) AS parent_type,"
-                "(SELECT target_type FROM memory_summaries WHERE summary_uid=?) AS child_type",
+                "SELECT p.target_type AS parent_type,p.target_uid AS chapter_uid,"
+                "c.target_type AS child_type,c.target_uid AS scene_uid "
+                "FROM memory_summaries p CROSS JOIN memory_summaries c "
+                "WHERE p.summary_uid=? AND c.summary_uid=?",
                 (parent_summary_uid, child_summary_uid))
             if details[0]["parent_type"] != "chapter" or details[0]["child_type"] != "scene":
                 raise StorageError("summary lineage currently requires chapter parent and scene child")
+            belongs = self.db.query(
+                "SELECT 1 FROM writing_scenes WHERE scene_uid=? AND chapter_uid=?",
+                (details[0]["scene_uid"], details[0]["chapter_uid"]))
+            if not belongs:
+                raise StorageError("summary scene must belong to the linked chapter")
             cycle = self.db.query("""WITH RECURSIVE descendants(uid) AS (
                 SELECT child_summary_uid FROM memory_summary_lineage WHERE parent_summary_uid=?
                 UNION
