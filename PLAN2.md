@@ -2673,3 +2673,8 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 ### 2026-12-24 — readiness CI regression correction
 
 Exact HEAD `0ce0045f998c65db1c287869e4640148fb5febd9`: UI Visual E2E PASS; Windows cross-process storage PASS; Adapter CI FAIL (run 51449999694). Fixed two readiness tests to use the actual Draft mapping returned by helpers and bind its draft_uid in SQL. Added explicit assertions that waiting/ready inspection does not create a chapter projection and that integrity failure releases the transaction. New HEAD CI must pass before declaring readiness verified. Persistent aggregate storage, worker dispatch and token-aware overflow remain pending; no schema migration in this correction.
+
+
+### 2026-12-24 — immutable Draft regression correction
+
+Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PASS, Adapter CI FAIL (run 51450737092). The readiness test attempted an illegal accepted Draft content-hash update, correctly rejected by the SQLite immutability trigger. Updated test to assert that rejection directly and separately forge a copied manifest to verify hash mismatch rejection; valid snapshot remains valid after both checks. CI of new HEAD pending. No migration, worker activation or production schema change in this correction.

@@ -1,5 +1,7 @@
 """Durable Summary queue schema and integration tests for Adapter 0.1.27."""
 import hashlib
+import sqlite3
+from copy import deepcopy
 import os
 import tempfile
 import threading
@@ -270,12 +272,22 @@ class SummaryQueueTests(unittest.TestCase):
         version = self.adapter.get_state_version("b1")
         with self.assertRaises(VersionConflict):
             self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version + 1)
-        self.adapter.db.exec("UPDATE writing_scene_drafts SET content_hash=? WHERE draft_uid=?",
-                             ("0" * 64, draft["draft_uid"]))
+        snapshot = self.adapter.inspect_chapter_scene_summary_rollup(
+            "b1", "ch1", version)["snapshot"]
+        self.assertTrue(self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot))
+        # The database must reject mutation of accepted Draft content. Do not
+        # disable the immutability trigger merely to manufacture corrupt data.
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "scene draft version content is immutable"):
+            self.adapter.db.exec("UPDATE writing_scene_drafts SET content_hash=? WHERE draft_uid=?",
+                                 ("0" * 64, draft["draft_uid"]))
         self.adapter.db.commit()
-        with self.assertRaises(StorageError):
-            self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version)
+        # Independently verify that a forged manifest cannot pass validation.
+        forged = deepcopy(snapshot)
+        forged["manifest"]["scenes"][0]["draft_hash"] = "0" * 64
+        with self.assertRaisesRegex(StorageError, "manifest hash mismatch"):
+            self.adapter.validate_chapter_scene_summary_rollup_manifest(forged)
         self.assertFalse(self.adapter.db.conn.in_transaction)
+        self.assertTrue(self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot))
 
     def test_chapter_scene_summary_rollup_pins_current_projections_in_scene_order(self):
         first = self.accepted_scene("First accepted scene prose.")
