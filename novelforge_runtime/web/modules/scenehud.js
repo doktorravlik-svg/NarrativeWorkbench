@@ -90,6 +90,36 @@ export function createSceneHudFeature(deps) {
     return { who, location, time, status: statusText, inventory };
   }
 
+  function contextValues() {
+    const hierarchy = state.hierarchyCache || {};
+    const scene = (hierarchy.scenes || []).find(item => item.scene_uid === state.targetUid);
+    const chapter = scene
+      ? (hierarchy.chapters || []).find(item => item.chapter_uid === scene.chapter_uid)
+      : null;
+    const drafts = typeof editor?.getDrafts === "function" ? (editor.getDrafts() || []) : [];
+    const accepted = drafts.find(item => item.status === "accepted") || null;
+    const acceptedText = String(accepted?.content || "").replace(/`{3}[\s\S]*?`{3}/g, " ");
+    const acceptedWords = (acceptedText.match(/[\p{L}\p{M}\p{N}]+(?:['’_-][\p{L}\p{M}\p{N}]+)*/gu) || []).length;
+    return {
+      chapter: chapter ? ((chapter.chapter_number != null ? "Chapter " + chapter.chapter_number + " · " : "") + String(chapter.title || chapter.chapter_uid)) : "",
+      acceptedWords,
+      candidateCount: drafts.length,
+      editState: state.editorDirty ? "Unsaved edits" : "No unsaved edits",
+    };
+  }
+
+  function renderContext() {
+    const values = contextValues();
+    const setText = (id, value) => {
+      const el = $(id);
+      if (el) el.textContent = value == null || value === "" ? notSet() : String(value);
+    };
+    setText("sceneHudChapter", values.chapter);
+    setText("sceneHudAcceptedWords", values.acceptedWords);
+    setText("sceneHudCandidates", values.candidateCount);
+    setText("sceneHudEditState", values.editState);
+  }
+
   function renderHud() {
     const hud = $("sceneHud");
     if (!hud) return;
@@ -106,6 +136,7 @@ export function createSceneHudFeature(deps) {
     setText("sceneHudTime", values.time);
     setText("sceneHudStatus", values.status);
     setText("sceneHudInventory", values.inventory ? values.inventory.slice(0, 240) : "");
+    renderContext();
     renderForgotten();
   }
 
@@ -132,6 +163,7 @@ export function createSceneHudFeature(deps) {
     const current = index >= 0 ? index + 1 : (drafts.length ? 1 : 0);
     countEl.textContent = t("editor.swipe.count", { current, total: drafts.length })
       || ("v" + current + " / " + drafts.length);
+    renderContext();
     prev.disabled = index <= 0;
     next.disabled = index < 0 || index >= drafts.length - 1;
   }
@@ -329,6 +361,6 @@ export function createSceneHudFeature(deps) {
 
   return {
     bind, destroy, renderHud, renderSwipe, hudValues, setSplitOpen,
-    _test: { orderedDrafts, splitOptions },
+    _test: { orderedDrafts, splitOptions, contextValues },
   };
 }
