@@ -620,6 +620,73 @@ def test_lifecycle_delete_cancels_leased_task():
     _assert_lifecycle_cancels_leased_task(lambda a: a.on_delete("m1"), "on_delete")
 
 
+def test_populated_0125_to_0126_preserves_replay_lease_and_provider_pin():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            # Recreate the actual 0.1.25 outbox definition from its historical
+            # migrations (0.1.23 + provider-pin migration 0.1.24), not a
+            # current table with its version marker merely lowered.
+            for trigger in ("trg_memory_outbox_source_owner_insert",
+                            "trg_memory_outbox_identity_immutable",
+                            "trg_memory_outbox_status_transition",
+                            "trg_memory_outbox_terminal_immutable"):
+                adapter.db.exec("DROP TRIGGER IF EXISTS " + trigger)
+            for index in ("idx_memory_outbox_claim", "idx_memory_outbox_lease",
+                          "idx_memory_outbox_source", "idx_memory_outbox_branch_status",
+                          "idx_memory_outbox_replay"):
+                adapter.db.exec("DROP INDEX IF EXISTS " + index)
+            adapter.db.exec("DROP TABLE memory_outbox")
+            adapter._mig_0123()
+            adapter._mig_0124()
+            setup_candidate(adapter)
+
+            pin = {"provider_id": "provider-a", "provider_type": "openai-compatible",
+                   "model_id": "model-pinned", "config_fingerprint": "f" * 64,
+                   "provider_config_version": 7, "pin_policy": "strict"}
+            insert_task(adapter, task_uid="parent", status="quarantined",
+                        quarantine_reason="provider response invalid",
+                        idempotency_key="1" * 64, **pin)
+            insert_task(adapter, task_uid="replay", replay_of_task_uid="parent",
+                        replay_actor="operator", idempotency_key="2" * 64, **pin)
+            insert_task(adapter, task_uid="leased", status="leased", attempts=1,
+                        lease_token="lease-token", lease_expires_at=220,
+                        hard_deadline_at=1000, heartbeat_at=120,
+                        idempotency_key="3" * 64, **pin)
+            adapter.db.exec("UPDATE meta SET value='0.1.25' WHERE key='schema_version'")
+            adapter.db.commit()
+
+            adapter._migrate()
+            rows = {r["task_uid"]: dict(r) for r in adapter.db.query(
+                "SELECT * FROM memory_outbox ORDER BY task_uid")}
+            check(set(rows) == {"parent", "replay", "leased"},
+                  "0.1.25 populated migration preserves all outbox rows")
+            check(rows["replay"]["replay_of_task_uid"] == "parent"
+                  and rows["replay"]["replay_actor"] == "operator",
+                  "0.1.25 migration preserves replay lineage")
+            check(rows["leased"]["status"] == "leased"
+                  and rows["leased"]["lease_token"] == "lease-token"
+                  and rows["leased"]["heartbeat_at"] == 120
+                  and rows["leased"]["hard_deadline_at"] == 1000,
+                  "0.1.25 migration preserves active lease and deadline")
+            for row in rows.values():
+                check(row["provider_id"] == "provider-a"
+                      and row["provider_type"] == "openai-compatible"
+                      and row["model_id"] == "model-pinned"
+                      and row["config_fingerprint"] == "f" * 64
+                      and row["provider_config_version"] == 7
+                      and row["pin_policy"] == "strict",
+                      "0.1.25 migration preserves immutable provider pin for " + row["task_uid"])
+            check(not adapter.db.query("PRAGMA foreign_key_check"),
+                  "0.1.25 populated migration leaves no foreign-key violations")
+            adapter._verify_structure()
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
