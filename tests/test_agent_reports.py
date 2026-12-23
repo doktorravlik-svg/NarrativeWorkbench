@@ -136,7 +136,7 @@ class AgentReportPersistenceTests(unittest.TestCase):
         connection.close()
         self.adapter = Adapter(self.path, REGISTRY)
         self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.1.27")
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], SCHEMA_VERSION)
         tables = {row["name"] for row in self.adapter.db.query(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         self.assertTrue({"agent_reports", "chapter_rollup_projections", "chapter_rollup_sources"} <= tables)
