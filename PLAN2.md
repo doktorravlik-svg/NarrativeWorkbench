@@ -1,3 +1,13 @@
+## 2026-12-23 — Summary Context Builder exact-HEAD verification
+
+- [x] Exact code/test HEAD `06cad26154f33e701b22f109fa4372cbb985d2cd`: Adapter workflow run `51326149809` passed; Adapter job and Windows cross-process storage job both succeeded.
+- [x] Explicit step 56, Writing Context Builder 0.1.10, passed; step 59, World Info resolver and L4 ACL fail-closed, passed; full regression, Compatibility Checker and Contract Smoke passed.
+- [x] Three Summary Context regressions executed: scene + parent chapter injection with detailed preference, stale source rejection, and hidden-L4 summary suppression for limited POV.
+- [x] Corrected the test to obtain `summary_uid` from the public `get_summary_projection()` result rather than assuming the context block exposes internal metadata.
+- [x] Static route audit covered Runtime generation, `/api/context`, `/api/context/preview`, MCP context proxy, `/api/search`, SillyTavern extension and server plugin. This is a code-path audit, not a complete runtime security proof.
+- [ ] Automatic Summary generation/rebuild scheduling remains unimplemented. No automatic LLM generation or recursive rebuild is claimed.
+- PR #3 remains open/unmerged; branch head is this code/test commit; `main` unchanged.
+
 ## 2026-12-23 — Wire Summary Projections into Novel Writing Context\n\n- [x] `build_writing_context()` now reads the new `memory_summaries` projections through `get_summary_projection()` for the active scene/chapter and prefers `detailed`, falling back to `one_line`.\n- [x] Projection reads remain fail-closed: the getter validates the current accepted Draft pointer, status and SHA-256 before a block can enter the context; stale source projections are not injected.
 - [x] Summary text is withheld for limited POV whenever hidden L4 knowledge exists, because summaries have no per-fact `known_by` metadata; legacy summary fallback is gated by the same rule.\n- [x] Legacy `resolve_summary` remains as a compatibility fallback only when no new projection is available; RP mode still exits before manuscript summaries.\n- [x] Added context integration regressions for scene + parent chapter projection injection, detailed-over-one-line preference, and stale accepted-source rejection.\n- [x] Added a regression proving an otherwise current Summary cannot paraphrase L4 knowledge hidden from the active POV.
 - [ ] Automatic Summary generation/rebuild scheduling remains separate and is not claimed as implemented; exact-HEAD CI pending.\n\n## 2026-12-23 — Final verification after World Info fixture correction
