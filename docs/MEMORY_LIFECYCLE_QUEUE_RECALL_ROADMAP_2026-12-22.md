@@ -58,6 +58,27 @@ Keep summary as derived, versioned projections over accepted text/events, not ca
 
 Hierarchy: scene → chapter → book → project. Parent summaries may consume only fresh child summaries and their accepted-source references. A stale/missing child marks ancestors stale; it must not be silently treated as current. Editing/swiping/deleting invalidates only affected source spans and descendants. Fork copies summaries only when their source references are valid in the fork snapshot; otherwise rebuild lazily. Recovery is deterministic from accepted drafts + active events; summary text is never used as authority to overwrite Canon. UI should expose stale/queued/ready/failed and provide explicit regenerate.
 
+### P2 implementation contract review — 2026-12-23
+
+The 0.1.25 baseline now has `memory_summaries` + `memory_summary_lineage`, validated read/write APIs, and Novel Writing Context Builder injection. Exact-HEAD CI verified the read path; automatic generation is still not implemented.
+
+The existing `memory_outbox` is deliberately narrower than a general work queue: its schema CHECK currently permits only `extract_proposals_from_candidate`; `source_message_uid`, swipe/revision/hash are mandatory; the task target includes `freeform`; completion always validates an extraction result and creates Canon Proposals; and `memory_inference.py` only dispatches Candidate extraction. Simply enqueueing a Summary task through these APIs would either violate the schema or incorrectly route summary text into Proposal creation. Do not work around this by writing summaries directly from the model process.
+
+**Required next implementation slice (one canonical SQLite outbox, no second queue):**
+
+1. Add migration 0.1.26 that safely rebuilds/extends `memory_outbox` to support two explicit task kinds: existing `extract_proposals_from_candidate` and `generate_summary_projection`. Preserve all existing rows, indexes, triggers, leases, replay lineage and immutable task identity. Existing extraction rows must retain their current semantics and remain readable/claimable after migration.
+2. Define a Summary task identity around branch + target type/UID + accepted draft UID + accepted content hash + summary kind + prompt/profile version + pinned provider identity. The source is the current accepted scene/chapter draft, not necessarily a SillyTavern message. Message/swipe/revision provenance is optional for this task kind and must be validated when present; accepted-draft pointer/status/hash and branch state version are always mandatory.
+3. Enqueue in a short transaction after validating the current accepted pointer. Enqueue `one_line` and `detailed` as distinct idempotent tasks; duplicate calls return the existing task. No model/provider call inside the transaction.
+4. Generalize the worker envelope and inference dispatcher by task type. Keep the current Candidate extraction result contract unchanged. Summary inference returns a strict object with exactly `summary_kind`, `summary_text`, `source_draft_uid`, and `source_content_hash`; validate UTF-8 byte/character bounds, expected kind, source identity and provider pin before persistence.
+5. Add a separate atomic completion branch for Summary tasks. Under `BEGIN IMMEDIATE`, compare task UID + lease token + status, re-read current accepted draft pointer/status/hash, verify branch/source version and task payload hash, then call the same validated projection persistence path and mark the task completed in that transaction. A stale or mismatched result is cancelled/quarantined and never written as ready.
+6. Lifecycle transitions must cancel affected pending/retry/leased Summary tasks in the same transaction where feasible; completion-time revalidation remains authoritative. A branch version change may conservatively cancel work; do not let a task from a prior accepted draft become current after edit/swipe/delete/fork.
+7. Keep recursive chapter promotion separate: first ship scene/chapter projections over their own accepted drafts. Only after stable child-source lineage and invalidation tests should chapter summaries be generated from child scene projections. A chapter summary must record exact child summary IDs/hashes and become stale when any consumed child changes.
+8. UI status is derived from the outbox/projection rows (pending/leased/retry_wait/ready/stale/failed/quarantined); generation remains non-blocking. Add explicit regenerate/cancel/retry controls only after worker lifecycle is stable.
+
+**Mandatory tests before calling P2 complete:** migration preservation from 0.1.25; mixed extraction + summary task claims; same-key idempotency; two workers/lease rotation; provider pin mismatch; malformed/oversized summary quarantine; accepted pointer replaced during inference; swipe/edit/delete and branch fork races; atomic summary+task completion; retry/replay/retention; lineage invalidation; limited-POV L4 summary suppression; Linux and Windows CI. Existing extraction proposal tests must remain green without semantic changes.
+
+No new implementation is claimed by this contract note. It intentionally prevents coupling summary projections to the Candidate→Proposal extraction path or introducing a parallel queue/database.
+
 ## C. World Info and lore activation
 
 ### P0 — finish existing World Info tests
