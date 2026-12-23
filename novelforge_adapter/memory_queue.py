@@ -97,6 +97,19 @@ class MemoryQueueMixin:
             int(draft["source_revision"] or 0) == int(task["source_revision"])
         )
 
+    def _cancel_summary_tasks_for_target_in_transaction(self, branch_uid, target_type, target_uid,
+                                                        accepted_draft_uid, now=None):
+        """Eagerly cancel queued Summary work superseded by an accepted Draft pointer."""
+        now = now_ts() if now is None else int(now)
+        changed = self.db.exec(
+            "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+            "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error=?,updated_at=? "
+            "WHERE branch_uid=? AND task_type='generate_summary' AND target_type=? AND target_uid=? "
+            "AND source_draft_uid<>? AND status IN ('pending','retry_wait','leased')",
+            (now, "accepted Draft pointer replaced", now, branch_uid, target_type, target_uid,
+             accepted_draft_uid)).rowcount
+        return changed
+
     def _cancel_memory_tasks_for_source_in_transaction(self, branch_uid, source_message_uid, now=None):
         """Lifecycle hook; caller already owns the branch's BEGIN IMMEDIATE transaction."""
         now = now_ts() if now is None else int(now)
