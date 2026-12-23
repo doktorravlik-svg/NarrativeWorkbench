@@ -2465,3 +2465,11 @@ Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUM
 - [ ] Remaining P0: test and wire proactive cancellation of pending/retry/leased Summary tasks when the accepted Draft pointer is replaced or a scene/chapter is edited, moved, archived, split or merged. Completion-time source fencing exists; do not confuse it with eager cancellation.
 - [ ] Remaining P1: inspect chapter-summary scheduling. Current Summary Queue supports explicit scene/chapter enqueue and accepted-source fencing; automatic chapter Summary rebuild after scene acceptance/change is not yet demonstrated. Implement only after identifying a safe transactional scheduling hook and preserving the no-stale-result rule.
 - [ ] UI follow-up remains gated behind backend correctness: fix the known toolbar overflow, revision-row clipping, AutumnNote toolbar compression and Scene/Canon save-control overlap; then run keyboard, zoom/reflow, mobile, DPI, forced-colors, reduced-motion and contrast checks.
+
+## 2026-12-23 — Eager Summary cancellation on accepted Draft replacement
+
+- [x] Added transactional cancellation of pending, retry-wait and leased `generate_summary` tasks for the same branch/target when `accept_draft()` moves the accepted pointer to a new Draft. Lease fields are cleared and cancellation is committed atomically with acceptance; final completion source validation remains in place as the race-safe authority.
+- [x] Updated the accepted-pointer replacement regression to assert immediate cancellation and rejection of the stale worker completion. Added independent-connection concurrent completion coverage in the same 0.1.26 test module.
+- [ ] Exact-HEAD CI has not yet confirmed these latest code changes. Do not claim test success until the workflow executes the Summary Queue, migration, hierarchy, full regression and contract gates.
+- [ ] This does not yet prove automatic chapter Summary rebuilding after scene edits. Scene acceptance currently cancels obsolete Summary tasks for that scene; chapter-level regeneration needs an explicit, valid source contract and must not fabricate a chapter Draft or summarize stale chapter text.
+- [ ] Populated 0.1.25 migration fixture with replay/lease/provider pin remains open; UI fixes remain gated behind backend verification.
