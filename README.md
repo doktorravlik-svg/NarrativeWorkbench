@@ -465,3 +465,10 @@ before considering production adoption.
 ### Cross-domain impact preview
 
 The read-only `GET /api/impact/cross-domain` endpoint provides a version-bound impact view for an active Ledger record. It combines the existing directed `record_deps` closure with explicit Entity and Event references, uniquely resolved Event actors, related active Ledger records and matching INIT cards. Actor names resolve only by exact UID or exact normalized name; ambiguous/unresolved references are reported instead of guessed. The endpoint never mutates Canon or branch state, and it never interprets free-text `ledger.links` as dependency edges. The localized Checks UI and browser-level coverage are tracked separately in [Plan 2](PLAN2.md).
+
+
+
+
+## Durable Summary Queue 0.1.26
+
+Summary generation uses the existing SQLite `memory_outbox`; it does not create a second queue or canonical store. A Summary is a projection of an accepted scene/chapter Draft, not accepted Canon. Tasks are provider-pinned and their source Draft, hash, object lifecycle and branch version are revalidated before the projection is committed. Replacing an accepted Draft cancels superseded work; accepting a scene also cancels queued chapter Summary work for its parent chapter. This is stale-work invalidation only: automatic chapter Summary rebuilding from the aggregate of accepted scenes is not yet implemented. See [Russian user guide](docs/SUMMARY_QUEUE_USER_GUIDE_RU.md), [technical contract](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md), and [current work plan](PLAN2.md).
