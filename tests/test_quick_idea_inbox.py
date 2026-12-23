@@ -1,6 +1,7 @@
 """Quick Idea Inbox tests: Candidate-backed, branch scoped, explicit promotion."""
 import os
 import tempfile
+import hashlib
 
 from novelforge_adapter import Adapter, StorageError, VersionConflict
 
@@ -258,6 +259,93 @@ def test_quick_idea_capture_serializes_across_independent_adapter_connections():
         cleanup(adapter_a, path)
 
 
+
+
+def _accepted_summary(adapter, branch_uid, target_type, target_uid, draft_uid):
+    content = "Accepted source for " + draft_uid
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    table, owner = (("writing_chapter_drafts", "chapter_uid") if target_type == "chapter"
+                    else ("writing_scene_drafts", "scene_uid"))
+    adapter.db.exec(
+        "INSERT INTO %s(draft_uid,branch_uid,%s,version_no,content,content_hash,status,source_type,created_at,accepted_at) "
+        "VALUES(?,?,?,?,?,?,'accepted','manual',1,1)" % (table, owner),
+        (draft_uid, branch_uid, target_uid, 1, content, digest))
+    result = adapter.put_summary_projection(
+        branch_uid, target_type, target_uid, "one_line", draft_uid, digest,
+        adapter.get_state_version(branch_uid), "Summary for " + draft_uid)
+    return result["summary_uid"]
+
+
+def test_summary_lineage_rejects_cross_branch_link():
+    adapter, path = setup()
+    try:
+        adapter.ensure_branch("branch-b", "story-b", "chat-b")
+        parent = _accepted_summary(adapter, "branch-a", "chapter", "ch1", "chapter-a")
+        child = _accepted_summary(adapter, "branch-b", "scene", "sc1", "scene-b")
+        try:
+            adapter.link_summary_lineage(parent, child)
+            raise AssertionError("cross-branch summary lineage must fail")
+        except StorageError:
+            pass
+    finally:
+        cleanup(adapter, path)
+
+
+def test_summary_lineage_rejects_scene_outside_chapter():
+    adapter, path = setup()
+    try:
+        adapter.db.exec(
+            "INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("ch2", "b1", None, 2, 1, "Other Chapter", "planned", None, None, None, "{}", 1, 1))
+        adapter.db.exec(
+            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sc2", "ch2", 1, 0, "Other Scene", "planned", None, None, None, "{}", 1, 1))
+        parent = _accepted_summary(adapter, "branch-a", "chapter", "ch1", "chapter-a")
+        child = _accepted_summary(adapter, "branch-a", "scene", "sc2", "scene-other")
+        try:
+            adapter.link_summary_lineage(parent, child)
+            raise AssertionError("scene from another chapter must fail lineage validation")
+        except StorageError:
+            pass
+    finally:
+        cleanup(adapter, path)
+
+
+def test_summary_lineage_rejects_cycle():
+    adapter, path = setup()
+    try:
+        parent = _accepted_summary(adapter, "branch-a", "chapter", "ch1", "chapter-a")
+        child = _accepted_summary(adapter, "branch-a", "scene", "sc1", "scene-a")
+        adapter.db.exec(
+            "INSERT INTO memory_summary_lineage(parent_summary_uid,child_summary_uid,created_at) VALUES(?,?,1)",
+            (child, parent))
+        try:
+            adapter.link_summary_lineage(parent, child)
+            raise AssertionError("cycle in summary lineage must fail")
+        except StorageError:
+            pass
+    finally:
+        cleanup(adapter, path)
+
+
+def test_stale_scene_summary_invalidates_linked_chapter_summary():
+    adapter, path = setup()
+    try:
+        parent = _accepted_summary(adapter, "branch-a", "chapter", "ch1", "chapter-a")
+        child = _accepted_summary(adapter, "branch-a", "scene", "sc1", "scene-a")
+        adapter.link_summary_lineage(parent, child)
+        adapter.db.exec("UPDATE writing_scene_drafts SET status='rejected' WHERE draft_uid='scene-a'")
+        ready = adapter.get_summary_projection("branch-a", "scene", "sc1", "one_line")
+        statuses = adapter.db.query(
+            "SELECT summary_uid,status FROM memory_summaries WHERE summary_uid IN (?,?)",
+            (parent, child))
+        state = {row["summary_uid"]: row["status"] for row in statuses}
+        assert ready == []
+        assert state == {parent: "stale", child: "stale"}
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_quick_idea_capture_list_and_explicit_idempotent_scene_promotion()
     test_quick_idea_validation_and_branch_isolation()
@@ -265,4 +353,8 @@ if __name__ == "__main__":
     test_quick_idea_archive_cannot_archive_accepted_pointer()
     test_schema_0119_migrates_existing_freeform_audit_rows()
     test_quick_idea_capture_serializes_across_independent_adapter_connections()
+    test_summary_lineage_rejects_cross_branch_link()
+    test_summary_lineage_rejects_scene_outside_chapter()
+    test_summary_lineage_rejects_cycle()
+    test_stale_scene_summary_invalidates_linked_chapter_summary()
     print("All Quick Idea Inbox tests passed.")

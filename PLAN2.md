@@ -1,3 +1,12 @@
+## Additional CI follow-up (2026-12-23 12:15 +02:00)
+
+- [x] Fixed another stale Schema 0.1.23 assertion in `tests/test_quick_idea_inbox.py`; migration now expects 0.1.25.
+- [x] Added Summary Projection lineage regressions for cross-branch rejection, chapter/scene ownership, cycle rejection and stale ancestor invalidation.
+- [ ] Exact-HEAD CI must confirm these tests; implementation is not considered closed until then.
+- [ ] Context Builder integration, automatic Summary generation and rebuild scheduling remain open.
+- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; do not modify `main`.
+
 ## Consolidated follow-up batch (2026-12-23 12:07 +02:00)
 
 - [x] Provider artifact identity: optional `model_artifact_sha256` and ordered `auxiliary_artifact_sha256s` are validated and included in provider fingerprints when supplied. Legacy configs omit these fields from fingerprint material, preserving existing durable task pins. Metadata is operator-supplied; no provider-side file discovery/hash claim.
