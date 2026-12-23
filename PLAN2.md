@@ -2216,3 +2216,12 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Exact-HEAD runs `51280880459` and `51280870963` are running; confirm Adapter and Windows jobs after completion. The Visual E2E run `51280880435` was cancelled by a newer run and needs a non-cancelled green result.
 - [x] Re-inspected provider pin implementation: inference rejects changed provider ID/type/model/config fingerprint, and the fingerprint intentionally excludes secrets. It does not include model artifact digests or auxiliary shard/PLE file identity; the gap is confirmed.
 - [ ] Artifact identity extension remains design work: support operator-supplied, validated SHA-256 identities for the loaded model and auxiliary files, include them in the non-secret fingerprint, retain compatibility for existing providers, and test missing/changed identity fail-closed where artifact pinning is required. Do not claim runtime auto-discovery of shard hashes.
+
+
+### CI follow-up — 2026-12-23 (run 51293479312)
+
+- [x] `tests/test_adapter_019_writing_drafts.py` now passes on the latest Adapter run after updating stale 0.1.23 assertions.
+- [x] The same run exposed the next stale release assertion in `tests/test_adapter_0110_writing_context.py` (line 239): expected schema/release 0.1.23 / 0.1.23.0-rc1. Updated to schema 0.1.25 / release 0.1.25.0-rc1 in a follow-up test-only commit.
+- [x] Visual E2E run `51293479209` completed SUCCESS on the same workflow batch.
+- [ ] Consolidated Adapter run after the writing-context assertion fix is pending; no claim of full Adapter success until it completes.
+- Confirmed passing in run `51293479312`: Windows cross-process storage; migration and memory queue schema; record dependency ingestion; writing hierarchy; writing state; Estaran reference fixture; writing-draft/acceptance tests; Node memory runner tests. Adapter job then stopped at the stale writing-context version assertion.
