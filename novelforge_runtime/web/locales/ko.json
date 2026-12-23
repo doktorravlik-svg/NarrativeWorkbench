@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "챕터별 선언된 캐릭터 장면 출현",
         "heatmapCharacter": "캐릭터",
         "heatmapNoPresence": "선언된 출현 정보 없음",
-        "heatmapCellLabel": "{character}, {chapter}: 중복 없는 장면 {total}개; POV 장면 {pov}개; Event Link 장면 {event}개"
+        "heatmapCellLabel": "{character}, {chapter}: 중복 없는 장면 {total}개; POV 장면 {pov}개; Event Link 장면 {event}개",
+        "heatmapCellDetail": "POV {pov} · Event Links {event}"
       },
       "branchgraph": {
         "title": "브랜치 그래프",

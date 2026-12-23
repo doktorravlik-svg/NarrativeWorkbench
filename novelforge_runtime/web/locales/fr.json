@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "Présence déclarée des personnages par chapitre",
         "heatmapCharacter": "Personnage",
         "heatmapNoPresence": "Aucune présence déclarée",
-        "heatmapCellLabel": "{character}, {chapter} : {total} scènes distinctes ; {pov} scènes POV ; {event} scènes avec Event Links"
+        "heatmapCellLabel": "{character}, {chapter} : {total} scènes distinctes ; {pov} scènes POV ; {event} scènes avec Event Links",
+        "heatmapCellDetail": "POV : {pov} · Event Links : {event}"
       },
       "branchgraph": {
         "title": "Graphe des branches",

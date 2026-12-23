@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "按章节查看角色声明出场情况",
         "heatmapCharacter": "角色",
         "heatmapNoPresence": "没有声明的出场信息",
-        "heatmapCellLabel": "{character}，{chapter}：不重复场景 {total} 个；POV 场景 {pov} 个；Event Link 场景 {event} 个"
+        "heatmapCellLabel": "{character}，{chapter}：不重复场景 {total} 个；POV 场景 {pov} 个；Event Link 场景 {event} 个",
+        "heatmapCellDetail": "POV {pov} · Event Links {event}"
       },
       "branchgraph": {
         "title": "分支图",

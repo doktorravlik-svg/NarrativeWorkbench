@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "章ごとのキャラクター宣言シーン数",
         "heatmapCharacter": "キャラクター",
         "heatmapNoPresence": "宣言された登場情報なし",
-        "heatmapCellLabel": "{character}、{chapter}：重複のないシーン {total} 件、POV シーン {pov} 件、Event Link シーン {event} 件"
+        "heatmapCellLabel": "{character}、{chapter}：重複のないシーン {total} 件、POV シーン {pov} 件、Event Link シーン {event} 件",
+        "heatmapCellDetail": "POV {pov} · Event Links {event}"
       },
       "branchgraph": {
         "title": "ブランチグラフ",

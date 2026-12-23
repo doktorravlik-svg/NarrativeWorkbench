@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "Deklarierte Figurenpräsenz nach Kapitel",
         "heatmapCharacter": "Figur",
         "heatmapNoPresence": "Keine deklarierte Präsenz",
-        "heatmapCellLabel": "{character}, {chapter}: {total} eindeutige Szenen; {pov} POV-Szenen; {event} Event-Link-Szenen"
+        "heatmapCellLabel": "{character}, {chapter}: {total} eindeutige Szenen; {pov} POV-Szenen; {event} Event-Link-Szenen",
+        "heatmapCellDetail": "POV {pov} · Event Links {event}"
       },
       "branchgraph": {
         "title": "Branch-Graph",

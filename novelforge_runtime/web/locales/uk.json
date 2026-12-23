@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "Заявлена присутність персонажів за розділами",
         "heatmapCharacter": "Персонаж",
         "heatmapNoPresence": "Немає заявленої присутності",
-        "heatmapCellLabel": "{character}, {chapter}: унікальних сцен — {total}; сцен POV — {pov}; сцен з Event Links — {event}"
+        "heatmapCellLabel": "{character}, {chapter}: унікальних сцен — {total}; сцен POV — {pov}; сцен з Event Links — {event}",
+        "heatmapCellDetail": "POV — {pov} · Event Links — {event}"
       },
       "branchgraph": {
         "title": "Граф гілок",

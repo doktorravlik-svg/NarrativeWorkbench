@@ -187,7 +187,8 @@
         "heatmapMatrixLabel": "Заявленное присутствие персонажей по главам",
         "heatmapCharacter": "Персонаж",
         "heatmapNoPresence": "Нет заявленного присутствия",
-        "heatmapCellLabel": "{character}, {chapter}: уникальных сцен — {total}; сцен POV — {pov}; сцен с Event Links — {event}"
+        "heatmapCellLabel": "{character}, {chapter}: уникальных сцен — {total}; сцен POV — {pov}; сцен с Event Links — {event}",
+        "heatmapCellDetail": "POV — {pov} · Event Links — {event}"
       },
       "branchgraph": {
         "title": "Граф веток",

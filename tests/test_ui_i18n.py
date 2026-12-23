@@ -118,6 +118,7 @@ class I18nTests(unittest.TestCase):
             "app.writingViews.plotgrid.heatmapCharacter",
             "app.writingViews.plotgrid.heatmapNoPresence",
             "app.writingViews.plotgrid.heatmapCellLabel",
+            "app.writingViews.plotgrid.heatmapCellDetail",
         ]
         for code, data in self.locales.items():
             missing = [key for key in keys if not (leaf(data, key) or "").strip()]

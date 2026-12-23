@@ -313,7 +313,7 @@ export function createPlotGridFeature(deps) {
         }
         else {
           td.append(el("strong","plotgrid-heatmap-total",String(value.total)));
-          td.append(el("span","muted plotgrid-heatmap-detail","POV "+value.pov+" · Event Links "+value.event));
+          td.append(el("span","muted plotgrid-heatmap-detail",t("app.writingViews.plotgrid.heatmapCellDetail","POV {pov} · Event Links {event}",{pov:value.pov,event:value.event})));
           const chapter=chapters.find(ch=>ch.chapter_uid===value.chapter_uid);
           td.setAttribute("aria-label",t("app.writingViews.plotgrid.heatmapCellLabel",
             "{character}, {chapter}: {total} distinct scenes; {pov} POV scenes; {event} Event Link scenes",
