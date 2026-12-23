@@ -83,6 +83,51 @@ def test_novel_context_selects_relevant_manuscript_data():
         assert any("The courier refuses the offer." in x.get("now_value","") for x in pack_beats["blocks"])
     finally: close(a,p)
 
+def _put_context_summary_projection(adapter, target_type, target_uid, summary_kind, summary_text):
+    draft = adapter.create_draft(
+        "parent", target_type, target_uid, "Accepted source for " + target_uid,
+        adapter.get_state_version("parent"), reason="context summary source")
+    accepted = adapter.accept_draft(
+        "parent", target_type, target_uid, draft["draft_uid"],
+        adapter.get_state_version("parent"), reason="accept context summary source")
+    source = accepted["draft"]
+    return adapter.put_summary_projection(
+        "parent", target_type, target_uid, summary_kind, source["draft_uid"],
+        source["content_hash"], adapter.get_state_version("parent"), summary_text)
+
+
+def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed():
+    a,p=setup()
+    try:
+        _put_context_summary_projection(a, "scene", "sc1", "one_line", "ONE-LINE SCENE SUMMARY")
+        _put_context_summary_projection(a, "scene", "sc1", "detailed", "DETAILED SCENE SUMMARY")
+        _put_context_summary_projection(a, "chapter", "ch1", "one_line", "CHAPTER ONE-LINE SUMMARY")
+        pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
+        summaries=[x for x in pack["blocks"] if x["rec_type"]=="scene_summary_projection"]
+        chapters=[x for x in pack["blocks"] if x["rec_type"]=="chapter_summary_projection"]
+        assert len(summaries)==1 and summaries[0]["now_value"]=="DETAILED SCENE SUMMARY"
+        assert len(chapters)==1 and chapters[0]["now_value"]=="CHAPTER ONE-LINE SUMMARY"
+        assert summaries[0]["_selection_reason"]=="accepted_text_summary_projection"
+    finally: close(a,p)
+
+
+def test_stale_summary_projection_is_not_injected_into_novel_context():
+    a,p=setup()
+    try:
+        _put_context_summary_projection(a, "scene", "sc1", "detailed", "STALE SUMMARY MUST NOT APPEAR")
+        replacement=a.create_draft(
+            "parent", "scene", "sc1", "Replacement accepted source",
+            a.get_state_version("parent"), reason="replace accepted summary source")
+        a.accept_draft(
+            "parent", "scene", "sc1", replacement["draft_uid"],
+            a.get_state_version("parent"), reason="replace accepted summary source")
+        pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
+        assert not any("STALE SUMMARY MUST NOT APPEAR" in x.get("now_value","") for x in pack["blocks"])
+        stale=a.get_summary_projection("parent","scene","sc1","detailed")
+        assert stale==[]
+    finally: close(a,p)
+
+
 def test_non_pov_init_cards_filter_agenda_and_motive_fields():
     a,p=setup()
     try:

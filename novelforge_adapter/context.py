@@ -522,30 +522,62 @@ class ContextMixin:
         # in export/Accept — they are context-only, below outline/notes
         # (W1/W2) and above FTS retrieval (W5). RP mode returns earlier and
         # never reaches this block.
-        resolve_summary = getattr(self, "resolve_summary", None)
-        accepted_draft = getattr(self, "_summary_accepted_draft", None)
-        if resolve_summary is not None and accepted_draft is not None and object_type in ("scene", "chapter"):
-            def _summary_block(obj_type, obj_uid, field_path):
+        # New Summary Projections are the preferred source. The public getter
+        # revalidates current accepted_draft_uid + accepted status + content hash
+        # and marks stale projections (and linked ancestors) stale before return.
+        # Prefer the detailed projection; use one_line only when detailed is absent.
+        # Keep the legacy summaries resolver as a backward-compatible fallback.
+        if object_type in ("scene", "chapter"):
+            def _projection_block(obj_type, obj_uid, field_path):
+                getter = getattr(self, "get_summary_projection", None)
+                if not callable(getter):
+                    return False
+                selected = []
                 try:
-                    summary = resolve_summary(branch_uid, obj_type, obj_uid)
+                    for summary_kind in ("detailed", "one_line"):
+                        candidates = getter(branch_uid, obj_type, obj_uid, summary_kind)
+                        if candidates:
+                            selected = candidates
+                            break
                 except Exception:
-                    summary = None
-                if not summary:
-                    return
-                try:
-                    accepted = accepted_draft(branch_uid, obj_type, obj_uid)
-                except Exception:
-                    accepted = None
-                if (accepted is None or summary["draft_uid"] != accepted[0]
-                        or summary["content_hash"] != accepted[2]):
-                    dropped.append((obj_uid + ":summary", "stale_%s_summary" % obj_type))
-                    return
-                add_writing_block("%s_summary" % obj_type, field_path, summary["text"],
-                                  "W4", 500, obj_uid + ":summary",
-                                  "accepted_text_summary")
-            _summary_block(object_type, object_uid, object_type + "_summary")
+                    # A projection read error must not inject unvalidated text.
+                    dropped.append((obj_uid + ":summary_projection", "summary_projection_read_failed"))
+                    return False
+                if not selected:
+                    return False
+                summary = selected[0]
+                add_writing_block(
+                    "%s_summary_projection" % obj_type, field_path,
+                    summary["summary_text"], "W4", 510 if summary["summary_kind"] == "detailed" else 500,
+                    summary["summary_uid"], "accepted_text_summary_projection")
+                return True
+
+            projection_added = _projection_block(
+                object_type, object_uid, object_type + "_summary_projection")
             if object_type == "scene" and chapter:
-                _summary_block("chapter", chapter["chapter_uid"], "chapter_summary")
+                projection_added = _projection_block(
+                    "chapter", chapter["chapter_uid"], "chapter_summary_projection") or projection_added
+
+            resolve_summary = getattr(self, "resolve_summary", None)
+            accepted_draft = getattr(self, "_summary_accepted_draft", None)
+            if not projection_added and callable(resolve_summary) and callable(accepted_draft):
+                def _legacy_summary_block(obj_type, obj_uid, field_path):
+                    try:
+                        summary = resolve_summary(branch_uid, obj_type, obj_uid)
+                        accepted = accepted_draft(branch_uid, obj_type, obj_uid)
+                    except Exception:
+                        summary, accepted = None, None
+                    if not summary:
+                        return
+                    if (accepted is None or summary["draft_uid"] != accepted[0]
+                            or summary["content_hash"] != accepted[2]):
+                        dropped.append((obj_uid + ":summary", "stale_%s_summary" % obj_type))
+                        return
+                    add_writing_block("%s_summary" % obj_type, field_path, summary["text"],
+                                      "W4", 500, obj_uid + ":summary", "accepted_text_summary")
+                _legacy_summary_block(object_type, object_uid, object_type + "_summary")
+                if object_type == "scene" and chapter:
+                    _legacy_summary_block("chapter", chapter["chapter_uid"], "chapter_summary")
 
         if selected_draft_uid is not None:
             if task != "revision":
