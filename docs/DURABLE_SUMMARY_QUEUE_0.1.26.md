@@ -145,3 +145,12 @@ The rollup manifest validator remains a non-queue primitive. Durable aggregate t
 - The read transaction is committed on success and rolled back on validation/error paths. A regression proves both paths release the transaction and that the accepted-Draft lifecycle can immediately proceed afterward.
 - This is a consistency improvement to the ephemeral manifest builder only. It does not persist a multi-scene task, enqueue inference, create a Chapter Projection or replace completion-time revalidation under the future task's write transaction.
 - Exact code/test HEAD: `f16b8320f94efa00c59b7cf1691850cc726043c6`. CI is pending; do not claim the new transaction regression is green until all exact-HEAD workflows finish.
+
+
+## Verification update — rollup read-snapshot regression (2026-12-23)
+
+The code/test commit `f16b8320f94efa00c59b7cf1691850cc726043c6` completed its Adapter workflow successfully (run `51400814353`). Both `adapter-tests` and the Windows cross-process storage job passed. The Adapter run included the Summary Queue 0.1.26 test module, full regression suite, compatibility checker and contract smoke.
+
+UI Visual E2E run `51400814362` was cancelled, not passed. The corresponding code/test change was confined to Adapter read-snapshot logic and its regression test; UI verification is not claimed for this block.
+
+The verified change makes the ephemeral Chapter scene-summary rollup builder read hierarchy, accepted-Draft pointers/hashes and ready scene Summary Projections in one SQLite transaction, with rollback on error and commit on success. It does not add a durable aggregate task, inference dispatch, Chapter Projection or automatic rebuild. Those remain P0 work and require a distinct task contract plus full completion-time source revalidation and atomic Projection/task completion.
