@@ -1,3 +1,13 @@
+## 2026-12-23 — Recovery verification after accidental tree deletion
+
+- [x] Restored the full source tree from verified commit `568f613f02d5bdf2a3cb0fa5e95bc88074769631` using ordinary recovery commit `432db0f33986cdc909e0dabc7af50f36205aa888`; preserved the two current documentation files `PLAN2.md` and `docs/UI_UX_AUDIT_2026-12-23.md`.
+- [x] Compared restored HEAD with the verified baseline: exactly two documentation files differ; no source, test, workflow, schema, or runtime files are missing.
+- [x] Exact recovery-HEAD Adapter push run `51343515410` SUCCESS; Adapter PR run `51343527459` SUCCESS; Windows cross-process storage jobs passed in both runs.
+- [x] Exact recovery-HEAD UI Visual E2E PR run `51343527537` SUCCESS.
+- [x] PR #3 remains open and unmerged; `main` remains untouched.
+- [ ] Next P0: implement Schema 0.1.26 as a transactional rebuild of the existing SQLite `memory_outbox`, preserving extraction rows, provider pins, replay identity, indexes, triggers, lease/status state and foreign-key integrity. Add Summary task contracts and owner checks without inventing Candidate message/swipe provenance.
+- [ ] Do not claim automatic Summary generation/rebuild until task-type inference dispatch, accepted-draft source fencing, atomic Summary projection + task completion, lifecycle cancellation and race tests pass on Linux and Windows.
+
 ## 2026-12-23 — CI closure and Summary outbox implementation audit
 
 - [x] Closed the exact-HEAD verification for UI/i18n commit `b00a29ea4126c08825de5a6d73a330171bf7a2ec`: Adapter + Windows run `51336765862` completed successfully; the exact current HEAD `568f613f02d5bdf2a3cb0fa5e95bc88074769631` Adapter + Windows run `51336881020` and Visual E2E run `51336881041` both completed successfully. Both jobs in the Adapter run passed.
