@@ -2488,3 +2488,14 @@ Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUM
 - [ ] Do not mark full regression green until this exact HEAD runs through the remaining Adapter tests, full regression, compatibility checker and contract smoke.
 - [ ] Populated 0.1.25 migration preservation test and automatic chapter Summary rebuild remain open. Eager scene/chapter target cancellation and completion-time fences are not equivalent to automatic chapter projection refresh.
 - [ ] UI defect remediation remains pending the backend gate.
+
+
+## 2026-12-23 — Summary Queue 0.1.26 migration verification
+
+- [x] Add populated historical 0.1.25 → 0.1.26 outbox migration regression: replay parent/child lineage, active lease, heartbeat/deadline, strict provider pin preservation, FK check and structure verification.
+- [x] Exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2`: Adapter Push `51357702785` SUCCESS; Adapter PR `51357718464` SUCCESS; UI visual E2E `51357718453` SUCCESS. Adapter run includes full regression, compatibility checker and contract smoke; Windows cross-process storage passed.
+- [ ] Automatic chapter Summary rebuild from current accepted scene aggregate (manifest + hashes + lifecycle + branch fence + atomic scheduling/completion).
+- [ ] Eager invalidation of chapter Summary tasks on scene archive/delete/move/split/merge and branch-local lifecycle changes.
+- [ ] Revisit known writing UI layout defects with targeted responsive visual assertions; passing general visual E2E does not prove each reported clipping/overlap defect is fixed.
+
+PR #3 remains open/unmerged; `main` untouched.
