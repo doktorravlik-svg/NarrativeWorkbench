@@ -1,0 +1,120 @@
+# External Research Refresh & UI Recheck — 2026-12-23
+
+Scope: current NovelForge branch `work/novelforge-output-contract-e1-e8`, analogous writing systems, SillyTavern memory ecosystem, upstream runtime/library versions, user discussions, and the current UI implementation. This is a research and planning record; it does not authorize framework migration or dependency adoption without compatibility tests.
+
+## Executive decisions
+
+1. Keep the current local-first, vanilla ES-module UI and SQLite-only canonical store. Do not add React/Vue, a second server, Qdrant, Neo4j, or an agent-heavy mandatory pipeline.
+2. Update the two security/rendering vendor libraries after fetching exact upstream artifacts and verifying integrity: Marked 18.4.0 → 18.4.4; DOMPurify 3.5.1 → 3.5.2. Re-run the strict Markdown allowlist, hostile HTML/XSS, CSP, browser compatibility and preview E2E suites before closing.
+3. Lucide upstream is at 1.95.0, while the local sprite is 1.92.0. Do not replace the sprite wholesale; inspect only icons actually needed and preserve the existing static SVG/no-runtime-JS contract.
+4. SortableJS remains at 1.15.7 upstream. Keep it lazy-loaded and retain keyboard/non-drag move alternatives.
+5. No newer AutumnNote Plus release could be confirmed from the public results checked on this date. Keep 4.3.1 until the exact package/release and changelog are verified.
+6. Evaluate axe-core 4.14.1 as a development/test-only accessibility checker. Do not ship it to end users or add a runtime dependency. Automated checks are partial; keyboard, zoom/reflow, forced-colors and screen-reader checks remain required.
+7. Reuse contextual scene information in the writing surface; do not add more top-level tabs. The existing three-pane shell, Focus/Zen, Navigator, Inspector, Plot Grid, timeline, corkboard, Lore and continuity views already cover most comparable-product patterns.
+
+## Similar products and community findings
+
+### Novelcrafter — writing workflow and summary semantics
+Official feature and help material confirms a manuscript-first Write interface with Focus Mode, word/page/read-time statistics, scene summary and settings near the writing surface, scene POV/word count, chapter summary reference, and a vertical story timeline. Its Plan interface also supports inserting, moving and splitting scenes/chapters without constant view switching.
+
+Important nuance for NovelForge: Novelcrafter's help explains that when a chapter has multiple scenes, the individual scene summaries can collectively serve as the chapter context; one overarching chapter summary is not always useful because chapters can contain POV/time changes. Therefore:
+- Keep scene summaries as the primary context units.
+- Make chapter-level aggregate summary optional and derived, not a required Canon object.
+- Do not generate an aggregate when it adds no value (for example, a one-scene chapter can reuse the scene summary).
+- If a multi-scene chapter aggregate is generated, its manifest must record scene order, accepted Draft identities/hashes, scene-summary identities/hashes (where used), branch version and lifecycle.
+- Never silently treat a model-generated aggregate as accepted Canon.
+
+References:
+- https://www.novelcrafter.com/features
+- https://www.novelcrafter.com/help/docs/write/the-write-interface
+- https://www.novelcrafter.com/help/faq/plan/where-do-i-put-my-scene-chapter-act-book-summary-what-about-my-beats
+- https://www.novelcrafter.com/changelog/september-24th-2026
+
+### Quillgon — narrative obligations and impact preview
+Quillgon's public project describes story-graph/prose synchronization, scene-level ripple analysis, character knowledge by scene, setup/payoff obligations, style-sheet rules and reviewed per-scene changes. Its public README also identifies limitations in live-model validation and very-long-book testing.
+
+Borrow as evaluation patterns over existing NovelForge SQLite records:
+- obligation lifecycle: setup → plant → payoff → resolve, including dangling/early/out-of-order cases;
+- explainable impact preview with affected scene/fact/knowledge lists and per-item diffs;
+- a reversible author-approved change set;
+- deterministic style rules separated from subjective model critique.
+
+Do not copy its Git-backed file store or add a second graph database. Review its MIT license before any source reuse.
+
+Reference: https://github.com/JeremySNR/quillgon
+
+### Novel Studio — context assembly and safe recovery
+Novel Studio is a local-first Node.js + SQLite writing project with a populated demo novel, context layers, character-state tracking, continuity prechecks and author-reviewed changes. Its own README warns that the modified autopilot pipeline has not yet been fully retested end-to-end. This reinforces using a populated reference project and explicit pause/resume/cancel/recovery gates, not adopting its server or storage model.
+
+Reference: https://github.com/bbaz123/novel-studio
+
+### Foliantica — integrated writing workspace
+Foliantica is another local/offline authoring product combining manuscript, codex, relations, timeline, corkboard, analytics and export. Treat it as a discoverability checklist, not a reason to duplicate NovelForge's existing panels or add a new UI framework.
+
+Reference: https://github.com/DonMischo/foliantica
+
+### SillyTavern memory ecosystem — forum observations
+A recent r/SillyTavernAI discussion (21 Dec 2026) names InlineSummary, MemoryBooks, Summaryception and VectFox as common summary/memory extensions, and PromptInspector as useful for debugging. Users also describe a practical failure mode of fixed message-count summarization: scene/event boundaries can be split, producing confusing fragments. One user prefers a manual scene-end summary that is reviewed/edited before acceptance. Another user values MemoryBooks Side Prompts for tracking NPCs, relationships and changing character boundaries.
+
+A separate VectFox 4.0 announcement describes event-focused retrieval for very long chats and Qdrant-backed advanced functionality. These are useful comparison/test references, not dependencies. NovelForge must preserve its own L4 ACL, branch provenance and accepted-turn lifecycle; no Qdrant requirement is justified.
+
+References:
+- https://www.reddit.com/r/SillyTavernAI/comments/1ypzh61/which_sillytavern_extension_for_summaries_do_you/
+- https://www.reddit.com/r/SillyTavernAI/comments/1ycr1sh/vectfox_v40_memory_extension_for_sillytavern/
+
+Forum reports are anecdotal, not controlled performance evidence.
+
+## Upstream versions checked — 2026-12-23
+
+| Package/runtime | Repository version | Upstream result | Decision |
+|---|---:|---:|---|
+| Marked | 18.4.0 | 18.4.4 (published 14 hours before check) | Upgrade candidate; verify exact UMD artifact, hash, parser output and tests |
+| DOMPurify | 3.5.1 | 3.5.2 | Security-priority upgrade candidate; verify exact minified artifact and XSS regression suite |
+| Lucide | 1.92.0 | 1.95.0 | Review individual required SVGs only; keep static sprite |
+| SortableJS | 1.15.7 | 1.15.7 | Already current; keep lazy load |
+| AutumnNote Plus | 4.3.1 | No newer release confirmed in checked sources | Hold; do not infer version from unrelated editor packages |
+| axe-core | Not present | 4.14.1 | Optional test-only evaluation; no runtime adoption |
+| Playwright npm | Python runner already used | 1.66.1 stable; 1.67 alpha observed | Do not switch to alpha; check Python runner/browser compatibility separately |
+
+Sources:
+- https://www.npmjs.com/package/marked
+- https://www.npmjs.com/package/dompurify
+- https://www.npmjs.com/package/lucide
+- https://github.com/SortableJS/Sortable/releases
+- https://www.npmjs.com/package/axe-core
+- https://www.npmjs.com/package/playwright
+
+Do not bump vendor-manifest version strings without replacing the actual files and recalculating SHA-256/SRI/tarball metadata. Preserve license notices and local asset allowlist.
+
+## UI source recheck
+
+The reported defects were checked against current branch source and responsive E2E assertions:
+
+- Writing toolbar: current CSS allows wrapping; workspace controls occupy a full row; E2E checks the language selector width and that it stays inside the toolbar.
+- Revision parent label: `.revision-row` wraps; helper text can wrap anywhere; E2E checks it stays inside the row.
+- AutumnNote toolbar: desktop wrapping is retained; narrow layouts use a one-line horizontally scrollable toolbar; E2E checks overflow mode, height and minimum selector width.
+- Scene/Canon save controls: E2E checks row overflow and pairwise action/status overlap at tested viewport widths.
+
+The latest Summary-manifest branch HEAD `cce815aa107519d6b027f0ba933971a1779ba902` passed Adapter CI and UI Visual E2E. This is a meaningful regression signal, not proof of whole-app WCAG conformance or real-device accessibility.
+
+Decision: do not rewrite the UI or add new top-level panels. Continue focused improvements:
+1. Add a contextual Scene-at-a-glance strip near the editor: chapter breadcrumb, POV, accepted word count, summary freshness and save/generation status, reusing current API payloads.
+2. Keep summary lifecycle controls hidden until real queue operations and chapter aggregate semantics are complete.
+3. Add optional comfortable/compact density only after measuring layout and user workflow; no new theme engine.
+4. Run 320px/360px/390px reflow, 200% zoom, keyboard/focus restoration, contrast by theme, forced-colors, reduced-motion and screen-reader checks. Add axe-core only as a test helper if it can be injected into the existing Playwright runner without shipping it or weakening CSP.
+5. Check all drag surfaces for a single-pointer non-drag alternative and keyboard operation.
+
+WCAG baseline: https://www.w3.org/TR/WCAG22/
+
+## Chapter Summary design adjustment before next implementation
+
+The current code helper `build_chapter_summary_manifest()` collects accepted scene prose. The external review shows that this should not automatically become the default chapter-summary source:
+- scene summaries are often the better-sized and author-reviewed units for cross-scene context;
+- chapters may contain multiple POVs/time periods, making a single prose-level summary misleading;
+- full scene prose may exceed queue budgets and needlessly repeat material already summarized.
+
+Before adding aggregate queue task type, compare two explicit policies:
+- `scene_summary_rollup`: aggregate current accepted scene Summary Projections in deterministic scene order (preferred default for context, when every required scene projection is fresh);
+- `scene_prose_synthesis`: summarize accepted scene Drafts only when requested, with explicit purpose/profile and strict size limits.
+
+Manifest must pin each source Draft and each scene Summary Projection used, including content hashes and source links; completion revalidates every source and branch version. If a required scene summary is missing/stale, fail closed or enqueue that scene summary first—never silently omit a scene. One-scene chapters can reuse the scene projection without another model call. No new canonical table is approved; projections/outbox remain derived records in the existing SQLite store.
