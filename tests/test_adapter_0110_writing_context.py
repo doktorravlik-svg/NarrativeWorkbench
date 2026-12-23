@@ -116,6 +116,24 @@ def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed(
     finally: close(a,p)
 
 
+def test_summary_projection_can_join_callers_atomic_transaction():
+    a,p=setup()
+    try:
+        source = _put_context_summary_projection(
+            a, "scene", "sc1", "one_line", "INITIAL SUMMARY")
+        a.db.begin()
+        result = a.put_summary_projection(
+            "parent", "scene", "sc1", "one_line", source["draft_uid"],
+            source["content_hash"], a.get_state_version("parent"),
+            "TRANSACTIONAL SUMMARY", transaction_open=True)
+        assert a.db.conn.in_transaction, "summary helper unexpectedly committed caller transaction"
+        assert result["status"] == "ready"
+        a.db.rollback()
+        visible = a.get_summary_projection("parent", "scene", "sc1", "one_line")
+        assert len(visible) == 1 and visible[0]["summary_text"] == "INITIAL SUMMARY"
+    finally: close(a,p)
+
+
 def test_summary_projection_is_filtered_when_l4_contains_hidden_knowledge():
     a,p=setup()
     try:
@@ -311,6 +329,7 @@ if __name__=="__main__":
     assert SCHEMA_VERSION=="0.1.25" and ADAPTER_RELEASE=="0.1.25.0-rc1"
     test_novel_context_selects_relevant_manuscript_data()
     test_summary_projection_is_injected_into_novel_context_and_prefers_detailed()
+    test_summary_projection_can_join_callers_atomic_transaction()
     test_stale_summary_projection_is_not_injected_into_novel_context()
     test_summary_projection_is_filtered_when_l4_contains_hidden_knowledge()
     test_revision_injects_only_explicit_selected_draft()

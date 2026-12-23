@@ -7,7 +7,7 @@ class SummaryProjectionMixin:
 
     def put_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
                                source_draft_uid, source_content_hash, expected_version,
-                               summary_text, generator_version="1", profile_version="1", now=None):
+                               summary_text, generator_version="1", profile_version="1", now=None, transaction_open=False):
         if target_type not in ("scene", "chapter"):
             raise StorageError("summary target_type must be scene or chapter")
         if summary_kind not in ("one_line", "detailed"):
@@ -15,7 +15,8 @@ class SummaryProjectionMixin:
         if not isinstance(summary_text, str) or not summary_text.strip() or len(summary_text) > self.SUMMARY_MAX_CHARS:
             raise StorageError("summary_text must contain 1..24000 characters")
         now = now_ts() if now is None else int(now)
-        self.db.begin()
+        if not transaction_open:
+            self.db.begin()
         try:
             if self.get_state_version(branch_uid) != int(expected_version):
                 raise VersionConflict("branch state changed before summary persistence")
@@ -44,10 +45,12 @@ class SummaryProjectionMixin:
             else:
                 self.db.exec("INSERT INTO memory_summaries(summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,source_state_version,generator_version,profile_version,summary_text,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'ready',?,?)",
                              (uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,int(expected_version),str(generator_version)[:80],str(profile_version)[:80],summary_text.strip(),now,now))
-            self.db.commit()
+            if not transaction_open:
+                self.db.commit()
             return {"summary_uid":uid,"status":"ready","summary_kind":summary_kind}
         except Exception:
-            self.db.rollback()
+            if not transaction_open:
+                self.db.rollback()
             raise
 
     def get_summary_projection(self, branch_uid, target_type, target_uid, summary_kind):
