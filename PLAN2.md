@@ -1,3 +1,10 @@
+## 2026-12-23 — Durable Summary generation: queue contract audit
+
+- [x] Audited the existing 0.1.25 outbox, worker bridge, host runner, inference subprocess and Summary Projection persistence API before implementation.
+- [x] Confirmed the existing outbox is Candidate-extraction-only by schema CHECK and completion semantics; inference currently always returns extraction records and completion always creates Canon Proposals. Reusing that path for Summary text would be incorrect.
+- [x] Documented the safe extension contract in `docs/MEMORY_LIFECYCLE_QUEUE_RECALL_ROADMAP_2026-12-22.md`: one SQLite outbox, explicit task-type dispatch, accepted-draft source identity, provider pinning, idempotency, transactional completion, lifecycle cancellation and mandatory race tests.
+- [ ] Migration 0.1.26 and generic Summary task implementation are not yet written. No second queue/database and no direct model-to-Summary writes are permitted.
+
 ## 2026-12-23 — Summary Context Builder exact-HEAD verification
 
 - [x] Exact code/test HEAD `06cad26154f33e701b22f109fa4372cbb985d2cd`: Adapter workflow run `51326149809` passed; Adapter job and Windows cross-process storage job both succeeded.
