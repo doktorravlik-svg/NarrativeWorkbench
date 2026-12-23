@@ -2546,7 +2546,7 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Confirmed desktop toolbar wrapping + mobile CSS horizontal scrolling are intentional; retain toolbarOverflow wrap until responsive regression proves a better single configuration.
 - [x] Added build_chapter_scene_summary_rollup_manifest: deterministic, bounded rollup over fresh scene Summary Projections, pinning accepted Draft IDs/hashes and projection IDs/hashes. Missing/stale scene summaries fail closed; one-scene chapter reuses the scene projection without inference. It does not enqueue, persist a chapter projection or create Accepted Canon.
 - [x] Added tests for deterministic multi-scene rollup, missing/stale projection rejection and one-scene reuse.
-- [ ] Exact-HEAD CI is required before marking this block complete; no local test run is claimed.
+- [x] Exact code/test HEAD 52a58118813e48a52b9dd98bab80a254f9251a74: Adapter CI run 51372338437 SUCCESS (Summary Queue test, full regression, compatibility checker and contract smoke); UI Visual E2E run 51372351590 SUCCESS, including 320×720 and 360×800. No local test run is claimed.
 - [ ] Follow-up remains: lifecycle invalidation/revalidation for any future queued chapter aggregate and exact source-artifact provenance review for AutumnNote Plus. Do not add a chapter aggregate task until the outbox schema and projection contract support a non-Draft-derived summary without weakening Accepted Canon rules.
 
 
@@ -2564,3 +2564,12 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Extended the full authoring UI visual E2E viewport matrix to 360×800 and 320×720 in addition to 1440/1024/768/390 widths. The same overflow, toolbar, revision-row and Scene save-action assertions run at each size.
 - [ ] Wait for exact-HEAD visual E2E; if 320 px exposes clipping/overlap, fix the responsible component before marking the reflow gate complete.
 - [ ] 200% zoom, forced-colors, reduced-motion, keyboard-only, screen-reader and real-device checks remain open.
+
+
+## 2026-12-23 — Exact-HEAD verification close-out
+
+- [x] Adapter 0.1.26 CI passed on HEAD 52a58118813e48a52b9dd98bab80a254f9251a74: run 51372338437. Summary Queue 0.1.26, full regression, compatibility checker and contract smoke all passed.
+- [x] Visual E2E passed on the same HEAD: run 51372351590. Responsive matrix includes 1440×900, 1024×768, 768×900, 390×844, 360×800 and 320×720.
+- [x] The earlier run on commit 3c1bef4 exposed two fixture/lifecycle failures; the chapter-state guard was corrected and the later exact-HEAD suite passed. The failed historical run remains visible and is not counted as a pass.
+- [ ] Remaining accessibility work: 200% zoom, forced-colors, reduced-motion, keyboard/focus restoration, screen-reader testing and manual real-device checks.
+- PR #3 remains open/unmerged; main remains untouched.

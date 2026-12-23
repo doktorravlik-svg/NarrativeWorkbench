@@ -71,3 +71,17 @@ Exact HEAD `9bb683684305e17d5f012c2c16c9570635176ad3` passed:
 - UI visual E2E run `51359448359` — SUCCESS (responsive UI visual regression and provider/VRAM E2E).
 
 This closes CI for the current code HEAD, not the remaining product work. Automatic chapter Summary generation from an aggregate of accepted scene Drafts is still **not implemented**. The current hook cancels stale chapter tasks; it does not enqueue a replacement. Archive/delete/move/split/merge invalidation also needs dedicated transactional hooks and tests. Live provider checks remain separate.
+
+
+## Chapter scene-summary rollup manifest (Adapter 0.1.26)
+
+The adapter now exposes the build_chapter_scene_summary_rollup_manifest method as a deterministic context-building helper.
+
+- It requires every visible scene to have an active accepted Draft and a ready scene Summary Projection sourced from that exact Draft UID and content hash.
+- It pins scene order, accepted Draft UID/hash, Summary Projection UID/hash/source UID/hash, branch UID/version, and summary kind in a stable manifest hash.
+- Missing or stale projections fail closed; tombstoned scenes are excluded; archived/missing lifecycle for a visible scene is not silently skipped.
+- A one-scene chapter returns reuse_scene_projection; a multi-scene chapter returns a deterministic scene-summary rollup. Neither path requires a model call.
+- The helper is not an outbox task, does not write a chapter Summary Projection, does not create a chapter Draft, and does not change Accepted Canon. The previous accepted-prose manifest helper remains the explicit snapshot helper for any future opt-in prose synthesis.
+- Any future queued aggregate must persist this manifest atomically with enqueue and revalidate every source before completion. No chapter-level worker task is enabled by this helper alone.
+
+Verification: Adapter CI run 51372338437 passed on code/test HEAD 52a58118813e48a52b9dd98bab80a254f9251a74, including the Summary Queue test module and full regression.

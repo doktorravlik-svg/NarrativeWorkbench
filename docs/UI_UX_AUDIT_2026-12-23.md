@@ -144,3 +144,8 @@ Exact package artifacts, SHA-256/SRI and license notices must be updated togethe
 ## Additional narrow viewport coverage — 2026-12-23
 
 The visual E2E matrix now also exercises 360×800 and 320×720. These run the existing workspace overflow, writing toolbar/language selector, revision parent label, AutumnNote toolbar and Scene save-row overlap checks. Passing this matrix is a 320 CSS-pixel reflow signal only; it does not replace 200% zoom, keyboard, forced-colors, reduced-motion or assistive-technology testing.
+
+
+## Exact-HEAD responsive verification — 2026-12-23
+
+The updated visual regression suite passed on code/test HEAD 52a58118813e48a52b9dd98bab80a254f9251a74 (GitHub Actions run 51372351590). It exercised 1440×900, 1024×768, 768×900, 390×844, 360×800 and 320×720, including the existing checks for workspace overflow, writing toolbar/language selector, revision parent label, AutumnNote toolbar and Scene save-row overlap. This confirms the automated geometry assertions at those viewport sizes; it is not a full WCAG 2.2 AA conformance claim.
