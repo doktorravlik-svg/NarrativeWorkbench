@@ -1,0 +1,83 @@
+"""One-line and Detailed summary projections over accepted writing drafts."""
+from .common import *
+
+
+class SummaryProjectionMixin:
+    SUMMARY_MAX_CHARS = 24000
+
+    def put_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
+                               source_draft_uid, source_content_hash, expected_version,
+                               summary_text, generator_version="1", profile_version="1", now=None):
+        if target_type not in ("scene", "chapter"):
+            raise StorageError("summary target_type must be scene or chapter")
+        if summary_kind not in ("one_line", "detailed"):
+            raise StorageError("summary_kind must be one_line or detailed")
+        if not isinstance(summary_text, str) or not summary_text.strip() or len(summary_text) > self.SUMMARY_MAX_CHARS:
+            raise StorageError("summary_text must contain 1..24000 characters")
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != int(expected_version):
+                raise VersionConflict("branch state changed before summary persistence")
+            table, owner = (("writing_scene_drafts", "scene_uid") if target_type == "scene"
+                            else ("writing_chapter_drafts", "chapter_uid"))
+            rows = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner),
+                                 (branch_uid, target_uid, source_draft_uid))
+            if not rows:
+                raise StorageError("summary source draft not found")
+            draft = rows[0]
+            actual_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
+            if draft["status"] != "accepted" or actual_hash != source_content_hash or draft["content_hash"] != source_content_hash:
+                raise VersionConflict("summary source is not the accepted source revision")
+            found = self.db.query("SELECT summary_uid FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? AND source_draft_uid=? AND source_content_hash=?",
+                                  (branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash))
+            uid = found[0]["summary_uid"] if found else "nfsum-" + uuid.uuid4().hex
+            if found:
+                self.db.exec("UPDATE memory_summaries SET summary_text=?,source_state_version=?,generator_version=?,profile_version=?,status='ready',updated_at=? WHERE summary_uid=?",
+                             (summary_text.strip(),int(expected_version),str(generator_version)[:80],str(profile_version)[:80],now,uid))
+            else:
+                self.db.exec("INSERT INTO memory_summaries(summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,source_state_version,generator_version,profile_version,summary_text,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'ready',?,?)",
+                             (uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,int(expected_version),str(generator_version)[:80],str(profile_version)[:80],summary_text.strip(),now,now))
+            self.db.commit()
+            return {"summary_uid":uid,"status":"ready","summary_kind":summary_kind}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def get_summary_projection(self, branch_uid, target_type, target_uid, summary_kind):
+        if target_type not in ("scene", "chapter") or summary_kind not in ("one_line", "detailed"):
+            raise StorageError("invalid summary lookup identity")
+        rows = self.db.query("SELECT * FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? ORDER BY updated_at DESC,summary_uid DESC",
+                             (branch_uid,target_type,target_uid,summary_kind))
+        ready = []
+        table, owner = (("writing_scene_drafts","scene_uid") if target_type == "scene"
+                        else ("writing_chapter_drafts","chapter_uid"))
+        for row in rows:
+            item = dict(row)
+            source = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table,owner,target_uid,item["source_draft_uid"]))
+            valid = bool(source and source[0]["status"] == "accepted" and source[0]["content_hash"] == item["source_content_hash"]
+                         and hashlib.sha256(source[0]["content"].encode("utf-8")).hexdigest() == item["source_content_hash"])
+            if not valid and item["status"] == "ready":
+                self.db.exec("UPDATE memory_summaries SET status='stale',updated_at=? WHERE summary_uid=?",(now_ts(),item["summary_uid"]))
+                item["status"] = "stale"
+            if item["status"] == "ready":
+                ready.append(item)
+        return ready
+
+    def link_summary_lineage(self, parent_summary_uid, child_summary_uid, now=None):
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            parent = self.db.query("SELECT branch_uid,status FROM memory_summaries WHERE summary_uid=?",(parent_summary_uid,))
+            child = self.db.query("SELECT branch_uid,status FROM memory_summaries WHERE summary_uid=?",(child_summary_uid,))
+            if not parent or not child or parent[0]["branch_uid"] != child[0]["branch_uid"]:
+                raise StorageError("summary lineage must stay within one branch")
+            if parent[0]["status"] != "ready" or child[0]["status"] != "ready":
+                raise VersionConflict("summary lineage requires fresh projections")
+            self.db.exec("INSERT OR IGNORE INTO memory_summary_lineage(parent_summary_uid,child_summary_uid,created_at) VALUES(?,?,?)",
+                         (parent_summary_uid,child_summary_uid,now))
+            self.db.commit()
+            return {"linked":True}
+        except Exception:
+            self.db.rollback()
+            raise

@@ -96,3 +96,22 @@ test('runner does not complete a task after lease loss', async () => {
     await pending;
     assert.ok(!calls.includes('complete_memory_task'));
 });
+
+test('runner disable pauses claims and enable resumes polling', async () => {
+    let claims = 0;
+    const runner = new MemoryQueueRunner({
+        pythonCommand: 'python', workerCall: async () => { claims += 1; return null; },
+        cwd: '.', scriptPath: 'memory_inference.py', logger: { error() {} },
+    });
+    runner.enable();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    runner.disable();
+    const paused = claims;
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.equal(claims, paused);
+    assert.equal(runner.status().state, 'disabled');
+    runner.enable();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.ok(claims > paused);
+    await runner.stop();
+});

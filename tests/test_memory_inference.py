@@ -28,12 +28,19 @@ class MemoryInferenceTests(unittest.TestCase):
         task = {
             "task_uid": "mtask-test",
             "task_type": "extract_proposals_from_candidate",
+            "provider_id": "test-provider", "provider_type": "openai_compatible",
+            "model_id": "test-model", "config_fingerprint": "f" * 64,
+            "provider_config_version": 1, "pin_policy": "strict",
             "input_payload": {
                 "candidate_content": "The hero found the key.",
                 "target_type": "freeform", "target_uid": "doc_a", "draft_uid": "draft_a",
             },
         }
-        with patch.object(MODULE, "load_provider_config", return_value={"model": "test-model"}), \
+        config = {"id":"test-provider","type":"openai_compatible","model":"test-model","base_url":"http://localhost:1234/v1","connect_timeout":10.0,"read_timeout":180.0,"timeout":600.0,"native_parameters":False,"sampling_mode":"profile","sampling_overrides":{},"system_prompt_lang":"en","chat_path":"/chat/completions","models_path":"/models","reasoning":False,"limit":{},"capabilities":{}}
+        fingerprint = MODULE.provider_config_fingerprint(config)
+        task["config_fingerprint"] = fingerprint
+        with patch.object(MODULE, "load_provider_config", return_value=config), \
+             patch.object(MODULE, "provider_config_fingerprint", return_value=fingerprint), \
              patch.object(MODULE, "create_provider", return_value=client):
             result = MODULE.extract(task)
         self.assertEqual(len(result["records"]), 1)
@@ -50,10 +57,17 @@ class MemoryInferenceTests(unittest.TestCase):
         client = FakeClient("not JSON")
         task = {
             "task_uid": "mtask-invalid", "task_type": "extract_proposals_from_candidate",
+            "provider_id": "test-provider", "provider_type": "openai_compatible",
+            "model_id": "test-model", "config_fingerprint": "f" * 64,
+            "provider_config_version": 1, "pin_policy": "strict",
             "input_payload": {"candidate_content": "Text", "target_type": "freeform",
                               "target_uid": "doc_a", "draft_uid": "draft_a"},
         }
-        with patch.object(MODULE, "load_provider_config", return_value={"model": "test-model"}), \
+        config = {"id":"test-provider","type":"openai_compatible","model":"test-model","base_url":"http://localhost:1234/v1","connect_timeout":10.0,"read_timeout":180.0,"timeout":600.0,"native_parameters":False,"sampling_mode":"profile","sampling_overrides":{},"system_prompt_lang":"en","chat_path":"/chat/completions","models_path":"/models","reasoning":False,"limit":{},"capabilities":{}}
+        fingerprint = MODULE.provider_config_fingerprint(config)
+        task["config_fingerprint"] = fingerprint
+        with patch.object(MODULE, "load_provider_config", return_value=config), \
+             patch.object(MODULE, "provider_config_fingerprint", return_value=fingerprint), \
              patch.object(MODULE, "create_provider", return_value=client):
             with self.assertRaisesRegex(ValueError, "model_response_not_valid_json"):
                 MODULE.extract(task)

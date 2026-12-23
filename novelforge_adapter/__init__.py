@@ -9,6 +9,7 @@ from .orchestration import OrchestrationMixin
 from .freeform import FreeformMixin
 from .candidates import CandidateMixin
 from .memory_queue import MemoryQueueMixin
+from .summary_projection import SummaryProjectionMixin
 from .context import ContextMixin
 from .writing import WritingMixin
 from .canon_proposals import CanonProposalMixin
@@ -20,7 +21,7 @@ from .analytics import AnalyticsMixin
 
 
 class Adapter(SchemaMixin, BranchMixin, DraftMixin, LedgerMixin, LifecycleMixin,
-              OrchestrationMixin, FreeformMixin, CandidateMixin, MemoryQueueMixin, ContextMixin,
+              OrchestrationMixin, FreeformMixin, CandidateMixin, MemoryQueueMixin, SummaryProjectionMixin, ContextMixin,
               WritingMixin, CanonProposalMixin, DeclaredContinuityMixin, EditorialReviewMixin, AgentReportMixin,
               SearchMixin, AnalyticsMixin):
     def __init__(self, db_path, registry_dict, pov_mode="limited"):

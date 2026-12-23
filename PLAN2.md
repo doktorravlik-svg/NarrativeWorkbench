@@ -4,6 +4,17 @@
 > Основной журнал изменений остаётся в [Plan.md](Plan.md). Этот документ — сводный реестр незавершённых задач из предыдущих обсуждений.
 > На HEAD `0b80d982` прошли Adapter push `50625856328`, Adapter PR `50625861718` и Visual E2E `50625861745`. Schema/Adapter — 0.1.19 / 0.1.19.0-rc1.
 
+## Provider Pinning / Runner Control / Summary Projections — implementation
+
+- [x] Schema 0.1.24 adds immutable provider pin fields to memory_outbox; enqueue pins provider id/type, exact model and a non-secret configuration fingerprint.
+- [x] Inference resolves only the pinned provider and fails closed on mismatch; it never falls back to the currently active provider.
+- [x] Legacy pre-pin tasks are explicitly legacy_unpinned and require deliberate replay/re-enqueue.
+- [x] Runner exposes enable/disable/status. Disable stops new claims and lets an already leased task finish; plugin shutdown kills the inference child and leaves the lease to expire.
+- [x] Local plugin routes expose Runner status, enable and disable.
+- [x] Schema 0.1.25 adds branch-scoped one_line/detailed summary projections and lineage. Projection writes require an accepted scene/chapter draft and exact content hash; reads revalidate source freshness.
+- [ ] Automatic Summary inference scheduling and recursive ancestor invalidation/rebuild remain follow-up work.
+- [ ] Exact-HEAD Adapter CI, Visual E2E and Windows/KoboldCPP smoke tests are required before marking the code verified.
+
 ## 0. Правила
 - Работать только в указанной рабочей ветке; не менять `main`, не сливать PR #3, без force-push/reset/rebase.
 - Перед изменением проверять код, тесты и документацию; не дублировать готовое.

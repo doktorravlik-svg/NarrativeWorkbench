@@ -70,6 +70,7 @@ class SchemaMixin:
                 ("0.1.22", self._mig_0122),
                 ("0.1.23", self._mig_0123),
                 ("0.1.24", self._mig_0124),
+                ("0.1.25", self._mig_0125),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -1318,3 +1319,32 @@ class SchemaMixin:
             provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,
             idempotency_key,input_payload,input_hash,created_at ON memory_outbox
             BEGIN SELECT RAISE(ABORT,'memory outbox task identity is immutable'); END""")
+
+
+    def _mig_0125(self):
+        """Add branch-scoped one-line and detailed summary projections."""
+        self.db.exec("""CREATE TABLE IF NOT EXISTS memory_summaries (
+            summary_uid TEXT PRIMARY KEY,
+            branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+            target_type TEXT NOT NULL CHECK(target_type IN ('scene','chapter')),
+            target_uid TEXT NOT NULL CHECK(length(trim(target_uid)) BETWEEN 1 AND 200),
+            summary_kind TEXT NOT NULL CHECK(summary_kind IN ('one_line','detailed')),
+            source_draft_uid TEXT NOT NULL,
+            source_content_hash TEXT NOT NULL CHECK(length(source_content_hash)=64),
+            source_state_version INTEGER NOT NULL CHECK(source_state_version>=0),
+            generator_version TEXT NOT NULL CHECK(length(generator_version) BETWEEN 1 AND 80),
+            profile_version TEXT NOT NULL CHECK(length(profile_version) BETWEEN 1 AND 80),
+            summary_text TEXT NOT NULL CHECK(length(trim(summary_text)) BETWEEN 1 AND 24000),
+            status TEXT NOT NULL DEFAULT 'ready' CHECK(status IN ('ready','stale','failed')),
+            created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+            UNIQUE(branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash)
+        )""")
+        self.db.exec("CREATE INDEX IF NOT EXISTS idx_memory_summaries_lookup ON memory_summaries(branch_uid,target_type,target_uid,status,summary_kind)")
+        self.db.exec("""CREATE TABLE IF NOT EXISTS memory_summary_lineage (
+            parent_summary_uid TEXT NOT NULL REFERENCES memory_summaries(summary_uid) ON DELETE RESTRICT,
+            child_summary_uid TEXT NOT NULL REFERENCES memory_summaries(summary_uid) ON DELETE RESTRICT,
+            created_at INTEGER NOT NULL,
+            PRIMARY KEY(parent_summary_uid,child_summary_uid),
+            CHECK(parent_summary_uid<>child_summary_uid)
+        )""")
+        self.db.exec("CREATE INDEX IF NOT EXISTS idx_memory_summary_lineage_child ON memory_summary_lineage(child_summary_uid,parent_summary_uid)")
