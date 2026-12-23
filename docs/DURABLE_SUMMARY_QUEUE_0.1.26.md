@@ -129,3 +129,11 @@ Commit `1c2fa6100e4a0eb36e79a8671828d97c7754a35c` passed Adapter Push run `51394
 
 The rollup manifest validator remains a non-queue primitive. Durable aggregate task identity, persisted source manifest, typed task schema/migration, claim-time handling and atomic completion are still open. Do not route rollup snapshots through the single-Draft `generate_summary` worker contract.
 
+
+
+## Exact-HEAD verification — one-scene reuse guard (2026-12-23)
+
+- Added a regression proving that a one-scene chapter reuses its current scene Summary Projection without model inference and without creating a Chapter Projection.
+- The test validates the live rollup manifest, checks the source text and no-side-effect flags, then tampers with the execution mode and requires fail-closed rejection. It also verifies that no Chapter Projection appears before or after validation.
+- Exact HEAD `0c18c289147e2d1356d29587ec73603b1441376f`: Adapter Push run `51396808954` SUCCESS, including the Summary Queue test module, full regression, compatibility checker and contract smoke; Windows cross-process storage SUCCESS. UI Visual E2E run `51396822276` SUCCESS; Adapter PR run `51396822294` SUCCESS.
+- This closes the regression/CI gate for the one-scene reuse boundary only. Durable multi-scene aggregate task persistence, typed schema/migration, claim/lease handling and atomic full-manifest completion validation remain unimplemented. Do not dispatch a multi-source rollup through the single-Draft `generate_summary` worker.
