@@ -59,3 +59,15 @@ The populated 0.1.25 → 0.1.26 migration regression is now included in `tests/t
 Exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` passed Adapter Push run `51357702785`, Adapter PR run `51357718464`, and UI visual E2E run `51357718453`. Windows cross-process storage, full regression, compatibility checker and contract smoke were included in the successful Adapter run.
 
 Automatic chapter Summary rebuild is **not implemented**. It requires a versioned aggregate source manifest over current accepted scenes and a transactional enqueue/revalidation path; a chapter Draft-only snapshot is insufficient. Scene/chapter structural lifecycle invalidation also remains open beyond accepted-Draft pointer replacement.
+
+
+## Verification update — latest lifecycle hardening (2026-12-23)
+
+The accepted-Draft replacement and parent-chapter invalidation hooks are now covered by the latest exact-HEAD CI. When a scene Draft is accepted, pending, retry-wait and leased chapter Summary tasks for that scene's parent chapter are cancelled in the same acceptance transaction; lease fields are cleared. Completion-time source validation remains the final race-safety fence.
+
+Exact HEAD `9bb683684305e17d5f012c2c16c9570635176ad3` passed:
+- Adapter Push run `51359435524` — SUCCESS (including Windows cross-process storage and full regression, compatibility and contract smoke).
+- Adapter PR run `51359448451` — SUCCESS.
+- UI visual E2E run `51359448359` — SUCCESS (responsive UI visual regression and provider/VRAM E2E).
+
+This closes CI for the current code HEAD, not the remaining product work. Automatic chapter Summary generation from an aggregate of accepted scene Drafts is still **not implemented**. The current hook cancels stale chapter tasks; it does not enqueue a replacement. Archive/delete/move/split/merge invalidation also needs dedicated transactional hooks and tests. Live provider checks remain separate.
