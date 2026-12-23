@@ -109,8 +109,10 @@ def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed(
         chapters=[x for x in pack["blocks"] if x["rec_type"]=="chapter_summary_projection"]
         assert len(summaries)==1 and summaries[0]["now_value"]=="DETAILED SCENE SUMMARY"
         assert len(chapters)==1 and chapters[0]["now_value"]=="CHAPTER ONE-LINE SUMMARY"
+        scene_projection = a.get_summary_projection("parent", "scene", "sc1", "detailed")
+        assert len(scene_projection) == 1
         assert any(x["reason"]=="accepted_text_summary_projection"
-                   and x["source_id"]==summaries[0]["summary_uid"] for x in pack["source_map"])
+                   and x["source_id"]==scene_projection[0]["summary_uid"] for x in pack["source_map"])
     finally: close(a,p)
 
 
