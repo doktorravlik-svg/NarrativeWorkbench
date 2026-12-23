@@ -2448,3 +2448,9 @@ Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUM
 - [ ] Add deterministic independent-connection lease/heartbeat/completion race tests and explicit Summary task eager cancellation/rebuild scheduling tests.
 - [ ] Do not mark 0.1.26 release-ready or Summary automation complete until these gates pass. Implementation is present; verification and lifecycle scheduling remain open.
 - [ ] Search the complete branch for stale 0.1.25 test expectations and historical documentation. Historical entries remain historical; current-version assertions and current-state docs use 0.1.26. Do not blindly replace migration fixtures or history.
+
+### 2026-12-23 CI follow-up — migration test release assertion
+
+- [x] Fixed `tests/test_adapter_015_migration.py` current-release assertions from 0.1.25 to 0.1.26 (commit `baab303079023f79045bf9d96e0febdecb719691`). The legacy fixture remains at 0.1.4 intentionally; it tests the historical upgrade path and must not be relabelled.
+- [ ] Confirm the rerun of Adapter workflow `51352705396` completes. The previous run passed worker, inference, Summary Queue and runner tests, then stopped at the stale 0.1.25 assertion in this migration test.
+- [ ] After the full workflow passes, add dedicated populated 0.1.25 outbox migration coverage; the existing legacy 0.1.4 migration test is not a substitute.
