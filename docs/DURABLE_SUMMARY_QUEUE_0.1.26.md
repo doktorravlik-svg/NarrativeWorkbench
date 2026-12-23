@@ -50,3 +50,12 @@ Summary generation is a second task type in the existing SQLite `memory_outbox`.
 - Durable parent-chapter rebuild scheduling after scene acceptance/change, including lineage invalidation policy.
 - Migration preservation tests against a populated 0.1.25 database, lease race tests and Linux/Windows CI.
 - Live provider smoke tests remain separate from mock inference tests.
+
+
+## Verification update — 2026-12-23
+
+The populated 0.1.25 → 0.1.26 migration regression is now included in `tests/test_adapter_0123_memory_queue_schema.py`. It constructs the historical outbox via the 0.1.23 and 0.1.24 migrations, inserts replay parent/child rows plus an actively leased row with strict provider pins, runs the 0.1.26 migration, and checks replay lineage, lease/deadline/heartbeat, provider identity, foreign-key integrity and structural verification.
+
+Exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` passed Adapter Push run `51357702785`, Adapter PR run `51357718464`, and UI visual E2E run `51357718453`. Windows cross-process storage, full regression, compatibility checker and contract smoke were included in the successful Adapter run.
+
+Automatic chapter Summary rebuild is **not implemented**. It requires a versioned aggregate source manifest over current accepted scenes and a transactional enqueue/revalidation path; a chapter Draft-only snapshot is insufficient. Scene/chapter structural lifecycle invalidation also remains open beyond accepted-Draft pointer replacement.
