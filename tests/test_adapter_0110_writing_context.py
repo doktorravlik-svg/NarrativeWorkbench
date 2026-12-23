@@ -126,9 +126,10 @@ def test_summary_projection_is_filtered_when_l4_contains_hidden_knowledge():
             ("hidden-secret","parent","test|hidden-secret","secret","secret.test",
              "Moonwell is the secret passphrase","ACL test",__import__("json").dumps(["pov-b"]),
              "hash-hidden-secret"))
+        base=a.build_context("parent","pov-a",["pov-a"],budget=3000)
+        assert base["hidden_knowledge"] is True
         pack=a.build_writing_context(
             "parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
-        assert pack["hidden_knowledge"] is True
         assert not any("Moonwell" in x.get("now_value","") for x in pack["blocks"])
         assert ("sc1:summary", "pov_filtered_summary") in pack["dropped"]
     finally: close(a,p)
