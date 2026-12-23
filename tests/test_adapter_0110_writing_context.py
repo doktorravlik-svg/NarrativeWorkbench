@@ -83,24 +83,26 @@ def test_novel_context_selects_relevant_manuscript_data():
         assert any("The courier refuses the offer." in x.get("now_value","") for x in pack_beats["blocks"])
     finally: close(a,p)
 
-def _put_context_summary_projection(adapter, target_type, target_uid, summary_kind, summary_text):
-    draft = adapter.create_draft(
-        "parent", target_type, target_uid, "Accepted source for " + target_uid,
-        adapter.get_state_version("parent"), reason="context summary source")
-    accepted = adapter.accept_draft(
-        "parent", target_type, target_uid, draft["draft_uid"],
-        adapter.get_state_version("parent"), reason="accept context summary source")
-    source = accepted["draft"]
-    return adapter.put_summary_projection(
+def _put_context_summary_projection(adapter, target_type, target_uid, summary_kind, summary_text, source=None):
+    if source is None:
+        draft = adapter.create_draft(
+            "parent", target_type, target_uid, "Accepted source for " + target_uid,
+            adapter.get_state_version("parent"), reason="context summary source")
+        accepted = adapter.accept_draft(
+            "parent", target_type, target_uid, draft["draft_uid"],
+            adapter.get_state_version("parent"), reason="accept context summary source")
+        source = accepted["draft"]
+    adapter.put_summary_projection(
         "parent", target_type, target_uid, summary_kind, source["draft_uid"],
         source["content_hash"], adapter.get_state_version("parent"), summary_text)
+    return source
 
 
 def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed():
     a,p=setup()
     try:
-        _put_context_summary_projection(a, "scene", "sc1", "one_line", "ONE-LINE SCENE SUMMARY")
-        _put_context_summary_projection(a, "scene", "sc1", "detailed", "DETAILED SCENE SUMMARY")
+        scene_source = _put_context_summary_projection(a, "scene", "sc1", "one_line", "ONE-LINE SCENE SUMMARY")
+        _put_context_summary_projection(a, "scene", "sc1", "detailed", "DETAILED SCENE SUMMARY", source=scene_source)
         _put_context_summary_projection(a, "chapter", "ch1", "one_line", "CHAPTER ONE-LINE SUMMARY")
         pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
         summaries=[x for x in pack["blocks"] if x["rec_type"]=="scene_summary_projection"]
