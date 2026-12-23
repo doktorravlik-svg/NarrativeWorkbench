@@ -293,7 +293,7 @@ class MemoryQueueMixin:
                 "draft_uid": scene["accepted_draft_uid"],
                 "content_hash": actual_hash,
             })
-            sections.append("## Scene %s\\n%s" % (scene["scene_uid"], draft["content"]))
+            sections.append("## Scene %s\n%s" % (scene["scene_uid"], draft["content"]))
         if not entries:
             raise VersionConflict("Chapter Summary requires at least one visible accepted scene")
         manifest = {
@@ -305,7 +305,7 @@ class MemoryQueueMixin:
         }
         manifest_hash = hashlib.sha256(
             self._memory_json_bytes(manifest)).hexdigest()
-        source_content = "\\n\\n".join(sections)
+        source_content = "\n\n".join(sections)
         snapshot = {
             "manifest": manifest,
             "manifest_hash": manifest_hash,
