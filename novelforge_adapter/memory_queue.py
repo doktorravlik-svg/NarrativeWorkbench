@@ -1,0 +1,505 @@
+"""Durable Candidate-scoped memory extraction queue.
+
+This module stores bounded task snapshots and coordinates leases only. Provider
+calls belong to the host worker and must happen outside SQLite transactions.
+Worker output is converted to Canon Proposals, never applied directly.
+"""
+from .common import *
+
+
+class MemoryQueueMixin:
+    MEMORY_TASK_TYPE = "extract_proposals_from_candidate"
+    MEMORY_TASK_SCHEMA = 1
+    MEMORY_RESULT_SCHEMA = 1
+    MEMORY_INPUT_MAX_BYTES = 256 * 1024
+    MEMORY_RESULT_MAX_BYTES = 128 * 1024
+    MEMORY_JSON_MAX_DEPTH = 12
+    MEMORY_LEASE_SECONDS = 120
+    MEMORY_HARD_TIMEOUT_SECONDS = 15 * 60
+    MEMORY_MAX_ATTEMPTS = 5
+    MEMORY_COMPLETED_RETENTION = 30 * 86400
+    MEMORY_CANCELLED_RETENTION = 7 * 86400
+    MEMORY_QUARANTINE_RETENTION = 30 * 86400
+
+    @staticmethod
+    def _memory_json_depth(value, depth=0):
+        if depth > MemoryQueueMixin.MEMORY_JSON_MAX_DEPTH:
+            return depth
+        if isinstance(value, dict):
+            return max([depth] + [MemoryQueueMixin._memory_json_depth(v, depth + 1) for v in value.values()])
+        if isinstance(value, list):
+            return max([depth] + [MemoryQueueMixin._memory_json_depth(v, depth + 1) for v in value])
+        return depth
+
+    @staticmethod
+    def _memory_json_bytes(value):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+    @staticmethod
+    def _memory_backoff(task_uid, attempts):
+        base = min(5 * (2 ** max(0, int(attempts) - 1)), 900)
+        digest = hashlib.sha256(("%s:%s" % (task_uid, attempts)).encode("utf-8")).digest()
+        jitter = int.from_bytes(digest[:2], "big") % max(1, base // 5 + 1)
+        return base + jitter
+
+    def _memory_task_source_is_current(self, task):
+        branch = self.db.query(
+            "SELECT state_version FROM branches WHERE branch_uid=?", (task["branch_uid"],))
+        if not branch or int(branch[0]["state_version"]) != int(task["source_state_version"]):
+            return False
+        message = self.db.query(
+            "SELECT branch_uid,current_revision,current_swipe_uid,content_hash FROM messages "
+            "WHERE message_uid=?", (task["source_message_uid"],))
+        if not message:
+            return False
+        m = message[0]
+        if (m["branch_uid"] != task["branch_uid"] or
+                int(m["current_revision"]) != int(task["source_revision"]) or
+                m["current_swipe_uid"] != task["source_swipe_uid"] or
+                m["content_hash"] != task["source_content_hash"]):
+            return False
+        revisions = self.db.query(
+            "SELECT content_hash,lifecycle_state FROM message_revisions "
+            "WHERE message_uid=? AND branch_uid=? AND swipe_uid=? AND revision=?",
+            (task["source_message_uid"], task["branch_uid"],
+             task["source_swipe_uid"], task["source_revision"]))
+        if not revisions or revisions[0]["lifecycle_state"] != "active" or (
+                revisions[0]["content_hash"] != task["source_content_hash"]):
+            return False
+        choices = {
+            "freeform": ("writing_freeform_drafts", "document_uid"),
+            "scene": ("writing_scene_drafts", "scene_uid"),
+            "chapter": ("writing_chapter_drafts", "chapter_uid"),
+        }
+        table, owner_col = choices[task["target_type"]]
+        drafts = self.db.query(
+            "SELECT content,content_hash,status,source_message_uid,source_swipe_uid,source_revision "
+            "FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner_col),
+            (task["branch_uid"], task["target_uid"], task["source_draft_uid"]))
+        if not drafts:
+            return False
+        draft = drafts[0]
+        return (
+            draft["status"] != "rejected" and
+            draft["content_hash"] == task["source_draft_hash"] and
+            hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() == task["source_draft_hash"] and
+            draft["source_message_uid"] == task["source_message_uid"] and
+            draft["source_swipe_uid"] == task["source_swipe_uid"] and
+            int(draft["source_revision"] or 0) == int(task["source_revision"])
+        )
+
+    def _cancel_memory_tasks_for_source_in_transaction(self, branch_uid, source_message_uid, now=None):
+        """Lifecycle hook; caller already owns the branch's BEGIN IMMEDIATE transaction."""
+        now = now_ts() if now is None else int(now)
+        rows = self.db.query(
+            "SELECT * FROM memory_outbox WHERE branch_uid=? AND source_message_uid=? "
+            "AND status IN ('pending','retry_wait','leased')",
+            (branch_uid, source_message_uid))
+        cancelled = 0
+        for row in rows:
+            task = dict(row)
+            if self._memory_task_source_is_current(task):
+                continue
+            cur = self.db.exec(
+                "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,"
+                "last_error='source lifecycle transition',updated_at=? "
+                "WHERE task_uid=? AND status IN ('pending','retry_wait','leased')",
+                (now, now, task["task_uid"]))
+            cancelled += cur.rowcount
+        return cancelled
+
+    def enqueue_memory_extraction(self, branch_uid, target_type, target_uid, draft_uid,
+                                  source_message_uid, source_swipe_uid, source_revision,
+                                  source_content_hash, expected_version, profile_id="default",
+                                  profile_version="1"):
+        """Persist an immutable bounded Candidate snapshot; does no inference."""
+        if target_type not in ("freeform", "scene", "chapter"):
+            raise StorageError("target_type must be freeform, scene or chapter")
+        if not profile_id or len(str(profile_id)) > 120 or not profile_version or len(str(profile_version)) > 80:
+            raise StorageError("invalid extraction profile identity")
+        from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+        pinned_config = load_provider_config()
+        provider_pin = {
+            "provider_id": str(pinned_config["id"]), "provider_type": str(pinned_config["type"]),
+            "model_id": str(pinned_config["model"]),
+            "config_fingerprint": provider_config_fingerprint(pinned_config),
+            "provider_config_version": 1, "pin_policy": "strict",
+        }
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed before queue enqueue")
+            draft = self._proposal_source_draft(branch_uid, target_type, target_uid, draft_uid)
+            if (draft.get("source_message_uid") != source_message_uid or
+                    draft.get("source_swipe_uid") != source_swipe_uid or
+                    int(draft.get("source_revision") or 0) != int(source_revision)):
+                raise VersionConflict("Candidate source provenance does not match requested task")
+            message = self.db.query(
+                "SELECT branch_uid,current_revision,current_swipe_uid,content_hash FROM messages "
+                "WHERE message_uid=?", (source_message_uid,))
+            revision = self.db.query(
+                "SELECT content_hash,lifecycle_state FROM message_revisions "
+                "WHERE message_uid=? AND branch_uid=? AND swipe_uid=? AND revision=?",
+                (source_message_uid, branch_uid, source_swipe_uid, source_revision))
+            if (not message or message[0]["branch_uid"] != branch_uid or
+                    int(message[0]["current_revision"]) != int(source_revision) or
+                    message[0]["current_swipe_uid"] != source_swipe_uid or
+                    message[0]["content_hash"] != source_content_hash or
+                    not revision or revision[0]["lifecycle_state"] != "active" or
+                    revision[0]["content_hash"] != source_content_hash):
+                raise VersionConflict("source message revision/swipe is no longer current")
+            if hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != draft["content_hash"]:
+                raise StorageError("source Candidate content hash mismatch")
+            metadata = json.loads(draft.get("metadata") or "{}")
+            snapshot = {
+                "candidate_content": draft["content"],
+                "candidate_metadata": metadata,
+                "candidate_hash": draft["content_hash"],
+                "target_type": target_type,
+                "target_uid": target_uid,
+                "draft_uid": draft_uid,
+                "profile_id": str(profile_id),
+                "profile_version": str(profile_version),
+            }
+            if self._memory_json_depth(snapshot) > self.MEMORY_JSON_MAX_DEPTH:
+                raise StorageError("queue input JSON exceeds maximum depth 12")
+            encoded = self._memory_json_bytes(snapshot)
+            if len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
+                raise StorageError("queue input snapshot exceeds 256 KiB")
+            identity = {
+                "branch_uid": branch_uid, "source_message_uid": source_message_uid,
+                "source_swipe_uid": source_swipe_uid, "source_revision": int(source_revision),
+                "source_content_hash": source_content_hash, "task_type": self.MEMORY_TASK_TYPE,
+                "task_schema_version": self.MEMORY_TASK_SCHEMA, "result_schema_version": self.MEMORY_RESULT_SCHEMA,
+                "target_type": target_type, "target_uid": target_uid, "source_draft_uid": draft_uid,
+                "source_draft_hash": draft["content_hash"], "profile_id": str(profile_id),
+                "profile_version": str(profile_version),
+                **provider_pin,
+            }
+            idempotency_key = sha256(identity)
+            existing = self.db.query(
+                "SELECT task_uid,status,idempotency_key FROM memory_outbox WHERE idempotency_key=?",
+                (idempotency_key,))
+            if existing:
+                self.db.commit()
+                return {"created": False, "task_uid": existing[0]["task_uid"],
+                        "status": existing[0]["status"], "idempotency_key": idempotency_key}
+            task_uid = "mtask-" + uuid.uuid4().hex
+            now = now_ts()
+            self.db.exec(
+                "INSERT INTO memory_outbox "
+                "(task_uid,branch_uid,source_message_uid,source_swipe_uid,source_revision,"
+                "source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,"
+                "target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,"
+                "idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
+                (task_uid, branch_uid, source_message_uid, source_swipe_uid, int(source_revision),
+                 source_content_hash, int(expected_version), self.MEMORY_TASK_TYPE, self.MEMORY_TASK_SCHEMA,
+                 self.MEMORY_RESULT_SCHEMA, target_type, target_uid, draft_uid, draft["content_hash"],
+                 str(profile_id), str(profile_version), provider_pin["provider_id"], provider_pin["provider_type"], provider_pin["model_id"], provider_pin["config_fingerprint"], provider_pin["provider_config_version"], provider_pin["pin_policy"], idempotency_key, encoded.decode("utf-8"),
+                 hashlib.sha256(encoded).hexdigest(), now, now, now))
+            self.db.commit()
+            return {"created": True, "task_uid": task_uid, "status": "pending",
+                    "idempotency_key": idempotency_key}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def claim_memory_task(self, now=None):
+        """Claim one current task using BEGIN IMMEDIATE and a unique lease token."""
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            expired = self.db.query(
+                "SELECT task_uid,attempts FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?)",
+                (now, now))
+            for row in expired:
+                if int(row["attempts"]) >= self.MEMORY_MAX_ATTEMPTS:
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,quarantine_reason='lease expired after maximum attempts',"
+                        "last_error='lease expired',updated_at=? WHERE task_uid=? AND status='leased'",
+                        (now, row["task_uid"]))
+                else:
+                    delay = self._memory_backoff(row["task_uid"], row["attempts"])
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,"
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,available_at=?,last_error='lease expired',updated_at=? "
+                        "WHERE task_uid=? AND status='leased'",
+                        (now + delay, now, row["task_uid"]))
+            candidates = self.db.query(
+                "SELECT * FROM memory_outbox WHERE status IN ('pending','retry_wait') AND available_at<=? "
+                "ORDER BY available_at,created_at,task_uid", (now,))
+            selected = None
+            for row in candidates:
+                task = dict(row)
+                if not self._memory_task_source_is_current(task):
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                        "WHERE task_uid=? AND status IN ('pending','retry_wait')",
+                        (now, now, task["task_uid"]))
+                    continue
+                selected = task
+                break
+            if selected is None:
+                self.db.commit()
+                return None
+            token = uuid.uuid4().hex
+            self.db.exec(
+                "UPDATE memory_outbox SET status='leased',attempts=attempts+1,lease_token=?,"
+                "lease_expires_at=?,hard_deadline_at=?,heartbeat_at=?,updated_at=? "
+                "WHERE task_uid=? AND status IN ('pending','retry_wait')",
+                (token, now + self.MEMORY_LEASE_SECONDS, now + self.MEMORY_HARD_TIMEOUT_SECONDS, now, now, selected["task_uid"]))
+            claimed = dict(self.db.query(
+                "SELECT * FROM memory_outbox WHERE task_uid=?", (selected["task_uid"],))[0])
+            claimed["input_payload"] = json.loads(claimed["input_payload"])
+            claimed["lease_token"] = token
+            self.db.commit()
+            return claimed
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def heartbeat_memory_task(self, task_uid, lease_token, now=None):
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            rows = self.db.query(
+                "SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' "
+                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
+            if not rows:
+                self.db.commit()
+                return False
+            task = dict(rows[0])
+            if not self._memory_task_source_is_current(task):
+                self.db.exec(
+                    "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                    "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                    (now, now, task_uid, lease_token))
+                self.db.commit()
+                return False
+            self.db.exec(
+                "UPDATE memory_outbox SET lease_expires_at=MIN(?,hard_deadline_at),heartbeat_at=?,updated_at=? "
+                "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?",
+                (now + self.MEMORY_LEASE_SECONDS, now, now, task_uid, lease_token, now, now))
+            self.db.commit()
+            return True
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def retry_memory_task(self, task_uid, lease_token, error, now=None):
+        now = now_ts() if now is None else int(now)
+        message = str(error or "worker failure")[:1000]
+        self.db.begin()
+        try:
+            rows = self.db.query(
+                "SELECT attempts FROM memory_outbox WHERE task_uid=? AND status='leased' "
+                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
+            if not rows:
+                self.db.commit()
+                return False
+            attempts = int(rows[0]["attempts"])
+            if attempts >= self.MEMORY_MAX_ATTEMPTS:
+                self.db.exec(
+                    "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
+                    "heartbeat_at=NULL,quarantine_reason=?,last_error=?,updated_at=? "
+                    "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                    (message, message, now, task_uid, lease_token))
+            else:
+                self.db.exec(
+                    "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
+                    "heartbeat_at=NULL,available_at=?,last_error=?,updated_at=? "
+                    "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                    (now + self._memory_backoff(task_uid, attempts), message, now, task_uid, lease_token))
+            self.db.commit()
+            return True
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def quarantine_memory_task(self, task_uid, lease_token, reason, now=None):
+        now = now_ts() if now is None else int(now)
+        reason = str(reason or "invalid worker result")[:1000]
+        self.db.begin()
+        try:
+            cur = self.db.exec(
+                "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
+                "heartbeat_at=NULL,quarantine_reason=?,last_error=?,updated_at=? "
+                "WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?",
+                (reason, reason, now, task_uid, lease_token, now, now))
+            self.db.commit()
+            return cur.rowcount == 1
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def complete_memory_task(self, task_uid, lease_token, result, now=None):
+        """Atomically create validated Canon Proposals and mark the task completed."""
+        now = now_ts() if now is None else int(now)
+        if not isinstance(result, dict) or set(result) - {"records", "rationale"} or "records" not in result:
+            raise StorageError("worker result must contain only records and optional rationale")
+        if not isinstance(result["records"], list):
+            raise StorageError("worker result records must be an array")
+        if self._memory_json_depth(result) > self.MEMORY_JSON_MAX_DEPTH:
+            raise StorageError("worker result JSON exceeds maximum depth 12")
+        encoded = self._memory_json_bytes(result)
+        if len(encoded) > self.MEMORY_RESULT_MAX_BYTES:
+            raise StorageError("worker result exceeds 128 KiB")
+        self._validate_canon_records(result["records"])
+        result_hash = hashlib.sha256(encoded).hexdigest()
+        self.db.begin()
+        try:
+            rows = self.db.query(
+                "SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' "
+                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
+            if not rows:
+                raise VersionConflict("memory task lease is expired, replaced or no longer active")
+            task = dict(rows[0])
+            if not self._memory_task_source_is_current(task):
+                self.db.exec(
+                    "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                    "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                    (now, now, task_uid, lease_token))
+                self.db.commit()
+                return {"status": "cancelled", "task_uid": task_uid, "proposals": []}
+            draft = self._proposal_source_draft(
+                task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"])
+            if (draft["content_hash"] != task["source_draft_hash"] or
+                    hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != task["source_draft_hash"]):
+                raise StorageError("Candidate changed or failed its immutable content hash")
+            indexed = list(enumerate(result["records"]))
+            proposals = self._insert_canon_proposals(
+                task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"],
+                indexed, int(task["source_state_version"]), "memory-worker",
+                str(result.get("rationale") or "Extracted from immutable Candidate")[:1000],
+                transaction_open=True)
+            completed = self.db.exec(
+                "UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,"
+                "completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? "
+                "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
+            if completed.rowcount != 1:
+                raise VersionConflict("memory task lease changed during completion")
+            self.db.commit()
+            return {"status": "completed", "task_uid": task_uid, "proposals": proposals["created"],
+                    "created_count": proposals["count"], "existing_count": proposals["existing"]}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def cancel_stale_memory_tasks(self, branch_uid=None, now=None):
+        """Cancel pending/leased tasks whose immutable source envelope is stale."""
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            sql = "SELECT * FROM memory_outbox WHERE status IN ('pending','retry_wait','leased')"
+            params = ()
+            if branch_uid is not None:
+                sql += " AND branch_uid=?"
+                params = (branch_uid,)
+            rows = self.db.query(sql, params)
+            cancelled = 0
+            for row in rows:
+                task = dict(row)
+                if self._memory_task_source_is_current(task):
+                    continue
+                cur = self.db.exec(
+                    "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                    "WHERE task_uid=? AND status IN ('pending','retry_wait','leased')",
+                    (now, now, task["task_uid"]))
+                cancelled += cur.rowcount
+            self.db.commit()
+            return cancelled
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def replay_quarantined_memory_task(self, task_uid, actor="admin", now=None):
+        """Create a new auditable task generation from a quarantined task."""
+        now = now_ts() if now is None else int(now)
+        actor = str(actor or "").strip()
+        if not actor or len(actor) > 120:
+            raise StorageError("replay actor must be 1..120 characters")
+        self.db.begin()
+        try:
+            rows = self.db.query(
+                "SELECT * FROM memory_outbox WHERE task_uid=? AND status='quarantined'",
+                (task_uid,))
+            if not rows:
+                raise StorageError("only quarantined memory tasks can be replayed")
+            original = dict(rows[0])
+            if not self._memory_task_source_is_current(original):
+                raise VersionConflict("quarantined task source is stale; replay is not permitted")
+            replay_uid = "mtask-" + uuid.uuid4().hex
+            # Explicit replay is the only automatic rebind path for legacy tasks.
+            # Strictly pinned tasks retain their original provider identity.
+            provider_pin = {
+                "provider_id": original["provider_id"],
+                "provider_type": original["provider_type"],
+                "model_id": original["model_id"],
+                "config_fingerprint": original["config_fingerprint"],
+                "provider_config_version": original["provider_config_version"],
+                "pin_policy": original["pin_policy"],
+            }
+            if original["pin_policy"] != "strict":
+                from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+                active = load_provider_config()
+                provider_pin = {
+                    "provider_id": str(active["id"]), "provider_type": str(active["type"]),
+                    "model_id": str(active["model"]),
+                    "config_fingerprint": provider_config_fingerprint(active),
+                    "provider_config_version": 1, "pin_policy": "strict",
+                }
+            replay_key = sha256({
+                "replay_of": task_uid, "replay_uid": replay_uid,
+                "original_idempotency_key": original["idempotency_key"],
+                **provider_pin,
+            })
+            self.db.exec(
+                "INSERT INTO memory_outbox "
+                "(task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,"
+                "source_revision,source_content_hash,source_state_version,task_type,task_schema_version,"
+                "result_schema_version,target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,"
+                "profile_version,provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,idempotency_key,input_payload,input_hash,status,attempts,max_attempts,"
+                "available_at,created_at,updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
+                (replay_uid, task_uid, actor, original["branch_uid"], original["source_message_uid"],
+                 original["source_swipe_uid"], original["source_revision"], original["source_content_hash"],
+                 original["source_state_version"], original["task_type"], original["task_schema_version"],
+                 original["result_schema_version"], original["target_type"], original["target_uid"],
+                 original["source_draft_uid"], original["source_draft_hash"], original["profile_id"],
+                 original["profile_version"], provider_pin["provider_id"], provider_pin["provider_type"], provider_pin["model_id"], provider_pin["config_fingerprint"], provider_pin["provider_config_version"], provider_pin["pin_policy"], replay_key, original["input_payload"], original["input_hash"],
+                 now, now, now))
+            self.db.commit()
+            return {"created": True, "task_uid": replay_uid, "replay_of_task_uid": task_uid,
+                    "status": "pending", "idempotency_key": replay_key}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def purge_memory_outbox(self, now=None):
+        """Purge terminal rows only after their approved retention windows."""
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            completed = self.db.exec(
+                "DELETE FROM memory_outbox WHERE status='completed' AND completed_at<=?",
+                (now - self.MEMORY_COMPLETED_RETENTION,)).rowcount
+            cancelled = self.db.exec(
+                "DELETE FROM memory_outbox WHERE status='cancelled' AND cancelled_at<=?",
+                (now - self.MEMORY_CANCELLED_RETENTION,)).rowcount
+            quarantined = self.db.exec(
+                "DELETE FROM memory_outbox WHERE status='quarantined' AND updated_at<=? "
+                "AND NOT EXISTS (SELECT 1 FROM memory_outbox child WHERE child.replay_of_task_uid=memory_outbox.task_uid)",
+                (now - self.MEMORY_QUARANTINE_RETENTION,)).rowcount
+            self.db.commit()
+            return {"completed": completed, "cancelled": cancelled, "quarantined": quarantined}
+        except Exception:
+            self.db.rollback()
+            raise

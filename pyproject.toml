@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novelforge"
+version = "0.1.25.0rc1"
+description = "NovelForge Core 2.2.4 + Adapter 0.1.25.0-rc1 (Schema 0.1.25)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.34.0",
+    "jsonschema>=4.23.0",
+    "json-repair>=0.64.10",
+    "mistune>=3.1.0",
+    "python-docx>=1.1.2",
+    "reportlab>=4.2.0",
+]
+[project.optional-dependencies]
+graph = [
+    "networkx>=3.4,<4",
+]
+performance = [
+    "orjson>=3.11.8,<4",
+    "msgspec>=0.22,<1",
+]
+dev = [
+    "transformers>=4.46.0",
+    "sentencepiece>=0.2.0",
+    "protobuf>=5.28.0",
+    "pytest>=8.3.0",
+    "nh3>=0.3.8",
+    "playwright>=1.50.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["F401", "F403"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["novelforge_adapter", "novelforge_runtime"]
+
+[tool.unittest]
+# Documentation of the zero-dependency test standard (enforced by tools/local_test_runner.py lint-gate):
+#   python -m unittest discover -s tests -p "test_*.py"
+# Rules:
+#   - tests/ must not import pytest or versioned novelforge_adapter0_1_* modules
+#   - every tests/test_*.py must expose at least one unittest.TestCase subclass
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["novelforge_adapter", "novelforge_runtime"]
+
+[tool.setuptools.package-data]
+novelforge_runtime = ["web/*", "web/**/*"]
