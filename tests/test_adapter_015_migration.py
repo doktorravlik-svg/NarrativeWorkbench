@@ -48,7 +48,7 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.27", "adapter schema version is 0.1.27")
+            check(SCHEMA_VERSION == "0.1.28", "adapter schema version is 0.1.28")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
             )[0]["value"] == SCHEMA_VERSION, "fresh database version marker")
