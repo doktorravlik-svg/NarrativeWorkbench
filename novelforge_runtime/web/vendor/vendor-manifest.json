@@ -12,7 +12,8 @@
       "name": "autumnnote-plus",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2",
+      "notes": "Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged."
     },
     {
       "asset_file": "autumnnote.css",
@@ -26,7 +27,8 @@
       "name": "autumnnote-plus",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2",
+      "notes": "Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged."
     },
     {
       "asset_file": "i18n/de.umd.js",
@@ -38,10 +40,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/de.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/de.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/fr.umd.js",
@@ -53,10 +55,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/fr.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream file omits 5 en keys (toolbar.paragraphStylePlaceholder, iconDialog.style, iconDialog.categories.interface, iconDialog.categories.communication, tooltips.image.label); app.js fills them from English at registration.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/fr.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream file omits 5 en keys (toolbar.paragraphStylePlaceholder, iconDialog.style, iconDialog.categories.interface, iconDialog.categories.communication, tooltips.image.label); app.js fills them from English at registration. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/es.umd.js",
@@ -68,10 +70,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/es.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream file omits 2 en keys (iconDialog.color, iconDialog.categories.popular); app.js fills them from English at registration. Verified 2026-12.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/es.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream file omits 2 en keys (iconDialog.color, iconDialog.categories.popular); app.js fills them from English at registration. Verified 2026-12. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/id.umd.js",
@@ -83,10 +85,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/id.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream file omits 1 en key (iconDialog.categories.media); app.js fills it from English at registration. Verified 2026-12.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/id.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Upstream file omits 1 en key (iconDialog.categories.media); app.js fills it from English at registration. Verified 2026-12. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/ja.umd.js",
@@ -98,10 +100,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/ja.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/ja.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/ko.umd.js",
@@ -113,10 +115,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/ko.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/ko.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/vi.umd.js",
@@ -128,10 +130,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/vi.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/vi.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/zh.umd.js",
@@ -143,10 +145,10 @@
         "LICENSE-AutumnNote-MIT.txt"
       ],
       "name": "autumnnote-plus",
-      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/zh.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12.",
+      "notes": "Upstream locale from autumnnote-plus 4.3.1 dist/i18n/zh.umd.js; SHA-256 matches the jsDelivr SRI hash published for that file. Full key parity with the upstream en locale structure (15 sections) besides keys that intentionally match en and are deep-merged upstream. Verified 2026-12. Upstream CHANGELOG 4.3.2 (2026-12-11) explicitly states no changes to published package assets from 4.3.1; this file is byte-identical and its SHA-256/size remain unchanged.",
       "npm_integrity": "",
       "tarball_sha256": "",
-      "version": "4.3.1"
+      "version": "4.3.2"
     },
     {
       "asset_file": "i18n/ru.umd.js",

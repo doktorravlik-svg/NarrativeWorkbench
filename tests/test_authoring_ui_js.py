@@ -983,6 +983,10 @@ assert 'READ-ONLY CRITIQUE CHECKLIST' in blueprint_js and '"/api/agent-roles/run
 assert 'innerHTML' not in blueprint_js, "Blueprint panel must render via DOM builders only"
 hud_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenehud.js").read_text(encoding="utf-8")
 assert 'id="sceneHud"' in html and 'id="sceneHudWho"' in html and 'id="sceneHudLocation"' in html and 'id="sceneHudTime"' in html and 'sceneHud.toggle' in html, "Editor must expose the collapsible Scene HUD plaque"
+assert all(f'id="{item}"' in html for item in ("sceneHudChapter","sceneHudAcceptedWords","sceneHudCandidates","sceneHudEditState")), "Scene-at-a-glance must expose chapter, accepted word count, Candidate count and editor dirty state"
+assert "function contextValues()" in hud_js and "renderContext();" in hud_js and "acceptedWords" in hud_js and "state.editorDirty" in hud_js, "Scene-at-a-glance must derive read-only context from hierarchy, loaded Drafts and editor state"
+assert ".scene-hud-context" in css and "grid-template-columns:repeat(auto-fit" in css, "Scene-at-a-glance must wrap responsively without fixed-width overflow"
+
 assert 'export function createSceneHudFeature' in hud_js and 'function renderHud' in hud_js and 'state.targetType === "scene"' in hud_js, "HUD must render from state.details for Scene targets only"
 assert 'id="swipePrev"' in html and 'id="swipeNext"' in html and 'id="swipeCount"' in html and 'editor.swipe.count' in hud_js and 'editor.openDraft' in hud_js, "Swipe Picker must navigate Candidates through the existing openDraft (unsaved-confirm owner)"
 assert 'getDrafts: () => drafts.slice()' in editor_js, "Editor must expose the loaded draft list for the Swipe Picker"

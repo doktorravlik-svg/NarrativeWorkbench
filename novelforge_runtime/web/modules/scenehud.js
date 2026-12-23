@@ -147,6 +147,7 @@ export function createSceneHudFeature(deps) {
   }
 
   function renderSwipe() {
+    renderContext();
     const countEl = $("swipeCount");
     const prev = $("swipePrev");
     const next = $("swipeNext");
@@ -163,7 +164,6 @@ export function createSceneHudFeature(deps) {
     const current = index >= 0 ? index + 1 : (drafts.length ? 1 : 0);
     countEl.textContent = t("editor.swipe.count", { current, total: drafts.length })
       || ("v" + current + " / " + drafts.length);
-    renderContext();
     prev.disabled = index <= 0;
     next.disabled = index < 0 || index >= drafts.length - 1;
   }
