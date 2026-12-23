@@ -80,3 +80,12 @@ The existing baseline fixture, loader, Russian field guide and localized concept
 - Three cases assert the existing contract: a name present only in a different branch is unresolved in the requested branch; duplicate normalized names in the requested branch are ambiguous; a unique exact normalized-name match resolves to its entity UID.
 - The resolver is not allowed to guess between ambiguous candidates. Each case uses a temporary database and leaves the Estaran baseline fixture untouched.
 - Audit correction (2026-12-22): `known_by` POV filtering is implemented and covered by Estaran, but `reveal_condition` is not evaluated. Temporal conflict detection and unauthorized indirect secret reachability remain unimplemented/unverified; do not infer them from stored metadata or graph traversal alone.
+
+
+## CI cadence and scope discipline — 2026-12-23
+
+- Documentation, glossary, sample walkthroughs, compatibility matrices and research notes are grouped into a documentation batch. They do not trigger an immediate full Adapter + Visual E2E cycle unless the workflow itself validates documentation links or localization assets.
+- Executable changes are grouped by contract boundary (for example: Summary lineage; provider identity pinning; L4 ACL/World Info; lifecycle cancellation). Run focused tests for the changed boundary during development, then one consolidated Adapter workflow at the end of the batch.
+- Run Visual E2E only after Adapter settles, not concurrently with multiple Adapter runs; overlapping workflow triggers previously cancelled Visual E2E during checkout.
+- Current latest failure is a stale schema assertion in the writing-draft snapshot test, not a reference-fixture failure. The baseline Estaran fixture and its expected counts are unchanged. The stale 0.1.23 expectations in tests/test_adapter_019_writing_drafts.py have been updated to 0.1.25; exact-head confirmation is pending.
+- Do not use the passing reference-fixture test as evidence that World Info cannot bypass L4 ACL. That direct integration test remains a separate security gate.
