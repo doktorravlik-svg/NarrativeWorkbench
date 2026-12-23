@@ -325,7 +325,7 @@ class MemoryQueueMixin:
             "scenes": entries,
         }
         manifest_hash = hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest()
-        source_content = sections[0].split("\\n", 1)[1] if len(sections) == 1 else "\\n\\n".join(sections)
+        source_content = sections[0].split("\n", 1)[1] if len(entries) == 1 else "\n\n".join(sections)
         snapshot = {
             "manifest": manifest,
             "manifest_hash": manifest_hash,
