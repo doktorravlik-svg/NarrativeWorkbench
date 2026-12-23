@@ -139,3 +139,8 @@ Quillgon and Novel Studio reinforce evidence-bearing impact previews, setup/payo
 - AutumnNote Plus 4.3.1: no newer release confirmed in checked public sources; hold.
 
 Exact package artifacts, SHA-256/SRI and license notices must be updated together; never change manifest labels alone. Full research and sources: `docs/EXTERNAL_RESEARCH_REFRESH_2026-12-23.md`.
+
+
+## Additional narrow viewport coverage — 2026-12-23
+
+The visual E2E matrix now also exercises 360×800 and 320×720. These run the existing workspace overflow, writing toolbar/language selector, revision parent label, AutumnNote toolbar and Scene save-row overlap checks. Passing this matrix is a 320 CSS-pixel reflow signal only; it does not replace 200% zoom, keyboard, forced-colors, reduced-motion or assistive-technology testing.

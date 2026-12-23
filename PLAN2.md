@@ -2557,3 +2557,10 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [ ] P1 — KoboldCpp 1.127: smoke test Gemma 4 26B-A4B, OpenAI-compatible endpoint, streaming/cancel, grammar/structured output, context/token accounting and parser behavior. Test the actual NVIDIA/CUDA path; do not infer Vulkan behavior from CUDA results.
 - [ ] P1 — LM Studio 0.4.32: read the installed version from the user's host before recommending upgrade; test OpenAI-compatible provider, reasoning separation, sampling defaults/overrides, cancellation and context accounting.
 - [ ] Keep the supported minimum and latest-tested runtime versions separate; do not update a user's local runtime or project compatibility claim without a real smoke-test result.
+
+
+## 2026-12-23 — Narrow viewport visual regression expansion
+
+- [x] Extended the full authoring UI visual E2E viewport matrix to 360×800 and 320×720 in addition to 1440/1024/768/390 widths. The same overflow, toolbar, revision-row and Scene save-action assertions run at each size.
+- [ ] Wait for exact-HEAD visual E2E; if 320 px exposes clipping/overlap, fix the responsible component before marking the reflow gate complete.
+- [ ] 200% zoom, forced-colors, reduced-motion, keyboard-only, screen-reader and real-device checks remain open.

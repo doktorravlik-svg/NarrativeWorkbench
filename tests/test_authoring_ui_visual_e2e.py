@@ -1383,7 +1383,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             {"url": resp.url, "status": resp.status})
                 if resp.status >= 400 else None)
 
-        for width, height in ((1440, 900), (1024, 768), (768, 900), (390, 844)):
+        for width, height in ((1440, 900), (1024, 768), (768, 900), (390, 844), (360, 800), (320, 720)):
             page.set_viewport_size({"width": width, "height": height})
             response = page.goto(self.base + "/", wait_until="networkidle")
             self.assertIsNotNone(response, "UI navigation returned no response")
