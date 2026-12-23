@@ -27,7 +27,7 @@ Accessibility improvements:
 - The visible secondary cell detail (`POV n · Event Links n`) also uses a locale template; it is not left in English inside translated tables.
 - Added regression coverage for locale completeness, placeholder parity and the accessible table structure.
 
-Implementation commit: `b58c449221e9de5b4140c603a14ae6fa53b2cb39`. Its exact-HEAD CI was queued/running when this audit was written; do not treat it as passed until all applicable workflows finish.
+Implementation commit: `b58c449221e9de5b4140c603a14ae6fa53b2cb39`. Exact-HEAD CI is now complete: Adapter + Windows run `51336881020` and Visual E2E run `51336881041` both passed on HEAD `568f613f02d5bdf2a3cb0fa5e95bc88074769631`.
 
 ## Comparable products and what to learn
 

@@ -1,7 +1,0 @@
-{
-  "name": "novelforge-sillytavern-server-plugin",
-  "version": "0.1.0",
-  "type": "module",
-  "main": "./index.mjs",
-  "private": true
-}
