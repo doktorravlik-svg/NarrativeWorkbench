@@ -27,7 +27,7 @@ def cleanup(a,p):
 def test_character_arc_roundtrip_validation_and_optimistic_lock():
     a,p=setup()
     try:
-        assert SCHEMA_VERSION=="0.1.23"
+        assert SCHEMA_VERSION=="0.1.25"
         blank=a.get_character_arc("parent","char-a")
         assert blank["version"]==0 and blank["scope"]=="mutable"
         saved=a.save_character_arc("parent","char-a",
@@ -90,7 +90,7 @@ def test_017_to_018_migration_is_idempotent():
         c.commit(); c.close()
         a=Adapter(p,REGISTRY)
         try:
-            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]=="0.1.23"
+            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]=="0.1.25"
             a._migrate(); a._verify_structure()
             assert a.db.query("SELECT COUNT(*) AS n FROM writing_character_arcs")[0]["n"]==0
         finally: a.close()
