@@ -2166,3 +2166,20 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Добавить явные replay tests: legacy_unpinned → явный новый strict pin; strict-pinned replay сохраняет исходный pin.
 - [ ] Отдельно проверить World Info → L4 ACL, отсутствующий/некорректный resolver, runner endpoint network exposure и lifecycle stale-result race.
 - [ ] Автоматическая генерация Summary, очередь rebuild и инъекция Summary в Context Builder остаются незавершёнными; текущая реализация — persistence/API/validation/lineage foundation.
+
+
+
+## 2026-12-23 — External landscape and runtime compatibility review
+
+- [x] Reviewed current public releases on 2026-12-23: KoboldCpp 1.127 (2026-12-21), LM Studio 0.4.31 (2026-12-19), SillyTavern 1.20.1 (2026-12-20).
+- [x] Compared Novel Studio, Quillgon, NovelCraft, Nexus 0.7.5, VectFox 4.0 and Foliantica; recorded feature-level lessons, maturity/license caveats and adoption boundaries in `docs/PROJECT_LANDSCAPE_2026-12-23.md`.
+- [x] Updated README release header/status to Adapter 0.1.25.0-rc1 / Schema 0.1.25 and linked the landscape report.
+- [x] CI failure in run `51267178905` traced to seven stale `0.1.23` assertions in `tests/test_adapter_015_migration.py`; updated all seven to `0.1.25` in commit `3b07e3f626caea70e21cdc1c5d591d7e400e16b2`.
+- [ ] Exact-HEAD Adapter runs `51277264956` and `51277253790` must finish green; Visual E2E `51277264902` is queued at documentation time. Do not infer pass from queued/in-progress status.
+- [ ] Add compatibility matrix for SillyTavern 1.19.1 and 1.20.1; live Windows tests still required before user runtime upgrade.
+- [ ] Inspect provider pin identity for KoboldCpp 1.127 `--ple/--shard` auxiliary model shards; pin model artifact + shard identity across retries and add hot-swap regression.
+- [ ] Add LM Studio 0.4.31 checks for model discovery, reasoning controls, structured output, streaming, cancellation and long-context behavior.
+- [ ] P1 design candidates from external review: Obligations Ledger/payoff lifecycle; ripple/impact diff preview; point-in-time character knowledge matrix; deterministic style checks; expanded Estaran fixtures.
+- [ ] P2 candidates: optional SQLite FTS5 trigram side-index benchmark; RU/UK/EN retrieval evaluation corpus; serializer benchmarks for optional orjson/msgspec. No new dependency enabled by this review.
+- [ ] Pydantic and Snowball stemming are not added: JSON Schema remains the public contract; stemming needs per-language precision/recall evidence, particularly for Ukrainian.
+- [ ] External graph/vector stores (Neo4j/Qdrant) remain non-canonical and non-required. No second database is introduced.
