@@ -1,3 +1,12 @@
+## CI wiring follow-up (2026-12-23 12:20 +02:00)
+
+- [x] Wire `tests/test_provider_pinning.py` into Adapter CI: compile and execute the dedicated artifact/fingerprint tests explicitly.
+- [x] Summary lineage regressions are in the already-executed `tests/test_quick_idea_inbox.py` workflow step.
+- [ ] Exact-HEAD run must confirm the new provider pin step and Summary lineage regressions.
+- [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Verify World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; `main` untouched.
+
 ## Additional CI follow-up (2026-12-23 12:15 +02:00)
 
 - [x] Fixed another stale Schema 0.1.23 assertion in `tests/test_quick_idea_inbox.py`; migration now expects 0.1.25.

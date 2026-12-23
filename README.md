@@ -4,7 +4,7 @@ NovelForge предназначен прежде всего для длинно�
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
 KoboldCPP поддерживается напрямую, без обязательного SillyTavern; SillyTavern остаётся дополнительным интерфейсом.
 
-> **Проверка на 2026-12-23:** Adapter 0.1.25.0-rc1 / Schema 0.1.25. В follow-up пакете добавлены необязательные SHA-256 pin-поля модели и auxiliary PLE/shard файлов, а также lifecycle-регрессии для swipe, swipe-delete и delete. Эти изменения ожидают exact-HEAD CI. Summary lineage tests и Context Builder/automatic summary integration остаются открытыми; World Info/L4 ACL требует подтверждения на exact HEAD. PR #3 открыт/не слит, `main` не изменён.
+> **Проверка на 2026-12-23:** Adapter 0.1.25.0-rc1 / Schema 0.1.25. В follow-up пакете добавлены необязательные SHA-256 pin-поля модели и auxiliary PLE/shard файлов, а также lifecycle-регрессии для swipe, swipe-delete и delete. Эти изменения и отдельный CI-шаг provider pinning ожидают exact-HEAD CI. Summary lineage tests и Context Builder/automatic summary integration остаются открытыми; World Info/L4 ACL требует подтверждения на exact HEAD. PR #3 открыт/не слит, `main` не изменён.
 
 ## Reference test project
 
