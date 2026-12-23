@@ -474,7 +474,7 @@ class MemoryQueueMixin:
                  original["source_state_version"], original["task_type"], original["task_schema_version"],
                  original["result_schema_version"], original["target_type"], original["target_uid"],
                  original["source_draft_uid"], original["source_draft_hash"], original["profile_id"],
-                 original["profile_version"], original["provider_id"], original["provider_type"], original["model_id"], original["config_fingerprint"], original["provider_config_version"], original["pin_policy"], replay_key, original["input_payload"], original["input_hash"],
+                 original["profile_version"], provider_pin["provider_id"], provider_pin["provider_type"], provider_pin["model_id"], provider_pin["config_fingerprint"], provider_pin["provider_config_version"], provider_pin["pin_policy"], replay_key, original["input_payload"], original["input_hash"],
                  now, now, now))
             self.db.commit()
             return {"created": True, "task_uid": replay_uid, "replay_of_task_uid": task_uid,
