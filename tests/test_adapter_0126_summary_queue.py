@@ -2,6 +2,7 @@
 import hashlib
 import os
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 import sys
@@ -98,6 +99,55 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(state["status"],"leased")
         self.assertEqual(state["lease_token"],task["lease_token"])
         self.assertEqual(self.adapter.get_summary_projection("b1","scene","sc1","detailed"),[])
+
+
+    def test_two_workers_cannot_complete_the_same_summary_lease(self):
+        draft = self.accepted_scene("Two workers race to summarize one accepted scene.")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc1", draft["draft_uid"],
+            self.adapter.get_state_version("b1"), summary_kind="detailed")
+        task = self.adapter.claim_memory_task()
+        second = Adapter(self.path, REGISTRY)
+        barrier = threading.Barrier(2)
+        outcomes = []
+        lock = threading.Lock()
+        result = {"summary_kind": "detailed",
+                  "summary_text": "A single durable summary wins the race.",
+                  "source_draft_uid": draft["draft_uid"],
+                  "source_content_hash": draft["content_hash"]}
+
+        def complete(adapter):
+            barrier.wait()
+            try:
+                value = adapter.complete_memory_task(
+                    task["task_uid"], task["lease_token"], result)
+                outcome = ("completed", value["status"])
+            except VersionConflict:
+                outcome = ("conflict", None)
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [
+            threading.Thread(target=complete, args=(self.adapter,)),
+            threading.Thread(target=complete, args=(second,)),
+        ]
+        try:
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(sum(kind == "completed" for kind, _ in outcomes), 1)
+            self.assertEqual(sum(kind == "conflict" for kind, _ in outcomes), 1)
+            rows = self.adapter.db.query(
+                "SELECT status FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))
+            self.assertEqual(rows[0]["status"], "completed")
+            projections = self.adapter.get_summary_projection(
+                "b1", "scene", "sc1", "detailed")
+            self.assertEqual(len(projections), 1)
+            self.assertEqual(projections[0]["summary_text"], result["summary_text"])
+        finally:
+            second.close()
 
 
 if __name__ == "__main__":
