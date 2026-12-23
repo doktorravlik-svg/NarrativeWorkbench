@@ -1575,11 +1575,15 @@ class SchemaMixin:
                  AND d.status='accepted' AND d.content_hash=NEW.source_draft_hash AND s.accepted_draft_uid=d.draft_uid AND s.lifecycle_state='active')))
                 THEN RAISE(ABORT,'outbox Summary source is not current accepted Draft') END;
             SELECT CASE WHEN NEW.task_type='generate_chapter_summary_rollup' AND (
-                json_extract(NEW.input_payload,'$.manifest.manifest_version')<>2
-                OR json_extract(NEW.input_payload,'$.manifest.policy')<>'scene_summary_rollup'
-                OR json_extract(NEW.input_payload,'$.manifest.branch_uid')<>NEW.branch_uid
-                OR json_extract(NEW.input_payload,'$.manifest.chapter_uid')<>NEW.target_uid
-                OR json_extract(NEW.input_payload,'$.manifest_hash')<>NEW.source_content_hash\n                OR json_extract(NEW.input_payload,'$.mode')<>'scene_summary_rollup'\n                OR json_extract(NEW.input_payload,'$.model_call_required')<>1\n                OR json_extract(NEW.input_payload,'$.chapter_projection_created')<>0\n                OR json_array_length(json_extract(NEW.input_payload,'$.manifest.scenes'))<2)
+                json_extract(NEW.input_payload,'$.manifest.manifest_version') IS NOT 2
+                OR json_extract(NEW.input_payload,'$.manifest.policy') IS NOT 'scene_summary_rollup'
+                OR json_extract(NEW.input_payload,'$.manifest.branch_uid') IS NOT NEW.branch_uid
+                OR json_extract(NEW.input_payload,'$.manifest.chapter_uid') IS NOT NEW.target_uid
+                OR json_extract(NEW.input_payload,'$.manifest_hash') IS NOT NEW.source_content_hash
+                OR json_extract(NEW.input_payload,'$.mode') IS NOT 'scene_summary_rollup'
+                OR json_extract(NEW.input_payload,'$.model_call_required') IS NOT 1
+                OR json_extract(NEW.input_payload,'$.chapter_projection_created') IS NOT 0
+                OR (json_array_length(json_extract(NEW.input_payload,'$.manifest.scenes')) IS NULL OR json_array_length(json_extract(NEW.input_payload,'$.manifest.scenes'))<2))
                 THEN RAISE(ABORT,'outbox Chapter Summary rollup manifest identity mismatch') END;
         END""")
         self.db.exec("""CREATE TRIGGER trg_memory_outbox_identity_immutable BEFORE UPDATE OF

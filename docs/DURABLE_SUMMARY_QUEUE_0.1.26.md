@@ -171,4 +171,4 @@ The new forward migration rebuilds the existing `memory_outbox` with an addition
 
 The migration copies all existing outbox columns and recreates the indexes and immutability/status triggers in the same migration transaction. It runs `PRAGMA foreign_key_check`. Existing rows retain their original task type and identity. This is schema support only: no enqueue API, inference dispatch, worker completion path or automatic Chapter Summary generation is enabled yet.
 
-The test module is transitioning from `test_adapter_0126_summary_queue.py` to `test_adapter_0127_summary_queue.py`, and its current-schema assertion is 0.1.27. The populated 0.1.26-to-0.1.27 migration fixture and exact-HEAD CI remain required gates.
+The Summary queue test module is now `test_adapter_0127_summary_queue.py`, and its current-schema assertion is 0.1.27. A populated 0.1.26-to-0.1.27 migration regression checks preservation of Candidate rows, replay lineage, active lease/deadline fields, strict provider pins and foreign-key integrity. Exact-HEAD CI remains pending.
