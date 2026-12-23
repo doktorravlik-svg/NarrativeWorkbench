@@ -1,3 +1,10 @@
+## 2026-12-23 — Summary inference prompt framing
+
+- [x] Corrected the accepted-Draft summary prompt wrapper to use actual newline delimiters rather than literal backslash-n text. This keeps the source boundary readable and consistent with the Chapter rollup text framing.
+- [x] Added a regression assertion against the exact user-message content passed to the provider.
+- [ ] CI for this code/test change is pending; do not mark the regression green before Adapter, Windows and UI workflows finish.
+- [ ] This is prompt framing only. It does not implement durable multi-scene Chapter rollup tasks or alter canon lifecycle.
+
 ## 2026-12-23 — CI closure for rollup read-snapshot regression
 
 - [x] Adapter workflow run `51400814353`: `adapter-tests` SUCCESS. This includes the Summary Queue 0.1.26 module, full regression suite, compatibility checker and contract smoke.
