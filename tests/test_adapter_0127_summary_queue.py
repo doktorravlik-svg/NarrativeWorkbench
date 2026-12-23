@@ -311,6 +311,34 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertIn("\n\n## Scene sc2\n", manifest["source_content"])
         self.assertNotIn("\\n", manifest["source_content"])
 
+    def test_rollup_manifest_read_only_transaction_leaves_no_chapter_writes(self):
+        first = self.accepted_scene("First accepted scene prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "First summary.")
+        self._put_scene_summary("sc2", second, "Second summary.")
+        version = self.adapter.get_state_version("b1")
+        conn = self.adapter.db.conn
+        before_changes = conn.total_changes
+        statements = []
+        conn.set_trace_callback(statements.append)
+        try:
+            first_snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+                "b1", "ch1", version)
+            second_snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+                "b1", "ch1", version)
+        finally:
+            conn.set_trace_callback(None)
+        self.assertEqual(first_snapshot, second_snapshot)
+        self.assertEqual(conn.total_changes, before_changes)
+        self.assertFalse(conn.in_transaction)
+        self.assertEqual(self.adapter.db.query("PRAGMA query_only")[0][0], 0)
+        self.assertEqual(self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
+        normalized = [statement.strip().upper() for statement in statements]
+        self.assertEqual(normalized.count("BEGIN"), 2)
+        self.assertEqual(normalized.count("COMMIT"), 2)
+        self.assertFalse(any(statement.startswith(("INSERT", "UPDATE", "DELETE", "REPLACE"))
+                             for statement in normalized))
+
     def test_chapter_scene_summary_rollup_fails_closed_when_projection_missing_or_stale(self):
         first = self.accepted_scene("First accepted scene prose.")
         second = self._add_second_accepted_scene()
