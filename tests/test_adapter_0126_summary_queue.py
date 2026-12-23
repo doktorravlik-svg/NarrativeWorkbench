@@ -477,6 +477,29 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
 
 
+    def test_rollup_snapshot_transaction_is_released_after_success_and_failure(self):
+        draft = self.accepted_scene("Accepted scene text for snapshot transaction.")
+        version = self.adapter.get_state_version("b1")
+        # Missing Projection fails inside the snapshot transaction and must roll it back.
+        with self.assertRaises(VersionConflict):
+            self.adapter.build_chapter_scene_summary_rollup_manifest(
+                "b1", "ch1", version, summary_kind="detailed")
+        self._put_scene_summary("sc1", draft, "A fresh scene summary.")
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", self.adapter.get_state_version("b1"), summary_kind="detailed")
+        self.assertEqual(snapshot["mode"], "reuse_scene_projection")
+        # A successful read snapshot must also commit/release its transaction so
+        # the normal accepted-Draft lifecycle can immediately acquire the writer.
+        replacement = self.adapter.create_draft(
+            "b1", "scene", "sc1", "Replacement prose after snapshot.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft(
+            "b1", "scene", "sc1", replacement["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        self.assertEqual(
+            self.adapter.get_summary_projection("b1", "scene", "sc1", "detailed"), [])
+
+
 
 if __name__ == "__main__":
     unittest.main()
