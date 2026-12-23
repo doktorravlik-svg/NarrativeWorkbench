@@ -2183,3 +2183,13 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] P2 candidates: optional SQLite FTS5 trigram side-index benchmark; RU/UK/EN retrieval evaluation corpus; serializer benchmarks for optional orjson/msgspec. No new dependency enabled by this review.
 - [ ] Pydantic and Snowball stemming are not added: JSON Schema remains the public contract; stemming needs per-language precision/recall evidence, particularly for Ukrainian.
 - [ ] External graph/vector stores (Neo4j/Qdrant) remain non-canonical and non-required. No second database is introduced.
+
+
+
+## 2026-12-23 — Schema assertion sweep follow-up
+
+- [x] First corrected migration suite now passes in CI: `tests/test_adapter_015_migration.py` reached "All Adapter 0.1.25 migration tests passed" in run `51277264956`.
+- [x] The same run exposed the next stale assertion in `tests/test_adapter_017_writing_hierarchy.py` (SCHEMA_VERSION and fresh DB marker still expected 0.1.23); all five 0.1.23 literals in that file were updated to 0.1.25 in commit `50d7eadcea6d3fe22a67fb7d9e68e2e7c2827a59`.
+- [x] Repository test directory enumerated; no additional current-branch `0.1.23` matches were returned by GitHub code search, but the full CI remains the authority because search indexing may lag.
+- [ ] Exact-HEAD CI after `50d7ead` and documentation updates is still running; verify all migration/hierarchy/branch tests before closing the version assertion cleanup.
+- [ ] Keep the CI gate open until Adapter tests, Windows cross-process storage and Visual E2E all complete successfully on one current exact HEAD.
