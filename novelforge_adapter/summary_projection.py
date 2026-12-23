@@ -54,7 +54,9 @@ class SummaryProjectionMixin:
                         else ("writing_chapter_drafts","chapter_uid"))
         for row in rows:
             item = dict(row)
-            source = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table,owner,target_uid,item["source_draft_uid"]))
+            source = self.db.query(
+                "SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner),
+                (branch_uid, target_uid, item["source_draft_uid"]))
             valid = bool(source and source[0]["status"] == "accepted" and source[0]["content_hash"] == item["source_content_hash"]
                          and hashlib.sha256(source[0]["content"].encode("utf-8")).hexdigest() == item["source_content_hash"])
             if not valid and item["status"] == "ready":

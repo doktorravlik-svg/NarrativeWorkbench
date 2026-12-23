@@ -1,3 +1,11 @@
+## Summary Projection source validation SQL fix (2026-12-23)
+
+- [x] Fixed a production formatting bug in SummaryProjectionMixin.get_summary_projection(): SQL table/column identifiers are formatted separately; branch, target and source-draft values are passed as three bound parameters.
+- [ ] Exact-HEAD Adapter CI must confirm scene-summary freshness and ancestor invalidation, then complete the full regression/compatibility steps.
+- [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; main untouched.
+
 ## Accepted-source freshness regression correction (2026-12-23)
 
 - [x] Corrected the stale Summary lineage test to respect immutable accepted-draft lifecycle: it now creates and accepts a replacement Candidate through create_draft() / accept_draft(), allowing the previous source to become archived through the supported transition.
