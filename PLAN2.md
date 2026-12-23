@@ -1,3 +1,10 @@
+## 2026-12-23 — Consistent Chapter rollup read snapshots
+
+- [x] Wrapped Chapter scene-summary manifest construction in a single SQLite transaction so hierarchy, accepted-Draft pointers/content hashes and ready Summary Projection rows are read from one consistent database snapshot.
+- [x] Added regression coverage for both exception rollback and successful transaction release; after either path, the ordinary accepted-Draft lifecycle can acquire the writer and stale the old Projection as expected.
+- [ ] Exact-HEAD CI for code/test commit `f16b8320f94efa00c59b7cf1691850cc726043c6` and subsequent documentation commits is pending. Do not mark the transaction regression verified until Adapter, Windows and UI Visual E2E checks conclude.
+- [ ] This does not implement durable multi-scene aggregate tasks. Manifest persistence, typed task schema, atomic enqueue, task-type dispatch, lease handling and full source revalidation + Projection/task completion in one write transaction remain P0.
+
 ## 2026-12-23 — Recovery verification after accidental tree deletion
 
 - [x] Restored the full source tree from verified commit `568f613f02d5bdf2a3cb0fa5e95bc88074769631` using ordinary recovery commit `432db0f33986cdc909e0dabc7af50f36205aa888`; preserved the two current documentation files `PLAN2.md` and `docs/UI_UX_AUDIT_2026-12-23.md`.
