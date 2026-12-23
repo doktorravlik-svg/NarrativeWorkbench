@@ -154,3 +154,12 @@ The code/test commit `f16b8320f94efa00c59b7cf1691850cc726043c6` completed its Ad
 UI Visual E2E run `51400814362` was cancelled, not passed. The corresponding code/test change was confined to Adapter read-snapshot logic and its regression test; UI verification is not claimed for this block.
 
 The verified change makes the ephemeral Chapter scene-summary rollup builder read hierarchy, accepted-Draft pointers/hashes and ready scene Summary Projections in one SQLite transaction, with rollback on error and commit on success. It does not add a durable aggregate task, inference dispatch, Chapter Projection or automatic rebuild. Those remain P0 work and require a distinct task contract plus full completion-time source revalidation and atomic Projection/task completion.
+
+
+## Summary inference prompt framing (2026-12-23)
+
+The single-Draft Summary inference prompt now wraps accepted source text with actual newline delimiters around the `<accepted_draft>` boundary. Previously the prompt included literal backslash-n characters, which made the boundary framing less clear to the model. A regression checks the exact provider user-message content. This does not change the Summary result schema, source identity, task lifecycle or canon acceptance. CI for this change is pending.
+
+## UI E2E rerun closure (2026-12-23)
+
+The previously cancelled UI Visual E2E job from run `51400814362` was successfully rerun. The rerun completed all steps, including responsive UI visual regression and provider catalog / VRAM-selection E2E. This closes the UI verification gap for the preceding read-snapshot code/test block; it is not a result for later code changes.
