@@ -2197,3 +2197,13 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] License cross-check correction: Nexus has a checked-in AGPL-3.0 LICENSE, while its README says no open-source license has been granted. The landscape report records this contradiction and requires license/copyleft review before any code reuse.
 
 - [ ] Confirmed code gap: `provider_config_fingerprint()` currently hashes provider id/type, normalized endpoint, model name, timeouts, sampling and capability settings, but not a loaded model artifact digest or KoboldCpp `--ple/--shard` auxiliary-file identity. The outbox pins that fingerprint and model_id only. Design an additive, backward-compatible artifact/shard identity field (when discoverable/configured), then test retry/hot-swap mismatch fail-closed; do not guess a hash from a model display name.
+
+
+
+## 2026-12-23 — Third stale schema assertion and CI follow-up
+
+- [x] Run `51277993783` passed the migration suite and writing hierarchy suite, and Windows cross-process storage succeeded; it then exposed four stale `0.1.23` literals in `tests/test_adapter_018_writing_state.py` (snapshot schema marker, current schema assertions, and report label).
+- [x] Updated those four literals to `0.1.25` in commit `c1f2001b817bde18030e0c63e1e2ead06bb58fe0`.
+- [ ] Exact-HEAD runs `51280880459` and `51280870963` are running; confirm Adapter and Windows jobs after completion. The Visual E2E run `51280880435` was cancelled by a newer run and needs a non-cancelled green result.
+- [x] Re-inspected provider pin implementation: inference rejects changed provider ID/type/model/config fingerprint, and the fingerprint intentionally excludes secrets. It does not include model artifact digests or auxiliary shard/PLE file identity; the gap is confirmed.
+- [ ] Artifact identity extension remains design work: support operator-supplied, validated SHA-256 identities for the loaded model and auxiliary files, include them in the non-secret fingerprint, retain compatibility for existing providers, and test missing/changed identity fail-closed where artifact pinning is required. Do not claim runtime auto-discovery of shard hashes.
