@@ -24,6 +24,7 @@ Accessibility improvements:
 - Added a semantic `<caption class="sr-only">` to the heatmap table.
 - Empty cells now have a programmatic accessible name rather than exposing only a visual em dash.
 - Cell detail text uses the locale template with character, chapter, total distinct scenes, POV scenes and Event Link scenes.
+- The visible secondary cell detail (`POV n · Event Links n`) also uses a locale template; it is not left in English inside translated tables.
 - Added regression coverage for locale completeness, placeholder parity and the accessible table structure.
 
 Implementation commit: `b58c449221e9de5b4140c603a14ae6fa53b2cb39`. Its exact-HEAD CI was queued/running when this audit was written; do not treat it as passed until all applicable workflows finish.
