@@ -21,6 +21,7 @@ const allowedOperations = new Set([
     'enqueue_memory_extraction', 'claim_memory_task', 'heartbeat_memory_task',
     'retry_memory_task', 'quarantine_memory_task', 'complete_memory_task',
     'cancel_stale_memory_tasks', 'replay_quarantined_memory_task',
+    'put_summary_projection', 'get_summary_projection', 'link_summary_lineage',
 ]);
 
 export const info = {

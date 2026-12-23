@@ -59,6 +59,15 @@ class SummaryProjectionMixin:
                          and hashlib.sha256(source[0]["content"].encode("utf-8")).hexdigest() == item["source_content_hash"])
             if not valid and item["status"] == "ready":
                 self.db.exec("UPDATE memory_summaries SET status='stale',updated_at=? WHERE summary_uid=?",(now_ts(),item["summary_uid"]))
+                self.db.exec("""WITH RECURSIVE ancestors(uid) AS (
+                    SELECT parent_summary_uid FROM memory_summary_lineage WHERE child_summary_uid=?
+                    UNION
+                    SELECT edge.parent_summary_uid FROM memory_summary_lineage edge
+                    JOIN ancestors a ON edge.child_summary_uid=a.uid
+                )
+                UPDATE memory_summaries SET status='stale',updated_at=?
+                WHERE status='ready' AND summary_uid IN (SELECT uid FROM ancestors)""",
+                    (item["summary_uid"], now_ts()))
                 item["status"] = "stale"
             if item["status"] == "ready":
                 ready.append(item)
@@ -74,6 +83,21 @@ class SummaryProjectionMixin:
                 raise StorageError("summary lineage must stay within one branch")
             if parent[0]["status"] != "ready" or child[0]["status"] != "ready":
                 raise VersionConflict("summary lineage requires fresh projections")
+            details = self.db.query(
+                "SELECT (SELECT target_type FROM memory_summaries WHERE summary_uid=?) AS parent_type,"
+                "(SELECT target_type FROM memory_summaries WHERE summary_uid=?) AS child_type",
+                (parent_summary_uid, child_summary_uid))
+            if details[0]["parent_type"] != "chapter" or details[0]["child_type"] != "scene":
+                raise StorageError("summary lineage currently requires chapter parent and scene child")
+            cycle = self.db.query("""WITH RECURSIVE descendants(uid) AS (
+                SELECT child_summary_uid FROM memory_summary_lineage WHERE parent_summary_uid=?
+                UNION
+                SELECT edge.child_summary_uid FROM memory_summary_lineage edge
+                JOIN descendants d ON edge.parent_summary_uid=d.uid
+            ) SELECT 1 AS found FROM descendants WHERE uid=? LIMIT 1""",
+                (child_summary_uid, parent_summary_uid))
+            if cycle:
+                raise StorageError("summary lineage cycle is forbidden")
             self.db.exec("INSERT OR IGNORE INTO memory_summary_lineage(parent_summary_uid,child_summary_uid,created_at) VALUES(?,?,?)",
                          (parent_summary_uid,child_summary_uid,now))
             self.db.commit()
