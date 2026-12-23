@@ -249,6 +249,8 @@ class MemoryQueueMixin:
         records. Read them under one transaction so a concurrent writer cannot
         produce a mixed-time manifest assembled from different lifecycle states.
         This remains a read-only snapshot builder, not a durable queue task.
+        Multi-scene output is deterministic source assembly, not model inference.
+        One-scene output reuses the existing projection without chapter writes.
         """
         self.db.begin()
         try:

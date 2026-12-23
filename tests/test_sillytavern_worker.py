@@ -10,6 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from novelforge_adapter.common import SCHEMA_VERSION, ADAPTER_RELEASE
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKER = ROOT / "sillytavern-server-plugin" / "worker.py"
 REGISTRY = ROOT / "novelforge_fields.registry.json"
@@ -38,8 +40,8 @@ class SillyTavernWorkerTests(unittest.TestCase):
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", bufsize=1)
         health = self.call("health")
-        self.assertEqual(health["schema_version"], "0.1.26")
-        self.assertEqual(health["adapter_release"], "0.1.26.0-rc1")
+        self.assertEqual(health["schema_version"], SCHEMA_VERSION)
+        self.assertEqual(health["adapter_release"], ADAPTER_RELEASE)
 
     def tearDown(self):
         if self.process.poll() is None:

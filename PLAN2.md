@@ -2649,3 +2649,14 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - Existing Candidate and single-Draft Summary rows are copied without changing task identity, provider pins, replay lineage, result, retry, lease or terminal-state data.
 - The insert trigger checks manifest version/policy/branch/chapter/hash, multi-scene mode and no premature Chapter Projection. Worker dispatch and enqueue/completion are intentionally not enabled in this schema-only block.
 - The Summary queue integration test is now named `test_adapter_0127_summary_queue.py` and asserts schema 0.1.27. A dedicated populated 0.1.26-to-0.1.27 regression preserves replay lineage, active lease/deadline fields, strict provider pins and foreign-key integrity. Exact-HEAD CI remains pending.
+
+
+## 2026-12-23 — CI regression and Chapter Rollup policy reconciliation
+
+- [x] Exact prior HEAD fb8c3cd0: Windows cross-process storage and UI Visual E2E passed; Adapter CI failed at Persistent SillyTavern Worker due to stale hard-coded 0.1.26 health expectations. Later gates were skipped and are not counted as passed.
+- [x] Updated persistent worker smoke test to use shared SCHEMA_VERSION and ADAPTER_RELEASE constants, avoiding duplicated release literals.
+- [x] Reconciled Chapter Summary Rollup contract with existing read-only implementation: deterministic aggregation is the default design, one-scene reuse has no inference or chapter write, and optional LLM synopsis is separate and explicit.
+- [x] Documented source readiness barrier, experimental token budgets, overflow behavior, transaction boundaries, relational lineage and L4 ACL constraints.
+- [ ] Exact new HEAD CI verification remains pending; do not mark full regression passed until completed.
+- [ ] Structured waiting/overflow API, deterministic aggregate persistence and explicit synopsis worker remain unimplemented. Reserved aggregate outbox type remains disabled; audit compatibility before any future migration.
+- PR #3 stays open/unmerged; main untouched.
