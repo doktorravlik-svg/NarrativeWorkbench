@@ -2438,3 +2438,13 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] UI controls remain gated until backend verification and rebuild scheduling contract are closed.
 
 Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md).
+
+## 2026-12-23 — 0.1.26 release assertion sweep (current HEAD follow-up)
+
+- [x] Updated the five stale adapter_release expectations in tests/test_sillytavern_worker.py from 0.1.25.0-rc1 to 0.1.26.0-rc1 (commit 7875006f9e7eec5c85329f2688aca1b2898120db). The previous exact-HEAD Adapter run stopped at this setup assertion before Summary Queue, inference and migration suites ran.
+- [x] The same previous CI batch passed Visual E2E and Windows cross-process storage; this does not substitute for a green Adapter run.
+- [ ] Re-run exact-HEAD Adapter workflow and confirm worker bridge, inference, Summary Queue, migration, full regression, compatibility and contract smoke all execute and pass.
+- [ ] Add a populated 0.1.25 → 0.1.26 migration preservation test covering leased/retry rows, replay lineage, provider pin and foreign-key integrity. Existing 0.1.22 migration coverage is not equivalent.
+- [ ] Add deterministic independent-connection lease/heartbeat/completion race tests and explicit Summary task eager cancellation/rebuild scheduling tests.
+- [ ] Do not mark 0.1.26 release-ready or Summary automation complete until these gates pass. Implementation is present; verification and lifecycle scheduling remain open.
+- [ ] Search the complete branch for stale 0.1.25 test expectations and historical documentation. Historical entries remain historical; current-version assertions and current-state docs use 0.1.26. Do not blindly replace migration fixtures or history.
