@@ -7,6 +7,14 @@ Worker output is converted to Canon Proposals, never applied directly.
 from .common import *
 
 
+class ChapterRollupSourcesPending(VersionConflict):
+    """Expected readiness barrier; invalid targets and integrity errors stay distinct."""
+    def __init__(self, reason, scene_uid=None):
+        self.reason = reason
+        self.scene_uid = scene_uid
+        super().__init__(reason)
+
+
 class MemoryQueueMixin:
     MEMORY_TASK_TYPE = "extract_proposals_from_candidate"
     MEMORY_TASK_SCHEMA = 1
@@ -241,6 +249,22 @@ class MemoryQueueMixin:
             raise
 
 
+    def inspect_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version,
+                                             summary_kind="detailed"):
+        """Read-only readiness result; never returns partial source text or enqueues work.
+
+        Version conflicts unrelated to missing source material, invalid targets and
+        integrity errors propagate rather than being mislabeled as waiting.
+        """
+        try:
+            snapshot = self.build_chapter_scene_summary_rollup_manifest(
+                branch_uid, chapter_uid, expected_version, summary_kind)
+        except ChapterRollupSourcesPending as exc:
+            return {"status": "waiting_for_sources", "reason": exc.reason,
+                    "scene_uid": exc.scene_uid, "snapshot": None}
+        return {"status": "ready", "reason": None, "scene_uid": None,
+                "snapshot": snapshot}
+
     def build_chapter_scene_summary_rollup_manifest(self, branch_uid, chapter_uid, expected_version,
                                                     summary_kind="detailed"):
         """Build a rollup from one SQLite read snapshot.
@@ -296,14 +320,13 @@ class MemoryQueueMixin:
             if scene["lifecycle_state"] == "tombstoned":
                 continue
             if scene["lifecycle_state"] != "active" or not scene["accepted_draft_uid"]:
-                raise VersionConflict(
-                    "Chapter Summary rollup requires an active accepted Draft for every visible scene")
+                raise ChapterRollupSourcesPending("scene_not_accepted", scene["scene_uid"])
             draft_rows = self.db.query(
                 "SELECT content,content_hash,status FROM writing_scene_drafts "
                 "WHERE branch_uid=? AND scene_uid=? AND draft_uid=?",
                 (branch_uid, scene["scene_uid"], scene["accepted_draft_uid"]))
             if not draft_rows or draft_rows[0]["status"] != "accepted":
-                raise VersionConflict("Chapter Summary scene pointer is not an accepted Draft")
+                raise ChapterRollupSourcesPending("accepted_draft_not_ready", scene["scene_uid"])
             draft = draft_rows[0]
             draft_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
             if draft_hash != draft["content_hash"]:
@@ -317,8 +340,7 @@ class MemoryQueueMixin:
                 if row["source_draft_uid"] == scene["accepted_draft_uid"]
                 and row["source_content_hash"] == draft_hash), None)
             if projection is None:
-                raise VersionConflict(
-                    "Chapter Summary rollup requires a fresh scene Summary Projection for every visible scene")
+                raise ChapterRollupSourcesPending("scene_summary_not_ready", scene["scene_uid"])
             summary_text = projection["summary_text"]
             if not isinstance(summary_text, str) or not summary_text.strip():
                 raise StorageError("scene Summary Projection contains empty text")
@@ -335,7 +357,7 @@ class MemoryQueueMixin:
             })
             sections.append("## Scene %s\n%s" % (scene["scene_uid"], summary_text.strip()))
         if not entries:
-            raise VersionConflict("Chapter Summary rollup requires at least one visible accepted scene")
+            raise ChapterRollupSourcesPending("no_visible_scenes")
         manifest = {
             "manifest_version": 2,
             "policy": "scene_summary_rollup",

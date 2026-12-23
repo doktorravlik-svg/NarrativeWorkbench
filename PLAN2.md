@@ -2660,3 +2660,11 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [ ] Exact new HEAD CI verification remains pending; do not mark full regression passed until completed.
 - [ ] Structured waiting/overflow API, deterministic aggregate persistence and explicit synopsis worker remain unimplemented. Reserved aggregate outbox type remains disabled; audit compatibility before any future migration.
 - PR #3 stays open/unmerged; main untouched.
+
+## 2026-12-24 — Chapter rollup readiness facade and CI repair
+
+- [x] Added read-only structured readiness facade: ready or waiting_for_sources, with no partial snapshot when a scene source is missing.
+- [x] Added typed readiness conflict preserving VersionConflict compatibility for existing builder callers.
+- [x] Added regression cases for missing child Projection, stale expected version and integrity failure propagation.
+- [x] Corrected fresh-schema migration smoke assertion left at 0.1.26; exact new HEAD CI pending.
+- [ ] Token-aware overflow, deterministic persisted aggregate, ordered relational lineage, write transaction and explicit synopsis remain open. No worker dispatch or schema migration in this block.

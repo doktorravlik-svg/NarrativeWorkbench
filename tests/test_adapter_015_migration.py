@@ -48,10 +48,10 @@ def test_fresh_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.26", "adapter schema version is 0.1.26")
+            check(SCHEMA_VERSION == "0.1.27", "adapter schema version is 0.1.27")
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.26", "fresh database version marker")
+            )[0]["value"] == SCHEMA_VERSION, "fresh database version marker")
             adapter._verify_structure()
             check(True, "fresh schema structural and foreign-key verification")
             graph_indexes = {r["name"] for r in adapter.db.query(
