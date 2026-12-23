@@ -236,6 +236,9 @@ class StorageActivationTests(unittest.TestCase):
     def test_world_info_is_branch_scoped(self):
         a = self.fx.adapter
         a.ensure_branch("b2", "story-2", "chat-2")
+        # Project metadata is owned by a Writing Project; create the second
+        # branch's project before exercising branch-scoped World Info storage.
+        a.create_writing_object("b2", "project", "Project 2")
         for branch, content in (("b1", "branch-one"), ("b2", "branch-two")):
             version = a.get_state_version(branch)
             a.update_project_metadata(branch, {"world_info": normalize_world_info({

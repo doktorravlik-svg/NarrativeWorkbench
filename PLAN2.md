@@ -1,3 +1,9 @@
+## World Info CI fixture correction (2026-12-23)
+
+- [x] Explicit CI step now runs tests/test_phase6_worldinfo.py; first execution ran 30 tests and exposed one stale branch-scope fixture missing its second Writing Project. The other 29 tests passed, including hidden-L4 ACL and resolver fail-closed cases.
+- [x] Added the required second-branch Writing Project to the fixture; no production validation was relaxed.
+- [ ] Exact-HEAD Adapter CI must confirm all 30 World Info tests and then complete full regression/Compatibility Checker/Contract Smoke.
+
 ## 2026-12-23 — Summary source integrity and Feature Registry preflight (exact code/test HEAD)
 
 - [x] Summary Projection write/read now requires the source draft to be the object's current accepted_draft_uid, as well as accepted status and matching SHA-256 content hash.
