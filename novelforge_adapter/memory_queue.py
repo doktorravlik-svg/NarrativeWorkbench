@@ -243,6 +243,25 @@ class MemoryQueueMixin:
 
     def build_chapter_scene_summary_rollup_manifest(self, branch_uid, chapter_uid, expected_version,
                                                     summary_kind="detailed"):
+        """Build a rollup from one SQLite read snapshot.
+
+        The source manifest spans hierarchy, accepted-Draft and Projection
+        records. Read them under one transaction so a concurrent writer cannot
+        produce a mixed-time manifest assembled from different lifecycle states.
+        This remains a read-only snapshot builder, not a durable queue task.
+        """
+        self.db.begin()
+        try:
+            snapshot = self._build_chapter_scene_summary_rollup_manifest_snapshot(
+                branch_uid, chapter_uid, expected_version, summary_kind)
+            self.db.commit()
+            return snapshot
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _build_chapter_scene_summary_rollup_manifest_snapshot(self, branch_uid, chapter_uid, expected_version,
+                                                              summary_kind="detailed"):
         """Build a scene-summary rollup without inventing a chapter Draft/projection.
 
         Every visible scene must have a current accepted Draft and a ready
