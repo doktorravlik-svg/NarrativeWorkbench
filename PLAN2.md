@@ -2548,3 +2548,12 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Added tests for deterministic multi-scene rollup, missing/stale projection rejection and one-scene reuse.
 - [ ] Exact-HEAD CI is required before marking this block complete; no local test run is claimed.
 - [ ] Follow-up remains: lifecycle invalidation/revalidation for any future queued chapter aggregate and exact source-artifact provenance review for AutumnNote Plus. Do not add a chapter aggregate task until the outbox schema and projection contract support a non-Draft-derived summary without weakening Accepted Canon rules.
+
+
+## 2026-12-23 — Host runtime compatibility targets
+
+- [x] Rechecked official release notes: SillyTavern 1.20.1, KoboldCpp 1.127 and LM Studio 0.4.32 are the current stable targets found on 23 Dec 2026.
+- [ ] P0 — SillyTavern 1.20.1 compatibility: backup/restore World Info test fixture, verify 1.20.0+ World Info character-filter format and 1.19 rollback incompatibility, extension API and server-plugin lifecycle hooks; rerun L4 ACL/hidden-knowledge tests.
+- [ ] P1 — KoboldCpp 1.127: smoke test Gemma 4 26B-A4B, OpenAI-compatible endpoint, streaming/cancel, grammar/structured output, context/token accounting and parser behavior. Test the actual NVIDIA/CUDA path; do not infer Vulkan behavior from CUDA results.
+- [ ] P1 — LM Studio 0.4.32: read the installed version from the user's host before recommending upgrade; test OpenAI-compatible provider, reasoning separation, sampling defaults/overrides, cancellation and context accounting.
+- [ ] Keep the supported minimum and latest-tested runtime versions separate; do not update a user's local runtime or project compatibility claim without a real smoke-test result.

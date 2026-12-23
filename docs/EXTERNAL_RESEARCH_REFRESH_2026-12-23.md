@@ -138,3 +138,21 @@ References:
 - https://www.npmjs.com/package/autumnnote-plus
 - https://www.jsdelivr.com/package/npm/autumnnote-plus
 - https://vueblocks.com/package/autumnnote-plus
+
+
+## Runtime compatibility refresh — 2026-12-23
+
+Official release pages now confirm the following targets for the next compatibility matrix:
+
+| Component | Verified current stable | Relevant change | NovelForge action |
+|---|---:|---|---|
+| SillyTavern | 1.20.1 (20 Dec 2026) | 1.20.0 contains security fixes, private-address filtering and World Info character-filter format changes; 1.20.1 fixes an updater symlink-permission failure and otherwise matches 1.20.0 | Add 1.20.1 to compatibility tests. Back up World Info/lorebooks before upgrade; do not assume rollback to 1.19 can read the new filter format. Verify extension APIs and server plugin hooks before recommending upgrade. |
+| KoboldCpp | 1.127 (21 Dec 2026) | Model/parser/tool-call fixes, Qwen4/Inkling2 improvements, PLE shard support, and Whisper/TTS/music additions; upstream also notes Vulkan and stable-diffusion refactors | Add 1.127 to backend smoke tests. Test OpenAI-compatible chat, streaming/cancel, structured output/grammar, context reporting, and the target Gemma 4 GGUF path. Do not treat new audio/image features as NovelForge requirements. |
+| LM Studio | 0.4.32 (19 Dec 2026) | DeepSeek V4.1 reasoning/tool parsing, model sampling defaults, llama.cpp flash-attention/load-mode selection, NemoChonk templates and download reliability fixes | Add 0.4.32 to optional provider smoke tests; verify OpenAI-compatible endpoints, reasoning separation, sampling overrides and cancellation. User's installed version must be read from their machine before advising an upgrade. |
+
+The SillyTavern 1.20.0 World Info format change is a data-compatibility concern, not merely a UI version bump. Preserve a backup and test NovelForge's Lorebook/World Info ACL boundary with the upgraded host. Keep the minimum supported version and latest tested version distinct in the compatibility matrix.
+
+Official references:
+- https://github.com/SillyTavern/SillyTavern/releases
+- https://github.com/LostRuins/koboldcpp/releases
+- https://lmstudio.ai/changelog/lmstudio
