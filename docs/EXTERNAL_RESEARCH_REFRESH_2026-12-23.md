@@ -156,3 +156,8 @@ Official references:
 - https://github.com/SillyTavern/SillyTavern/releases
 - https://github.com/LostRuins/koboldcpp/releases
 - https://lmstudio.ai/changelog/lmstudio
+
+
+## AutumnNote Plus 4.3.2 follow-up — 2026-12-23
+
+The upstream GitHub CHANGELOG identifies 4.3.2 (2026-12-11) as a maintenance release: no change to editor code, options, events, API or published package assets. It updates development tooling, restores a clean security audit (including ws override ranges, ESLint 10.16, Vitest 5/jsdom 31), and fixes flaky test teardown. NovelForge's vendored 4.3.1 UMD/CSS/official locale assets are byte-identical and safe to retain; vendor-manifest provenance has been advanced to 4.3.2 without changing asset SHA-256 or sizes. No new runtime behavior should be assumed from 4.3.2. Keep AutumnNote autoSave disabled and use NovelForge's explicit Candidate/SQLite lifecycle.

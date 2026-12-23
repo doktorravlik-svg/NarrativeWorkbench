@@ -2573,3 +2573,13 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] The earlier run on commit 3c1bef4 exposed two fixture/lifecycle failures; the chapter-state guard was corrected and the later exact-HEAD suite passed. The failed historical run remains visible and is not counted as a pass.
 - [ ] Remaining accessibility work: 200% zoom, forced-colors, reduced-motion, keyboard/focus restoration, screen-reader testing and manual real-device checks.
 - PR #3 remains open/unmerged; main remains untouched.
+
+
+## 2026-12-23 — AutumnNote Plus 4.3.2 and Scene-at-a-glance
+
+- [x] Verified upstream CHANGELOG: AutumnNote Plus 4.3.2 was released 2026-12-11 and explicitly states no changes to editor code, options, events, API or published package assets from 4.3.1. Changes are development tooling, dependency/security audit and release automation.
+- [x] Updated vendor-manifest provenance for shipped upstream AutumnNote assets to 4.3.2 while preserving exact existing SHA-256 and byte sizes. No binary replacement or invented hash. Community RU/UK translation assets retain their separate 4.3.1 provenance.
+- [x] Added a read-only Scene-at-a-glance strip: parent chapter, accepted Draft word count, loaded Candidate count and editor dirty/unsaved state. Uses existing hierarchy cache, loaded Drafts and shared editor state; no extra API request, no Canon mutation, no second persistence path.
+- [x] Added static UI contract assertions. Existing visual E2E viewport matrix still covers 320/360/390/768/1024/1440 widths.
+- [ ] Exact-HEAD Adapter + Visual E2E must pass before closing this block.
+- [ ] Summary Projection freshness is intentionally not shown: current browser details do not expose a reliable freshness contract. Do not guess or issue an unplanned request.

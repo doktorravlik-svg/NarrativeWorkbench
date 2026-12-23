@@ -149,3 +149,8 @@ The visual E2E matrix now also exercises 360×800 and 320×720. These run the ex
 ## Exact-HEAD responsive verification — 2026-12-23
 
 The updated visual regression suite passed on code/test HEAD 52a58118813e48a52b9dd98bab80a254f9251a74 (GitHub Actions run 51372351590). It exercised 1440×900, 1024×768, 768×900, 390×844, 360×800 and 320×720, including the existing checks for workspace overflow, writing toolbar/language selector, revision parent label, AutumnNote toolbar and Scene save-row overlap. This confirms the automated geometry assertions at those viewport sizes; it is not a full WCAG 2.2 AA conformance claim.
+
+
+## Scene-at-a-glance strip — 2026-12-23
+
+Added a compact, read-only second row to the Scene HUD. It shows the parent chapter, accepted Draft word count, loaded Candidate count and whether the editor has unsaved changes. Values derive from the active hierarchy cache, already-loaded Draft list and shared editor state; there is no new API request and no second save mechanism. The auto-fit grid wraps on narrow widths. Summary freshness is deliberately not shown until the UI has a reliable source/projection freshness field.
