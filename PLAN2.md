@@ -2512,3 +2512,12 @@ PR #3 remains open/unmerged; `main` untouched.
 - [ ] Live provider smoke tests on KoboldCPP and other supported endpoints.
 
 The current chapter hook is invalidation only; it does not generate a replacement Summary. See [Durable Summary Queue 0.1.26](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md) and [user guide](docs/SUMMARY_QUEUE_USER_GUIDE_RU.md).
+
+
+## README language editions — 2026-12-23
+
+- [x] Added a complete English project README at `README.en.md`.
+- [x] Added a Ukrainian project README at `README.uk.md`.
+- [x] Updated the Russian root `README.md` to Adapter/Schema 0.1.26 and replaced stale current-version statements with historical context.
+- [x] Added language navigation links to all README editions and documented the Summary Queue state consistently.
+- [ ] Verify the documentation-only commits with exact-HEAD CI; latest branch HEAD is `1d297eecfbae8ec49985d0ec2f36eda8f5ad12b0`, Adapter Push run `51363537768` is queued.
