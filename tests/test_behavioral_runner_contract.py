@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from importlib.metadata import version
+
 from run_behavioral_tests import load_registry, load_scenarios, ADAPTER_VERSION, build_report, build_system_prompt, scenario_verdict, PROFILES, call_kobold
 
 class BehavioralRunnerRegistryTests(unittest.TestCase):
@@ -47,7 +49,7 @@ class BehavioralRunnerRegistryTests(unittest.TestCase):
         self.assertEqual(by_id["B02_canon_integrity"]["task"], "scene_generation")
 
     def test_runner_uses_current_adapter_release(self):
-        self.assertEqual(ADAPTER_VERSION, "0.1.27.0-rc1")
+        self.assertEqual(ADAPTER_VERSION, version("novelforge-adapter"))
 
     def test_json_report_preserves_raw_response_and_diagnostics(self):
         runs = [{
