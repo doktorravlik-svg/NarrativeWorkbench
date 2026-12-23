@@ -281,7 +281,15 @@ def test_summary_lineage_rejects_cross_branch_link():
     try:
         adapter.ensure_branch("branch-b", "story-b", "chat-b")
         parent = _accepted_summary(adapter, "branch-a", "chapter", "ch1", "chapter-a")
-        child = _accepted_summary(adapter, "branch-b", "scene", "sc1", "scene-b")
+        adapter.db.exec("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                        ("p2", "story-b", "Other Project", "", "{}", 1, 1))
+        adapter.db.exec("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",
+                        ("b2", "p2", None, "Other Book", 0, "planned", "{}", 1, 1))
+        adapter.db.exec("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        ("ch-b", "b2", None, 1, 0, "Other Chapter", "planned", None, None, None, "{}", 1, 1))
+        adapter.db.exec("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        ("sc-b", "ch-b", 1, 0, "Other Scene", "planned", None, None, None, "{}", 1, 1))
+        child = _accepted_summary(adapter, "branch-b", "scene", "sc-b", "scene-b")
         try:
             adapter.link_summary_lineage(parent, child)
             raise AssertionError("cross-branch summary lineage must fail")

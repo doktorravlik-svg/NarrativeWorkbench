@@ -1,3 +1,5 @@
+- 2026-12-23 12:24 +02:00 — **Summary lineage fixture correction:** cross-branch test now creates a real branch-b-owned Project/Book/Chapter/Scene hierarchy before attempting the forbidden cross-branch link; this respects the story-ownership trigger and exercises the intended lineage guard. CI pending.
+
 - 2026-12-23 12:20 +02:00 — **CI wiring:** explicitly compile and execute `tests/test_provider_pinning.py` in Adapter workflow; Summary lineage regressions run inside the existing Quick Idea Inbox step. Exact-HEAD CI pending. Context Builder/automatic Summary and World Info alternate-path audits remain open. PR #3 open/unmerged; `main` untouched.
 
 - 2026-12-23 12:15 +02:00 — **Schema assertion + Summary lineage regression follow-up:** corrected stale 0.1.23 schema marker in `tests/test_quick_idea_inbox.py`; added lineage regressions for cross-branch rejection, wrong chapter/scene ownership, cycle rejection and stale ancestor propagation. CI pending; Summary Context Builder/automatic generation still open. PR #3 open/unmerged; `main` untouched.
