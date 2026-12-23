@@ -200,6 +200,11 @@ class DraftMixin:
                                        (branch_uid,object_type,object_uid,draft_uid,actual_hash,now_ts())).rowcount
             if changed != 1:
                 raise VersionConflict("accepted draft pointer update failed")
+            # Cancel pending and leased Summary work for the superseded accepted
+            # revision in the same transaction as the pointer switch. Completion
+            # still performs its own source-current fence as the final authority.
+            self._cancel_summary_tasks_for_target_in_transaction(
+                branch_uid, object_type, object_uid, draft_uid)
             # The previous accepted version is archived only after the pointer has moved.
             if old_uid:
                 self.db.exec("UPDATE %s SET status='archived' WHERE draft_uid=?" % table,(old_uid,))
