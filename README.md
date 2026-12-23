@@ -1,10 +1,15 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.25.0-rc1 (Schema 0.1.25)
+# NovelForge Core 2.2.4 + Adapter 0.1.26.0-rc1 (Schema 0.1.26)
 
 NovelForge предназначен прежде всего для длинной прозы, романов, интерактивного повествования и RP. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
 KoboldCPP поддерживается напрямую, без обязательного SillyTavern; SillyTavern остаётся дополнительным интерфейсом.
 
 > **Проверка на 2026-12-23:** Adapter 0.1.25.0-rc1 / Schema 0.1.25. Exact code/test HEAD `06cad26154f33e701b22f109fa4372cbb985d2cd`: GitHub Actions run `51326149809` — Adapter tests PASS и Windows cross-process storage PASS. Writing Context Builder step 56, World Info resolver/L4 ACL step 59, полный regression, Compatibility Checker и Contract Smoke прошли. Summary Projections подключены к Novel Writing Context Builder (detailed предпочтительнее one_line; сцена + родительская глава); устаревший источник не инжектируется; при скрытых L4-знаниях Summary блокируется для ограниченного POV. Статический аудит основных context entry paths выполнен, но не является полной runtime security proof. Автоматическая генерация/перестроение Summary, проверка хешей реально загруженных provider-host файлов и live LM Studio/KoboldCPP + Gemma smoke test остаются открытыми. PR #3 открыт/не слит, base `main`; `main` не изменён.
+
+
+> **Актуальный статус на 2026-12-23:** Adapter 0.1.26.0-rc1 / Schema 0.1.26. На кодовом HEAD `9bb683684305e17d5f012c2c16c9570635176ad3` прошли Adapter Push (`51359435524`), Adapter PR (`51359448451`) и UI visual E2E (`51359448359`). Добавлены долговременная очередь Summary, строгая привязка провайдера и источника, атомарное сохранение Summary Projection, защита от устаревших результатов и отмена задач Summary главы при принятии нового Draft сцены. **Автоматическая пересборка Summary главы из агрегированного набора принятых сцен ещё не реализована**; также остаются отдельные lifecycle hooks для archive/delete/move/split/merge. См. [пользовательскую справку RU](docs/SUMMARY_QUEUE_USER_GUIDE_RU.md), [технический контракт](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md) и [PLAN2](PLAN2.md). Документационные изменения после этого кодового HEAD требуют отдельного CI прогона. PR #3 открыт и не слит; `main` не изменён.
+
+**Языки README:** [English](README.en.md) · [Українська](README.uk.md) · Русский (текущий файл).
 
 ## Reference test project
 
