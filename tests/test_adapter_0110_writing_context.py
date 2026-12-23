@@ -113,6 +113,27 @@ def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed(
     finally: close(a,p)
 
 
+def test_summary_projection_is_filtered_when_l4_contains_hidden_knowledge():
+    a,p=setup()
+    try:
+        _put_context_summary_projection(
+            a, "scene", "sc1", "detailed",
+            "The hidden passphrase is Moonwell and Bob knows it.")
+        a.db.exec(
+            "INSERT INTO ledger (record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,"
+            "was_value,now_value,cause,certainty,known_by,content_hash) "
+            "VALUES(?,?,?,?,?,'immutable',NULL,?,?, 'certain',?,?)",
+            ("hidden-secret","parent","test|hidden-secret","secret","secret.test",
+             "Moonwell is the secret passphrase","ACL test",__import__("json").dumps(["pov-b"]),
+             "hash-hidden-secret"))
+        pack=a.build_writing_context(
+            "parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
+        assert pack["hidden_knowledge"] is True
+        assert not any("Moonwell" in x.get("now_value","") for x in pack["blocks"])
+        assert ("sc1:summary", "pov_filtered_summary") in pack["dropped"]
+    finally: close(a,p)
+
+
 def test_stale_summary_projection_is_not_injected_into_novel_context():
     a,p=setup()
     try:

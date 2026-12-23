@@ -36,7 +36,7 @@ class ContextMixin:
         """Build an ACL-aware L1-L5 context pack without dumping the full branch history."""
         if branch_uid is None:
             return {"blocks": [], "fail_closed": True, "dropped": [], "est_tokens": 0,
-                    "layers": {}, "sources": []}
+                    "layers": {}, "sources": [], "hidden_knowledge": False}
 
         participants = list(participants or [])
         allowed_actors = set(str(x) for x in participants if x)
@@ -286,7 +286,8 @@ class ContextMixin:
             layer_counts[layer] = layer_counts.get(layer, 0) + 1
             sources.append({"layer": layer, "source_id": rec.get("_source_id") or rec.get("record_uid")})
         return {"blocks": kept, "fail_closed": False, "dropped": dropped,
-                "est_tokens": used, "layers": layer_counts, "sources": sources}
+                "est_tokens": used, "layers": layer_counts, "sources": sources,
+                "hidden_knowledge": hidden_knowledge}
 
     def _token_cost(self, rec, tokenizer):
         payload = json.dumps({k: rec.get(k) for k in ("rec_type","field_path","was_value","now_value","cause")}, ensure_ascii=False)
@@ -528,7 +529,16 @@ class ContextMixin:
         # Prefer the detailed projection; use one_line only when detailed is absent.
         # Keep the legacy summaries resolver as a backward-compatible fallback.
         if object_type in ("scene", "chapter"):
+            # Summary text has no per-fact known_by metadata. If L4 contains
+            # knowledge hidden from this POV, neither new nor legacy summaries
+            # may be injected: they could paraphrase a filtered secret.
+            summary_context_blocked = bool(base.get("hidden_knowledge")) and self.acl.pov_mode != "omniscient"
+            if summary_context_blocked:
+                dropped.append((object_uid + ":summary", "pov_filtered_summary"))
+
             def _projection_block(obj_type, obj_uid, field_path):
+                if summary_context_blocked:
+                    return False
                 getter = getattr(self, "get_summary_projection", None)
                 if not callable(getter):
                     return False
@@ -563,6 +573,8 @@ class ContextMixin:
             accepted_draft = getattr(self, "_summary_accepted_draft", None)
             if callable(resolve_summary) and callable(accepted_draft):
                 def _legacy_summary_block(obj_type, obj_uid, field_path):
+                    if summary_context_blocked:
+                        return
                     try:
                         summary = resolve_summary(branch_uid, obj_type, obj_uid)
                         accepted = accepted_draft(branch_uid, obj_type, obj_uid)
