@@ -1225,6 +1225,10 @@ class WritingMixin:
                                 reason=reason.strip(), actor=actor)
             if self.get_state_version(branch_uid) != expected_version + 2:
                 raise VersionConflict("branch state changed during scene split")
+            # Split changes both accepted scene sources and scene membership.
+            # Cancel leased as well as queued chapter aggregates in this transaction.
+            self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                branch_uid, chapter_uid, now)
             new_scene = self._get_writing_row("scene", new_scene_uid)
             self.db.commit()
             return {"scene": new_scene, "source_scene_uid": scene_uid,
@@ -1304,6 +1308,9 @@ class WritingMixin:
                                 after_hash=None, reason=reason.strip(), actor=actor)
             if self.get_state_version(branch_uid) != expected_version + 2:
                 raise VersionConflict("branch state changed during scene merge")
+            # Merge changes scene membership and the surviving accepted Draft.
+            self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                branch_uid, chapter_uid, now)
             self.db.commit()
             return {"scene_uid": scene_uid, "previous_scene_uid": previous["scene_uid"],
                     "merged_draft_uid": new_draft_uid, "chapter_uid": chapter_uid,
@@ -1528,6 +1535,17 @@ class WritingMixin:
                     "WHERE branch_uid=? AND state_version=?",
                     (branch_uid, expected_version)).rowcount != 1:
                 raise VersionConflict("branch state changed during move")
+            if object_type == "scene":
+                # Scene membership affects both chapter rollups. Keep this in
+                # the same transaction as the structural move so a worker can
+                # never complete against a half-updated hierarchy.
+                self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                    branch_uid, old_parent_uid, now)
+                if new_parent_uid != old_parent_uid:
+                    self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                        branch_uid, new_parent_uid, now)
+            # Moving a chapter between books does not change its scene set or
+            # accepted Draft sources; chapter Summary work remains valid.
             self.db.commit()
             return {"object_type": object_type, "object_uid": object_uid,
                     "old_parent_uid": old_parent_uid, "new_parent_uid": new_parent_uid,

@@ -2547,7 +2547,9 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Added build_chapter_scene_summary_rollup_manifest: deterministic, bounded rollup over fresh scene Summary Projections, pinning accepted Draft IDs/hashes and projection IDs/hashes. Missing/stale scene summaries fail closed; one-scene chapter reuses the scene projection without inference. It does not enqueue, persist a chapter projection or create Accepted Canon.
 - [x] Added tests for deterministic multi-scene rollup, missing/stale projection rejection and one-scene reuse.
 - [x] Exact code/test HEAD 52a58118813e48a52b9dd98bab80a254f9251a74: Adapter CI run 51372338437 SUCCESS (Summary Queue test, full regression, compatibility checker and contract smoke); UI Visual E2E run 51372351590 SUCCESS, including 320×720 and 360×800. No local test run is claimed.
-- [ ] Follow-up remains: lifecycle invalidation/revalidation for any future queued chapter aggregate and exact source-artifact provenance review for AutumnNote Plus. Do not add a chapter aggregate task until the outbox schema and projection contract support a non-Draft-derived summary without weakening Accepted Canon rules.
+- [x] Added transactional lifecycle invalidation for chapter Summary tasks on scene split, merge and scene move (both source and destination chapters); leased tasks have all lease/deadline fields cleared. Chapter moves between books intentionally do not invalidate a scene-derived rollup because the chapter's scene membership and accepted sources are unchanged.
+- [x] Added regression tests for split with a leased chapter task and rejected late completion, merge cancellation, and cross-chapter scene move cancellation. Exact-HEAD CI is pending; do not treat this item as verified until it passes.
+- [ ] Archive/delete/restore lifecycle transitions and explicit full-source revalidation for any future queued rollup remain open. Do not add a chapter aggregate task until its source manifest can be persisted and revalidated without weakening Accepted Canon rules.
 
 
 ## 2026-12-23 — Host runtime compatibility targets

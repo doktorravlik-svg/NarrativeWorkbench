@@ -70,7 +70,7 @@ Exact HEAD `9bb683684305e17d5f012c2c16c9570635176ad3` passed:
 - Adapter PR run `51359448451` — SUCCESS.
 - UI visual E2E run `51359448359` — SUCCESS (responsive UI visual regression and provider/VRAM E2E).
 
-This closes CI for the current code HEAD, not the remaining product work. Automatic chapter Summary generation from an aggregate of accepted scene Drafts is still **not implemented**. The current hook cancels stale chapter tasks; it does not enqueue a replacement. Archive/delete/move/split/merge invalidation also needs dedicated transactional hooks and tests. Live provider checks remain separate.
+This closes CI for the current code HEAD, not the remaining product work. Automatic chapter Summary generation from an aggregate of accepted scene Drafts is still **not implemented**. The current hook cancels stale chapter tasks; it does not enqueue a replacement. Archive/delete/restore invalidation and full-source revalidation for a future queued rollup remain open. Scene split, merge and move are now handled by transactional hooks; live provider checks remain separate.
 
 
 ## Chapter scene-summary rollup manifest (Adapter 0.1.26)
@@ -85,3 +85,17 @@ The adapter now exposes the build_chapter_scene_summary_rollup_manifest method a
 - Any future queued aggregate must persist this manifest atomically with enqueue and revalidate every source before completion. No chapter-level worker task is enabled by this helper alone.
 
 Verification: Adapter CI run 51372338437 passed on code/test HEAD 52a58118813e48a52b9dd98bab80a254f9251a74, including the Summary Queue test module and full regression.
+
+
+## Structural scene lifecycle invalidation (2026-12-23)
+
+Chapter Summary work is now invalidated in the same transaction as structural scene changes:
+
+- `split_scene_at` cancels active chapter Summary tasks after both replacement accepted Drafts and the new scene are staged.
+- `merge_scene_with_previous` cancels chapter Summary tasks after the merged accepted Draft and branch-local tombstone are staged.
+- `move_writing_object` cancels both source and destination chapter Summary tasks when a scene changes chapter. Same-chapter reordering cancels that chapter's work.
+- Cancellation includes `pending`, `retry_wait` and `leased` tasks and clears lease token, expiry, heartbeat and hard deadline, so a late worker cannot complete the cancelled task.
+- Moving a chapter between books does not invalidate scene-derived summaries: scene membership and accepted Draft sources are unchanged.
+- Regression tests cover split/late completion, merge, and cross-chapter move. CI is pending on the new exact code/test HEAD.
+
+This is invalidation only. It does not enqueue replacement chapter summaries, create a chapter Projection, or promote generated text to Accepted Canon.

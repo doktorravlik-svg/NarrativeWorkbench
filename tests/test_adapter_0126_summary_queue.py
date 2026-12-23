@@ -257,6 +257,87 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.build_chapter_summary_manifest(
                 "b1", "ch1", self.adapter.get_state_version("b1"))
 
+    def _accepted_chapter_summary_task(self):
+        chapter = self.adapter.create_draft(
+            "b1", "chapter", "ch1", "Chapter working manuscript.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft(
+            "b1", "chapter", "ch1", chapter["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "chapter", "ch1", chapter["draft_uid"],
+            self.adapter.get_state_version("b1"), summary_kind="detailed")
+        return chapter, queued
+
+    def test_scene_split_cancels_leased_chapter_summary_atomically(self):
+        self.accepted_scene("First half of the scene. Second half of the scene.")
+        chapter, queued = self._accepted_chapter_summary_task()
+        task = self.adapter.claim_memory_task()
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        version = self.adapter.get_state_version("b1")
+        result = self.adapter.split_scene_at(
+            "b1", "sc1", 25, version, reason="Split for lifecycle regression")
+        self.assertTrue(result["new_scene_uid"])
+        state = self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,hard_deadline_at "
+            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+        self.assertEqual(state["status"], "cancelled")
+        self.assertIsNone(state["lease_token"])
+        self.assertIsNone(state["lease_expires_at"])
+        self.assertIsNone(state["hard_deadline_at"])
+        stale = {"summary_kind": "detailed", "summary_text": "Must not complete.",
+                 "source_draft_uid": chapter["draft_uid"],
+                 "source_content_hash": chapter["content_hash"]}
+        with self.assertRaises(VersionConflict):
+            self.adapter.complete_memory_task(
+                task["task_uid"], task["lease_token"], stale)
+        self.assertEqual(
+            self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
+
+    def test_scene_merge_cancels_chapter_summary_work(self):
+        self.accepted_scene("First scene text.")
+        self._add_second_accepted_scene()
+        _, queued = self._accepted_chapter_summary_task()
+        version = self.adapter.get_state_version("b1")
+        self.adapter.merge_scene_with_previous(
+            "b1", "sc2", version, reason="Merge for lifecycle regression")
+        state = self.adapter.db.query(
+            "SELECT status,lease_token FROM memory_outbox WHERE task_uid=?",
+            (queued["task_uid"],))[0]
+        self.assertEqual(state["status"], "cancelled")
+        self.assertIsNone(state["lease_token"])
+
+    def test_scene_move_cancels_source_and_destination_chapter_tasks(self):
+        self.accepted_scene("Scene to move between chapters.")
+        self.adapter.db.exec(
+            "INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("ch2", "book1", None, 2, 1, "Destination Chapter", "planned",
+             None, None, None, "{}", 1, 1))
+        self.adapter.db.commit()
+        tasks = []
+        for chapter_uid in ("ch1", "ch2"):
+            draft = self.adapter.create_draft(
+                "b1", "chapter", chapter_uid, "Chapter manuscript " + chapter_uid,
+                self.adapter.get_state_version("b1"))
+            self.adapter.accept_draft(
+                "b1", "chapter", chapter_uid, draft["draft_uid"],
+                self.adapter.get_state_version("b1"))
+            queued = self.adapter.enqueue_summary_generation(
+                "b1", "chapter", chapter_uid, draft["draft_uid"],
+                self.adapter.get_state_version("b1"), summary_kind="detailed")
+            tasks.append(queued)
+        version = self.adapter.get_state_version("b1")
+        moved = self.adapter.move_writing_object(
+            "b1", "scene", "sc1", "chapter", "ch2", 0, version,
+            reason="Move for lifecycle regression")
+        self.assertTrue(moved["moved"])
+        states = self.adapter.db.query(
+            "SELECT target_uid,status,lease_token FROM memory_outbox "
+            "WHERE task_uid IN (?,?) ORDER BY target_uid",
+            (tasks[0]["task_uid"], tasks[1]["task_uid"]))
+        self.assertEqual([row["status"] for row in states], ["cancelled", "cancelled"])
+        self.assertTrue(all(row["lease_token"] is None for row in states))
+
     def test_scene_acceptance_eagerly_cancels_chapter_summary_work(self):
         chapter = self.adapter.create_draft(
             "b1", "chapter", "ch1", "Chapter working manuscript.",
