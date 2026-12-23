@@ -2473,3 +2473,9 @@ Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUM
 - [ ] Exact-HEAD CI has not yet confirmed these latest code changes. Do not claim test success until the workflow executes the Summary Queue, migration, hierarchy, full regression and contract gates.
 - [ ] This does not yet prove automatic chapter Summary rebuilding after scene edits. Scene acceptance currently cancels obsolete Summary tasks for that scene; chapter-level regeneration needs an explicit, valid source contract and must not fabricate a chapter Draft or summarize stale chapter text.
 - [ ] Populated 0.1.25 migration fixture with replay/lease/provider pin remains open; UI fixes remain gated behind backend verification.
+
+## 2026-12-23 — Continued Adapter release-assertion sweep
+
+- [x] Adapter run `51355076599` passed the previously failing Writing hierarchy 0.1.26 step and then exposed another stale current-schema assertion in `tests/test_adapter_018_writing_state.py` (snapshot expected 0.1.25). Updated the snapshot assertion to 0.1.26 (commit `ed0cb1eb632242d8ec7bb0c932877be052d92fea`).
+- [x] Proactively inspected the next Writing Draft test and found three more current-release references in `tests/test_adapter_019_writing_drafts.py`; updated those and its release docstring to 0.1.26 (commit `896fc797c0540cb4819ce82f56fe00474fd5914e`). Historical 0.1.8 migration fixture marker remains unchanged.
+- [ ] The CI run `51355076599` is for the earlier commit and cannot verify the latest fixes. Exact latest-head CI is still required; expect the sequential suite to expose any further stale assertions before the full regression gate.
