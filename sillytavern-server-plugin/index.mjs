@@ -137,6 +137,17 @@ export async function init(router) {
         env: { ...process.env, NOVELFORGE_PROVIDERS_PATH: process.env.NOVELFORGE_PROVIDERS_PATH || path.join(repoRoot, 'data', 'providers.json') },
     });
     memoryQueueRunner.start();
+    router.get('/memory-runner/status', (_request, response) => {
+        response.json({ ok: true, result: memoryQueueRunner?.status() || { state: 'stopped', enabled: false } });
+    });
+    router.post('/memory-runner/enable', (_request, response) => {
+        const ok = memoryQueueRunner?.enable() === true;
+        response.status(ok ? 200 : 409).json({ ok, result: memoryQueueRunner?.status() });
+    });
+    router.post('/memory-runner/disable', (_request, response) => {
+        const ok = memoryQueueRunner?.disable() === true;
+        response.status(ok ? 200 : 409).json({ ok, result: memoryQueueRunner?.status() });
+    });
     console.log(`[NovelForge] Local Adapter bridge ready; DB: ${databasePath}`);
 }
 

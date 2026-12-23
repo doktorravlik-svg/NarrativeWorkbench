@@ -118,6 +118,14 @@ class MemoryQueueMixin:
             raise StorageError("target_type must be freeform, scene or chapter")
         if not profile_id or len(str(profile_id)) > 120 or not profile_version or len(str(profile_version)) > 80:
             raise StorageError("invalid extraction profile identity")
+        from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+        pinned_config = load_provider_config()
+        provider_pin = {
+            "provider_id": str(pinned_config["id"]), "provider_type": str(pinned_config["type"]),
+            "model_id": str(pinned_config["model"]),
+            "config_fingerprint": provider_config_fingerprint(pinned_config),
+            "provider_config_version": 1, "pin_policy": "strict",
+        }
         self.db.begin()
         try:
             if self.get_state_version(branch_uid) != expected_version:
@@ -167,6 +175,7 @@ class MemoryQueueMixin:
                 "target_type": target_type, "target_uid": target_uid, "source_draft_uid": draft_uid,
                 "source_draft_hash": draft["content_hash"], "profile_id": str(profile_id),
                 "profile_version": str(profile_version),
+                **provider_pin,
             }
             idempotency_key = sha256(identity)
             existing = self.db.query(
@@ -182,13 +191,13 @@ class MemoryQueueMixin:
                 "INSERT INTO memory_outbox "
                 "(task_uid,branch_uid,source_message_uid,source_swipe_uid,source_revision,"
                 "source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,"
-                "target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,"
+                "target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,"
                 "idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
                 (task_uid, branch_uid, source_message_uid, source_swipe_uid, int(source_revision),
                  source_content_hash, int(expected_version), self.MEMORY_TASK_TYPE, self.MEMORY_TASK_SCHEMA,
                  self.MEMORY_RESULT_SCHEMA, target_type, target_uid, draft_uid, draft["content_hash"],
-                 str(profile_id), str(profile_version), idempotency_key, encoded.decode("utf-8"),
+                 str(profile_id), str(profile_version), provider_pin["provider_id"], provider_pin["provider_type"], provider_pin["model_id"], provider_pin["config_fingerprint"], provider_pin["provider_config_version"], provider_pin["pin_policy"], idempotency_key, encoded.decode("utf-8"),
                  hashlib.sha256(encoded).hexdigest(), now, now, now))
             self.db.commit()
             return {"created": True, "task_uid": task_uid, "status": "pending",
@@ -437,15 +446,15 @@ class MemoryQueueMixin:
                 "(task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,"
                 "source_revision,source_content_hash,source_state_version,task_type,task_schema_version,"
                 "result_schema_version,target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,"
-                "profile_version,idempotency_key,input_payload,input_hash,status,attempts,max_attempts,"
+                "profile_version,provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,idempotency_key,input_payload,input_hash,status,attempts,max_attempts,"
                 "available_at,created_at,updated_at) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
                 (replay_uid, task_uid, actor, original["branch_uid"], original["source_message_uid"],
                  original["source_swipe_uid"], original["source_revision"], original["source_content_hash"],
                  original["source_state_version"], original["task_type"], original["task_schema_version"],
                  original["result_schema_version"], original["target_type"], original["target_uid"],
                  original["source_draft_uid"], original["source_draft_hash"], original["profile_id"],
-                 original["profile_version"], replay_key, original["input_payload"], original["input_hash"],
+                 original["profile_version"], original["provider_id"], original["provider_type"], original["model_id"], original["config_fingerprint"], original["provider_config_version"], original["pin_policy"], replay_key, original["input_payload"], original["input_hash"],
                  now, now, now))
             self.db.commit()
             return {"created": True, "task_uid": replay_uid, "replay_of_task_uid": task_uid,

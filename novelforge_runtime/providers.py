@@ -157,6 +157,31 @@ def _extract_model_ids(raw_models):
     return models
 
 
+def provider_config_fingerprint(config):
+    """Stable non-secret identity for a pinned provider configuration."""
+    if not isinstance(config, dict):
+        raise ProviderConfigError("provider config must be an object")
+    parsed = urlsplit(str(config.get("base_url") or ""))
+    identity = {
+        "id": config.get("id"), "type": config.get("type"),
+        "endpoint": {"scheme": parsed.scheme.lower(), "host": (parsed.hostname or "").lower(),
+                     "port": parsed.port, "path": parsed.path.rstrip("/")},
+        "model": config.get("model"), "connect_timeout": config.get("connect_timeout"),
+        "read_timeout": config.get("read_timeout"), "timeout": config.get("timeout"),
+        "native_parameters": bool(config.get("native_parameters", False)),
+        "sampling_mode": config.get("sampling_mode", "profile"),
+        "sampling_overrides": config.get("sampling_overrides") or {},
+        "system_prompt_lang": config.get("system_prompt_lang", "en"),
+        "chat_path": config.get("chat_path", "/chat/completions"),
+        "models_path": config.get("models_path", "/models"),
+        "reasoning": bool(config.get("reasoning", False)),
+        "limit": config.get("limit") or {}, "capabilities": config.get("capabilities") or {},
+    }
+    raw = json.dumps(identity, sort_keys=True, ensure_ascii=False,
+                     separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def resolve_role_provider_id(data, role_id, active_id):
     """Resolve role_routing[role_id] to a provider id with active fallback.
 

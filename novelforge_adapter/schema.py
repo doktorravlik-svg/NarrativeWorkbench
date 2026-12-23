@@ -69,6 +69,7 @@ class SchemaMixin:
                 ("0.1.21", self._mig_0121),
                 ("0.1.22", self._mig_0122),
                 ("0.1.23", self._mig_0123),
+                ("0.1.24", self._mig_0124),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -1294,3 +1295,26 @@ class SchemaMixin:
         )
         for statement in statements:
             self.db.exec(statement)
+
+
+    def _mig_0124(self):
+        """Add immutable provider pin identity to durable memory tasks."""
+        columns = {row["name"] for row in self.db.query("PRAGMA table_info(memory_outbox)")}
+        for name, declaration in (
+            ("provider_id", "TEXT NOT NULL DEFAULT ''"),
+            ("provider_type", "TEXT NOT NULL DEFAULT ''"),
+            ("model_id", "TEXT NOT NULL DEFAULT ''"),
+            ("config_fingerprint", "TEXT NOT NULL DEFAULT ''"),
+            ("provider_config_version", "INTEGER NOT NULL DEFAULT 0"),
+            ("pin_policy", "TEXT NOT NULL DEFAULT 'legacy_unpinned'"),
+        ):
+            if name not in columns:
+                self.db.exec("ALTER TABLE memory_outbox ADD COLUMN %s %s" % (name, declaration))
+        self.db.exec("DROP TRIGGER IF EXISTS trg_memory_outbox_identity_immutable")
+        self.db.exec("""CREATE TRIGGER trg_memory_outbox_identity_immutable
+            BEFORE UPDATE OF task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,source_revision,
+            source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,
+            target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,
+            provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,
+            idempotency_key,input_payload,input_hash,created_at ON memory_outbox
+            BEGIN SELECT RAISE(ABORT,'memory outbox task identity is immutable'); END""")

@@ -16,7 +16,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from novelforge_runtime.canon_extract import CANON_EXTRACTOR_INSTRUCTION, _extract_json_array
-from novelforge_runtime.providers import create_provider, load_provider_config
+from novelforge_runtime.providers import create_provider, load_provider_config, provider_config_fingerprint
 
 
 MAX_INPUT_CHARS = 200_000
@@ -52,7 +52,16 @@ def extract(task, client_factory=None):
             isinstance(value, str) and value for value in (target_uid, draft_uid)):
         raise ValueError("invalid_candidate_identity")
 
-    config = load_provider_config()
+    pin_fields = ("provider_id", "provider_type", "model_id", "config_fingerprint", "provider_config_version", "pin_policy")
+    if not all(task.get(key) not in (None, "") for key in pin_fields):
+        raise ValueError("legacy_task_provider_unpinned")
+    if task.get("pin_policy") != "strict" or int(task.get("provider_config_version", 0)) != 1:
+        raise ValueError("unsupported_provider_pin_policy")
+    config = load_provider_config(selected=task["provider_id"])
+    if (config.get("id") != task["provider_id"] or config.get("type") != task["provider_type"] or
+            config.get("model") != task["model_id"] or
+            provider_config_fingerprint(config) != task["config_fingerprint"]):
+        raise ValueError("provider_pin_mismatch")
     client = (client_factory or create_provider)(config)
     global _ACTIVE_CLIENT, _ACTIVE_REQUEST_UID
     _ACTIVE_CLIENT = client

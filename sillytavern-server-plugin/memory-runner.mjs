@@ -26,16 +26,41 @@ export class MemoryQueueRunner {
         this.child = null;
         this.activeTask = null;
         this.stopping = false;
+        this.enabled = false;
         this.busy = false;
+        this.lastPollAt = null;
+        this.lastErrorCode = null;
     }
 
-    start() {
-        if (this.timer || this.stopping) return;
-        this._schedule(0);
+    start() { return this.enable(); }
+
+    enable() {
+        if (this.stopping) return false;
+        this.enabled = true;
+        if (!this.timer && !this.busy) this._schedule(0);
+        return true;
+    }
+
+    disable() {
+        this.enabled = false;
+        clearTimeout(this.timer);
+        this.timer = null;
+        return true;
+    }
+
+    status() {
+        return {
+            state: this.stopping ? 'stopping' : !this.enabled ? 'disabled' :
+                this.activeTask ? 'running' : this.busy ? 'polling' : 'idle',
+            enabled: this.enabled, stopping: this.stopping, busy: this.busy,
+            activeTaskUid: this.activeTask?.task_uid || null,
+            childRunning: Boolean(this.child), lastPollAt: this.lastPollAt,
+            lastErrorCode: this.lastErrorCode,
+        };
     }
 
     _schedule(delay = this.pollIntervalMs) {
-        if (this.stopping) return;
+        if (this.stopping || !this.enabled) return;
         clearTimeout(this.timer);
         this.timer = setTimeout(() => {
             this.timer = null;
@@ -45,16 +70,18 @@ export class MemoryQueueRunner {
     }
 
     async _tick() {
-        if (this.stopping || this.busy) return;
+        if (this.stopping || !this.enabled || this.busy) return;
         this.busy = true;
+        this.lastPollAt = Date.now();
         try {
             const task = await this.workerCall('claim_memory_task', {});
             if (task) await this._runTask(task);
         } catch (error) {
-            this.logger.error?.('[NovelForge memory queue] poll failed:', error?.name || 'Error');
+            this.lastErrorCode = error?.name || 'Error';
+            this.logger.error?.('[NovelForge memory queue] poll failed:', this.lastErrorCode);
         } finally {
             this.busy = false;
-            this._schedule(this.activeTask ? 250 : this.pollIntervalMs);
+            if (this.enabled && !this.stopping) this._schedule(this.activeTask ? 250 : this.pollIntervalMs);
         }
     }
 
@@ -179,6 +206,7 @@ export class MemoryQueueRunner {
 
     async stop() {
         this.stopping = true;
+        this.enabled = false;
         clearTimeout(this.timer);
         clearInterval(this.heartbeatTimer);
         this.timer = null;
