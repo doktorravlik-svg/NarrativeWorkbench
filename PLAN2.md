@@ -2704,3 +2704,13 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 3. BEGIN IMMEDIATE: пересборка источников, проверка hash/version, атомарная запись aggregate и lineage, rollback на сбое.
 4. Read-only exact lookup без stale fallback; single-scene reuse.
 5. Real tests на двух соединениях; затем синхронизировать contract, help, CI и release metadata. Worker остаётся выключенным до зелёного exact-HEAD CI.
+
+## 2026-12-24 — 0.1.28 archive integration (code, CI pending)
+
+- [x] Added separate forward migration 0.1.28; 0.1.27 remains unchanged.
+- [x] Added chapter_rollup_projections and chapter_rollup_sources with FK, ordered lineage, unique manifest identity and immutable triggers.
+- [x] Added BEGIN IMMEDIATE persistence with live source rebuild, idempotent exact-manifest reuse, rollback and read-only exact-current lookup. Single scene reuses existing projection.
+- [x] Added real Adapter tests for ordered lineage/idempotence, stale historical exclusion, injected lineage failure rollback and single-scene reuse.
+- [ ] Verify migration from populated 0.1.27 and independent concurrent Adapter connections; add crash/lifecycle coverage.
+- [ ] Verify exact-HEAD CI and release metadata/workflow compatibility. Do not enable worker or call this production-ready until verified.
+- [ ] Strengthen archive structural verification for exact FK/index/trigger definitions, not just object names/columns.
