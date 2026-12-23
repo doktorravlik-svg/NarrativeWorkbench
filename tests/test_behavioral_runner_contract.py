@@ -49,7 +49,7 @@ class BehavioralRunnerRegistryTests(unittest.TestCase):
         self.assertEqual(by_id["B02_canon_integrity"]["task"], "scene_generation")
 
     def test_runner_uses_current_adapter_release(self):
-        self.assertEqual(ADAPTER_VERSION, version("novelforge-adapter"))
+        self.assertEqual(ADAPTER_VERSION, version("novelforge"))
 
     def test_json_report_preserves_raw_response_and_diagnostics(self):
         runs = [{
