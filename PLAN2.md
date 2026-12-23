@@ -1,3 +1,11 @@
+## Accepted-source freshness regression correction (2026-12-23)
+
+- [x] Corrected the stale Summary lineage test to respect immutable accepted-draft lifecycle: it now creates and accepts a replacement Candidate through create_draft() / accept_draft(), allowing the previous source to become archived through the supported transition.
+- [ ] Exact-HEAD Adapter CI must confirm this correction and all Summary lineage cases.
+- [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; main untouched.
+
 ## Summary lineage test fixture correction (2026-12-23 12:24 +02:00)
 
 - [x] Cross-branch Summary test now creates a branch-b-owned Project → Book → Chapter → Scene fixture, satisfying the Adapter's story ownership trigger before asserting that cross-branch lineage is rejected.
