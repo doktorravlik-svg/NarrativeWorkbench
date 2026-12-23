@@ -2153,3 +2153,16 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Дождаться exact-HEAD CI после этого исправления; до успешного завершения не считать Adapter release gate закрытым.
 - [ ] После CI добавить отдельные тесты для replay legacy-unpinned task (явное безопасное перепривязывание) и сохранения strict pin при replay; проверить source/lineage validation для Summary projections.
 - [ ] Проверить локальную сетевую поверхность Runner endpoints и зафиксировать local-only/auth guard, если SillyTavern может быть доступен из LAN.
+
+
+## CI и дополнительные проверки — 2026-12-23 (обновление)
+
+- [x] Visual E2E run `51262503832` — SUCCESS.
+- [x] Windows cross-process storage job в run `51262503969` — SUCCESS.
+- [x] Найдена и устранена ещё одна устаревшая версия в `tests/test_sillytavern_worker.py`: ожидания schema/release обновлены с 0.1.23 на 0.1.25 / 0.1.25.0-rc1.
+- [x] Усилена Summary Lineage: связь Chapter → Scene теперь требует реального соответствия `writing_scenes.scene_uid` и `writing_scenes.chapter_uid`; одинаковая branch принадлежность больше не считается достаточной.
+- [ ] Adapter job run `51262503969` завершился failure только на пяти тестах SillyTavern worker из-за устаревшего version assertion; исправление опубликовано, нужен новый CI на HEAD.
+- [ ] Добавить изолированные regression tests для Summary Lineage: правильная пара Chapter/Scene, Scene из другой Chapter (reject), другая branch (reject), cycle (reject).
+- [ ] Добавить явные replay tests: legacy_unpinned → явный новый strict pin; strict-pinned replay сохраняет исходный pin.
+- [ ] Отдельно проверить World Info → L4 ACL, отсутствующий/некорректный resolver, runner endpoint network exposure и lifecycle stale-result race.
+- [ ] Автоматическая генерация Summary, очередь rebuild и инъекция Summary в Context Builder остаются незавершёнными; текущая реализация — persistence/API/validation/lineage foundation.
