@@ -122,3 +122,10 @@ The deterministic Chapter scene-summary rollup now joins scene sections with act
 The Adapter now exposes `validate_chapter_scene_summary_rollup_manifest(snapshot)`. It checks the snapshot envelope and canonical manifest hash, rebuilds the manifest from live branch/chapter/scene/Draft/Projection records, then compares the complete manifest, source text and execution mode. This detects Projection invalidation and scene-order changes even when the branch state version has not changed (for example, defensive detection of out-of-band writes).
 
 Regression tests cover unchanged-source acceptance, tampered snapshot rejection, stale Projection detection without a version bump, and scene-order mutation. This is not a durable queue implementation: no aggregate task is enqueued, no manifest is persisted in `memory_outbox`, and no Chapter Projection is written. Atomic persistence and completion-time validation inside the future worker transaction remain mandatory.
+
+## Exact-HEAD verification — 2026-12-23
+
+Commit `1c2fa6100e4a0eb36e79a8671828d97c7754a35c` passed Adapter Push run `51394760713`, Adapter PR run `51394772235`, and UI Visual E2E run `51394772242`. The earlier failing run was attached to the preceding commit and is superseded by these exact-HEAD successful runs.
+
+The rollup manifest validator remains a non-queue primitive. Durable aggregate task identity, persisted source manifest, typed task schema/migration, claim-time handling and atomic completion are still open. Do not route rollup snapshots through the single-Draft `generate_summary` worker contract.
+

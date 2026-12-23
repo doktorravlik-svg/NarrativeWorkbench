@@ -2611,3 +2611,10 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Added `validate_chapter_scene_summary_rollup_manifest(snapshot)`: verifies the envelope and manifest hash, rebuilds the rollup from live records, and compares the complete source manifest, source text and mode.
 - [x] Added regression coverage for unchanged snapshots, tampered source text, stale scene Projection without a branch-version bump, and scene-order changes.
 - [ ] Durable rollup task, atomic manifest persistence, typed outbox schema/migration and worker completion transaction remain unimplemented. The validator is a reusable safety primitive only; it is not a claim that a multi-source worker task exists.
+
+## 2026-12-23 — Exact-HEAD verification and one-scene rollup boundary
+
+- [x] Corrected the rollup tamper regression to expect `VersionConflict` for a source snapshot that no longer matches live sources.
+- [x] Exact HEAD `1c2fa6100e4a0eb36e79a8671828d97c7754a35c`: Adapter Push `51394760713`, Adapter PR `51394772235`, and UI Visual E2E `51394772242` passed.
+- [ ] Durable aggregate Chapter Summary task remains open: manifest persistence, typed outbox schema/migration, claim/lease handling and completion transaction must be implemented together before worker dispatch is enabled.
+

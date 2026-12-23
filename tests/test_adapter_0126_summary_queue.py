@@ -456,6 +456,27 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
 
 
+    def test_single_scene_rollup_reuses_projection_without_creating_chapter_projection(self):
+        draft = self.accepted_scene("Accepted prose remains the only manuscript source.")
+        self._put_scene_summary("sc1", draft, "A traveler enters the observatory.")
+        version = self.adapter.get_state_version("b1")
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", version, summary_kind="detailed")
+        self.assertEqual(snapshot["mode"], "reuse_scene_projection")
+        self.assertFalse(snapshot["model_call_required"])
+        self.assertFalse(snapshot["chapter_projection_created"])
+        self.assertEqual(snapshot["source_content"], "A traveler enters the observatory.")
+        self.assertTrue(self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot))
+        self.assertEqual(
+            self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
+        tampered = dict(snapshot)
+        tampered["mode"] = "scene_summary_rollup"
+        with self.assertRaises(VersionConflict):
+            self.adapter.validate_chapter_scene_summary_rollup_manifest(tampered)
+        self.assertEqual(
+            self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
+
+
 
 if __name__ == "__main__":
     unittest.main()
