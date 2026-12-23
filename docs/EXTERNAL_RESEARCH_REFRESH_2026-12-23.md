@@ -161,3 +161,8 @@ Official references:
 ## AutumnNote Plus 4.3.2 follow-up — 2026-12-23
 
 The upstream GitHub CHANGELOG identifies 4.3.2 (2026-12-11) as a maintenance release: no change to editor code, options, events, API or published package assets. It updates development tooling, restores a clean security audit (including ws override ranges, ESLint 10.16, Vitest 5/jsdom 31), and fixes flaky test teardown. NovelForge's vendored 4.3.1 UMD/CSS/official locale assets are byte-identical and safe to retain; vendor-manifest provenance has been advanced to 4.3.2 without changing asset SHA-256 or sizes. No new runtime behavior should be assumed from 4.3.2. Keep AutumnNote autoSave disabled and use NovelForge's explicit Candidate/SQLite lifecycle.
+
+
+## AutumnNote Plus 4.3.2 — release-note confirmation
+
+Upstream CHANGELOG entry [4.3.2] dated 2026-12-11 explicitly says there is no change to the editor code, options, events, API or published packages. It is a maintenance/dev-tooling release (dependency audit/toolchain and flaky test teardown). This supports retaining the already-vendored 4.3.1-built assets byte-for-byte while updating their vendor-manifest version provenance to 4.3.2; their recorded SHA-256 and sizes are intentionally unchanged. Source: https://github.com/habibiahmada/autumnnote-plus/blob/main/CHANGELOG.md#L175-L188.

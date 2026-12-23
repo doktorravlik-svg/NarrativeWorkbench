@@ -2581,5 +2581,13 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Updated vendor-manifest provenance for shipped upstream AutumnNote assets to 4.3.2 while preserving exact existing SHA-256 and byte sizes. No binary replacement or invented hash. Community RU/UK translation assets retain their separate 4.3.1 provenance.
 - [x] Added a read-only Scene-at-a-glance strip: parent chapter, accepted Draft word count, loaded Candidate count and editor dirty/unsaved state. Uses existing hierarchy cache, loaded Drafts and shared editor state; no extra API request, no Canon mutation, no second persistence path.
 - [x] Added static UI contract assertions. Existing visual E2E viewport matrix still covers 320/360/390/768/1024/1440 widths.
-- [ ] Exact-HEAD Adapter + Visual E2E must pass before closing this block.
+- [x] Exact-HEAD code/test HEAD 21daefd6895a20df99375b4fbc43b426175f117a: Adapter CI run 51375729974 SUCCESS (Windows cross-process storage, standalone UI JS, full regression, compatibility checker, contract smoke); UI Visual E2E run 51375729937 SUCCESS, including the new 320/360/390px Scene-at-a-glance geometry regression.
 - [ ] Summary Projection freshness is intentionally not shown: current browser details do not expose a reliable freshness contract. Do not guess or issue an unplanned request.
+
+
+## 2026-12-23 — Scene-at-a-glance exact-HEAD verification
+
+- [x] Adapter CI run 51375729974 passed on 21daefd6895a20df99375b4fbc43b426175f117a. Windows cross-process storage, standalone Authoring UI JavaScript syntax, standalone Authoring UI/API, full regression, compatibility checker and contract smoke all passed.
+- [x] UI Visual E2E run 51375729937 passed on the same HEAD. The new test opens the Scene HUD at 320, 360 and 390 CSS px and verifies all four context cells remain inside the HUD with no document horizontal overflow.
+- [x] AutumnNote Plus 4.3.2 provenance is recorded; binary assets and hashes remain unchanged per upstream release notes.
+- PR #3 remains open/unmerged; main untouched.

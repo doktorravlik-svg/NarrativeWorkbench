@@ -154,3 +154,8 @@ The updated visual regression suite passed on code/test HEAD 52a58118813e48a52b9
 ## Scene-at-a-glance strip — 2026-12-23
 
 Added a compact, read-only second row to the Scene HUD. It shows the parent chapter, accepted Draft word count, loaded Candidate count and whether the editor has unsaved changes. Values derive from the active hierarchy cache, already-loaded Draft list and shared editor state; there is no new API request and no second save mechanism. The auto-fit grid wraps on narrow widths. Summary freshness is deliberately not shown until the UI has a reliable source/projection freshness field.
+
+
+## Scene-at-a-glance narrow-screen E2E result — 2026-12-23
+
+The new Playwright regression opens the Scene HUD and checks its four context cells at 320×844, 360×844 and 390×844. It asserts that the document has no horizontal overflow and every context cell remains inside the HUD bounds. Exact-HEAD UI Visual E2E run 51375729937 passed on 21daefd6895a20df99375b4fbc43b426175f117a. This is a focused layout regression, not a full accessibility certification.
