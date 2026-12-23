@@ -53,7 +53,7 @@ def test_fresh_hierarchy_and_optional_levels():
         adapter = Adapter(path, REGISTRY)
         try:
             check(SCHEMA_VERSION == "0.1.27", "adapter schema version is current")
-            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.26",
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.27",
                   "fresh database version marker is current")
             adapter._verify_structure()
             conn = adapter.db.conn
@@ -148,8 +148,8 @@ def test_016_to_018_migration_and_idempotency():
 
         adapter = Adapter(path, REGISTRY)
         try:
-            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.26",
-                  "0.1.6 database upgrades to current schema 0.1.26")
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.27",
+                  "0.1.6 database upgrades to current schema 0.1.27")
             adapter._migrate()
             adapter._verify_structure()
             check(True, "migration chain is idempotent and structurally verified")
@@ -163,6 +163,6 @@ if __name__ == "__main__":
     test_fresh_hierarchy_and_optional_levels()
     test_parent_ownership_and_order_constraints()
     test_016_to_018_migration_and_idempotency()
-    print("All Adapter 0.1.26 hierarchy tests passed.")
+    print("All Adapter 0.1.27 hierarchy tests passed.")
 
 load_tests = __import__("helpers").make_load_tests()
