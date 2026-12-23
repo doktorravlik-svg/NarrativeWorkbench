@@ -154,6 +154,42 @@ class SummaryQueueTests(unittest.TestCase):
             second.close()
 
 
+    def test_chapter_manifest_is_deterministic_and_tracks_all_accepted_scenes(self):
+        first = self.accepted_scene("First scene: the traveler enters the observatory.")
+        second = self.adapter.create_draft(
+            "b1", "scene", "sc2", "Second scene: the map reveals a hidden route.",
+            self.adapter.get_state_version("b1"))
+        # Add a second scene at the end of the same chapter.
+        self.adapter.db.exec(
+            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sc2", "ch1", 2, 1, "Second Scene", "planned", None, None, None, "{}", 1, 1))
+        self.adapter.db.commit()
+        self.adapter.accept_draft(
+            "b1", "scene", "sc2", second["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        version = self.adapter.get_state_version("b1")
+        manifest = self.adapter.build_chapter_summary_manifest("b1", "ch1", version)
+        again = self.adapter.build_chapter_summary_manifest("b1", "ch1", version)
+        self.assertEqual(manifest, again)
+        self.assertEqual([x["scene_uid"] for x in manifest["manifest"]["scenes"]], ["sc1", "sc2"])
+        self.assertEqual(manifest["manifest"]["scenes"][0]["draft_uid"], first["draft_uid"])
+        self.assertEqual(manifest["manifest"]["scenes"][1]["draft_uid"], second["draft_uid"])
+        self.assertEqual(
+            manifest["manifest_hash"],
+            hashlib.sha256(self.adapter._memory_json_bytes(manifest["manifest"])).hexdigest())
+        self.assertIn("First scene", manifest["source_content"])
+        self.assertIn("Second scene", manifest["source_content"])
+
+    def test_chapter_manifest_refuses_scene_without_accepted_draft(self):
+        self.accepted_scene("Only the first scene is accepted.")
+        self.adapter.db.exec(
+            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sc2", "ch1", 2, 1, "Unaccepted Scene", "planned", None, None, None, "{}", 1, 1))
+        self.adapter.db.commit()
+        with self.assertRaises(VersionConflict):
+            self.adapter.build_chapter_summary_manifest(
+                "b1", "ch1", self.adapter.get_state_version("b1"))
+
     def test_scene_acceptance_eagerly_cancels_chapter_summary_work(self):
         chapter = self.adapter.create_draft(
             "b1", "chapter", "ch1", "Chapter working manuscript.",

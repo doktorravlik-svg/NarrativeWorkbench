@@ -241,6 +241,81 @@ class MemoryQueueMixin:
             raise
 
 
+    def build_chapter_summary_manifest(self, branch_uid, chapter_uid, expected_version):
+        """Build a deterministic snapshot of every currently visible accepted scene.
+
+        This is the source contract for a future Chapter Summary aggregate task.
+        It deliberately does not enqueue work or manufacture a chapter Draft.
+        Callers must persist the returned manifest in the same transaction as
+        any future queue insert, then revalidate it before projection writes.
+        """
+        if expected_version is None:
+            raise VersionConflict("expected_version is mandatory")
+        if self.get_state_version(branch_uid) != int(expected_version):
+            raise VersionConflict("branch state changed before Chapter Summary manifest")
+        if not self._writing_object_belongs(branch_uid, "chapter", chapter_uid):
+            raise StorageError("chapter does not belong to branch story")
+        chapter_state = self.db.query(
+            "SELECT lifecycle_state FROM writing_object_state "
+            "WHERE branch_uid=? AND object_type='chapter' AND object_uid=?",
+            (branch_uid, chapter_uid))
+        if chapter_state and chapter_state[0]["lifecycle_state"] != "active":
+            raise VersionConflict("Chapter Summary target is not active")
+        scenes = self.db.query(
+            "SELECT s.scene_uid,s.order_index,st.accepted_draft_uid,st.lifecycle_state "
+            "FROM writing_scenes s LEFT JOIN writing_object_state st "
+            "ON st.branch_uid=? AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+            "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
+            (branch_uid, chapter_uid))
+        entries = []
+        sections = []
+        for scene in scenes:
+            # A branch-tombstoned scene was merged away and is not part of the
+            # visible manuscript aggregate. Missing state is not silently skipped.
+            if scene["lifecycle_state"] == "tombstoned":
+                continue
+            if scene["lifecycle_state"] != "active" or not scene["accepted_draft_uid"]:
+                raise VersionConflict(
+                    "Chapter Summary requires an active accepted Draft for every visible scene")
+            drafts = self.db.query(
+                "SELECT content,content_hash,status FROM writing_scene_drafts "
+                "WHERE branch_uid=? AND scene_uid=? AND draft_uid=?",
+                (branch_uid, scene["scene_uid"], scene["accepted_draft_uid"]))
+            if not drafts or drafts[0]["status"] != "accepted":
+                raise VersionConflict("Chapter Summary scene pointer is not an accepted Draft")
+            draft = drafts[0]
+            actual_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
+            if actual_hash != draft["content_hash"]:
+                raise StorageError("Chapter Summary scene Draft content hash mismatch")
+            entries.append({
+                "scene_uid": scene["scene_uid"],
+                "order_index": int(scene["order_index"]),
+                "draft_uid": scene["accepted_draft_uid"],
+                "content_hash": actual_hash,
+            })
+            sections.append("## Scene %s\\n%s" % (scene["scene_uid"], draft["content"]))
+        if not entries:
+            raise VersionConflict("Chapter Summary requires at least one visible accepted scene")
+        manifest = {
+            "manifest_version": 1,
+            "branch_uid": branch_uid,
+            "chapter_uid": chapter_uid,
+            "source_state_version": int(expected_version),
+            "scenes": entries,
+        }
+        manifest_hash = hashlib.sha256(
+            self._memory_json_bytes(manifest)).hexdigest()
+        source_content = "\\n\\n".join(sections)
+        snapshot = {
+            "manifest": manifest,
+            "manifest_hash": manifest_hash,
+            "source_content": source_content,
+        }
+        encoded = self._memory_json_bytes(snapshot)
+        if self._memory_json_depth(snapshot) > self.MEMORY_JSON_MAX_DEPTH or len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
+            raise StorageError("Chapter Summary aggregate exceeds durable queue limits")
+        return snapshot
+
     def enqueue_summary_generation(self, branch_uid, target_type, target_uid, draft_uid,
                                    expected_version, summary_kind="detailed",
                                    profile_id="summary", profile_version="1"):
