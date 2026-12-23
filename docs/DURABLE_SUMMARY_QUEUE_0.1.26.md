@@ -137,3 +137,11 @@ The rollup manifest validator remains a non-queue primitive. Durable aggregate t
 - The test validates the live rollup manifest, checks the source text and no-side-effect flags, then tampers with the execution mode and requires fail-closed rejection. It also verifies that no Chapter Projection appears before or after validation.
 - Exact HEAD `0c18c289147e2d1356d29587ec73603b1441376f`: Adapter Push run `51396808954` SUCCESS, including the Summary Queue test module, full regression, compatibility checker and contract smoke; Windows cross-process storage SUCCESS. UI Visual E2E run `51396822276` SUCCESS; Adapter PR run `51396822294` SUCCESS.
 - This closes the regression/CI gate for the one-scene reuse boundary only. Durable multi-scene aggregate task persistence, typed schema/migration, claim/lease handling and atomic full-manifest completion validation remain unimplemented. Do not dispatch a multi-source rollup through the single-Draft `generate_summary` worker.
+
+
+## Rollup read-snapshot consistency (2026-12-23)
+
+- The Chapter scene-summary manifest builder now reads hierarchy, accepted-Draft pointers, Draft hashes and Summary Projection rows inside one SQLite transaction. This prevents a mixed-time manifest assembled while a concurrent lifecycle writer changes one of those records between individual reads.
+- The read transaction is committed on success and rolled back on validation/error paths. A regression proves both paths release the transaction and that the accepted-Draft lifecycle can immediately proceed afterward.
+- This is a consistency improvement to the ephemeral manifest builder only. It does not persist a multi-scene task, enqueue inference, create a Chapter Projection or replace completion-time revalidation under the future task's write transaction.
+- Exact code/test HEAD: `f16b8320f94efa00c59b7cf1691850cc726043c6`. CI is pending; do not claim the new transaction regression is green until all exact-HEAD workflows finish.
