@@ -106,10 +106,10 @@ def test_fresh_and_upgrade_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.25", "Adapter version is 0.1.23")
+            check(SCHEMA_VERSION == "0.1.25", "Adapter version is 0.1.25")
             version = adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-            check(version == "0.1.25", "fresh database records schema 0.1.23")
+            check(version == "0.1.25", "fresh database records schema 0.1.25")
             adapter._verify_structure()
             check(True, "fresh schema and foreign keys verify")
             table = adapter.db.query(
@@ -591,7 +591,7 @@ if __name__ == "__main__":
     test_lifecycle_edit_eagerly_cancels_leased_task()
     test_expired_lease_is_reclaimed_with_rotated_token_and_backoff()
     test_retry_limit_quarantines_after_five_attempts()
-    print("All Adapter 0.1.23 memory outbox schema tests passed.")
+    print("All Adapter 0.1.25 memory outbox and summary schema tests passed.")
 
 
 load_tests = __import__("helpers").make_load_tests()
