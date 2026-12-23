@@ -4,7 +4,7 @@ NovelForge предназначен прежде всего для длинно�
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
 KoboldCPP поддерживается напрямую, без обязательного SillyTavern; SillyTavern остаётся дополнительным интерфейсом.
 
-> **Проверка на 2026-12-23:** Adapter 0.1.25.0-rc1 / Schema 0.1.25. Последние Adapter runs `51280971082` и `51281169038` завершились с одним и тем же устаревшим ожиданием версии в `tests/test_adapter_019_writing_drafts.py`; migration, writing hierarchy/state, reference-project fixture и Windows cross-process storage прошли. Устаревшие ожидания `0.1.23` в этом тесте исправлены; новый exact-head CI ещё не запускался. Visual E2E run `51280971084` был отменён на checkout из-за перекрывающихся запусков, не из-за assertion failure; повторить отдельно после Adapter. PR #3 открыт/не слит, `main` не изменён. Сравнение внешних проектов и обновлений runtime: [Project Landscape 2026-12-23](docs/PROJECT_LANDSCAPE_2026-12-23.md). KoboldCpp 1.127, LM Studio 0.4.31 и SillyTavern 1.20.1 — compatibility targets; live Windows/provider tests ещё не выполнялись.
+> **Проверка на 2026-12-23:** Adapter 0.1.25.0-rc1 / Schema 0.1.25. В follow-up пакете добавлены необязательные SHA-256 pin-поля модели и auxiliary PLE/shard файлов, а также lifecycle-регрессии для swipe, swipe-delete и delete. Эти изменения ожидают exact-HEAD CI. Summary lineage tests и Context Builder/automatic summary integration остаются открытыми; World Info/L4 ACL требует подтверждения на exact HEAD. PR #3 открыт/не слит, `main` не изменён.
 
 ## Reference test project
 

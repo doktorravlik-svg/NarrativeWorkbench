@@ -157,6 +157,24 @@ def _extract_model_ids(raw_models):
     return models
 
 
+def _validate_artifact_digest(value, label):
+    """Normalize an optional SHA-256 artifact identity."""
+    if value in (None, ""): return None
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", value):
+        raise ProviderConfigError("%s must be a 64-character SHA-256 hex digest" % label)
+    return value.lower()
+
+
+def _validate_auxiliary_artifact_digests(value, provider_id):
+    if value is None: return []
+    if not isinstance(value, list):
+        raise ProviderConfigError("provider %s auxiliary_artifact_sha256s must be a list" % provider_id)
+    normalized = [_validate_artifact_digest(item, "auxiliary_artifact_sha256s item") for item in value]
+    if any(item is None for item in normalized):
+        raise ProviderConfigError("provider %s auxiliary artifact digests cannot be empty" % provider_id)
+    return normalized
+
+
 def provider_config_fingerprint(config):
     """Stable non-secret identity for a pinned provider configuration."""
     if not isinstance(config, dict):
@@ -177,6 +195,13 @@ def provider_config_fingerprint(config):
         "reasoning": bool(config.get("reasoning", False)),
         "limit": config.get("limit") or {}, "capabilities": config.get("capabilities") or {},
     }
+    # Omit unset artifact metadata to preserve legacy durable-task fingerprints.
+    model_digest = _validate_artifact_digest(config.get("model_artifact_sha256"), "model_artifact_sha256")
+    auxiliary_digests = _validate_auxiliary_artifact_digests(
+        config.get("auxiliary_artifact_sha256s"), config.get("id", "provider"))
+    if model_digest is not None or auxiliary_digests:
+        identity["artifact_identity"] = {
+            "model_sha256": model_digest, "auxiliary_sha256s": auxiliary_digests}
     raw = json.dumps(identity, sort_keys=True, ensure_ascii=False,
                      separators=(",", ":"), allow_nan=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
@@ -261,7 +286,10 @@ def load_provider_config(path=None, selected=None, environ=None):
         "capabilities":declared_capabilities,"limit":_catalog_limit(cfg.get("limit")),
         "system_prompt_lang":_validate_system_prompt_lang(cfg.get("system_prompt_lang"), provider_id),
         "chat_path":cfg.get("chat_path","/chat/completions"),"models_path":cfg.get("models_path","/models"),
-        "reasoning":bool(cfg.get("reasoning",False))}
+        "reasoning":bool(cfg.get("reasoning",False)),
+        "model_artifact_sha256":_validate_artifact_digest(cfg.get("model_artifact_sha256"), "model_artifact_sha256"),
+        "auxiliary_artifact_sha256s":_validate_auxiliary_artifact_digests(
+            cfg.get("auxiliary_artifact_sha256s"), provider_id)}
 
 
 def _catalog_text(value, limit=_CATALOG_TEXT_MAX):

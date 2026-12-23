@@ -579,6 +579,47 @@ def test_retry_limit_quarantines_after_five_attempts():
         cleanup(path)
 
 
+
+
+def _assert_lifecycle_cancels_leased_task(lifecycle_action, label):
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            insert_task(adapter)
+            now = int(time.time()) + 100
+            claimed = adapter.claim_memory_task(now=now)
+            check(claimed is not None and claimed["status"] == "leased",
+                  label + ": task is leased before lifecycle transition")
+            lifecycle_action(adapter)
+            row = adapter.db.query(
+                "SELECT status,lease_token,lease_expires_at,hard_deadline_at,cancelled_at "
+                "FROM memory_outbox WHERE task_uid='task1'")[0]
+            check(row["status"] == "cancelled" and row["lease_token"] is None and
+                  row["lease_expires_at"] is None and row["hard_deadline_at"] is None and
+                  row["cancelled_at"] is not None,
+                  label + ": lifecycle transition cancels and clears the durable lease")
+            check(not adapter.heartbeat_memory_task(
+                claimed["task_uid"], claimed["lease_token"], now=now + 1),
+                label + ": stale worker cannot heartbeat after cancellation")
+        finally: adapter.close()
+    finally: cleanup(path)
+
+
+def test_lifecycle_swipe_cancels_leased_task():
+    _assert_lifecycle_cancels_leased_task(lambda a: a.on_swipe("m1", "sw2"), "on_swipe")
+
+
+def test_lifecycle_swipe_delete_cancels_leased_task():
+    _assert_lifecycle_cancels_leased_task(
+        lambda a: a.on_swipe_delete("m1", "sw1", "sw2"), "on_swipe_delete")
+
+
+def test_lifecycle_delete_cancels_leased_task():
+    _assert_lifecycle_cancels_leased_task(lambda a: a.on_delete("m1"), "on_delete")
+
+
 if __name__ == "__main__":
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
@@ -589,6 +630,9 @@ if __name__ == "__main__":
     test_concurrent_queue_claim_is_single_winner()
     test_quarantine_replay_is_explicit_and_linked()
     test_lifecycle_edit_eagerly_cancels_leased_task()
+    test_lifecycle_swipe_cancels_leased_task()
+    test_lifecycle_swipe_delete_cancels_leased_task()
+    test_lifecycle_delete_cancels_leased_task()
     test_expired_lease_is_reclaimed_with_rotated_token_and_backoff()
     test_retry_limit_quarantines_after_five_attempts()
     print("All Adapter 0.1.25 memory outbox and summary schema tests passed.")

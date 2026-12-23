@@ -5,6 +5,23 @@ NovelForge Runtime uses a provider-neutral contract: a provider implements
 `health()`, and `cancel(request_uid)`. Runtime, Context Manager, Candidates,
 and future Agent Roles consume this contract rather than a KoboldCPP-specific API.
 
+## Durable provider artifact identity (optional strict pin metadata)
+
+A durable memory task pins provider id/type, model id and the non-secret provider
+configuration fingerprint. Operators can additionally configure
+`model_artifact_sha256` for the primary model file and an ordered JSON array
+`auxiliary_artifact_sha256s` for auxiliary files such as KoboldCPP `--ple` or
+`--shard` artifacts. Supply locally computed 64-character SHA-256 hex digests.
+
+These digests are operator-supplied metadata. NovelForge does not currently
+discover the server's loaded file paths or hash files on the provider host.
+The auxiliary list is order-sensitive. Invalid digests fail configuration
+loading. Digests enter the durable pin fingerprint only when supplied, so
+legacy configurations retain their previous fingerprint and existing outbox
+tasks remain compatible. A changed digest causes a strict-pinned task to fail
+closed. This is a reproducibility signal, not proof that a remote provider
+actually loaded the claimed bytes.
+
 ## Built-in transports
 
 - **KoboldCPP** — preserved as the default and backward-compatible client, including its additional sampling controls.
