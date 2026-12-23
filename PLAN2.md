@@ -2408,3 +2408,17 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] Visual E2E run `51293479209` completed SUCCESS on the same workflow batch.
 - [ ] Consolidated Adapter run after the writing-context assertion fix is pending; no claim of full Adapter success until it completes.
 - Confirmed passing in run `51293479312`: Windows cross-process storage; migration and memory queue schema; record dependency ingestion; writing hierarchy; writing state; Estaran reference fixture; writing-draft/acceptance tests; Node memory runner tests. Adapter job then stopped at the stale writing-context version assertion.
+
+## 2026-12-23 — Повторная проверка реализации и CI (HEAD 631958d688be)
+
+- [x] Повторно проверен PR #3: открыт, не объединён; base `main`; HEAD рабочей ветки совпадает с 631958d688be1a3bde8c3738af20f2106344058a.
+- [x] Exact-HEAD Adapter run `51344025748`: Adapter tests SUCCESS и Windows cross-process storage SUCCESS.
+- [x] Exact-HEAD Visual E2E run `51344025678`: SUCCESS.
+- [x] Подтверждено по исходникам: provider pinning уже включает необязательные `model_artifact_sha256` и упорядоченный `auxiliary_artifact_sha256s` в fingerprint; отдельные тесты покрывают digest, изменение порядка, legacy fingerprint и отказ на некорректном digest. Это больше не следует учитывать как отсутствующую реализацию.
+- [x] Подтверждено: Summary Projection persistence/read, current accepted-draft pointer + SHA-256 проверки, chapter→scene lineage и Summary Context injection существуют.
+- [ ] **P0 остаётся открытым:** автоматическая генерация Summary и rebuild не реализованы. `memory_outbox.task_type` в SQLite ограничен `extract_proposals_from_candidate`; текущие queue completion и inference subprocess работают только с extraction/Canon Proposals.
+- [ ] Следующий кодовый пакет: Schema 0.1.26 — транзакционная перестройка outbox с сохранением всех существующих extraction rows, replay lineage, provider pins, lease/status, индексов и триггеров; отдельный Accepted-Draft Summary task envelope без фиктивных message/swipe полей; task-specific source-current checks; strict inference dispatch; атомарная запись Summary Projection + completion под действующим lease; lifecycle cancellation и stale-result fencing.
+- [ ] До закрытия P0 обязательны: migration preservation/rollback, mixed-task claim, idempotency, provider pin mismatch, malformed/oversized result quarantine, accepted-pointer replacement race, edit/swipe/delete cancellation, atomic rollback, two-connection lease race и Linux/Windows CI на одном exact HEAD.
+- [ ] Provider artifact digests остаются operator-supplied: это fingerprint pinning, а не независимая проверка фактически загруженных файлов на удалённом/provider host.
+- [ ] Не добавлять UI-кнопки Summary generation/rebuild до завершения backend contract и end-to-end проверок.
+- PR #3 остаётся open/unmerged; `main` не изменён.
