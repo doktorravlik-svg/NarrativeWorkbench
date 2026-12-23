@@ -1623,3 +1623,40 @@ class NovelForgeVisualE2E(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+    def test_scene_at_a_glance_wraps_without_horizontal_overflow(self):
+        for width in (320, 360, 390):
+            page = self.browser.new_page(viewport={"width": width, "height": 844})
+            try:
+                page.goto(self.base + "/", wait_until="networkidle")
+                page.evaluate("""() => {
+                  const hud = document.querySelector('#sceneHud');
+                  if (hud) hud.hidden = false;
+                  const details = document.querySelector('#sceneHudDetails');
+                  if (details) details.open = true;
+                }""")
+                row = page.locator(".scene-hud-context")
+                self.assertEqual(row.count(), 1)
+                self.assertEqual(row.locator("dd").count(), 4)
+                geometry = row.evaluate("""el => {
+                  const hud = el.closest('.scene-hud');
+                  const bounds = hud.getBoundingClientRect();
+                  const cells = [...el.children].map(node => {
+                    const r = node.getBoundingClientRect();
+                    return {left: r.left, right: r.right, width: r.width};
+                  });
+                  return {
+                    clientWidth: document.documentElement.clientWidth,
+                    scrollWidth: document.documentElement.scrollWidth,
+                    hudLeft: bounds.left,
+                    hudRight: bounds.right,
+                    cells
+                  };
+                }""")
+                self.assertLessEqual(geometry["scrollWidth"], geometry["clientWidth"] + 1,
+                                     f"page overflow at {width}px: {geometry}")
+                self.assertTrue(all(cell["width"] > 0 and cell["left"] >= geometry["hudLeft"] - 1
+                                    and cell["right"] <= geometry["hudRight"] + 1
+                                    for cell in geometry["cells"]), f"HUD cells overflow at {width}px: {geometry}")
+            finally:
+                page.close()
+
