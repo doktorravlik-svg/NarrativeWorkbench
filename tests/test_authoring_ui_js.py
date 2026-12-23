@@ -985,6 +985,8 @@ hud_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenehud.js").read_
 assert 'id="sceneHud"' in html and 'id="sceneHudWho"' in html and 'id="sceneHudLocation"' in html and 'id="sceneHudTime"' in html and 'sceneHud.toggle' in html, "Editor must expose the collapsible Scene HUD plaque"
 assert all(f'id="{item}"' in html for item in ("sceneHudChapter","sceneHudAcceptedWords","sceneHudCandidates","sceneHudEditState")), "Scene-at-a-glance must expose chapter, accepted word count, Candidate count and editor dirty state"
 assert "function contextValues()" in hud_js and "renderContext();" in hud_js and "acceptedWords" in hud_js and "state.editorDirty" in hud_js, "Scene-at-a-glance must derive read-only context from hierarchy, loaded Drafts and editor state"
+assert 'listen(document, "input"' in hud_js and 'closest?.(".an-editable")' in hud_js, "Scene-at-a-glance must refresh the unsaved-edit state from delegated editor input, including recreated AutumnNote roots"
+
 assert ".scene-hud-context" in css and "grid-template-columns:repeat(auto-fit" in css, "Scene-at-a-glance must wrap responsively without fixed-width overflow"
 
 assert 'export function createSceneHudFeature' in hud_js and 'function renderHud' in hud_js and 'state.targetType === "scene"' in hud_js, "HUD must render from state.details for Scene targets only"

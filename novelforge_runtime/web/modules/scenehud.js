@@ -339,6 +339,12 @@ export function createSceneHudFeature(deps) {
       renderHud();
       renderSwipe();
     });
+    // The editor's own change callback updates state.editorDirty before this
+    // delegated bubble listener runs; the HUD therefore stays live even when
+    // AutumnNote recreates its editable root during toolbar-language changes.
+    listen(document, "input", (event) => {
+      if (event.target?.closest?.(".an-editable")) renderContext();
+    });
     renderHud();
     renderSwipe();
   }
