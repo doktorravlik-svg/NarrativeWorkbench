@@ -156,14 +156,14 @@ class SummaryQueueTests(unittest.TestCase):
 
     def test_chapter_manifest_is_deterministic_and_tracks_all_accepted_scenes(self):
         first = self.accepted_scene("First scene: the traveler enters the observatory.")
-        second = self.adapter.create_draft(
-            "b1", "scene", "sc2", "Second scene: the map reveals a hidden route.",
-            self.adapter.get_state_version("b1"))
-        # Add a second scene at the end of the same chapter.
+        # Add a second scene at the end of the same chapter before creating its Draft.
         self.adapter.db.exec(
             "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             ("sc2", "ch1", 2, 1, "Second Scene", "planned", None, None, None, "{}", 1, 1))
         self.adapter.db.commit()
+        second = self.adapter.create_draft(
+            "b1", "scene", "sc2", "Second scene: the map reveals a hidden route.",
+            self.adapter.get_state_version("b1"))
         self.adapter.accept_draft(
             "b1", "scene", "sc2", second["draft_uid"],
             self.adapter.get_state_version("b1"))
