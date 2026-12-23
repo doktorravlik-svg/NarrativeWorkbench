@@ -1,3 +1,11 @@
+## Summary stale-test parent pointer correction (2026-12-23)
+
+- [x] Stale-source test now reads the real current accepted_draft_uid from writing_object_state and uses it as the replacement Candidate's parent; no synthetic UID assumptions remain.
+- [ ] Exact-HEAD Adapter CI must confirm Summary current-pointer validation and linked chapter invalidation. Visual E2E/Provider Catalog passed on the prior code/test HEAD: 23/23 and 6/6.
+- [ ] Context Builder integration / automatic Summary generation and rebuild scheduling remain open.
+- [ ] Confirm World Info/L4 ACL on exact HEAD and inspect alternate context injection paths.
+- PR #3 remains open/unmerged; main untouched.
+
 ## Summary fixture API return-shape correction (2026-12-23)
 
 - [x] Corrected the accepted-source fixture helper to read the returned Draft from accept_draft()['draft']; the API also exposes accepted_draft_uid separately.

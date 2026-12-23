@@ -344,13 +344,17 @@ def test_stale_scene_summary_invalidates_linked_chapter_summary():
         parent = _accepted_summary(adapter, "branch-a", "chapter", "ch1", "chapter-a")
         child = _accepted_summary(adapter, "branch-a", "scene", "sc1", "scene-a")
         adapter.link_summary_lineage(parent, child)
-        # Accepted draft history is immutable: invalidate the summary by
-        # accepting a new revision through the public lifecycle API. The old
-        # accepted source is archived by accept_draft(), not force-rejected.
+        # Accepted draft history is immutable: resolve the real current
+        # accepted pointer from the branch/object state before creating a child.
+        accepted_state = adapter.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state "
+            "WHERE branch_uid=? AND object_type='scene' AND object_uid=?",
+            ("branch-a", "sc1"))
+        assert accepted_state and accepted_state[0]["accepted_draft_uid"]
         replacement = adapter.create_draft(
             "branch-a", "scene", "sc1", "A new accepted scene revision.",
             adapter.get_state_version("branch-a"),
-            parent_draft_uid="scene-a",
+            parent_draft_uid=accepted_state[0]["accepted_draft_uid"],
             reason="replace accepted source for summary freshness regression")
         adapter.accept_draft(
             "branch-a", "scene", "sc1", replacement["draft_uid"],
