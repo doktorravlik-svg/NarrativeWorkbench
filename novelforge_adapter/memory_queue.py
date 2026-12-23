@@ -339,6 +339,37 @@ class MemoryQueueMixin:
             raise StorageError("Chapter Summary rollup exceeds durable queue limits")
         return snapshot
 
+    def validate_chapter_scene_summary_rollup_manifest(self, snapshot):
+        """Rebuild and verify an ephemeral rollup snapshot against every live source.
+
+        This is a completion-time validation primitive, not durable queue support:
+        callers must still persist the manifest atomically with any future task.
+        """
+        required = {"manifest", "manifest_hash", "source_content", "mode",
+                    "model_call_required", "chapter_projection_created"}
+        if not isinstance(snapshot, dict) or set(snapshot) != required:
+            raise StorageError("invalid Chapter Summary rollup snapshot envelope")
+        manifest = snapshot.get("manifest")
+        if not isinstance(manifest, dict) or manifest.get("manifest_version") != 2:
+            raise StorageError("unsupported Chapter Summary rollup manifest version")
+        if manifest.get("policy") != "scene_summary_rollup":
+            raise StorageError("invalid Chapter Summary rollup policy")
+        supplied_hash = snapshot.get("manifest_hash")
+        actual_hash = hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest()
+        if not isinstance(supplied_hash, str) or supplied_hash != actual_hash:
+            raise StorageError("Chapter Summary rollup manifest hash mismatch")
+        if snapshot.get("model_call_required") is not False or snapshot.get("chapter_projection_created") is not False:
+            raise StorageError("Chapter Summary rollup snapshot has unsupported side-effect flags")
+        rebuilt = self.build_chapter_scene_summary_rollup_manifest(
+            manifest.get("branch_uid"), manifest.get("chapter_uid"),
+            manifest.get("source_state_version"), manifest.get("summary_kind"))
+        if (rebuilt["manifest_hash"] != supplied_hash
+                or rebuilt["manifest"] != manifest
+                or rebuilt["source_content"] != snapshot.get("source_content")
+                or rebuilt["mode"] != snapshot.get("mode")):
+            raise VersionConflict("Chapter Summary rollup sources changed after manifest creation")
+        return True
+
     def build_chapter_summary_manifest(self, branch_uid, chapter_uid, expected_version):
         """Build a deterministic snapshot of every currently visible accepted scene.
 

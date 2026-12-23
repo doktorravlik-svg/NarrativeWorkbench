@@ -115,3 +115,10 @@ Exact-HEAD CI for this regression block is pending.
 ## Rollup text framing correction (2026-12-23)
 
 The deterministic Chapter scene-summary rollup now joins scene sections with actual newline characters (including a blank line between sections), rather than literal backslash-`n` text. The one-scene reuse path strips its heading using the same newline convention. Regression assertions cover the rendered separators and reject escaped separator text. This is formatting only: the manifest's source identities, hashes, ordering, and non-persistence semantics are unchanged.
+
+
+## Chapter rollup manifest revalidation primitive (2026-12-23)
+
+The Adapter now exposes `validate_chapter_scene_summary_rollup_manifest(snapshot)`. It checks the snapshot envelope and canonical manifest hash, rebuilds the manifest from live branch/chapter/scene/Draft/Projection records, then compares the complete manifest, source text and execution mode. This detects Projection invalidation and scene-order changes even when the branch state version has not changed (for example, defensive detection of out-of-band writes).
+
+Regression tests cover unchanged-source acceptance, tampered snapshot rejection, stale Projection detection without a version bump, and scene-order mutation. This is not a durable queue implementation: no aggregate task is enqueued, no manifest is persisted in `memory_outbox`, and no Chapter Projection is written. Atomic persistence and completion-time validation inside the future worker transaction remain mandatory.

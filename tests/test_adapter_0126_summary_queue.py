@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from novelforge_adapter import Adapter, SCHEMA_VERSION, VersionConflict
+from novelforge_adapter import Adapter, SCHEMA_VERSION, StorageError, VersionConflict
 
 REGISTRY = {"default_scope_policy":"quarantine","dynamic_path_rules":[],"fields":{"item.owner":"mutable"}}
 
@@ -238,6 +238,48 @@ class SummaryQueueTests(unittest.TestCase):
         with self.assertRaises(VersionConflict):
             self.adapter.build_chapter_scene_summary_rollup_manifest(
                 "b1", "ch1", self.adapter.get_state_version("b1"))
+
+    def test_rollup_manifest_revalidation_accepts_unchanged_sources_and_rejects_tampering(self):
+        first = self.accepted_scene("First accepted scene prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "Fresh first summary.")
+        self._put_scene_summary("sc2", second, "Fresh second summary.")
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", self.adapter.get_state_version("b1"))
+        self.assertTrue(self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot))
+        tampered = dict(snapshot)
+        tampered["source_content"] += "\\nInjected text"
+        with self.assertRaises(StorageError):
+            self.adapter.validate_chapter_scene_summary_rollup_manifest(tampered)
+
+    def test_rollup_manifest_revalidation_detects_projection_staleness_without_version_bump(self):
+        first = self.accepted_scene("First accepted scene prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "Fresh first summary.")
+        self._put_scene_summary("sc2", second, "Fresh second summary.")
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", self.adapter.get_state_version("b1"))
+        summary_uid = snapshot["manifest"]["scenes"][1]["summary_uid"]
+        # Simulate an out-of-band invalidation: completion validation must inspect
+        # each Projection, not rely solely on branch state_version.
+        self.adapter.db.exec(
+            "UPDATE memory_summaries SET status='stale' WHERE summary_uid=?", (summary_uid,))
+        self.adapter.db.commit()
+        with self.assertRaises(VersionConflict):
+            self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot)
+
+    def test_rollup_manifest_revalidation_detects_scene_order_change(self):
+        first = self.accepted_scene("First accepted scene prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "Fresh first summary.")
+        self._put_scene_summary("sc2", second, "Fresh second summary.")
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", self.adapter.get_state_version("b1"))
+        self.adapter.db.exec(
+            "UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
+        self.adapter.db.commit()
+        with self.assertRaises(VersionConflict):
+            self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot)
 
     def test_single_scene_chapter_reuses_existing_scene_projection(self):
         draft = self.accepted_scene("A single scene chapter.")

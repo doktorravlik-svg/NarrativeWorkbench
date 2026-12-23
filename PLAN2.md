@@ -2604,3 +2604,10 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] The Scene HUD layout test verifies no horizontal page overflow and all four context cells stay within the HUD at 320, 360 and 390 CSS px.
 - [x] AutumnNote Plus 4.3.2 is recorded in vendor provenance; published assets remain byte-identical as upstream changelog specifies.
 - PR #3 remains open/unmerged; main untouched.
+
+
+## 2026-12-23 — Chapter rollup source revalidation primitive
+
+- [x] Added `validate_chapter_scene_summary_rollup_manifest(snapshot)`: verifies the envelope and manifest hash, rebuilds the rollup from live records, and compares the complete source manifest, source text and mode.
+- [x] Added regression coverage for unchanged snapshots, tampered source text, stale scene Projection without a branch-version bump, and scene-order changes.
+- [ ] Durable rollup task, atomic manifest persistence, typed outbox schema/migration and worker completion transaction remain unimplemented. The validator is a reusable safety primitive only; it is not a claim that a multi-source worker task exists.
