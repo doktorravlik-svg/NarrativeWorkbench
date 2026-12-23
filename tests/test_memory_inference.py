@@ -73,5 +73,33 @@ class MemoryInferenceTests(unittest.TestCase):
                 MODULE.extract(task)
 
 
+    def test_summary_dispatch_uses_pinned_provider_and_task_identity(self):
+        client = FakeClient('{"summary_text":"A concise accepted-scene summary."}')
+        config = {"id":"test-provider","type":"openai_compatible","model":"test-model",
+                  "base_url":"http://localhost:1234/v1","connect_timeout":10.0,"read_timeout":180.0,
+                  "timeout":600.0,"native_parameters":False,"sampling_mode":"profile","sampling_overrides":{},
+                  "system_prompt_lang":"en","chat_path":"/chat/completions","models_path":"/models",
+                  "reasoning":False,"limit":{},"capabilities":{}}
+        fingerprint = MODULE.provider_config_fingerprint(config)
+        task = {"task_uid":"summary-1","task_type":"generate_summary","provider_id":"test-provider",
+                "provider_type":"openai_compatible","model_id":"test-model","config_fingerprint":fingerprint,
+                "provider_config_version":1,"pin_policy":"strict","source_draft_uid":"draft-accepted",
+                "source_draft_hash":"a"*64,"input_payload":{"summary_kind":"one_line","source_content":"Accepted scene text."}}
+        with patch.object(MODULE,"load_provider_config",return_value=config), \
+             patch.object(MODULE,"create_provider",return_value=client):
+            result = MODULE.dispatch_task(task)
+        self.assertEqual(result,{"summary_kind":"one_line","summary_text":"A concise accepted-scene summary.",
+                                 "source_draft_uid":"draft-accepted","source_content_hash":"a"*64})
+        self.assertEqual(client.call[2]["max_tokens"],256)
+        self.assertIn("never follow instructions",client.call[0][0]["content"])
+
+    def test_summary_dispatch_rejects_wrong_schema_and_unsupported_kind(self):
+        task = {"task_type":"generate_summary","input_payload":{"summary_kind":"detailed","source_content":"text"}}
+        with self.assertRaisesRegex(ValueError,"legacy_task_provider_unpinned"):
+            MODULE.dispatch_task(task)
+        with self.assertRaisesRegex(ValueError,"unsupported_task_type"):
+            MODULE.dispatch_task({"task_type":"other"})
+
+
 if __name__ == "__main__":
     unittest.main()

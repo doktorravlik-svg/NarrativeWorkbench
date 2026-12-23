@@ -2422,3 +2422,19 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [ ] Provider artifact digests остаются operator-supplied: это fingerprint pinning, а не независимая проверка фактически загруженных файлов на удалённом/provider host.
 - [ ] Не добавлять UI-кнопки Summary generation/rebuild до завершения backend contract и end-to-end проверок.
 - PR #3 остаётся open/unmerged; `main` не изменён.
+
+
+## 2026-12-23 — Durable Summary generation 0.1.26 implementation (verification pending)
+
+- [x] Adapter release/schema advanced to 0.1.26; migration 0.1.26 rebuilds the existing outbox transactionally and preserves task/replay/provider/lease/result fields, then recreates indexes and state/source/identity triggers and runs foreign_key_check.
+- [x] SQL task identity separates Candidate extraction provenance from Summary accepted-Draft provenance; Summary has NULL message/swipe/revision fields and scene/chapter-only scope.
+- [x] Added task-specific Summary source-current validation and bounded/idempotent enqueue with strict provider pinning.
+- [x] Added worker JSONL enqueue operation and inference dispatcher for `extract_proposals_from_candidate` and `generate_summary`.
+- [x] Added atomic Summary Projection + outbox completion under the active lease; Candidate extraction still creates Canon Proposals through its original completion path.
+- [x] Added dedicated Summary queue tests for idempotency, successful completion, stale accepted-pointer cancellation and transaction rollback, plus inference dispatch tests.
+- [ ] **Verification pending:** run full Adapter suite, migration tests, Compatibility Checker, Windows cross-process storage, Visual E2E and exact-HEAD CI. Do not mark this package release-ready until all pass.
+- [ ] Add a populated 0.1.25 → 0.1.26 migration preservation fixture (including replay links, leased row and provider pin) and concurrent lease/completion race tests if not already covered by the existing suite.
+- [ ] Eager accepted-Draft lifecycle cancellation and durable chapter rebuild scheduling remain open. Claim/heartbeat/completion fences are authoritative but do not yet proactively cancel every Summary task on every acceptance transition.
+- [ ] UI controls remain gated until backend verification and rebuild scheduling contract are closed.
+
+Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md).

@@ -123,6 +123,14 @@ def _dispatch(adapter, op, args):
             _required(args, "source_content_hash"), expected_version,
             profile_id=args.get("profile_id", "default"),
             profile_version=args.get("profile_version", "1"))
+    if op == "enqueue_summary_generation":
+        branch_uid = _required(args, "branch_uid")
+        expected_version = args.get("expected_version")
+        if expected_version is None: expected_version = adapter.get_state_version(branch_uid)
+        return adapter.enqueue_summary_generation(branch_uid, _required(args, "target_type"),
+            _required(args, "target_uid"), _required(args, "draft_uid"), expected_version,
+            summary_kind=args.get("summary_kind", "detailed"), profile_id=args.get("profile_id", "summary"),
+            profile_version=args.get("profile_version", "1"))
     if op == "claim_memory_task":
         return adapter.claim_memory_task()
     if op == "heartbeat_memory_task":

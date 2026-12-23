@@ -47,6 +47,15 @@ class MemoryQueueMixin:
             "SELECT state_version FROM branches WHERE branch_uid=?", (task["branch_uid"],))
         if not branch or int(branch[0]["state_version"]) != int(task["source_state_version"]):
             return False
+        if task["task_type"] == "generate_summary":
+            if task["target_type"] not in ("scene", "chapter"): return False
+            table, owner = (("writing_scene_drafts", "scene_uid") if task["target_type"] == "scene" else ("writing_chapter_drafts", "chapter_uid"))
+            drafts = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner), (task["branch_uid"], task["target_uid"], task["source_draft_uid"]))
+            state = self.db.query("SELECT accepted_draft_uid,lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?", (task["branch_uid"], task["target_type"], task["target_uid"]))
+            if not drafts or not state or state[0]["lifecycle_state"] != "active": return False
+            d = drafts[0]
+            return d["status"] == "accepted" and state[0]["accepted_draft_uid"] == task["source_draft_uid"] and d["content_hash"] == task["source_draft_hash"] == task["source_content_hash"] and hashlib.sha256(d["content"].encode("utf-8")).hexdigest() == task["source_draft_hash"]
+        if task["task_type"] != "extract_proposals_from_candidate": return False
         message = self.db.query(
             "SELECT branch_uid,current_revision,current_swipe_uid,content_hash FROM messages "
             "WHERE message_uid=?", (task["source_message_uid"],))
@@ -206,6 +215,58 @@ class MemoryQueueMixin:
             self.db.rollback()
             raise
 
+
+    def enqueue_summary_generation(self, branch_uid, target_type, target_uid, draft_uid,
+                                   expected_version, summary_kind="detailed",
+                                   profile_id="summary", profile_version="1"):
+        """Queue an immutable snapshot of the current accepted scene/chapter Draft."""
+        if target_type not in ("scene", "chapter") or summary_kind not in ("one_line", "detailed"):
+            raise StorageError("Summary target must be scene/chapter and kind one_line/detailed")
+        if not profile_id or len(str(profile_id)) > 120 or not profile_version or len(str(profile_version)) > 80:
+            raise StorageError("invalid Summary profile identity")
+        from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+        config = load_provider_config()
+        pin = {"provider_id": str(config["id"]), "provider_type": str(config["type"]), "model_id": str(config["model"]),
+               "config_fingerprint": provider_config_fingerprint(config), "provider_config_version": 1, "pin_policy": "strict"}
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != int(expected_version):
+                raise VersionConflict("branch state changed before Summary enqueue")
+            table, owner = (("writing_scene_drafts", "scene_uid") if target_type == "scene" else ("writing_chapter_drafts", "chapter_uid"))
+            drafts = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner), (branch_uid, target_uid, draft_uid))
+            state = self.db.query("SELECT accepted_draft_uid,lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?", (branch_uid, target_type, target_uid))
+            if not drafts or not state or drafts[0]["status"] != "accepted" or state[0]["lifecycle_state"] != "active" or state[0]["accepted_draft_uid"] != draft_uid:
+                raise VersionConflict("Summary source is not the current accepted Draft")
+            draft = drafts[0]
+            digest = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
+            if draft["content_hash"] != digest: raise StorageError("accepted Draft content hash mismatch")
+            snapshot = {"source_content": draft["content"], "source_draft_uid": draft_uid, "source_content_hash": digest,
+                        "target_type": target_type, "target_uid": target_uid, "summary_kind": summary_kind,
+                        "profile_id": str(profile_id), "profile_version": str(profile_version)}
+            encoded = self._memory_json_bytes(snapshot)
+            if self._memory_json_depth(snapshot) > self.MEMORY_JSON_MAX_DEPTH or len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
+                raise StorageError("Summary input exceeds durable queue limits")
+            identity = {"branch_uid": branch_uid, "task_type": "generate_summary", "task_schema_version": 1,
+                        "result_schema_version": 1, "target_type": target_type, "target_uid": target_uid,
+                        "source_draft_uid": draft_uid, "source_draft_hash": digest, "source_content_hash": digest,
+                        "source_state_version": int(expected_version), "summary_kind": summary_kind,
+                        "profile_id": str(profile_id), "profile_version": str(profile_version), **pin}
+            key = sha256(identity)
+            existing = self.db.query("SELECT task_uid,status FROM memory_outbox WHERE idempotency_key=?", (key,))
+            if existing:
+                self.db.commit()
+                return {"created": False, "task_uid": existing[0]["task_uid"], "status": existing[0]["status"], "idempotency_key": key}
+            uid, now = "mtask-" + uuid.uuid4().hex, now_ts()
+            self.db.exec("INSERT INTO memory_outbox (task_uid,branch_uid,source_message_uid,source_swipe_uid,source_revision,source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at) VALUES (?,?,NULL,NULL,NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)",
+                (uid, branch_uid, digest, int(expected_version), "generate_summary", 1, 1, target_type, target_uid, draft_uid, digest,
+                 str(profile_id), str(profile_version), pin["provider_id"], pin["provider_type"], pin["model_id"], pin["config_fingerprint"],
+                 pin["provider_config_version"], pin["pin_policy"], key, encoded.decode("utf-8"), hashlib.sha256(encoded).hexdigest(), now, now, now))
+            self.db.commit()
+            return {"created": True, "task_uid": uid, "status": "pending", "idempotency_key": key}
+        except Exception:
+            self.db.rollback()
+            raise
+
     def claim_memory_task(self, now=None):
         """Claim one current task using BEGIN IMMEDIATE and a unique lease token."""
         now = now_ts() if now is None else int(now)
@@ -337,57 +398,53 @@ class MemoryQueueMixin:
             self.db.rollback()
             raise
 
+
     def complete_memory_task(self, task_uid, lease_token, result, now=None):
-        """Atomically create validated Canon Proposals and mark the task completed."""
+        """Atomically persist Summary + completion, or Candidate proposals + completion."""
         now = now_ts() if now is None else int(now)
-        if not isinstance(result, dict) or set(result) - {"records", "rationale"} or "records" not in result:
-            raise StorageError("worker result must contain only records and optional rationale")
-        if not isinstance(result["records"], list):
-            raise StorageError("worker result records must be an array")
-        if self._memory_json_depth(result) > self.MEMORY_JSON_MAX_DEPTH:
-            raise StorageError("worker result JSON exceeds maximum depth 12")
+        hint = self.db.query("SELECT task_type FROM memory_outbox WHERE task_uid=?", (task_uid,))
+        if not hint: raise VersionConflict("memory task does not exist")
+        kind = hint[0]["task_type"]
+        if kind == "generate_summary":
+            keys = {"summary_kind", "summary_text", "source_draft_uid", "source_content_hash"}
+            if not isinstance(result, dict) or set(result) != keys: raise StorageError("invalid Summary result schema")
+            if result["summary_kind"] not in ("one_line", "detailed") or not isinstance(result["summary_text"], str): raise StorageError("invalid Summary result fields")
+            if not isinstance(result["source_draft_uid"], str) or not isinstance(result["source_content_hash"], str): raise StorageError("invalid Summary source identity")
+            if not result["summary_text"].strip() or len(result["summary_text"]) > self.SUMMARY_MAX_CHARS: raise StorageError("Summary result text exceeds allowed bounds")
+        elif kind == "extract_proposals_from_candidate":
+            if not isinstance(result, dict) or set(result) - {"records", "rationale"} or "records" not in result or not isinstance(result["records"], list): raise StorageError("invalid Candidate extraction result schema")
+            self._validate_canon_records(result["records"])
+        else: raise StorageError("unsupported memory task type")
+        if self._memory_json_depth(result) > self.MEMORY_JSON_MAX_DEPTH: raise StorageError("worker result JSON exceeds maximum depth 12")
         encoded = self._memory_json_bytes(result)
-        if len(encoded) > self.MEMORY_RESULT_MAX_BYTES:
-            raise StorageError("worker result exceeds 128 KiB")
-        self._validate_canon_records(result["records"])
+        if len(encoded) > self.MEMORY_RESULT_MAX_BYTES: raise StorageError("worker result exceeds 128 KiB")
         result_hash = hashlib.sha256(encoded).hexdigest()
         self.db.begin()
         try:
-            rows = self.db.query(
-                "SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' "
-                "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
-            if not rows:
-                raise VersionConflict("memory task lease is expired, replaced or no longer active")
+            rows = self.db.query("SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
+            if not rows: raise VersionConflict("memory task lease is expired, replaced or no longer active")
             task = dict(rows[0])
+            if task["task_type"] != kind: raise VersionConflict("memory task type changed")
             if not self._memory_task_source_is_current(task):
-                self.db.exec(
-                    "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
-                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
-                    "WHERE task_uid=? AND status='leased' AND lease_token=?",
-                    (now, now, task_uid, lease_token))
+                self.db.exec("UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (now, now, task_uid, lease_token))
                 self.db.commit()
-                return {"status": "cancelled", "task_uid": task_uid, "proposals": []}
-            draft = self._proposal_source_draft(
-                task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"])
-            if (draft["content_hash"] != task["source_draft_hash"] or
-                    hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != task["source_draft_hash"]):
-                raise StorageError("Candidate changed or failed its immutable content hash")
-            indexed = list(enumerate(result["records"]))
-            proposals = self._insert_canon_proposals(
-                task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"],
-                indexed, int(task["source_state_version"]), "memory-worker",
-                str(result.get("rationale") or "Extracted from immutable Candidate")[:1000],
-                transaction_open=True)
-            completed = self.db.exec(
-                "UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,"
-                "completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? "
-                "WHERE task_uid=? AND status='leased' AND lease_token=?",
-                (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
-            if completed.rowcount != 1:
-                raise VersionConflict("memory task lease changed during completion")
+                return {"status": "cancelled", "task_uid": task_uid}
+            if kind == "generate_summary":
+                payload = json.loads(task["input_payload"])
+                if result["summary_kind"] != payload.get("summary_kind") or result["source_draft_uid"] != task["source_draft_uid"] or result["source_content_hash"] != task["source_draft_hash"]:
+                    raise StorageError("Summary result identity does not match immutable task source")
+                projection = self.put_summary_projection(task["branch_uid"], task["target_type"], task["target_uid"], result["summary_kind"], task["source_draft_uid"], task["source_draft_hash"], int(task["source_state_version"]), result["summary_text"], generator_version=task["model_id"], profile_version=task["profile_version"], now=now, transaction_open=True)
+                completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
+                if completed.rowcount != 1: raise VersionConflict("lease changed during Summary completion")
+                self.db.commit()
+                return {"status": "completed", "task_uid": task_uid, "summary": projection}
+            draft = self._proposal_source_draft(task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"])
+            if draft["content_hash"] != task["source_draft_hash"] or hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != task["source_draft_hash"]: raise StorageError("Candidate changed or failed its immutable content hash")
+            proposals = self._insert_canon_proposals(task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"], list(enumerate(result["records"])), int(task["source_state_version"]), "memory-worker", str(result.get("rationale") or "Extracted from immutable Candidate")[:1000], transaction_open=True)
+            completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
+            if completed.rowcount != 1: raise VersionConflict("lease changed during completion")
             self.db.commit()
-            return {"status": "completed", "task_uid": task_uid, "proposals": proposals["created"],
-                    "created_count": proposals["count"], "existing_count": proposals["existing"]}
+            return {"status": "completed", "task_uid": task_uid, "proposals": proposals["created"], "created_count": proposals["count"], "existing_count": proposals["existing"]}
         except Exception:
             self.db.rollback()
             raise
