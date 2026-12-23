@@ -312,7 +312,7 @@ class MemoryQueueMixin:
                 "summary_source_draft_uid": projection["source_draft_uid"],
                 "summary_source_content_hash": projection["source_content_hash"],
             })
-            sections.append("## Scene %s\\n%s" % (scene["scene_uid"], summary_text.strip()))
+            sections.append("## Scene %s\n%s" % (scene["scene_uid"], summary_text.strip()))
         if not entries:
             raise VersionConflict("Chapter Summary rollup requires at least one visible accepted scene")
         manifest = {

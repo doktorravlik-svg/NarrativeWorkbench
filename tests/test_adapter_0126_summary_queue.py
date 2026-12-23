@@ -218,6 +218,8 @@ class SummaryQueueTests(unittest.TestCase):
              self.adapter.get_summary_projection("b1", "scene", "sc2", "detailed")[0]["summary_uid"]])
         self.assertIn("The traveler enters", manifest["source_content"])
         self.assertIn("The map reveals", manifest["source_content"])
+        self.assertIn("\n\n## Scene sc2\n", manifest["source_content"])
+        self.assertNotIn("\\n", manifest["source_content"])
 
     def test_chapter_scene_summary_rollup_fails_closed_when_projection_missing_or_stale(self):
         first = self.accepted_scene("First accepted scene prose.")

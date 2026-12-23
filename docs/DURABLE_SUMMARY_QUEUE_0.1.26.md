@@ -110,3 +110,8 @@ A separate boundary test confirms that archiving a scene note does **not** cance
 The current structural API surface does not expose standalone archive/delete/restore operations for chapters or scenes. Scene merge creates a branch-local tombstone; `archive_scene_item` archives only a note or beat. Therefore no speculative archive/delete/restore handler has been added. If standalone structural lifecycle operations are introduced, they must invalidate affected chapter tasks transactionally; restoring a scene must invalidate the destination chapter as its visible source set changes. Full aggregate-manifest persistence and completion-time source revalidation remain prerequisites for any queued chapter rollup.
 
 Exact-HEAD CI for this regression block is pending.
+
+
+## Rollup text framing correction (2026-12-23)
+
+The deterministic Chapter scene-summary rollup now joins scene sections with actual newline characters (including a blank line between sections), rather than literal backslash-`n` text. The one-scene reuse path strips its heading using the same newline convention. Regression assertions cover the rendered separators and reject escaped separator text. This is formatting only: the manifest's source identities, hashes, ordering, and non-persistence semantics are unchanged.
