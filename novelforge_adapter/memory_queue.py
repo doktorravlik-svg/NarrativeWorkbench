@@ -110,6 +110,18 @@ class MemoryQueueMixin:
              accepted_draft_uid)).rowcount
         return changed
 
+
+    def _cancel_chapter_summary_tasks_for_scene_change_in_transaction(self, branch_uid, chapter_uid, now=None):
+        """Cancel chapter Summary work when one of its scene sources changes."""
+        now = now_ts() if now is None else int(now)
+        return self.db.exec(
+            "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+            "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,"
+            "last_error='chapter scene aggregate changed',updated_at=? "
+            "WHERE branch_uid=? AND task_type='generate_summary' AND target_type='chapter' "
+            "AND target_uid=? AND status IN ('pending','retry_wait','leased')",
+            (now, now, branch_uid, chapter_uid)).rowcount
+
     def _cancel_memory_tasks_for_source_in_transaction(self, branch_uid, source_message_uid, now=None):
         """Lifecycle hook; caller already owns the branch's BEGIN IMMEDIATE transaction."""
         now = now_ts() if now is None else int(now)
