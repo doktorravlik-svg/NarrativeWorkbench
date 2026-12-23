@@ -2678,3 +2678,29 @@ Exact HEAD `0ce0045f998c65db1c287869e4640148fb5febd9`: UI Visual E2E PASS; Windo
 ### 2026-12-24 — immutable Draft regression correction
 
 Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PASS, Adapter CI FAIL (run 51450737092). The readiness test attempted an illegal accepted Draft content-hash update, correctly rejected by the SQLite immutability trigger. Updated test to assert that rejection directly and separately forge a copied manifest to verify hash mismatch rejection; valid snapshot remains valid after both checks. CI of new HEAD pending. No migration, worker activation or production schema change in this correction.
+
+## 2026-12-24 — Rollup: фактический статус на HEAD ba0047c6bc59c2bce26ea2c7a31cbfc4702ae9c9
+
+### Реализовано в коде (CI отдельно)
+- [x] Отдельная 0.1.27 migration для reserved outbox task; worker не включён.
+- [x] Manifest v2: branch/chapter/state_version/kind, упорядоченные scene/draft/summary UID и hashes.
+- [x] Readiness facade: waiting_for_sources без частичного результата; typed VersionConflict.
+- [x] Revalidation live sources, содержимого, порядка и статуса Scene Summary.
+- [x] Одна сцена: reuse_scene_projection, без inference и Chapter Projection.
+- [x] Исправлены устаревшие legacy/hierarchy migration smoke assertions.
+- [x] Добавлен real Adapter read-only SQLite regression; результат CI нового HEAD не подтверждён.
+
+### Открыто
+- [ ] 0.1.28: chapter_rollup_projections и chapter_rollup_sources, immutable ordered lineage.
+- [ ] Atomic persist, exact-current lookup, idempotency, исключение stale/historical aggregate.
+- [ ] Real migration, rollback, concurrent writers, lifecycle/source drift tests.
+- [ ] Durable enqueue/claim/completion, token-aware overflow, optional synopsis.
+- [ ] Exact-HEAD full CI; не считать пропущенные gates пройденными.
+- [ ] Accessibility: 200% zoom, forced colors, reduced motion, keyboard-only, screen reader, real devices.
+
+### Следующий порядок
+1. Проверить точный CI HEAD и исправить первый реальный failure.
+2. Добавить additive 0.1.28 DDL и structural verification, не переписывая 0.1.27.
+3. BEGIN IMMEDIATE: пересборка источников, проверка hash/version, атомарная запись aggregate и lineage, rollback на сбое.
+4. Read-only exact lookup без stale fallback; single-scene reuse.
+5. Real tests на двух соединениях; затем синхронизировать contract, help, CI и release metadata. Worker остаётся выключенным до зелёного exact-HEAD CI.

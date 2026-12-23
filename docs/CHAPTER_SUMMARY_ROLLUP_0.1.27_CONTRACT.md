@@ -72,3 +72,7 @@ No second canonical DB, no mandatory Redis/Celery, no speculative structural arc
 ## Readiness facade — implemented
 
 `inspect_chapter_scene_summary_rollup(branch_uid, chapter_uid, expected_version, summary_kind="detailed")` wraps the existing read-only snapshot builder. On success it returns `status=ready` and the unchanged snapshot. On expected missing source material it returns `status=waiting_for_sources`, a machine-readable reason (`scene_not_accepted`, `accepted_draft_not_ready`, `scene_summary_not_ready`, or `no_visible_scenes`), the relevant scene UID when available, and `snapshot=null`. No partial prose or manifest is returned. Stale branch version, invalid chapter, malformed input, hash integrity failures and storage failures are not converted into readiness. The existing builder still raises a VersionConflict subclass for readiness failures. This is a Python facade, not a new HTTP endpoint. Token overflow remains unimplemented until an authoritative tokenizer contract is available.
+
+## Implementation status (2026-12-24)
+
+0.1.27 implements readiness and manifest revalidation only. The reserved outbox task shape is not an enabled worker path. Persistent archive, ordered relational lineage, atomic completion, token-aware overflow and optional synopsis remain open. Exact-current lookup must rebuild live sources and never fall back to historical aggregates. Single-scene chapters reuse the Scene Summary Projection. Release readiness requires exact-HEAD CI.
