@@ -77,13 +77,17 @@ class SummaryQueueTests(unittest.TestCase):
         replacement = self.adapter.create_draft("b1","scene","sc1","Replacement accepted scene text.",
                                                  self.adapter.get_state_version("b1"))
         self.adapter.accept_draft("b1","scene","sc1",replacement["draft_uid"],self.adapter.get_state_version("b1"))
+        state = self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at FROM memory_outbox WHERE task_uid=?",
+            (queued["task_uid"],))[0]
+        self.assertEqual(state["status"], "cancelled")
+        self.assertIsNone(state["lease_token"])
+        self.assertIsNone(state["lease_expires_at"])
         result = {"summary_kind":"detailed","summary_text":"Stale summary must not persist.",
                   "source_draft_uid":draft["draft_uid"],"source_content_hash":draft["content_hash"]}
-        done = self.adapter.complete_memory_task(task["task_uid"],task["lease_token"],result)
-        self.assertEqual(done["status"],"cancelled")
+        with self.assertRaises(VersionConflict):
+            self.adapter.complete_memory_task(task["task_uid"],task["lease_token"],result)
         self.assertEqual(self.adapter.get_summary_projection("b1","scene","sc1","detailed"),[])
-        state = self.adapter.db.query("SELECT status FROM memory_outbox WHERE task_uid=?",(queued["task_uid"],))[0]
-        self.assertEqual(state["status"],"cancelled")
 
     def test_summary_projection_and_task_completion_roll_back_together(self):
         draft = self.accepted_scene("A scene whose summary transaction must roll back.")
