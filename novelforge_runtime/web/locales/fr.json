@@ -181,7 +181,13 @@
         "sparkLabel": "Story shape by chapter",
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
-        "noAccepted": "No accepted text yet."
+        "noAccepted": "No accepted text yet.",
+        "heatmapEmpty": "Aucune présence de personnage déclarée dans les scènes pour le moment. Les scènes POV et les Event Links explicites apparaîtront ici.",
+        "heatmapLegend": "Cellule = scènes distinctes · détails = scènes POV / Event Links. Une scène avec les deux signaux ne compte qu’une fois.",
+        "heatmapMatrixLabel": "Présence déclarée des personnages par chapitre",
+        "heatmapCharacter": "Personnage",
+        "heatmapNoPresence": "Aucune présence déclarée",
+        "heatmapCellLabel": "{character}, {chapter} : {total} scènes distinctes ; {pov} scènes POV ; {event} scènes avec Event Links"
       },
       "branchgraph": {
         "title": "Graphe des branches",

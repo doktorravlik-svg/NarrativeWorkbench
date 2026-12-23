@@ -285,20 +285,21 @@ export function createPlotGridFeature(deps) {
     const chapters=grid?.hierarchy?.chapters||[], rows=buildAppearanceHeatmap(grid);
     if (!chapters.length || !rows.length) {
       container.append(el("div","empty plotgrid-heatmap-empty",
-        "No declared character scene presence yet. POV and explicit Event Links will appear here."));
+        t("app.writingViews.plotgrid.heatmapEmpty", "No declared character scene presence yet. POV and explicit Event Links will appear here.")));
       return;
     }
     container.append(el("p","muted plotgrid-heatmap-legend",
-      "Cell = distinct scenes · details = POV scenes / Event Link scenes. A scene with both signals counts once."));
+      t("app.writingViews.plotgrid.heatmapLegend", "Cell = distinct scenes · details = POV scenes / Event Link scenes. A scene with both signals counts once.")));
     const wrap=el("div","plotgrid-scroll plotgrid-heatmap-scroll");
-    wrap.tabIndex=0; wrap.setAttribute("aria-label","Character declared scene presence by chapter");
+    wrap.tabIndex=0; wrap.setAttribute("aria-label",t("app.writingViews.plotgrid.heatmapMatrixLabel","Character declared scene presence by chapter"));
     const table=el("table","plotgrid-table plotgrid-heatmap-table");
-    const head=el("thead"), hr=el("tr"), corner=el("th","sticky-col","Character");
+    const head=el("thead"), hr=el("tr"), corner=el("th","sticky-col",t("app.writingViews.plotgrid.heatmapCharacter","Character"));
     corner.scope="col"; hr.append(corner);
     for (const ch of chapters) {
       const th=el("th","plotgrid-chapter-head",(ch.chapter_number!=null?ch.chapter_number+". ":"")+(ch.title||ch.chapter_uid));
       th.scope="col"; hr.append(th);
     }
+    table.append(el("caption","sr-only",t("app.writingViews.plotgrid.heatmapMatrixLabel","Character declared scene presence by chapter")));
     head.append(hr); table.append(head);
     const body=el("tbody");
     for (const row of rows) {
@@ -306,13 +307,17 @@ export function createPlotGridFeature(deps) {
       name.scope="row"; name.title=row.uid; tr.append(name);
       for (const value of row.chapters) {
         const td=el("td","plotgrid-heatmap-cell");
-        if (!value.total) td.append(el("span","muted","—"));
+        if (!value.total) {
+          td.append(el("span","muted","—"));
+          td.setAttribute("aria-label",t("app.writingViews.plotgrid.heatmapNoPresence","No declared presence"));
+        }
         else {
           td.append(el("strong","plotgrid-heatmap-total",String(value.total)));
           td.append(el("span","muted plotgrid-heatmap-detail","POV "+value.pov+" · Event Links "+value.event));
           const chapter=chapters.find(ch=>ch.chapter_uid===value.chapter_uid);
-          td.setAttribute("aria-label",row.label+", "+(chapter?.title||value.chapter_uid)+
-            ": "+value.total+" distinct scenes; "+value.pov+" POV scenes; "+value.event+" Event Link scenes");
+          td.setAttribute("aria-label",t("app.writingViews.plotgrid.heatmapCellLabel",
+            "{character}, {chapter}: {total} distinct scenes; {pov} POV scenes; {event} Event Link scenes",
+            {character:row.label,chapter:chapter?.title||value.chapter_uid,total:value.total,pov:value.pov,event:value.event}));
         }
         tr.append(td);
       }

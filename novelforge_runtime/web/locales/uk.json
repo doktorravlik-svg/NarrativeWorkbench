@@ -181,7 +181,13 @@
         "sparkLabel": "Story shape by chapter",
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
-        "noAccepted": "No accepted text yet."
+        "noAccepted": "No accepted text yet.",
+        "heatmapEmpty": "Поки немає заявленої присутності персонажів у сценах. Тут з’являться сцени з POV та явними Event Links.",
+        "heatmapLegend": "Комірка = унікальні сцени · деталі = сцени POV / Event Links. Якщо є обидві ознаки, сцена враховується один раз.",
+        "heatmapMatrixLabel": "Заявлена присутність персонажів за розділами",
+        "heatmapCharacter": "Персонаж",
+        "heatmapNoPresence": "Немає заявленої присутності",
+        "heatmapCellLabel": "{character}, {chapter}: унікальних сцен — {total}; сцен POV — {pov}; сцен з Event Links — {event}"
       },
       "branchgraph": {
         "title": "Граф гілок",

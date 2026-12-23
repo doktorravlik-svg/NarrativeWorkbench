@@ -181,7 +181,13 @@
         "sparkLabel": "Story shape by chapter",
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
-        "noAccepted": "No accepted text yet."
+        "noAccepted": "No accepted text yet.",
+        "heatmapEmpty": "目前没有声明的角色场景出场信息。POV 和明确的 Event Links 将显示在这里。",
+        "heatmapLegend": "单元格 = 不重复的场景数 · 详情 = POV 场景 / Event Link 场景。同一场景同时符合两项时只计一次。",
+        "heatmapMatrixLabel": "按章节查看角色声明出场情况",
+        "heatmapCharacter": "角色",
+        "heatmapNoPresence": "没有声明的出场信息",
+        "heatmapCellLabel": "{character}，{chapter}：不重复场景 {total} 个；POV 场景 {pov} 个；Event Link 场景 {event} 个"
       },
       "branchgraph": {
         "title": "分支图",

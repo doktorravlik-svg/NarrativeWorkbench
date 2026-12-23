@@ -181,7 +181,13 @@
         "sparkLabel": "Story shape by chapter",
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
-        "noAccepted": "No accepted text yet."
+        "noAccepted": "No accepted text yet.",
+        "heatmapEmpty": "No declared character scene presence yet. POV and explicit Event Links will appear here.",
+        "heatmapLegend": "Cell = distinct scenes · details = POV scenes / Event Link scenes. A scene with both signals counts once.",
+        "heatmapMatrixLabel": "Character declared scene presence by chapter",
+        "heatmapCharacter": "Character",
+        "heatmapNoPresence": "No declared presence",
+        "heatmapCellLabel": "{character}, {chapter}: {total} distinct scenes; {pov} POV scenes; {event} Event Link scenes"
       },
       "branchgraph": {
         "title": "Branch Graph",

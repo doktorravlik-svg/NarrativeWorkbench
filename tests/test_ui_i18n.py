@@ -110,6 +110,25 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(ru_prov["editor.provenance.importTag"], "[Импорт]")
         self.assertEqual(ru_prov["editor.provenance.unknownTag"], "[?]")
 
+    def test_plotgrid_heatmap_labels_are_localized_and_accessible(self):
+        keys = [
+            "app.writingViews.plotgrid.heatmapEmpty",
+            "app.writingViews.plotgrid.heatmapLegend",
+            "app.writingViews.plotgrid.heatmapMatrixLabel",
+            "app.writingViews.plotgrid.heatmapCharacter",
+            "app.writingViews.plotgrid.heatmapNoPresence",
+            "app.writingViews.plotgrid.heatmapCellLabel",
+        ]
+        for code, data in self.locales.items():
+            missing = [key for key in keys if not (leaf(data, key) or "").strip()]
+            self.assertEqual(missing, [], f"{code}: missing Plot Grid heatmap labels: {missing}")
+        self.assertEqual(leaf(self.ru, keys[3]), "Персонаж")
+        module = (WEB / "modules" / "plotgrid.js").read_text(encoding="utf-8")
+        for key in keys:
+            self.assertIn(f't("{key}"', module, f"Plot Grid UI must localize {key}")
+        self.assertIn('el("caption","sr-only"', module, "Heatmap table needs an accessible caption")
+        self.assertIn('heatmapNoPresence', module, "Empty cells need an accessible name")
+
     def test_no_wrong_key_regressions(self):
         self.assertNotIn('<option data-i18n="editor.generate.mode"', self.html)
         self.assertNotIn('data-i18n="app.workspaceControls.themeSelect.obsidian">English', self.html)

@@ -181,7 +181,13 @@
         "sparkLabel": "Story shape by chapter",
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
-        "noAccepted": "No accepted text yet."
+        "noAccepted": "No accepted text yet.",
+        "heatmapEmpty": "아직 선언된 캐릭터 장면 출현 정보가 없습니다. POV 및 명시적 Event Links가 여기에 표시됩니다.",
+        "heatmapLegend": "셀 = 중복 없는 장면 수 · 세부 정보 = POV 장면 / Event Link 장면. 두 신호가 모두 있어도 한 번만 계산합니다.",
+        "heatmapMatrixLabel": "챕터별 선언된 캐릭터 장면 출현",
+        "heatmapCharacter": "캐릭터",
+        "heatmapNoPresence": "선언된 출현 정보 없음",
+        "heatmapCellLabel": "{character}, {chapter}: 중복 없는 장면 {total}개; POV 장면 {pov}개; Event Link 장면 {event}개"
       },
       "branchgraph": {
         "title": "브랜치 그래프",

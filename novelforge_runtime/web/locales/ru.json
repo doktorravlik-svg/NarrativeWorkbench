@@ -181,7 +181,13 @@
         "sparkLabel": "Story shape by chapter",
         "sparkPoint": "Chapter {number}: {title} — {words} words · {scenes} scenes",
         "sparkCaption": "Accepted words per chapter · bars = scenes",
-        "noAccepted": "No accepted text yet."
+        "noAccepted": "No accepted text yet.",
+        "heatmapEmpty": "Пока нет заявленного присутствия персонажей в сценах. Здесь появятся сцены с POV и явными Event Links.",
+        "heatmapLegend": "Ячейка = уникальные сцены · детали = сцены POV / Event Links. Если есть оба признака, сцена учитывается один раз.",
+        "heatmapMatrixLabel": "Заявленное присутствие персонажей по главам",
+        "heatmapCharacter": "Персонаж",
+        "heatmapNoPresence": "Нет заявленного присутствия",
+        "heatmapCellLabel": "{character}, {chapter}: уникальных сцен — {total}; сцен POV — {pov}; сцен с Event Links — {event}"
       },
       "branchgraph": {
         "title": "Граф веток",
