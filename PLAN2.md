@@ -15,6 +15,12 @@
 - [ ] Automatic Summary inference scheduling and recursive ancestor invalidation/rebuild remain follow-up work.
 - [ ] Exact-HEAD Adapter CI, Visual E2E and Windows/KoboldCPP smoke tests are required before marking the code verified.
 
+## Summary projection status (Schema 0.1.25)
+
+- [x] Canonical SQLite stores separate `one_line` and `detailed` projections over accepted scene/chapter drafts, with source content hash, branch, generator/profile versions and freshness status.
+- [x] Same-branch summary lineage is persisted separately; summary text remains derived context and never Canon.
+- [ ] Automated model generation, recursive parent invalidation and rebuild scheduling are not implemented in this slice.
+
 ## 0. Правила
 - Работать только в указанной рабочей ветке; не менять `main`, не сливать PR #3, без force-push/reset/rebase.
 - Перед изменением проверять код, тесты и документацию; не дублировать готовое.

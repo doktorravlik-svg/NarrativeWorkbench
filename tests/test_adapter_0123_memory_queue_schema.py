@@ -106,16 +106,20 @@ def test_fresh_and_upgrade_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.23", "Adapter version is 0.1.23")
+            check(SCHEMA_VERSION == "0.1.25", "Adapter version is 0.1.23")
             version = adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-            check(version == "0.1.23", "fresh database records schema 0.1.23")
+            check(version == "0.1.25", "fresh database records schema 0.1.23")
             adapter._verify_structure()
             check(True, "fresh schema and foreign keys verify")
             table = adapter.db.query(
                 "SELECT sql FROM sqlite_master WHERE type='table' AND name='memory_outbox'")[0]["sql"]
             check("ON DELETE RESTRICT" in table and "262144" in table and "131072" in table,
                   "outbox schema has RESTRICT references and payload byte bounds")
+            pin_cols = {r["name"] for r in adapter.db.query("PRAGMA table_info(memory_outbox)")}
+            check({"provider_id","provider_type","model_id","config_fingerprint","provider_config_version","pin_policy"}.issubset(pin_cols), "memory outbox stores immutable provider pin identity")
+            check(bool(adapter.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_summaries'")), "one-line/detailed summary projection table exists")
+            check(bool(adapter.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_summary_lineage'")), "summary lineage table exists")
             # Simulate an existing 0.1.22 DB by removing only the new objects and lowering the marker.
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
@@ -123,6 +127,8 @@ def test_fresh_and_upgrade_schema():
             for index in ("idx_memory_outbox_claim","idx_memory_outbox_lease",
                           "idx_memory_outbox_source","idx_memory_outbox_branch_status","idx_memory_outbox_replay"):
                 adapter.db.exec("DROP INDEX " + index)
+            adapter.db.exec("DROP TABLE IF EXISTS memory_summary_lineage")
+            adapter.db.exec("DROP TABLE IF EXISTS memory_summaries")
             adapter.db.exec("DROP TABLE memory_outbox")
             adapter.db.exec("UPDATE meta SET value='0.1.22' WHERE key='schema_version'")
             adapter.db.commit()

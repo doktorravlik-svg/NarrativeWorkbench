@@ -76,6 +76,29 @@ Stage 3 connects behavioral probe results to the active Runtime and provider Set
 - Optional request fields are filtered at the transport boundary: tool/function fields are forwarded only when tool_calls is supported; response_format is forwarded only when structured_output is supported. Both unsupported and unknown omit those optional fields. Existing normal prose generation and sampling profiles are unchanged.
 - The UI explicitly asks the user to Apply a newly typed model before viewing/probing capabilities. Direct ad-hoc connections are labelled unprobed; behavioral probing for Direct mode is not yet exposed.
 
+### Durable Memory Provider Pinning (Schema 0.1.24)
+
+Durable memory extraction tasks pin provider id/type, exact model id and a
+SHA-256 fingerprint of non-secret endpoint and generation settings at enqueue.
+The inference subprocess resolves only that provider id through the shared
+Provider Factory. A changed endpoint, model or relevant generation setting
+fails closed with a provider-pin mismatch; it never silently falls back to the
+current active provider. API keys, private header values, URL userinfo, query
+strings and fragments are excluded from the fingerprint. Legacy pre-pin tasks
+are marked `legacy_unpinned` and require deliberate replay/re-enqueue.
+
+### Runner operations
+
+The SillyTavern bridge exposes local routes:
+- GET `/memory-runner/status`
+- POST `/memory-runner/enable`
+- POST `/memory-runner/disable`
+
+Disable prevents new queue claims but allows a currently leased inference to
+finish. Plugin shutdown stops the child and leaves its lease to expire for
+normal retry/recovery. Diagnostics expose only state, active task UID and a
+sanitized last error code.
+
 ### Role routing (`role_routing`, Phase 6)
 
 `data/providers.json` may declare an optional top-level `role_routing` object mapping Agent Role ids (`writer`, `planner`, `continuity_editor`, `line_editor`, `reader`) to provider ids:
