@@ -1,3 +1,12 @@
+## 2026-12-24 — Schema 0.1.28 archive and CI audit (current status)
+
+- [x] Confirmed immutable deterministic rollup archive and ordered source lineage exist in `chapter_rollup_archive.py`; historical 0.1.27-only notes below describe earlier stages, not the current archive implementation.
+- [x] Corrected Agent Report migration fixture and both current-version assertions. Exact HEAD CI remains pending.
+- [x] Added regression for replacement of a ready Scene Summary under the same summary UID without a branch-version bump: old manifest rejected, historical archive not returned as current, revised archive created. Test execution pending.
+- [x] Confirmed move invalidates both chapters inside the structural transaction; note/beat archive is a separate path. Scene-level archive/restore remains unconfirmed; do not conflate it with item archive.
+- [ ] Durable aggregate LLM task dispatch, lease fencing and atomic task/projection completion remain open; deterministic archive persistence is not a substitute.
+- [ ] ST 1.20.1 fixture compatibility and HUD expansion remain unverified.
+
 ## 2026-12-23 — Summary inference prompt framing
 
 - [x] Corrected the accepted-Draft summary prompt wrapper to use actual newline delimiters rather than literal backslash-n text. This keeps the source boundary readable and consistent with the Chapter rollup text framing.

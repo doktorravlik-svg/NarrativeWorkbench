@@ -368,6 +368,27 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",version)["status"],"missing")
         self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"],1)
 
+    def test_archive_lookup_rechecks_summary_text_replaced_without_branch_bump(self):
+        version = self._archive_ready()
+        original = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest("b1", "ch1", version)
+        source = snapshot["manifest"]["scenes"][1]
+        draft = self.adapter.db.query(
+            "SELECT content_hash FROM writing_scene_drafts WHERE draft_uid=?", (source["draft_uid"],))[0]
+        replacement = self.adapter.put_summary_projection(
+            "b1", "scene", "sc2", "detailed", source["draft_uid"],
+            draft["content_hash"], version, "Revised second scene summary.")
+        self.assertEqual(replacement["summary_uid"], source["summary_uid"])
+        self.assertEqual(self.adapter.get_state_version("b1"), version)
+        with self.assertRaises(VersionConflict):
+            self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot)
+        current = self.adapter.get_current_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(current["status"], "missing")
+        revised = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(revised["status"], "created")
+        self.assertNotEqual(original["projection"]["projection_uid"], revised["projection"]["projection_uid"])
+        self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 2)
+
     def test_archive_rollback_after_lineage_failure(self):
         version = self._archive_ready()
         self.adapter.db.exec("CREATE TRIGGER fail_rollup_source BEFORE INSERT ON chapter_rollup_sources WHEN NEW.position=1 BEGIN SELECT RAISE(ABORT,'injected'); END")
