@@ -255,11 +255,14 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(result, {"status": "waiting_for_sources",
             "reason": "scene_summary_not_ready", "scene_uid": "sc2", "snapshot": None})
         self.assertFalse(self.adapter.db.conn.in_transaction)
+        self.assertEqual(self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
         self._put_scene_summary("sc2", second, "Second summary.")
         result = self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version)
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["snapshot"]["mode"], "scene_summary_rollup")
         self.assertFalse(result["snapshot"]["model_call_required"])
+        self.assertFalse(result["snapshot"]["chapter_projection_created"])
+        self.assertEqual(self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
 
     def test_rollup_readiness_does_not_mask_version_or_integrity_errors(self):
         draft = self.accepted_scene("Accepted prose.")
@@ -272,6 +275,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.adapter.db.commit()
         with self.assertRaises(StorageError):
             self.adapter.inspect_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertFalse(self.adapter.db.conn.in_transaction)
 
     def test_chapter_scene_summary_rollup_pins_current_projections_in_scene_order(self):
         first = self.accepted_scene("First accepted scene prose.")

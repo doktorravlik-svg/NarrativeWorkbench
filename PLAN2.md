@@ -2668,3 +2668,8 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Added regression cases for missing child Projection, stale expected version and integrity failure propagation.
 - [x] Corrected fresh-schema migration smoke assertion left at 0.1.26; exact new HEAD CI pending.
 - [ ] Token-aware overflow, deterministic persisted aggregate, ordered relational lineage, write transaction and explicit synopsis remain open. No worker dispatch or schema migration in this block.
+
+
+### 2026-12-24 — readiness CI regression correction
+
+Exact HEAD `0ce0045f998c65db1c287869e4640148fb5febd9`: UI Visual E2E PASS; Windows cross-process storage PASS; Adapter CI FAIL (run 51449999694). Fixed two readiness tests to use the actual Draft mapping returned by helpers and bind its draft_uid in SQL. Added explicit assertions that waiting/ready inspection does not create a chapter projection and that integrity failure releases the transaction. New HEAD CI must pass before declaring readiness verified. Persistent aggregate storage, worker dispatch and token-aware overflow remain pending; no schema migration in this correction.
