@@ -112,7 +112,7 @@ def test_upgrade_014_preserves_rows():
         try:
             check(adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'"
-            )[0]["value"] == "0.1.26", "0.1.4 database upgrades to 0.1.26")
+            )[0]["value"] == SCHEMA_VERSION, "0.1.4 database upgrades to current schema")
             event = adapter.db.query(
                 "SELECT event_uid,content_hash,source_swipe_uid,source_revision "
                 "FROM events WHERE event_uid='evt-legacy'"
