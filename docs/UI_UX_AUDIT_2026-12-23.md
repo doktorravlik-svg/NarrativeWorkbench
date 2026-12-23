@@ -105,3 +105,37 @@ The existing CSS shows intent in several of these areas, but intent and a few vi
 - Novelcrafter Codex: https://www.novelcrafter.com/features/codex
 - SillyTavern UI Customization: https://docs.sillytavern.app/usage/core-concepts/uicustomization/
 - W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
+
+
+## 2026-12-23 — Recheck after responsive toolbar fixes and external research
+
+The earlier reported layout defects were rechecked against the current branch source and the current Visual E2E assertions:
+
+- Writing toolbar/language selector: CSS permits wrapping and full-row workspace controls; E2E checks the language selector minimum width and containment inside the toolbar.
+- Revision parent label: `.revision-row` uses wrapping; helper text allows wrapping anywhere; E2E checks it remains within the row.
+- AutumnNote toolbar: desktop retains wrapping; narrow viewports use a single horizontally scrollable strip; E2E checks overflow mode, height and minimum selector width.
+- Scene/Canon save controls: E2E checks row overflow and pairwise overlap of action/status elements.
+
+The latest research baseline code HEAD `cce815aa107519d6b027f0ba933971a1779ba902` passed Adapter CI and UI Visual E2E. This verifies the current tested scenarios, not all device/browser combinations or WCAG conformance. No framework rewrite or duplicate navigation/panel is justified.
+
+### New evidence and focused UI direction
+
+Novelcrafter's current Write interface keeps scene summary, POV, word count, scene settings and timeline close to the manuscript. This supports a contextual Scene-at-a-glance strip rather than another permanent tab. The strip should reuse existing payloads and display only real accepted/canonical state: chapter breadcrumb, POV, accepted word count, summary freshness and save/generation status. Do not expose queue controls until real task operations are wired.
+
+Quillgon and Novel Studio reinforce evidence-bearing impact previews, setup/payoff tracking, context budgets and populated reference projects. Apply these ideas to existing SQLite dependencies/Events/Ledger; do not introduce a second graph/database or mandatory agent pipeline.
+
+### Accessibility/tooling additions to evaluate
+
+- axe-core 4.14.1 may be evaluated as a development/test-only Playwright helper. It must not ship to users or be loaded from a CDN. Automated results are partial and do not replace keyboard, screen-reader, zoom/reflow, forced-colors and manual contrast checks.
+- Add 320px/360px viewport reflow and 200% zoom checks. Keep the existing 390/768/1024/1440 matrix and do not relax overflow/overlap assertions.
+- WCAG 2.2 AA is the target, including 1.4.10 Reflow, 2.4.11 Focus Not Obscured, 2.5.7 Dragging Movements and 2.5.8 Target Size.
+
+### Vendor update candidates (2026-12-23)
+
+- Marked: local 18.4.0; upstream 18.4.4. Update only after verifying the exact UMD artifact, hash and Markdown/XSS regressions.
+- DOMPurify: local 3.5.1; upstream 3.5.2. Treat as a security-priority update; verify exact minified asset, license and hostile markup tests.
+- Lucide: local sprite metadata 1.92.0; upstream package 1.95.0. Import only needed SVG assets, keep the static sprite and no runtime dependency.
+- SortableJS 1.15.7 is current. Keep lazy loading and non-drag/keyboard alternatives.
+- AutumnNote Plus 4.3.1: no newer release confirmed in checked public sources; hold.
+
+Exact package artifacts, SHA-256/SRI and license notices must be updated together; never change manifest labels alone. Full research and sources: `docs/EXTERNAL_RESEARCH_REFRESH_2026-12-23.md`.
