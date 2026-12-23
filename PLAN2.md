@@ -2479,3 +2479,12 @@ Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUM
 - [x] Adapter run `51355076599` passed the previously failing Writing hierarchy 0.1.26 step and then exposed another stale current-schema assertion in `tests/test_adapter_018_writing_state.py` (snapshot expected 0.1.25). Updated the snapshot assertion to 0.1.26 (commit `ed0cb1eb632242d8ec7bb0c932877be052d92fea`).
 - [x] Proactively inspected the next Writing Draft test and found three more current-release references in `tests/test_adapter_019_writing_drafts.py`; updated those and its release docstring to 0.1.26 (commit `896fc797c0540cb4819ce82f56fe00474fd5914e`). Historical 0.1.8 migration fixture marker remains unchanged.
 - [ ] The CI run `51355076599` is for the earlier commit and cannot verify the latest fixes. Exact latest-head CI is still required; expect the sequential suite to expose any further stale assertions before the full regression gate.
+
+## 2026-12-23 — Adapter CI continued: Writing Context and remaining release assertions
+
+- [x] Adapter run `51355563305` confirmed the previous fixes: Writing state 0.1.26 passed, Writing Drafts test passed, then CI exposed a stale assertion in `tests/test_adapter_0110_writing_context.py` requiring both Schema 0.1.25 and Adapter release 0.1.25.0-rc1. Updated both to 0.1.26 / 0.1.26.0-rc1 (commit `37ec07649bd30134df338f81aa058c419a995672`).
+- [x] Swept the remaining sequential Adapter test files for current-release references: corrected `tests/test_adapter_018_character_arc.py`, `tests/test_quick_idea_inbox.py`, and stale migration-test status strings in `tests/test_adapter_015_migration.py`. Historical schema values remain where they represent actual migration inputs.
+- [x] The 0.1.26 workflow now has a new Adapter run `51356581564` and Visual E2E run `51356581581` for the latest code HEAD `14441e1022a9fba2c66d6a8c19ed6eb4bfa894d4`; Adapter is queued and Visual E2E in progress at this check.
+- [ ] Do not mark full regression green until this exact HEAD runs through the remaining Adapter tests, full regression, compatibility checker and contract smoke.
+- [ ] Populated 0.1.25 migration preservation test and automatic chapter Summary rebuild remain open. Eager scene/chapter target cancellation and completion-time fences are not equivalent to automatic chapter projection refresh.
+- [ ] UI defect remediation remains pending the backend gate.
