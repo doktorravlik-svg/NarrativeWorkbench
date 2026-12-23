@@ -163,3 +163,12 @@ The single-Draft Summary inference prompt now wraps accepted source text with ac
 ## UI E2E rerun closure (2026-12-23)
 
 The previously cancelled UI Visual E2E job from run `51400814362` was successfully rerun. The rerun completed all steps, including responsive UI visual regression and provider catalog / VRAM-selection E2E. This closes the UI verification gap for the preceding read-snapshot code/test block; it is not a result for later code changes.
+
+
+## Adapter 0.1.27 schema transition — 2026-12-23
+
+The new forward migration rebuilds the existing `memory_outbox` with an additional task type, `generate_chapter_summary_rollup`. It keeps the existing Candidate and single accepted-Draft Summary shapes intact and makes the single-Draft UID/hash nullable only for the distinct chapter-rollup shape. The new shape requires chapter target, no chat provenance, no single-Draft identity, and a version-2 `scene_summary_rollup` manifest whose branch/chapter/hash match the outbox identity. Multi-scene mode is required; the payload cannot claim that a Chapter Projection already exists.
+
+The migration copies all existing outbox columns and recreates the indexes and immutability/status triggers in the same migration transaction. It runs `PRAGMA foreign_key_check`. Existing rows retain their original task type and identity. This is schema support only: no enqueue API, inference dispatch, worker completion path or automatic Chapter Summary generation is enabled yet.
+
+The test module is transitioning from `test_adapter_0126_summary_queue.py` to `test_adapter_0127_summary_queue.py`, and its current-schema assertion is 0.1.27. The populated 0.1.26-to-0.1.27 migration fixture and exact-HEAD CI remain required gates.

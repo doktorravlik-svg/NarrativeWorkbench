@@ -1,4 +1,4 @@
-"""Durable Summary queue integration tests for Adapter 0.1.26."""
+"""Durable Summary queue schema and integration tests for Adapter 0.1.27."""
 import hashlib
 import os
 import tempfile
@@ -41,8 +41,8 @@ class SummaryQueueTests(unittest.TestCase):
         self.adapter.accept_draft("b1","scene","sc1",d["draft_uid"],self.adapter.get_state_version("b1"))
         return d
 
-    def test_schema_026_and_atomic_summary_completion(self):
-        self.assertEqual(SCHEMA_VERSION,"0.1.26")
+    def test_schema_027_and_atomic_summary_completion(self):
+        self.assertEqual(SCHEMA_VERSION,"0.1.27")
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
         queued = self.adapter.enqueue_summary_generation("b1","scene","sc1",draft["draft_uid"],
             self.adapter.get_state_version("b1"),summary_kind="one_line")
@@ -68,6 +68,53 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(projection[0]["summary_text"],result["summary_text"])
         state = self.adapter.db.query("SELECT status FROM memory_outbox WHERE task_uid=?",(task["task_uid"],))[0]
         self.assertEqual(state["status"],"completed")
+
+    def test_schema_027_rollup_task_has_manifest_identity_not_single_draft_identity(self):
+        self.assertEqual(SCHEMA_VERSION, "0.1.27")
+        columns = {row["name"]: row for row in self.adapter.db.query("PRAGMA table_info(memory_outbox)")}
+        self.assertEqual(columns["source_draft_uid"]["notnull"], 0)
+        self.assertEqual(columns["source_draft_hash"]["notnull"], 0)
+        scenes = []
+        for index, uid in enumerate(("sc1", "sc2")):
+            scenes.append({
+                "scene_uid": uid, "order_index": index, "draft_uid": "draft-" + uid,
+                "draft_hash": ("a" if index == 0 else "b") * 64,
+                "summary_uid": "summary-" + uid, "summary_hash": ("c" if index == 0 else "d") * 64,
+                "summary_kind": "detailed", "summary_source_draft_uid": "draft-" + uid,
+                "summary_source_content_hash": ("a" if index == 0 else "b") * 64})
+        manifest = {"manifest_version": 2, "policy": "scene_summary_rollup",
+            "branch_uid": "b1", "chapter_uid": "ch1",
+            "source_state_version": self.adapter.get_state_version("b1"),
+            "summary_kind": "detailed", "scenes": scenes}
+        manifest_hash = hashlib.sha256(self.adapter._memory_json_bytes(manifest)).hexdigest()
+        payload = {"manifest": manifest, "manifest_hash": manifest_hash,
+            "source_content": "## Scene sc1\\nFirst summary.\\n\\n## Scene sc2\\nSecond summary.",
+            "mode": "scene_summary_rollup", "model_call_required": True,
+            "chapter_projection_created": False}
+        encoded = self.adapter._memory_json_bytes(payload)
+        columns_sql = ("task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,"
+            "source_swipe_uid,source_revision,source_content_hash,source_state_version,task_type,"
+            "task_schema_version,result_schema_version,target_type,target_uid,source_draft_uid,"
+            "source_draft_hash,profile_id,profile_version,idempotency_key,input_payload,input_hash,"
+            "status,attempts,max_attempts,available_at,created_at,updated_at")
+        values = ("rollup-task-shape", None, "", "b1", None, None, None, manifest_hash,
+            self.adapter.get_state_version("b1"), "generate_chapter_summary_rollup", 1, 1,
+            "chapter", "ch1", None, None, "summary", "1", "c" * 64,
+            encoded.decode("utf-8"), hashlib.sha256(encoded).hexdigest(), "pending", 0, 5, 0, 1, 1)
+        placeholders = ",".join("?" for _ in values)
+        self.adapter.db.exec("INSERT INTO memory_outbox (" + columns_sql + ") VALUES (" + placeholders + ")", values)
+        self.adapter.db.exec("DELETE FROM memory_outbox WHERE task_uid='rollup-task-shape'")
+        self.adapter.db.commit()
+        bad = dict(payload)
+        bad["manifest"] = dict(manifest, chapter_uid="other-chapter")
+        bad_encoded = self.adapter._memory_json_bytes(bad)
+        with self.assertRaises(Exception):
+            self.adapter.db.exec("INSERT INTO memory_outbox (" + columns_sql + ") VALUES (" + placeholders + ")",
+                ("bad-rollup", None, "", "b1", None, None, None, manifest_hash,
+                 self.adapter.get_state_version("b1"), "generate_chapter_summary_rollup", 1, 1,
+                 "chapter", "ch1", None, None, "summary", "1", "d" * 64,
+                 bad_encoded.decode("utf-8"), hashlib.sha256(bad_encoded).hexdigest(),
+                 "pending", 0, 5, 0, 1, 1))
 
     def test_accepted_pointer_change_fences_leased_result(self):
         draft = self.accepted_scene("First accepted scene text.")

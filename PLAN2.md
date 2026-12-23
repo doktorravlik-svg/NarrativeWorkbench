@@ -2640,3 +2640,12 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [x] Exact HEAD `1c2fa6100e4a0eb36e79a8671828d97c7754a35c`: Adapter Push `51394760713`, Adapter PR `51394772235`, and UI Visual E2E `51394772242` passed.
 - [ ] Durable aggregate Chapter Summary task remains open: manifest persistence, typed outbox schema/migration, claim/lease handling and completion transaction must be implemented together before worker dispatch is enabled.
 
+
+
+## Adapter 0.1.27 — typed Chapter rollup schema
+
+- Added the 0.1.27 migration as a separate forward-only outbox rebuild; historical 0.1.26 DDL remains unchanged.
+- The new `generate_chapter_summary_rollup` task has a distinct SQL identity shape: chapter target, NULL single-Draft UID/hash and NULL chat provenance; the immutable manifest hash occupies `source_content_hash`.
+- Existing Candidate and single-Draft Summary rows are copied without changing task identity, provider pins, replay lineage, result, retry, lease or terminal-state data.
+- The insert trigger checks manifest version/policy/branch/chapter/hash, multi-scene mode and no premature Chapter Projection. Worker dispatch and enqueue/completion are intentionally not enabled in this schema-only block.
+- Summary queue tests are being moved to the 0.1.27 name and schema assertion. A populated 0.1.26 migration preservation fixture and exact-HEAD CI are still required before calling this migration complete.
