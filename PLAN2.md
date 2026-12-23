@@ -2499,3 +2499,16 @@ Implementation contract: [docs/DURABLE_SUMMARY_QUEUE_0.1.26.md](docs/DURABLE_SUM
 - [ ] Revisit known writing UI layout defects with targeted responsive visual assertions; passing general visual E2E does not prove each reported clipping/overlap defect is fixed.
 
 PR #3 remains open/unmerged; `main` untouched.
+
+
+## 2026-12-23 — Summary Queue lifecycle close-out (exact HEAD)
+
+- [x] Scene Draft acceptance now eagerly cancels pending/retry-wait/leased chapter Summary work for the parent chapter in the same transaction; lease fields are cleared.
+- [x] Regression covers a leased chapter task, scene Draft acceptance, immediate cancellation, stale completion rejection and absence of a Summary Projection.
+- [x] Exact HEAD `9bb683684305e17d5f012c2c16c9570635176ad3`: Adapter Push `51359435524`, Adapter PR `51359448451`, and UI visual E2E `51359448359` all SUCCESS. Adapter CI includes Windows cross-process tests, full regression, compatibility checker and contract smoke.
+- [ ] Automatic chapter Summary rebuild from a deterministic manifest of current accepted scene Drafts; enqueue atomically with the source mutation and revalidate the full manifest at completion.
+- [ ] Eager chapter-task invalidation for scene archive/delete/move/split/merge and branch lifecycle transitions.
+- [ ] Targeted visual fixes/assertions for the known writing toolbar, revision row, AutumnNote and Scene/Canon save-button defects.
+- [ ] Live provider smoke tests on KoboldCPP and other supported endpoints.
+
+The current chapter hook is invalidation only; it does not generate a replacement Summary. See [Durable Summary Queue 0.1.26](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md) and [user guide](docs/SUMMARY_QUEUE_USER_GUIDE_RU.md).
