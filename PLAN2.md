@@ -1,3 +1,25 @@
+## 2026-12-23 — Consolidated remaining-work + UI/UX review
+
+- [x] Rechecked current branch/PR and the exact-HEAD CI for the atomic Summary persistence preparation commit `529edc7a890e269d04a2ba3139148acaee5c59fb`: Adapter, Windows cross-process storage and Visual E2E all passed.
+- [x] Reviewed the current UI shell, 50+ modular UI files, responsive/modern CSS layers, Feature Registry, Plot Grid and existing visual/i18n tests. Existing UI already has Navigator/Inspector panes, manuscript editor, Focus/Zen, themes, command palette, search, help/settings, Plot Grid/heatmap, corkboard, timeline, branch comparison/graph, Lore, continuity and diagnostics. Do not add duplicate panels or a framework rewrite.
+- [x] Found and fixed hardcoded English in the Plot Grid Character Appearance Heatmap. Empty state, legend, matrix label, row heading, empty-cell accessible name and cell detail are now localized in all eight shipped UI locales (en/ru/uk/de/fr/ja/ko/zh).
+- [x] Added a semantic table caption and explicit accessible names for empty cells; added locale-key/placeholder/accessibility regression coverage. UI fix commit: `b58c449221e9de5b4140c603a14ae6fa53b2cb39`.
+- [ ] Exact-HEAD CI for `b58c449...` is queued/running at this entry; do not mark this UI fix verified until Adapter/i18n, Windows and Visual E2E workflows conclude successfully.
+- [ ] Next UI audit gate: keyboard-only traversal and focus restoration for every dialog/popover, 200% zoom/reflow, 320px and 390px mobile, Windows 125%/150% DPI, theme-by-theme WCAG 2.2 AA contrast, forced-colors, reduced-motion and screen-reader table/dialog behavior. Existing viewport E2E (1440/1024/768/390) is useful but does not prove these criteria.
+- [ ] Preserve no-drag alternatives: Navigator already has explicit Move Up/Down/Move To controls. Verify every other drag/drop surface has equivalent single-pointer and keyboard operations before expanding it.
+- [ ] UI feature additions should be workflow-gated: (1) Summary queue state/actions only after migration 0.1.26 and worker lifecycle are stable; (2) World Info dry-run UI only after a permission-aware API returns POV-filtered data; (3) optional compact/comfortable density only after user workflow testing. No speculative graph/canvas or extra dependency is approved.
+- [ ] P0 — Durable Summary: implement migration 0.1.26 in the existing SQLite outbox; keep extraction semantics unchanged; add Summary task identity/idempotency, provider pinning, task-type inference dispatch, accepted-draft revalidation and atomic Summary + task completion; cancel/fence stale tasks across edit/swipe/delete/fork. Required race/migration/provider/quarantine/Linux+Windows tests are in the lifecycle roadmap.
+- [ ] P0 — lifecycle completion: add durable worker completion tests that prove stale results cannot resurrect data after swipe/edit/delete; existing synchronous `orchestrate()` source fence tests are not a substitute for queue completion.
+- [ ] P0 — Summary generation/rebuild: automatic one_line + detailed generation is not implemented; recursive chapter-from-scene lineage and invalidation scheduling remain separate gates. Existing projections/context injection are read-path foundations only.
+- [ ] P1 — World Info parity: state-condition evaluator exists as a pure prototype and shared dry-run selector exists, but state conditions are not wired into activation; sticky/cooldown/delay/probability/recursion are preserved metadata, not executed behavior. Keep ACL independent.
+- [ ] P1 — Provider/operations: live LM Studio/KoboldCPP + Gemma smoke test; operator-supplied artifact digests are not provider-host file verification; cross-process provider/profile JSON locking, token-usage journal retention and coordinated safe restore ownership remain open.
+- [ ] P1 — Authoring lifecycle/UI behavior: Book archive/restore and Book Goal persistence; full Navigator add/move/reorder/branch-switch race matrix; Find & Replace stale-preview/single-flight/Unicode/whole-word/cap cases; global regex search remains fail-closed until candidate enumeration is complete.
+- [ ] P2 — Recall and search: typed read-only lore lookup and bounded graph recall over existing FTS5/Ledger links; production CJK trigram index needs benchmarks; snowballstemmer benchmark pending; Pydantic remains deferred until one validation authority is chosen.
+- [ ] P2 — Lorebook advanced behavior: sticky activation only after accepted-turn identity and branch/swipe semantics are stable; no second canonical store/index.
+- [ ] PR #3 remains open/unmerged; branch only; do not merge or modify `main` without explicit instruction.
+
+Detailed UI/UX comparison and acceptance gates: [docs/UI_UX_AUDIT_2026-12-23.md](docs/UI_UX_AUDIT_2026-12-23.md).
+
 ## 2026-12-23 — Durable Summary generation: queue contract audit
 
 - [x] Audited the existing 0.1.25 outbox, worker bridge, host runner, inference subprocess and Summary Projection persistence API before implementation.
