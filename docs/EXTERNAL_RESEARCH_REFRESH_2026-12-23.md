@@ -118,3 +118,23 @@ Before adding aggregate queue task type, compare two explicit policies:
 - `scene_prose_synthesis`: summarize accepted scene Drafts only when requested, with explicit purpose/profile and strict size limits.
 
 Manifest must pin each source Draft and each scene Summary Projection used, including content hashes and source links; completion revalidates every source and branch version. If a required scene summary is missing/stale, fail closed or enqueue that scene summary first—never silently omit a scene. One-scene chapters can reuse the scene projection without another model call. No new canonical table is approved; projections/outbox remain derived records in the existing SQLite store.
+
+
+## AutumnNote Plus direct verification — 2026-12-23
+
+The requested host https://autumnnote.habibiahmada.dev/ did not return a page to the web fetcher, so this is a package/source-contract review rather than a claim that the live demo was exercised. The maintainer's public portfolio links the maintained editor package as autumnnote-plus, an unofficial MIT community fork of Minh Pham's Autumn Note 3.1.0; it is not the upstream author's official release.
+
+- The published package metadata lists 4.3.1 (21 Nov 2026). The repository already vendors autumnnote-plus 4.3.1: autumnnote.umd.js SHA-256 6d35bd93daae472c5f9c11d234da5f8f5374855629e47a94e776fa7741c8eeff, CSS SHA-256 45d32729dd006291ed385627681e3a982cd34ea796be64bba19fea753940a420. No version bump is required.
+- The package describes a source/sandbox security audit covering HTML re-parsing, HTML drag-and-drop, Markdown export and pathological regex cases, plus accessibility fixes. These are maintainer/package claims, not an independent security certification. Keep NovelForge's own hostile-input tests and sanitization boundaries.
+- Relevant 4.3.1 APIs/features: getMarkdown/setMarkdown, Markdown shortcuts, toolbarOverflow wrap/scroll, configurable toolbar, bubble toolbar, blockIds, document adapters, asynchronous autoSaveAdapter, updateOptions, and plugin API. Current NovelForge integration already uses getMarkdown/setMarkdown, mention search, bubble toolbar and disabled code highlighting / Font Awesome auto-injection.
+- The app intentionally pins toolbarOverflow to wrap while its narrow-screen stylesheet provides a horizontally scrollable toolbar. Do not change this globally: desktop wrapping and mobile scroll are intentionally different responsive behaviors. Re-test at 320/360 px before any CSS or vendor option change.
+- autoSave / browser localStorage must remain disabled: NovelForge's accepted Draft/candidate lifecycle and SQLite persistence are canonical. Do not enable vendor auto-save as a second persistence path. If later using autoSaveAdapter, it must be a transient editor buffer adapter with explicit lifecycle fencing, never a competing canonical store.
+- Do not enable codeview/HTML insertion or arbitrary plugin loading for untrusted manuscript content without a separately reviewed sanitizer/allowlist. Keep codeHighlight false, fontAwesomeAutoInject false, self-hosted assets, local CSP and static vendor manifest.
+- Decision: retain current 4.3.1 vendor build; focus on regression tests and responsive toolbar behavior rather than upgrading or replacing the editor. Verify exact npm tarball integrity/provenance and changelog on the next vendor supply-chain audit.
+
+References:
+- https://www.habibiahmada.dev/
+- https://www.habibiahmada.dev/projects
+- https://www.npmjs.com/package/autumnnote-plus
+- https://www.jsdelivr.com/package/npm/autumnnote-plus
+- https://vueblocks.com/package/autumnnote-plus

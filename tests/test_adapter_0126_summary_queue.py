@@ -180,6 +180,73 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertIn("First scene", manifest["source_content"])
         self.assertIn("Second scene", manifest["source_content"])
 
+    def _add_second_accepted_scene(self):
+        self.adapter.db.exec(
+            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sc2", "ch1", 2, 1, "Second Scene", "planned", None, None, None, "{}", 1, 1))
+        self.adapter.db.commit()
+        draft = self.adapter.create_draft(
+            "b1", "scene", "sc2", "Second scene accepted prose.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft(
+            "b1", "scene", "sc2", draft["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        return draft
+
+    def _put_scene_summary(self, scene_uid, draft, summary_text, kind="detailed"):
+        return self.adapter.put_summary_projection(
+            "b1", "scene", scene_uid, kind, draft["draft_uid"],
+            draft["content_hash"], self.adapter.get_state_version("b1"),
+            summary_text)
+
+    def test_chapter_scene_summary_rollup_pins_current_projections_in_scene_order(self):
+        first = self.accepted_scene("First accepted scene prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "The traveler enters the observatory.")
+        self._put_scene_summary("sc2", second, "The map reveals a hidden route.")
+        version = self.adapter.get_state_version("b1")
+        manifest = self.adapter.build_chapter_scene_summary_rollup_manifest("b1", "ch1", version)
+        again = self.adapter.build_chapter_scene_summary_rollup_manifest("b1", "ch1", version)
+        self.assertEqual(manifest, again)
+        self.assertEqual(manifest["mode"], "scene_summary_rollup")
+        self.assertFalse(manifest["model_call_required"])
+        self.assertFalse(manifest["chapter_projection_created"])
+        self.assertEqual([x["scene_uid"] for x in manifest["manifest"]["scenes"]], ["sc1", "sc2"])
+        self.assertEqual(
+            [x["summary_uid"] for x in manifest["manifest"]["scenes"]],
+            [self.adapter.get_summary_projection("b1", "scene", "sc1", "detailed")[0]["summary_uid"],
+             self.adapter.get_summary_projection("b1", "scene", "sc2", "detailed")[0]["summary_uid"]])
+        self.assertIn("The traveler enters", manifest["source_content"])
+        self.assertIn("The map reveals", manifest["source_content"])
+
+    def test_chapter_scene_summary_rollup_fails_closed_when_projection_missing_or_stale(self):
+        first = self.accepted_scene("First accepted scene prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "Fresh first summary.")
+        with self.assertRaises(VersionConflict):
+            self.adapter.build_chapter_scene_summary_rollup_manifest(
+                "b1", "ch1", self.adapter.get_state_version("b1"))
+        self._put_scene_summary("sc2", second, "Fresh second summary.")
+        replacement = self.adapter.create_draft(
+            "b1", "scene", "sc2", "Replacement scene prose.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft(
+            "b1", "scene", "sc2", replacement["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        with self.assertRaises(VersionConflict):
+            self.adapter.build_chapter_scene_summary_rollup_manifest(
+                "b1", "ch1", self.adapter.get_state_version("b1"))
+
+    def test_single_scene_chapter_reuses_existing_scene_projection(self):
+        draft = self.accepted_scene("A single scene chapter.")
+        self._put_scene_summary("sc1", draft, "A traveler reaches the observatory.")
+        result = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", self.adapter.get_state_version("b1"))
+        self.assertEqual(result["mode"], "reuse_scene_projection")
+        self.assertEqual(result["source_content"], "A traveler reaches the observatory.")
+        self.assertFalse(result["model_call_required"])
+        self.assertEqual(len(result["manifest"]["scenes"]), 1)
+
     def test_chapter_manifest_refuses_scene_without_accepted_draft(self):
         self.accepted_scene("Only the first scene is accepted.")
         self.adapter.db.exec(

@@ -241,6 +241,104 @@ class MemoryQueueMixin:
             raise
 
 
+    def build_chapter_scene_summary_rollup_manifest(self, branch_uid, chapter_uid, expected_version,
+                                                    summary_kind="detailed"):
+        """Build a scene-summary rollup without inventing a chapter Draft/projection.
+
+        Every visible scene must have a current accepted Draft and a ready
+        Summary Projection sourced from that exact Draft. A one-scene chapter
+        returns a reuse instruction and its existing projection; multi-scene
+        chapters return deterministic, bounded context text. This helper does
+        not enqueue inference, persist a chapter summary, or accept Canon.
+        """
+        if expected_version is None or self.get_state_version(branch_uid) != int(expected_version):
+            raise VersionConflict("branch state changed before Chapter Summary rollup")
+        if summary_kind not in ("one_line", "detailed"):
+            raise StorageError("summary_kind must be one_line or detailed")
+        if not self._writing_object_belongs(branch_uid, "chapter", chapter_uid):
+            raise StorageError("chapter does not belong to branch story")
+        chapter_state = self.db.query(
+            "SELECT lifecycle_state FROM writing_object_state "
+            "WHERE branch_uid=? AND object_type='chapter' AND object_uid=?",
+            (branch_uid, chapter_uid))
+        if not chapter_state or chapter_state[0]["lifecycle_state"] != "active":
+            raise VersionConflict("Chapter Summary target is not active")
+        scenes = self.db.query(
+            "SELECT s.scene_uid,s.order_index,st.accepted_draft_uid,st.lifecycle_state "
+            "FROM writing_scenes s LEFT JOIN writing_object_state st "
+            "ON st.branch_uid=? AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+            "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
+            (branch_uid, chapter_uid))
+        entries = []
+        sections = []
+        for scene in scenes:
+            if scene["lifecycle_state"] == "tombstoned":
+                continue
+            if scene["lifecycle_state"] != "active" or not scene["accepted_draft_uid"]:
+                raise VersionConflict(
+                    "Chapter Summary rollup requires an active accepted Draft for every visible scene")
+            draft_rows = self.db.query(
+                "SELECT content,content_hash,status FROM writing_scene_drafts "
+                "WHERE branch_uid=? AND scene_uid=? AND draft_uid=?",
+                (branch_uid, scene["scene_uid"], scene["accepted_draft_uid"]))
+            if not draft_rows or draft_rows[0]["status"] != "accepted":
+                raise VersionConflict("Chapter Summary scene pointer is not an accepted Draft")
+            draft = draft_rows[0]
+            draft_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
+            if draft_hash != draft["content_hash"]:
+                raise StorageError("Chapter Summary scene Draft content hash mismatch")
+            projections = self.db.query(
+                "SELECT * FROM memory_summaries WHERE branch_uid=? AND target_type='scene' "
+                "AND target_uid=? AND summary_kind=? AND status='ready' "
+                "ORDER BY updated_at DESC,summary_uid DESC",
+                (branch_uid, scene["scene_uid"], summary_kind))
+            projection = next((dict(row) for row in projections
+                if row["source_draft_uid"] == scene["accepted_draft_uid"]
+                and row["source_content_hash"] == draft_hash), None)
+            if projection is None:
+                raise VersionConflict(
+                    "Chapter Summary rollup requires a fresh scene Summary Projection for every visible scene")
+            summary_text = projection["summary_text"]
+            if not isinstance(summary_text, str) or not summary_text.strip():
+                raise StorageError("scene Summary Projection contains empty text")
+            entries.append({
+                "scene_uid": scene["scene_uid"],
+                "order_index": int(scene["order_index"]),
+                "draft_uid": scene["accepted_draft_uid"],
+                "draft_hash": draft_hash,
+                "summary_uid": projection["summary_uid"],
+                "summary_hash": hashlib.sha256(summary_text.encode("utf-8")).hexdigest(),
+                "summary_kind": summary_kind,
+                "summary_source_draft_uid": projection["source_draft_uid"],
+                "summary_source_content_hash": projection["source_content_hash"],
+            })
+            sections.append("## Scene %s\\n%s" % (scene["scene_uid"], summary_text.strip()))
+        if not entries:
+            raise VersionConflict("Chapter Summary rollup requires at least one visible accepted scene")
+        manifest = {
+            "manifest_version": 2,
+            "policy": "scene_summary_rollup",
+            "branch_uid": branch_uid,
+            "chapter_uid": chapter_uid,
+            "source_state_version": int(expected_version),
+            "summary_kind": summary_kind,
+            "scenes": entries,
+        }
+        manifest_hash = hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest()
+        source_content = sections[0].split("\\n", 1)[1] if len(sections) == 1 else "\\n\\n".join(sections)
+        snapshot = {
+            "manifest": manifest,
+            "manifest_hash": manifest_hash,
+            "source_content": source_content,
+            "mode": "reuse_scene_projection" if len(entries) == 1 else "scene_summary_rollup",
+            "model_call_required": False,
+            "chapter_projection_created": False,
+        }
+        encoded = self._memory_json_bytes(snapshot)
+        if self._memory_json_depth(snapshot) > self.MEMORY_JSON_MAX_DEPTH or len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
+            raise StorageError("Chapter Summary rollup exceeds durable queue limits")
+        return snapshot
+
     def build_chapter_summary_manifest(self, branch_uid, chapter_uid, expected_version):
         """Build a deterministic snapshot of every currently visible accepted scene.
 

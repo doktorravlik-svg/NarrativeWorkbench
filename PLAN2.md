@@ -2537,3 +2537,14 @@ The current chapter hook is invalidation only; it does not generate a replacemen
 - [ ] P2 — add 320px/360px/390px reflow, 200% zoom, theme-by-theme contrast, focus restoration, forced-colors, reduced-motion and screen-reader acceptance gates; existing 1440/1024/768/390 visual E2E is necessary but not sufficient.
 - [x] Detailed findings and sources recorded in `docs/EXTERNAL_RESEARCH_REFRESH_2026-12-23.md`; UI source recheck appended to `docs/UI_UX_AUDIT_2026-12-23.md`.
 - PR #3 remains open/unmerged; `main` remains untouched.
+
+
+## 2026-12-23 — AutumnNote Plus review and scene-summary rollup contract
+
+- [x] Verified that the existing vendor manifest already pins autumnnote-plus 4.3.1 and records SHA-256 for the shipped UMD/CSS. No blind vendor update is needed.
+- [x] Reviewed documented editor APIs against NovelForge integration: Markdown import/export is already used; mention/bubble toolbar are configured; code highlighting and Font Awesome auto-injection remain disabled. Keep vendor localStorage autosave disabled to avoid a second persistence path.
+- [x] Confirmed desktop toolbar wrapping + mobile CSS horizontal scrolling are intentional; retain toolbarOverflow wrap until responsive regression proves a better single configuration.
+- [x] Added build_chapter_scene_summary_rollup_manifest: deterministic, bounded rollup over fresh scene Summary Projections, pinning accepted Draft IDs/hashes and projection IDs/hashes. Missing/stale scene summaries fail closed; one-scene chapter reuses the scene projection without inference. It does not enqueue, persist a chapter projection or create Accepted Canon.
+- [x] Added tests for deterministic multi-scene rollup, missing/stale projection rejection and one-scene reuse.
+- [ ] Exact-HEAD CI is required before marking this block complete; no local test run is claimed.
+- [ ] Follow-up remains: lifecycle invalidation/revalidation for any future queued chapter aggregate and exact source-artifact provenance review for AutumnNote Plus. Do not add a chapter aggregate task until the outbox schema and projection contract support a non-Draft-derived summary without weakening Accepted Canon rules.
