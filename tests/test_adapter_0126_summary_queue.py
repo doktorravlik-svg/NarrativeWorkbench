@@ -307,6 +307,45 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(state["status"], "cancelled")
         self.assertIsNone(state["lease_token"])
 
+    def test_scene_merge_cancels_leased_chapter_task_and_rejects_late_result(self):
+        self.accepted_scene("First scene text.")
+        self._add_second_accepted_scene()
+        chapter, queued = self._accepted_chapter_summary_task()
+        task = self.adapter.claim_memory_task()
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        version = self.adapter.get_state_version("b1")
+        self.adapter.merge_scene_with_previous(
+            "b1", "sc2", version, reason="Merge leased lifecycle regression")
+        state = self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,heartbeat_at,hard_deadline_at "
+            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+        self.assertEqual(state["status"], "cancelled")
+        for field in ("lease_token", "lease_expires_at", "heartbeat_at", "hard_deadline_at"):
+            self.assertIsNone(state[field])
+        stale = {"summary_kind": "detailed", "summary_text": "Must not complete after merge.",
+                 "source_draft_uid": chapter["draft_uid"],
+                 "source_content_hash": chapter["content_hash"]}
+        with self.assertRaises(VersionConflict):
+            self.adapter.complete_memory_task(
+                task["task_uid"], task["lease_token"], stale)
+        self.assertEqual(
+            self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
+
+    def test_archiving_scene_note_does_not_cancel_chapter_summary_task(self):
+        self.accepted_scene("Accepted scene prose remains unchanged.")
+        chapter, queued = self._accepted_chapter_summary_task()
+        note = self.adapter.add_scene_note(
+            "b1", "sc1", "research", "A non-prose research note.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.archive_scene_item(
+            "b1", "sc1", "note", note["note_uid"],
+            self.adapter.get_state_version("b1"))
+        state = self.adapter.db.query(
+            "SELECT status FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+        self.assertEqual(state["status"], "pending")
+        # Scene notes are not part of the accepted chapter Draft source.
+        self.assertEqual(chapter["status"], "accepted")
+
     def test_scene_move_cancels_source_and_destination_chapter_tasks(self):
         self.accepted_scene("Scene to move between chapters.")
         self.adapter.db.exec(

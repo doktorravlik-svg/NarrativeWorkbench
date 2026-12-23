@@ -99,3 +99,14 @@ Chapter Summary work is now invalidated in the same transaction as structural sc
 - Regression tests cover split/late completion, merge, and cross-chapter move. CI is pending on the new exact code/test HEAD.
 
 This is invalidation only. It does not enqueue replacement chapter summaries, create a chapter Projection, or promote generated text to Accepted Canon.
+
+
+## Lifecycle boundary and leased-merge race (2026-12-23)
+
+The merge invalidation path now has a direct leased-worker race test. A chapter Summary task is claimed, one of its source scenes is merged/tombstoned, and the same transaction cancels the task and clears lease token, expiry, heartbeat and hard deadline. A late completion using the former lease is rejected with `VersionConflict`; no chapter Summary Projection is written.
+
+A separate boundary test confirms that archiving a scene note does **not** cancel chapter Summary work: notes and beats are not accepted scene prose and are not sources in the chapter Summary manifest.
+
+The current structural API surface does not expose standalone archive/delete/restore operations for chapters or scenes. Scene merge creates a branch-local tombstone; `archive_scene_item` archives only a note or beat. Therefore no speculative archive/delete/restore handler has been added. If standalone structural lifecycle operations are introduced, they must invalidate affected chapter tasks transactionally; restoring a scene must invalidate the destination chapter as its visible source set changes. Full aggregate-manifest persistence and completion-time source revalidation remain prerequisites for any queued chapter rollup.
+
+Exact-HEAD CI for this regression block is pending.
