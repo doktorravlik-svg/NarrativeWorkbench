@@ -44,7 +44,7 @@ class SummaryQueueTests(unittest.TestCase):
         return d
 
     def test_schema_027_and_atomic_summary_completion(self):
-        self.assertEqual(SCHEMA_VERSION,"0.1.27")
+        self.assertEqual(SCHEMA_VERSION,"0.1.28")
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
         queued = self.adapter.enqueue_summary_generation("b1","scene","sc1",draft["draft_uid"],
             self.adapter.get_state_version("b1"),summary_kind="one_line")
@@ -72,7 +72,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(state["status"],"completed")
 
     def test_schema_027_rollup_task_has_manifest_identity_not_single_draft_identity(self):
-        self.assertEqual(SCHEMA_VERSION, "0.1.27")
+        self.assertEqual(SCHEMA_VERSION, "0.1.28")
         columns = {row["name"]: row for row in self.adapter.db.query("PRAGMA table_info(memory_outbox)")}
         self.assertEqual(columns["source_draft_uid"]["notnull"], 0)
         self.assertEqual(columns["source_draft_hash"]["notnull"], 0)
@@ -338,6 +338,53 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(normalized.count("COMMIT"), 2)
         self.assertFalse(any(statement.startswith(("INSERT", "UPDATE", "DELETE", "REPLACE"))
                              for statement in normalized))
+
+    def _archive_ready(self):
+        first = self.accepted_scene("First accepted prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "First summary.")
+        self._put_scene_summary("sc2", second, "Second summary.")
+        return self.adapter.get_state_version("b1")
+
+    def test_archive_persist_idempotence_and_ordered_lineage(self):
+        version = self._archive_ready()
+        a = self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
+        b = self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
+        self.assertEqual(a["status"],"created")
+        self.assertEqual(b["status"],"reused")
+        self.assertEqual(a["projection"]["projection_uid"],b["projection"]["projection_uid"])
+        rows = self.adapter.db.query("SELECT position,scene_uid FROM chapter_rollup_sources ORDER BY position")
+        self.assertEqual([(r["position"],r["scene_uid"]) for r in rows],[(0,"sc1"),(1,"sc2")])
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",version)["status"],"current")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.adapter.db.exec("UPDATE chapter_rollup_projections SET source_content='tampered'")
+        self.adapter.db.rollback()
+
+    def test_archive_source_drift_does_not_return_history(self):
+        version = self._archive_ready()
+        self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
+        self.adapter.db.exec("UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
+        self.adapter.db.commit()
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",version)["status"],"missing")
+        self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"],1)
+
+    def test_archive_rollback_after_lineage_failure(self):
+        version = self._archive_ready()
+        self.adapter.db.exec("CREATE TRIGGER fail_rollup_source BEFORE INSERT ON chapter_rollup_sources WHEN NEW.position=1 BEGIN SELECT RAISE(ABORT,'injected'); END")
+        self.adapter.db.commit()
+        with self.assertRaisesRegex(sqlite3.IntegrityError,"injected"):
+            self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
+        self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"],0)
+        self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_sources")[0]["n"],0)
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+
+    def test_archive_single_scene_reuses_without_chapter_row(self):
+        draft = self.accepted_scene("Single accepted scene.")
+        self._put_scene_summary("sc1",draft,"Single summary.")
+        version = self.adapter.get_state_version("b1")
+        result = self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
+        self.assertEqual(result["status"],"reused_scene")
+        self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"],0)
 
     def test_chapter_scene_summary_rollup_fails_closed_when_projection_missing_or_stale(self):
         first = self.accepted_scene("First accepted scene prose.")
