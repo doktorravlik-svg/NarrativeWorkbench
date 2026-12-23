@@ -307,6 +307,9 @@ def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
 if __name__=="__main__":
     assert SCHEMA_VERSION=="0.1.25" and ADAPTER_RELEASE=="0.1.25.0-rc1"
     test_novel_context_selects_relevant_manuscript_data()
+    test_summary_projection_is_injected_into_novel_context_and_prefers_detailed()
+    test_stale_summary_projection_is_not_injected_into_novel_context()
+    test_summary_projection_is_filtered_when_l4_contains_hidden_knowledge()
     test_revision_injects_only_explicit_selected_draft()
     test_freeform_revision_injects_only_explicit_same_branch_draft()
     test_rp_has_no_unsolicited_manuscript_context_and_missing_outline_is_ok()
