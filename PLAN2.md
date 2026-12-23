@@ -1,3 +1,11 @@
+## 2026-12-23 — CI closure for rollup read-snapshot regression
+
+- [x] Adapter workflow run `51400814353`: `adapter-tests` SUCCESS. This includes the Summary Queue 0.1.26 module, full regression suite, compatibility checker and contract smoke.
+- [x] The same run's Windows cross-process storage job SUCCESS.
+- [ ] UI Visual E2E run `51400814362` was cancelled; it is not a passing result. No UI files changed in the corresponding code/test commit, but UI E2E remains unverified for this block.
+- [x] The verified code/test commit is `f16b8320f94efa00c59b7cf1691850cc726043c6`; documentation-only descendant HEAD was `8d3aafee63a49a9390b141989dd7b682b3071631` at the time of this verification.
+- [ ] P0 remains unchanged: durable aggregate Chapter Summary task persistence, typed schema, atomic enqueue, dispatch/lease, complete source revalidation and atomic Projection/task completion are not implemented. Keep the rollup helper read-only and do not route it through the single-Draft Summary task.
+
 ## 2026-12-23 — Consistent Chapter rollup read snapshots
 
 - [x] Wrapped Chapter scene-summary manifest construction in a single SQLite transaction so hierarchy, accepted-Draft pointers/content hashes and ready Summary Projection rows are read from one consistent database snapshot.
