@@ -3048,3 +3048,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Schema unchanged. Exact new HEAD CI pending. Remaining P0: WAL finalizer recovery, continuity, source-local worker freshness, fork summary remapping and integration tests.
 
 - Added integration regression for accepted replacement with missing summaries: historical aggregate/lineage remain intact and both kinds wait without partial publication. CI pending.
+
+## Summary Lifecycle CI follow-up — public scene reorder
+- Exact baseline `cf045e235e2849a6b7c8f91c2e14805e15d18c69`: Adapter run 51603479229 FAIL (one reorder assertion); UI run 51603479189 PASS; Windows cross-process PASS.
+- Updated public reorder regression for eager transactional publication: current immediately after move, explicit persist reused, new ordered lineage differs, historical rows unchanged and original archive reused after restoring order.
+- No schema migration. Exact corrected CI pending.
