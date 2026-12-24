@@ -148,6 +148,12 @@ class DeclaredContinuityMixin:
                     metadata = {}
             if not isinstance(metadata, dict):
                 metadata = {}
+            # An exact repeat is a true no-op: do not touch the state row,
+            # updated_at, branch version trigger, or downstream observers.
+            if rows and metadata.get("continuity_review") == continuity:
+                result = self.get_writing_target(branch_uid, "scene", scene_uid)
+                self.db.commit()
+                return result
             metadata["continuity_review"] = continuity
             self.db.exec(
                 "INSERT INTO writing_object_state "
