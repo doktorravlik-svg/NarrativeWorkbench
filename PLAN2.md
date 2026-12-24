@@ -2902,3 +2902,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added legacy replay explicit-rebind regression: provider failure rolls back, original quarantine remains immutable, new generation receives strict pin.
 - Context Builder legacy fallback avoids accepted-draft lookup when no legacy summary exists; ACL and freshness checks unchanged.
 - Schema remains 0.1.28. Current CI must pass before marking verified.
+
+### Test-base audit and critical discovery repairs
+- Baseline 8a483cc: UI PASS; Adapter failed on two fixture defects. Corrected legacy fixture insertion without bypassing immutable triggers and migration claim ordering.
+- Restored ten Quick Idea Inbox functions to unittest discovery; tightened writing validation exceptions; replaced Receipts silent pass and Corkboard tautological wait with observable browser conditions.
+- Full 101-file audit remains open; unverified Stage 2–4 refactors are not marked complete. Current CI pending.

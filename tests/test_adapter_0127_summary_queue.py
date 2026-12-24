@@ -567,8 +567,9 @@ class SummaryQueueTests(unittest.TestCase):
         for field in ("provider_id", "provider_type", "model_id", "config_fingerprint",
                       "provider_config_version", "input_hash", "source_content_hash"):
             self.assertEqual(replay_row[field], original_row[field])
-        leased_request = self.adapter.enqueue_chapter_llm_synopsis(
-            "b1", "ch1", version, profile_version="migration-leased")
+        # Replay is the oldest pending generation; claim it explicitly before
+        # enqueuing the independent pending fixture.
+        leased_request = replay
         leased = self.adapter.claim_memory_task()
         self.assertEqual(leased["task_uid"], leased_request["task_uid"])
         pending = self.adapter.enqueue_chapter_llm_synopsis(
@@ -631,29 +632,39 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(self.adapter.complete_memory_task(
             lease["task_uid"], lease["lease_token"], invalid)["status"], "quarantined")
         db = self.adapter.db
-        db.exec("UPDATE memory_outbox SET pin_policy='legacy_unpinned',provider_config_version=0 "
-                "WHERE task_uid=?", (request["task_uid"],))
+        # Historical rows are inserted as legacy; never bypass identity or
+        # terminal immutability triggers with an UPDATE.
+        original_strict = dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
+                                        (request["task_uid"],))[0])
+        legacy = dict(original_strict)
+        legacy["task_uid"] = "legacy-replay-fixture"
+        legacy["idempotency_key"] = "legacy-replay-fixture-key"
+        legacy["pin_policy"] = "legacy_unpinned"
+        legacy["provider_config_version"] = 0
+        columns = list(legacy)
+        db.exec("INSERT INTO memory_outbox (" + ",".join(columns) + ") VALUES (" +
+                ",".join("?" for _ in columns) + ")", tuple(legacy[k] for k in columns))
         db.commit()
         original = dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
-                                 (request["task_uid"],))[0])
+                                 (legacy["task_uid"],))[0])
         with patch("novelforge_runtime.providers.load_provider_config") as loader:
             loader.side_effect = RuntimeError("provider unavailable")
             with self.assertRaises(RuntimeError):
-                self.adapter.replay_quarantined_memory_task(request["task_uid"])
-            self.assertEqual(len(db.query("SELECT task_uid FROM memory_outbox")), 1)
+                self.adapter.replay_quarantined_memory_task(legacy["task_uid"])
+            self.assertEqual(len(db.query("SELECT task_uid FROM memory_outbox")), 2)
             loader.side_effect = None
             loader.return_value = {"id": "new-provider", "type": "openai", "model": "new-model"}
             replay = self.adapter.replay_quarantined_memory_task(
-                request["task_uid"], actor="explicit-rebind")
+                legacy["task_uid"], actor="explicit-rebind")
         row = dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
                             (replay["task_uid"],))[0])
         self.assertEqual(row["pin_policy"], "strict")
         self.assertEqual(row["provider_id"], "new-provider")
         self.assertEqual(row["model_id"], "new-model")
         self.assertEqual(row["config_fingerprint"], provider_config_fingerprint(loader.return_value))
-        self.assertEqual(row["replay_of_task_uid"], request["task_uid"])
+        self.assertEqual(row["replay_of_task_uid"], legacy["task_uid"])
         self.assertEqual(dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
-                                      (request["task_uid"],))[0]), original)
+                                      (legacy["task_uid"],))[0]), original)
 
     def test_synopsis_expired_lease_recovery_after_restart_fences_old_worker(self):
         version = self._archive_ready()

@@ -482,9 +482,9 @@ class CorkboardBrowserTests(unittest.TestCase):
             self._open_corkboard(page)
             page.click("[data-cork-down='scene-a']")
             self._confirm_move_dialogs(page)
+            page.wait_for_selector("#promptDialog:not([open])", state="attached", timeout=10000)
             page.wait_for_function(
-                "() => (window.__moves || 0) >= 0", timeout=5000)
-            page.wait_for_timeout(800)
+                "() => (document.getElementById('corkboardStatus')?.textContent || '').length > 0", timeout=10000)
             saves = [s for s in (self.captured.get("saves") or [])
                      if s.get("action") == "move"]
             self.assertEqual(len(saves), 1, saves)

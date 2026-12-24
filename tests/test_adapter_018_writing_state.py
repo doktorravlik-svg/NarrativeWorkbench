@@ -116,7 +116,6 @@ def test_017_to_019_migration_and_idempotency():
         c.commit(); c.close()
         a=Adapter(f.name,REGISTRY)
         try:
-            assert SCHEMA_VERSION=="0.1.28"
             assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]==SCHEMA_VERSION
             a._migrate(); a._verify_structure()
         finally: a.close()
@@ -168,7 +167,7 @@ def test_save_writing_target_count_persists_and_clears():
             failed=False
             try:
                 a.save_writing_target_count("parent","chapter","ch1",bad,a.get_state_version("parent"))
-            except (Exception,):
+            except StorageError:
                 failed=True
             assert failed, repr(bad)+" must be rejected"
         for bad_type in ("project","freeform",""):

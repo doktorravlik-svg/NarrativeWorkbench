@@ -484,21 +484,17 @@ class ReceiptsBrowserTests(unittest.TestCase):
                 root.focus();
               }
             }""")
-            page.wait_for_timeout(400)
+            page.wait_for_selector("#entityPopover [data-pin-entity]", state="visible", timeout=5000)
             pinned = page.evaluate("""() => {
               const pop = document.getElementById('entityPopover');
               const btn = pop?.querySelector('[data-pin-entity]');
               return btn ? { found: true, label: btn.textContent } : null;
             }""")
+            self.assertIsNotNone(pinned, "Mirra must expose a pin action")
             if pinned:
-                page.click("[data-pin-entity]")
+                page.click("#entityPopover [data-pin-entity]")
                 page.wait_for_selector("#entityPinCard:not([hidden])",
                                        state="attached", timeout=10000)
-            else:
-                visible = page.evaluate(
-                    "() => !document.getElementById('entityPinCard')?.hidden")
-                self.assertFalse(visible)
-                return
             page.wait_for_timeout(300)
             page.evaluate("""() => {
               const root = document.querySelector(

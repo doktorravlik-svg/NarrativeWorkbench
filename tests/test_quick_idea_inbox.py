@@ -3,7 +3,7 @@ import os
 import tempfile
 import hashlib
 
-from novelforge_adapter import Adapter, StorageError, VersionConflict
+from novelforge_adapter import Adapter, StorageError, VersionConflict, SCHEMA_VERSION
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
             "fields": {"item.owner": "mutable"}}
@@ -209,7 +209,7 @@ def test_schema_0119_migrates_existing_freeform_audit_rows():
         adapter.close()
         adapter = Adapter(path, REGISTRY)
         assert adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.28"
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION
         assert adapter.db.query(
             "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"] == old_count
         assert adapter.db.query(
@@ -385,3 +385,6 @@ if __name__ == "__main__":
     test_summary_lineage_rejects_cycle()
     test_stale_scene_summary_invalidates_linked_chapter_summary()
     print("All Quick Idea Inbox tests passed.")
+
+from helpers import make_load_tests
+load_tests = make_load_tests()
