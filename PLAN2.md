@@ -1,3 +1,10 @@
+## P0 consolidated hierarchy / delete preview — 2026-12-25
+
+- Predecessor 6285c63e103e08e9e1290b7ebe810a9049cbbdee: Adapter PR 51673573317 and Visual E2E 51673573368 passed; push run 51673566947 pending verification.
+- Added read-only permanent-delete preview HTTP endpoint. Actual deletion remains disabled.
+- Added locked revalidation for story-shared scene/chapter movement and cross-parent rollback regression.
+- Exact batch CI pending; Navigator UI, full WAL matrix, dispatcher/Safe Runner and physical delete remain open.
+
 ## P0 consolidated completion / archive fencing — 2026-12-24
 
 - Verified predecessor `74dd3e15fc661a9f4ced54347b7301c1fe888a16`: Adapter push 51671879152, Adapter PR 51671886980 and Visual E2E 51671886940 all PASS.

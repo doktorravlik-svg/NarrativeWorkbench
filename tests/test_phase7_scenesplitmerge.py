@@ -748,5 +748,35 @@ class HistoricalRollupVersionFenceTests(unittest.TestCase):
             self.assertEqual(row.call_count, 2)
 
 
+
+class CrossParentMoveRollbackP0(unittest.TestCase):
+    def test_rollup_failure_restores_both_parents_and_version(self):
+        from unittest.mock import patch
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            chapter = a.create_writing_object("b1", "chapter", "Destination",
+                                               parent_uid=fx.book["book_uid"])
+            uid = fx.scene["scene_uid"]
+            version = a.get_state_version("b1")
+            def layout():
+                return [tuple(r) for r in a.db.query(
+                    "SELECT scene_uid,chapter_uid,order_index,scene_number FROM writing_scenes ORDER BY scene_uid")]
+            before = layout()
+            with patch.object(a, "_schedule_chapter_rollup_in_transaction",
+                              side_effect=RuntimeError("injected move rollback")):
+                with self.assertRaisesRegex(RuntimeError, "move rollback"):
+                    a.move_writing_object("b1", "scene", uid, "chapter",
+                        chapter["chapter_uid"], 0, version, reason="test rollback")
+            self.assertEqual(layout(), before)
+            self.assertEqual(a.get_state_version("b1"), version)
+            result = a.move_writing_object("b1", "scene", uid, "chapter",
+                        chapter["chapter_uid"], 0, version, reason="retry move")
+            self.assertTrue(result["moved"])
+            self.assertEqual(result["state_version"], version + 1)
+        finally:
+            fx.close()
+
+
 if __name__ == "__main__":
     unittest.main()

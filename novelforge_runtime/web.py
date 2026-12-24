@@ -885,6 +885,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
                     self._send(200, {"ok": True, "impact": adapter.analyze_writing_impact(
                         branch_uid, target_type, target_uid)})
+                elif parsed.path == "/api/writing/permanent-delete-preview":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    scene_uid = (query.get("scene_uid") or [""])[0]
+                    if not branch_uid or not scene_uid:
+                        raise ValueError("branch_uid and scene_uid are required")
+                    self._send(200, {"ok": True, "preview":
+                                     adapter.preview_scene_permanent_delete(branch_uid, scene_uid)})
                 elif parsed.path == "/api/writing/lifecycle-preview":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     target_type = (query.get("target_type") or [""])[0]

@@ -1595,6 +1595,18 @@ class WritingMixin:
         try:
             if self.get_state_version(branch_uid) != expected_version:
                 raise VersionConflict("branch state changed")
+            # Hierarchy is story-shared: another branch can relocate the object
+            # without changing this branch's version. Never stage using stale reads.
+            current_rows = self.db.query(
+                "SELECT %s FROM %s WHERE %s=?" % (parent_col, tables[0], tables[1]),
+                (object_uid,))
+            if not current_rows or current_rows[0][parent_col] != old_parent_uid:
+                raise VersionConflict("shared hierarchy changed before move; retry")
+            locked_visible = [r for r in physical(old_parent_uid) if is_visible(r)]
+            locked_index = next((i for i, r in enumerate(locked_visible)
+                                 if r[tables[1]] == object_uid), None)
+            if locked_index != old_index:
+                raise VersionConflict("shared sibling order changed before move; retry")
             before = json.dumps({"parent_uid": old_parent_uid, "index": old_index},
                                 sort_keys=True)
             if old_parent_uid == new_parent_uid:
