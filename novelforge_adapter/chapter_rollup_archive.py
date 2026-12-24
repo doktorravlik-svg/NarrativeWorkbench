@@ -46,6 +46,25 @@ class ChapterRollupArchiveMixin:
             actual = {r["name"] for r in self.db.query("PRAGMA table_info("+table+")")}
             if actual != columns:
                 raise StorageError("invalid rollup archive columns: "+table)
+        # Pin SQLite affinity, declared nullability and primary-key order.
+        layouts = {
+            "chapter_rollup_projections": [
+                ("projection_uid","TEXT",0,1),("branch_uid","TEXT",1,0),
+                ("chapter_uid","TEXT",1,0),("summary_kind","TEXT",1,0),
+                ("source_state_version","INTEGER",1,0),("manifest_hash","TEXT",1,0),
+                ("manifest_json","TEXT",1,0),("source_content","TEXT",1,0),
+                ("created_at","INTEGER",1,0)],
+            "chapter_rollup_sources": [
+                ("projection_uid","TEXT",1,1),("position","INTEGER",1,2),
+                ("scene_uid","TEXT",1,0),("order_index","INTEGER",1,0),
+                ("draft_uid","TEXT",1,0),("draft_hash","TEXT",1,0),
+                ("summary_uid","TEXT",1,0),("summary_hash","TEXT",1,0)],
+        }
+        for table, layout in layouts.items():
+            rows = self.db.query("PRAGMA table_info("+table+")")
+            actual = [(r["name"],r["type"],r["notnull"],r["pk"]) for r in rows]
+            if actual != layout:
+                raise StorageError("invalid rollup archive column layout: "+table)
         for name in ("idx_rollup_lookup","chapter_rollup_projections_no_update","chapter_rollup_projections_no_delete","chapter_rollup_sources_no_update","chapter_rollup_sources_no_delete"):
             if not self.db.query("SELECT name FROM sqlite_master WHERE name=?", (name,)):
                 raise StorageError("missing rollup archive object: "+name)

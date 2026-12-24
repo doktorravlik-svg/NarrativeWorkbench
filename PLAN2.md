@@ -2863,3 +2863,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Exact prior HEAD `42de9884bfe16813f7909825bc0a0e15dd33e204`: UI Visual E2E and Windows storage PASS; Adapter CI failed in concurrent Canon Proposal apply.
 - Prioritize stale branch-version conflict before proposal lifecycle rejection; retain authoritative Ledger transaction version check.
 - Exact new HEAD CI pending. Populated 0.1.27 → 0.1.28 migration and crash recovery remain open.
+
+
+## 2026-12-24 — Archive structural verification follow-up
+
+- [x] Exact HEAD `3927b47380121b0706b01a3dea133e82869e94fc`: Adapter run 51558766314 and UI run 51558766429 PASS.
+- Existing populated upgrade, subprocess death, independent writer and rollback regressions retained.
+- Added strict SQLite column affinity, nullability and primary-key order verification and reversed-key regression.
+- [ ] Exact new HEAD CI pending; expanded populated outbox/replay/provider-pin migration fixture remains open.

@@ -1071,6 +1071,23 @@ os._exit(93)
             self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
 
 
+    def test_archive_structure_rejects_wrong_primary_key_order(self):
+        db = self.adapter.db
+        db.exec("DROP TABLE chapter_rollup_sources")
+        db.exec("""CREATE TABLE chapter_rollup_sources (
+            projection_uid TEXT NOT NULL REFERENCES chapter_rollup_projections(projection_uid) ON DELETE RESTRICT,
+            position INTEGER NOT NULL CHECK(position>=0),
+            scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
+            order_index INTEGER NOT NULL,
+            draft_uid TEXT NOT NULL REFERENCES writing_scene_drafts(draft_uid) ON DELETE RESTRICT,
+            draft_hash TEXT NOT NULL CHECK(length(draft_hash)=64),
+            summary_uid TEXT NOT NULL REFERENCES memory_summaries(summary_uid) ON DELETE RESTRICT,
+            summary_hash TEXT NOT NULL CHECK(length(summary_hash)=64),
+            PRIMARY KEY(position,projection_uid), UNIQUE(projection_uid,scene_uid))""")
+        db.commit()
+        with self.assertRaisesRegex(StorageError,"column layout"):
+            self.adapter._verify_rollup_archive()
+
     def test_archive_structure_rejects_same_named_noop_trigger(self):
         db = self.adapter.db
         name = "chapter_rollup_sources_no_delete"
