@@ -435,6 +435,48 @@ class SummaryQueueTests(unittest.TestCase):
         self._put_scene_summary("sc2", second, "Second summary.")
         return self.adapter.get_state_version("b1")
 
+    def test_scene_worker_completion_automatically_publishes_ready_chapter(self):
+        first = self.accepted_scene("First accepted prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "First summary.")
+        version = self.adapter.get_state_version("b1")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc2", second["draft_uid"], version)
+        task = self.adapter.claim_memory_task()
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        result = {"summary_kind":"detailed", "summary_text":"Second summary.",
+                  "source_draft_uid":second["draft_uid"], "source_content_hash":second["content_hash"]}
+        done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+        self.assertEqual(done["status"], "completed")
+        current = self.adapter.get_current_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(current["status"], "current")
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_projections")), 1)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_sources")), 2)
+
+    def test_scene_worker_rollup_failure_rolls_back_completion(self):
+        first = self.accepted_scene("First accepted prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "First summary.")
+        version = self.adapter.get_state_version("b1")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc2", second["draft_uid"], version)
+        task = self.adapter.claim_memory_task()
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        result = {"summary_kind":"detailed", "summary_text":"Second summary.",
+                  "source_draft_uid":second["draft_uid"], "source_content_hash":second["content_hash"]}
+        self.adapter.db.exec("""CREATE TRIGGER fail_auto_rollup BEFORE INSERT ON chapter_rollup_projections
+            BEGIN SELECT RAISE(ABORT,'injected rollup failure'); END""")
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+            self.assertEqual(self.adapter.db.query("SELECT status FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]["status"], "leased")
+            self.assertFalse(self.adapter.db.query("SELECT * FROM memory_summaries WHERE target_uid='sc2'"))
+            self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+        finally:
+            self.adapter.db.exec("DROP TRIGGER fail_auto_rollup")
+        self.assertEqual(self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)["status"], "completed")
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",version)["status"], "current")
+
     def test_rollup_reconcile_waits_then_reuses_without_duplicate_archive(self):
         first = self.accepted_scene("First accepted prose.")
         second = self._add_second_accepted_scene()
