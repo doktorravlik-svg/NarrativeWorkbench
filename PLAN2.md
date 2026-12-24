@@ -1,3 +1,10 @@
+## P0/P1/P2 continuation — obsolete active retry
+
+- [x] P0: retry validates durable input and source freshness under the writer transaction; obsolete leased task is cancelled rather than rescheduled.
+- [x] Cancellation clears lease fields, records cancellation timestamp, preserves null result and rejects old-token retry.
+- [x] Regression uses real SQLite lease with injected obsolete source predicate; not locally executed.
+- [ ] Exact CI for this batch pending; no production dispatcher, WAL matrix, graph ACL, profiling or packaging claim. No migration, physical deletion or main merge.
+
 ## P0/P1/P2 continuation — active retry integrity
 
 - [x] Exact 7df40dcf06aee72aaf088c2bade227a65f1dfe95: Adapter push 51683663716 PASS; Adapter PR 51683670317 PASS; Visual E2E 51683670278 PASS.
