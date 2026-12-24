@@ -1,3 +1,12 @@
+## 2026-12-24 — Consolidated implementation batch (CI pending)
+
+- [~] Permanent scene deletion: added read-only reference inventory and deterministic preview digest (fd4026b). Counts drafts, branch states, notes and beats; physical deletion remains disabled.
+- [~] Added SQLite fixture regression for repeatability, no version mutation, changed digest after draft acceptance and cross-branch visibility (eb3a77d).
+- [ ] Inventory is not exhaustive: outbox, canon, lineage, audit and foreign-key references still require explicit coverage. Do not expose as complete Impact Preview.
+- [ ] Navigator integration, queue cancellation race matrix, cross-branch placement contract, WAL process-kill matrix, real multi-scene fallback, automatic dispatcher and production Safe Runner remain open.
+- [ ] Run full CI once after consolidated changes; no new PASS claim until exact HEAD workflows finish.
+- [ ] Schema 0.1.28 unchanged; main untouched.
+
 ## 2026-12-24 — Unified eight-item verification
 
 - [x] Exact 73de0b6: Adapter push 51666124615 PASS; Adapter PR 51666128027 PASS; Visual E2E 51666128190 PASS.
