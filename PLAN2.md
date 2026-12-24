@@ -1,3 +1,10 @@
+## 2026-12-24 — Synopsis queue Commit B
+
+- [x] Added provider-pinned enqueue, manifest rebuild currentness, existing queue claim/cancellation integration, fenced completion and durable result retrieval.
+- [x] Invalid result and identity mismatch quarantine; stale source cancels; completed result stored in immutable outbox row without DDL.
+- [ ] Exact HEAD CI and concurrent worker regression remain required before enabling provider dispatch.
+- [ ] Dedicated projection table deferred to justified schema migration; current durable result is outbox result_payload.
+
 ## 2026-12-24 — Contract separation / dependency / version hygiene (Commit A)
 
 - [x] Deterministic rollup remains outside memory_outbox; no DDL or version bump.

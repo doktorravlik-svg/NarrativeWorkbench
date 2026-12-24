@@ -59,6 +59,8 @@ class MemoryQueueMixin:
             "SELECT state_version FROM branches WHERE branch_uid=?", (task["branch_uid"],))
         if not branch or int(branch[0]["state_version"]) != int(task["source_state_version"]):
             return False
+        if task["task_type"] == self.MEMORY_TASK_CHAPTER_SYNOPSIS:
+            return self._chapter_synopsis_source_is_current(task)
         if task["task_type"] == "generate_summary":
             if task["target_type"] not in ("scene", "chapter"): return False
             table, owner = (("writing_scene_drafts", "scene_uid") if task["target_type"] == "scene" else ("writing_chapter_drafts", "chapter_uid"))
@@ -543,6 +545,125 @@ class MemoryQueueMixin:
             self.db.rollback()
             raise
 
+    def _chapter_synopsis_source_is_current(self, task):
+        """Rebuild the live manifest; never trust the queued source text alone."""
+        try:
+            payload = task["input_payload"]
+            if isinstance(payload, str):
+                payload = json.loads(payload)
+            manifest = payload["manifest"]
+            if (task["target_type"] != "chapter"
+                    or task["target_uid"] != manifest["chapter_uid"]
+                    or task["branch_uid"] != manifest["branch_uid"]
+                    or task["source_content_hash"] != payload["manifest_hash"]
+                    or int(task["source_state_version"]) != manifest["source_state_version"]):
+                return False
+            rebuilt = self._build_chapter_scene_summary_rollup_manifest_snapshot(
+                task["branch_uid"], task["target_uid"], task["source_state_version"],
+                manifest["summary_kind"])
+            return (rebuilt["manifest"] == manifest
+                    and rebuilt["manifest_hash"] == payload["manifest_hash"]
+                    and rebuilt["source_content"] == payload["source_content"])
+        except (KeyError, TypeError, ValueError, StorageError, VersionConflict):
+            return False
+
+    def enqueue_chapter_llm_synopsis(self, branch_uid, chapter_uid, expected_version,
+                                     summary_kind="detailed", profile_id="summary",
+                                     profile_version="1"):
+        """Queue one provider-pinned synopsis from a current multi-scene rollup."""
+        from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+        if not profile_id or not profile_version:
+            raise StorageError("missing synopsis profile identity")
+        config = load_provider_config()
+        pin = dict(provider_id=str(config["id"]), provider_type=str(config["type"]),
+                   model_id=str(config["model"]), config_fingerprint=provider_config_fingerprint(config),
+                   provider_config_version=1, pin_policy="strict")
+        self.db.begin()
+        try:
+            snapshot = self._build_chapter_scene_summary_rollup_manifest_snapshot(
+                branch_uid, chapter_uid, expected_version, summary_kind)
+            if len(snapshot["manifest"]["scenes"]) < 2:
+                raise StorageError("LLM synopsis requires at least two scenes")
+            digest = snapshot["manifest_hash"]
+            payload = dict(snapshot, mode="scene_summary_rollup", model_call_required=True)
+            encoded = self._memory_json_bytes(payload)
+            if len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
+                raise StorageError("synopsis input exceeds queue limit")
+            key = sha256(dict(branch_uid=branch_uid, chapter_uid=chapter_uid,
+                              task_type=self.MEMORY_TASK_CHAPTER_SYNOPSIS, manifest_hash=digest,
+                              profile_id=str(profile_id), profile_version=str(profile_version), **pin))
+            rows = self.db.query("SELECT task_uid,status FROM memory_outbox WHERE idempotency_key=?", (key,))
+            if rows:
+                self.db.commit()
+                return {"created": False, "task_uid": rows[0]["task_uid"], "status": rows[0]["status"]}
+            uid, now = "mtask-" + uuid.uuid4().hex, now_ts()
+            self.db.exec("""INSERT INTO memory_outbox
+                (task_uid,branch_uid,source_content_hash,source_state_version,task_type,
+                 task_schema_version,result_schema_version,target_type,target_uid,profile_id,profile_version,
+                 provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,
+                 idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at)
+                VALUES (?,?,?,?,?,1,1,'chapter',?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)""",
+                (uid, branch_uid, digest, int(expected_version), self.MEMORY_TASK_CHAPTER_SYNOPSIS,
+                 chapter_uid, str(profile_id), str(profile_version), pin["provider_id"], pin["provider_type"],
+                 pin["model_id"], pin["config_fingerprint"], pin["provider_config_version"], pin["pin_policy"],
+                 key, encoded.decode("utf-8"), hashlib.sha256(encoded).hexdigest(), now, now, now))
+            self.db.commit()
+            return {"created": True, "task_uid": uid, "status": "pending"}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _complete_chapter_llm_synopsis(self, task_uid, lease_token, result, now):
+        """Persist synopsis as immutable completed outbox result, atomically fenced."""
+        from .contracts.chapter_summary import decode_chapter_synopsis
+        try:
+            encoded = self._memory_json_bytes(result)
+            decoded = decode_chapter_synopsis(encoded, max_chars=self.SUMMARY_MAX_CHARS)
+        except (TypeError, ValueError) as exc:
+            # Existing quarantine API fences by active lease.
+            return self.quarantine_memory_task(task_uid, lease_token, "invalid synopsis: " + str(exc), now=now)
+        self.db.begin()
+        try:
+            rows = self.db.query("SELECT * FROM memory_outbox WHERE task_uid=? AND task_type=? "
+                                 "AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?",
+                                 (task_uid, self.MEMORY_TASK_CHAPTER_SYNOPSIS, lease_token, now, now))
+            if not rows:
+                raise VersionConflict("synopsis lease expired or replaced")
+            task = dict(rows[0])
+            if not self._memory_task_source_is_current(task):
+                self.db.exec("UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                             "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='synopsis source changed',updated_at=? "
+                             "WHERE task_uid=? AND status='leased' AND lease_token=?", (now, now, task_uid, lease_token))
+                self.db.commit()
+                return {"status": "cancelled", "task_uid": task_uid}
+            if (decoded.source_manifest_hash != task["source_content_hash"]
+                    or decoded.generator_version != task["model_id"]
+                    or decoded.profile_version != task["profile_version"]):
+                self.db.exec("UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
+                             "hard_deadline_at=NULL,heartbeat_at=NULL,quarantine_reason='synopsis identity mismatch',updated_at=? "
+                             "WHERE task_uid=? AND status='leased' AND lease_token=?", (now, task_uid, lease_token))
+                self.db.commit()
+                return {"status": "quarantined", "task_uid": task_uid}
+            cur = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,"
+                               "completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? "
+                               "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                               (encoded.decode("utf-8"), hashlib.sha256(encoded).hexdigest(), now, now, task_uid, lease_token))
+            if cur.rowcount != 1:
+                raise VersionConflict("synopsis lease changed")
+            self.db.commit()
+            return {"status": "completed", "task_uid": task_uid, "synopsis": dict(result)}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def get_current_chapter_llm_synopsis(self, task_uid):
+        """Read completed durable result only while its source manifest remains current."""
+        rows = self.db.query("SELECT * FROM memory_outbox WHERE task_uid=? AND task_type=? AND status='completed'",
+                             (task_uid, self.MEMORY_TASK_CHAPTER_SYNOPSIS))
+        if not rows or not self._memory_task_source_is_current(dict(rows[0])):
+            return None
+        return json.loads(rows[0]["result_payload"])
+
     def claim_memory_task(self, now=None):
         """Claim one current task using BEGIN IMMEDIATE and a unique lease token."""
         now = now_ts() if now is None else int(now)
@@ -681,6 +802,8 @@ class MemoryQueueMixin:
         hint = self.db.query("SELECT task_type FROM memory_outbox WHERE task_uid=?", (task_uid,))
         if not hint: raise VersionConflict("memory task does not exist")
         kind = hint[0]["task_type"]
+        if kind == self.MEMORY_TASK_CHAPTER_SYNOPSIS:
+            return self._complete_chapter_llm_synopsis(task_uid, lease_token, result, now)
         if kind == "generate_summary":
             keys = {"summary_kind", "summary_text", "source_draft_uid", "source_content_hash"}
             if not isinstance(result, dict) or set(result) != keys: raise StorageError("invalid Summary result schema")

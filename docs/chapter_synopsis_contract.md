@@ -9,3 +9,7 @@ The strict internal ChapterSynopsisResult uses mandatory msgspec. External Core/
 Current decoder validates bounded bytes, required fields, unknown fields, strict types, nonempty text, SHA-256 manifest hash and generator/profile identity. It is not wired to completion or provider calls. Existing deterministic archive contracts remain unchanged.
 
 Historical SQL identifier may be renamed only during a justified future migration after checking persisted rows and compatibility.
+
+## Commit B
+
+Explicit enqueue and completion APIs exist; provider dispatch is not enabled by this change. Durable synopsis is the completed immutable outbox result, retrieved through get_current_chapter_llm_synopsis only while the manifest remains current. No dedicated projection table is introduced under schema freeze. Existing queue cancellation and lease APIs apply. Invalid result or mismatched model/profile/hash is quarantined; stale sources are cancelled. CI and concurrency verification are required before production activation.
