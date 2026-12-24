@@ -1,3 +1,12 @@
+## 2026-12-24 — Dependency-free ordering prototype (PLAN2)
+
+- [x] Added isolated pure-Python Base62 ordering prototype; no schema or runtime dependency change.
+- [x] Added unittest coverage for midpoint, integer boundaries, malformed keys, SQLite BINARY collation, balanced batch and seeded random insertion.
+- [ ] Exact HEAD CI pending; do not mark tests passed before workflow completion.
+- [ ] Integrate only after branch-local hierarchy contract and migration review. Existing move_writing_object uses story-shared dense physical order; prototype is not yet wired to it.
+- [ ] Scene archive/restore/delete, cross-branch move matrix, WAL recovery and continuity no-op remain separate open P0 gates.
+- [ ] Position-strings/Fugue reserved for distributed replication research; cr-sqlite collision handling and LexoRank balancing are architectural references, not dependencies.
+
 ## 2026-12-24 — Synopsis queue Commit B
 
 - [x] Added provider-pinned enqueue, manifest rebuild currentness, existing queue claim/cancellation integration, fenced completion and durable result retrieval.
