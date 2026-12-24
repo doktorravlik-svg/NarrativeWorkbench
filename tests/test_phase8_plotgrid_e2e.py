@@ -592,10 +592,10 @@ class PlotGridBrowserTests(unittest.TestCase):
                 name: tr.querySelector('th')?.textContent,
                 cells: [...tr.querySelectorAll('td')].map(td => td.textContent.trim())
               }))""")
-            tavi = next((row for row in rows if row["name"] === "tavi"), None)
+            tavi = next((row for row in rows if row["name"] == "tavi"), None)
             self.assertIsNotNone(tavi, rows)
             self.assertEqual(tavi["cells"], ["—", "1POV 0 · Event Links 1"])
-            self.assertFalse(any(row["name"] === "ghost" for row in rows), rows)
+            self.assertFalse(any(row["name"] == "ghost" for row in rows), rows)
             self.assertEqual(self.page_errors, [])
         finally:
             page.close()

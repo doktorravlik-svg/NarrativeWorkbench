@@ -60,9 +60,6 @@ class WindowsLauncherTests(unittest.TestCase):
         self.assertNotIn("api_key=", config.lower())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_local_runner_interpreter_and_discovery(self):
         launcher = (ROOT / "local_test_runner.bat").read_text(encoding="utf-8")
         self.assertIn('call "novelforge.local.bat"', launcher)
@@ -72,3 +69,6 @@ if __name__ == "__main__":
         self.assertIn('test-discovery-report.json', launcher)
         self.assertIn('test_discovery_audit.py', launcher)
         self.assertIn('test_adapter_version_hygiene.py', launcher)
+
+if __name__ == "__main__":
+    unittest.main()

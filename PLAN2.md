@@ -2966,3 +2966,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added discovery menu option, inventory report and loader/audit regression execution.
 - Updated README and static launcher tests.
 - Windows cmd execution and exact new CI remain open; no implicit dependency installation or live generation.
+
+
+### Discovery gate syntax repair
+- Exact baseline 1376493f: Adapter 51582652801 failed in the newly enabled AST inventory; UI and Windows storage passed.
+- Fixed JavaScript-style equality accidentally present in Python Plot Grid E2E assertions; preserved intended equality semantics.
+- Moved Windows launcher regression into the unittest class before the main guard so direct execution and discovery both include it.
+- Exact CI of corrected batch + syntax repair pending. No schema change.
