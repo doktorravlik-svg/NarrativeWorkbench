@@ -1302,3 +1302,8 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Exact baseline `1f8119ae13ff`: Adapter run 51602700505 PASS; UI run 51602700591 PASS.
 - Accepted scene draft, split, merge and cross-chapter move now reconcile deterministic one-line and detailed rollups inside their existing write transaction after source and membership updates. Both old/new chapter identities are deduplicated for same-chapter reorder. Missing sources remain waiting; integrity errors abort the mutation.
 - Schema unchanged. Exact new HEAD CI pending. Remaining P0: WAL finalizer recovery, continuity, source-local worker freshness, fork summary remapping and integration tests.
+
+## Summary Lifecycle CI follow-up — public scene reorder
+- Exact baseline `cf045e235e2849a6b7c8f91c2e14805e15d18c69`: Adapter run 51603479229 FAIL (one reorder assertion); UI run 51603479189 PASS; Windows cross-process PASS.
+- Updated public reorder regression for eager transactional publication: current immediately after move, explicit persist reused, new ordered lineage differs, historical rows unchanged and original archive reused after restoring order.
+- No schema migration. Exact corrected CI pending.
