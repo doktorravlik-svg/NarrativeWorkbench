@@ -2829,3 +2829,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Historical archive lookup ignores only source_state_version; branch/chapter/kind, ordered scene identities, accepted Draft and Summary hashes remain mandatory.
 - Existing archive rows and their original audit version remain immutable; exact historical integrity and relational lineage are still checked before reuse.
 - Added regression for unaccepted Candidate changing branch version without changing Accepted Scene sources. Exact-HEAD CI must confirm.
+
+
+## Chapter Rollup — equivalent lookup regression hardening
+- Candidate archive lookup is constrained by branch/chapter/kind and the first ordered relational source before full manifest comparison; all candidate rows still undergo canonical manifest and complete lineage verification.
+- Added negative regressions for changed Accepted Draft and reordered sources after unrelated Candidate creation.
+- No 0.1.29 migration: existing archive lookup and source primary-key indexes cover this query; no schema change is required for correctness. A dedicated content-identity index remains a possible measured optimization.

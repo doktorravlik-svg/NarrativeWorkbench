@@ -458,6 +458,46 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.persist_chapter_scene_summary_rollup(
                 "b1", "ch1", current, expected_manifest_hash=archived["manifest_hash"])
 
+    def test_rollup_equivalent_lookup_rejects_changed_accepted_draft(self):
+        version = self._archive_ready()
+        old = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
+        candidate = self.adapter.create_draft(
+            "b1", "scene", "sc1", "New accepted prose.", version)
+        self.adapter.accept_draft(
+            "b1", "scene", "sc1", candidate["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        current = self.adapter.get_state_version("b1")
+        self.assertEqual(self.adapter.inspect_chapter_scene_summary_rollup(
+            "b1", "ch1", current)["status"], "waiting_for_sources")
+        self._put_scene_summary("sc1", candidate, "New accepted summary.")
+        current = self.adapter.get_state_version("b1")
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", current)["status"], "missing")
+        new = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", current)
+        self.assertEqual(new["status"], "created")
+        self.assertNotEqual(old["projection"]["projection_uid"], new["projection"]["projection_uid"])
+        self.assertEqual(len(self.adapter.db.query("SELECT projection_uid FROM chapter_rollup_projections")), 2)
+
+    def test_rollup_equivalent_lookup_rejects_reordered_sources_after_candidate(self):
+        version = self._archive_ready()
+        old = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.adapter.create_draft("b1", "scene", "sc1", "Unaccepted candidate.", version)
+        current = self.adapter.get_state_version("b1")
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", current)["projection"]["projection_uid"],
+            old["projection"]["projection_uid"])
+        self.adapter.db.exec("UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
+        self.adapter.db.commit()
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", current)["status"], "missing")
+        new = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", current)
+        self.assertEqual(new["status"], "created")
+        self.assertNotEqual(old["projection"]["projection_uid"], new["projection"]["projection_uid"])
+        sources = self.adapter.db.query(
+            "SELECT scene_uid FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",
+            (new["projection"]["projection_uid"],))
+        self.assertEqual([r["scene_uid"] for r in sources], ["sc2", "sc1"])
+
     def test_populated_0127_upgrade_preserves_real_accepted_scene_sources(self):
         version = self._archive_ready()
         db = self.adapter.db

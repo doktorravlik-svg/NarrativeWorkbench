@@ -134,10 +134,16 @@ class ChapterRollupArchiveMixin:
         live = snapshot["manifest"]
         live_identity = {k: v for k, v in live.items() if k != "source_state_version"}
         candidates = self.db.query(
-            "SELECT manifest_json FROM chapter_rollup_projections "
-            "WHERE branch_uid=? AND chapter_uid=? AND summary_kind=? "
-            "ORDER BY created_at,projection_uid",
-            (live["branch_uid"], live["chapter_uid"], live["summary_kind"]))
+            "SELECT p.manifest_json FROM chapter_rollup_projections p "
+            "JOIN chapter_rollup_sources s ON s.projection_uid=p.projection_uid AND s.position=0 "
+            "WHERE p.branch_uid=? AND p.chapter_uid=? AND p.summary_kind=? "
+            "AND s.scene_uid=? AND s.order_index=? AND s.draft_uid=? AND s.draft_hash=? "
+            "AND s.summary_uid=? AND s.summary_hash=? "
+            "ORDER BY p.created_at,p.projection_uid",
+            (live["branch_uid"], live["chapter_uid"], live["summary_kind"],
+             live["scenes"][0]["scene_uid"], live["scenes"][0]["order_index"],
+             live["scenes"][0]["draft_uid"], live["scenes"][0]["draft_hash"],
+             live["scenes"][0]["summary_uid"], live["scenes"][0]["summary_hash"]))
         for candidate in candidates:
             try:
                 archived = json.loads(candidate["manifest_json"])
