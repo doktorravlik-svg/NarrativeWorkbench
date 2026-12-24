@@ -3082,3 +3082,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Baseline 7fc35af298337866f04c3017301da9517f71a7c3: UI and Windows PASS; Adapter 51607741511 failed fork archive publication (0 rows instead of 1).
 - ensure_branch now reconciles both deterministic kinds from child-local sources at baseline version 0 before commit; waiting sources remain unpublished and archive errors roll back the fork.
 - Added active parent lease isolation, missing-source and injected archive failure regressions. Exact CI pending; schema unchanged.
+
+## Fork chapter discovery correction
+- Exact baseline bec56c95521964dd6abaf82dbe6cb01c7b6642ac: Adapter 51609193488 and UI 51609193510 failed with no such column: branch_uid; Windows cross-process passed.
+- writing_chapters is global and has no branch_uid. Discover child chapters through active writing_object_state scene membership joined to writing_scenes, deduplicated and ordered.
+- Keep archive rebuild inside fork transaction; rerun exact CI before marking lifecycle complete.

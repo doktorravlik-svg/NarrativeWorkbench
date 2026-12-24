@@ -55,7 +55,11 @@ class BranchMixin:
             # Rebuild derived archives only from child-local projections and drafts.
             # The parent archive and its outbox are deliberately not copied.
             chapters = self.db.query(
-                "SELECT chapter_uid FROM writing_chapters WHERE branch_uid=? ORDER BY chapter_uid",
+                "SELECT DISTINCT s.chapter_uid FROM writing_scenes s "
+                "JOIN writing_object_state st ON st.object_uid=s.scene_uid "
+                "AND st.object_type='scene' "
+                "WHERE st.branch_uid=? AND st.lifecycle_state='active' "
+                "ORDER BY s.chapter_uid",
                 (branch_uid,))
             for chapter in chapters:
                 for kind in ("one_line", "detailed"):
