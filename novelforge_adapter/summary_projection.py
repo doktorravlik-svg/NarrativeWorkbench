@@ -76,15 +76,17 @@ class SummaryProjectionMixin:
                          and source[0]["content_hash"] == item["source_content_hash"]
                          and hashlib.sha256(source[0]["content"].encode("utf-8")).hexdigest() == item["source_content_hash"])
             if not valid and item["status"] == "ready":
-                self.db.exec("UPDATE memory_summaries SET status='stale',updated_at=? WHERE summary_uid=?",(now_ts(),item["summary_uid"]))
-                self.db.exec("""WITH RECURSIVE ancestors(uid) AS (
-                    SELECT parent_summary_uid FROM memory_summary_lineage WHERE child_summary_uid=?
+                # One statement is atomic in autocommit and inside an existing
+                # transaction. Include the child in the recursive seed so a
+                # failure cannot leave ready ancestors behind.
+                self.db.exec("""WITH RECURSIVE affected(uid) AS (
+                    SELECT ?
                     UNION
                     SELECT edge.parent_summary_uid FROM memory_summary_lineage edge
-                    JOIN ancestors a ON edge.child_summary_uid=a.uid
+                    JOIN affected a ON edge.child_summary_uid=a.uid
                 )
                 UPDATE memory_summaries SET status='stale',updated_at=?
-                WHERE status='ready' AND summary_uid IN (SELECT uid FROM ancestors)""",
+                WHERE status='ready' AND summary_uid IN (SELECT uid FROM affected)""",
                     (item["summary_uid"], now_ts()))
                 item["status"] = "stale"
             if item["status"] == "ready":
