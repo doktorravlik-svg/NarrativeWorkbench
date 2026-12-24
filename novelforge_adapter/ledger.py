@@ -904,7 +904,7 @@ class LedgerMixin:
             self.db.begin()
             try:
                 last = self._tx_last_state(txid)
-                if last in ("committed", "rolled_back"):
+                if last in ("committed", "rolled_back", "needs_manual"):
                     self.db.commit()
                     continue
                 entries = self.db.query("SELECT * FROM wal WHERE txid=? ORDER BY seq", (txid,))
@@ -919,9 +919,17 @@ class LedgerMixin:
                 except (StorageError, AttributeError, TypeError, ValueError):
                     self._wal(txid, "needs_manual", branch,
                               {"reason": "malformed WAL payload"})
+                    self.db.commit()
                     continue
 
                 if last == "prepared":
+                    current = self.get_state_version(branch) if branch else None
+                    if expected is not None and current != expected:
+                        self._wal(txid, "needs_manual", branch,
+                                  {"reason": "prepared recovery version mismatch",
+                                   "cur": current, "expected": expected})
+                        self.db.commit()
+                        continue
                     try:
                         self._rollback(pre_image)
                         self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
