@@ -379,6 +379,43 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
                         finally:
                             recovered.close()
 
+    def test_applied_version_mismatch_preserves_newer_nonempty_ledger(self):
+        import json
+        for state in ("applied", "verified"):
+            with self.subTest(state=state):
+                path = self._recovery_fixture_path()
+                seed = Adapter(path, REGISTRY)
+                seed.ingest_events("main", [{
+                    "seq": 1, "when": "Day 1, 10:00", "actors": "a",
+                    "action": "arrived", "outcome": "met",
+                    "consequence": "lead", "priority": "P2"
+                }], "seed")
+                record = {"type": "item", "id": "crash-key", "field": "owner",
+                          "scope": "mutable", "ref": "E0001", "was": "none",
+                          "now": "newer", "cause": "test", "when": "Day 1, 10:00",
+                          "certainty": "confirmed", "status": "active"}
+                staged = seed._stage("main", [record], "seed", "swipe",
+                                     source_revision=1, source_state_version=0)
+                key = next(iter(staged))
+                seed._apply_staged("main", staged)
+                before = [dict(r) for r in seed.db.query("SELECT * FROM ledger")]
+                seed.db.exec("UPDATE branches SET state_version=1 WHERE branch_uid='main'")
+                seed.db.exec("INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                             ("stale", 1, state, "main", json.dumps({
+                                 "pre_image": {key: None}, "staged": staged,
+                                 "expected_version": 0}), 100))
+                seed.close()
+                for _ in range(2):
+                    recovered = Adapter(path, REGISTRY)
+                    try:
+                        self.assertEqual([dict(r) for r in recovered.db.query("SELECT * FROM ledger")], before)
+                        self.assertEqual(recovered.get_state_version("main"), 1)
+                        rows = recovered.db.query("SELECT state FROM wal WHERE txid='stale' ORDER BY seq")
+                        self.assertEqual([r["state"] for r in rows], [state, "needs_manual"])
+                        self.assertEqual(recovered.db.query("PRAGMA integrity_check")[0][0], "ok")
+                    finally:
+                        recovered.close()
+
     def test_two_recovery_processes_serialize_terminal_transition(self):
         path = self._recovery_fixture_path()
         seed = Adapter(path, REGISTRY)
