@@ -44,6 +44,46 @@ class SummaryQueueTests(unittest.TestCase):
         self.adapter.accept_draft("b1","scene","sc1",d["draft_uid"],self.adapter.get_state_version("b1"))
         return d
 
+    def test_summary_invalidation_child_and_parent_roll_back_together(self):
+        scene = self.accepted_scene("Original scene.")
+        chapter = self.adapter.create_draft(
+            "b1", "chapter", "ch1", "Original chapter.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft(
+            "b1", "chapter", "ch1", chapter["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        def put(kind, target, draft, text):
+            return self.adapter.put_summary_projection(
+                "b1", kind, target, "detailed", draft["draft_uid"],
+                draft["content_hash"], self.adapter.get_state_version("b1"), text)["summary_uid"]
+        child = put("scene", "sc1", scene, "Scene summary.")
+        parent = put("chapter", "ch1", chapter, "Chapter summary.")
+        self.adapter.link_summary_lineage(parent, child)
+        replacement = self.adapter.create_draft(
+            "b1", "scene", "sc1", "Replacement scene.",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft(
+            "b1", "scene", "sc1", replacement["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        def statuses():
+            return {row["summary_uid"]: row["status"] for row in self.adapter.db.query(
+                "SELECT summary_uid,status FROM memory_summaries WHERE summary_uid IN (?,?)",
+                (child, parent))}
+        self.assertEqual(statuses(), {child: "ready", parent: "ready"})
+        self.adapter.db.exec(
+            "CREATE TRIGGER test_fail_parent BEFORE UPDATE OF status ON memory_summaries "
+            "WHEN OLD.summary_uid='%s' AND NEW.status='stale' "
+            "BEGIN SELECT RAISE(ABORT,'injected parent failure'); END" % parent)
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.adapter.get_summary_projection("b1", "scene", "sc1", "detailed")
+            self.assertEqual(statuses(), {child: "ready", parent: "ready"})
+        finally:
+            self.adapter.db.exec("DROP TRIGGER test_fail_parent")
+        self.assertEqual(self.adapter.get_summary_projection(
+            "b1", "scene", "sc1", "detailed"), [])
+        self.assertEqual(statuses(), {child: "stale", parent: "stale"})
+
     def test_schema_027_and_atomic_summary_completion(self):
         self.assertEqual(SCHEMA_VERSION,"0.1.28")
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
