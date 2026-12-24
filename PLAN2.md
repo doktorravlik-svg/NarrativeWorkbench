@@ -2856,3 +2856,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added public API regression for candidate creation (no stale flag), accepted draft replacement (old synopsis remains visible but stale), rejection of superseded source, and saving a fresh synopsis.
 - Accepted archived draft reactivation is not exposed by accept_draft; restoration is not claimed.
 - No migration; exact HEAD CI required.
+
+
+## 2026-12-24 — Canon Proposal concurrent apply CI repair
+
+- Exact prior HEAD `42de9884bfe16813f7909825bc0a0e15dd33e204`: UI Visual E2E and Windows storage PASS; Adapter CI failed in concurrent Canon Proposal apply.
+- Prioritize stale branch-version conflict before proposal lifecycle rejection; retain authoritative Ledger transaction version check.
+- Exact new HEAD CI pending. Populated 0.1.27 → 0.1.28 migration and crash recovery remain open.

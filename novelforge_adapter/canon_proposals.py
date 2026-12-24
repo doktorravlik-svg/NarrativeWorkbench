@@ -183,9 +183,14 @@ class CanonProposalMixin:
         """
         rows = self.db.query("SELECT * FROM writing_canon_proposals "
                              "WHERE branch_uid=? AND proposal_uid=?", (branch_uid, proposal_uid))
+        if self.get_state_version(branch_uid) != expected_version:
+            raise VersionConflict("branch state changed")
         if not rows or rows[0]["status"] != "approved":
             raise StorageError("only approved Canon Proposals can be applied")
         proposal = dict(rows[0])
+        # The proposal and version reads are separate. A concurrent apply
+        # may commit between them; commit() still performs the authoritative
+        # version check under BEGIN IMMEDIATE.
         if self.get_state_version(branch_uid) != expected_version:
             raise VersionConflict("branch state changed")
         record = json.loads(proposal["proposed_record"])
