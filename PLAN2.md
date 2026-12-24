@@ -2932,3 +2932,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Shared procedural loader accepts functions only and rejects unresolved fixture arguments explicitly; regression tests cover late definitions and preservation of existing suites.
 - Parallel pytest, span timings, temporal context and retrieval remain separate gated proposals; no schema or provider changes in this block.
 - Current exact CI pending.
+
+
+### Test discovery inventory and fixture cleanup follow-up
+- Baseline `9fca7d94`: Adapter 51578596398 PASS; UI 51578596463 PASS.
+- Added non-importing AST inventory for procedural test modules, missing hooks, async tests, required fixture arguments and mixed custom loaders.
+- Added isolated inventory regressions. Run `python tests/discovery_audit.py` to obtain a JSON report; `--fail-on-risk` is opt-in, not yet a CI gate.
+- Inventory is a candidate list, not proof that a module is skipped: custom discovery and runner configuration still require inspection.
+- Schema 0.1.28 unchanged; exact new HEAD CI and full inventory review remain open.
