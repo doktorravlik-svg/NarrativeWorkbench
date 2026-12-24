@@ -2926,3 +2926,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Baseline 03fb738: UI PASS; Adapter failed with UnboundLocalError in migration fixture.
 - Read and validate the full replay row only after the lease claim and row snapshot; preserve strict pin and provenance checks.
 - Schema unchanged; exact CI pending.
+
+### Test discovery contract and strategic proposals
+- Baseline 7341df29: Adapter 51574401081 PASS; UI 51574401066 PASS.
+- Shared procedural loader accepts functions only and rejects unresolved fixture arguments explicitly; regression tests cover late definitions and preservation of existing suites.
+- Parallel pytest, span timings, temporal context and retrieval remain separate gated proposals; no schema or provider changes in this block.
+- Current exact CI pending.

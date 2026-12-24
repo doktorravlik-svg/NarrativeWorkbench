@@ -33,3 +33,19 @@ class AdapterVersionHygieneTests(unittest.TestCase):
                 ):
                     offenders.append(f"{path}:{node.lineno}")
         self.assertEqual(offenders, [])
+
+    def test_procedural_loader_preserves_classes_and_late_functions(self):
+        from helpers import make_load_tests
+        namespace = {}
+        exec("from helpers import make_load_tests\nload_tests = make_load_tests()\ndef test_late(): pass", namespace)
+        existing = unittest.TestSuite([unittest.FunctionTestCase(lambda: None)])
+        suite = namespace["load_tests"](unittest.TestLoader(), existing, None)
+        self.assertIs(suite, existing)
+        self.assertEqual(suite.countTestCases(), 2)
+        self.assertTrue(suite.run(unittest.TestResult()).wasSuccessful())
+
+    def test_procedural_loader_rejects_missing_fixtures(self):
+        namespace = {}
+        exec("from helpers import make_load_tests\nload_tests = make_load_tests()\ndef test_needs_fixture(value): pass", namespace)
+        with self.assertRaisesRegex(TypeError, "test_needs_fixture requires arguments"):
+            namespace["load_tests"](unittest.TestLoader(), unittest.TestSuite(), None)

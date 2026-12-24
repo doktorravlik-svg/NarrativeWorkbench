@@ -128,7 +128,11 @@ def make_load_tests():
         # Replacing this suite silently dropped class-based tests in mixed modules.
         suite = tests
         for name, obj in sorted(caller_globals.items()):
-            if name.startswith("test_") and callable(obj):
+            if name.startswith("test_") and inspect.isfunction(obj):
+                try:
+                    inspect.signature(obj).bind()
+                except TypeError as exc:
+                    raise TypeError(f"{name} requires arguments; use a TestCase or explicit fixture") from exc
                 suite.addTest(unittest.FunctionTestCase(obj, description=name))
         return suite
 
