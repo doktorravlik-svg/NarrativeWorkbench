@@ -2973,3 +2973,12 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Fixed JavaScript-style equality accidentally present in Python Plot Grid E2E assertions; preserved intended equality semantics.
 - Moved Windows launcher regression into the unittest class before the main guard so direct execution and discovery both include it.
 - Exact CI of corrected batch + syntax repair pending. No schema change.
+
+
+### Plan2 — resilient full test inventory
+- Baseline cf6a50c: exact Adapter/UI CI pending at implementation start.
+- Discovery inventory now scans every candidate even if an earlier module has a SyntaxError; JSON includes file, line, offset and diagnostic.
+- Syntax errors always produce nonzero exit after publishing the complete report; ordinary procedural risks remain opt-in.
+- Report now distinguishes all scanned modules, procedural modules and syntax-error modules.
+- Added regressions for continued scanning, valid JSON and exit status, and class-only clean modules.
+- No schema/runtime change. Exact HEAD CI and complete risk remediation remain open.

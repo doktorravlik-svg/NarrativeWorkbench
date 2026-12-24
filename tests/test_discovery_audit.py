@@ -62,3 +62,50 @@ def test_fixture(value, *, other): pass
         result = inspect_source("def test_one(a=1, *, b=2): pass\n"
                                 "def test_two(a=1, *, b): pass\n")
         self.assertEqual([x["required_arguments"] for x in result["functions"]], [0, 1])
+
+    def test_syntax_error_does_not_hide_later_modules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad = root / "test_a.py"
+            good = root / "test_b.py"
+            bad.write_text("def test_bad():\n    if True === False: pass\n", encoding="utf-8")
+            good.write_text("def test_good(): pass\n", encoding="utf-8")
+            rows = audit([good, bad])
+        self.assertEqual([row["path"] for row in rows], [str(bad), str(good)])
+        self.assertEqual(rows[0]["risks"], ["syntax_error"])
+        self.assertEqual(rows[0]["syntax_error"]["line"], 2)
+        self.assertEqual(rows[1]["risks"], ["no_load_tests"])
+
+    def test_cli_publishes_complete_report_and_fails_on_syntax(self):
+        import contextlib
+        import io
+        import json
+        from discovery_audit import main
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "test_bad.py").write_text("x === 1\n", encoding="utf-8")
+            (root / "test_good.py").write_text("class TestOnly: pass\n", encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                status = main([str(root)])
+            report = json.loads(output.getvalue())
+        self.assertEqual(status, 1)
+        self.assertEqual(report["modules_scanned"], 2)
+        self.assertEqual(report["modules_with_syntax_errors"], 1)
+        self.assertEqual(report["risk_counts"]["syntax_error"], 1)
+
+    def test_cli_clean_class_only_inventory_is_successful(self):
+        import contextlib
+        import io
+        import json
+        from discovery_audit import main
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "test_class.py").write_text("class TestOnly: pass\n", encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                status = main([str(root), "--fail-on-risk"])
+            report = json.loads(output.getvalue())
+        self.assertEqual(status, 0)
+        self.assertEqual(report["modules_scanned"], 1)
+        self.assertEqual(report["modules_with_procedural_tests"], 0)

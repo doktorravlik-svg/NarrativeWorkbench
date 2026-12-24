@@ -51,7 +51,16 @@ def inspect_source(source, filename="<memory>"):
 def audit(paths):
     rows = []
     for path in sorted(paths):
-        info = inspect_source(path.read_text(encoding="utf-8"), str(path))
+        try:
+            info = inspect_source(path.read_text(encoding="utf-8"), str(path))
+        except SyntaxError as exc:
+            # Keep scanning: one malformed module must not hide later modules
+            # or prevent CI from publishing the inventory.
+            rows.append({"path": str(path), "functions": [], "classes": [], "hooks": [],
+                         "risks": ["syntax_error"],
+                         "syntax_error": {"line": exc.lineno, "offset": exc.offset,
+                                          "message": exc.msg}})
+            continue
         if not info["functions"]:
             continue
         risks = []
@@ -72,14 +81,19 @@ def main(argv=None):
     parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).parent)
     parser.add_argument("--fail-on-risk", action="store_true")
     args = parser.parse_args(argv)
-    rows = audit(args.root.rglob("test_*.py"))
-    summary = {"modules_with_procedural_tests": len(rows),
+    paths = sorted(args.root.rglob("test_*.py"))
+    rows = audit(paths)
+    summary = {"modules_scanned": len(paths),
+               "modules_with_procedural_tests": sum(bool(row["functions"]) for row in rows),
+               "modules_with_syntax_errors": sum("syntax_error" in row["risks"] for row in rows),
                "modules_with_risks": sum(bool(row["risks"]) for row in rows),
                "risk_counts": {risk: sum(risk in row["risks"] for row in rows)
                                for risk in sorted({risk for row in rows for risk in row["risks"]})},
                "modules": rows}
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return int(args.fail_on_risk and any(row["risks"] for row in rows))
+    # Invalid Python is always a failure; discovery risks remain opt-in.
+    return int(any("syntax_error" in row["risks"] for row in rows) or
+               (args.fail_on_risk and any(row["risks"] for row in rows)))
 
 
 if __name__ == "__main__":
