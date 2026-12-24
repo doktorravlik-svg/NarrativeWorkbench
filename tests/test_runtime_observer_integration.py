@@ -47,6 +47,9 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
             runtime.persist_observer_fallback_rollup("main", "chapter", 7)
         for _ in range(3):
             observer.on_llm_task_finished(duration_ms=1, schema_valid=False)
+        for invalid in (None, True, "7", -1):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                runtime.persist_observer_fallback_rollup("main", "chapter", invalid)
         result = runtime.persist_observer_fallback_rollup("main", "chapter", 7)
         self.assertEqual(result["status"], "created")
         runtime.adapter.persist_chapter_scene_summary_rollup.assert_called_once_with(
