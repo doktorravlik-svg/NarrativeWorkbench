@@ -1,3 +1,13 @@
+## 2026-12-24 — Process crash and runtime shutdown (4b6035d)
+
+- [x] Exact 6c4fdbb399fdbd6bfec7184a8ede3fe6c638b082: Adapter push 51662062966 PASS; Adapter PR 51662071966 PASS; UI 51662071994 PASS.
+- [x] Added explicit runtime context manager to flush opt-in observer on normal/exceptional exit (3d7acda); body exception takes precedence.
+- [x] Added shutdown exception and persistence regression (0abcf2d).
+- [x] Added subprocess os._exit(23) after durable two-record staged apply, repeated startup, exact version and integrity checks (4b6035d).
+- [ ] Exact CI for this block pending. Process test simulates a durable applied state, not a kill inside SQLite transaction.
+- [ ] Scene Archive/Restore/Delete cancellation matrix and real multi-scene observer fallback remain open.
+- [ ] No automatic observer activation, scene mutation, schema migration or main merge.
+
 ## 2026-12-24 — WAL fence and observer transport telemetry (20d5ea61)
 
 - [x] Exact 6ae257b06c895314635dc01b656442dbe5d10e60: Adapter push 51661191785 PASS; Adapter PR 51661200043 PASS; UI 51661200044 PASS.
