@@ -1955,6 +1955,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                         result = adapter.save_summary(branch_uid, target_type,
                                                       target_uid, summary, expected,
                                                       reason=reason)
+                    elif action in ("archive_scene", "restore_scene") and target_type == "scene":
+                        if type(expected) is not int or expected < 0:
+                            raise ValueError("expected_version must be a non-negative integer")
+                        result = adapter.set_scene_archived(
+                            branch_uid, target_uid, action == "archive_scene", expected)
                     elif action in ("split_scene", "merge_scene") and target_type == "scene":
                         # Phase 7 slice 5: Split/Merge Scene — atomic accepted-text
                         # surgery with optimistic locking + audit reason, through
