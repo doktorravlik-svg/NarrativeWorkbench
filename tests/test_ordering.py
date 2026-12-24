@@ -107,3 +107,43 @@ class OrderingTests(unittest.TestCase):
             )], keys)
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("INSERT INTO positions VALUES ('a1')")
+
+    def test_seeded_mixed_operations_sqlite_and_key_invariants(self):
+        rng = random.Random(42)
+        keys = []
+        with sqlite3.connect(":memory:") as db:
+            db.execute("CREATE TABLE positions(k TEXT COLLATE BINARY PRIMARY KEY)")
+            for step in range(5000):
+                mode = rng.randrange(4)
+                index = 0 if mode == 0 else len(keys) if mode == 1 else rng.randrange(len(keys) + 1)
+                left = keys[index - 1] if index else None
+                right = keys[index] if index < len(keys) else None
+                batch = generate_n_keys_between(left, right, rng.randint(1, 5)) if mode == 3 else [generate_key_between(left, right)]
+                for key in batch:
+                    self.assertEqual(validate_key(key), key)
+                    self.assertTrue(left is None or left < key)
+                    self.assertTrue(right is None or key < right)
+                    self.assertFalse(key.endswith("0") and len(key) > (ord(key[0]) - ord("a") + 2 if key[0] >= "a" else ord("Z") - ord(key[0]) + 2))
+                keys[index:index] = batch
+                db.executemany("INSERT INTO positions(k) VALUES (?)", [(k,) for k in batch])
+                if step % 100 == 0 or step == 4999:
+                    actual = [r[0] for r in db.execute("SELECT k FROM positions ORDER BY k COLLATE BINARY")]
+                    self.assertEqual(actual, keys)
+
+    def test_hot_gap_1000_length_diagnostic(self):
+        # Diagnostic, not a guessed production rebalance threshold.
+        import time
+        for direction in ("lower", "upper"):
+            left, right = "a0", "a1"
+            started = time.perf_counter()
+            for _ in range(1000):
+                key = generate_key_between(left, right)
+                self.assertTrue(left < key < right)
+                self.assertEqual(validate_key(key), key)
+                if direction == "lower":
+                    right = key
+                else:
+                    left = key
+            elapsed = time.perf_counter() - started
+            self.assertLessEqual(len(key), 1010)
+            print(f"ordering diagnostic: direction={direction}, inserts=1000, key_length={len(key)}, elapsed_seconds={elapsed:.6f}")
