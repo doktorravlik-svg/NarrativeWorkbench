@@ -2840,3 +2840,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Corkboard treats a stored synopsis with missing source identity or missing accepted pointer as stale; no synopsis remains non-stale.
 - Regression covers legacy missing provenance and scene split tail-insert failure, including ordering, drafts, audit, branch version and leased task rollback.
 - No schema migration; metadata and existing transaction reused. CI result tracked on implementation commit.
+
+### Follow-up: CI contract correction and late split fault injection
+- Correct Corkboard regression to use the public timeline envelope `scenes`.
+- Inject cancellation failure at the end of split; compare complete pre/post rows including leased task.
+- No migration or production transaction rewrite; CI on exact head is required.

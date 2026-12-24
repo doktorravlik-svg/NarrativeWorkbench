@@ -789,7 +789,7 @@ os._exit(93)
                 (json.dumps({} if summary is None else {"scene_summary": summary}), "b1"))
             self.adapter.db.commit()
         def stale():
-            return self.adapter.get_scene_timeline("b1", "ch1")[0]["summary_stale"]
+            return self.adapter.get_scene_timeline("b1", "ch1")["scenes"][0]["summary_stale"]
         metadata(None)
         self.assertEqual(stale(), 0)
         metadata({"text": "Legacy summary without provenance"})
@@ -831,6 +831,31 @@ os._exit(93)
         accepted = db.query("SELECT draft_uid,content,status FROM writing_scene_drafts WHERE draft_uid=?", (draft["draft_uid"],))[0]
         self.assertEqual(accepted["content"], original)
         self.assertEqual(accepted["status"], "accepted")
+
+    def test_scene_split_cancellation_failure_rolls_back_entire_operation(self):
+        self.accepted_scene("First half of the scene. Second half of the scene.")
+        self._add_second_accepted_scene()
+        _, queued = self._accepted_chapter_summary_task()
+        task = self.adapter.claim_memory_task()
+        db = self.adapter.db
+        def snapshot():
+            return (
+                [dict(row) for row in db.query("SELECT * FROM writing_scenes ORDER BY scene_uid")],
+                [dict(row) for row in db.query("SELECT * FROM writing_scene_drafts ORDER BY draft_uid")],
+                [dict(row) for row in db.query("SELECT * FROM writing_object_state ORDER BY object_uid")],
+                [dict(row) for row in db.query("SELECT * FROM writing_audit ORDER BY rowid")],
+                [dict(row) for row in db.query("SELECT * FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))],
+                self.adapter.get_state_version("b1"),
+            )
+        before = snapshot()
+        db.exec("CREATE TRIGGER fail_split_cancel BEFORE UPDATE OF status ON memory_outbox WHEN OLD.task_uid='%s' AND NEW.status='cancelled' BEGIN SELECT RAISE(ABORT,'injected cancellation failure'); END" % task["task_uid"])
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.adapter.split_scene_at("b1", "sc1", 25, before[-1], reason="Cancellation rollback regression")
+        finally:
+            db.exec("DROP TRIGGER fail_split_cancel")
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(snapshot()[4][0]["lease_token"], task["lease_token"])
 
     def test_scene_split_cancels_leased_chapter_summary_atomically(self):
         self.accepted_scene("First half of the scene. Second half of the scene.")
