@@ -1,3 +1,19 @@
+## 2026-12-24 — Migration gate, ordering properties and lease concurrency (PLAN2)
+
+- [x] Exact HEAD `9460dcc0bb83ac299685b84898630ddbb5918fb6`: push Adapter 51638377656 PASS; PR Adapter 51638388425 PASS; PR UI 51638388427 PASS.
+- [x] Verified current schema.py: writing_object_state already has lifecycle_state; writing_scenes has shared physical chapter_uid/order_index; writing_audit has immutable triggers and historical CHECK-rebuild migrations. Do not conflate existing lifecycle_state with proposed branch-local visibility/placement.
+- [x] Added deterministic 5000-operation mixed ordering property test (seed 42), SQLite BINARY parity and validation of generated keys; 1000-step hot-gap length/time diagnostic (not a production threshold).
+- [x] Added queue regression tests: heartbeat at exact expiry before reclaim; four independent connections racing for one Synopsis claim; scene acceptance while Synopsis lease is active with no stale result persistence.
+- [ ] Execute new tests on exact HEAD; inspect actual diagnostic output and concurrent failures.
+- [ ] Randomized reference comparison remains open: property tests are not differential tests.
+- [ ] Verify storage begin implementation and busy_timeout, and add deterministic lock-contention instrumentation only where real production connection API permits.
+- [ ] WAL Recovery applied/verified and Continuity No-op remain open until independently verified.
+- [ ] Migration 0.2.0 design gate: archive/restore/delete and branch-local move/reorder require approved data semantics, immutable audit preservation, backup/rollback, fork/merge and old-client behavior. No schema bump in this test-only block.
+- [ ] Proposed writing_audit_actions registry and branch-local placement/visibility are candidates, not implemented or approved schema.
+- [ ] Do not encode archive as save_draft/move or use metadata as an undocumented substitute.
+- [ ] Keep old physical order authoritative until backfill parity and compatibility tests pass; ordering.py remains isolated.
+- [ ] Scene Archive/Restore/Delete implementation blocked on migration contract; queue/WAL/continuity work may proceed independently on 0.1.28.
+
 ## 2026-12-24 — Reference-vector and CI verification (PLAN2)
 
 - [x] Exact prior HEAD `aafbf8bfa73ffc079e44ad9f503147545a17d0ed`: push Adapter 51637687770 PASS; PR Adapter 51637696908 PASS; PR UI 51637696868 PASS.
