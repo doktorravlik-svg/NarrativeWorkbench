@@ -1,3 +1,9 @@
+## P0 preview and historical rollup integrity — 2026-12-24
+
+- Deletion preview uses a read-only SQLite snapshot; regression verifies exception cleanup followed by a successful write.
+- Historical rollup reuse rejects future provenance versions and missing verified rows. Exact HEAD CI pending; no migration or physical deletion.
+- Previous exact commit `408fe38ef1fb36ee17eb3a82a995abb69b4ea83a`: Adapter push 51669941522, PR 51669946818, Visual E2E 51669946806 all passed.
+
 ## P0 real lease lifecycle regression — 2026-12-24
 
 - Added real claim → archive → stale heartbeat and injected rollup failure → lease rollback integration tests; direct test runner restored. Exact new commit CI required; not yet verified. Concurrent completion and remaining P0 gates remain open.

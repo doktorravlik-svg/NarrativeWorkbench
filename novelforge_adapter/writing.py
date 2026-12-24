@@ -1134,7 +1134,7 @@ class WritingMixin:
 
     def preview_scene_permanent_delete(self, branch_uid, scene_uid):
         """Consistent read-only inventory. Physical deletion is not authorized."""
-        self.db.begin()
+        self.db.begin_read_only()
         try:
             if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
                 raise StorageError("scene does not belong to branch story")

@@ -623,5 +623,25 @@ class RealLeaseLifecycleP0(unittest.TestCase):
         self.assertTrue(a.heartbeat_memory_task(queued["task_uid"], claimed["lease_token"]))
 
 
+
+class DeletePreviewReadTransactionTests(unittest.TestCase):
+    def test_preview_error_releases_transaction_and_does_not_block_write(self):
+        from unittest.mock import patch
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            uid = fx.scene["scene_uid"]
+            v = a.get_state_version("b1")
+            with patch.object(a, "_writing_object_belongs", side_effect=RuntimeError("injected preview failure")):
+                with self.assertRaisesRegex(RuntimeError, "preview failure"):
+                    a.preview_scene_permanent_delete("b1", uid)
+            self.assertEqual(a.get_state_version("b1"), v)
+            result = a.archive_scene("b1", uid, v)
+            self.assertTrue(result["changed"])
+            self.assertEqual(a.get_state_version("b1"), v + 1)
+        finally:
+            fx.close()
+
+
 if __name__ == "__main__":
     unittest.main()

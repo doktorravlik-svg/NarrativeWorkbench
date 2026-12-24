@@ -166,7 +166,9 @@ class ChapterRollupArchiveMixin:
         for candidate in candidates:
             try:
                 archived = json.loads(candidate["manifest_json"])
-                if not isinstance(archived, dict):
+                if not isinstance(archived, dict) or type(archived.get("source_state_version")) is not int or archived["source_state_version"] > live["source_state_version"]:
+                    if isinstance(archived, dict) and type(archived.get("source_state_version")) is int and archived["source_state_version"] > live["source_state_version"]:
+                        continue
                     raise ValueError("manifest must be an object")
                 if self._memory_json_bytes(archived).decode("utf-8") != candidate["manifest_json"]:
                     raise ValueError("noncanonical manifest")
@@ -175,7 +177,10 @@ class ChapterRollupArchiveMixin:
                 historical = dict(snapshot)
                 historical["manifest"] = archived
                 historical["manifest_hash"] = hashlib.sha256(self._memory_json_bytes(archived)).hexdigest()
-                return self._rollup_archive_row(historical)
+                row = self._rollup_archive_row(historical)
+                if row is None:
+                    raise StorageError("historical rollup disappeared during verification")
+                return row
             except (TypeError, ValueError, KeyError) as exc:
                 raise StorageError("invalid historical rollup manifest") from exc
         return None
