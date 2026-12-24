@@ -492,7 +492,7 @@ class SummaryQueueTests(unittest.TestCase):
         self._archive_ready()
         before = [dict(r) for r in self.adapter.db.query(
             "SELECT * FROM memory_summaries WHERE branch_uid='b1' ORDER BY target_uid")]
-        self.adapter.ensure_branch("fork-summary", "s1", "c1", parent="b1")
+        self.adapter.ensure_branch("fork-summary", "story1", "chat1", parent="b1")
         child = [dict(r) for r in self.adapter.db.query(
             "SELECT * FROM memory_summaries WHERE branch_uid='fork-summary' ORDER BY target_uid")]
         self.assertEqual(len(child), len(before))
