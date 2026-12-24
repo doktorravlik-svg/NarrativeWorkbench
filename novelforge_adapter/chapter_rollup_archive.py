@@ -234,6 +234,26 @@ class ChapterRollupArchiveMixin:
             self.db.rollback()
             raise
 
+    def reconcile_chapter_scene_summary_rollups(self, branch_uid, chapter_uid, expected_version):
+        """Atomically reconcile both deterministic projections under one version fence.
+
+        Missing sources are returned per kind. Integrity/version failures roll back
+        every archive insert; no provider, queue dispatch or version bump occurs.
+        """
+        if type(expected_version) is not int or expected_version < 0:
+            raise ValueError("expected_version must be a nonnegative integer")
+        self.db.begin()
+        try:
+            results = {}
+            for kind in ("one_line", "detailed"):
+                results[kind] = self._schedule_chapter_rollup_in_transaction(
+                    branch_uid, chapter_uid, expected_version, kind)
+            self.db.commit()
+            return results
+        except Exception:
+            self.db.rollback()
+            raise
+
     def persist_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version,
                                               summary_kind="detailed", expected_manifest_hash=None):
         self.db.begin()
