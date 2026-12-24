@@ -1,3 +1,11 @@
+## 2026-12-24 — Reversible scene lifecycle and exact CI follow-up
+
+- [x] Exact f72b101: Adapter push 51664089762 PASS; Visual E2E 51664089744 PASS.
+- [x] Added branch-local reversible scene archive/restore, strict version fence, no-op idempotency, transactional scene/chapter Summary cancellation and both deterministic rollup reconciliations (6560b9a).
+- [x] Added real SQLite tests for accepted-draft preservation, cross-branch visibility, stale version, foreign story and rollback on second rollup failure (9d7096f).
+- [ ] Exact CI for lifecycle implementation/tests pending. API/UI wiring, permanent deletion/impact preview, durable audit events and exhaustive queue-status matrix remain open.
+- [ ] Inactive lifecycle is explicitly rejected; physical deletion is intentionally not implemented. Schema remains 0.1.28.
+
 ## 2026-12-24 — Atomic deterministic pair continuation (c07b441)
 
 - [x] Exact 06ea0c4c8607e32ab07786479ee510584fdc7d9b: Adapter push 51662776475 PASS; Adapter PR 51662784405 PASS; UI 51662784364 PASS.
