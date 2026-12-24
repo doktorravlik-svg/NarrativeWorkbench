@@ -1,3 +1,12 @@
+## 2026-12-24 — Atomic deterministic pair continuation (c07b441)
+
+- [x] Exact 06ea0c4c8607e32ab07786479ee510584fdc7d9b: Adapter push 51662776475 PASS; Adapter PR 51662784405 PASS; UI 51662784364 PASS.
+- [x] Added explicit atomic one_line/detailed reconciliation under one Adapter transaction (8c454a9); no provider, queue cancellation or branch version bump.
+- [x] Added transaction boundary and strict expected-version regression (ded2cd5a); documentation updated (c07b441).
+- [ ] Exact CI for this block pending; mock transaction test does not replace real multi-scene integration.
+- [ ] Scene Archive/Restore/Delete cancellation matrix, real two-scene fallback, process kill inside SQLite transaction and automatic dispatcher remain open.
+- [ ] Schema stays 0.1.28; no migration or main merge.
+
 ## 2026-12-24 — Process crash and runtime shutdown (4b6035d)
 
 - [x] Exact 6c4fdbb399fdbd6bfec7184a8ede3fe6c638b082: Adapter push 51662062966 PASS; Adapter PR 51662071966 PASS; UI 51662071994 PASS.
