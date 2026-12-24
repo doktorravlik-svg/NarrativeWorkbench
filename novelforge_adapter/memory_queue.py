@@ -57,8 +57,10 @@ class MemoryQueueMixin:
     def _memory_task_source_is_current(self, task):
         branch = self.db.query(
             "SELECT state_version FROM branches WHERE branch_uid=?", (task["branch_uid"],))
-        if not branch or int(branch[0]["state_version"]) != int(task["source_state_version"]):
+        if not branch:
             return False
+        # Summary work is fenced by its immutable accepted Draft or complete
+        # chapter source manifest, not by unrelated edits elsewhere on the branch.
         if task["task_type"] == self.MEMORY_TASK_CHAPTER_SYNOPSIS:
             return self._chapter_synopsis_source_is_current(task)
         if task["task_type"] == "generate_summary":
@@ -70,6 +72,8 @@ class MemoryQueueMixin:
             d = drafts[0]
             return d["status"] == "accepted" and state[0]["accepted_draft_uid"] == task["source_draft_uid"] and d["content_hash"] == task["source_draft_hash"] == task["source_content_hash"] and hashlib.sha256(d["content"].encode("utf-8")).hexdigest() == task["source_draft_hash"]
         if task["task_type"] != "extract_proposals_from_candidate": return False
+        if int(branch[0]["state_version"]) != int(task["source_state_version"]):
+            return False
         message = self.db.query(
             "SELECT branch_uid,current_revision,current_swipe_uid,content_hash FROM messages "
             "WHERE message_uid=?", (task["source_message_uid"],))
@@ -561,15 +565,22 @@ class MemoryQueueMixin:
                     or task["source_content_hash"] != payload["manifest_hash"]
                     or int(task["source_state_version"]) != manifest["source_state_version"]):
                 return False
+            current_version = self.get_state_version(task["branch_uid"])
             rebuilt = self._build_chapter_scene_summary_rollup_manifest_snapshot(
-                task["branch_uid"], task["target_uid"], task["source_state_version"],
+                task["branch_uid"], task["target_uid"], current_version,
                 manifest["summary_kind"])
+            # The original payload/hash remain immutable provenance. Compare
+            # every live source field except the branch-wide audit counter.
+            if (hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest() != payload["manifest_hash"]
+):
+                return False
+            original_identity = {k: v for k, v in manifest.items() if k != "source_state_version"}
+            live_identity = {k: v for k, v in rebuilt["manifest"].items() if k != "source_state_version"}
             return (payload.get("mode") == "scene_summary_rollup"
                     and payload.get("model_call_required") is True
                     and payload.get("chapter_projection_created") is False
                     and len(manifest["scenes"]) >= 2
-                    and rebuilt["manifest"] == manifest
-                    and rebuilt["manifest_hash"] == payload["manifest_hash"]
+                    and live_identity == original_identity
                     and rebuilt["source_content"] == payload["source_content"])
         except (KeyError, TypeError, ValueError, StorageError, VersionConflict):
             return False
