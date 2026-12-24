@@ -921,5 +921,27 @@ class P0ExpiredLeaseCancellationRegression(unittest.TestCase):
         finally:
             fx.close()
 
+
+
+class P1UnknownQueueTargetRegression(unittest.TestCase):
+    def test_unknown_target_fails_closed_without_draft_lookup(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(MemoryQueueMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        h.db.query.side_effect = [[{"state_version": 7}], [{"branch_uid":"b","current_revision":1,"current_swipe_uid":"s","content_hash":"h"}], [{"lifecycle_state":"active","content_hash":"h"}]]
+        task = {"branch_uid":"b","task_type":"extract_proposals_from_candidate","source_state_version":7,"source_message_uid":"m","source_revision":1,"source_swipe_uid":"s","source_content_hash":"h","target_type":"future_target"}
+        self.assertFalse(h._memory_task_source_is_current(task))
+        self.assertEqual(h.db.query.call_count, 3)
+
+    def test_backoff_is_deterministic_bounded_and_non_decreasing_base(self):
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        values = [MemoryQueueMixin._memory_backoff("task", i) for i in range(1, 16)]
+        self.assertEqual(values, [MemoryQueueMixin._memory_backoff("task", i) for i in range(1, 16)])
+        self.assertTrue(all(5 <= v <= 1080 for v in values))
+        self.assertTrue(all(values[i] >= min(5 * 2**i, 900) for i in range(15)))
+
 if __name__ == "__main__":
     unittest.main()

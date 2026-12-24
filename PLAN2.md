@@ -1,3 +1,10 @@
+## P0/P1/P2 continuation — 2026-12-25
+
+- [x] Exact 9c304bb: Adapter push 51676910863, Adapter PR 51676916095 and Visual E2E 51676916108 all PASS.
+- [~] P1 queue source validation now fails closed for unknown target types rather than raising KeyError and blocking dispatch. Added regression.
+- [~] P2 deterministic backoff bounds/repeat regression; no performance claim or production optimization.
+- [ ] Exact CI pending; P0 crash matrix, production dispatcher, P1 graph/ACL and P2 profiling/packaging/export remain open. No migration or main merge.
+
 ## Unified P0 queue expiry and P1 move contract — 2026-12-25
 
 - [~] Expired leases now revalidate source under writer lock; obsolete tasks become cancelled, not retry_wait. Added SQLite regression for lease cleanup.

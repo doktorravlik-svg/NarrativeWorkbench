@@ -98,7 +98,12 @@ class MemoryQueueMixin:
             "scene": ("writing_scene_drafts", "scene_uid"),
             "chapter": ("writing_chapter_drafts", "chapter_uid"),
         }
-        table, owner_col = choices[task["target_type"]]
+        # Corrupt or future task payloads must fail closed rather than crash
+        # the dispatcher and starve every valid task behind them.
+        target = choices.get(task["target_type"])
+        if target is None:
+            return False
+        table, owner_col = target
         drafts = self.db.query(
             "SELECT content,content_hash,status,source_message_uid,source_swipe_uid,source_revision "
             "FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner_col),
