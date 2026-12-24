@@ -666,6 +666,9 @@ class MemoryQueueMixin:
             if not rows:
                 raise VersionConflict("synopsis lease expired or replaced")
             task = dict(rows[0])
+            if self._quarantine_invalid_leased_input(task, lease_token, now):
+                self.db.commit()
+                return {"status": "quarantined", "task_uid": task_uid}
             if not self._memory_task_source_is_current(task):
                 self.db.exec("UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
                              "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='synopsis source changed',updated_at=? "
@@ -714,6 +717,22 @@ class MemoryQueueMixin:
         if not isinstance(payload, dict) or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
             raise ValueError("invalid input payload shape")
         return payload
+
+    def _quarantine_invalid_leased_input(self, task, lease_token, now):
+        """Fail closed on damaged durable input; caller owns the write transaction."""
+        try:
+            self._validated_queue_input(task)
+            return False
+        except (KeyError, TypeError, ValueError, RecursionError, UnicodeError):
+            cur = self.db.exec(
+                "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,"
+                "lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,"
+                "quarantine_reason='invalid input payload',last_error='invalid input payload',updated_at=? "
+                "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                (now, task["task_uid"], lease_token))
+            if cur.rowcount != 1:
+                raise VersionConflict("lease changed during input quarantine")
+            return True
 
     def claim_memory_task(self, now=None):
         """Claim one current task using BEGIN IMMEDIATE and a unique lease token."""
@@ -809,6 +828,9 @@ class MemoryQueueMixin:
                 self.db.commit()
                 return False
             task = dict(rows[0])
+            if self._quarantine_invalid_leased_input(task, lease_token, now):
+                self.db.commit()
+                return False
             if not self._memory_task_source_is_current(task):
                 self.db.exec(
                     "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
@@ -901,6 +923,9 @@ class MemoryQueueMixin:
             rows = self.db.query("SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
             if not rows: raise VersionConflict("memory task lease is expired, replaced or no longer active")
             task = dict(rows[0])
+            if self._quarantine_invalid_leased_input(task, lease_token, now):
+                self.db.commit()
+                return {"status": "quarantined", "task_uid": task_uid}
             if task["task_type"] != kind: raise VersionConflict("memory task type changed")
             if not self._memory_task_source_is_current(task):
                 self.db.exec("UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (now, now, task_uid, lease_token))
