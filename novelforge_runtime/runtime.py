@@ -291,6 +291,19 @@ class NovelForgeRuntime:
         observer = getattr(self, "observer", None)
         return observer.close() if observer is not None else False
 
+    def __enter__(self):
+        """Allow explicit runtime ownership without enabling optional subsystems."""
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        try:
+            self.close_runtime_observer()
+        except Exception:
+            # Optional diagnostics must never mask the caller's exception.
+            if exc_type is None:
+                raise
+        return False
+
     def run_claimed_chapter_synopsis(self, task, generate, **kwargs):
         """Run an existing claimed task; observer never changes lease or pin semantics."""
         from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
