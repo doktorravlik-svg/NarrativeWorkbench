@@ -813,11 +813,11 @@ os._exit(93)
         db = self.adapter.db
         def snapshot():
             return (
-                [tuple(row) for row in db.query("SELECT scene_uid,scene_number,order_index FROM writing_scenes ORDER BY order_index")],
-                [tuple(row) for row in db.query("SELECT draft_uid,scene_uid,status,content FROM writing_scene_drafts ORDER BY draft_uid")],
-                [tuple(row) for row in db.query("SELECT object_uid,accepted_draft_uid FROM writing_object_state WHERE branch_uid='b1' AND object_type='scene' ORDER BY object_uid")],
-                [tuple(row) for row in db.query("SELECT * FROM writing_audit ORDER BY rowid")],
-                [tuple(row) for row in db.query("SELECT status,lease_token,lease_expires_at FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))],
+                [dict(row) for row in db.query("SELECT scene_uid,scene_number,order_index FROM writing_scenes ORDER BY order_index")],
+                [dict(row) for row in db.query("SELECT draft_uid,scene_uid,status,content FROM writing_scene_drafts ORDER BY draft_uid")],
+                [dict(row) for row in db.query("SELECT object_uid,accepted_draft_uid FROM writing_object_state WHERE branch_uid='b1' AND object_type='scene' ORDER BY object_uid")],
+                [dict(row) for row in db.query("SELECT * FROM writing_audit ORDER BY rowid")],
+                [dict(row) for row in db.query("SELECT status,lease_token,lease_expires_at FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))],
                 self.adapter.get_state_version("b1"),
             )
         before = snapshot()
