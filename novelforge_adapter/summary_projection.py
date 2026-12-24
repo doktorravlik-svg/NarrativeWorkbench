@@ -119,6 +119,13 @@ class SummaryProjectionMixin:
                 raise StorageError("summary lineage must stay within one branch")
             if parent[0]["status"] != "ready" or child[0]["status"] != "ready":
                 raise VersionConflict("summary lineage requires fresh projections")
+            for item in ((parent_summary_uid, "chapter"), (child_summary_uid, "scene")):
+                identity = self.db.query(
+                    "SELECT target_uid,summary_kind FROM memory_summaries WHERE summary_uid=?", (item[0],))[0]
+                fresh = self.get_summary_projection(parent[0]["branch_uid"], item[1],
+                                                    identity["target_uid"], identity["summary_kind"])
+                if not any(row["summary_uid"] == item[0] for row in fresh):
+                    raise VersionConflict("summary lineage requires current accepted sources")
             details = self.db.query(
                 "SELECT p.target_type AS parent_type,p.target_uid AS chapter_uid,"
                 "c.target_type AS child_type,c.target_uid AS scene_uid "
