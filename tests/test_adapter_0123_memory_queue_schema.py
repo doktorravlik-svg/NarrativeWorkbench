@@ -120,6 +120,23 @@ def test_fresh_and_upgrade_schema():
             check({"provider_id","provider_type","model_id","config_fingerprint","provider_config_version","pin_policy"}.issubset(pin_cols), "memory outbox stores immutable provider pin identity")
             check(bool(adapter.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_summaries'")), "one-line/detailed summary projection table exists")
             check(bool(adapter.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_summary_lineage'")), "summary lineage table exists")
+            # Reconstruct a genuine 0.1.27 archive boundary before rewinding further.
+            # Child first: SQLite foreign-key enforcement stays enabled.
+            adapter.db.exec("DROP TABLE chapter_rollup_sources")
+            adapter.db.exec("DROP TABLE chapter_rollup_projections")
+            adapter.db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
+            adapter.db.commit()
+            adapter._ensure_schema()
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.28",
+                  "0.1.27 to 0.1.28 upgrade records current marker")
+            adapter._verify_rollup_archive()
+            check(not adapter.db.query("PRAGMA foreign_key_check"),
+                  "0.1.27 to 0.1.28 upgrade preserves foreign keys")
+            adapter._ensure_schema()
+            check(True, "0.1.28 reopen is idempotent")
+            # Remove the archive again before simulating the older schema.
+            adapter.db.exec("DROP TABLE chapter_rollup_sources")
+            adapter.db.exec("DROP TABLE chapter_rollup_projections")
             # Simulate an existing 0.1.22 DB by removing only the new objects and lowering the marker.
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
@@ -757,7 +774,7 @@ if __name__ == "__main__":
     test_expired_lease_is_reclaimed_with_rotated_token_and_backoff()
     test_retry_limit_quarantines_after_five_attempts()
     test_0126_to_0127_preserves_existing_outbox_rows_and_lease_identity()
-    print("All Adapter 0.1.27 memory outbox and Summary queue schema tests passed.")
+    print("All Adapter 0.1.28 memory outbox and Summary queue schema tests passed.")
 
 
 load_tests = __import__("helpers").make_load_tests()
