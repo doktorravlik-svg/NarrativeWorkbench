@@ -2845,3 +2845,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Correct Corkboard regression to use the public timeline envelope `scenes`.
 - Inject cancellation failure at the end of split; compare complete pre/post rows including leased task.
 - No migration or production transaction rewrite; CI on exact head is required.
+
+
+### Public scene reorder and archive identity regression
+- Added public `move_writing_object` regression for accepted scene reorder, new ordered archive lineage, immutable original archive and restoration/reuse of the original projection.
+- Existing Schema 0.1.28 retained; no migration. Exact-HEAD CI required.

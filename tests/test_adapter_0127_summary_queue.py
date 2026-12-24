@@ -499,6 +499,47 @@ class SummaryQueueTests(unittest.TestCase):
             (new["projection"]["projection_uid"],))
         self.assertEqual([r["scene_uid"] for r in sources], ["sc2", "sc1"])
 
+    def test_rollup_public_scene_reorder_preserves_history_and_changes_lineage(self):
+        version = self._archive_ready()
+        old = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
+        old_projection = old["projection"]
+        before = [dict(r) for r in self.adapter.db.query(
+            "SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",
+            (old_projection["projection_uid"],))]
+        self.assertEqual([r["scene_uid"] for r in before], ["sc1", "sc2"])
+        move = self.adapter.move_writing_object(
+            "b1", "scene", "sc2", "chapter", "ch1", 0, version,
+            reason="Author reorders accepted scenes")
+        self.assertTrue(move["moved"])
+        current = self.adapter.get_state_version("b1")
+        self.assertGreater(current, version)
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", current)["status"], "missing")
+        new = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", current)
+        self.assertEqual(new["status"], "created")
+        self.assertNotEqual(old_projection["projection_uid"], new["projection"]["projection_uid"])
+        after = [dict(r) for r in self.adapter.db.query(
+            "SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",
+            (old_projection["projection_uid"],))]
+        self.assertEqual(before, after)
+        sources = self.adapter.db.query(
+            "SELECT scene_uid FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",
+            (new["projection"]["projection_uid"],))
+        self.assertEqual([r["scene_uid"] for r in sources], ["sc2", "sc1"])
+        back = self.adapter.move_writing_object(
+            "b1", "scene", "sc2", "chapter", "ch1", 1, current,
+            reason="Author restores original scene order")
+        self.assertTrue(back["moved"])
+        restored_version = self.adapter.get_state_version("b1")
+        restored = self.adapter.persist_chapter_scene_summary_rollup(
+            "b1", "ch1", restored_version)
+        self.assertEqual(restored["status"], "reused")
+        self.assertEqual(restored["projection"]["projection_uid"],
+                         old_projection["projection_uid"])
+        self.assertEqual(restored["projection"]["source_state_version"], version)
+        self.assertEqual(len(self.adapter.db.query(
+            "SELECT projection_uid FROM chapter_rollup_projections")), 2)
+
     def test_populated_0127_upgrade_preserves_real_accepted_scene_sources(self):
         version = self._archive_ready()
         db = self.adapter.db
