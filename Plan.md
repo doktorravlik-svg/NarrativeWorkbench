@@ -1307,3 +1307,9 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Exact baseline `cf045e235e2849a6b7c8f91c2e14805e15d18c69`: Adapter run 51603479229 FAIL (one reorder assertion); UI run 51603479189 PASS; Windows cross-process PASS.
 - Updated public reorder regression for eager transactional publication: current immediately after move, explicit persist reused, new ordered lineage differs, historical rows unchanged and original archive reused after restoring order.
 - No schema migration. Exact corrected CI pending.
+
+## Source-local Summary worker freshness — 2026-12-24
+- Exact baseline `43366cf97eb678da93a0d120bd812a9d41d628b6`: Adapter 51604510788 PASS; UI 51604510828 PASS.
+- Scene/chapter Draft Summary workers now fence accepted Draft identity, lifecycle and content hash rather than unrelated branch audit version changes. Candidate extraction retains the global version fence.
+- Chapter LLM Synopsis revalidates its immutable original payload/hash, rebuilds current sources, compares all manifest identity fields except the branch audit counter, and preserves original result provenance. Changed accepted sources, order, projection text or membership still fail closed.
+- Added regressions for both worker types surviving unaccepted candidate edits. Exact new CI pending. WAL recovery and fork remapping remain separate P0 work; no schema migration.
