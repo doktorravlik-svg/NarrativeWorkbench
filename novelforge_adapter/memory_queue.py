@@ -851,7 +851,17 @@ class MemoryQueueMixin:
                 payload = json.loads(task["input_payload"])
                 if result["summary_kind"] != payload.get("summary_kind") or result["source_draft_uid"] != task["source_draft_uid"] or result["source_content_hash"] != task["source_draft_hash"]:
                     raise StorageError("Summary result identity does not match immutable task source")
-                projection = self.put_summary_projection(task["branch_uid"], task["target_type"], task["target_uid"], result["summary_kind"], task["source_draft_uid"], task["source_draft_hash"], int(task["source_state_version"]), result["summary_text"], generator_version=task["model_id"], profile_version=task["profile_version"], now=now, transaction_open=True)
+                # Source freshness was revalidated under this write transaction.
+                # The projection API fences the current branch version, while the
+                # outbox retains the original version as immutable provenance.
+                current_version = self.get_state_version(task["branch_uid"])
+                projection = self.put_summary_projection(
+                    task["branch_uid"], task["target_type"], task["target_uid"],
+                    result["summary_kind"], task["source_draft_uid"],
+                    task["source_draft_hash"], current_version,
+                    result["summary_text"], generator_version=task["model_id"],
+                    profile_version=task["profile_version"], now=now,
+                    transaction_open=True)
                 completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
                 if completed.rowcount != 1: raise VersionConflict("lease changed during Summary completion")
                 if task["target_type"] == "scene":
