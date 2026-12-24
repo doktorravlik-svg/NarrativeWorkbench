@@ -2,6 +2,7 @@
 import argparse
 import ast
 import json
+import tokenize
 from pathlib import Path
 
 
@@ -17,8 +18,11 @@ def inspect_source(source, filename="<memory>"):
             aliases.update(alias.asname or alias.name for alias in node.names
                            if alias.name == "make_load_tests")
         elif isinstance(node, ast.Import):
-            module_aliases.update(alias.asname or alias.name for alias in node.names
-                                  if alias.name == "helpers")
+            for alias in node.names:
+                if alias.name == "helpers":
+                    module_aliases.add(alias.asname or "helpers")
+                elif alias.name == "tests.helpers" and alias.asname:
+                    module_aliases.add(alias.asname)
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if node.name == "load_tests":
@@ -33,7 +37,8 @@ def inspect_source(source, filename="<memory>"):
                     "async": isinstance(node, ast.AsyncFunctionDef),
                     "required_arguments": required_pos + required_kw,
                 })
-        elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+        elif isinstance(node, ast.ClassDef):
+            # Record all classes: unittest subclasses need not be named Test*.
             classes.append(node.name)
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -52,7 +57,9 @@ def audit(paths):
     rows = []
     for path in sorted(paths):
         try:
-            info = inspect_source(path.read_text(encoding="utf-8"), str(path))
+            # Match Python's encoding-cookie and BOM handling.
+            with tokenize.open(path) as source:
+                info = inspect_source(source.read(), str(path))
         except SyntaxError as exc:
             # Keep scanning: one malformed module must not hide later modules
             # or prevent CI from publishing the inventory.
@@ -60,6 +67,11 @@ def audit(paths):
                          "risks": ["syntax_error"],
                          "syntax_error": {"line": exc.lineno, "offset": exc.offset,
                                           "message": exc.msg}})
+            continue
+        except (OSError, UnicodeError) as exc:
+            rows.append({"path": str(path), "functions": [], "classes": [], "hooks": [],
+                         "risks": ["source_read_error"],
+                         "source_error": {"type": type(exc).__name__, "message": str(exc)}})
             continue
         if not info["functions"]:
             continue
@@ -86,13 +98,14 @@ def main(argv=None):
     summary = {"modules_scanned": len(paths),
                "modules_with_procedural_tests": sum(bool(row["functions"]) for row in rows),
                "modules_with_syntax_errors": sum("syntax_error" in row["risks"] for row in rows),
+               "modules_with_source_errors": sum("source_read_error" in row["risks"] for row in rows),
                "modules_with_risks": sum(bool(row["risks"]) for row in rows),
                "risk_counts": {risk: sum(risk in row["risks"] for row in rows)
                                for risk in sorted({risk for row in rows for risk in row["risks"]})},
                "modules": rows}
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     # Invalid Python is always a failure; discovery risks remain opt-in.
-    return int(any("syntax_error" in row["risks"] for row in rows) or
+    return int(any(set(row["risks"]) & {"syntax_error", "source_read_error"} for row in rows) or
                (args.fail_on_risk and any(row["risks"] for row in rows)))
 
 

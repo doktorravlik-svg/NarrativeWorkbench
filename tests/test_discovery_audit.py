@@ -94,6 +94,40 @@ def test_fixture(value, *, other): pass
         self.assertEqual(report["modules_with_syntax_errors"], 1)
         self.assertEqual(report["risk_counts"]["syntax_error"], 1)
 
+    def test_non_test_named_class_is_reported_for_mixed_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test_mixed.py"
+            path.write_text("class Existing(unittest.TestCase): pass\n"
+                            "def test_plain(): pass\n"
+                            "def load_tests(loader, tests, pattern): return tests\n",
+                            encoding="utf-8")
+            rows = audit([path])
+        self.assertEqual(rows[0]["classes"], ["Existing"])
+        self.assertIn("mixed_custom_loader_review", rows[0]["risks"])
+
+    def test_dotted_module_alias(self):
+        result = inspect_source("import tests.helpers as h\n"
+                                "load_tests = h.make_load_tests()\n")
+        self.assertEqual(result["hooks"], ["shared"])
+
+    def test_python_encoding_cookie_is_honored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test_encoded.py"
+            path.write_bytes(b"# coding: latin-1\n# \xe9\ndef test_one(): pass\n")
+            rows = audit([path])
+        self.assertEqual(rows[0]["risks"], ["no_load_tests"])
+
+    def test_unreadable_encoding_does_not_hide_later_module(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad = root / "test_a.py"
+            good = root / "test_b.py"
+            bad.write_bytes(b"# coding: no_such_encoding\ndef test_bad(): pass\n")
+            good.write_text("def test_good(): pass\n", encoding="utf-8")
+            rows = audit([bad, good])
+        self.assertEqual(rows[0]["risks"], ["source_read_error"])
+        self.assertEqual(rows[1]["risks"], ["no_load_tests"])
+
     def test_cli_clean_class_only_inventory_is_successful(self):
         import contextlib
         import io

@@ -2982,3 +2982,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Report now distinguishes all scanned modules, procedural modules and syntax-error modules.
 - Added regressions for continued scanning, valid JSON and exit status, and class-only clean modules.
 - No schema/runtime change. Exact HEAD CI and complete risk remediation remain open.
+
+
+### Unified test discovery reliability package
+- Baseline `7c5bfe05`: Adapter 51583430149 PASS; UI 51583430150 PASS; Windows cross-process storage PASS.
+- Static inventory honors Python encoding cookies, continues after unreadable source, and fails after publishing complete diagnostics.
+- Mixed-module inventory records classes regardless of naming; dotted helper aliases recognized.
+- Added encoding, source-error, mixed-class and alias regressions.
+- Ordinary risk gating remains opt-in; no schema change. Exact new HEAD CI pending.
