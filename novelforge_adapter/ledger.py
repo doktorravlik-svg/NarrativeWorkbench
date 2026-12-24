@@ -533,7 +533,7 @@ class LedgerMixin:
                 ids.add(parts[1].split(":", 1)[1])
         return ids
 
-    def _resolve_entity_id(self, branch_uid, rec_type, raw_id):
+    def _resolve_entity_id(self, branch_uid, rec_type, raw_id, type_ids_cache=None):
         """Softly resolve a human-readable entity name to its technical uid.
 
         Character ids are resolved through ``story_aliases()`` (ledger
@@ -550,7 +550,12 @@ class LedgerMixin:
             return (raw_id, False)
         rec_type = (rec_type or "").strip()
         # Already a technical uid? Exact match against stored ids for this type.
-        existing = self._entity_ids_by_type(branch_uid, rec_type)
+        if type_ids_cache is None:
+            existing = self._entity_ids_by_type(branch_uid, rec_type)
+        else:
+            if rec_type not in type_ids_cache:
+                type_ids_cache[rec_type] = self._entity_ids_by_type(branch_uid, rec_type)
+            existing = type_ids_cache[rec_type]
         if raw_id in existing:
             return (raw_id, True)
         matches = []
@@ -583,6 +588,9 @@ class LedgerMixin:
     def _stage(self, branch_uid, records, message_uid, swipe_uid, user_correction=False,
                source_revision=1, source_state_version=None):
         staged = {}
+        # Snapshot existing entity IDs once per type for this staging pass.
+        # Do not share across calls or mutate it from uncommitted proposals.
+        type_ids_cache = {}
         for rec in records:
             verdict, detail = self.validator.validate_update(rec, user_correction)
             if verdict != "accept":
@@ -596,7 +604,7 @@ class LedgerMixin:
                 continue
             # Soft name→uid resolution for character/location ids. Ambiguous or
             # empty matches leave raw_id untouched (no silent substitution).
-            rec_id, _resolved = self._resolve_entity_id(branch_uid, rec.get("type", ""), rec.get("id", ""))
+            rec_id, _resolved = self._resolve_entity_id(branch_uid, rec.get("type", ""), rec.get("id", ""), type_ids_cache=type_ids_cache)
             key_parts = [branch_uid, rec["type"] + ":" + rec_id, rec["field"], rec["ref"], swipe_uid or ""]
             if source_revision != 1:
                 key_parts.append("r%d" % source_revision)
