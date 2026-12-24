@@ -936,6 +936,9 @@ class LedgerMixin:
                     except StorageError:
                         self._wal(txid, "needs_manual", branch,
                                   {"pre_image": pre_image, "reason": "rollback failed"})
+                    # Every terminal recovery record must be committed before
+                    # leaving this iteration; otherwise the next BEGIN nests.
+                    self.db.commit()
                     continue
 
                 if last in ("applied", "verified"):
