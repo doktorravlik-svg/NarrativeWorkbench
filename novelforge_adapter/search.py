@@ -98,14 +98,23 @@ class SearchMixin:
             rows = self.db.query(sql, tuple(params + [page_size, offset]))
             if not rows:
                 break
+            # Batch only this ranked page; ACL still evaluates every ledger
+            # record independently before its snippet can leave the adapter.
+            ledger_ids = list(dict.fromkeys(
+                row["source_uid"] for row in rows if row["source_kind"] == "ledger"))
+            ledger_by_uid = {}
+            for start in range(0, len(ledger_ids), 400):
+                batch = ledger_ids[start:start + 400]
+                placeholders = ",".join("?" for _ in batch)
+                records = self.db.query(
+                    "SELECT * FROM ledger WHERE branch_uid=? AND record_uid IN (" +
+                    placeholders + ")", (branch_uid, *batch))
+                ledger_by_uid.update((rec["record_uid"], dict(rec)) for rec in records)
             for row in rows:
                 if row["source_kind"] == "ledger":
-                    rec = self.db.query(
-                        "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?",
-                        (branch_uid, row["source_uid"]))
-                    if not rec:
+                    rec = ledger_by_uid.get(row["source_uid"])
+                    if rec is None:
                         continue
-                    rec = dict(rec[0])
                     ok, _ = self.acl.can_inject(rec, pov_char, participants)
                     if not ok or not self.acl.can_narrate(rec, pov_char):
                         continue
