@@ -1,3 +1,13 @@
+## 2026-12-24 — WAL fence and observer transport telemetry (20d5ea61)
+
+- [x] Exact 6ae257b06c895314635dc01b656442dbe5d10e60: Adapter push 51661191785 PASS; Adapter PR 51661200043 PASS; UI 51661200044 PASS.
+- [x] Prepared WAL with nonempty pre-image and missing expected version now fails closed before rollback (74e5ad5); repeated startup regression added (9745052).
+- [x] Synopsis worker captures transport errors swallowed by its durable retry handler and reports only flags to optional observer (2bae2ea).
+- [x] Added timeout/connection telemetry isolation regression (20d5ea6).
+- [ ] Exact CI for this block pending; no local execution available through GitHub connector.
+- [ ] Real process-kill multi-record replay, scene lifecycle matrix, runtime shutdown and automatic fallback dispatch remain open.
+- [ ] No schema migration, automatic fallback activation or main merge.
+
 ## 2026-12-24 — Compile CI correction (35ffc106)
 
 - [x] HEAD 56c0dc3 Adapter push 51653681284 and PR 51653688395 failed at compile, before tests; UI 51653688438 was running at inspection.
