@@ -479,3 +479,16 @@ The read-only `GET /api/impact/cross-domain` endpoint provides a version-bound i
 ## Durable Summary Queue 0.1.26
 
 Summary generation uses the existing SQLite `memory_outbox`; it does not create a second queue or canonical store. A Summary is a projection of an accepted scene/chapter Draft, not accepted Canon. Tasks are provider-pinned and their source Draft, hash, object lifecycle and branch version are revalidated before the projection is committed. Replacing an accepted Draft cancels superseded work; accepting a scene also cancels queued chapter Summary work for its parent chapter. This is stale-work invalidation only: automatic chapter Summary rebuilding from the aggregate of accepted scenes is not yet implemented. See [Russian user guide](docs/SUMMARY_QUEUE_USER_GUIDE_RU.md), [technical contract](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md), and [current work plan](PLAN2.md).
+
+
+### Windows local test launcher
+
+Run `local_test_runner.bat` for the interactive menu. Option 6 runs the discovery inventory and its loader regressions.
+
+```bat
+local_test_runner.bat --suite quick
+local_test_runner.bat --suite full
+local_test_runner.bat --discovery
+```
+
+Direct arguments return the Python exit code. The launcher uses configured, portable, virtual-environment or system Python. Install dependencies separately; live generation remains opt-in.

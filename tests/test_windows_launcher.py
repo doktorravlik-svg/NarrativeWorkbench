@@ -62,3 +62,13 @@ class WindowsLauncherTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_local_runner_interpreter_and_discovery(self):
+        launcher = (ROOT / "local_test_runner.bat").read_text(encoding="utf-8")
+        self.assertIn('call "novelforge.local.bat"', launcher)
+        self.assertIn('"%PYTHON_EXE%" tools\local_test_runner.py %*', launcher)
+        self.assertIn('exit /b %errorlevel%', launcher)
+        self.assertIn('--discovery', launcher)
+        self.assertIn('test-discovery-report.json', launcher)
+        self.assertIn('test_discovery_audit.py', launcher)
+        self.assertIn('test_adapter_version_hygiene.py', launcher)

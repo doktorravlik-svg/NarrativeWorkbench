@@ -2958,3 +2958,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added regression tests for aliases and keyword-only arguments.
 - Report publication is observational, not a strict gate; full module remediation and exact new CI remain open.
 - No Schema migration or runtime behavior change.
+
+
+### Windows test batch update
+- Baseline 1376493f: CI was in progress when this package started.
+- Updated existing local_test_runner.bat with interpreter selection, direct argument forwarding and exit-code propagation.
+- Added discovery menu option, inventory report and loader/audit regression execution.
+- Updated README and static launcher tests.
+- Windows cmd execution and exact new CI remain open; no implicit dependency installation or live generation.
