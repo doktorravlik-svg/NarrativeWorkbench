@@ -132,6 +132,39 @@ class SummaryQueueTests(unittest.TestCase):
             "b1", "scene", "sc1", "detailed"), [])
         self.assertEqual(statuses(), {child: "stale", parent: "stale"})
 
+    def test_scene_summary_survives_unrelated_candidate_version_advance(self):
+        draft = self.accepted_scene("Accepted source remains unchanged.")
+        version = self.adapter.get_state_version("b1")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc1", draft["draft_uid"], version)
+        task = self.adapter.claim_memory_task()
+        candidate = self.adapter.create_draft(
+            "b1", "scene", "sc1", "Unaccepted candidate.", version)
+        self.assertNotEqual(candidate["draft_uid"], draft["draft_uid"])
+        self.assertGreater(self.adapter.get_state_version("b1"), version)
+        result = {"summary_kind":"detailed", "summary_text":"Accepted source summary.",
+                  "source_draft_uid":draft["draft_uid"],
+                  "source_content_hash":draft["content_hash"]}
+        done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual(self.adapter.get_summary_projection(
+            "b1", "scene", "sc1", "detailed")[0]["source_draft_uid"], draft["draft_uid"])
+        self.assertEqual(self.adapter.db.query(
+            "SELECT source_state_version FROM memory_outbox WHERE task_uid=?",
+            (queued["task_uid"],))[0]["source_state_version"], version)
+
+    def test_chapter_synopsis_survives_unrelated_candidate_version_advance(self):
+        version, queued, task = self._synopsis_task()
+        original = self._synopsis_result(task)
+        candidate = self.adapter.create_draft(
+            "b1", "scene", "sc1", "Unaccepted candidate.", version)
+        self.assertGreater(self.adapter.get_state_version("b1"), version)
+        self.assertNotEqual(candidate["draft_uid"],
+                            task["input_payload"]["manifest"]["scenes"][0]["draft_uid"])
+        done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], original)
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual(self.adapter.get_current_chapter_llm_synopsis(queued["task_uid"]), original)
+
     def test_schema_027_and_atomic_summary_completion(self):
         self.assertEqual(SCHEMA_VERSION,"0.1.28")
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
