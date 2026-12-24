@@ -899,50 +899,62 @@ class LedgerMixin:
         txids = self.db.query("SELECT DISTINCT txid FROM wal WHERE state NOT IN ('committed','rolled_back')")
         for row in txids:
             txid = row["txid"]
-            last = self._tx_last_state(txid)
-            entries = self.db.query("SELECT * FROM wal WHERE txid=? ORDER BY seq", (txid,))
-            branch = entries[0]["branch_uid"] if entries else None
+            # Serialize recovery with writers and re-read after acquiring the
+            # lock. The initial scan is only a hint, never authority to replay.
+            self.db.begin()
             try:
-                payload = self._tx_payload(txid)
-                staged = payload.get("staged", {})
-                pre_image = payload.get("pre_image", {})
-                expected = payload.get("expected_version")
-                if not isinstance(staged, dict) or not isinstance(pre_image, dict):
-                    raise StorageError("WAL staged/pre_image fields must be JSON objects")
-            except (StorageError, AttributeError, TypeError, ValueError):
-                self._wal(txid, "needs_manual", branch,
-                          {"reason": "malformed WAL payload"})
-                continue
-
-            if last == "prepared":
+                last = self._tx_last_state(txid)
+                if last in ("committed", "rolled_back"):
+                    self.db.commit()
+                    continue
+                entries = self.db.query("SELECT * FROM wal WHERE txid=? ORDER BY seq", (txid,))
+                branch = entries[0]["branch_uid"] if entries else None
                 try:
-                    self._rollback(pre_image)
-                    self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
-                except StorageError:
+                    payload = self._tx_payload(txid)
+                    staged = payload.get("staged", {})
+                    pre_image = payload.get("pre_image", {})
+                    expected = payload.get("expected_version")
+                    if not isinstance(staged, dict) or not isinstance(pre_image, dict):
+                        raise StorageError("WAL staged/pre_image fields must be JSON objects")
+                except (StorageError, AttributeError, TypeError, ValueError):
                     self._wal(txid, "needs_manual", branch,
-                              {"pre_image": pre_image, "reason": "rollback failed"})
-                continue
+                              {"reason": "malformed WAL payload"})
+                    continue
 
-            if last in ("applied", "verified"):
-                all_present = bool(staged) and self._verify_staged(branch, staged) if branch else False
-                if all_present:
-                    # данные записаны; версия могла не успеть обновиться
-                    cur = self.get_state_version(branch) if branch else None
-                    if expected is not None and cur == expected:
-                        self.db.exec("UPDATE branches SET state_version = state_version + 1 WHERE branch_uid=? AND state_version=?",
-                                     (branch, expected))
-                        self._wal(txid, "committed", branch, {"pre_image": pre_image})
-                    else:
-                        # Версия уже изменена другой транзакцией — не помечаем committed,
-                        # иначе последующие транзакции увидят устаревшую версию.
-                        self._wal(txid, "needs_manual", branch,
-                                  {"pre_image": pre_image, "reason": "version mismatch", "cur": cur, "expected": expected})
-                else:
+                if last == "prepared":
                     try:
                         self._rollback(pre_image)
                         self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
                     except StorageError:
                         self._wal(txid, "needs_manual", branch,
                                   {"pre_image": pre_image, "reason": "rollback failed"})
+                    continue
+
+                if last in ("applied", "verified"):
+                    all_present = bool(staged) and self._verify_staged(branch, staged) if branch else False
+                    if all_present:
+                        # данные записаны; версия могла не успеть обновиться
+                        cur = self.get_state_version(branch) if branch else None
+                        if expected is not None and cur == expected:
+                            self.db.exec("UPDATE branches SET state_version = state_version + 1 WHERE branch_uid=? AND state_version=?",
+                                         (branch, expected))
+                            self._wal(txid, "committed", branch, {"pre_image": pre_image})
+                        else:
+                            # Версия уже изменена другой транзакцией — не помечаем committed,
+                            # иначе последующие транзакции увидят устаревшую версию.
+                            self._wal(txid, "needs_manual", branch,
+                                      {"pre_image": pre_image, "reason": "version mismatch", "cur": cur, "expected": expected})
+                    else:
+                        try:
+                            self._rollback(pre_image)
+                            self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
+                        except StorageError:
+                            self._wal(txid, "needs_manual", branch,
+                                      {"pre_image": pre_image, "reason": "rollback failed"})
+
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
 
     # ---------- lifecycle (transactional across every source projection) ----------
