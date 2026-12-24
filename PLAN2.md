@@ -1,3 +1,10 @@
+## P0 lifecycle snapshot and terminal queue gates — 2026-12-25
+
+- [x] Exact predecessor eebb59f54c68ab1fc965179a022e400960cd23dc: Adapter push 51674689933 PASS, Adapter PR 51674698657 PASS, Visual E2E 51674698679 PASS.
+- [~] Scene archive membership now revalidated inside the writer transaction, eliminating the membership/branch-story time-of-check gap. Added terminal queue preservation and independent SQLite read snapshot/writer regression. Exact CI pending.
+- [ ] Physical delete remains disabled: shared hierarchy and immutable canon/lineage/audit references require a reviewed contract. No irreversible shortcut.
+- [ ] Remaining P0: exhaustive cross-branch reorder and process-kill WAL matrices, real multi-scene fallback, production dispatcher/Safe Runner and browser/API proof. No migration or main merge.
+
 ## P0 consolidated hierarchy / delete preview — 2026-12-25
 
 - Predecessor 6285c63e103e08e9e1290b7ebe810a9049cbbdee: Adapter PR 51673573317 and Visual E2E 51673573368 passed; push run 51673566947 pending verification.

@@ -778,5 +778,51 @@ class CrossParentMoveRollbackP0(unittest.TestCase):
             fx.close()
 
 
+class P0LifecycleTerminalAndPreviewTests(unittest.TestCase):
+    def test_terminal_scene_tasks_are_not_cancelled(self):
+        from unittest.mock import patch
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            uid = fx.scene["scene_uid"]
+            draft = fx.accept(uid, "terminal history")
+            with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+                task = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], a.get_state_version("b1"))
+            for status in ("completed", "cancelled", "quarantined"):
+                with self.subTest(status=status):
+                    a.db.exec("UPDATE memory_outbox SET status=? WHERE task_uid=?", (status, task["task_uid"]))
+                    self.assertEqual(a._cancel_scene_summary_tasks_for_lifecycle_in_transaction("b1", uid), 0)
+                    row = a.db.query("SELECT status FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
+                    self.assertEqual(row["status"], status)
+        finally:
+            fx.close()
+
+    def test_preview_snapshot_allows_independent_writer(self):
+        fx = _Fixture()
+        second = None
+        try:
+            a = fx.adapter
+            second = Adapter(fx.path, REGISTRY)
+            uid = fx.scene["scene_uid"]
+            version = a.get_state_version("b1")
+            # Hold the exact read-only transaction while the other connection writes.
+            a.db.begin_read_only()
+            try:
+                before = a.db.query("SELECT lifecycle_state FROM writing_object_state WHERE branch_uid='b1' AND object_type='scene' AND object_uid=?", (uid,))
+                result = second.archive_scene("b1", uid, version)
+                self.assertTrue(result["changed"])
+                during = a.db.query("SELECT lifecycle_state FROM writing_object_state WHERE branch_uid='b1' AND object_type='scene' AND object_uid=?", (uid,))
+                self.assertEqual([dict(r) for r in before], [dict(r) for r in during])
+            finally:
+                a.db.rollback()
+            preview = a.preview_scene_permanent_delete("b1", uid)
+            self.assertEqual(preview["lifecycle_state"], "tombstoned")
+            self.assertFalse(preview["delete_enabled"])
+            self.assertFalse(preview["inventory_complete"])
+        finally:
+            if second is not None:
+                second.close()
+            fx.close()
+
 if __name__ == "__main__":
     unittest.main()

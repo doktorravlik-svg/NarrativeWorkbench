@@ -1182,10 +1182,12 @@ class WritingMixin:
             raise StorageError("archived must be a boolean")
         if type(expected_version) is not int or expected_version < 0:
             raise StorageError("expected_version must be a nonnegative integer")
-        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
-            raise StorageError("scene does not belong to branch story")
         self.db.begin()
         try:
+            # Membership and physical parent are story-shared: read them under
+            # the same writer lock as the branch version and lifecycle mutation.
+            if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+                raise StorageError("scene does not belong to branch story")
             if self.get_state_version(branch_uid) != expected_version:
                 raise VersionConflict("branch state changed")
             scenes = self.db.query(
