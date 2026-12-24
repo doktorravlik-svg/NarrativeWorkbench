@@ -166,10 +166,13 @@ class ChapterRollupArchiveMixin:
         for candidate in candidates:
             try:
                 archived = json.loads(candidate["manifest_json"])
-                if not isinstance(archived, dict) or type(archived.get("source_state_version")) is not int or archived["source_state_version"] > live["source_state_version"]:
-                    if isinstance(archived, dict) and type(archived.get("source_state_version")) is int and archived["source_state_version"] > live["source_state_version"]:
-                        continue
+                if not isinstance(archived, dict):
                     raise ValueError("manifest must be an object")
+                archived_version = archived.get("source_state_version")
+                if type(archived_version) is not int or archived_version < 0:
+                    raise ValueError("invalid historical source state version")
+                if archived_version > live["source_state_version"]:
+                    continue
                 if self._memory_json_bytes(archived).decode("utf-8") != candidate["manifest_json"]:
                     raise ValueError("noncanonical manifest")
                 if {k: v for k, v in archived.items() if k != "source_state_version"} != live_identity:

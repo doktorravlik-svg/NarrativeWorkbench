@@ -1,3 +1,11 @@
+## P0 consolidated completion / archive fencing — 2026-12-24
+
+- Verified predecessor `74dd3e15fc661a9f4ced54347b7301c1fe888a16`: Adapter push 51671879152, Adapter PR 51671886980 and Visual E2E 51671886940 all PASS.
+- [~] Added real two-connection Summary completion/archive interleaving regressions in both orders and completion-side rollup failure rollback. Deterministic ordering, not simultaneous scheduling.
+- [~] Historical rollup reuse rejects negative/non-integer provenance and skips future versions; focused regression added.
+- [ ] Exact batch CI pending. Physical delete, Navigator wiring, cross-branch move/reorder rollback, WAL process-kill matrix, multi-scene fallback and production Synopsis Dispatcher/Safe Runner remain open.
+- No migration, main merge or physical delete.
+
 ## P0 preview and historical rollup integrity — 2026-12-24
 
 - Deletion preview uses a read-only SQLite snapshot; regression verifies exception cleanup followed by a successful write.

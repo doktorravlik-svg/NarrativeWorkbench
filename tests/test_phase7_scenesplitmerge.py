@@ -643,5 +643,110 @@ class DeletePreviewReadTransactionTests(unittest.TestCase):
             fx.close()
 
 
+
+class SummaryCompletionArchiveInterleavingTests(unittest.TestCase):
+    """Deterministic interleavings on two independent SQLite connections."""
+    def _enqueue(self, fx):
+        from unittest.mock import patch
+        a = fx.adapter
+        uid = fx.scene["scene_uid"]
+        draft = fx.accept(uid, "Immutable source")
+        with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+            queued = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], a.get_state_version("b1"))
+        claimed = a.claim_memory_task()
+        self.assertEqual(claimed["task_uid"], queued["task_uid"])
+        result = {"summary_kind":"detailed","summary_text":"Completed source summary","source_draft_uid":draft["draft_uid"],"source_content_hash":draft["content_hash"]}
+        return uid, queued, claimed, result
+
+    def test_archive_first_rejects_stale_completion_from_second_connection(self):
+        fx = _Fixture()
+        second = None
+        try:
+            a = fx.adapter
+            uid, queued, claimed, result = self._enqueue(fx)
+            second = Adapter(fx.path, REGISTRY)
+            version = a.get_state_version("b1")
+            a.archive_scene("b1", uid, version)
+            with self.assertRaises(VersionConflict):
+                second.complete_memory_task(queued["task_uid"], claimed["lease_token"], result)
+            row = a.db.query("SELECT status,result_payload,result_hash FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+            self.assertEqual(row["status"], "cancelled")
+            self.assertIsNone(row["result_payload"])
+            self.assertIsNone(row["result_hash"])
+            self.assertEqual(a.get_state_version("b1"), version + 1)
+        finally:
+            if second is not None:
+                second.close()
+            fx.close()
+
+    def test_completion_first_preserves_completed_history(self):
+        fx = _Fixture()
+        second = None
+        try:
+            a = fx.adapter
+            uid, queued, claimed, result = self._enqueue(fx)
+            second = Adapter(fx.path, REGISTRY)
+            version = a.get_state_version("b1")
+            completed = second.complete_memory_task(queued["task_uid"], claimed["lease_token"], result)
+            self.assertEqual(completed["status"], "completed")
+            a.archive_scene("b1", uid, version)
+            row = a.db.query("SELECT status,result_payload,result_hash,lease_token FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+            self.assertEqual(row["status"], "completed")
+            self.assertIsNotNone(row["result_payload"])
+            self.assertIsNotNone(row["result_hash"])
+            self.assertIsNone(row["lease_token"])
+            with self.assertRaises(VersionConflict):
+                second.complete_memory_task(queued["task_uid"], claimed["lease_token"], result)
+            self.assertEqual(a.get_state_version("b1"), version + 1)
+        finally:
+            if second is not None:
+                second.close()
+            fx.close()
+
+    def test_completion_rollup_failure_rolls_back_lease(self):
+        from unittest.mock import patch
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            uid, queued, claimed, result = self._enqueue(fx)
+            with patch.object(a, "_schedule_chapter_rollup_in_transaction", side_effect=RuntimeError("injected completion failure")):
+                with self.assertRaisesRegex(RuntimeError, "completion failure"):
+                    a.complete_memory_task(queued["task_uid"], claimed["lease_token"], result)
+            row = a.db.query("SELECT status,lease_token,result_payload,result_hash FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+            self.assertEqual(row["status"], "leased")
+            self.assertEqual(row["lease_token"], claimed["lease_token"])
+            self.assertIsNone(row["result_payload"])
+            self.assertIsNone(row["result_hash"])
+            self.assertTrue(a.heartbeat_memory_task(queued["task_uid"], claimed["lease_token"]))
+        finally:
+            fx.close()
+
+
+class HistoricalRollupVersionFenceTests(unittest.TestCase):
+    def test_invalid_and_future_versions(self):
+        from unittest.mock import Mock, patch
+        from novelforge_adapter.chapter_rollup_archive import ChapterRollupArchiveMixin
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(ChapterRollupArchiveMixin, MemoryQueueMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        scene = {"scene_uid":"s","order_index":0,"draft_uid":"d","draft_hash":"h","summary_uid":"u","summary_hash":"sh"}
+        live = {"branch_uid":"b","chapter_uid":"c","summary_kind":"detailed","source_state_version":5,"scenes":[scene]}
+        snapshot = {"manifest":live,"manifest_hash":"unused","source_content":"text"}
+        for invalid in (-1, True, "4", None):
+            archived = dict(live, source_state_version=invalid)
+            h.db.query.return_value = [{"manifest_json":h._memory_json_bytes(archived).decode("utf-8")}]
+            with patch.object(h, "_rollup_archive_row", return_value=None):
+                with self.assertRaises(StorageError):
+                    h._rollup_archive_equivalent(snapshot)
+        future = dict(live, source_state_version=6)
+        older = dict(live, source_state_version=4)
+        h.db.query.return_value = [{"manifest_json":h._memory_json_bytes(x).decode("utf-8")} for x in (future, older)]
+        with patch.object(h, "_rollup_archive_row", side_effect=[None, {"projection_uid":"older"}]) as row:
+            self.assertEqual(h._rollup_archive_equivalent(snapshot)["projection_uid"], "older")
+            self.assertEqual(row.call_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
