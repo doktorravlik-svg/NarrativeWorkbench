@@ -1,3 +1,14 @@
+## 2026-12-24 — Unified eight-item verification
+
+- [x] Exact 73de0b6: Adapter push 51666124615 PASS; Adapter PR 51666128027 PASS; Visual E2E 51666128190 PASS.
+- [x] Navigator already calls lifecycle-preview and lifecycle API with expected version, preview digest and audit reason; new standalone save actions are not the Navigator path.
+- [x] Added real SQLite cross-parent move rollback regression with failure on the second rollup call (ed7c3f6). Exact CI pending; not production completion.
+- [ ] Permanent Delete and Impact Preview contract; no destructive operation enabled.
+- [ ] Queue cancellation complete status/race matrix.
+- [ ] Cross-branch move semantics and rollback matrix; shared physical placement still requires explicit multi-branch contract.
+- [ ] WAL process-kill matrix; multi-scene fallback; automatic Synopsis Dispatcher; production Safe Runner.
+- [ ] No schema migration or main merge.
+
 ## 2026-12-24 — Unified lifecycle follow-up
 
 - [x] Added standalone writing API actions archive_scene and restore_scene, using strict integer version validation and the same transactional Adapter path.
