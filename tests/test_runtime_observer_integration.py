@@ -94,6 +94,26 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
                 self.assertTrue(kwargs[flag])
                 self.assertNotIn("secret", repr(kwargs))
 
+    def test_runtime_context_flushes_observer_and_preserves_body_exception(self):
+        from novelforge_runtime.runtime import NovelForgeRuntime
+        runtime = NovelForgeRuntime.__new__(NovelForgeRuntime)
+        observer = runtime.enable_runtime_observer(self.path)
+        observer.on_llm_task_finished(duration_ms=1, schema_valid=False)
+        with self.assertRaisesRegex(RuntimeError, "body failure"):
+            with runtime as entered:
+                self.assertIs(entered, runtime)
+                raise RuntimeError("body failure")
+        self.assertIsNotNone(self.read())
+        from unittest.mock import Mock
+        runtime.observer = Mock()
+        runtime.observer.close.side_effect = ValueError("close failure")
+        with self.assertRaisesRegex(RuntimeError, "body failure"):
+            with runtime:
+                raise RuntimeError("body failure")
+        with self.assertRaisesRegex(ValueError, "close failure"):
+            with runtime:
+                pass
+
     def test_stale_writer_cannot_overwrite_newer_baseline(self):
         a, b = RuntimeObserverFacade(self.path), RuntimeObserverFacade(self.path)
         self.assertTrue(a.close())
