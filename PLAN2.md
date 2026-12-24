@@ -2884,3 +2884,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Extended populated upgrade fixture with a quarantined Synopsis and explicit replay through the public API.
 - Assert original quarantine, replay actor, source linkage, strict provider/model/fingerprint and input identity survive migration and repeated reopen unchanged.
 - Legacy provider rebinding, actual expired-lease recovery, and Context Builder query optimization remain open pending dedicated verified cases.
+
+### Queue recovery after restart
+- Baseline `547ba2a`: Adapter and UI CI passed.
+- Added public-API integration regression for expired Synopsis lease after database reopen, retry backoff, new fencing token, rejection of old completion, and successful new-worker completion.
+- Schema remains 0.1.28. Current commit CI must pass before marking this case verified.
+- Legacy replay rebinding and Context Builder query audit remain separate open work.

@@ -620,6 +620,43 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(len(snapshot["manifest"]["scenes"]), 2)
         self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
 
+    def test_synopsis_expired_lease_recovery_after_restart_fences_old_worker(self):
+        version = self._archive_ready()
+        queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)
+        first = self.adapter.claim_memory_task()
+        self.assertEqual(first["task_uid"], queued["task_uid"])
+        self.adapter.close()
+        self.adapter = Adapter(self.path, REGISTRY)
+        expired_at = first["lease_expires_at"]
+        self.assertIsNone(self.adapter.claim_memory_task(now=expired_at))
+        row = dict(self.adapter.db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (first["task_uid"],))[0])
+        self.assertEqual(row["status"], "retry_wait")
+        self.assertIsNone(row["lease_token"])
+        self.assertIsNone(row["lease_expires_at"])
+        self.assertIsNone(row["hard_deadline_at"])
+        self.assertGreater(row["available_at"], expired_at)
+        self.assertFalse(self.adapter.heartbeat_memory_task(
+            first["task_uid"], first["lease_token"], now=expired_at))
+        second = self.adapter.claim_memory_task(now=row["available_at"])
+        self.assertEqual(second["task_uid"], first["task_uid"])
+        self.assertNotEqual(second["lease_token"], first["lease_token"])
+        self.assertEqual(second["attempts"], first["attempts"] + 1)
+        with self.assertRaises(VersionConflict):
+            self.adapter.complete_memory_task(first["task_uid"], first["lease_token"],
+                self._synopsis_result(first), now=row["available_at"])
+        current = dict(self.adapter.db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (first["task_uid"],))[0])
+        self.assertEqual(current["status"], "leased")
+        self.assertEqual(current["lease_token"], second["lease_token"])
+        done = self.adapter.complete_memory_task(second["task_uid"], second["lease_token"],
+            self._synopsis_result(second), now=row["available_at"])
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual(self.adapter.get_current_chapter_llm_synopsis(second["task_uid"]),
+                         self._synopsis_result(second))
+        self.assertFalse(self.adapter.db.query("PRAGMA foreign_key_check"))
+        self.assertEqual(self.adapter.db.query("PRAGMA integrity_check")[0][0], "ok")
+
     def test_archive_transaction_primitive_never_commits_caller_work(self):
         version = self._archive_ready()
         expected = self.adapter.build_chapter_scene_summary_rollup_manifest(
