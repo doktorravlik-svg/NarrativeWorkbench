@@ -1319,3 +1319,9 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Corrected worker finalization to use current branch fence after source-local validation under the same transaction; immutable outbox provenance remains unchanged. Added projection-version assertion.
 - WAL startup recovery now acquires a write transaction per transaction ID, re-reads latest state under lock, commits all terminal paths, skips needs_manual and refuses prepared rollback on branch-version mismatch. Added idempotence regression.
 - Fork Summary remapping remains open. No schema migration. CI for this package pending.
+
+## Fork Draft Summary remapping
+- Baseline 98d8299a30e77265f66bc04b2fc5ea5fc9465a2a: Adapter and UI CI PASS.
+- Fork snapshot now includes mutable Draft Summary projections and branch-local lineage; child summary IDs and source draft IDs are remapped, text/hash/status preserved, invalid sources fail closed, and read-back verifies counts and source identity.
+- Added source remapping/isolation, lineage endpoint remapping and corrupt-source rollback regressions.
+- Immutable Chapter Rollup archive and outbox jobs are intentionally not copied in this block; their fork policy remains open. Schema unchanged. Exact CI pending.
