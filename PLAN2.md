@@ -1,3 +1,17 @@
+## 2026-12-24 — WAL / Continuity implementation (CI pending)
+
+Code/test HEAD: 0f5bc3b1773e17cd04c97d343612ff8795f46c2a.
+
+- [x] Implemented exact-repeat continuity declaration no-op after optimistic version check: no state-row UPDATE, no updated_at mutation, no branch-version trigger. Commit 3a7c5dd.
+- [x] Added continuity regression for repeated save, version, audit/outbox counts, actual change and stale expected version. Commit e248451.
+- [x] WAL recovery fail-closed for missing branch and invalid expected_version (bool/text); preserve manual quarantine. Commit b5d1f5a.
+- [x] Added restart tests for orphan/invalid WAL and durable applied/verified empty stage, integrity and FK checks. Commit 0f5bc3b.
+- [ ] Exact HEAD Adapter, Windows and UI CI pending; do not mark runtime behavior verified yet.
+- [ ] Full WAL applied/verified nonempty staged replay, partial source mismatch, commit-before-ack, lock contention and cross-process recovery matrix remain open.
+- [ ] Continuity no-op only covers exact persisted declaration equality, not semantic normalization or general recomputation.
+- [ ] Production Synopsis dispatch/Safe Runner and scene migration gates unchanged.
+- [ ] After green CI, move only tested cases to verified; do not close entire WAL P0.
+
 # PLAN2 — актуальный контроль выполнения
 
 ## Контрольная точка 2026-12-24
