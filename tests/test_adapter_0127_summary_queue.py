@@ -3,6 +3,7 @@ import hashlib
 import sqlite3
 from copy import deepcopy
 import os
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -345,6 +346,57 @@ class SummaryQueueTests(unittest.TestCase):
         self._put_scene_summary("sc1", first, "First summary.")
         self._put_scene_summary("sc2", second, "Second summary.")
         return self.adapter.get_state_version("b1")
+
+    def test_populated_0127_upgrade_preserves_real_accepted_scene_sources(self):
+        version = self._archive_ready()
+        db = self.adapter.db
+        before = {name: [dict(r) for r in db.query("SELECT * FROM "+name+" ORDER BY rowid")]
+                  for name in ("writing_scene_drafts","memory_summaries","branches")}
+        db.exec("DROP TABLE chapter_rollup_sources")
+        db.exec("DROP TABLE chapter_rollup_projections")
+        db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
+        db.commit()
+        self.adapter.close()
+        self.adapter = Adapter(self.path, REGISTRY)
+        db = self.adapter.db
+        after = {name: [dict(r) for r in db.query("SELECT * FROM "+name+" ORDER BY rowid")]
+                 for name in before}
+        self.assertEqual(before, after)
+        self.assertFalse(db.query("PRAGMA foreign_key_check"))
+        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest("b1","ch1",version)
+        self.assertEqual(len(snapshot["manifest"]["scenes"]), 2)
+        self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
+
+    def test_archive_process_death_rolls_back_aggregate_and_partial_lineage(self):
+        version = self._archive_ready()
+        script = """
+import os, sys
+from novelforge_adapter import Adapter
+path, version, phase = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+a = Adapter(path, {"default_scope_policy":"quarantine","dynamic_path_rules":[],"fields":{"item.owner":"mutable"}})
+original = a.db.exec
+def crash(sql, *args, **kwargs):
+    result = original(sql, *args, **kwargs)
+    if phase == "aggregate" and sql.startswith("INSERT INTO chapter_rollup_projections"):
+        os._exit(91)
+    if phase == "lineage" and sql.startswith("INSERT INTO chapter_rollup_sources"):
+        os._exit(92)
+    return result
+a.db.exec = crash
+a.persist_chapter_scene_summary_rollup("b1","ch1",version)
+os._exit(93)
+"""
+        for phase, code in (("aggregate",91),("lineage",92)):
+            self.adapter.close()
+            result = subprocess.run([sys.executable,"-c",script,self.path,str(version),phase],
+                                    cwd=str(ROOT),timeout=30,capture_output=True,text=True)
+            self.adapter = Adapter(self.path, REGISTRY)
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+            self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_sources"))
+            self.assertFalse(self.adapter.db.query("PRAGMA foreign_key_check"))
+            self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",version)["status"],"missing")
+        self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
 
     def test_archive_persist_idempotence_and_ordered_lineage(self):
         version = self._archive_ready()

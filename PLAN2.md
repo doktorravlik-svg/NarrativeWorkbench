@@ -2748,3 +2748,13 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - [ ] Confirm exact CI of this new commit; no local execution claimed.
 - [ ] Accepted Scene Draft populated upgrade, subprocess crash injection, structural lifecycle/source drift and full worker completion remain open.
 - [ ] Accessibility and host compatibility items elsewhere in this plan remain open; do not infer completion from archive tests.
+
+
+## 2026-12-24 — Consolidated archive safety package (CI pending)
+
+- Exact HEAD 0ea5faf: Windows storage, durable Summary Queue and schema migration gates passed; legacy Writing hierarchy fixture failed because later archive tables were not removed before reconstructing 0.1.6.
+- [x] Corrected that fixture without weakening production migration or foreign keys.
+- [x] Added populated 0.1.27 → 0.1.28 reopen regression with real Accepted Scene Drafts and Summary Projections; exact row preservation and post-upgrade rollup persist are asserted.
+- [x] Added subprocess os._exit crash tests after aggregate insertion and first lineage insertion; reopen must show zero partial rows and allow retry.
+- [ ] New exact-HEAD CI must confirm these tests. No local run claimed.
+- [ ] Worker enqueue/claim/completion and token-aware overflow remain separate, disabled work; archive persistence alone does not activate them.

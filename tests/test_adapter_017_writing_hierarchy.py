@@ -140,6 +140,10 @@ def test_016_to_018_migration_and_idempotency():
         adapter.close()
         conn = sqlite3.connect(path)
         conn.execute("PRAGMA foreign_keys=ON")
+        # The fixture starts at 0.1.6, so remove later archive objects
+        # before removing the writing tables they reference.
+        conn.execute("DROP TABLE chapter_rollup_sources")
+        conn.execute("DROP TABLE chapter_rollup_projections")
         for table in ("writing_scenes","writing_chapters","writing_arcs","writing_books","writing_series","writing_projects"):
             conn.execute("DROP TABLE " + table)
         conn.execute("UPDATE meta SET value='0.1.6' WHERE key='schema_version'")
