@@ -571,8 +571,7 @@ class MemoryQueueMixin:
                 manifest["summary_kind"])
             # The original payload/hash remain immutable provenance. Compare
             # every live source field except the branch-wide audit counter.
-            if (hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest() != payload["manifest_hash"]
-):
+            if hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest() != payload["manifest_hash"]:
                 return False
             original_identity = {k: v for k, v in manifest.items() if k != "source_state_version"}
             live_identity = {k: v for k, v in rebuilt["manifest"].items() if k != "source_state_version"}
