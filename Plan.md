@@ -1,3 +1,13 @@
+# Актуальная точка контроля — 2026-12-24
+
+Проверенный HEAD `5237d69f6abea4306305bf316a90a4ab3d18fdfe`: Adapter push 51645150669 PASS, Adapter PR 51645158156 PASS, UI PR 51645158234 PASS, Windows storage PASS. Исторические записи ниже не заменяют текущую матрицу [PLAN2](PLAN2.md).
+
+**Закрыто:** ordering prototype и тесты; Synopsis lease/concurrency/stale completion regressions; deterministic rollup archive/lineage и strict synopsis contract. 
+**Открыто:** production Synopsis dispatch/Safe Runner, WAL applied/verified matrix, Continuity No-op, Scene Archive/Restore/Delete, полный cross-branch move/rollback. 
+**Миграционный gate:** [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md) — проект, не реализованная схема; fractional ordering не подключён к production. Не повторять закрытые задачи без нового критерия или регрессии.
+
+---
+
 - 2026-12-23 — **Summary Context Builder exact-HEAD verification:** code/test HEAD `06cad26154f33e701b22f109fa4372cbb985d2cd`; Adapter workflow run `51326149809` PASS, including Writing Context Builder step 56, World Info/L4 ACL step 59, full regression, Compatibility Checker, Contract Smoke and Windows cross-process storage. Summary injection, detailed preference, stale-source rejection and hidden-L4 limited-POV suppression are verified. Static context-route audit completed (not a runtime security proof). Automatic Summary generation/rebuild scheduling remains open. PR #3 open/unmerged; `main` untouched.
 
 - 2026-12-23 — **Summary Projection Context Builder integration:** added direct, validated projection reads to Novel Writing context (detailed preferred, one_line fallback; scene + parent chapter), retained legacy resolver fallback, and added context injection/stale-source regressions. Exact-HEAD CI pending.\n\n- 2026-12-23 — **Final exact code/workflow verification:** HEAD `d37eb1e85bb134f05c5dcad6f3aa5f970b0b181f`; Adapter Push `51316208230` PASS; Adapter PR `51316218384` PASS; Windows cross-process storage PASS in both; Visual E2E `51316218444` PASS (23 UI + 6 Provider Catalog). The new explicit World Info resolver/L4 ACL step passed 30/30; full regression, Compatibility Checker 52/52 and Contract Smoke passed. PR #3 remains open/unmerged; base `main`; `main` unchanged.
