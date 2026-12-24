@@ -540,5 +540,29 @@ a.close()
             finally:
                 recovered.close()
 
+    def test_prepared_missing_version_with_nonempty_preimage_never_restores(self):
+        import json
+        path = self._recovery_fixture_path()
+        seed = Adapter(path, REGISTRY)
+        try:
+            seed.db.exec("UPDATE branches SET state_version=1 WHERE branch_uid='main'")
+            seed.db.exec(
+                "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                ("missing-fence", 1, "prepared", "main",
+                 json.dumps({"pre_image": {"main|old": None}, "staged": {}}), 100))
+        finally:
+            seed.close()
+        for _ in range(2):
+            recovered = Adapter(path, REGISTRY)
+            try:
+                rows = recovered.db.query(
+                    "SELECT state,payload FROM wal WHERE txid=? ORDER BY seq", ("missing-fence",))
+                self.assertEqual([r["state"] for r in rows], ["prepared", "needs_manual"])
+                self.assertIn("version mismatch", rows[-1]["payload"])
+                self.assertEqual(recovered.get_state_version("main"), 1)
+                self.assertEqual(recovered.db.query("PRAGMA integrity_check")[0][0], "ok")
+            finally:
+                recovered.close()
+
 if __name__ == "__main__":
     unittest.main()
