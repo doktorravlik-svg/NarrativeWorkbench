@@ -855,12 +855,16 @@ class MemoryQueueMixin:
         self.db.begin()
         try:
             rows = self.db.query(
-                "SELECT attempts FROM memory_outbox WHERE task_uid=? AND status='leased' "
+                "SELECT * FROM memory_outbox WHERE task_uid=? AND status='leased' "
                 "AND lease_token=? AND lease_expires_at>? AND hard_deadline_at>?", (task_uid, lease_token, now, now))
             if not rows:
                 self.db.commit()
                 return False
-            attempts = int(rows[0]["attempts"])
+            task = dict(rows[0])
+            if self._quarantine_invalid_leased_input(task, lease_token, now):
+                self.db.commit()
+                return False
+            attempts = int(task["attempts"])
             if attempts >= self.MEMORY_MAX_ATTEMPTS:
                 self.db.exec(
                     "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,"
