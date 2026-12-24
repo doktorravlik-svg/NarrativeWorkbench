@@ -105,7 +105,7 @@ __all__ = [
 ]
 
 
-def make_load_tests():
+def make_load_tests(module_globals=None):
     """Build a ``load_tests`` protocol that collects module-level ``test_*``.
 
     Test modules that keep the historical pytest-style layout (plain functions
@@ -121,19 +121,33 @@ def make_load_tests():
     """
     import inspect
 
-    caller_globals = inspect.currentframe().f_back.f_globals
+    caller_globals = (module_globals if module_globals is not None
+                      else inspect.currentframe().f_back.f_globals)
 
     def load_tests(loader, tests, pattern):  # noqa: ARG001 (protocol signature)
         # Preserve TestCase classes already collected by unittest discovery.
         # Replacing this suite silently dropped class-based tests in mixed modules.
         suite = tests
+        collected = []
+        # Validate the entire module before modifying the incoming suite.
+        # A failed discovery must not leave a partially populated suite.
         for name, obj in sorted(caller_globals.items()):
-            if name.startswith("test_") and inspect.isfunction(obj):
-                try:
-                    inspect.signature(obj).bind()
-                except TypeError as exc:
-                    raise TypeError(f"{name} requires arguments; use a TestCase or explicit fixture") from exc
+            if not name.startswith("test_") or not inspect.isfunction(obj):
+                continue
+            if inspect.iscoroutinefunction(obj):
+                raise TypeError(f"{name} is async; use unittest.IsolatedAsyncioTestCase")
+            try:
+                inspect.signature(obj).bind()
+            except TypeError as exc:
+                raise TypeError(f"{name} requires arguments; use a TestCase or explicit fixture") from exc
+            collected.append((name, obj))
+        seen = getattr(suite, "_novelforge_procedural_tests", set())
+        for name, obj in collected:
+            identity = (name, obj)
+            if identity not in seen:
                 suite.addTest(unittest.FunctionTestCase(obj, description=name))
+                seen.add(identity)
+        suite._novelforge_procedural_tests = seen
         return suite
 
     return load_tests

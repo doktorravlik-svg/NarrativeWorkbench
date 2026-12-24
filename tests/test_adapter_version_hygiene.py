@@ -49,3 +49,40 @@ class AdapterVersionHygieneTests(unittest.TestCase):
         exec("from helpers import make_load_tests\nload_tests = make_load_tests()\ndef test_needs_fixture(value): pass", namespace)
         with self.assertRaisesRegex(TypeError, "test_needs_fixture requires arguments"):
             namespace["load_tests"](unittest.TestLoader(), unittest.TestSuite(), None)
+
+    def test_loader_repeated_call_is_idempotent_and_accepts_optional_arguments(self):
+        from helpers import make_load_tests
+        calls = []
+        def test_optional(value=7):
+            calls.append(value)
+        hook = make_load_tests({"test_optional": test_optional})
+        suite = unittest.TestSuite()
+        self.assertIs(hook(unittest.TestLoader(), suite, None), suite)
+        hook(unittest.TestLoader(), suite, None)
+        self.assertEqual(suite.countTestCases(), 1)
+        self.assertTrue(suite.run(unittest.TestResult()).wasSuccessful())
+        self.assertEqual(calls, [7])
+
+    def test_loader_rejects_async_and_does_not_partially_modify_suite(self):
+        from helpers import make_load_tests
+        async def test_async():
+            pass
+        def test_valid():
+            pass
+        hook = make_load_tests({"test_a_valid": test_valid, "test_z_async": test_async})
+        suite = unittest.TestSuite([unittest.FunctionTestCase(lambda: None)])
+        with self.assertRaisesRegex(TypeError, "IsolatedAsyncioTestCase"):
+            hook(unittest.TestLoader(), suite, None)
+        self.assertEqual(suite.countTestCases(), 1)
+
+    def test_loader_fixture_failure_does_not_partially_modify_suite(self):
+        from helpers import make_load_tests
+        def test_valid():
+            pass
+        def test_fixture(*, missing):
+            pass
+        hook = make_load_tests({"test_a_valid": test_valid, "test_z_fixture": test_fixture})
+        suite = unittest.TestSuite()
+        with self.assertRaisesRegex(TypeError, "requires arguments"):
+            hook(unittest.TestLoader(), suite, None)
+        self.assertEqual(suite.countTestCases(), 0)

@@ -2940,3 +2940,12 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added isolated inventory regressions. Run `python tests/discovery_audit.py` to obtain a JSON report; `--fail-on-risk` is opt-in, not yet a CI gate.
 - Inventory is a candidate list, not proof that a module is skipped: custom discovery and runner configuration still require inspection.
 - Schema 0.1.28 unchanged; exact new HEAD CI and full inventory review remain open.
+
+
+### Shared test loader hardening
+- Baseline `56761232`: Adapter 51580947847 PASS; UI 51580947838 PASS.
+- Procedural discovery validates all functions before mutating the suite; missing fixtures and async functions fail explicitly.
+- Repeated invocation on the same suite is idempotent; optional arguments remain supported; existing class tests remain intact.
+- Added regression tests for duplicate collection and atomic failure behavior.
+- Static inventory remains opt-in until repository-wide results have been reviewed; no blanket claim of complete test coverage.
+- Schema 0.1.28 unchanged. Exact new HEAD CI pending.
