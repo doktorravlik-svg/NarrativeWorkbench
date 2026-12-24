@@ -1,3 +1,14 @@
+## P0/P1/P2 continuation — active lease integrity
+
+- [x] Exact cc2a002e65ea33381e853ed40a1e584fe73ea35b: Adapter push PASS, Adapter PR PASS, Visual E2E PASS.
+- [x] Heartbeat revalidates durable input under the writer transaction before source freshness or lease renewal.
+- [x] Generic completion and chapter synopsis completion revalidate durable input before publishing projections/results.
+- [x] Invalid input transitions the exact leased generation to quarantine, clears lease fields and prevents publication. Stale/replaced lease cannot be quarantined by this helper.
+- [x] Real SQLite regression obtains a valid lease then injects validator failure; heartbeat/completion must quarantine, preserve null result and reject old-token renewal.
+- [ ] New exact CI pending. Local tests were not run; test injection simulates post-claim corruption because immutable outbox triggers protect persisted identity.
+- [ ] Remaining P0/P1/P2: permanent delete contract authorization/migration, dispatcher production integration, WAL process-kill matrix, cross-branch placement, graph ACL, profiling and packaging.
+- No schema migration, physical deletion or main merge.
+
 ## P0/P1/P2 continuation — queue integrity and replay
 
 - [x] Exact bd20f164: Visual E2E and Windows cross-process storage PASS; Adapter push/PR FAIL at lifecycle swipe lease fixture. Old synthetic input hash did not match payload.
