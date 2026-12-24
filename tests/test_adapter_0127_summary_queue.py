@@ -1786,6 +1786,19 @@ os._exit(93)
         self.assertNotIn("private", row["last_error"])
         self.assertIsNone(row["lease_token"])
 
+    def test_synopsis_worker_stale_source_cancels_before_transport(self):
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis, SynopsisLeaseLost
+        version, queued, task = self._synopsis_task()
+        self.accepted_scene("Replacement after synopsis claim.")
+        def forbidden(*args):
+            self.fail("transport called after source replacement")
+        with self.assertRaises(SynopsisLeaseLost):
+            run_chapter_synopsis(self.adapter, task, forbidden)
+        row = self.adapter.db.query("SELECT status,lease_token FROM memory_outbox WHERE task_uid=?",
+                                    (task["task_uid"],))[0]
+        self.assertEqual(row["status"], "cancelled")
+        self.assertIsNone(row["lease_token"])
+
     def test_synopsis_worker_provider_drift_never_calls_transport(self):
         from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
         from novelforge_runtime.providers import load_provider_config
