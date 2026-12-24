@@ -28,3 +28,7 @@ Runtime exposes explicit observer lifecycle and claimed-task execution hooks. Th
 An active deterministic fallback can explicitly call persist_observer_fallback_rollup(branch_uid, chapter_uid, expected_version, summary_kind). This delegates to the existing Adapter transaction and returns its native created/reused/reused_scene result. It does not enqueue or cancel Synopsis work, nor does it convert the deterministic archive into an LLM synopsis. Existing pending or leased work must be reconciled through authoritative queue APIs separately. Do not enable automatic dispatcher switching until cancellation and concurrent source-edit integration are tested.
 
 Observer persistence uses existing meta key observer_baseline; no DDL migration or external ML dependency. Raw model output is used only transiently for bounded repetition detection and is not stored by the observer. Explicit shutdown must call close_runtime_observer while the database remains accessible.
+
+### Atomic deterministic pair reconciliation
+
+`reconcile_chapter_scene_summary_rollups(branch_uid, chapter_uid, expected_version)` explicitly reconciles `one_line` and `detailed` in one Adapter write transaction. It returns native per-kind results; missing source material is a waiting result, while integrity/version errors roll back both. It does not call a provider, cancel leased work, dispatch tasks, or increment branch version. This API is separate from the Observer gate and must not be interpreted as automatic fallback.
