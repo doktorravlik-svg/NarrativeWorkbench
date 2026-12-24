@@ -1405,6 +1405,34 @@ os._exit(93)
         self.assertEqual([row["status"] for row in states], ["cancelled", "cancelled"])
         self.assertTrue(all(row["lease_token"] is None for row in states))
 
+    def test_manual_scene_summary_rollup_insert_failure_rolls_back_projection(self):
+        version = self._archive_ready()
+        initial = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(initial["status"], "created")
+        before = self.adapter.get_summary_projection("b1", "scene", "sc1", "detailed")[0]
+        source = self.adapter.db.query(
+            "SELECT draft_uid,content_hash FROM writing_scene_drafts "
+            "WHERE branch_uid='b1' AND scene_uid='sc1' AND status='accepted'")[0]
+        self.adapter.db.exec(
+            "CREATE TRIGGER fail_manual_rollup BEFORE INSERT ON chapter_rollup_projections "
+            "BEGIN SELECT RAISE(ABORT,'manual rollup failure'); END")
+        self.adapter.db.commit()
+        try:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "manual rollup failure"):
+                self.adapter.put_summary_projection(
+                    "b1", "scene", "sc1", "detailed", source["draft_uid"],
+                    source["content_hash"], version, "Must not survive failure.")
+        finally:
+            self.adapter.db.exec("DROP TRIGGER fail_manual_rollup")
+            self.adapter.db.commit()
+        after = self.adapter.get_summary_projection("b1", "scene", "sc1", "detailed")[0]
+        self.assertEqual(after["summary_text"], before["summary_text"])
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", version)["projection"]["projection_uid"],
+            initial["projection"]["projection_uid"])
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 1)
+
     def test_manual_scene_summary_publication_rebuilds_ready_rollup_atomically(self):
         version = self._archive_ready()
         # Both detailed sources are already published by the fixture. A

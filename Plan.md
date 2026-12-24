@@ -1358,3 +1358,5 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Exact 98c66b32c78b6dbdc494a75cfbf7ba9196075526: UI 51614035956 PASS; Windows cross-process PASS; Adapter 51614035937 failed one of 74 tests.
 - The fixture deliberately suppresses automatic publication, so explicitly reconcile the original archive and assert it exists before replacing the scene Summary. Keep production eager behavior unchanged.
 - Pending exact CI; public archive/restore scene lifecycle not yet verified.
+
+- Added direct/manual Summary publication rollback regression: injected aggregate insertion failure must roll back changed scene Summary and preserve the original archive. Pending exact CI.
