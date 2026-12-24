@@ -832,5 +832,94 @@ os._exit(93)
 
 
 
+
+    def _synopsis_task(self):
+        version = self._archive_ready()
+        queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)
+        return version, queued, self.adapter.claim_memory_task()
+
+    def _synopsis_result(self, task):
+        return {"synopsis_text": "The traveler discovers a route.",
+                "source_manifest_hash": task["source_content_hash"],
+                "generator_version": task["model_id"],
+                "profile_version": task["profile_version"]}
+
+    def test_synopsis_real_enqueue_idempotency_and_completion(self):
+        version, queued, task = self._synopsis_task()
+        again = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)
+        self.assertFalse(again["created"])
+        self.assertEqual(again["task_uid"], queued["task_uid"])
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        self.assertTrue(task["input_payload"]["model_call_required"])
+        result = self._synopsis_result(task)
+        done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual(self.adapter.get_current_chapter_llm_synopsis(task["task_uid"]), result)
+        row = self.adapter.db.query("SELECT * FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
+        self.assertEqual(row["result_hash"], hashlib.sha256(row["result_payload"].encode()).hexdigest())
+        self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+        with self.assertRaises(VersionConflict):
+            self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+
+    def test_synopsis_rejects_single_scene_and_rolls_back(self):
+        first = self.accepted_scene("Single scene.")
+        self._put_scene_summary("sc1", first, "Single summary.")
+        with self.assertRaises(StorageError):
+            self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", self.adapter.get_state_version("b1"))
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+        self.assertFalse(self.adapter.db.query("SELECT * FROM memory_outbox"))
+
+    def test_synopsis_invalid_result_and_identity_are_quarantined(self):
+        for mutation in ("extra", "hash", "model", "profile", "oversize"):
+            with self.subTest(mutation=mutation):
+                version, queued, task = self._synopsis_task() if mutation == "extra" else (version, None, None)
+                if task is None:
+                    queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version, profile_version=mutation)
+                    task = self.adapter.claim_memory_task()
+                result = self._synopsis_result(task)
+                if mutation == "extra": result["unexpected"] = True
+                if mutation == "hash": result["source_manifest_hash"] = "0" * 64
+                if mutation == "model": result["generator_version"] = "wrong"
+                if mutation == "profile": result["profile_version"] = "wrong"
+                if mutation == "oversize": result["synopsis_text"] = "x" * 200000
+                done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+                self.assertEqual(done["status"], "quarantined")
+                self.assertIsNone(self.adapter.get_current_chapter_llm_synopsis(task["task_uid"]))
+                row = self.adapter.db.query("SELECT status,result_payload,lease_token FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
+                self.assertEqual(row["status"], "quarantined")
+                self.assertIsNone(row["result_payload"])
+                self.assertIsNone(row["lease_token"])
+
+    def test_synopsis_stale_projection_cancels_leased_task(self):
+        version, queued, task = self._synopsis_task()
+        source = task["input_payload"]["manifest"]["scenes"][0]
+        self.adapter.db.exec("UPDATE memory_summaries SET status='stale' WHERE summary_uid=?", (source["summary_uid"],))
+        self.adapter.db.commit()
+        done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], self._synopsis_result(task))
+        self.assertEqual(done["status"], "cancelled")
+        self.assertIsNone(self.adapter.get_current_chapter_llm_synopsis(task["task_uid"]))
+
+    def test_synopsis_lease_fencing_across_connections(self):
+        version, queued, task = self._synopsis_task()
+        other = Adapter(self.path, REGISTRY)
+        try:
+            self.assertIsNone(other.claim_memory_task())
+            with self.assertRaises(VersionConflict):
+                other.complete_memory_task(task["task_uid"], "wrong-token", self._synopsis_result(task))
+            self.assertEqual(other.complete_memory_task(task["task_uid"], task["lease_token"], self._synopsis_result(task))["status"], "completed")
+            self.assertEqual(self.adapter.get_current_chapter_llm_synopsis(task["task_uid"]), self._synopsis_result(task))
+        finally:
+            other.close()
+
+    def test_synopsis_completed_result_hidden_after_source_change(self):
+        version, queued, task = self._synopsis_task()
+        self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], self._synopsis_result(task))
+        self.adapter.db.exec("UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
+        self.adapter.db.commit()
+        self.assertIsNone(self.adapter.get_current_chapter_llm_synopsis(task["task_uid"]))
+        row = self.adapter.db.query("SELECT status,result_payload FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
+        self.assertEqual(row["status"], "completed")
+        self.assertIsNotNone(row["result_payload"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -549,6 +549,9 @@ class MemoryQueueMixin:
         """Rebuild the live manifest; never trust the queued source text alone."""
         try:
             payload = task["input_payload"]
+            raw = payload.encode("utf-8") if isinstance(payload, str) else self._memory_json_bytes(payload)
+            if len(raw) > self.MEMORY_INPUT_MAX_BYTES or hashlib.sha256(raw).hexdigest() != task["input_hash"]:
+                return False
             if isinstance(payload, str):
                 payload = json.loads(payload)
             manifest = payload["manifest"]
@@ -561,7 +564,11 @@ class MemoryQueueMixin:
             rebuilt = self._build_chapter_scene_summary_rollup_manifest_snapshot(
                 task["branch_uid"], task["target_uid"], task["source_state_version"],
                 manifest["summary_kind"])
-            return (rebuilt["manifest"] == manifest
+            return (payload.get("mode") == "scene_summary_rollup"
+                    and payload.get("model_call_required") is True
+                    and payload.get("chapter_projection_created") is False
+                    and len(manifest["scenes"]) >= 2
+                    and rebuilt["manifest"] == manifest
                     and rebuilt["manifest_hash"] == payload["manifest_hash"]
                     and rebuilt["source_content"] == payload["source_content"])
         except (KeyError, TypeError, ValueError, StorageError, VersionConflict):
@@ -587,8 +594,8 @@ class MemoryQueueMixin:
             digest = snapshot["manifest_hash"]
             payload = dict(snapshot, mode="scene_summary_rollup", model_call_required=True)
             encoded = self._memory_json_bytes(payload)
-            if len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
-                raise StorageError("synopsis input exceeds queue limit")
+            if len(encoded) > self.MEMORY_INPUT_MAX_BYTES or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
+                raise StorageError("synopsis input exceeds queue limits")
             key = sha256(dict(branch_uid=branch_uid, chapter_uid=chapter_uid,
                               task_type=self.MEMORY_TASK_CHAPTER_SYNOPSIS, manifest_hash=digest,
                               profile_id=str(profile_id), profile_version=str(profile_version), **pin))
@@ -618,10 +625,12 @@ class MemoryQueueMixin:
         from .contracts.chapter_summary import decode_chapter_synopsis
         try:
             encoded = self._memory_json_bytes(result)
-            decoded = decode_chapter_synopsis(encoded, max_chars=self.SUMMARY_MAX_CHARS)
+            decoded = decode_chapter_synopsis(encoded, max_bytes=self.MEMORY_RESULT_MAX_BYTES, max_chars=self.SUMMARY_MAX_CHARS)
         except (TypeError, ValueError) as exc:
             # Existing quarantine API fences by active lease.
-            return self.quarantine_memory_task(task_uid, lease_token, "invalid synopsis: " + str(exc), now=now)
+            if not self.quarantine_memory_task(task_uid, lease_token, "invalid synopsis: " + str(exc), now=now):
+                raise VersionConflict("synopsis lease expired or replaced")
+            return {"status": "quarantined", "task_uid": task_uid}
         self.db.begin()
         try:
             rows = self.db.query("SELECT * FROM memory_outbox WHERE task_uid=? AND task_type=? "
