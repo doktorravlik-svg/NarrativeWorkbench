@@ -295,11 +295,23 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
         self.assertEqual(first.get_state_version("main"), expected + 1)
 
 
+    def _recovery_fixture_path(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = str(Path(tmp.name) / "recovery.db")
+        seed = Adapter(path, REGISTRY)
+        try:
+            seed.ensure_branch("main", "story", "chat")
+        finally:
+            seed.close()
+        return path
+
     def test_orphan_branch_and_invalid_version_are_quarantined_idempotently(self):
+        db_path = self._recovery_fixture_path()
         cases = [("orphan", "missing", '{"pre_image":{},"staged":{},"expected_version":0}'),
                  ("bool-version", "main", '{"pre_image":{},"staged":{},"expected_version":true}'),
                  ("text-version", "main", '{"pre_image":{},"staged":{},"expected_version":"0"}')]
-        seed = Adapter(self.db_path, REGISTRY)
+        seed = Adapter(db_path, REGISTRY)
         try:
             for txid, branch, payload in cases:
                 seed.db.exec("INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
@@ -307,7 +319,7 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
         finally:
             seed.close()
         for _ in range(2):
-            recovered = Adapter(self.db_path, REGISTRY)
+            recovered = Adapter(db_path, REGISTRY)
             try:
                 for txid, _, _ in cases:
                     rows = recovered.db.query("SELECT state FROM wal WHERE txid=? ORDER BY seq", (txid,))
@@ -319,7 +331,8 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
                 recovered.close()
 
     def test_durable_applied_and_verified_empty_stage_recover_idempotently(self):
-        seed = Adapter(self.db_path, REGISTRY)
+        db_path = self._recovery_fixture_path()
+        seed = Adapter(db_path, REGISTRY)
         try:
             for state in ("applied", "verified"):
                 txid = "durable-" + state
@@ -329,7 +342,7 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
         finally:
             seed.close()
         for _ in range(2):
-            recovered = Adapter(self.db_path, REGISTRY)
+            recovered = Adapter(db_path, REGISTRY)
             try:
                 for state in ("applied", "verified"):
                     rows = recovered.db.query("SELECT state FROM wal WHERE txid=? ORDER BY seq",
