@@ -401,6 +401,22 @@ class SceneArchiveLifecycleTests(unittest.TestCase):
     def tearDown(self):
         self.fx.close()
 
+    def test_permanent_delete_preview_is_read_only_and_tracks_references(self):
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        before = a.get_state_version("b1")
+        first = a.preview_scene_permanent_delete("b1", uid)
+        self.assertFalse(first["delete_enabled"])
+        self.assertEqual(first["state_version"], before)
+        self.assertEqual(first, a.preview_scene_permanent_delete("b1", uid))
+        self.assertEqual(a.get_state_version("b1"), before)
+        fx.accept(uid, "Reference inventory draft")
+        second = a.preview_scene_permanent_delete("b1", uid)
+        self.assertGreater(second["references"]["drafts"], first["references"]["drafts"])
+        self.assertNotEqual(second["preview_digest"], first["preview_digest"])
+        self.assertFalse(second["delete_enabled"])
+        self.assertIn(uid, [s["scene_uid"] for s in fx.visible_scenes("other")])
+
     def test_archive_restore_preserves_draft_and_other_branch(self):
         a, fx = self.fx.adapter, self.fx
         uid = fx.scene["scene_uid"]
