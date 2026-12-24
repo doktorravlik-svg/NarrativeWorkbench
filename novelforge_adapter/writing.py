@@ -1164,6 +1164,8 @@ class WritingMixin:
                 "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
             current = states[0]["lifecycle_state"] if states else "active"
             target = "tombstoned" if archived else "active"
+            if current not in ("active", "tombstoned"):
+                raise StorageError("unsupported scene lifecycle state: " + str(current))
             if current == target:
                 self.db.commit()
                 return {"scene_uid": scene_uid, "chapter_uid": chapter_uid,
