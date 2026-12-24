@@ -524,6 +524,16 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertNotEqual(rows[0]["p"], parent["summary_uid"])
         self.assertNotEqual(rows[0]["c"], child["summary_uid"])
 
+    def test_fork_rejects_corrupt_summary_source_without_partial_child(self):
+        self._archive_ready()
+        self.adapter.db.exec("UPDATE memory_summaries SET source_content_hash=? WHERE branch_uid='b1'", ("0"*64,))
+        self.adapter.db.commit()
+        with self.assertRaises(StorageError):
+            self.adapter.ensure_branch("fork-corrupt", "story1", "chat1", parent="b1")
+        self.assertEqual(self.adapter.db.query("SELECT branch_uid FROM branches WHERE branch_uid='fork-corrupt'"), [])
+        self.assertEqual(self.adapter.db.query("SELECT branch_uid FROM memory_summaries WHERE branch_uid='fork-corrupt'"), [])
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
     def test_scene_worker_completion_automatically_publishes_ready_chapter(self):
         first = self.accepted_scene("First accepted prose.")
         second = self._add_second_accepted_scene()
