@@ -1,3 +1,13 @@
+## P0/P1/P2 continuation — queue integrity and replay
+
+- [x] Exact bd20f164: Visual E2E and Windows cross-process storage PASS; Adapter push/PR FAIL at lifecycle swipe lease fixture. Old synthetic input hash did not match payload.
+- [x] Correct fixture SHA-256 without weakening durable input validation.
+- [x] Quarantined task replay now validates original bounded JSON and digest before source lookup or child creation. Corrupt input fails closed; transaction rolls back and original quarantine is preserved.
+- [x] Regression covers failed replay, unchanged row count and preserved quarantine.
+- [ ] Exact new CI pending. No local execution in this batch; additional failures must be investigated rather than inferred away.
+- [ ] Remaining P0/P1/P2: permanent delete contract authorization/migration, dispatcher production integration, WAL process-kill matrix, cross-branch placement, graph ACL, profiling and packaging.
+- No schema migration, physical deletion or main merge.
+
 ## Contract agreement — Scene Permanent Delete v1 (branch draft)
 
 - [x] Scope: one branch-local scene lifecycle; physical story-shared row deletion is not authorized by this contract.
