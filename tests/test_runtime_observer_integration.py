@@ -34,6 +34,40 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
         self.assertTrue(g.close())
         self.assertFalse(RuntimeObserverFacade(self.path).should_use_deterministic_rollup_fallback())
 
+    def test_runtime_opt_in_fallback_uses_adapter_fence_without_enqueue(self):
+        from unittest.mock import Mock
+        from novelforge_runtime.runtime import NovelForgeRuntime
+        runtime = NovelForgeRuntime.__new__(NovelForgeRuntime)
+        runtime.adapter = Mock()
+        runtime.adapter.persist_chapter_scene_summary_rollup.return_value = {"status": "created"}
+        with self.assertRaises(RuntimeError):
+            runtime.persist_observer_fallback_rollup("main", "chapter", 7)
+        observer = runtime.enable_runtime_observer(self.path)
+        with self.assertRaises(RuntimeError):
+            runtime.persist_observer_fallback_rollup("main", "chapter", 7)
+        for _ in range(3):
+            observer.on_llm_task_finished(duration_ms=1, schema_valid=False)
+        result = runtime.persist_observer_fallback_rollup("main", "chapter", 7)
+        self.assertEqual(result["status"], "created")
+        runtime.adapter.persist_chapter_scene_summary_rollup.assert_called_once_with(
+            "main", "chapter", 7, "detailed")
+        runtime.adapter.enqueue_chapter_llm_synopsis.assert_not_called()
+        self.assertTrue(runtime.close_runtime_observer())
+
+    def test_worker_observer_does_not_change_result_or_persist_raw_text(self):
+        from unittest.mock import Mock, patch
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        observer = Mock()
+        observer.on_llm_task_finished.side_effect = RuntimeError("telemetry failed")
+        expected = {"status": "completed", "task_uid": "task"}
+        with patch("novelforge_adapter.chapter_synopsis_worker._run_chapter_synopsis") as worker:
+            worker.side_effect = lambda adapter, task, generate, loader: (
+                generate(None, None, None, None, None) and expected)
+            result = run_chapter_synopsis(Mock(), {}, lambda *args: "private prose", observer=observer)
+        self.assertIs(result, expected)
+        observer.on_llm_task_finished.assert_called_once()
+        self.assertFalse(observer.on_llm_task_finished.call_args.kwargs.get("quarantined", False))
+
     def test_stale_writer_cannot_overwrite_newer_baseline(self):
         a, b = RuntimeObserverFacade(self.path), RuntimeObserverFacade(self.path)
         self.assertTrue(a.close())
