@@ -386,6 +386,13 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
         cases = {
             "staged-null": {"staged": {"main|key": None}},
             "staged-missing-fields": {"staged": {"main|key": {}}},
+            "incomplete-coverage": {"staged": {"main|key": {
+                "record_uid": "r", "content_hash": "h", "source_message_uid": "m",
+                "source_swipe_uid": "s", "source_revision": 1, "source_state_version": 0
+            }}},
+            "wrong-preimage-branch": {"pre_image": {"main|key": {
+                "branch_uid": "other", "idempotency_key": "main|key"
+            }}},
             "preimage-array": {"pre_image": {"main|key": []}},
         }
         try:
