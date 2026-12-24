@@ -3152,3 +3152,12 @@ Baseline: exact commit `07ff4963572e5f8282f727894b51498e54ab49ae`. Adapter 51622
 2. Implement only missing scene lifecycle transitions and transactional queue/rollup handling; avoid inventing schema/API without compatibility review.
 3. Add combined archive/restore/move/fault-injection regressions and run one consolidated CI package.
 4. Continue WAL recovery and continuity no-op after structural integrity gate.
+
+
+### P0 unified pass — 2026-12-24: WAL and safe Synopsis runner
+
+Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 51623050977 PASS; UI 51623050949 PASS.
+- Fixed prepared WAL recovery: commit each terminal recovery record before continue; added multiple prepared transactions, idempotence and subsequent write regression.
+- Synopsis runner: verify input snapshot SHA/size and current source before transport; quarantine invalid snapshot, retry transient configuration I/O without raw error; preserve strict pin and completion-time fencing.
+- Added tampered-claim and transient configuration regressions. Exact new CI pending.
+- Still open: branch-local Scene Archive/Restore/Delete contract and audit semantics, cancellation across lifecycle, full Move/Reorder/cross-branch rollback matrix, applied/verified WAL fault matrix, continuity duplicate no-op matrix, production dispatch integration, full test inventory/CI. Do not mark these complete from this pass.
