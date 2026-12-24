@@ -2990,3 +2990,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Mixed-module inventory records classes regardless of naming; dotted helper aliases recognized.
 - Added encoding, source-error, mixed-class and alias regressions.
 - Ordinary risk gating remains opt-in; no schema change. Exact new HEAD CI pending.
+
+
+### Conditional discovery and documentation
+- Baseline 41e40d60: Adapter 51584538429 PASS; UI 51584538535 PASS.
+- Inventory reports conditional module-level test and load_tests definitions for manual review, without traversing class methods or nested function bodies.
+- Added regression coverage for conditional-only modules and mixed conditional definitions.
+- Static results are review candidates, not proof of runtime collection. Exact new CI pending; schema unchanged.

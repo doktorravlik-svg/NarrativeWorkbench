@@ -11,6 +11,23 @@ def inspect_source(source, filename="<memory>"):
     functions = []
     classes = []
     hooks = []
+    conditional = []
+    def scan_conditional(nodes):
+        for item in nodes:
+            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if item.name.startswith("test_") or item.name == "load_tests":
+                    conditional.append({"name": item.name, "line": item.lineno})
+            elif isinstance(item, (ast.Assign, ast.AnnAssign)):
+                targets = item.targets if isinstance(item, ast.Assign) else [item.target]
+                if any(isinstance(target, ast.Name) and target.id == "load_tests" for target in targets):
+                    conditional.append({"name": "load_tests", "line": item.lineno})
+            elif isinstance(item, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
+                for field in ("body", "orelse", "finalbody", "handlers", "cases"):
+                    for child in getattr(item, field, []):
+                        scan_conditional(child if isinstance(child, list) else child.body)
+    for node in tree.body:
+        if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
+            scan_conditional([node])
     aliases = {"make_load_tests"}
     module_aliases = {"helpers"}
     for node in tree.body:
@@ -50,7 +67,7 @@ def inspect_source(source, filename="<memory>"):
                     isinstance(func, ast.Attribute) and func.attr == "make_load_tests"
                     and isinstance(func.value, ast.Name) and func.value.id in module_aliases)
                 hooks.append("shared" if shared else "other")
-    return {"functions": functions, "classes": classes, "hooks": hooks}
+    return {"functions": functions, "classes": classes, "hooks": hooks, "conditional_definitions": conditional}
 
 
 def audit(paths):
@@ -63,7 +80,7 @@ def audit(paths):
         except SyntaxError as exc:
             # Keep scanning: one malformed module must not hide later modules
             # or prevent CI from publishing the inventory.
-            rows.append({"path": str(path), "functions": [], "classes": [], "hooks": [],
+            rows.append({"path": str(path), "functions": [], "classes": [], "hooks": [], "conditional_definitions": [],
                          "risks": ["syntax_error"],
                          "syntax_error": {"line": exc.lineno, "offset": exc.offset,
                                           "message": exc.msg}})
@@ -73,9 +90,11 @@ def audit(paths):
                          "risks": ["source_read_error"],
                          "source_error": {"type": type(exc).__name__, "message": str(exc)}})
             continue
-        if not info["functions"]:
+        if not info["functions"] and not info["conditional_definitions"]:
             continue
         risks = []
+        if info["conditional_definitions"]:
+            risks.append("conditional_definition_review")
         if not info["hooks"]:
             risks.append("no_load_tests")
         if any(f["async"] for f in info["functions"]):

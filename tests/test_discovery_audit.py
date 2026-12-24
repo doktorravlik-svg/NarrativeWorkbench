@@ -143,3 +143,27 @@ def test_fixture(value, *, other): pass
         self.assertEqual(status, 0)
         self.assertEqual(report["modules_scanned"], 1)
         self.assertEqual(report["modules_with_procedural_tests"], 0)
+
+
+class ConditionalDiscoveryAuditTests(unittest.TestCase):
+    def test_conditional_tests_and_hook_are_reviewed_without_descending_into_classes(self):
+        source = ("if enabled:\n    def test_optional(): pass\n"
+                  "    load_tests = make_load_tests()\n"
+                  "class Existing:\n    def test_method(self): pass\n"
+                  "def helper():\n    def test_nested(): pass\n")
+        result = inspect_source(source)
+        self.assertEqual([x["name"] for x in result["conditional_definitions"]],
+                         ["test_optional", "load_tests"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test_conditional.py"
+            path.write_text(source, encoding="utf-8")
+            rows = audit([path])
+        self.assertEqual(rows[0]["risks"], ["conditional_definition_review"])
+
+    def test_conditional_only_module_is_not_omitted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test_conditional.py"
+            path.write_text("if enabled:\n    def test_optional(): pass\n", encoding="utf-8")
+            rows = audit([path])
+        self.assertEqual(len(rows), 1)
+        self.assertIn("conditional_definition_review", rows[0]["risks"])

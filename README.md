@@ -492,3 +492,8 @@ local_test_runner.bat --discovery
 ```
 
 Direct arguments return the Python exit code. The launcher uses configured, portable, virtual-environment or system Python. Install dependencies separately; live generation remains opt-in.
+
+
+### Test discovery audit (development)
+
+Run `python tests/discovery_audit.py tests` to print the JSON inventory; add `--fail-on-risk` for a strict review gate. Syntax and source-read errors always return a nonzero status. The audit reports module-level procedural tests, loader hooks, and conditional definitions requiring manual review. It does not execute modules or prove runtime collection; confirm candidates with `python -m unittest discover -s tests` and targeted tests. CI remains the authoritative integration check.
