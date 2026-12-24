@@ -394,6 +394,70 @@ class SplitMergeHttpTests(unittest.TestCase):
                           resp.read().decode("utf-8"))
 
 
+class SceneArchiveLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_archive_restore_preserves_draft_and_other_branch(self):
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        draft = fx.accept(uid, "Preserved accepted prose.")
+        before = a.get_state_version("b1")
+        result = a.archive_scene("b1", uid, before)
+        self.assertTrue(result["changed"])
+        self.assertEqual(a.get_state_version("b1"), before + 1)
+        self.assertEqual(set(result["rollups"]), {"one_line", "detailed"})
+        self.assertNotIn(uid, [s["scene_uid"] for s in fx.visible_scenes()])
+        self.assertIn(uid, [s["scene_uid"] for s in fx.visible_scenes("other")])
+        self.assertEqual(fx.accepted_content(uid), "Preserved accepted prose.")
+        self.assertEqual(fx.accepted_content(uid, "other"), None)
+        repeated = a.archive_scene("b1", uid, before + 1)
+        self.assertFalse(repeated["changed"])
+        self.assertEqual(a.get_state_version("b1"), before + 1)
+        with self.assertRaises(VersionConflict):
+            a.restore_scene("b1", uid, before)
+        restored = a.restore_scene("b1", uid, before + 1)
+        self.assertTrue(restored["changed"])
+        self.assertEqual(a.get_state_version("b1"), before + 2)
+        self.assertIn(uid, [s["scene_uid"] for s in fx.visible_scenes()])
+        self.assertEqual(fx.accepted_content(uid), "Preserved accepted prose.")
+        rows = a.db.query("SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE draft_uid=?",
+                          (draft["draft_uid"],))
+        self.assertEqual(rows[0]["n"], 1)
+
+    def test_rollup_failure_rolls_back_real_sqlite_lifecycle(self):
+        from unittest.mock import patch
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        before = a.get_state_version("b1")
+        with patch.object(a, "_schedule_chapter_rollup_in_transaction",
+                          side_effect=[{"status": "waiting_for_sources"}, RuntimeError("failure")]):
+            with self.assertRaisesRegex(RuntimeError, "failure"):
+                a.archive_scene("b1", uid, before)
+        self.assertEqual(a.get_state_version("b1"), before)
+        self.assertIn(uid, [s["scene_uid"] for s in fx.visible_scenes()])
+        self.assertFalse(a.db.query(
+            "SELECT 1 FROM writing_object_state WHERE branch_uid=? AND object_type='scene' "
+            "AND object_uid=? AND lifecycle_state='tombstoned'", ("b1", uid)))
+        result = a.archive_scene("b1", uid, before)
+        self.assertTrue(result["changed"])
+
+    def test_strict_version_and_cross_story_refusal(self):
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        before = a.get_state_version("b1")
+        for invalid in (True, None, -1, "1"):
+            with self.subTest(invalid=invalid), self.assertRaises(StorageError):
+                a.archive_scene("b1", uid, invalid)
+        a.ensure_branch("foreign", "story-foreign", "chat-foreign")
+        with self.assertRaises(StorageError):
+            a.archive_scene("foreign", uid, a.get_state_version("foreign"))
+        self.assertEqual(a.get_state_version("b1"), before)
+
+
 if __name__ == "__main__":
     unittest.main()
 
