@@ -56,3 +56,23 @@ class OrderingTests(unittest.TestCase):
             self.assertEqual(keys, sorted(set(keys)))
             self.assertTrue(all((left is None or left < k) and
                                 (right is None or k < right) for k in keys))
+
+    def test_adversarial_hot_gap_does_not_recurse(self):
+        # Repeated insertion into the same interval grows keys far beyond
+        # Python's recursion limit. Every intermediate key must remain valid.
+        left, right = "a0", "a1"
+        for _ in range(6000):
+            candidate = generate_key_between(left, right)
+            self.assertLess(left, candidate)
+            self.assertLess(candidate, right)
+            self.assertEqual(validate_key(candidate), candidate)
+            right = candidate
+        self.assertGreater(len(right), 1000)
+
+    def test_repeated_upper_hot_gap(self):
+        left, right = "a0", "a1"
+        for _ in range(6000):
+            candidate = generate_key_between(left, right)
+            self.assertTrue(left < candidate < right)
+            left = candidate
+        self.assertGreater(len(left), 1000)
