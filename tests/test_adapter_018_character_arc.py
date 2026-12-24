@@ -27,7 +27,7 @@ def cleanup(a,p):
 def test_character_arc_roundtrip_validation_and_optimistic_lock():
     a,p=setup()
     try:
-        assert SCHEMA_VERSION=="0.1.26"
+        assert SCHEMA_VERSION=="0.1.28"
         blank=a.get_character_arc("parent","char-a")
         assert blank["version"]==0 and blank["scope"]=="mutable"
         saved=a.save_character_arc("parent","char-a",
@@ -84,14 +84,17 @@ def test_017_to_018_migration_is_idempotent():
     a,p=setup(); a.close()
     try:
         c=sqlite3.connect(p)
+        c.execute("DROP TABLE chapter_rollup_sources")
+        c.execute("DROP TABLE chapter_rollup_projections")
         c.execute("DROP TABLE writing_character_arcs")
         c.execute("DROP INDEX IF EXISTS idx_writing_character_arcs_branch")
         c.execute("UPDATE meta SET value='0.1.17' WHERE key='schema_version'")
         c.commit(); c.close()
         a=Adapter(p,REGISTRY)
         try:
-            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]=="0.1.26"
-            a._migrate(); a._verify_structure()
+            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]==SCHEMA_VERSION
+            a._ensure_schema(); a._verify_structure(); a._verify_rollup_archive()
+            assert not a.db.query("PRAGMA foreign_key_check")
             assert a.db.query("SELECT COUNT(*) AS n FROM writing_character_arcs")[0]["n"]==0
         finally: a.close()
     finally:

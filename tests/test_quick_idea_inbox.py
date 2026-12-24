@@ -203,11 +203,13 @@ def test_schema_0119_migrates_existing_freeform_audit_rows():
             "INSERT INTO writing_freeform_audit_legacy SELECT * FROM writing_freeform_audit")
         adapter.db.exec("DROP TABLE writing_freeform_audit")
         adapter.db.exec("ALTER TABLE writing_freeform_audit_legacy RENAME TO writing_freeform_audit")
+        adapter.db.exec("DROP TABLE chapter_rollup_sources")
+        adapter.db.exec("DROP TABLE chapter_rollup_projections")
         adapter.db.exec("UPDATE meta SET value='0.1.18' WHERE key='schema_version'")
         adapter.close()
         adapter = Adapter(path, REGISTRY)
         assert adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.26"
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.28"
         assert adapter.db.query(
             "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"] == old_count
         assert adapter.db.query(
