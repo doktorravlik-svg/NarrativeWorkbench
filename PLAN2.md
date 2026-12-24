@@ -1,3 +1,10 @@
+## 2026-12-24 — Compile CI correction (35ffc106)
+
+- [x] HEAD 56c0dc3 Adapter push 51653681284 and PR 51653688395 failed at compile, before tests; UI 51653688438 was running at inspection.
+- [x] Job 159665661232 identified SyntaxError in test_novelforge_complete.py:646, caused by malformed nested string quoting in subprocess fixture.
+- [x] Corrected generated Python source quoting in 35ffc106. Exact new HEAD CI required; prior runtime regressions not yet reverified.
+- [ ] Do not close WAL P0 until compile, full regression, compatibility, contract and Windows jobs pass.
+
 ## 2026-12-24 — WAL regression closure block (34e6d743)
 
 - [x] Exact d0146fe Adapter push 51652979176 and PR 51652989022 FAILED; Windows storage passed; UI 51652988991 PASS.
