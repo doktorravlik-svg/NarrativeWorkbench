@@ -916,6 +916,17 @@ class LedgerMixin:
                     expected = payload.get("expected_version")
                     if not isinstance(staged, dict) or not isinstance(pre_image, dict):
                         raise StorageError("WAL staged/pre_image fields must be JSON objects")
+                    required_staged = ("record_uid", "content_hash", "source_message_uid",
+                                       "source_swipe_uid", "source_revision", "source_state_version")
+                    if any(not isinstance(key, str) or not key or
+                           not isinstance(rec, dict) or
+                           any(field not in rec for field in required_staged)
+                           for key, rec in staged.items()):
+                        raise StorageError("malformed staged WAL record")
+                    if any(not isinstance(key, str) or not key or
+                           (prev is not None and not isinstance(prev, dict))
+                           for key, prev in pre_image.items()):
+                        raise StorageError("malformed WAL pre-image record")
                     if not branch or self.get_state_version(branch) is None:
                         raise StorageError("WAL recovery branch is missing")
                     if expected is not None and (isinstance(expected, bool) or not isinstance(expected, int)):
