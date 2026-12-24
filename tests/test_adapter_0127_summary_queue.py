@@ -1,5 +1,6 @@
 """Durable Summary queue schema and integration tests for Adapter 0.1.27."""
 import hashlib
+import json
 import sqlite3
 from copy import deepcopy
 import os
@@ -779,6 +780,57 @@ os._exit(93)
             "b1", "chapter", "ch1", chapter["draft_uid"],
             self.adapter.get_state_version("b1"), summary_kind="detailed")
         return chapter, queued
+
+    def test_corkboard_marks_unverifiable_summary_stale(self):
+        draft = self.accepted_scene("Accepted scene.")
+        def metadata(summary):
+            self.adapter.db.exec(
+                "UPDATE writing_object_state SET metadata=? WHERE branch_uid=? AND object_type='scene' AND object_uid='sc1'",
+                (json.dumps({} if summary is None else {"scene_summary": summary}), "b1"))
+            self.adapter.db.commit()
+        def stale():
+            return self.adapter.get_scene_timeline("b1", "ch1")[0]["summary_stale"]
+        metadata(None)
+        self.assertEqual(stale(), 0)
+        metadata({"text": "Legacy summary without provenance"})
+        self.assertEqual(stale(), 1)
+        metadata({"text": "Verified summary", "draft_uid": draft["draft_uid"]})
+        self.assertEqual(stale(), 0)
+        metadata({"text": "Old summary", "draft_uid": "old-draft"})
+        self.assertEqual(stale(), 1)
+        metadata({"text": "Verified summary", "draft_uid": draft["draft_uid"]})
+        self.adapter.db.exec("UPDATE writing_object_state SET accepted_draft_uid=NULL WHERE branch_uid='b1' AND object_type='scene' AND object_uid='sc1'")
+        self.adapter.db.commit()
+        self.assertEqual(stale(), 1)
+
+    def test_scene_split_failure_rolls_back_text_order_and_leased_task(self):
+        original = "First half of the scene. Second half of the scene."
+        draft = self.accepted_scene(original)
+        self._add_second_accepted_scene()
+        _, queued = self._accepted_chapter_summary_task()
+        task = self.adapter.claim_memory_task()
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        db = self.adapter.db
+        def snapshot():
+            return (
+                [tuple(row) for row in db.query("SELECT scene_uid,scene_number,order_index FROM writing_scenes ORDER BY order_index")],
+                [tuple(row) for row in db.query("SELECT draft_uid,scene_uid,status,content FROM writing_scene_drafts ORDER BY draft_uid")],
+                [tuple(row) for row in db.query("SELECT object_uid,accepted_draft_uid FROM writing_object_state WHERE branch_uid='b1' AND object_type='scene' ORDER BY object_uid")],
+                [tuple(row) for row in db.query("SELECT * FROM writing_audit ORDER BY rowid")],
+                [tuple(row) for row in db.query("SELECT status,lease_token,lease_expires_at FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))],
+                self.adapter.get_state_version("b1"),
+            )
+        before = snapshot()
+        db.exec("CREATE TRIGGER fail_split_tail BEFORE INSERT ON writing_scene_drafts WHEN NEW.scene_uid <> 'sc1' BEGIN SELECT RAISE(ABORT,'injected tail failure'); END")
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.adapter.split_scene_at("b1", "sc1", 25, before[-1], reason="Rollback regression")
+        finally:
+            db.exec("DROP TRIGGER fail_split_tail")
+        self.assertEqual(snapshot(), before)
+        accepted = db.query("SELECT draft_uid,content,status FROM writing_scene_drafts WHERE draft_uid=?", (draft["draft_uid"],))[0]
+        self.assertEqual(accepted["content"], original)
+        self.assertEqual(accepted["status"], "accepted")
 
     def test_scene_split_cancels_leased_chapter_summary_atomically(self):
         self.accepted_scene("First half of the scene. Second half of the scene.")

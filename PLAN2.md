@@ -2835,3 +2835,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Candidate archive lookup is constrained by branch/chapter/kind and the first ordered relational source before full manifest comparison; all candidate rows still undergo canonical manifest and complete lineage verification.
 - Added negative regressions for changed Accepted Draft and reordered sources after unrelated Candidate creation.
 - No 0.1.29 migration: existing archive lookup and source primary-key indexes cover this query; no schema change is required for correctness. A dedicated content-identity index remains a possible measured optimization.
+
+### Follow-up: Corkboard provenance and split rollback
+- Corkboard treats a stored synopsis with missing source identity or missing accepted pointer as stale; no synopsis remains non-stale.
+- Regression covers legacy missing provenance and scene split tail-insert failure, including ordering, drafts, audit, branch version and leased task rollback.
+- No schema migration; metadata and existing transaction reused. CI result tracked on implementation commit.
