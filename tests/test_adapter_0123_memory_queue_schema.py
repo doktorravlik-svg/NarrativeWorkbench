@@ -897,6 +897,36 @@ def test_damaged_active_lease_cannot_heartbeat_or_publish():
             cleanup(path)
 
 
+def test_retry_obsolete_active_lease_cancels_without_rescheduling():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            insert_task(adapter)
+            claimed = adapter.claim_memory_task(now=101)
+            check(claimed is not None, "fixture obtains active lease")
+            with patch.object(adapter, "_memory_task_source_is_current", return_value=False):
+                check(not adapter.retry_memory_task(
+                    "task1", claimed["lease_token"], "provider timeout", now=102),
+                    "obsolete task must not be retried")
+            row = adapter.db.query(
+                "SELECT status,lease_token,lease_expires_at,hard_deadline_at,heartbeat_at,"
+                "cancelled_at,result_payload FROM memory_outbox WHERE task_uid='task1'")[0]
+            check(row["status"] == "cancelled" and row["cancelled_at"] == 102,
+                  "obsolete task is cancelled")
+            check(all(row[k] is None for k in (
+                "lease_token", "lease_expires_at", "hard_deadline_at",
+                "heartbeat_at", "result_payload")), "cancellation clears lease and result")
+            check(not adapter.retry_memory_task(
+                "task1", claimed["lease_token"], "late retry", now=103),
+                "old lease cannot reschedule cancelled task")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_populated_0127_to_0128_preserves_exact_rows_after_reopen()
     test_fresh_and_upgrade_schema()
@@ -909,6 +939,7 @@ if __name__ == "__main__":
     test_quarantine_replay_is_explicit_and_linked()
     test_corrupt_quarantined_input_cannot_be_replayed()
     test_damaged_active_lease_cannot_heartbeat_or_publish()
+    test_retry_obsolete_active_lease_cancels_without_rescheduling()
     test_lifecycle_edit_eagerly_cancels_leased_task()
     test_lifecycle_swipe_cancels_leased_task()
     test_lifecycle_swipe_delete_cancels_leased_task()
