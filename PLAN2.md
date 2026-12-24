@@ -1,3 +1,10 @@
+## P0/P1/P2 continuation — active retry integrity
+
+- [x] Exact 7df40dcf06aee72aaf088c2bade227a65f1dfe95: Adapter push 51683663716 PASS; Adapter PR 51683670317 PASS; Visual E2E 51683670278 PASS.
+- [x] P0/P1: retry revalidates durable input under writer transaction and quarantines damaged active generation instead of scheduling retry. Exact lease-token fence retained.
+- [x] Extended real SQLite active-lease regression to retry; simulated validator failure must clear lease and reject old token. Test authored, not locally executed.
+- [ ] Current exact CI pending. P2 unchanged; production dispatcher, WAL kill matrix, graph ACL, packaging and profiling remain open. Permanent deletion remains contract-gated; no migration or main merge.
+
 ## P0/P1/P2 continuation — active lease integrity
 
 - [x] Exact cc2a002e65ea33381e853ed40a1e584fe73ea35b: Adapter push PASS, Adapter PR PASS, Visual E2E PASS.
