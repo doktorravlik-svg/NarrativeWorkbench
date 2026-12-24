@@ -5,6 +5,16 @@ from .common import *
 class SummaryProjectionMixin:
     SUMMARY_MAX_CHARS = 24000
 
+    def _invalidate_summary_ancestors(self, summary_uid, now):
+        self.db.exec("""WITH RECURSIVE ancestors(uid) AS (
+            SELECT parent_summary_uid FROM memory_summary_lineage WHERE child_summary_uid=?
+            UNION
+            SELECT edge.parent_summary_uid FROM memory_summary_lineage edge
+            JOIN ancestors a ON edge.child_summary_uid=a.uid
+        ) UPDATE memory_summaries SET status='stale',updated_at=?
+          WHERE status='ready' AND summary_uid IN (SELECT uid FROM ancestors)""",
+          (summary_uid, now))
+
     def put_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
                                source_draft_uid, source_content_hash, expected_version,
                                summary_text, generator_version="1", profile_version="1", now=None, transaction_open=False):
@@ -36,10 +46,16 @@ class SummaryProjectionMixin:
             if (draft["status"] != "accepted" or current_accepted_uid != source_draft_uid
                     or actual_hash != source_content_hash or draft["content_hash"] != source_content_hash):
                 raise VersionConflict("summary source is not the current accepted source revision")
-            found = self.db.query("SELECT summary_uid FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? AND source_draft_uid=? AND source_content_hash=?",
+            found = self.db.query("SELECT summary_uid,summary_text,generator_version,profile_version,status FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? AND source_draft_uid=? AND source_content_hash=?",
                                   (branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash))
             uid = found[0]["summary_uid"] if found else "nfsum-" + uuid.uuid4().hex
             if found:
+                previous = found[0]
+                if (previous["summary_text"] != summary_text.strip()
+                    or previous["generator_version"] != str(generator_version)[:80]
+                    or previous["profile_version"] != str(profile_version)[:80]
+                    or previous["status"] != "ready"):
+                    self._invalidate_summary_ancestors(uid, now)
                 self.db.exec("UPDATE memory_summaries SET summary_text=?,source_state_version=?,generator_version=?,profile_version=?,status='ready',updated_at=? WHERE summary_uid=?",
                              (summary_text.strip(),int(expected_version),str(generator_version)[:80],str(profile_version)[:80],now,uid))
             else:
