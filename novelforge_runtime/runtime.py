@@ -303,6 +303,8 @@ class NovelForgeRuntime:
         observer = getattr(self, "observer", None)
         if observer is None or not observer.should_use_deterministic_rollup_fallback():
             raise RuntimeError("deterministic observer fallback is not active")
+        if type(expected_version) is not int or expected_version < 0:
+            raise ValueError("expected_version must be a nonnegative integer")
         return self.adapter.persist_chapter_scene_summary_rollup(
             branch_uid, chapter_uid, expected_version, summary_kind)
 
