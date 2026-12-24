@@ -1477,6 +1477,8 @@ class WritingMixin:
             raise StorageError("chapter parent must be a book")
         if object_type == "scene" and new_parent_type != "chapter":
             raise StorageError("scene parent must be a chapter")
+        if type(expected_version) is not int or expected_version < 0:
+            raise StorageError("expected_version must be a nonnegative integer")
         if isinstance(new_index, bool) or not isinstance(new_index, int) or new_index < 0:
             raise StorageError("new_index must be a non-negative integer")
         if not isinstance(reason, str) or not reason.strip():

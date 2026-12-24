@@ -1,3 +1,10 @@
+## Unified P0 queue expiry and P1 move contract — 2026-12-25
+
+- [~] Expired leases now revalidate source under writer lock; obsolete tasks become cancelled, not retry_wait. Added SQLite regression for lease cleanup.
+- [~] Move rejects boolean, null, negative and string expected_version before mutation; added rollback/no-mutation regression.
+- [ ] Exact batch CI pending. Full concurrent claim/completion matrix, dispatcher, WAL kill matrix, graph ACL and permanent delete contract remain open.
+- No schema migration, physical deletion or main merge.
+
 ## P0/P1 real-source regression — 2026-12-25
 
 - [x] Exact predecessor 1ad06d5ddbc1c35dac6fdd697af9c99d59a383db: Adapter push 51675485240, Adapter PR 51675494041, Visual E2E 51675494068 all PASS.

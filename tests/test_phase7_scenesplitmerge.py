@@ -883,5 +883,43 @@ class P1BranchContractTests(unittest.TestCase):
             fx.close()
 
 
+
+
+class P0ExpiredLeaseCancellationRegression(unittest.TestCase):
+    def test_expired_obsolete_lease_is_cancelled_not_retried(self):
+        from unittest.mock import patch
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            uid = fx.scene["scene_uid"]
+            draft = fx.accept(uid, "lease source")
+            with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+                task = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], a.get_state_version("b1"))
+            claimed = a.claim_memory_task()
+            self.assertEqual(claimed["task_uid"], task["task_uid"])
+            with patch.object(a, "_memory_task_source_is_current", return_value=False):
+                a.claim_memory_task(now=claimed["lease_expires_at"] + 1)
+            row = a.db.query("SELECT status,lease_token,lease_expires_at,hard_deadline_at,heartbeat_at FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
+            self.assertEqual(row["status"], "cancelled")
+            for key in ("lease_token","lease_expires_at","hard_deadline_at","heartbeat_at"):
+                self.assertIsNone(row[key])
+        finally:
+            fx.close()
+
+    def test_move_rejects_non_integer_version_before_mutation(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            uid = fx.scene["scene_uid"]
+            version = a.get_state_version("b1")
+            before = [dict(r) for r in a.db.query("SELECT scene_uid,chapter_uid,order_index FROM writing_scenes ORDER BY scene_uid")]
+            for invalid in (True, False, None, -1, str(version)):
+                with self.subTest(invalid=invalid), self.assertRaises(StorageError):
+                    a.move_writing_object("b1", "scene", uid, "chapter", fx.chapter["chapter_uid"], 0, invalid, reason="invalid version")
+                self.assertEqual(a.get_state_version("b1"), version)
+                self.assertEqual([dict(r) for r in a.db.query("SELECT scene_uid,chapter_uid,order_index FROM writing_scenes ORDER BY scene_uid")], before)
+        finally:
+            fx.close()
+
 if __name__ == "__main__":
     unittest.main()

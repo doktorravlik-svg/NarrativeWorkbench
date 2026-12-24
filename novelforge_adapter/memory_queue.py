@@ -700,9 +700,18 @@ class MemoryQueueMixin:
         self.db.begin()
         try:
             expired = self.db.query(
-                "SELECT task_uid,attempts FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?)",
+                "SELECT * FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?)",
                 (now, now))
             for row in expired:
+                # Expiry must not turn obsolete work back into a retry. Recheck
+                # source identity while holding the same writer lock as the lease.
+                if not self._memory_task_source_is_current(dict(row)):
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
+                        "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                        (now, now, row["task_uid"], row["lease_token"]))
+                    continue
                 if int(row["attempts"]) >= self.MEMORY_MAX_ATTEMPTS:
                     self.db.exec(
                         "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
