@@ -534,6 +534,29 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(self.adapter.db.query("SELECT branch_uid FROM memory_summaries WHERE branch_uid='fork-corrupt'"), [])
         self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
 
+    def test_fork_rebuilds_rollup_without_copying_parent_archive_or_tasks(self):
+        version = self._archive_ready()
+        self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version, profile_version="fork-pending")
+        parent_archive = [dict(r) for r in self.adapter.db.query(
+            "SELECT * FROM chapter_rollup_projections WHERE branch_uid='b1'")]
+        self.assertEqual(len(parent_archive), 1)
+        self.adapter.ensure_branch("fork-rollup", "story1", "chat1", parent="b1")
+        child = self.adapter.db.query("SELECT * FROM chapter_rollup_projections WHERE branch_uid='fork-rollup'")
+        self.assertEqual(len(child), 1)
+        self.assertNotEqual(child[0]["projection_uid"], parent_archive[0]["projection_uid"])
+        self.assertEqual(child[0]["source_content"], parent_archive[0]["source_content"])
+        self.assertEqual(child[0]["source_state_version"], 0)
+        sources = self.adapter.db.query("SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position", (child[0]["projection_uid"],))
+        self.assertEqual(len(sources), 2)
+        parent_sources = self.adapter.db.query("SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position", (parent_archive[0]["projection_uid"],))
+        for old, new in zip(parent_sources, sources):
+            self.assertNotEqual(old["draft_uid"], new["draft_uid"])
+            self.assertNotEqual(old["summary_uid"], new["summary_uid"])
+        self.assertEqual(self.adapter.db.query("SELECT * FROM memory_outbox WHERE branch_uid='fork-rollup'"), [])
+        self.assertTrue(self.adapter.db.query("SELECT * FROM memory_outbox WHERE branch_uid='b1'"))
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
     def test_scene_worker_completion_automatically_publishes_ready_chapter(self):
         first = self.accepted_scene("First accepted prose.")
         second = self._add_second_accepted_scene()
