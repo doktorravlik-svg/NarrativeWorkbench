@@ -916,6 +916,10 @@ class LedgerMixin:
                     expected = payload.get("expected_version")
                     if not isinstance(staged, dict) or not isinstance(pre_image, dict):
                         raise StorageError("WAL staged/pre_image fields must be JSON objects")
+                    if not branch or self.get_state_version(branch) is None:
+                        raise StorageError("WAL recovery branch is missing")
+                    if expected is not None and (isinstance(expected, bool) or not isinstance(expected, int)):
+                        raise StorageError("WAL expected_version must be an integer")
                 except (StorageError, AttributeError, TypeError, ValueError):
                     self._wal(txid, "needs_manual", branch,
                               {"reason": "malformed WAL payload"})
