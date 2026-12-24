@@ -334,7 +334,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(self.adapter.db.query("PRAGMA query_only")[0][0], 0)
         self.assertEqual(self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
         normalized = [statement.strip().upper() for statement in statements]
-        self.assertEqual(normalized.count("BEGIN"), 2)
+        self.assertEqual([s for s in normalized if s == "BEGIN" or s.startswith("BEGIN ")], ["BEGIN", "BEGIN"])
         self.assertEqual(normalized.count("COMMIT"), 2)
         self.assertFalse(any(statement.startswith(("INSERT", "UPDATE", "DELETE", "REPLACE"))
                              for statement in normalized))

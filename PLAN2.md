@@ -2723,3 +2723,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - [ ] Verify migration from populated 0.1.27 and independent concurrent Adapter connections; add crash/lifecycle coverage.
 - [ ] Verify exact-HEAD CI and release metadata/workflow compatibility. Do not enable worker or call this production-ready until verified.
 - [ ] Strengthen archive structural verification for exact FK/index/trigger definitions, not just object names/columns.
+
+
+## 2026-12-24 — Chapter rollup read-only transaction repair
+
+- Exact HEAD 2b1626e205364730aa34f8a94dd30ce061c7b640: Adapter run 51458355172 failed one of 29 Summary Queue tests; UI run 51458355141 and Windows cross-process job passed.
+- Root cause: manifest builder called write-locking begin() (BEGIN IMMEDIATE), despite read-only contract. Switched to begin_read_only(), preserving query_only enforcement and stable snapshot. Test now asserts the exact read transaction mode.
+- Exact new HEAD CI pending. Populated migration, independent concurrent writers and structural archive verification remain open. Worker remains disabled.

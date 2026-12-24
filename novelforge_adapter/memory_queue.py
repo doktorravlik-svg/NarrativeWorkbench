@@ -276,7 +276,7 @@ class MemoryQueueMixin:
         Multi-scene output is deterministic source assembly, not model inference.
         One-scene output reuses the existing projection without chapter writes.
         """
-        self.db.begin()
+        self.db.begin_read_only()
         try:
             snapshot = self._build_chapter_scene_summary_rollup_manifest_snapshot(
                 branch_uid, chapter_uid, expected_version, summary_kind)
