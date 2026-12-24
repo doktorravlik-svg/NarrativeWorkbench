@@ -17,7 +17,7 @@ class SummaryProjectionMixin:
 
     def put_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
                                source_draft_uid, source_content_hash, expected_version,
-                               summary_text, generator_version="1", profile_version="1", now=None, transaction_open=False):
+                               summary_text, generator_version="1", profile_version="1", now=None, transaction_open=False, reconcile_rollup=True):
         if target_type not in ("scene", "chapter"):
             raise StorageError("summary target_type must be scene or chapter")
         if summary_kind not in ("one_line", "detailed"):
@@ -64,7 +64,7 @@ class SummaryProjectionMixin:
             # Direct/manual scene publication owns its transaction here. Worker
             # callers already reconcile after marking their task completed.
             # Keep deterministic publication atomic with this projection write.
-            if target_type == "scene" and not transaction_open:
+            if target_type == "scene" and not transaction_open and reconcile_rollup:
                 parent = self.db.query(
                     "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
                 if parent:

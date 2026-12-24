@@ -388,7 +388,7 @@ class SummaryQueueTests(unittest.TestCase):
         return self.adapter.put_summary_projection(
             "b1", "scene", scene_uid, kind, draft["draft_uid"],
             draft["content_hash"], self.adapter.get_state_version("b1"),
-            summary_text)
+            summary_text, reconcile_rollup=False)
 
     def test_rollup_readiness_waits_without_exposing_partial_sources(self):
         first = self.accepted_scene("First accepted scene prose.")
