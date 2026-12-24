@@ -549,6 +549,7 @@ def run_integration():
                      "cause": "t", "certainty": "confirmed", "assertion_status": "active",
                      "known_by": "", "source": "", "reveal_condition": "",
                      "source_message_uid": "m0", "source_swipe_uid": "s1", "source_revision": 1,
+                     "source_state_version": 0,
                      "content_hash": sha256(BASE_REC)}}
     pre = {}
     a._wal("TXJ", "prepared", "b1", {"pre_image": pre, "staged": staged, "expected_version": 0})
@@ -642,7 +643,7 @@ def run_integration():
         "'field_path':'owner','scope':'mutable','ref_event_uid':a.resolve_ref('b1','E0001'),"
         "'was_value':'a','now_value':'b','cause':'t','certainty':'confirmed',"
         "'assertion_status':'active','known_by':'','source':'','reveal_condition':'',"
-        "'source_message_uid':'m0','source_swipe_uid':'s1','source_revision':1,"
+        "'source_message_uid':'m0','source_swipe_uid':'s1','source_revision':1,"'source_state_version':0,""
         "'content_hash':A.sha256({'type':'item'})}}\n"
         "pre = {}\n"
         "a._wal('TXN','prepared','b1',{'pre_image':pre,'staged':staged,'expected_version':0})\n"
