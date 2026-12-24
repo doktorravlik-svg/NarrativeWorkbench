@@ -509,7 +509,7 @@ class SummaryQueueTests(unittest.TestCase):
     def test_fork_summary_lineage_remaps_both_endpoints(self):
         draft = self.accepted_scene("Lineage source.")
         chapter = self.adapter.create_draft("b1", "chapter", "ch1", "Chapter source.", self.adapter.get_state_version("b1"))
-        chapter = self.adapter.accept_draft("b1", "chapter", "ch1", chapter["draft_uid"], self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft("b1", "chapter", "ch1", chapter["draft_uid"], self.adapter.get_state_version("b1"))
         version = self.adapter.get_state_version("b1")
         child = self.adapter.put_summary_projection("b1", "scene", "sc1", "detailed", draft["draft_uid"], draft["content_hash"], version, "Child")
         parent = self.adapter.put_summary_projection("b1", "chapter", "ch1", "detailed", chapter["draft_uid"], chapter["content_hash"], version, "Parent")
