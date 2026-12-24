@@ -185,6 +185,25 @@ class SummaryQueueTests(unittest.TestCase):
         self.adapter._recover_on_startup()
         self.assertEqual(len(self.adapter.db.query("SELECT seq FROM wal WHERE txid=?", (txid,))), count)
 
+    def test_wal_multiple_prepared_recoveries_close_each_transaction(self):
+        version = self.adapter.get_state_version("b1")
+        txids = ("test-prepared-finalize-a", "test-prepared-finalize-b")
+        for txid in txids:
+            self.adapter._wal(txid, "prepared", "b1",
+                              {"staged": {}, "pre_image": {}, "expected_version": version})
+        self.adapter.db.commit()
+        self.adapter._recover_on_startup()
+        for txid in txids:
+            self.assertEqual(self.adapter._tx_last_state(txid), "rolled_back")
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+        counts = [len(self.adapter.db.query("SELECT seq FROM wal WHERE txid=?", (t,)))
+                  for t in txids]
+        self.adapter._recover_on_startup()
+        self.assertEqual(counts, [len(self.adapter.db.query(
+            "SELECT seq FROM wal WHERE txid=?", (t,))) for t in txids])
+        self.adapter.create_draft("b1", "scene", "sc1", "Post recovery write.", version)
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+
     def test_schema_027_and_atomic_summary_completion(self):
         self.assertEqual(SCHEMA_VERSION,"0.1.28")
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
