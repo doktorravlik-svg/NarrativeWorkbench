@@ -44,6 +44,35 @@ class SummaryQueueTests(unittest.TestCase):
         self.adapter.accept_draft("b1","scene","sc1",d["draft_uid"],self.adapter.get_state_version("b1"))
         return d
 
+    def test_child_summary_update_invalidates_parent_but_identical_write_does_not(self):
+        scene = self.accepted_scene("Original scene.")
+        chapter = self.adapter.create_draft("b1", "chapter", "ch1", "Chapter prose",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft("b1", "chapter", "ch1", chapter["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        def put(kind, target, draft, text, generator="1"):
+            return self.adapter.put_summary_projection("b1", kind, target, "detailed",
+                draft["draft_uid"], draft["content_hash"], self.adapter.get_state_version("b1"),
+                text, generator_version=generator)["summary_uid"]
+        child = put("scene", "sc1", scene, "Original summary")
+        parent = put("chapter", "ch1", chapter, "Parent summary")
+        self.adapter.link_summary_lineage(parent, child)
+        def status(uid):
+            return self.adapter.db.query("SELECT status FROM memory_summaries WHERE summary_uid=?", (uid,))[0]["status"]
+        self.assertEqual(put("scene", "sc1", scene, "Original summary"), child)
+        self.assertEqual(status(parent), "ready")
+        self.adapter.db.exec("CREATE TRIGGER fail_ancestor BEFORE UPDATE OF status ON memory_summaries WHEN OLD.summary_uid='%s' AND NEW.status='stale' BEGIN SELECT RAISE(ABORT,'injected'); END" % parent)
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                put("scene", "sc1", scene, "Changed summary")
+            self.assertEqual(status(parent), "ready")
+            self.assertEqual(self.adapter.db.query("SELECT summary_text FROM memory_summaries WHERE summary_uid=?", (child,))[0]["summary_text"], "Original summary")
+        finally:
+            self.adapter.db.exec("DROP TRIGGER fail_ancestor")
+        self.assertEqual(put("scene", "sc1", scene, "Changed summary"), child)
+        self.assertEqual(status(child), "ready")
+        self.assertEqual(status(parent), "stale")
+
     def test_summary_invalidation_child_and_parent_roll_back_together(self):
         scene = self.accepted_scene("Original scene.")
         chapter = self.adapter.create_draft(
