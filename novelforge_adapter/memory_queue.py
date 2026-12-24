@@ -705,7 +705,7 @@ class MemoryQueueMixin:
         self.db.begin()
         try:
             expired = self.db.query(
-                "SELECT * FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?) ORDER BY MIN(lease_expires_at,hard_deadline_at),created_at,task_uid",
+                "SELECT * FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?) ORDER BY MIN(COALESCE(lease_expires_at,hard_deadline_at),COALESCE(hard_deadline_at,lease_expires_at)),created_at,task_uid",
                 (now, now))
             for row in expired:
                 # Expiry must not turn obsolete work back into a retry. Recheck
@@ -742,6 +742,17 @@ class MemoryQueueMixin:
                         "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
                         "WHERE task_uid=? AND status IN ('pending','retry_wait')",
                         (now, now, task["task_uid"]))
+                    continue
+                # Corrupt payloads must not poison the entire queue.
+                try:
+                    payload = json.loads(task["input_payload"])
+                    if not isinstance(payload, dict):
+                        raise ValueError("input payload must be an object")
+                except (TypeError, ValueError):
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='quarantined',quarantine_reason='invalid input payload',"
+                        "last_error='invalid input payload',updated_at=? WHERE task_uid=? "
+                        "AND status IN ('pending','retry_wait')", (now, task["task_uid"]))
                     continue
                 selected = task
                 break

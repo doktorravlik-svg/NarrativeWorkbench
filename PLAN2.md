@@ -1,3 +1,9 @@
+## P0/P1/P2 continuation — queue poison isolation
+
+- [x] d0fa6278 PR Adapter and Visual E2E PASS.
+- [~] Ready tasks with malformed/non-object input are quarantined atomically and do not block later valid tasks. Deadline ordering handles one missing deadline.
+- [ ] Exact CI pending; full P0/P1/P2 remains open.
+
 ## P0/P1/P2 continuation — 2026-12-25
 
 - [x] Exact c11d9d: Adapter push, Adapter PR and Visual E2E all PASS.

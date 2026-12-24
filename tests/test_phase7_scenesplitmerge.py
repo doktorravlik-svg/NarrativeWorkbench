@@ -972,10 +972,31 @@ class P0P1P2RecoveryDeterminismTests(unittest.TestCase):
         h.db.query.side_effect = [[], []]
         self.assertIsNone(h.claim_memory_task(now=100))
         sql = h.db.query.call_args_list[0].args[0]
-        self.assertIn("ORDER BY MIN(lease_expires_at,hard_deadline_at),created_at,task_uid", sql)
+        self.assertIn("ORDER BY MIN(COALESCE(lease_expires_at,hard_deadline_at),COALESCE(hard_deadline_at,lease_expires_at)),created_at,task_uid", sql)
         h.db.commit.assert_called_once()
         h.db.rollback.assert_not_called()
 
+
+class P0P1P2PoisonTaskRegression(unittest.TestCase):
+    def test_invalid_payload_is_quarantined_before_valid_task_is_claimed(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(MemoryQueueMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        h._memory_task_source_is_current = Mock(return_value=True)
+        bad = {"task_uid":"bad","input_payload":"[]"}
+        good = {"task_uid":"good","input_payload":"{}"}
+        h.db.query.side_effect = [[], [bad, good], [{"task_uid":"good","input_payload":"{}"}]]
+        claimed = h.claim_memory_task(now=100)
+        self.assertEqual(claimed["task_uid"], "good")
+        self.assertEqual(claimed["input_payload"], {})
+        sql = [c.args[0] for c in h.db.exec.call_args_list]
+        self.assertTrue(any("status='quarantined'" in s and "invalid input payload" in s for s in sql))
+        self.assertTrue(any("status='leased'" in s for s in sql))
+        h.db.commit.assert_called_once()
+        h.db.rollback.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
