@@ -1,3 +1,12 @@
+## 2026-12-24 — Unified lifecycle follow-up
+
+- [x] Added standalone writing API actions archive_scene and restore_scene, using strict integer version validation and the same transactional Adapter path.
+- [x] Added SQLite branch-isolation cancellation regression for scene Summary tasks.
+- [x] Kept editorial status independent of reversible lifecycle: temporary status change was reverted; restore must not erase an existing editorial state.
+- [ ] Exact CI for API and new queue regression pending. Navigator wiring to these new action names and browser regression remain open.
+- [ ] No permanent deletion, schema migration or main-branch merge.
+- Correction: prior follow-up entry claiming initial archive status alignment is superseded by this decision; lifecycle_state is the visibility authority.
+
 ## 2026-12-24 — Exact CI and unified remaining-work audit
 
 - [x] Exact 5d260e7: Adapter push 51664940335 PASS, Adapter PR 51664943416 PASS, Visual E2E 51664943442 PASS.
