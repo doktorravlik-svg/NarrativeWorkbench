@@ -620,6 +620,41 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(len(snapshot["manifest"]["scenes"]), 2)
         self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
 
+    def test_legacy_synopsis_replay_rebinds_only_on_explicit_request(self):
+        from unittest.mock import patch
+        from novelforge_runtime.providers import provider_config_fingerprint
+        version = self._archive_ready()
+        request = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)
+        lease = self.adapter.claim_memory_task()
+        invalid = self._synopsis_result(lease)
+        invalid["source_manifest_hash"] = "0" * 64
+        self.assertEqual(self.adapter.complete_memory_task(
+            lease["task_uid"], lease["lease_token"], invalid)["status"], "quarantined")
+        db = self.adapter.db
+        db.exec("UPDATE memory_outbox SET pin_policy='legacy_unpinned',provider_config_version=0 "
+                "WHERE task_uid=?", (request["task_uid"],))
+        db.commit()
+        original = dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
+                                 (request["task_uid"],))[0])
+        with patch("novelforge_runtime.providers.load_provider_config") as loader:
+            loader.side_effect = RuntimeError("provider unavailable")
+            with self.assertRaises(RuntimeError):
+                self.adapter.replay_quarantined_memory_task(request["task_uid"])
+            self.assertEqual(len(db.query("SELECT task_uid FROM memory_outbox")), 1)
+            loader.side_effect = None
+            loader.return_value = {"id": "new-provider", "type": "openai", "model": "new-model"}
+            replay = self.adapter.replay_quarantined_memory_task(
+                request["task_uid"], actor="explicit-rebind")
+        row = dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
+                            (replay["task_uid"],))[0])
+        self.assertEqual(row["pin_policy"], "strict")
+        self.assertEqual(row["provider_id"], "new-provider")
+        self.assertEqual(row["model_id"], "new-model")
+        self.assertEqual(row["config_fingerprint"], provider_config_fingerprint(loader.return_value))
+        self.assertEqual(row["replay_of_task_uid"], request["task_uid"])
+        self.assertEqual(dict(db.query("SELECT * FROM memory_outbox WHERE task_uid=?",
+                                      (request["task_uid"],))[0]), original)
+
     def test_synopsis_expired_lease_recovery_after_restart_fences_old_worker(self):
         version = self._archive_ready()
         queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)

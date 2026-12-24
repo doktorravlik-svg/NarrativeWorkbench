@@ -577,6 +577,8 @@ class ContextMixin:
                         return
                     try:
                         summary = resolve_summary(branch_uid, obj_type, obj_uid)
+                        if not summary:
+                            return
                         accepted = accepted_draft(branch_uid, obj_type, obj_uid)
                     except Exception:
                         summary, accepted = None, None
