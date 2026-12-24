@@ -61,6 +61,15 @@ class SummaryProjectionMixin:
             else:
                 self.db.exec("INSERT INTO memory_summaries(summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,source_state_version,generator_version,profile_version,summary_text,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'ready',?,?)",
                              (uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,int(expected_version),str(generator_version)[:80],str(profile_version)[:80],summary_text.strip(),now,now))
+            # Direct/manual scene publication owns its transaction here. Worker
+            # callers already reconcile after marking their task completed.
+            # Keep deterministic publication atomic with this projection write.
+            if target_type == "scene" and not transaction_open:
+                parent = self.db.query(
+                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
+                if parent:
+                    self._schedule_chapter_rollup_in_transaction(
+                        branch_uid, parent[0]["chapter_uid"], int(expected_version), summary_kind)
             if not transaction_open:
                 self.db.commit()
             return {"summary_uid":uid,"status":"ready","summary_kind":summary_kind}

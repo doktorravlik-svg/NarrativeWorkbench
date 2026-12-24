@@ -1341,3 +1341,10 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Exact baseline bec56c95521964dd6abaf82dbe6cb01c7b6642ac: Adapter 51609193488 and UI 51609193510 failed with no such column: branch_uid; Windows cross-process passed.
 - writing_chapters is global and has no branch_uid. Discover child chapters through active writing_object_state scene membership joined to writing_scenes, deduplicated and ordered.
 - Keep archive rebuild inside fork transaction; rerun exact CI before marking lifecycle complete.
+
+## Summary publication and structural lifecycle audit
+- Baseline 960d755dc818ba44e70604715a8ff3a0924d4ef3: Adapter 51609601886 PASS, UI 51609601819 PASS.
+- Verified existing eager reconciliation for accepted scene drafts, split/merge and move source/destination; Fork regressions retained.
+- Direct/manual scene Summary projection publication now reconciles its chapter in the same transaction; worker transaction-owned path retains its existing post-completion scheduling.
+- Added regression for changed manual projection producing a new current aggregate and idempotent reconciliation.
+- Pending exact CI. Full public archive/restore entry points and cross-branch structural effects remain open; no schema migration.

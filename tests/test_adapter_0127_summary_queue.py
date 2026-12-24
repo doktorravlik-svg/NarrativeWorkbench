@@ -1405,6 +1405,24 @@ os._exit(93)
         self.assertEqual([row["status"] for row in states], ["cancelled", "cancelled"])
         self.assertTrue(all(row["lease_token"] is None for row in states))
 
+    def test_manual_scene_summary_publication_rebuilds_ready_rollup_atomically(self):
+        version = self._archive_ready()
+        # Both detailed sources are already published by the fixture. A
+        # changed manual projection must create a new immutable aggregate.
+        old = self.adapter.get_current_chapter_scene_summary_rollup("b1", "ch1", version)
+        source = self.adapter.db.query(
+            "SELECT draft_uid,content_hash FROM writing_scene_drafts "
+            "WHERE branch_uid='b1' AND scene_uid='sc1' AND status='accepted'")[0]
+        self.adapter.put_summary_projection(
+            "b1", "scene", "sc1", "detailed", source["draft_uid"],
+            source["content_hash"], version, "Changed manual scene summary.")
+        current = self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", version)
+        self.assertEqual(current["status"], "current")
+        self.assertNotEqual(current["projection_uid"], old["projection_uid"])
+        self.assertEqual(self.adapter.reconcile_chapter_scene_summary_rollup(
+            "b1", "ch1", version)["status"], "reused")
+
     def test_scene_acceptance_reconciles_both_rollup_kinds_without_partial_archive(self):
         version = self._archive_ready()
         initial = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
