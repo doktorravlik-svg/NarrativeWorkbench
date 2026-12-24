@@ -506,6 +506,24 @@ class SummaryQueueTests(unittest.TestCase):
             "SELECT * FROM memory_summaries WHERE branch_uid='b1' ORDER BY target_uid")])
         self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
 
+    def test_fork_summary_lineage_remaps_both_endpoints(self):
+        draft = self.accepted_scene("Lineage source.")
+        chapter = self.adapter.create_draft("b1", "chapter", "ch1", "Chapter source.", self.adapter.get_state_version("b1"))
+        chapter = self.adapter.accept_draft("b1", "chapter", "ch1", chapter["draft_uid"], self.adapter.get_state_version("b1"))
+        version = self.adapter.get_state_version("b1")
+        child = self.adapter.put_summary_projection("b1", "scene", "sc1", "detailed", draft["draft_uid"], draft["content_hash"], version, "Child")
+        parent = self.adapter.put_summary_projection("b1", "chapter", "ch1", "detailed", chapter["draft_uid"], chapter["content_hash"], version, "Parent")
+        self.adapter.link_summary_lineage(parent["summary_uid"], child["summary_uid"])
+        self.adapter.ensure_branch("fork-lineage", "story1", "chat1", parent="b1")
+        rows = self.adapter.db.query(
+            "SELECT p.summary_uid AS p,c.summary_uid AS c,p.branch_uid AS pb,c.branch_uid AS cb "
+            "FROM memory_summary_lineage l JOIN memory_summaries p ON p.summary_uid=l.parent_summary_uid "
+            "JOIN memory_summaries c ON c.summary_uid=l.child_summary_uid WHERE p.branch_uid='fork-lineage'")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["pb"], rows[0]["cb"]), ("fork-lineage", "fork-lineage"))
+        self.assertNotEqual(rows[0]["p"], parent["summary_uid"])
+        self.assertNotEqual(rows[0]["c"], child["summary_uid"])
+
     def test_scene_worker_completion_automatically_publishes_ready_chapter(self):
         first = self.accepted_scene("First accepted prose.")
         second = self._add_second_accepted_scene()
