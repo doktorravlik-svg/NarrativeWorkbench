@@ -3094,3 +3094,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Direct/manual scene Summary projection publication now reconciles its chapter in the same transaction; worker transaction-owned path retains its existing post-completion scheduling.
 - Added regression for changed manual projection producing a new current aggregate and idempotent reconciliation.
 - Pending exact CI. Full public archive/restore entry points and cross-branch structural effects remain open; no schema migration.
+
+## Manual Summary publication CI correction
+- Exact baseline b081e5a5cbef367e890f843acf1181c3f697dff2: Adapter 51610390076 failed (74 tests: one failure, one error), UI 51610390108 PASS, Windows cross-process PASS.
+- Correct tests to assert the documented getter envelope current['projection'] and immediate current/reused behavior after eager manual publication; retain stale manifest rejection and immutable archive identity checks.
+- Pending exact CI; archive/restore API remains unverified.

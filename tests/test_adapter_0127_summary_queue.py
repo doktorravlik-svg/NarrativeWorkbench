@@ -1072,9 +1072,9 @@ os._exit(93)
         with self.assertRaises(VersionConflict):
             self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot)
         current = self.adapter.get_current_chapter_scene_summary_rollup("b1", "ch1", version)
-        self.assertEqual(current["status"], "missing")
+        self.assertEqual(current["status"], "current")
         revised = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
-        self.assertEqual(revised["status"], "created")
+        self.assertEqual(revised["status"], "reused")
         self.assertNotEqual(original["projection"]["projection_uid"], revised["projection"]["projection_uid"])
         self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 2)
 
@@ -1419,7 +1419,7 @@ os._exit(93)
         current = self.adapter.get_current_chapter_scene_summary_rollup(
             "b1", "ch1", version)
         self.assertEqual(current["status"], "current")
-        self.assertNotEqual(current["projection_uid"], old["projection_uid"])
+        self.assertNotEqual(current["projection"]["projection_uid"], old["projection"]["projection_uid"])
         self.assertEqual(self.adapter.reconcile_chapter_scene_summary_rollup(
             "b1", "ch1", version)["status"], "reused")
 
