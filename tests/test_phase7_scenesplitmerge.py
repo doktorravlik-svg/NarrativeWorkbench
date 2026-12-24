@@ -458,6 +458,33 @@ class SceneArchiveLifecycleTests(unittest.TestCase):
         self.assertEqual(a.get_state_version("b1"), before)
 
 
+class SceneArchiveQueueRegression(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_scene_and_chapter_summary_cancellation_is_branch_scoped(self):
+        from unittest.mock import patch
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        draft = fx.accept(uid, "Accepted text.")
+        v = a.get_state_version("b1")
+        with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+            task = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], v)
+            other = a.enqueue_summary_generation("other", "scene", uid,
+                fx.accept(uid, "Other branch.", "other")["draft_uid"], a.get_state_version("other"))
+        before = a.get_state_version("b1")
+        with patch.object(a, "_schedule_chapter_rollup_in_transaction",
+                          return_value={"status":"waiting_for_sources"}):
+            a.archive_scene("b1", uid, before)
+        row = a.db.query("SELECT status,lease_token FROM memory_outbox WHERE task_uid=?",(task["task_uid"],))[0]
+        self.assertEqual(row["status"], "cancelled")
+        self.assertIsNone(row["lease_token"])
+        row = a.db.query("SELECT status FROM memory_outbox WHERE task_uid=?",(other["task_uid"],))[0]
+        self.assertEqual(row["status"], "pending")
+
 if __name__ == "__main__":
     unittest.main()
 
