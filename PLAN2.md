@@ -2814,3 +2814,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - [x] Added caller-owned transaction rollback regression for archive helper (CI pending).
 - [!] Reserved outbox trigger requires model_call_required=true for generate_chapter_summary_rollup, while deterministic rollup manifest explicitly requires false. Existing generic source-current dispatch rejects unknown task types. Do not enable enqueue or claim until deterministic archive and optional LLM synopsis contracts are explicitly separated and SQL trigger/runtime/tests aligned. No silent flag flip.
 - [ ] Implement separate typed contracts, migration-safe trigger replacement, enqueue, dispatch, lease fencing and atomic completion; exact CI required.
+
+## 2026-12-24 — Chapter LLM Synopsis queue integration
+
+- [x] Real multi-scene enqueue, idempotency and strict result completion tests added.
+- [x] Input payload integrity, bounded output and lease-fenced quarantine hardened.
+- [x] Added two-connection fencing, stale projection cancellation and stale result visibility regressions.
+- [ ] Exact HEAD CI for implementation and documentation revisions.
+- [ ] Real provider worker dispatch, subprocess crash injection and production activation remain separate.
