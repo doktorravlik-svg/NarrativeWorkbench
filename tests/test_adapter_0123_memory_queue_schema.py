@@ -9,6 +9,7 @@ import sys
 import time
 import threading
 import hashlib
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -859,6 +860,40 @@ def test_corrupt_quarantined_input_cannot_be_replayed():
         cleanup(path)
 
 
+def test_damaged_active_lease_cannot_heartbeat_or_publish():
+    for operation in ("heartbeat", "completion"):
+        path = temp_db()
+        try:
+            adapter = Adapter(path, REGISTRY)
+            try:
+                setup_candidate(adapter)
+                insert_task(adapter)
+                claimed = adapter.claim_memory_task(now=101)
+                check(claimed is not None, "fixture obtains a real durable lease")
+                with patch.object(adapter, "_validated_queue_input",
+                                  side_effect=ValueError("simulated post-claim corruption")):
+                    if operation == "heartbeat":
+                        result = adapter.heartbeat_memory_task("task1", claimed["lease_token"], now=102)
+                        check(result is False, "damaged input cannot renew lease")
+                    else:
+                        result = adapter.complete_memory_task(
+                            "task1", claimed["lease_token"], {"records": []}, now=102)
+                        check(result["status"] == "quarantined", "damaged input cannot publish result")
+                row = adapter.db.query(
+                    "SELECT status,lease_token,lease_expires_at,hard_deadline_at,result_payload "
+                    "FROM memory_outbox WHERE task_uid='task1'")[0]
+                check(row["status"] == "quarantined" and row["lease_token"] is None
+                      and row["lease_expires_at"] is None and row["hard_deadline_at"] is None
+                      and row["result_payload"] is None,
+                      operation + ": quarantine clears lease without publishing")
+                check(not adapter.heartbeat_memory_task("task1", claimed["lease_token"], now=103),
+                      operation + ": old token cannot revive quarantined task")
+            finally:
+                adapter.close()
+        finally:
+            cleanup(path)
+
+
 if __name__ == "__main__":
     test_populated_0127_to_0128_preserves_exact_rows_after_reopen()
     test_fresh_and_upgrade_schema()
@@ -870,6 +905,7 @@ if __name__ == "__main__":
     test_concurrent_queue_claim_is_single_winner()
     test_quarantine_replay_is_explicit_and_linked()
     test_corrupt_quarantined_input_cannot_be_replayed()
+    test_damaged_active_lease_cannot_heartbeat_or_publish()
     test_lifecycle_edit_eagerly_cancels_leased_task()
     test_lifecycle_swipe_cancels_leased_task()
     test_lifecycle_swipe_delete_cancels_leased_task()
