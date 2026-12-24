@@ -2758,3 +2758,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - [x] Added subprocess os._exit crash tests after aggregate insertion and first lineage insertion; reopen must show zero partial rows and allow retry.
 - [ ] New exact-HEAD CI must confirm these tests. No local run claimed.
 - [ ] Worker enqueue/claim/completion and token-aware overflow remain separate, disabled work; archive persistence alone does not activate them.
+
+
+## 2026-12-24 — Writing State regression compatibility
+
+- Exact CI a254dcc: UI and Windows storage passed; Adapter stopped at stale 0.1.26 snapshot schema assertion.
+- Updated Writing State test to use current schema contract, preserve snapshot format 3 and remove 0.1.28 archive child/parent before reconstructing legacy schema.
+- No production changes. Exact new HEAD CI pending; downstream tests remain unverified.
