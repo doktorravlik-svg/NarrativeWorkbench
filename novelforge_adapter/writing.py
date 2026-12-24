@@ -1174,10 +1174,10 @@ class WritingMixin:
             self.db.exec(
                 "INSERT INTO writing_object_state "
                 "(branch_uid,object_type,object_uid,status,outline_text,metadata,lifecycle_state,updated_at) "
-                "VALUES (?,'scene',?,?, '', '{}',?,?) "
+                "VALUES (?,'scene',?,'drafting','','{}',?,?) "
                 "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
                 "lifecycle_state=excluded.lifecycle_state,updated_at=excluded.updated_at",
-                (branch_uid, scene_uid, archived and 'archived' or 'drafting', target, now))
+                (branch_uid, scene_uid, target, now))
             version = self.get_state_version(branch_uid)
             if version != expected_version + 1:
                 raise VersionConflict("unexpected branch version after scene lifecycle change")
