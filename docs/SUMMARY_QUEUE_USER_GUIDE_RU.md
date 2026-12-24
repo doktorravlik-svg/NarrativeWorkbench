@@ -95,3 +95,9 @@ Rollup повторно использует историческую проек
 - **cancelled** — старый результат не следует принимать; проверьте текущие сцены.
 
 Strict Replay сохраняет исходную модель и fingerprint конфигурации. Если конфигурация провайдера изменилась, не обходите проверку вручную. Старый worker после повторного захвата не может завершить задачу новым lease. Эти результаты не являются автоматически принятым каноном.
+
+## Fork archive and outbox policy
+- Previous d734dae: UI and Windows PASS, Adapter failed only new lineage fixture KeyError; corrected in 8fdf9d2.
+- Child fork rebuilds ready one-line/detailed Chapter Rollups from child-local Draft Summary sources at baseline version 0 inside the fork transaction. Historical parent archive IDs and manifests are not copied; missing sources leave no aggregate.
+- Outbox is not included in fork snapshot: pending, leased, retry, quarantine and completed tasks remain parent-local. Child generation requires explicit enqueue and new provider pin. Parent worker cannot publish to child through a copied lease.
+- Added archive source remapping and pending outbox isolation test. Exact CI for this package pending. No schema migration.
