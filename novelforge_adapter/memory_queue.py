@@ -985,6 +985,12 @@ class MemoryQueueMixin:
             if not rows:
                 raise StorageError("only quarantined memory tasks can be replayed")
             original = dict(rows[0])
+            # Replay must never create a fresh generation from corrupted bytes.
+            # Keep the original quarantined row unchanged and roll back on failure.
+            try:
+                self._validated_queue_input(original)
+            except (KeyError, TypeError, ValueError, RecursionError, UnicodeError) as exc:
+                raise StorageError("quarantined task input integrity check failed; replay refused") from exc
             if not self._memory_task_source_is_current(original):
                 raise VersionConflict("quarantined task source is stale; replay is not permitted")
             replay_uid = "mtask-" + uuid.uuid4().hex
