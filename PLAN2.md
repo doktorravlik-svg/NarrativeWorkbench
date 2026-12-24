@@ -2907,3 +2907,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Baseline 8a483cc: UI PASS; Adapter failed on two fixture defects. Corrected legacy fixture insertion without bypassing immutable triggers and migration claim ordering.
 - Restored ten Quick Idea Inbox functions to unittest discovery; tightened writing validation exceptions; replaced Receipts silent pass and Corkboard tautological wait with observable browser conditions.
 - Full 101-file audit remains open; unverified Stage 2–4 refactors are not marked complete. Current CI pending.
+
+
+### Consolidated CI and test discovery repair
+- Exact baseline 80dec0b: UI 51571083957 PASS; Adapter 51571084168 failed on fixture key length and pre-claim replay snapshot.
+- Legacy fixture now uses a valid SHA-256 idempotency key; migration snapshot records the actual leased state before upgrade.
+- Shared unittest loader preserves existing class tests in mixed modules; version-hygiene regex corrected and self-tested.
+- Schema 0.1.28 unchanged; exact new HEAD CI pending. Full procedural-test discovery audit remains open.

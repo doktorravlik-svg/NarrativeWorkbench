@@ -6,6 +6,11 @@ import unittest
 
 
 class AdapterVersionHygieneTests(unittest.TestCase):
+    def test_version_pattern_matches_real_version(self):
+        pattern = r"0\.1\.\d+(?:\.\d+)?"
+        self.assertIsNotNone(re.fullmatch(pattern, "0.1.28"))
+        self.assertIsNone(re.fullmatch(pattern, "0x1x28"))
+
     def test_no_literal_current_version_comparisons(self):
         root = pathlib.Path(__file__).resolve().parents[1] / "novelforge_adapter"
         offenders = []

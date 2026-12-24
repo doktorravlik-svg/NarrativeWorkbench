@@ -638,7 +638,8 @@ class SummaryQueueTests(unittest.TestCase):
                                         (request["task_uid"],))[0])
         legacy = dict(original_strict)
         legacy["task_uid"] = "legacy-replay-fixture"
-        legacy["idempotency_key"] = "legacy-replay-fixture-key"
+        legacy["idempotency_key"] = __import__("hashlib").sha256(
+            b"legacy-replay-fixture-key").hexdigest()
         legacy["pin_policy"] = "legacy_unpinned"
         legacy["provider_config_version"] = 0
         columns = list(legacy)

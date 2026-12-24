@@ -124,7 +124,9 @@ def make_load_tests():
     caller_globals = inspect.currentframe().f_back.f_globals
 
     def load_tests(loader, tests, pattern):  # noqa: ARG001 (protocol signature)
-        suite = unittest.TestSuite()
+        # Preserve TestCase classes already collected by unittest discovery.
+        # Replacing this suite silently dropped class-based tests in mixed modules.
+        suite = tests
         for name, obj in sorted(caller_globals.items()):
             if name.startswith("test_") and callable(obj):
                 suite.addTest(unittest.FunctionTestCase(obj, description=name))
