@@ -159,8 +159,16 @@ def test_fresh_and_upgrade_schema():
             check(bool(adapter.db.query(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_outbox'")),
                 "0.1.22 to 0.1.23 migration recreates outbox")
-            adapter._migrate()
-            check(True, "0.1.23 migration is idempotent")
+            # _migrate deliberately leaves marker ownership to _ensure_schema.
+            # Exercise the actual initialization lifecycle for repeat opens.
+            adapter._ensure_schema()
+            check(adapter.db.query(
+                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
+                "repeated initialization retains current schema version")
+            adapter._verify_rollup_archive()
+            check(not adapter.db.query("PRAGMA foreign_key_check"),
+                  "repeated initialization preserves archive foreign keys")
+            check(True, "0.1.23 migration is idempotent through _ensure_schema")
         finally:
             adapter.close()
     finally:
