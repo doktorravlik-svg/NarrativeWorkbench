@@ -295,5 +295,50 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
         self.assertEqual(first.get_state_version("main"), expected + 1)
 
 
+    def test_orphan_branch_and_invalid_version_are_quarantined_idempotently(self):
+        cases = [("orphan", "missing", '{"pre_image":{},"staged":{},"expected_version":0}'),
+                 ("bool-version", "main", '{"pre_image":{},"staged":{},"expected_version":true}'),
+                 ("text-version", "main", '{"pre_image":{},"staged":{},"expected_version":"0"}')]
+        seed = Adapter(self.db_path, REGISTRY)
+        try:
+            for txid, branch, payload in cases:
+                seed.db.exec("INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                             (txid, 1, "prepared", branch, payload, 100))
+        finally:
+            seed.close()
+        for _ in range(2):
+            recovered = Adapter(self.db_path, REGISTRY)
+            try:
+                for txid, _, _ in cases:
+                    rows = recovered.db.query("SELECT state FROM wal WHERE txid=? ORDER BY seq", (txid,))
+                    self.assertEqual([r["state"] for r in rows], ["prepared", "needs_manual"])
+                self.assertEqual(recovered.get_state_version("main"), 0)
+                self.assertEqual(recovered.db.query("PRAGMA integrity_check")[0][0], "ok")
+                self.assertEqual(recovered.db.query("PRAGMA foreign_key_check"), [])
+            finally:
+                recovered.close()
+
+    def test_durable_applied_and_verified_empty_stage_recover_idempotently(self):
+        seed = Adapter(self.db_path, REGISTRY)
+        try:
+            for state in ("applied", "verified"):
+                txid = "durable-" + state
+                seed.db.exec("INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                             (txid, 1, state, "main",
+                              '{"pre_image":{},"staged":{},"expected_version":0}', 100))
+        finally:
+            seed.close()
+        for _ in range(2):
+            recovered = Adapter(self.db_path, REGISTRY)
+            try:
+                for state in ("applied", "verified"):
+                    rows = recovered.db.query("SELECT state FROM wal WHERE txid=? ORDER BY seq",
+                                              ("durable-" + state,))
+                    self.assertEqual([r["state"] for r in rows], [state, "rolled_back"])
+                self.assertEqual(recovered.get_state_version("main"), 0)
+                self.assertEqual(recovered.db.query("PRAGMA integrity_check")[0][0], "ok")
+            finally:
+                recovered.close()
+
 if __name__ == "__main__":
     unittest.main()
