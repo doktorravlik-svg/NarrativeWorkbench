@@ -3314,3 +3314,20 @@ Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 5162305097
 - [ ] Integrate observer into actual runtime lifecycle, provider selection, worker completion and synopsis dispatch only after API contract review. The current facade is opt-in and does not alter queue semantics or automatically execute maintenance.
 - [ ] Verify deterministic rollup return contract, expected-version fencing, stale task cancellation and authoritative projection behavior before enabling fallback dispatch.
 - [ ] No ML observer dependencies were found at baseline; supplied hybrid implementation remains deferred. No blanket exception added to version hygiene.
+
+
+### Unified WAL / Runtime Observer integration — 2026-12-24
+
+Verified previous exact HEAD f19f5d230c6715792b96ffdfc736d2073edf7caa: Adapter push 51659782413 PASS, Adapter PR 51659789641 PASS, UI 51659789661 PASS.
+
+- [x] Applied/verified WAL recovery: check branch version before replay OR rollback; mismatch/absent fence becomes needs_manual without touching Ledger.
+- [x] Add nonempty Ledger regression for both stale applied and verified states; repeated startup preserves data.
+- [x] Runtime explicit opt-in observer initialization/close, provider switch notification, claimed Synopsis worker telemetry and explicit deterministic rollup API delegation.
+- [x] Isolate observer failures from durable Synopsis result and successful provider switch.
+- [x] Add integration tests for disabled/enabled fallback, exact expected-version forwarding, no implicit enqueue, and worker telemetry failure isolation.
+- [x] Document deterministic rollup and LLM Synopsis as distinct artifacts; schema remains 0.1.28.
+- [ ] Verify exact final HEAD CI and inspect failures; do not mark new tests passed until run completes.
+- [ ] Wire explicit close into actual application shutdown after identifying ownership of runtime/adapter lifecycle.
+- [ ] Add real Adapter-backed end-to-end fallback test with two scenes, source edits, stale leased Synopsis cancellation and provider recovery.
+- [ ] Add concurrent nonempty staged recovery across separate processes; existing competing process test covers empty prepared payload only.
+- [ ] Do not activate automatic fallback dispatch or ML observer until above integration tests pass. Explicit fallback does not cancel pending/leased tasks.
