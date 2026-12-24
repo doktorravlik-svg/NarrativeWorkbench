@@ -1,0 +1,58 @@
+"""Contract tests for the dependency-free ordering prototype."""
+import random
+import sqlite3
+import unittest
+
+from novelforge_adapter.ordering import (
+    OrderingError, generate_key_between, generate_n_keys_between, validate_key,
+)
+
+
+class OrderingTests(unittest.TestCase):
+    def test_examples_and_integer_boundaries(self):
+        self.assertEqual(generate_key_between(), "a0")
+        self.assertEqual(generate_key_between("a0", "a1"), "a0V")
+        self.assertEqual(generate_key_between("Zz", "a0"), "ZzV")
+        self.assertEqual(generate_key_between(None, "a0"), "Zz")
+        self.assertEqual(generate_key_between("az", None), "b00")
+
+    def test_invalid(self):
+        for key in ("", "a", "a00", "a!", "A" + "0" * 26):
+            with self.subTest(key=key), self.assertRaises(OrderingError):
+                validate_key(key)
+        with self.assertRaises(OrderingError):
+            generate_key_between("a1", "a1")
+        with self.assertRaises(OrderingError):
+            generate_n_keys_between("a1", "a0", 0)
+
+    def test_batch_and_binary_order(self):
+        keys = generate_n_keys_between("a0", "a1", 1000)
+        self.assertEqual(len(set(keys)), 1000)
+        self.assertEqual(keys, sorted(keys))
+        self.assertTrue(all("a0" < k < "a1" for k in keys))
+        db = sqlite3.connect(":memory:")
+        try:
+            db.execute("CREATE TABLE positions(k TEXT COLLATE BINARY)")
+            db.executemany("INSERT INTO positions VALUES (?)", [(k,) for k in reversed(keys)])
+            self.assertEqual([r[0] for r in db.execute("SELECT k FROM positions ORDER BY k")], keys)
+        finally:
+            db.close()
+
+    def test_seeded_insertions(self):
+        rng = random.Random(1729)
+        keys = []
+        for _ in range(10000):
+            i = rng.randrange(len(keys) + 1)
+            key = generate_key_between(keys[i-1] if i else None,
+                                       keys[i] if i < len(keys) else None)
+            keys.insert(i, key)
+        self.assertEqual(keys, sorted(set(keys)))
+        for key in keys:
+            validate_key(key)
+
+    def test_append_and_prepend(self):
+        for left, right in ((None, "a0"), ("a0", None), (None, None)):
+            keys = generate_n_keys_between(left, right, 100)
+            self.assertEqual(keys, sorted(set(keys)))
+            self.assertTrue(all((left is None or left < k) and
+                                (right is None or k < right) for k in keys))
