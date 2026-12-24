@@ -3161,3 +3161,9 @@ Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 5162305097
 - Synopsis runner: verify input snapshot SHA/size and current source before transport; quarantine invalid snapshot, retry transient configuration I/O without raw error; preserve strict pin and completion-time fencing.
 - Added tampered-claim and transient configuration regressions. Exact new CI pending.
 - Still open: branch-local Scene Archive/Restore/Delete contract and audit semantics, cancellation across lifecycle, full Move/Reorder/cross-branch rollback matrix, applied/verified WAL fault matrix, continuity duplicate no-op matrix, production dispatch integration, full test inventory/CI. Do not mark these complete from this pass.
+
+
+#### Verified baseline discovery artifact
+- Adapter run 51623050977 artifact 17783148423: 106 test modules scanned, 17 procedural modules, zero syntax errors, zero source-read errors, zero discovery risks. This verifies static discovery inventory only, not complete behavioral coverage.
+- Added stale Synopsis preflight regression: source replacement after claim must cancel before transport and clear the lease. Exact new HEAD CI pending.
+- No claim that Scene Archive/Restore/Delete, full cross-branch move matrix, applied/verified WAL recovery, or production dispatch is complete.
