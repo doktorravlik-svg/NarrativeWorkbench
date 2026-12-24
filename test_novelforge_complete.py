@@ -551,7 +551,7 @@ def run_integration():
                      "source_message_uid": "m0", "source_swipe_uid": "s1", "source_revision": 1,
                      "source_state_version": 0,
                      "content_hash": sha256(BASE_REC)}}
-    pre = {}
+    pre = {"k1": None}
     a._wal("TXJ", "prepared", "b1", {"pre_image": pre, "staged": staged, "expected_version": 0})
     a._apply_staged("b1", staged)  # autocommit (isolation_level=None)
     a._wal("TXJ", "applied", "b1", {"pre_image": pre, "staged": staged, "expected_version": 0})
@@ -645,7 +645,7 @@ def run_integration():
         "'assertion_status':'active','known_by':'','source':'','reveal_condition':'',"
         "'source_message_uid':'m0','source_swipe_uid':'s1','source_revision':1,"'source_state_version':0,""
         "'content_hash':A.sha256({'type':'item'})}}\n"
-        "pre = {}\n"
+        "pre = {"k1": None}\n"
         "a._wal('TXN','prepared','b1',{'pre_image':pre,'staged':staged,'expected_version':0})\n"
         "a._apply_staged('b1', staged)\n"
         "a._wal('TXN','applied','b1',{'pre_image':pre,'staged':staged,'expected_version':0})\n"
