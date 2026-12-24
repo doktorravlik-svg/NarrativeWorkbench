@@ -1,3 +1,13 @@
+## 2026-12-24 — Reference-vector and CI verification (PLAN2)
+
+- [x] Exact prior HEAD `aafbf8bfa73ffc079e44ad9f503147545a17d0ed`: push Adapter 51637687770 PASS; PR Adapter 51637696908 PASS; PR UI 51637696868 PASS.
+- [x] Added public rocicorp/httpie default Base62 single and batch golden vectors as independent fixtures, including SQLite BINARY ordering and duplicate rejection.
+- [ ] Execute new golden-vector tests on exact new HEAD; do not assume compatibility beyond tested vectors.
+- [ ] Compare randomized valid intervals against reference in test-only environment; document deliberate reversed-bound behavior (NovelForge rejects).
+- [ ] Benchmark hot-gap growth and choose rebalance thresholds only from measurements.
+- [ ] Verify existing outbox claim, lease fencing, cancellation and stale completion before any queue refactor.
+- [ ] Keep production scene ordering, schema 0.1.28, and existing move semantics unchanged until branch-local design is approved.
+
 ## 2026-12-24 — Prototype hardening and source triage (PLAN2)
 
 - [x] Previous exact HEAD `b68fb7d95abc39eae73e1f88948ce3cc3da7a378`: Adapter push run 51636666604 PASS, PR Adapter run 51636672825 PASS, PR UI run 51636672855 PASS.
