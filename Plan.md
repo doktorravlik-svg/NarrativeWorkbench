@@ -1365,3 +1365,8 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Adapter 51615122527 PASS; UI 51615122515 PASS.
 - Added public manual publication regression: partial sources publish no aggregate; completing one_line publishes only that kind; detailed remains missing until its own second source; both archives preserve ordered lineage and repeated reads reuse existing identities.
 - Exact CI for new regression pending. Public scene archive/restore remains open; no schema change.
+
+## Summary lifecycle contract and CI correction
+- Baseline 276a3717bc1832986b40735dc2170fbe62f8c702: Adapter 51619494944 FAIL (one new regression raised ChapterRollupSourcesPending); UI 51619494949 PASS; Windows cross-process PASS.
+- Correct the new regression to use reconciliation's explicit waiting_for_sources result; keep the strict getter unchanged and verify zero partial archive rows and independent kinds.
+- Exact corrected CI pending. Scene archive/restore API remains open; no schema migration.

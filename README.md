@@ -500,3 +500,7 @@ Run `python tests/discovery_audit.py tests` to print the JSON inventory; add `--
 
 
 Test discovery inventory is published by Adapter CI as `test-discovery-report`. Review its `risk_counts` and candidate modules; a static inventory is not a substitute for executing unittest and Playwright. The visual E2E HUD wrapping regression runs as a TestCase method on 320, 360 and 390 px viewports.
+
+### Chapter Summary lifecycle
+
+Scene summaries are tied to the accepted draft. One-line and detailed rollups are independent: an aggregate is published only after every current scene source for that kind is ready. Use reconciliation to inspect `waiting_for_sources`; the strict current getter may raise when sources are incomplete. Historical rollups remain immutable. Public scene archive/restore is not yet verified; see `PLAN2.md` for exact CI status.

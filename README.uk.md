@@ -102,3 +102,7 @@ python test_novelforge_complete.py
 
 
 Adapter CI публікує інвентар `test-discovery-report`. Перевіряйте `risk_counts` та модулі-кандидати; статичний звіт не замінює виконання unittest і Playwright. Візуальний регресійний тест перенесення HUD виконується як метод TestCase на ширині 320, 360 і 390 px.
+
+### Життєвий цикл Chapter Summary
+
+Summary сцени прив’язано до прийнятого чернеткового тексту. One-line і detailed rollup незалежні: агрегат публікується лише після готовності всіх поточних джерел відповідного типу. Reconciliation повертає `waiting_for_sources`, коли джерела ще не готові; строгий getter може підняти виняток. Історичні rollup незмінні. Публічний archive/restore сцени ще не перевірено; точний стан CI наведено в `PLAN2.md`.

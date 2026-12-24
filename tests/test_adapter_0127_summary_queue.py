@@ -1418,8 +1418,8 @@ os._exit(93)
         publish("sc1", first, "one_line", "First short.")
         publish("sc1", first, "detailed", "First detailed.")
         for kind in ("one_line", "detailed"):
-            self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
-                "b1", "ch1", version, kind)["status"], "missing")
+            self.assertEqual(self.adapter.reconcile_chapter_scene_summary_rollup(
+                "b1", "ch1", version, kind)["status"], "waiting_for_sources")
         self.assertEqual(self.adapter.db.query(
             "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 0)
 
@@ -1427,8 +1427,8 @@ os._exit(93)
         short = self.adapter.get_current_chapter_scene_summary_rollup(
             "b1", "ch1", version, "one_line")
         self.assertEqual(short["status"], "current")
-        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
-            "b1", "ch1", version, "detailed")["status"], "missing")
+        self.assertEqual(self.adapter.reconcile_chapter_scene_summary_rollup(
+            "b1", "ch1", version, "detailed")["status"], "waiting_for_sources")
         self.assertEqual(self.adapter.db.query(
             "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 1)
 

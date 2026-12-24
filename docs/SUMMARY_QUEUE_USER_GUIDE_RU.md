@@ -101,3 +101,7 @@ Strict Replay сохраняет исходную модель и fingerprint к
 - Child fork rebuilds ready one-line/detailed Chapter Rollups from child-local Draft Summary sources at baseline version 0 inside the fork transaction. Historical parent archive IDs and manifests are not copied; missing sources leave no aggregate.
 - Outbox is not included in fork snapshot: pending, leased, retry, quarantine and completed tasks remain parent-local. Child generation requires explicit enqueue and new provider pin. Parent worker cannot publish to child through a copied lease.
 - Added archive source remapping and pending outbox isolation test. Exact CI for this package pending. No schema migration.
+
+## Ручное обновление Scene Summary и ожидание Chapter Rollup
+
+При публикации Summary принятой сцены система проверяет остальные сцены главы для того же типа (`one_line` или `detailed`). Если хотя бы один источник отсутствует, reconciliation возвращает `waiting_for_sources`; частичный Chapter Rollup не записывается. Второй тип Summary проверяется отдельно. После готовности всех источников агрегат создаётся или повторно используется при совпадении проверенной lineage. Строгий getter текущего Rollup при неполных источниках может выбросить `ChapterRollupSourcesPending`: это не означает повреждение базы. Старые архивы не перезаписываются. Полноценное архивирование и восстановление самой сцены пока не следует считать завершённым.
