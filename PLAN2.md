@@ -1,3 +1,14 @@
+## 2026-12-24 — WAL regression closure block (34e6d743)
+
+- [x] Exact d0146fe Adapter push 51652979176 and PR 51652989022 FAILED; Windows storage passed; UI 51652988991 PASS.
+- [x] Inspected failing job 159663345362: full regression J and O durable applied recovery failed (22/24 integration); earlier focused checks were insufficient.
+- [x] Identified legacy synthetic crash fixtures omitted source_state_version required by current staged verifier; aligned both fixtures to version 0 and explicit pre-image.
+- [x] Added real _stage/_apply_staged replay tests for applied/verified, hash mismatch, repeated restart and foreign keys.
+- [x] Added fail-closed staged/pre-image key coverage and pre-image branch/idempotency identity checks; added incomplete coverage and cross-branch regression.
+- [ ] Exact new HEAD CI pending; no PASS claim for new implementation.
+- [ ] Full valid multi-record partial replay, version mismatch, process-kill durable commit and scene lifecycle remain open.
+- [ ] Schema remains 0.1.28; no migration or scene API changes in this block.
+
 ## 2026-12-24 — Recovery continuation (32358a6)
 
 - [x] Exact fixture-fix commit 3c659299: Adapter push 51651825967 PASS, Adapter PR 51651832349 PASS; UI 51651832197 CANCELLED, not green.
