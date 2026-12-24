@@ -870,12 +870,11 @@ os._exit(93)
         self.assertFalse(self.adapter.db.query("SELECT * FROM memory_outbox"))
 
     def test_synopsis_invalid_result_and_identity_are_quarantined(self):
+        version = self._archive_ready()
         for mutation in ("extra", "hash", "model", "profile", "oversize"):
             with self.subTest(mutation=mutation):
-                version, queued, task = self._synopsis_task() if mutation == "extra" else (version, None, None)
-                if task is None:
-                    queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version, profile_version=mutation)
-                    task = self.adapter.claim_memory_task()
+                queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version, profile_version=mutation)
+                task = self.adapter.claim_memory_task()
                 result = self._synopsis_result(task)
                 if mutation == "extra": result["unexpected"] = True
                 if mutation == "hash": result["source_manifest_hash"] = "0" * 64

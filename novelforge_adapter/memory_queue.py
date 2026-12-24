@@ -609,7 +609,7 @@ class MemoryQueueMixin:
                  task_schema_version,result_schema_version,target_type,target_uid,profile_id,profile_version,
                  provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,
                  idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at)
-                VALUES (?,?,?,?,?,1,1,'chapter',?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)""",
+                VALUES (?,?,?,?,?,1,1,'chapter',?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)""",
                 (uid, branch_uid, digest, int(expected_version), self.MEMORY_TASK_CHAPTER_SYNOPSIS,
                  chapter_uid, str(profile_id), str(profile_version), pin["provider_id"], pin["provider_type"],
                  pin["model_id"], pin["config_fingerprint"], pin["provider_config_version"], pin["pin_policy"],
