@@ -2736,3 +2736,15 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added two-thread/two-Adapter same-file convergence test with barrier, exact manifest pin, one created/one reused, identical projection UID, complete lineage and FK check.
 - Added stale expected manifest rollback/no-write/retry test.
 - Tests added, execution and exact HEAD CI pending. Populated 0.1.27 upgrade and crash injection remain open.
+
+
+## 2026-12-24 — Migration fixture repair and archive structural verification
+
+- [x] Populated 0.1.27 → 0.1.28 migration, FK integrity and repeated reopen passed in Adapter CI run 51513118211 on b68034a.
+- [x] Summary Queue passed on the same run. Windows cross-process storage passed.
+- [x] Corrected remaining physical legacy fixtures in d08677f; exact CI still required.
+- [x] Strengthened archive verifier to inspect FK targets/actions, unique index column order, lookup index order and complete immutable trigger definitions.
+- [x] Added negative tests for same-named no-op trigger and wrong lookup index order.
+- [ ] Confirm exact CI of this new commit; no local execution claimed.
+- [ ] Accepted Scene Draft populated upgrade, subprocess crash injection, structural lifecycle/source drift and full worker completion remain open.
+- [ ] Accessibility and host compatibility items elsewhere in this plan remain open; do not infer completion from archive tests.

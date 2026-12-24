@@ -49,6 +49,55 @@ class ChapterRollupArchiveMixin:
             if not self.db.query("SELECT name FROM sqlite_master WHERE name=?", (name,)):
                 raise StorageError("missing rollup archive object: "+name)
 
+        foreign_keys = {
+            "chapter_rollup_projections": {
+                ("branch_uid","branches","branch_uid"),
+                ("chapter_uid","writing_chapters","chapter_uid")},
+            "chapter_rollup_sources": {
+                ("projection_uid","chapter_rollup_projections","projection_uid"),
+                ("scene_uid","writing_scenes","scene_uid"),
+                ("draft_uid","writing_scene_drafts","draft_uid"),
+                ("summary_uid","memory_summaries","summary_uid")},
+        }
+        for table, required in foreign_keys.items():
+            rows = self.db.query("PRAGMA foreign_key_list("+table+")")
+            actual = {(r["from"],r["table"],r["to"]) for r in rows
+                      if r["on_delete"] == "RESTRICT" and r["on_update"] == "NO ACTION"}
+            if actual != required or len(rows) != len(required):
+                raise StorageError("invalid rollup archive foreign keys: "+table)
+
+        def index_columns(name):
+            return tuple(r["name"] for r in self.db.query("PRAGMA index_info("+name+")"))
+
+        unique = {
+            "chapter_rollup_projections": {("projection_uid",),
+                ("branch_uid","chapter_uid","summary_kind","manifest_hash")},
+            "chapter_rollup_sources": {("projection_uid","position"),
+                ("projection_uid","scene_uid")},
+        }
+        for table, required in unique.items():
+            rows = self.db.query("PRAGMA index_list("+table+")")
+            actual = {index_columns(r["name"]) for r in rows if r["unique"] and not r["partial"]}
+            if actual != required:
+                raise StorageError("invalid rollup archive uniqueness: "+table)
+        lookup = self.db.query("PRAGMA index_list(chapter_rollup_projections)")
+        if not any(r["name"] == "idx_rollup_lookup" and not r["unique"] and not r["partial"]
+                   for r in lookup) or index_columns("idx_rollup_lookup") != (
+                       "branch_uid","chapter_uid","summary_kind","manifest_hash"):
+            raise StorageError("invalid rollup lookup index")
+
+        # Object names alone do not prove append-only semantics. Compare the
+        # complete trigger body and event against the migration's canonical DDL.
+        for table in expected:
+            for action in ("UPDATE","DELETE"):
+                name = table+"_no_"+action.lower()
+                rows = self.db.query("SELECT sql FROM sqlite_master WHERE type='trigger' AND name=? AND tbl_name=?",
+                                     (name,table))
+                canonical = ("CREATE TRIGGER "+name+" BEFORE "+action+" ON "+table+
+                    " BEGIN SELECT RAISE(ABORT,'Chapter rollup archive is immutable'); END")
+                if len(rows) != 1 or " ".join(rows[0]["sql"].split()) != " ".join(canonical.split()):
+                    raise StorageError("invalid rollup archive trigger: "+name)
+
     def _rollup_live(self, branch_uid, chapter_uid, expected_version, summary_kind):
         return self._build_chapter_scene_summary_rollup_manifest_snapshot(
             branch_uid,chapter_uid,expected_version,summary_kind)

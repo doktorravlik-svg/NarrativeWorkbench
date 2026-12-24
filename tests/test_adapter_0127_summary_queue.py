@@ -698,6 +698,23 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.get_summary_projection("b1", "chapter", "ch1", "detailed"), [])
 
 
+    def test_archive_structure_rejects_same_named_noop_trigger(self):
+        db = self.adapter.db
+        name = "chapter_rollup_sources_no_delete"
+        db.exec("DROP TRIGGER "+name)
+        db.exec("CREATE TRIGGER "+name+" BEFORE DELETE ON chapter_rollup_sources BEGIN SELECT 1; END")
+        db.commit()
+        with self.assertRaises(StorageError):
+            self.adapter._verify_rollup_archive()
+
+    def test_archive_structure_rejects_wrong_lookup_column_order(self):
+        db = self.adapter.db
+        db.exec("DROP INDEX idx_rollup_lookup")
+        db.exec("CREATE INDEX idx_rollup_lookup ON chapter_rollup_projections(chapter_uid,branch_uid,summary_kind,manifest_hash)")
+        db.commit()
+        with self.assertRaises(StorageError):
+            self.adapter._verify_rollup_archive()
+
     def test_single_scene_rollup_reuses_projection_without_creating_chapter_projection(self):
         draft = self.accepted_scene("Accepted prose remains the only manuscript source.")
         self._put_scene_summary("sc1", draft, "A traveler enters the observatory.")
