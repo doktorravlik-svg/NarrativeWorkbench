@@ -434,6 +434,30 @@ class SummaryQueueTests(unittest.TestCase):
         self._put_scene_summary("sc2", second, "Second summary.")
         return self.adapter.get_state_version("b1")
 
+    def test_rollup_reuses_archive_after_unaccepted_draft_advances_branch(self):
+        version = self._archive_ready()
+        first = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(first["status"], "created")
+        archived = first["projection"]
+        self.adapter.create_draft("b1", "scene", "sc1", "Unaccepted alternate prose.", version)
+        current = self.adapter.get_state_version("b1")
+        self.assertGreater(current, version)
+        live = self.adapter.build_chapter_scene_summary_rollup_manifest("b1", "ch1", current)
+        self.assertNotEqual(live["manifest_hash"], archived["manifest_hash"])
+        read = self.adapter.get_current_chapter_scene_summary_rollup("b1", "ch1", current)
+        self.assertEqual(read["status"], "current")
+        self.assertEqual(read["projection"]["projection_uid"], archived["projection_uid"])
+        self.assertEqual(read["projection"]["source_state_version"], version)
+        again = self.adapter.persist_chapter_scene_summary_rollup(
+            "b1", "ch1", current, expected_manifest_hash=live["manifest_hash"])
+        self.assertEqual(again["status"], "reused")
+        self.assertEqual(again["projection"], archived)
+        self.assertEqual(len(self.adapter.db.query("SELECT projection_uid FROM chapter_rollup_projections")), 1)
+        self.assertEqual(len(self.adapter.db.query("SELECT position FROM chapter_rollup_sources")), 2)
+        with self.assertRaises(VersionConflict):
+            self.adapter.persist_chapter_scene_summary_rollup(
+                "b1", "ch1", current, expected_manifest_hash=archived["manifest_hash"])
+
     def test_populated_0127_upgrade_preserves_real_accepted_scene_sources(self):
         version = self._archive_ready()
         db = self.adapter.db

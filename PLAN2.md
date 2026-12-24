@@ -2822,3 +2822,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - [x] Added two-connection fencing, stale projection cancellation and stale result visibility regressions.
 - [ ] Exact HEAD CI for implementation and documentation revisions.
 - [ ] Real provider worker dispatch, subprocess crash injection and production activation remain separate.
+
+
+## Chapter Rollup — content-equivalent archive reuse
+- Live optimistic concurrency remains fenced by the current branch version and optional live manifest hash.
+- Historical archive lookup ignores only source_state_version; branch/chapter/kind, ordered scene identities, accepted Draft and Summary hashes remain mandatory.
+- Existing archive rows and their original audit version remain immutable; exact historical integrity and relational lineage are still checked before reuse.
+- Added regression for unaccepted Candidate changing branch version without changing Accepted Scene sources. Exact-HEAD CI must confirm.

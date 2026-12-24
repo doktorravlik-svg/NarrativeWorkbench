@@ -1,6 +1,7 @@
 """Additive immutable Chapter Rollup archive. No worker dispatch."""
 from .common import StorageError, VersionConflict, now_ts
 import hashlib
+import json
 import uuid
 
 class ChapterRollupArchiveMixin:
@@ -121,6 +122,39 @@ class ChapterRollupArchiveMixin:
             raise StorageError("rollup archive integrity mismatch")
         return row
 
+    def _rollup_archive_equivalent(self, snapshot):
+        """Reuse verified immutable output when only the branch audit version changed.
+
+        The live builder has already fenced expected_version. Historical provenance
+        remains untouched; every scene identity, order and content hash must match.
+        """
+        exact = self._rollup_archive_row(snapshot)
+        if exact:
+            return exact
+        live = snapshot["manifest"]
+        live_identity = {k: v for k, v in live.items() if k != "source_state_version"}
+        candidates = self.db.query(
+            "SELECT manifest_json FROM chapter_rollup_projections "
+            "WHERE branch_uid=? AND chapter_uid=? AND summary_kind=? "
+            "ORDER BY created_at,projection_uid",
+            (live["branch_uid"], live["chapter_uid"], live["summary_kind"]))
+        for candidate in candidates:
+            try:
+                archived = json.loads(candidate["manifest_json"])
+                if not isinstance(archived, dict):
+                    raise ValueError("manifest must be an object")
+                if self._memory_json_bytes(archived).decode("utf-8") != candidate["manifest_json"]:
+                    raise ValueError("noncanonical manifest")
+                if {k: v for k, v in archived.items() if k != "source_state_version"} != live_identity:
+                    continue
+                historical = dict(snapshot)
+                historical["manifest"] = archived
+                historical["manifest_hash"] = hashlib.sha256(self._memory_json_bytes(archived)).hexdigest()
+                return self._rollup_archive_row(historical)
+            except (TypeError, ValueError, KeyError) as exc:
+                raise StorageError("invalid historical rollup manifest") from exc
+        return None
+
     def _persist_chapter_scene_summary_rollup_in_transaction(self, branch_uid, chapter_uid, expected_version,
                                                                summary_kind="detailed", expected_manifest_hash=None):
         """Caller owns BEGIN IMMEDIATE; rebuild, verify and persist without committing.
@@ -133,7 +167,7 @@ class ChapterRollupArchiveMixin:
             raise VersionConflict("rollup manifest changed")
         if snapshot["mode"] == "reuse_scene_projection":
             return {"status":"reused_scene","snapshot":snapshot}
-        row = self._rollup_archive_row(snapshot)
+        row = self._rollup_archive_equivalent(snapshot)
         if row:
             return {"status":"reused","projection":row}
         m = snapshot["manifest"]
@@ -166,7 +200,7 @@ class ChapterRollupArchiveMixin:
             if snapshot["mode"] == "reuse_scene_projection":
                 result = {"status":"reused_scene","snapshot":snapshot}
             else:
-                row = self._rollup_archive_row(snapshot)
+                row = self._rollup_archive_equivalent(snapshot)
                 result = {"status":"current" if row else "missing","projection":row}
             self.db.commit()
             return result
