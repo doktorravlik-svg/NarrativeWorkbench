@@ -2890,3 +2890,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added public-API integration regression for expired Synopsis lease after database reopen, retry backoff, new fencing token, rejection of old completion, and successful new-worker completion.
 - Schema remains 0.1.28. Current commit CI must pass before marking this case verified.
 - Legacy replay rebinding and Context Builder query audit remain separate open work.
+
+### 2026-12-24 — Documentation and Context Builder audit
+- [x] Exact HEAD `1fe64bc`: Adapter 51563442421 and UI 51563442551 PASS, including restart/lease fencing regression.
+- [x] Updated RU/UK README status, user guide and technical contract for Schema 0.1.28, Rollup versus Synopsis, strict Replay and recovery.
+- [x] Located actual Context Builder in `novelforge_adapter/context.py`; audited projection freshness and POV fallback. No speculative query optimization applied.
+- [ ] Legacy provider rebinding test and measured Context Builder query-count optimization remain open.

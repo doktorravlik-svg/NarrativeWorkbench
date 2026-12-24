@@ -172,3 +172,12 @@ The new forward migration rebuilds the existing `memory_outbox` with an addition
 The migration copies all existing outbox columns and recreates the indexes and immutability/status triggers in the same migration transaction. It runs `PRAGMA foreign_key_check`. Existing rows retain their original task type and identity. This is schema support only: no enqueue API, inference dispatch, worker completion path or automatic Chapter Summary generation is enabled yet.
 
 The Summary queue test module is now `test_adapter_0127_summary_queue.py`, and its current-schema assertion is 0.1.27. A populated 0.1.26-to-0.1.27 migration regression checks preservation of Candidate rows, replay lineage, active lease/deadline fields, strict provider pins and foreign-key integrity. Exact-HEAD CI remains pending.
+
+## 0.1.28 addendum — archive, synopsis and recovery
+
+- Deterministic Rollup and model-backed Chapter Synopsis are separate contracts. The legacy SQL task identifier `generate_chapter_summary_rollup` denotes the model-backed Synopsis operation; deterministic archive persistence does not enqueue it.
+- Archive tables are append-only, with ordered relational source lineage and canonical manifest integrity checks. Reuse compares source identity and ordering while ignoring only the global branch version; public persistence still checks the current expected version and live manifest.
+- Strict Replay preserves provider identity and creates a new task linked to the quarantined original. It does not mutate the original result.
+- Expired leases are processed by `claim_memory_task`: retry backoff or quarantine at the attempt limit. Completion and heartbeat require the current unexpired token; a restarted worker must claim a new token.
+- Writing Context is implemented in `novelforge_adapter/context.py`. Summary injection prefers detailed over one-line projections, checks freshness, and suppresses summaries when hidden knowledge would bypass POV filtering. Legacy fallback is also source-checked. No unverified query optimization is claimed here.
+- Verified HEAD: `1fe64bcbd9e2a5f505e059f7e5e94f807d69686e`; Adapter run 51563442421 and UI run 51563442551 passed. PR #3 remains open.
