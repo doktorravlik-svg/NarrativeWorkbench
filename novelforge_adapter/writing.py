@@ -1132,6 +1132,83 @@ class WritingMixin:
             (branch_uid, "scene", scene_uid, draft_uid,
              hashlib.sha256(content.encode("utf-8")).hexdigest(), now))
 
+    def set_scene_archived(self, branch_uid, scene_uid, archived, expected_version):
+        """Reversibly hide/show a scene in one branch; never delete shared history.
+
+        The state mutation, cancellation of obsolete scene/chapter work and
+        deterministic rollup reconciliation share one write transaction.
+        Repeating the same state at the current version is a true no-op.
+        """
+        if type(archived) is not bool:
+            raise StorageError("archived must be a boolean")
+        if type(expected_version) is not int or expected_version < 0:
+            raise StorageError("expected_version must be a nonnegative integer")
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("scene does not belong to branch story")
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            scenes = self.db.query(
+                "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+            if not scenes:
+                raise StorageError("scene not found")
+            chapter_uid = scenes[0]["chapter_uid"]
+            parent = self.db.query(
+                "SELECT 1 FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' "
+                "AND object_uid=? AND lifecycle_state='tombstoned'", (branch_uid, chapter_uid))
+            if parent:
+                raise StorageError("scene chapter is archived in this branch")
+            states = self.db.query(
+                "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
+            current = states[0]["lifecycle_state"] if states else "active"
+            target = "tombstoned" if archived else "active"
+            if current == target:
+                self.db.commit()
+                return {"scene_uid": scene_uid, "chapter_uid": chapter_uid,
+                        "archived": archived, "changed": False, "state_version": expected_version}
+            now = now_ts()
+            self.db.exec(
+                "INSERT INTO writing_object_state "
+                "(branch_uid,object_type,object_uid,status,outline_text,metadata,lifecycle_state,updated_at) "
+                "VALUES (?,'scene',?,'drafting','','{}',?,?) "
+                "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
+                "lifecycle_state=excluded.lifecycle_state,updated_at=excluded.updated_at",
+                (branch_uid, scene_uid, target, now))
+            version = self.get_state_version(branch_uid)
+            if version != expected_version + 1:
+                raise VersionConflict("unexpected branch version after scene lifecycle change")
+            # A hidden source cannot complete queued or leased scene work. Restore
+            # also cancels old work rather than resurrecting a previous lease.
+            self.db.exec(
+                "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error=?,updated_at=? "
+                "WHERE branch_uid=? AND task_type='generate_summary' AND target_type='scene' "
+                "AND target_uid=? AND status IN ('pending','retry_wait','leased')",
+                (now, "scene lifecycle changed", now, branch_uid, scene_uid))
+            self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                branch_uid, chapter_uid, now)
+            rollups = {}
+            for kind in ("one_line", "detailed"):
+                rollups[kind] = self._schedule_chapter_rollup_in_transaction(
+                    branch_uid, chapter_uid, version, kind)
+            self.db.commit()
+            return {"scene_uid": scene_uid, "chapter_uid": chapter_uid,
+                    "archived": archived, "changed": True, "state_version": version,
+                    "rollups": rollups}
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def archive_scene(self, branch_uid, scene_uid, expected_version):
+        """Branch-local reversible archive; physical rows and accepted drafts survive."""
+        return self.set_scene_archived(branch_uid, scene_uid, True, expected_version)
+
+    def restore_scene(self, branch_uid, scene_uid, expected_version):
+        """Restore branch-local visibility without reviving cancelled leases."""
+        return self.set_scene_archived(branch_uid, scene_uid, False, expected_version)
+
     def split_scene_at(self, branch_uid, scene_uid, split_offset, expected_version,
                        reason="", actor="user", title=None):
         """Split the accepted scene text at a character offset (Phase 7 slice 5).
