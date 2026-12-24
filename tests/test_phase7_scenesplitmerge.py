@@ -986,8 +986,8 @@ class P0P1P2PoisonTaskRegression(unittest.TestCase):
         h = Harness()
         h.db = Mock()
         h._memory_task_source_is_current = Mock(return_value=True)
-        bad = {"task_uid":"bad","input_payload":"[]"}
-        good = {"task_uid":"good","input_payload":"{}"}
+        bad = {"task_uid":"bad","input_payload":"[]","input_hash":__import__("hashlib").sha256(b"[]").hexdigest()}
+        good = {"task_uid":"good","input_payload":"{}","input_hash":__import__("hashlib").sha256(b"{}").hexdigest()}
         h.db.query.side_effect = [[], [bad, good], [{"task_uid":"good","input_payload":"{}"}]]
         claimed = h.claim_memory_task(now=100)
         self.assertEqual(claimed["task_uid"], "good")
@@ -997,6 +997,46 @@ class P0P1P2PoisonTaskRegression(unittest.TestCase):
         self.assertTrue(any("status='leased'" in s for s in sql))
         h.db.commit.assert_called_once()
         h.db.rollback.assert_not_called()
+
+class DurableQueueIntegrityP0P1P2(unittest.TestCase):
+    def test_hash_mismatch_quarantined_before_source_lookup(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(MemoryQueueMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        h._memory_task_source_is_current = Mock()
+        h.db.query.side_effect = [[], [{"task_uid":"bad","input_payload":"{}","input_hash":"0"*64}]]
+        self.assertIsNone(h.claim_memory_task(now=100))
+        h._memory_task_source_is_current.assert_not_called()
+        self.assertIn("status='quarantined'", h.db.exec.call_args.args[0])
+
+    def test_expired_corrupt_lease_is_quarantined_and_fenced(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(MemoryQueueMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        h._memory_task_source_is_current = Mock()
+        h.db.query.side_effect = [[{"task_uid":"bad","lease_token":"old","input_payload":"{","input_hash":"0"*64}], []]
+        self.assertIsNone(h.claim_memory_task(now=100))
+        h._memory_task_source_is_current.assert_not_called()
+        sql, args = h.db.exec.call_args.args
+        self.assertIn("status='quarantined'", sql)
+        self.assertIn("lease_token=?", sql)
+        self.assertEqual(args[-1], "old")
+
+    def test_oversized_payload_is_rejected(self):
+        import hashlib
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(MemoryQueueMixin):
+            pass
+        h = Harness()
+        raw = "{}" + " " * (h.MEMORY_INPUT_MAX_BYTES + 1)
+        with self.assertRaises(ValueError):
+            h._validated_queue_input({"input_payload":raw,"input_hash":hashlib.sha256(raw.encode()).hexdigest()})
 
 if __name__ == "__main__":
     unittest.main()

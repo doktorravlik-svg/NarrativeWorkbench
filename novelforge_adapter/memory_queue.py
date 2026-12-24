@@ -699,6 +699,21 @@ class MemoryQueueMixin:
             return None
         return json.loads(rows[0]["result_payload"])
 
+    def _validated_queue_input(self, task):
+        """Validate bounded durable bytes before task-specific source lookup."""
+        raw = task["input_payload"]
+        if not isinstance(raw, str):
+            raise ValueError("input payload must be text")
+        encoded = raw.encode("utf-8")
+        if len(encoded) > self.MEMORY_INPUT_MAX_BYTES:
+            raise ValueError("input payload exceeds limit")
+        if not hmac.compare_digest(hashlib.sha256(encoded).hexdigest(), task["input_hash"]):
+            raise ValueError("input payload hash mismatch")
+        payload = json.loads(raw)
+        if not isinstance(payload, dict) or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
+            raise ValueError("invalid input payload shape")
+        return payload
+
     def claim_memory_task(self, now=None):
         """Claim one current task using BEGIN IMMEDIATE and a unique lease token."""
         now = now_ts() if now is None else int(now)
@@ -708,6 +723,15 @@ class MemoryQueueMixin:
                 "SELECT * FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?) ORDER BY MIN(COALESCE(lease_expires_at,hard_deadline_at),COALESCE(hard_deadline_at,lease_expires_at)),created_at,task_uid",
                 (now, now))
             for row in expired:
+                try:
+                    self._validated_queue_input(dict(row))
+                except (KeyError, TypeError, ValueError, RecursionError, UnicodeError):
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,quarantine_reason='invalid input payload',"
+                        "last_error='invalid input payload',updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?",
+                        (now, row["task_uid"], row["lease_token"]))
+                    continue
                 # Expiry must not turn obsolete work back into a retry. Recheck
                 # source identity while holding the same writer lock as the lease.
                 if not self._memory_task_source_is_current(dict(row)):
@@ -736,23 +760,21 @@ class MemoryQueueMixin:
             selected = None
             for row in candidates:
                 task = dict(row)
+                # Validate durable bytes before source lookup.
+                try:
+                    payload = self._validated_queue_input(task)
+                except (KeyError, TypeError, ValueError, RecursionError, UnicodeError):
+                    self.db.exec(
+                        "UPDATE memory_outbox SET status='quarantined',quarantine_reason='invalid input payload',"
+                        "last_error='invalid input payload',updated_at=? WHERE task_uid=? "
+                        "AND status IN ('pending','retry_wait')", (now, task["task_uid"]))
+                    continue
                 if not self._memory_task_source_is_current(task):
                     self.db.exec(
                         "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
                         "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='source lifecycle/version changed',updated_at=? "
                         "WHERE task_uid=? AND status IN ('pending','retry_wait')",
                         (now, now, task["task_uid"]))
-                    continue
-                # Corrupt payloads must not poison the entire queue.
-                try:
-                    payload = json.loads(task["input_payload"])
-                    if not isinstance(payload, dict):
-                        raise ValueError("input payload must be an object")
-                except (TypeError, ValueError):
-                    self.db.exec(
-                        "UPDATE memory_outbox SET status='quarantined',quarantine_reason='invalid input payload',"
-                        "last_error='invalid input payload',updated_at=? WHERE task_uid=? "
-                        "AND status IN ('pending','retry_wait')", (now, task["task_uid"]))
                     continue
                 selected = task
                 break
@@ -767,7 +789,7 @@ class MemoryQueueMixin:
                 (token, now + self.MEMORY_LEASE_SECONDS, now + self.MEMORY_HARD_TIMEOUT_SECONDS, now, now, selected["task_uid"]))
             claimed = dict(self.db.query(
                 "SELECT * FROM memory_outbox WHERE task_uid=?", (selected["task_uid"],))[0])
-            claimed["input_payload"] = json.loads(claimed["input_payload"])
+            claimed["input_payload"] = payload
             claimed["lease_token"] = token
             self.db.commit()
             return claimed

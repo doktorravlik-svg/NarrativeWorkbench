@@ -1,3 +1,10 @@
+## P0/P1/P2 — durable queue integrity batch
+
+- [~] P0: bounded JSON object, SHA-256 and depth validation before source lookup for ready and expired tasks; corrupt expired leases quarantined with token fencing.
+- [~] P1: corrupt durable input cannot be dispatched or misclassified as stale source.
+- [~] P2: bounded input processing; no benchmark claim.
+- [ ] Exact CI pending; full P0/P1/P2 remains open. No migration, main merge or physical deletion.
+
 ## P0/P1/P2 continuation — queue poison isolation
 
 - [x] d0fa6278 PR Adapter and Visual E2E PASS.
