@@ -864,6 +864,20 @@ class MemoryQueueMixin:
             if self._quarantine_invalid_leased_input(task, lease_token, now):
                 self.db.commit()
                 return False
+            # A failed provider call must not reschedule obsolete work.
+            # Source validation and cancellation share the writer transaction.
+            if not self._memory_task_source_is_current(task):
+                cur = self.db.exec(
+                    "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                    "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,"
+                    "last_error='source lifecycle/version changed',updated_at=? "
+                    "WHERE task_uid=? AND status='leased' AND lease_token=? "
+                    "AND lease_expires_at>? AND hard_deadline_at>?",
+                    (now, now, task_uid, lease_token, now, now))
+                if cur.rowcount != 1:
+                    raise VersionConflict("lease changed during retry cancellation")
+                self.db.commit()
+                return False
             attempts = int(task["attempts"])
             if attempts >= self.MEMORY_MAX_ATTEMPTS:
                 self.db.exec(
