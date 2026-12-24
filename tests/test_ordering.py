@@ -76,3 +76,34 @@ class OrderingTests(unittest.TestCase):
             self.assertTrue(left < candidate < right)
             left = candidate
         self.assertGreater(len(left), 1000)
+
+    def test_published_base62_reference_vectors(self):
+        # Public rocicorp/httpie README vectors, transcribed as test data.
+        singles = (
+            (None, None, "a0"), ("a0", None, "a1"),
+            ("a1", None, "a2"), (None, "a0", "Zz"),
+            ("a1", "a2", "a1V"),
+        )
+        for left, right, expected in singles:
+            with self.subTest(left=left, right=right):
+                self.assertEqual(generate_key_between(left, right), expected)
+        batches = (
+            (None, None, ["a0", "a1", "a2"]),
+            ("a0", None, ["a1", "a2", "a3"]),
+            (None, "a0", ["Zx", "Zy", "Zz"]),
+            ("a1", "a2", ["a1G", "a1V", "a1l"]),
+        )
+        for left, right, expected in batches:
+            with self.subTest(left=left, right=right):
+                self.assertEqual(generate_n_keys_between(left, right, 3), expected)
+
+    def test_reference_vectors_with_sqlite_binary_collation(self):
+        keys = ["Zz", "a0", "a1", "a1G", "a1V", "a1l", "a2"]
+        with sqlite3.connect(":memory:") as db:
+            db.execute("CREATE TABLE positions(k TEXT COLLATE BINARY UNIQUE)")
+            db.executemany("INSERT INTO positions VALUES (?)", [(k,) for k in reversed(keys)])
+            self.assertEqual([r[0] for r in db.execute(
+                "SELECT k FROM positions ORDER BY k COLLATE BINARY"
+            )], keys)
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("INSERT INTO positions VALUES ('a1')")
