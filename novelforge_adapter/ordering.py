@@ -71,26 +71,38 @@ def _step(integer, direction):
 
 
 def _midpoint(left, right):
+    """Find a fractional midpoint without recursion, even for long hot gaps."""
     if right is not None and left >= right:
         raise OrderingError("unordered fractional bounds")
     if left.endswith(DIGITS[0]) or (right and right.endswith(DIGITS[0])):
         raise OrderingError("trailing zero")
     prefix = []
+    offset = 0
+    # Walk equal digits once; never recurse or repeatedly slice a long key.
     while right is not None:
-        a = DIGITS.index(left[0]) if left else 0
-        b = DIGITS.index(right[0])
+        a = DIGITS.index(left[offset]) if offset < len(left) else 0
+        b = DIGITS.index(right[offset])
         if a != b:
             break
         prefix.append(DIGITS[a])
-        left, right = left[1:], right[1:]
+        offset += 1
     else:
-        a = DIGITS.index(left[0]) if left else 0
+        a = DIGITS.index(left[offset]) if offset < len(left) else 0
         b = BASE
     if b - a > 1:
         return "".join(prefix) + DIGITS[(a + b + 1) // 2]
-    if right is not None and len(right) > 1:
-        return "".join(prefix) + right[0]
-    return "".join(prefix) + DIGITS[a] + _midpoint(left[1:], None)
+    if right is not None and offset + 1 < len(right):
+        return "".join(prefix) + right[offset]
+    # Adjacent digits: extend the lower suffix in the unbounded upper space.
+    prefix.append(DIGITS[a])
+    offset += 1
+    while offset < len(left):
+        digit = DIGITS.index(left[offset])
+        if BASE - digit > 1:
+            return "".join(prefix) + DIGITS[(digit + BASE + 1) // 2]
+        prefix.append(DIGITS[digit])
+        offset += 1
+    return "".join(prefix) + DIGITS[(BASE + 1) // 2]
 
 
 def generate_key_between(left=None, right=None):
