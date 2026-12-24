@@ -1132,6 +1132,32 @@ class WritingMixin:
             (branch_uid, "scene", scene_uid, draft_uid,
              hashlib.sha256(content.encode("utf-8")).hexdigest(), now))
 
+    def preview_scene_permanent_delete(self, branch_uid, scene_uid):
+        """Read-only reference inventory. Physical deletion is not authorized."""
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("scene does not belong to branch story")
+        version = self.get_state_version(branch_uid)
+        counts = {}
+        for label, sql in (
+            ("drafts", "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?"),
+            ("branch_states", "SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene' AND object_uid=?"),
+            ("notes", "SELECT COUNT(*) AS n FROM writing_scene_notes WHERE scene_uid=?"),
+            ("beats", "SELECT COUNT(*) AS n FROM writing_scene_beats WHERE scene_uid=?"),
+        ):
+            counts[label] = self.db.query(sql, (scene_uid,))[0]["n"]
+        states = self.db.query(
+            "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
+        payload = {"branch_uid": branch_uid, "scene_uid": scene_uid,
+                   "state_version": version,
+                   "lifecycle_state": states[0]["lifecycle_state"] if states else "active",
+                   "references": counts, "delete_enabled": False,
+                   "blockers": ["shared physical hierarchy", "immutable history contract not approved"]}
+        payload["preview_digest"] = hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        return payload
+
     def set_scene_archived(self, branch_uid, scene_uid, archived, expected_version):
         """Reversibly hide/show a scene in one branch; never delete shared history.
 
