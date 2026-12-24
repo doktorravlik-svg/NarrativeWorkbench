@@ -389,7 +389,7 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
                  '{"pre_image":{},"staged":{},"expected_version":0}', 100))
         finally:
             seed.close()
-        gate = str(Path(self.tmp.name) / "gate")
+        gate = str(Path(path).parent / "gate")
         script = """
 import os, sys, time
 from novelforge_adapter import Adapter
