@@ -16,6 +16,10 @@ class ChapterRollupSourcesPending(VersionConflict):
 
 
 class MemoryQueueMixin:
+    # Legacy SQL identifier reserved exclusively for the future LLM synopsis.
+    # Deterministic rollup remains outside the outbox; no worker is enabled here.
+    MEMORY_TASK_CHAPTER_SYNOPSIS = "generate_chapter_summary_rollup"
+    MEMORY_OPERATION_CHAPTER_SYNOPSIS = "chapter_llm_synopsis"
     MEMORY_TASK_TYPE = "extract_proposals_from_candidate"
     MEMORY_TASK_SCHEMA = 1
     MEMORY_RESULT_SCHEMA = 1

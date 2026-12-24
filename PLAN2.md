@@ -1,3 +1,13 @@
+## 2026-12-24 — Contract separation / dependency / version hygiene (Commit A)
+
+- [x] Deterministic rollup remains outside memory_outbox; no DDL or version bump.
+- [x] Reserved SQL task identifier mapped in Python to future chapter_llm_synopsis; worker remains disabled.
+- [x] msgspec mandatory (>=0.23,<1), no fallback decoder.
+- [x] Added strict immutable ChapterSynopsisResult decoder with bounded payload and hash validation.
+- [x] Added contract tests and scoped AST hygiene guard (historical schema.py excluded).
+- [ ] Exact HEAD CI pending; Windows Python 3.14 installation and worker integration remain unverified.
+- [ ] Commit B: enqueue, source fencing, cancellation, completion, quarantine and atomic synopsis persistence.
+
 ## 2026-12-24 — Schema 0.1.28 archive and CI audit (current status)
 
 - [x] Confirmed immutable deterministic rollup archive and ordered source lineage exist in `chapter_rollup_archive.py`; historical 0.1.27-only notes below describe earlier stages, not the current archive implementation.
