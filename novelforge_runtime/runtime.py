@@ -279,6 +279,38 @@ class NovelForgeRuntime:
         # provider/model/endpoint identity. Hot swaps always invalidate them.
         self._model_capability_report = None
 
+    def enable_runtime_observer(self, db_path, diagnostics_sink=None):
+        """Opt in explicitly; never create or migrate the Adapter database."""
+        from .observer_facade import RuntimeObserverFacade
+        if getattr(self, "observer", None) is not None:
+            raise RuntimeError("runtime observer already enabled")
+        self.observer = RuntimeObserverFacade(db_path, diagnostics_sink=diagnostics_sink)
+        return self.observer
+
+    def close_runtime_observer(self):
+        observer = getattr(self, "observer", None)
+        return observer.close() if observer is not None else False
+
+    def run_claimed_chapter_synopsis(self, task, generate, **kwargs):
+        """Run an existing claimed task; observer never changes lease or pin semantics."""
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        return run_chapter_synopsis(self.adapter, task, generate,
+                                    observer=getattr(self, "observer", None), **kwargs)
+
+    def persist_observer_fallback_rollup(self, branch_uid, chapter_uid, expected_version,
+                                         summary_kind="detailed"):
+        """Explicit opt-in fallback; no provider call or outbox mutation."""
+        observer = getattr(self, "observer", None)
+        if observer is None or not observer.should_use_deterministic_rollup_fallback():
+            raise RuntimeError("deterministic observer fallback is not active")
+        return self.adapter.persist_chapter_scene_summary_rollup(
+            branch_uid, chapter_uid, expected_version, summary_kind)
+
+    def _notify_observer_switch(self):
+        observer = getattr(self, "observer", None)
+        if observer is not None:
+            observer.on_model_or_provider_switched()
+
     def register_model_capability_report(self, report):
         """Attach a verified report only when it matches the live transport/model."""
         if not isinstance(report, dict):
@@ -437,6 +469,7 @@ class NovelForgeRuntime:
                 self.client = old_client
                 self.model = old_model
                 raise
+            self._notify_observer_switch()
             return provider_id, effective_model, model_source
 
     def hot_swap_direct(self, base_url, model, api_key_env=None, reasoning=None):
@@ -490,6 +523,7 @@ class NovelForgeRuntime:
                 self.client = old_client
                 self.model = old_model
                 raise
+            self._notify_observer_switch()
             return "direct", effective_model, model_source
 
     def _record_token_usage(self, client, profile_name, model, request_uid):
