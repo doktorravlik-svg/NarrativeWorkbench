@@ -927,6 +927,13 @@ class LedgerMixin:
                            (prev is not None and not isinstance(prev, dict))
                            for key, prev in pre_image.items()):
                         raise StorageError("malformed WAL pre-image record")
+                    if any(isinstance(prev, dict) and
+                           (prev.get("branch_uid") != branch or
+                            prev.get("idempotency_key") != key)
+                           for key, prev in pre_image.items()):
+                        raise StorageError("WAL pre-image identity mismatch")
+                    if staged and set(staged) != set(pre_image):
+                        raise StorageError("WAL staged/pre-image coverage mismatch")
                     if not branch or self.get_state_version(branch) is None:
                         raise StorageError("WAL recovery branch is missing")
                     if expected is not None and (isinstance(expected, bool) or not isinstance(expected, int)):
