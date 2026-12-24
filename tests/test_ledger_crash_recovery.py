@@ -379,6 +379,71 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
                         finally:
                             recovered.close()
 
+    def test_two_recovery_processes_serialize_terminal_transition(self):
+        path = self._recovery_fixture_path()
+        seed = Adapter(path, REGISTRY)
+        try:
+            seed.db.exec(
+                "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                ("race-recovery", 1, "prepared", "main",
+                 '{"pre_image":{},"staged":{},"expected_version":0}', 100))
+        finally:
+            seed.close()
+        gate = str(Path(self.tmp.name) / "gate")
+        script = """
+import os, sys, time
+from novelforge_adapter import Adapter
+while not os.path.exists(sys.argv[2]):
+    time.sleep(.01)
+a = Adapter(sys.argv[1], {'default_scope_policy':'quarantine','dynamic_path_rules':[],'fields':{}})
+assert a.get_recovery_status()['ok']
+a.close()
+"""
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+        children = [subprocess.Popen([sys.executable, "-c", script, path, gate],
+                    cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True) for _ in range(2)]
+        try:
+            Path(gate).touch()
+            for child in children:
+                out, err = child.communicate(timeout=20)
+                self.assertEqual(child.returncode, 0, out + err)
+        finally:
+            for child in children:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+        recovered = Adapter(path, REGISTRY)
+        try:
+            rows = recovered.db.query("SELECT state FROM wal WHERE txid=? ORDER BY seq", ("race-recovery",))
+            self.assertEqual([r["state"] for r in rows], ["prepared", "rolled_back"])
+            self.assertEqual(recovered.get_state_version("main"), 0)
+            self.assertEqual(recovered.db.query("PRAGMA integrity_check")[0][0], "ok")
+        finally:
+            recovered.close()
+
+    def test_prepared_version_mismatch_does_not_rollback_newer_state(self):
+        path = self._recovery_fixture_path()
+        seed = Adapter(path, REGISTRY)
+        try:
+            seed.db.exec("UPDATE branches SET state_version=1 WHERE branch_uid='main'")
+            seed.db.exec(
+                "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                ("stale", 1, "prepared", "main",
+                 '{"pre_image":{},"staged":{},"expected_version":0}', 100))
+        finally:
+            seed.close()
+        for _ in range(2):
+            recovered = Adapter(path, REGISTRY)
+            try:
+                rows = recovered.db.query("SELECT state,payload FROM wal WHERE txid=? ORDER BY seq", ("stale",))
+                self.assertEqual([r["state"] for r in rows], ["prepared", "needs_manual"])
+                self.assertIn("version mismatch", rows[-1]["payload"])
+                self.assertEqual(recovered.get_state_version("main"), 1)
+            finally:
+                recovered.close()
+
     def test_malformed_nested_recovery_records_are_quarantined(self):
         import json
         path = self._recovery_fixture_path()
