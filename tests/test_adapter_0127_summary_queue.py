@@ -149,6 +149,9 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(done["status"], "completed")
         self.assertEqual(self.adapter.get_summary_projection(
             "b1", "scene", "sc1", "detailed")[0]["source_draft_uid"], draft["draft_uid"])
+        self.assertEqual(self.adapter.get_summary_projection(
+            "b1", "scene", "sc1", "detailed")[0]["source_state_version"],
+            self.adapter.get_state_version("b1"))
         self.assertEqual(self.adapter.db.query(
             "SELECT source_state_version FROM memory_outbox WHERE task_uid=?",
             (queued["task_uid"],))[0]["source_state_version"], version)
@@ -164,6 +167,23 @@ class SummaryQueueTests(unittest.TestCase):
         done = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], original)
         self.assertEqual(done["status"], "completed")
         self.assertEqual(self.adapter.get_current_chapter_llm_synopsis(queued["task_uid"]), original)
+
+    def test_wal_prepared_version_mismatch_is_manual_and_idempotent(self):
+        draft = self.accepted_scene("Recovery source.")
+        version = self.adapter.get_state_version("b1")
+        txid = "test-prepared-recovery-fence"
+        self.adapter._wal(txid, "prepared", "b1",
+                          {"staged": {}, "pre_image": {}, "expected_version": version})
+        self.adapter.db.commit()
+        self.adapter.create_draft("b1", "scene", "sc1", "Later candidate.", version)
+        current = self.adapter.get_state_version("b1")
+        self.adapter._recover_on_startup()
+        self.assertEqual(self.adapter._tx_last_state(txid), "needs_manual")
+        self.assertEqual(self.adapter.get_state_version("b1"), current)
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+        count = len(self.adapter.db.query("SELECT seq FROM wal WHERE txid=?", (txid,)))
+        self.adapter._recover_on_startup()
+        self.assertEqual(len(self.adapter.db.query("SELECT seq FROM wal WHERE txid=?", (txid,))), count)
 
     def test_schema_027_and_atomic_summary_completion(self):
         self.assertEqual(SCHEMA_VERSION,"0.1.28")
