@@ -1405,6 +1405,54 @@ os._exit(93)
         self.assertEqual([row["status"] for row in states], ["cancelled", "cancelled"])
         self.assertTrue(all(row["lease_token"] is None for row in states))
 
+    def test_manual_publication_waits_then_rebuilds_each_kind_without_cross_kind_leak(self):
+        first = self.accepted_scene("First accepted manuscript.")
+        second = self._add_second_accepted_scene()
+        version = self.adapter.get_state_version("b1")
+
+        def publish(scene, draft, kind, text):
+            return self.adapter.put_summary_projection(
+                "b1", "scene", scene, kind, draft["draft_uid"],
+                draft["content_hash"], version, text)
+
+        publish("sc1", first, "one_line", "First short.")
+        publish("sc1", first, "detailed", "First detailed.")
+        for kind in ("one_line", "detailed"):
+            self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+                "b1", "ch1", version, kind)["status"], "missing")
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 0)
+
+        publish("sc2", second, "one_line", "Second short.")
+        short = self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", version, "one_line")
+        self.assertEqual(short["status"], "current")
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", version, "detailed")["status"], "missing")
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 1)
+
+        publish("sc2", second, "detailed", "Second detailed.")
+        detail = self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", version, "detailed")
+        self.assertEqual(detail["status"], "current")
+        self.assertNotEqual(short["projection"]["projection_uid"],
+                            detail["projection"]["projection_uid"])
+        for kind, expected in (("one_line", short), ("detailed", detail)):
+            current = self.adapter.get_current_chapter_scene_summary_rollup(
+                "b1", "ch1", version, kind)
+            self.assertEqual(current["projection"]["projection_uid"],
+                             expected["projection"]["projection_uid"])
+            sources = self.adapter.db.query(
+                "SELECT scene_uid,position FROM chapter_rollup_sources "
+                "WHERE projection_uid=? ORDER BY position",
+                (current["projection"]["projection_uid"],))
+            self.assertEqual([row["scene_uid"] for row in sources], ["sc1", "sc2"])
+            self.assertEqual([row["position"] for row in sources], [0, 1])
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 2)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
     def test_manual_scene_summary_rollup_insert_failure_rolls_back_projection(self):
         version = self._archive_ready()
         initial = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)

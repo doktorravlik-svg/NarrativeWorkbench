@@ -3106,3 +3106,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Pending exact CI; public archive/restore scene lifecycle not yet verified.
 
 - Added direct/manual Summary publication rollback regression: injected aggregate insertion failure must roll back changed scene Summary and preserve the original archive. Pending exact CI.
+
+## Manual Summary lifecycle matrix — exact baseline 9ce6759567df
+- Adapter 51615122527 PASS; UI 51615122515 PASS.
+- Added public manual publication regression: partial sources publish no aggregate; completing one_line publishes only that kind; detailed remains missing until its own second source; both archives preserve ordered lineage and repeated reads reuse existing identities.
+- Exact CI for new regression pending. Public scene archive/restore remains open; no schema change.
