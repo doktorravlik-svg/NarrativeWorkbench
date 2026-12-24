@@ -29,7 +29,7 @@ class AdapterVersionHygieneTests(unittest.TestCase):
                             if isinstance(operand, ast.Constant)
                             and isinstance(operand.value, str)]
                 if names & {"SCHEMA_VERSION", "ADAPTER_RELEASE"} and any(
-                    re.fullmatch(r"0\\.1\\.\\d+(?:\\.\\d+)?", v) for v in literals
+                    re.fullmatch(r"0\.1\.\d+(?:\.\d+)?", v) for v in literals
                 ):
                     offenders.append(f"{path}:{node.lineno}")
         self.assertEqual(offenders, [])

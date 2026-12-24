@@ -2914,3 +2914,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Legacy fixture now uses a valid SHA-256 idempotency key; migration snapshot records the actual leased state before upgrade.
 - Shared unittest loader preserves existing class tests in mixed modules; version-hygiene regex corrected and self-tested.
 - Schema 0.1.28 unchanged; exact new HEAD CI pending. Full procedural-test discovery audit remains open.
+
+
+### Exact CI fixture follow-up
+- HEAD 851e44b: UI 51573136258 PASS; Adapter 51573136310 failed on one remaining pre-lease snapshot.
+- Move full replay row snapshot after claim and assert leased state before migration.
+- Align production hygiene comparison regex with separately tested pattern.
+- Exact new HEAD CI pending; schema unchanged.

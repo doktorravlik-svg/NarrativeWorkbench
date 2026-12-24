@@ -559,8 +559,6 @@ class SummaryQueueTests(unittest.TestCase):
         original_row = dict(db.query(
             "SELECT * FROM memory_outbox WHERE task_uid=?",
             (replay_source["task_uid"],))[0])
-        replay_row = dict(db.query(
-            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0])
         self.assertEqual(replay_row["replay_of_task_uid"], replay_source["task_uid"])
         self.assertEqual(replay_row["replay_actor"], "migration-test")
         self.assertEqual(replay_row["pin_policy"], "strict")
@@ -572,6 +570,9 @@ class SummaryQueueTests(unittest.TestCase):
         leased_request = replay
         leased = self.adapter.claim_memory_task()
         self.assertEqual(leased["task_uid"], leased_request["task_uid"])
+        replay_row = dict(db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0])
+        self.assertEqual(replay_row["status"], "leased")
         pending = self.adapter.enqueue_chapter_llm_synopsis(
             "b1", "ch1", version, profile_version="migration-pending")
         tables = ("branches", "writing_chapters", "writing_scenes",
