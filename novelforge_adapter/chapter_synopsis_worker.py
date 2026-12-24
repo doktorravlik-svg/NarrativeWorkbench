@@ -1,5 +1,6 @@
 """Opt-in, transport-injected chapter synopsis worker. No background activation."""
 import hashlib
+import time
 from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
 
 class SynopsisProviderMismatch(ValueError):
@@ -8,7 +9,45 @@ class SynopsisProviderMismatch(ValueError):
 class SynopsisLeaseLost(RuntimeError):
     """Worker must stop publishing or retrying under a lost lease."""
 
-def run_chapter_synopsis(adapter, task, generate, config_loader=load_provider_config):
+def run_chapter_synopsis(adapter, task, generate, config_loader=load_provider_config, *, observer=None):
+    """Optional telemetry wrapper; observer failure cannot change durable task outcome."""
+    started = time.monotonic()
+    output = None
+
+    def measured(*args):
+        nonlocal output
+        output = generate(*args)
+        return output
+
+    def report(**kwargs):
+        if observer is None:
+            return
+        try:
+            observer.on_llm_task_finished(
+                duration_ms=(time.monotonic() - started) * 1000, **kwargs)
+        except Exception:
+            # Telemetry is never authoritative for lease or completion.
+            return
+
+    try:
+        result = _run_chapter_synopsis(adapter, task, measured, config_loader)
+    except SynopsisLeaseLost:
+        raise
+    except TimeoutError:
+        report(schema_valid=False, timed_out=True)
+        raise
+    except ConnectionError:
+        report(schema_valid=False, provider_unreachable=True)
+        raise
+    if isinstance(result, dict) and result.get("status") == "completed":
+        report(schema_valid=True, output_text=output if isinstance(output, str) else "")
+    elif isinstance(result, dict) and result.get("status") == "quarantined" and output is not None:
+        report(schema_valid=False, quarantined=True)
+    return result
+
+
+def _run_chapter_synopsis(adapter, task, generate, config_loader):
+
     """Process an already claimed synopsis. generate runs outside every DB transaction.
 
     generate(config, source_content, profile_id, profile_version, checkpoint)
