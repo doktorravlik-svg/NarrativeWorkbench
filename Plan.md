@@ -1293,7 +1293,7 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 
 Основной технический журнал — [PLAN2.md](PLAN2.md), раздел Current remaining-work matrix. Исторические записи pending выше не являются текущим статусом.
 
-- P0: автоматическое обновление Chapter Summary, production Synopsis worker, полная матрица lifecycle invalidation, аудит 101 тестового файла.
+- Исторический P0-срез; актуальный статус — Current verified close-out and remaining work ниже.
 - P1: реальные LM Studio/KoboldCPP smoke-тесты, World Info activation, Book archive/restore и goals, Find & Replace, доступность и Windows runner.
 - P2: измеренная оптимизация Context Builder, FTS5/stemming, bounded recall и sticky lore.
 - Schema 0.1.28 сохранена; PR #3 открыт. CI текущего исправления ожидается.
@@ -1370,3 +1370,39 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Baseline 276a3717bc1832986b40735dc2170fbe62f8c702: Adapter 51619494944 FAIL (one new regression raised ChapterRollupSourcesPending); UI 51619494949 PASS; Windows cross-process PASS.
 - Correct the new regression to use reconciliation's explicit waiting_for_sources result; keep the strict getter unchanged and verify zero partial archive rows and independent kinds.
 - Exact corrected CI pending. Scene archive/restore API remains open; no schema migration.
+
+## Current verified close-out and remaining work — 2026-12-24
+
+Baseline: exact commit `07ff4963572e5f8282f727894b51498e54ab49ae`. Adapter 51622195370 PASS (including Windows cross-process storage); UI 51622195342 PASS. This supersedes older pending notes, not historical evidence. No implementation or schema change in this close-out.
+
+### P0 — integrity and release gates
+- [x] Deterministic Chapter Rollup: worker completion, direct/manual publication, accepted draft replacement, split/merge, move/reorder and fork scheduling are implemented. Exact baseline CI passes existing regressions; full lifecycle matrix remains open.
+- [x] Fork Draft Summary source/lineage remapping and child-local archive reconstruction; parent outbox/lease isolation covered by existing regressions.
+- [x] Source-local freshness for scene Summary and chapter Synopsis; candidate extraction retains global version fence.
+- [ ] Scene archive/restore/delete: locate all public entry points, define lifecycle transition, cancel pending/retry/leased work atomically, reject stale completion, reconcile chapter and preserve historical archives. WritingMixin.archive_scene_item archives notes/beats, not the scene itself. Do not mark complete without API and end-to-end regressions.
+- [ ] Cross-chapter move full matrix: source/destination, both kinds, missing sources, active lease, same-chapter reorder, cross-branch impact of story-shared structure, rollback and immutable historical lineage.
+- [ ] WAL recovery: durable finalizer metadata, applied/verified crash points, replay/idempotence and concurrent recovery. Prepared-version mismatch guard exists; full protocol remains open.
+- [ ] Continuity no-op: verify unchanged input does not mutate state/version/audit or trigger duplicate downstream work; test stale-version and concurrent cases.
+- [ ] Chapter LLM Synopsis production activation: worker implementation exists; verify actual dispatch wiring, provider pin/fingerprint drift, concurrent completion/cancellation, safe Runner controls and live provider smoke before enabling by default. Deterministic rollup remains separate and model-free.
+- [ ] Full test audit: prior CI inventory scanned 105 modules; resolve remaining discovery risks and verify actual runtime collection/fixtures, not only static AST inventory. No claim that every test file has been manually audited.
+
+### P1 — product and integration
+- [ ] Live LM Studio/KoboldCPP smoke (Gemma target), loaded-model discovery, provider artifact verification and safe Runner control.
+- [ ] World Info/L4 ACL activation semantics, state-condition dry-run, limited-POV leakage regressions and SillyTavern integration.
+- [ ] Book archive/restore/delete, impact preview, goals and progress; distinguish from note/beat archive.
+- [ ] Find & Replace: Unicode offsets, concurrent edits, version conflicts and atomic replacement.
+- [ ] Targeted UI verification: Freeform/Inbox, settings overflow, language/parent clipping, AutumnNote toolbar, save-row overlap, Ghost Mode, Navigator counts, Book/Today progress, Zen/modals/accessibility.
+- [ ] Windows local runner end-to-end and independent PDF/EPUB export verification.
+- [ ] PLAN2 documentation/help/reference project synchronization after each completed feature.
+
+### P2 — measured optimization and deferred features
+- [ ] Context Builder query-count profiling and optimization with before/after measurements and ACL equivalence.
+- [ ] SQLite FTS5 trigram/stemming benchmarks, optional graph dependency evaluation, bounded recall and sticky lore activation.
+- [ ] Scene Blueprint, Character Arc Canon Proposal, Author Notes Audit, Feature Registry, Quick Idea Inbox and Appearance Heatmap: reconcile implementation/test status individually before new work; do not duplicate existing features.
+- [ ] Preset switching journal/undo, dry-run rules and provider-specific tuning remain gated by current implementation audit and live tests.
+
+### Next implementation package
+1. Verify exact baseline and inspect archive/restore callers and branch-local lifecycle representation.
+2. Implement only missing scene lifecycle transitions and transactional queue/rollup handling; avoid inventing schema/API without compatibility review.
+3. Add combined archive/restore/move/fault-injection regressions and run one consolidated CI package.
+4. Continue WAL recovery and continuity no-op after structural integrity gate.
