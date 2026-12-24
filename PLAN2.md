@@ -1,3 +1,43 @@
+# PLAN2 — актуальный контроль выполнения
+
+## Контрольная точка 2026-12-24
+
+Этот раздел является текущим реестром. Исторические записи ниже сохраняются для трассировки и не переоткрывают задачи, закрытые здесь. Статусы: [x] реализовано и проверено; [~] реализовано/подготовлено, но отдельный production-критерий открыт; [ ] не завершено.
+
+### Проверенный baseline
+
+- [x] Exact HEAD 5237d69f6abea4306305bf316a90a4ab3d18fdfe: Adapter push 51645150669 PASS, Adapter PR 51645158156 PASS, UI PR 51645158234 PASS.
+- [x] Adapter jobs: adapter-tests и Windows cross-process storage tests SUCCESS; UI visual-e2e SUCCESS. Contract smoke: Core 2.2.4 / Adapter 0.1.28.0-rc1 / Schema 0.1.28 aligned.
+- [x] Ordering prototype, golden vectors, mixed seeded SQLite BINARY parity, iterative hot-gap tests прошли Adapter CI.
+- [x] Synopsis lease expiry, four-worker claim race и stale completion после acceptance прошли Adapter CI.
+- [x] MIGRATION_0.2.0_DESIGN.md создан; это проект решения, не выполненная миграция.
+- [x] 0.1.28 остаётся production baseline; prototype ordering не подключён к writing_scenes.
+
+### Активный P0 backlog
+
+| Область | Выполнено | Осталось / критерий закрытия |
+|---|---|---|
+| Ordering | isolated Base62 prototype, golden vectors, BINARY parity, stress/property tests | differential reference test, измерить реальный рост ключей; production integration только после migration gate |
+| Summary/Synopsis | deterministic rollup, immutable lineage/archive, source freshness, pinned enqueue, lease fencing, stale completion, durable outbox result | production dispatch, safe runner lifecycle, one-line/detailed summary end-to-end, auto rebuild после scene edits |
+| Scene lifecycle | branch-scoped lifecycle_state уже существует; item archive не является scene archive | отдельный контракт scene archive/restore/delete, impact preview, queue cancellation, rollup/continuity invalidation, rollback |
+| Move/Reorder | existing shared dense move и chapter invalidation | полная same/cross chapter и cross-branch matrix, rollback, version/audit/queue invariants |
+| Recovery | prepared recovery fixes; Windows cross-process CI | applied/verified crash matrix, idempotent restart, rollback и corruption handling |
+| Continuity | существующие компоненты не считать доказательством no-op | определить no-op contract; проверить version/audit/outbox/queue unchanged |
+| Migration 0.2.0 | design document, verified schema baseline | approve placement/visibility, audit vocabulary, fork/merge, old-client fail-closed, backfill parity, backup/rollback; executable migration не начинать до согласования |
+| Documentation/UI | current CI green | синхронизировать README, Help и Plan.md после фактической проверки; UI backlog отдельно |
+
+### Правила закрытия
+
+1. Наличие кода не означает production-ready; для [x] требуется конкретный тест и результат.
+2. Новый HEAD проверять отдельно; предыдущий PASS не переносить на будущие изменения.
+3. При смене контракта обновлять schema, adapter, tests, docs и compatibility в одном логическом блоке.
+4. Не повторять закрытые prototype/lease tests без регрессии или нового acceptance criterion.
+5. Не считать MIGRATION_0.2.0_DESIGN.md утверждённой миграцией.
+6. Не использовать архив/restore как alias save_draft или move.
+7. PR #3 и main не менять без отдельного решения о merge.
+
+---
+
 ## 2026-12-24 — Migration gate, ordering properties and lease concurrency (PLAN2)
 
 - [x] Exact HEAD `9460dcc0bb83ac299685b84898630ddbb5918fb6`: push Adapter 51638377656 PASS; PR Adapter 51638388425 PASS; PR UI 51638388427 PASS.
