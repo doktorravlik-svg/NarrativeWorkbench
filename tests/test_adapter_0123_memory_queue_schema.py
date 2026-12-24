@@ -92,7 +92,7 @@ def insert_task(adapter, **overrides):
         "profile_version": "1",
         "idempotency_key": "d" * 64,
         "input_payload": '{"candidate":"Candidate text"}',
-        "input_hash": "e" * 64,
+        "input_hash": hashlib.sha256(b'{"candidate":"Candidate text"}').hexdigest(),
         "status": "pending",
         "attempts": 0,
         "max_attempts": 5,
