@@ -861,7 +861,7 @@ def test_corrupt_quarantined_input_cannot_be_replayed():
 
 
 def test_damaged_active_lease_cannot_heartbeat_or_publish():
-    for operation in ("heartbeat", "completion"):
+    for operation in ("heartbeat", "completion", "retry"):
         path = temp_db()
         try:
             adapter = Adapter(path, REGISTRY)
@@ -875,6 +875,9 @@ def test_damaged_active_lease_cannot_heartbeat_or_publish():
                     if operation == "heartbeat":
                         result = adapter.heartbeat_memory_task("task1", claimed["lease_token"], now=102)
                         check(result is False, "damaged input cannot renew lease")
+                    elif operation == "retry":
+                        result = adapter.retry_memory_task("task1", claimed["lease_token"], "transient", now=102)
+                        check(result is False, "damaged input cannot enter retry queue")
                     else:
                         result = adapter.complete_memory_task(
                             "task1", claimed["lease_token"], {"records": []}, now=102)
