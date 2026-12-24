@@ -13,11 +13,16 @@ def run_chapter_synopsis(adapter, task, generate, config_loader=load_provider_co
     """Optional telemetry wrapper; observer failure cannot change durable task outcome."""
     started = time.monotonic()
     output = None
+    generation_error = None
 
     def measured(*args):
-        nonlocal output
-        output = generate(*args)
-        return output
+        nonlocal output, generation_error
+        try:
+            output = generate(*args)
+            return output
+        except Exception as exc:
+            generation_error = exc
+            raise
 
     def report(**kwargs):
         if observer is None:
@@ -39,7 +44,11 @@ def run_chapter_synopsis(adapter, task, generate, config_loader=load_provider_co
     except ConnectionError:
         report(schema_valid=False, provider_unreachable=True)
         raise
-    if isinstance(result, dict) and result.get("status") == "completed":
+    if generation_error is not None:
+        report(schema_valid=False,
+               timed_out=isinstance(generation_error, TimeoutError),
+               provider_unreachable=isinstance(generation_error, ConnectionError))
+    elif isinstance(result, dict) and result.get("status") == "completed":
         report(schema_valid=True, output_text=output if isinstance(output, str) else "")
     elif isinstance(result, dict) and result.get("status") == "quarantined" and output is not None:
         report(schema_valid=False, quarantined=True)
