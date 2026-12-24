@@ -964,7 +964,15 @@ class LedgerMixin:
                     continue
 
                 if last in ("applied", "verified"):
-                    all_present = bool(staged) and self._verify_staged(branch, staged) if branch else False
+                    # Never replay or restore an old pre-image over a newer branch.
+                    current = self.get_state_version(branch)
+                    if expected is None or current != expected:
+                        self._wal(txid, "needs_manual", branch,
+                                  {"reason": "recovery version mismatch",
+                                   "cur": current, "expected": expected})
+                        self.db.commit()
+                        continue
+                    all_present = bool(staged) and self._verify_staged(branch, staged)
                     if all_present:
                         # данные записаны; версия могла не успеть обновиться
                         cur = self.get_state_version(branch) if branch else None
