@@ -1409,7 +1409,11 @@ os._exit(93)
         version = self._archive_ready()
         # Both detailed sources are already published by the fixture. A
         # changed manual projection must create a new immutable aggregate.
+        initial = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(initial["status"], "created")
         old = self.adapter.get_current_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(old["status"], "current")
+        self.assertIsNotNone(old["projection"])
         source = self.adapter.db.query(
             "SELECT draft_uid,content_hash FROM writing_scene_drafts "
             "WHERE branch_uid='b1' AND scene_uid='sc1' AND status='accepted'")[0]

@@ -1353,3 +1353,8 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Exact baseline b081e5a5cbef367e890f843acf1181c3f697dff2: Adapter 51610390076 failed (74 tests: one failure, one error), UI 51610390108 PASS, Windows cross-process PASS.
 - Correct tests to assert the documented getter envelope current['projection'] and immediate current/reused behavior after eager manual publication; retain stale manifest rejection and immutable archive identity checks.
 - Pending exact CI; archive/restore API remains unverified.
+
+## Manual Summary regression baseline correction
+- Exact 98c66b32c78b6dbdc494a75cfbf7ba9196075526: UI 51614035956 PASS; Windows cross-process PASS; Adapter 51614035937 failed one of 74 tests.
+- The fixture deliberately suppresses automatic publication, so explicitly reconcile the original archive and assert it exists before replacing the scene Summary. Keep production eager behavior unchanged.
+- Pending exact CI; public archive/restore scene lifecycle not yet verified.
