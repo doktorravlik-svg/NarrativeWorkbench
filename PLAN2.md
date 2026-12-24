@@ -1,3 +1,12 @@
+## 2026-12-24 — Recovery continuation (32358a6)
+
+- [x] Exact fixture-fix commit 3c659299: Adapter push 51651825967 PASS, Adapter PR 51651832349 PASS; UI 51651832197 CANCELLED, not green.
+- [x] Source review identified malformed nested staged/pre_image records could raise uncaught KeyError/AttributeError instead of quarantine.
+- [x] Added fail-closed nested shape validation (91c607d), regression for null/incomplete staged records and invalid pre-image across repeated startup (32358a6).
+- [ ] Exact new HEAD Adapter/Windows/UI CI pending. No claim of runtime verification yet.
+- [ ] Nonempty valid staged replay, version mismatch, cross-process recovery and full crash matrix remain open.
+- [ ] Scene lifecycle, production Synopsis dispatch and 0.2.0 migration unchanged.
+
 ## 2026-12-24 — WAL CI regression triage
 
 - [x] Inspected exact commit 07f089c4b44022f863d80ec55e2cf6e239abdee2: Adapter push 51650788441 and PR 51650794640 failed; UI 51650794711 and Windows storage jobs passed.
