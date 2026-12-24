@@ -834,6 +834,31 @@ def test_populated_0127_to_0128_preserves_exact_rows_after_reopen():
         cleanup(path)
 
 
+def test_corrupt_quarantined_input_cannot_be_replayed():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        try:
+            setup_candidate(adapter)
+            insert_task(adapter, status="quarantined", quarantine_reason="provider failure",
+                        input_hash="0" * 64)
+            before = adapter.db.query("SELECT COUNT(*) AS n FROM memory_outbox")[0]["n"]
+            try:
+                adapter.replay_quarantined_memory_task("task1", actor="regression-test")
+            except StorageError as exc:
+                check("integrity" in str(exc), "replay rejects corrupt input explicitly")
+            else:
+                raise AssertionError("corrupt quarantined task was replayed")
+            after = adapter.db.query("SELECT COUNT(*) AS n FROM memory_outbox")[0]["n"]
+            row = adapter.db.query("SELECT status FROM memory_outbox WHERE task_uid='task1'")[0]
+            check(before == after and row["status"] == "quarantined",
+                  "failed replay preserves original and creates no child")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 if __name__ == "__main__":
     test_populated_0127_to_0128_preserves_exact_rows_after_reopen()
     test_fresh_and_upgrade_schema()
@@ -844,6 +869,7 @@ if __name__ == "__main__":
     test_queue_cancels_stale_source_before_claim()
     test_concurrent_queue_claim_is_single_winner()
     test_quarantine_replay_is_explicit_and_linked()
+    test_corrupt_quarantined_input_cannot_be_replayed()
     test_lifecycle_edit_eagerly_cancels_leased_task()
     test_lifecycle_swipe_cancels_leased_task()
     test_lifecycle_swipe_delete_cancels_leased_task()
