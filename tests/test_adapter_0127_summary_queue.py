@@ -73,6 +73,24 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(status(child), "ready")
         self.assertEqual(status(parent), "stale")
 
+    def test_link_rejects_scene_summary_from_replaced_accepted_draft(self):
+        scene = self.accepted_scene("Original scene")
+        chapter = self.adapter.create_draft("b1", "chapter", "ch1", "Chapter prose",
+            self.adapter.get_state_version("b1"))
+        self.adapter.accept_draft("b1", "chapter", "ch1", chapter["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        def put(kind, target, draft):
+            return self.adapter.put_summary_projection("b1", kind, target, "detailed",
+                draft["draft_uid"], draft["content_hash"],
+                self.adapter.get_state_version("b1"), "Summary")["summary_uid"]
+        child = put("scene", "sc1", scene)
+        parent = put("chapter", "ch1", chapter)
+        self.accepted_scene("Replacement scene")
+        with self.assertRaises(VersionConflict):
+            self.adapter.link_summary_lineage(parent, child)
+        links = self.adapter.db.query("SELECT * FROM memory_summary_lineage WHERE parent_summary_uid=? AND child_summary_uid=?", (parent, child))
+        self.assertEqual(len(links), 0)
+
     def test_summary_invalidation_child_and_parent_roll_back_together(self):
         scene = self.accepted_scene("Original scene.")
         chapter = self.adapter.create_draft(
