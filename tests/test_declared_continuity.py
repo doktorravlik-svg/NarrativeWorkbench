@@ -323,5 +323,29 @@ class DeclaredContinuityTests(unittest.TestCase):
         self.assertEqual(stale_by_id[stored["context"]], "context_reference")
         self.assertEqual(stale_by_id[stored["downstream"]], "downstream_source")
 
+    def test_repeated_continuity_save_is_true_noop(self):
+        scene = self.first["scene_uid"]
+        value = {"establishes": [{"character_uid": "char_a", "fact_id": "secret"}]}
+        version = self.adapter.get_state_version("b1")
+        self.adapter.save_continuity_metadata("b1", scene, value, version)
+        version = self.adapter.get_state_version("b1")
+        def snapshot():
+            return (self.adapter.get_state_version("b1"),
+                    [tuple(row) for row in self.adapter.db.query(
+                        "SELECT metadata,updated_at FROM writing_object_state WHERE branch_uid=? AND object_uid=?",
+                        ("b1", scene))],
+                    self.adapter.db.query("SELECT COUNT(*) AS n FROM writing_audit")[0]["n"],
+                    self.adapter.db.query("SELECT COUNT(*) AS n FROM memory_outbox")[0]["n"])
+        before = snapshot()
+        self.adapter.save_continuity_metadata("b1", scene, value, version)
+        self.assertEqual(snapshot(), before)
+        self.adapter.save_continuity_metadata("b1", scene, value, version)
+        self.assertEqual(snapshot(), before)
+        changed = {"establishes": [{"character_uid": "char_a", "fact_id": "other"}]}
+        self.adapter.save_continuity_metadata("b1", scene, changed, version)
+        self.assertEqual(self.adapter.get_state_version("b1"), version + 1)
+        with self.assertRaises(VersionConflict):
+            self.adapter.save_continuity_metadata("b1", scene, changed, version)
+
 if __name__ == "__main__":
     unittest.main()
