@@ -504,3 +504,42 @@ class SceneArchiveQueueRegression(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class SceneLifecycleConsolidatedTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_archive_restore_repeat_is_true_noop_and_branch_local(self):
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        fx.accept(uid, "accepted content")
+        v = a.get_state_version("b1")
+        self.assertTrue(a.archive_scene("b1", uid, v)["changed"])
+        archived = a.get_state_version("b1")
+        self.assertFalse(a.archive_scene("b1", uid, archived)["changed"])
+        self.assertEqual(a.get_state_version("b1"), archived)
+        self.assertNotIn(uid, [s["scene_uid"] for s in fx.visible_scenes()])
+        self.assertIn(uid, [s["scene_uid"] for s in fx.visible_scenes("other")])
+        self.assertTrue(a.restore_scene("b1", uid, archived)["changed"])
+        current = a.get_state_version("b1")
+        self.assertFalse(a.restore_scene("b1", uid, current)["changed"])
+        self.assertEqual(a.get_state_version("b1"), current)
+        self.assertEqual(fx.accepted_content(uid), "accepted content")
+        with self.assertRaises(VersionConflict):
+            a.archive_scene("b1", uid, v)
+
+    def test_preview_reports_parent_queue_and_never_mutates(self):
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        v = a.get_state_version("b1")
+        first = a.preview_scene_permanent_delete("b1", uid)
+        self.assertEqual(first, a.preview_scene_permanent_delete("b1", uid))
+        self.assertEqual(first["chapter_uid"], fx.chapter["chapter_uid"])
+        self.assertIn("scene_queue", first["references"])
+        self.assertFalse(first["inventory_complete"])
+        self.assertFalse(first["delete_enabled"])
+        self.assertEqual(a.get_state_version("b1"), v)

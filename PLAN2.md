@@ -1,3 +1,10 @@
+## Consolidated lifecycle regression block
+
+- [~] Preview reports parent chapter lifecycle and scene queue references; explicitly incomplete for canon/lineage/audit. Physical delete remains disabled.
+- [~] Added SQLite regressions for archive/restore idempotency, stale version, accepted draft preservation, branch isolation and preview repeatability.
+- [ ] Exact CI pending. Preview remains multi-query read-only, not a transactionally consistent snapshot.
+- [ ] No schema migration, physical delete, cross-branch placement, dispatcher or production Safe Runner.
+
 ## 2026-12-24 — Consolidated implementation batch (CI pending)
 
 - [~] Permanent scene deletion: added read-only reference inventory and deterministic preview digest (fd4026b). Counts drafts, branch states, notes and beats; physical deletion remains disabled.
