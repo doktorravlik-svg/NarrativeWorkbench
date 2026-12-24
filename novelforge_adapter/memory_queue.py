@@ -5,6 +5,7 @@ calls belong to the host worker and must happen outside SQLite transactions.
 Worker output is converted to Canon Proposals, never applied directly.
 """
 from .common import *
+import hmac
 
 
 class ChapterRollupSourcesPending(VersionConflict):

@@ -1,3 +1,16 @@
+## Contract agreement — Scene Permanent Delete v1 (branch draft)
+
+- [x] Scope: one branch-local scene lifecycle; physical story-shared row deletion is not authorized by this contract.
+- [x] Archive/restore: reversible, version-fenced; accepted drafts and immutable audit history remain intact.
+- [x] Permanent delete: requires a fresh preview digest and expected branch version, explicit destructive confirmation and complete dependency inventory under writer lock.
+- [x] Block when shared placement, another branch, accepted draft, canon, lineage, audit or unresolved queue dependency cannot be safely retained.
+- [x] Pending/retry/leased scene tasks must be cancelled atomically; stale lease completion cannot recreate deleted state.
+- [x] Idempotent replay returns the original operation result; changed preview/version fails closed.
+- [x] Rollback must restore lifecycle and queue changes if any validation or rollup scheduling fails.
+- [ ] Proposed contract, not user-approved irreversible deletion authorization. Existing API remains preview-only.
+- [ ] Branch-local placement migration, physical purge, graph ACL, dispatcher and exhaustive WAL matrix remain open.
+- [x] CI regression at 196b52e: NameError hmac; explicit import fixed in this batch.
+
 ## P0/P1/P2 — durable queue integrity batch
 
 - [~] P0: bounded JSON object, SHA-256 and depth validation before source lookup for ready and expired tasks; corrupt expired leases quarantined with token fencing.
