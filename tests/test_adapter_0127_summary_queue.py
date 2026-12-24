@@ -557,6 +557,41 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertTrue(self.adapter.db.query("SELECT * FROM memory_outbox WHERE branch_uid='b1'"))
         self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
 
+    def test_fork_active_lease_stays_parent_local(self):
+        version = self._archive_ready()
+        self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version, profile_version="fork-leased")
+        lease = self.adapter.claim_memory_task()
+        self.assertEqual(lease["status"], "leased")
+        self.adapter.ensure_branch("fork-leased", "story1", "chat1", parent="b1")
+        self.assertFalse(self.adapter.db.query("SELECT 1 FROM memory_outbox WHERE branch_uid='fork-leased'"))
+        parent = self.adapter.db.query("SELECT status,lease_token FROM memory_outbox WHERE task_uid=?", (lease["task_uid"],))[0]
+        self.assertEqual((parent["status"], parent["lease_token"]), ("leased", lease["lease_token"]))
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
+    def test_fork_missing_summary_does_not_publish_partial_archive(self):
+        first = self.accepted_scene("First accepted prose.")
+        self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "First summary.")
+        self.adapter.ensure_branch("fork-wait", "story1", "chat1", parent="b1")
+        self.assertFalse(self.adapter.db.query("SELECT 1 FROM chapter_rollup_projections WHERE branch_uid='fork-wait'"))
+        self.assertFalse(self.adapter.db.query("SELECT 1 FROM memory_outbox WHERE branch_uid='fork-wait'"))
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
+    def test_fork_archive_insert_failure_rolls_back_child(self):
+        self._archive_ready()
+        before = [dict(r) for r in self.adapter.db.query("SELECT * FROM chapter_rollup_projections ORDER BY projection_uid")]
+        self.adapter.db.exec("""CREATE TRIGGER fail_fork_archive BEFORE INSERT ON chapter_rollup_projections
+            WHEN NEW.branch_uid='fork-fail' BEGIN SELECT RAISE(ABORT,'injected fork archive failure'); END""")
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.adapter.ensure_branch("fork-fail", "story1", "chat1", parent="b1")
+        finally:
+            self.adapter.db.exec("DROP TRIGGER fail_fork_archive")
+        self.assertFalse(self.adapter.db.query("SELECT 1 FROM branches WHERE branch_uid='fork-fail'"))
+        self.assertFalse(self.adapter.db.query("SELECT 1 FROM branch_snapshots WHERE child_branch_uid='fork-fail'"))
+        self.assertEqual([dict(r) for r in self.adapter.db.query("SELECT * FROM chapter_rollup_projections ORDER BY projection_uid")], before)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
     def test_scene_worker_completion_automatically_publishes_ready_chapter(self):
         first = self.accepted_scene("First accepted prose.")
         second = self._add_second_accepted_scene()

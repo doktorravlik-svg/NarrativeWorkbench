@@ -52,6 +52,15 @@ class BranchMixin:
                     or saved[0]["parent_state_version"] != parent_version):
                 raise StorageError("fork snapshot read-back verification failed")
             self._verify_materialized_snapshot(branch_uid,snapshot)
+            # Rebuild derived archives only from child-local projections and drafts.
+            # The parent archive and its outbox are deliberately not copied.
+            chapters = self.db.query(
+                "SELECT chapter_uid FROM writing_chapters WHERE branch_uid=? ORDER BY chapter_uid",
+                (branch_uid,))
+            for chapter in chapters:
+                for kind in ("one_line", "detailed"):
+                    self._schedule_chapter_rollup_in_transaction(
+                        branch_uid, chapter["chapter_uid"], 0, kind)
             self.db.commit()
         except Exception:
             try: self.db.rollback()

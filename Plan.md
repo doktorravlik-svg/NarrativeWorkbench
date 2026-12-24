@@ -1331,3 +1331,8 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - Child fork rebuilds ready one-line/detailed Chapter Rollups from child-local Draft Summary sources at baseline version 0 inside the fork transaction. Historical parent archive IDs and manifests are not copied; missing sources leave no aggregate.
 - Outbox is not included in fork snapshot: pending, leased, retry, quarantine and completed tasks remain parent-local. Child generation requires explicit enqueue and new provider pin. Parent worker cannot publish to child through a copied lease.
 - Added archive source remapping and pending outbox isolation test. Exact CI for this package pending. No schema migration.
+
+## Fork Rollup transaction follow-up
+- Baseline 7fc35af298337866f04c3017301da9517f71a7c3: UI and Windows PASS; Adapter 51607741511 failed fork archive publication (0 rows instead of 1).
+- ensure_branch now reconciles both deterministic kinds from child-local sources at baseline version 0 before commit; waiting sources remain unpublished and archive errors roll back the fork.
+- Added active parent lease isolation, missing-source and injected archive failure regressions. Exact CI pending; schema unchanged.
