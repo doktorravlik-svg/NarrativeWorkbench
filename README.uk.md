@@ -1,6 +1,6 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.26.0-rc1 (Schema 0.1.26)
+# NovelForge Core 2.2.4 + Adapter 0.1.28.0-rc1 (Schema 0.1.28)
 
-> **Статус гілки розробки (24.12.2026):** Adapter 0.1.28 / Schema 0.1.28; Core 2.2.4 без змін. На HEAD `1fe64bcbd9e2a5f505e059f7e5e94f807d69686e` успішно завершилися Adapter CI (51563442421) та UI Visual E2E (51563442551). Реалізовано детермінований архів Chapter Rollup з упорядкованим lineage, окремий LLM Chapter Synopsis, перевірку джерела і provider pin та тест відновлення lease після перезапуску. PR #3 залишається відкритим; результати стосуються зазначеного HEAD, а не main. Історичні описи нижче не є поточною матрицею готовності.
+> **Перевірений стан гілки (24.12.2026):** HEAD `5237d69f6abea4306305bf316a90a4ab3d18fdfe`: Adapter push `51645150669`, Adapter PR `51645158156`, UI PR `51645158234` — PASS; Windows cross-process storage і compatibility smoke — PASS. Fractional ordering — ізольований прототип, не production-порядок; branch-local placement та Scene Archive/Restore/Delete потребують узгодження міграції 0.2.0. Synopsis lease/concurrency/stale-result tests перевірено; production dispatch, WAL applied/verified і Continuity No-op залишаються відкритими. Історичні стани нижче стосуються лише зазначених HEAD. Поточний реєстр: [PLAN2](PLAN2.md), проєкт міграції: [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md).
 
 NovelForge — локальне робоче середовище для написання насамперед великої прози, романів, інтерактивних історій і рольових сценаріїв. Модель пропонує текст; Core визначає наративні правила; Adapter надає контекст, пам’ять, перевірку та зберігання. Автор зберігає контроль: Draft не є прийнятим каноном, а кандидат не потрапляє до прийнятого рукопису без явного підтвердження.
 
