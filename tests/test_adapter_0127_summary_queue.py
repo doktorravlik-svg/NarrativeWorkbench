@@ -488,6 +488,24 @@ class SummaryQueueTests(unittest.TestCase):
         self._put_scene_summary("sc2", second, "Second summary.")
         return self.adapter.get_state_version("b1")
 
+    def test_fork_remaps_summary_sources_and_preserves_parent_isolation(self):
+        self._archive_ready()
+        before = [dict(r) for r in self.adapter.db.query(
+            "SELECT * FROM memory_summaries WHERE branch_uid='b1' ORDER BY target_uid")]
+        self.adapter.ensure_branch("fork-summary", "s1", "c1", parent="b1")
+        child = [dict(r) for r in self.adapter.db.query(
+            "SELECT * FROM memory_summaries WHERE branch_uid='fork-summary' ORDER BY target_uid")]
+        self.assertEqual(len(child), len(before))
+        self.assertTrue(child)
+        for old, new in zip(before, child):
+            self.assertNotEqual(old["summary_uid"], new["summary_uid"])
+            self.assertNotEqual(old["source_draft_uid"], new["source_draft_uid"])
+            self.assertEqual(old["source_content_hash"], new["source_content_hash"])
+            self.assertEqual(old["summary_text"], new["summary_text"])
+        self.assertEqual(before, [dict(r) for r in self.adapter.db.query(
+            "SELECT * FROM memory_summaries WHERE branch_uid='b1' ORDER BY target_uid")])
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
     def test_scene_worker_completion_automatically_publishes_ready_chapter(self):
         first = self.accepted_scene("First accepted prose.")
         second = self._add_second_accepted_scene()
