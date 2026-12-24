@@ -330,6 +330,35 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
             finally:
                 recovered.close()
 
+    def test_malformed_nested_recovery_records_are_quarantined(self):
+        import json
+        path = self._recovery_fixture_path()
+        seed = Adapter(path, REGISTRY)
+        cases = {
+            "staged-null": {"staged": {"main|key": None}},
+            "staged-missing-fields": {"staged": {"main|key": {}}},
+            "preimage-array": {"pre_image": {"main|key": []}},
+        }
+        try:
+            for txid, payload in cases.items():
+                payload.setdefault("expected_version", 0)
+                seed.db.exec(
+                    "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                    (txid, 1, "applied", "main", json.dumps(payload), 100))
+        finally:
+            seed.close()
+        for _ in range(2):
+            recovered = Adapter(path, REGISTRY)
+            try:
+                for txid in cases:
+                    rows = recovered.db.query("SELECT state FROM wal WHERE txid=? ORDER BY seq", (txid,))
+                    self.assertEqual([row["state"] for row in rows], ["applied", "needs_manual"])
+                self.assertEqual(recovered.get_state_version("main"), 0)
+                self.assertEqual(recovered.db.query("SELECT * FROM ledger"), [])
+                self.assertEqual(recovered.db.query("PRAGMA foreign_key_check"), [])
+            finally:
+                recovered.close()
+
     def test_durable_applied_and_verified_empty_stage_recover_idempotently(self):
         db_path = self._recovery_fixture_path()
         seed = Adapter(db_path, REGISTRY)
