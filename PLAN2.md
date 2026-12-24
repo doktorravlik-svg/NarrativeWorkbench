@@ -2772,3 +2772,5 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Exact CI 2999847: UI and Windows storage passed; Writing State and Estaran fixture passed; Writing Draft snapshot stopped on stale 0.1.26 schema assertion.
 - Updated current schema assertions, preserving independent snapshot format 3 and historical fixture labels. Legacy reconstruction removes archive child and parent before old draft tables.
 - No production behavior changed. New HEAD CI and remaining downstream gates pending.
+
+- Proactively aligned Writing Context Builder release metadata test after verifying common.py and pyproject.toml both specify 0.1.28.0-rc1. Not yet executed.
