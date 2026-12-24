@@ -2921,3 +2921,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Move full replay row snapshot after claim and assert leased state before migration.
 - Align production hygiene comparison regex with separately tested pattern.
 - Exact new HEAD CI pending; schema unchanged.
+
+### Populated migration fixture ordering
+- Baseline 03fb738: UI PASS; Adapter failed with UnboundLocalError in migration fixture.
+- Read and validate the full replay row only after the lease claim and row snapshot; preserve strict pin and provenance checks.
+- Schema unchanged; exact CI pending.

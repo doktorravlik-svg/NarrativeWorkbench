@@ -559,12 +559,6 @@ class SummaryQueueTests(unittest.TestCase):
         original_row = dict(db.query(
             "SELECT * FROM memory_outbox WHERE task_uid=?",
             (replay_source["task_uid"],))[0])
-        self.assertEqual(replay_row["replay_of_task_uid"], replay_source["task_uid"])
-        self.assertEqual(replay_row["replay_actor"], "migration-test")
-        self.assertEqual(replay_row["pin_policy"], "strict")
-        for field in ("provider_id", "provider_type", "model_id", "config_fingerprint",
-                      "provider_config_version", "input_hash", "source_content_hash"):
-            self.assertEqual(replay_row[field], original_row[field])
         # Replay is the oldest pending generation; claim it explicitly before
         # enqueuing the independent pending fixture.
         leased_request = replay
@@ -573,6 +567,12 @@ class SummaryQueueTests(unittest.TestCase):
         replay_row = dict(db.query(
             "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0])
         self.assertEqual(replay_row["status"], "leased")
+        self.assertEqual(replay_row["replay_of_task_uid"], replay_source["task_uid"])
+        self.assertEqual(replay_row["replay_actor"], "migration-test")
+        self.assertEqual(replay_row["pin_policy"], "strict")
+        for field in ("provider_id", "provider_type", "model_id", "config_fingerprint",
+                      "provider_config_version", "input_hash", "source_content_hash"):
+            self.assertEqual(replay_row[field], original_row[field])
         pending = self.adapter.enqueue_chapter_llm_synopsis(
             "b1", "ch1", version, profile_version="migration-pending")
         tables = ("branches", "writing_chapters", "writing_scenes",
