@@ -1,3 +1,8 @@
+## P0 real lease lifecycle regression — 2026-12-24
+
+- Added real claim → archive → stale heartbeat and injected rollup failure → lease rollback integration tests; direct test runner restored. Exact new commit CI required; not yet verified. Concurrent completion and remaining P0 gates remain open.
+- Prior exact commit `0e2bf24d9ea370168b62047f5132ff01bd6961b3`: Adapter push 51669453967, Adapter PR 51669461182 and Visual E2E 51669461180 all passed.
+
 ## Consolidated snapshot and cancellation implementation
 
 - [~] Permanent-delete preview now uses one Adapter transaction and always rolls back, including errors. Snapshot consistency depends on existing Adapter transaction semantics; no physical delete enabled.

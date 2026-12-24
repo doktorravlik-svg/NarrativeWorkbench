@@ -571,3 +571,57 @@ class ConsolidatedCancellationMatrix(unittest.TestCase):
                 self.assertIsNone(row["lease_token"])
                 self.assertIsNone(row["lease_expires_at"])
                 self.assertEqual(a._cancel_scene_summary_tasks_for_lifecycle_in_transaction("b1", uid), 0)
+
+class RealLeaseLifecycleP0(unittest.TestCase):
+    """Use an actual claim/lease, not a synthetic status-only update."""
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_archive_cancels_real_lease_and_old_token_cannot_heartbeat(self):
+        from unittest.mock import patch
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        draft = fx.accept(uid, "Real lease source")
+        v = a.get_state_version("b1")
+        with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+            queued = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], v)
+        claimed = a.claim_memory_task()
+        self.assertEqual(claimed["task_uid"], queued["task_uid"])
+        token = claimed["lease_token"]
+        self.assertTrue(token)
+        before = a.get_state_version("b1")
+        a.archive_scene("b1", uid, before)
+        self.assertFalse(a.heartbeat_memory_task(queued["task_uid"], token))
+        row = a.db.query("SELECT status,lease_token,lease_expires_at,hard_deadline_at FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+        self.assertEqual(row["status"], "cancelled")
+        for key in ("lease_token", "lease_expires_at", "hard_deadline_at"):
+            self.assertIsNone(row[key])
+        self.assertEqual(a.get_state_version("b1"), before + 1)
+
+    def test_rollup_failure_rolls_back_real_lease_cancellation(self):
+        from unittest.mock import patch
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        draft = fx.accept(uid, "Rollback lease source")
+        v = a.get_state_version("b1")
+        with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+            queued = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], v)
+        claimed = a.claim_memory_task()
+        self.assertEqual(claimed["task_uid"], queued["task_uid"])
+        before = a.get_state_version("b1")
+        with patch.object(a, "_schedule_chapter_rollup_in_transaction", side_effect=RuntimeError("injected rollup failure")):
+            with self.assertRaisesRegex(RuntimeError, "injected"):
+                a.archive_scene("b1", uid, before)
+        row = a.db.query("SELECT status,lease_token FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0]
+        self.assertEqual(row["status"], "leased")
+        self.assertEqual(row["lease_token"], claimed["lease_token"])
+        self.assertEqual(a.get_state_version("b1"), before)
+        self.assertIn(uid, [s["scene_uid"] for s in fx.visible_scenes()])
+        self.assertTrue(a.heartbeat_memory_task(queued["task_uid"], claimed["lease_token"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
