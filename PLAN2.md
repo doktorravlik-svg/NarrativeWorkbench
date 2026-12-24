@@ -1,3 +1,11 @@
+## 2026-12-24 — WAL CI regression triage
+
+- [x] Inspected exact commit 07f089c4b44022f863d80ec55e2cf6e239abdee2: Adapter push 51650788441 and PR 51650794640 failed; UI 51650794711 and Windows storage jobs passed.
+- [x] Both new WAL tests failed at fixture initialization (missing self.db_path); no recovery assertion executed.
+- [x] Fixed fixture isolation and seeded main branch in 3c659299782edd50b4996d7fa5a2c7e1af865274.
+- [ ] Confirm WAL test, full regression, compatibility and contract smoke on fix commit before closing.
+- [ ] Do not infer production recovery correctness from fixture fix or prior baseline.
+
 ## 2026-12-24 — WAL / Continuity implementation (CI pending)
 
 Code/test HEAD: 0f5bc3b1773e17cd04c97d343612ff8795f46c2a.
