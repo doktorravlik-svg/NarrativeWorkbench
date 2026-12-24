@@ -766,7 +766,61 @@ def test_0126_to_0127_preserves_existing_outbox_rows_and_lease_identity():
 
 
 
+def test_populated_0127_to_0128_preserves_exact_rows_after_reopen():
+    path = temp_db()
+    adapter = None
+    tables = ("branches", "messages", "message_revisions", "writing_freeform_drafts",
+              "memory_outbox", "memory_summaries", "memory_summary_lineage")
+    def snapshot(a):
+        return {t: [tuple(r) for r in a.db.query("SELECT * FROM " + t + " ORDER BY rowid")]
+                for t in tables}
+    try:
+        adapter = Adapter(path, REGISTRY)
+        setup_candidate(adapter)
+        pin = {"provider_id": "provider-a", "provider_type": "openai-compatible",
+               "model_id": "model-pinned", "config_fingerprint": "f" * 64,
+               "provider_config_version": 7, "pin_policy": "strict"}
+        insert_task(adapter, task_uid="parent", idempotency_key="1" * 64, **pin)
+        insert_task(adapter, task_uid="replay", replay_of_task_uid="parent",
+                    replay_actor="migration-test", idempotency_key="2" * 64, **pin)
+        insert_task(adapter, task_uid="leased", status="leased", attempts=1,
+                    lease_token="lease-token", lease_expires_at=220,
+                    hard_deadline_at=1000, heartbeat_at=120, idempotency_key="3" * 64, **pin)
+        for uid, kind in (("summary-one", "one_line"), ("summary-detail", "detailed")):
+            adapter.db.exec("""INSERT INTO memory_summaries
+                (summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,
+                 source_content_hash,source_state_version,generator_version,profile_version,
+                 summary_text,status,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (uid,"b1","scene","historical-scene",kind,"draft1","a"*64,
+                 adapter.get_state_version("b1"),"1","1",uid,"ready",1,1))
+        adapter.db.exec("INSERT INTO memory_summary_lineage VALUES(?,?,?)",
+                        ("summary-one","summary-detail",1))
+        # Reconstruct the pre-archive schema, keeping every populated legacy row.
+        adapter.db.exec("DROP TABLE chapter_rollup_sources")
+        adapter.db.exec("DROP TABLE chapter_rollup_projections")
+        adapter.db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
+        adapter.db.commit()
+        before = snapshot(adapter)
+        adapter.close()
+        adapter = None
+        adapter = Adapter(path, REGISTRY)
+        check(snapshot(adapter) == before, "0.1.27 to 0.1.28 preserves populated legacy rows byte-for-byte")
+        check(not adapter.db.query("PRAGMA foreign_key_check"), "populated upgrade has no foreign-key violations")
+        adapter._verify_rollup_archive()
+        adapter.close()
+        adapter = None
+        adapter = Adapter(path, REGISTRY)
+        check(snapshot(adapter) == before, "populated 0.1.28 survives second reopen unchanged")
+        adapter._verify_rollup_archive()
+    finally:
+        if adapter is not None:
+            adapter.close()
+        cleanup(path)
+
+
 if __name__ == "__main__":
+    test_populated_0127_to_0128_preserves_exact_rows_after_reopen()
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
     test_state_machine_and_payload_limits()
