@@ -71,6 +71,29 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
         observer.on_llm_task_finished.assert_called_once()
         self.assertFalse(observer.on_llm_task_finished.call_args.kwargs.get("quarantined", False))
 
+    def test_swallowed_transport_errors_reach_observer_without_changing_retry(self):
+        from unittest.mock import Mock, patch
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        for error, flag in ((TimeoutError("secret"), "timed_out"),
+                            (ConnectionError("secret"), "provider_unreachable")):
+            observer = Mock()
+            expected = {"status": "retry_wait", "task_uid": "task"}
+            def swallowed(adapter, task, generate, loader):
+                try:
+                    generate(None, None, None, None, None)
+                except Exception:
+                    return expected
+            with self.subTest(flag=flag), patch(
+                    "novelforge_adapter.chapter_synopsis_worker._run_chapter_synopsis",
+                    side_effect=swallowed):
+                result = run_chapter_synopsis(
+                    Mock(), {}, Mock(side_effect=error), observer=observer)
+                self.assertIs(result, expected)
+                observer.on_llm_task_finished.assert_called_once()
+                kwargs = observer.on_llm_task_finished.call_args.kwargs
+                self.assertTrue(kwargs[flag])
+                self.assertNotIn("secret", repr(kwargs))
+
     def test_stale_writer_cannot_overwrite_newer_baseline(self):
         a, b = RuntimeObserverFacade(self.path), RuntimeObserverFacade(self.path)
         self.assertTrue(a.close())
