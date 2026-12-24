@@ -1,3 +1,10 @@
+## P0/P1 real-source regression — 2026-12-25
+
+- [x] Exact predecessor 1ad06d5ddbc1c35dac6fdd697af9c99d59a383db: Adapter push 51675485240, Adapter PR 51675494041, Visual E2E 51675494068 all PASS.
+- [~] Commit 7adcf44459322d3a034d0fc75a7d0005b41a6ef6 adds real three-scene Summary source readiness, deterministic ordering/repeat, stale version and changed draft regression; P1 foreign-story preview and lifecycle retry/idempotency regression.
+- [ ] Exact new CI pending. Deterministic source assembly is not production provider fallback or dispatcher.
+- [ ] Remaining P0/P1: physical delete contract, branch-local placement, exhaustive WAL kill matrix, dispatcher/Safe Runner, graph/HTTP/Feature Registry/Windows gates. No migration or main merge.
+
 ## P0 lifecycle snapshot and terminal queue gates — 2026-12-25
 
 - [x] Exact predecessor eebb59f54c68ab1fc965179a022e400960cd23dc: Adapter push 51674689933 PASS, Adapter PR 51674698657 PASS, Visual E2E 51674698679 PASS.
