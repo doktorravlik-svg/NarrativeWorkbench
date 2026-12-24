@@ -238,6 +238,52 @@ def test_branch_local_scene_and_chapter_archive_restore_with_stale_preview_guard
             except OSError: pass
 
 
+def test_cross_parent_move_rolls_back_when_rollup_reconciliation_fails():
+    from unittest.mock import patch
+    f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
+    a = Adapter(f.name, REGISTRY)
+    try:
+        a.ensure_branch("main", "story-move-rollback", "chat")
+        p = a.create_writing_object("main", "project", "Project")
+        b = a.create_writing_object("main", "book", "Book", p["project_uid"])
+        c1 = a.create_writing_object("main", "chapter", "A", b["book_uid"])
+        c2 = a.create_writing_object("main", "chapter", "B", b["book_uid"])
+        s1 = a.create_writing_object("main", "scene", "One", c1["chapter_uid"])
+        s2 = a.create_writing_object("main", "scene", "Two", c2["chapter_uid"])
+        a.ensure_branch("fork", "story-move-rollback", "fork-chat", parent="main")
+        v = a.get_state_version("main")
+        def durable():
+            return ([tuple(row) for row in a.db.query(
+                "SELECT scene_uid,chapter_uid,scene_number,order_index FROM writing_scenes ORDER BY scene_uid")],
+                [tuple(row) for row in a.db.query(
+                "SELECT branch_uid,state_version FROM branches ORDER BY branch_uid")],
+                a.db.query("SELECT COUNT(*) AS n FROM writing_audit")[0]["n"])
+        before = durable()
+        calls = []
+        def fail_second(*args):
+            calls.append(args)
+            if len(calls) == 2:
+                raise RuntimeError("injected rollup failure")
+            return {"status": "waiting_for_sources"}
+        with patch.object(a, "_schedule_chapter_rollup_in_transaction", side_effect=fail_second):
+            try:
+                a.move_writing_object("main", "scene", s1["scene_uid"],
+                                      "chapter", c2["chapter_uid"], 1, v, "rollback test")
+            except RuntimeError as exc:
+                assert str(exc) == "injected rollup failure"
+            else:
+                raise AssertionError("injected failure did not abort move")
+        assert len(calls) == 2
+        assert durable() == before, "move, branch version or audit survived rollback"
+        assert [x["scene_uid"] for x in a.get_writing_hierarchy("fork")["scenes"]] == [
+            s1["scene_uid"], s2["scene_uid"]]
+    finally:
+        a.close()
+        for suffix in ("", "-wal", "-shm"):
+            try: os.unlink(f.name + suffix)
+            except OSError: pass
+
+
 if __name__ == "__main__":
     test_writing_hierarchy_api()
 
