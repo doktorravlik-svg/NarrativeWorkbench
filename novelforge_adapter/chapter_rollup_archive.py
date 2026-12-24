@@ -132,10 +132,9 @@ class ChapterRollupArchiveMixin:
         if expected_manifest_hash is not None and snapshot["manifest_hash"] != expected_manifest_hash:
             raise VersionConflict("rollup manifest changed")
         if snapshot["mode"] == "reuse_scene_projection":
-                return {"status":"reused_scene","snapshot":snapshot}
+            return {"status":"reused_scene","snapshot":snapshot}
         row = self._rollup_archive_row(snapshot)
         if row:
-            self.db.commit()
             return {"status":"reused","projection":row}
         m = snapshot["manifest"]
         uid = str(uuid.uuid4())
@@ -146,7 +145,6 @@ class ChapterRollupArchiveMixin:
             self.db.exec("INSERT INTO chapter_rollup_sources VALUES(?,?,?,?,?,?,?,?)",
                 (uid,i,s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]))
         row = self._rollup_archive_row(snapshot)
-        self.db.commit()
         return {"status":"created","projection":row}
 
     def persist_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version,
