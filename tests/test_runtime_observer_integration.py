@@ -114,6 +114,30 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
             with runtime:
                 pass
 
+    def test_dual_rollup_reconciliation_is_atomic_and_version_fenced(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.chapter_rollup_archive import ChapterRollupArchiveMixin
+        adapter = ChapterRollupArchiveMixin.__new__(ChapterRollupArchiveMixin)
+        adapter.db = Mock()
+        adapter._schedule_chapter_rollup_in_transaction = Mock(
+            side_effect=[{"status": "created"}, {"status": "waiting_for_sources"}])
+        result = adapter.reconcile_chapter_scene_summary_rollups("main", "chapter", 7)
+        self.assertEqual(result["one_line"]["status"], "created")
+        self.assertEqual(result["detailed"]["status"], "waiting_for_sources")
+        adapter.db.commit.assert_called_once()
+        adapter.db.reset_mock()
+        adapter._schedule_chapter_rollup_in_transaction.side_effect = [
+            {"status": "created"}, RuntimeError("integrity failure")]
+        with self.assertRaises(RuntimeError):
+            adapter.reconcile_chapter_scene_summary_rollups("main", "chapter", 7)
+        adapter.db.rollback.assert_called_once()
+        adapter.db.commit.assert_not_called()
+        adapter.db.reset_mock()
+        for invalid in (None, True, -1, "7"):
+            with self.assertRaises(ValueError):
+                adapter.reconcile_chapter_scene_summary_rollups("main", "chapter", invalid)
+        adapter.db.begin.assert_not_called()
+
     def test_stale_writer_cannot_overwrite_newer_baseline(self):
         a, b = RuntimeObserverFacade(self.path), RuntimeObserverFacade(self.path)
         self.assertTrue(a.close())
