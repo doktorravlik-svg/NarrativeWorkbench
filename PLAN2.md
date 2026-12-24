@@ -1,3 +1,10 @@
+## Consolidated snapshot and cancellation implementation
+
+- [~] Permanent-delete preview now uses one Adapter transaction and always rolls back, including errors. Snapshot consistency depends on existing Adapter transaction semantics; no physical delete enabled.
+- [~] Extracted scene Summary cancellation helper; lifecycle uses the same branch-scoped SQL. Added real SQLite active-status cancellation regression.
+- [ ] Exact HEAD CI pending. Full concurrent claim/completion race, chapter Synopsis task cancellation, cross-branch move matrix, WAL process-kill matrix, real multi-scene fallback and production dispatcher remain open.
+- [ ] No schema migration or main merge.
+
 ## Consolidated lifecycle regression block
 
 - [~] Preview reports parent chapter lifecycle and scene queue references; explicitly incomplete for canon/lineage/audit. Physical delete remains disabled.

@@ -1133,38 +1133,43 @@ class WritingMixin:
              hashlib.sha256(content.encode("utf-8")).hexdigest(), now))
 
     def preview_scene_permanent_delete(self, branch_uid, scene_uid):
-        """Read-only reference inventory. Physical deletion is not authorized."""
-        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
-            raise StorageError("scene does not belong to branch story")
-        version = self.get_state_version(branch_uid)
-        scenes = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
-        if not scenes:
-            raise StorageError("scene not found")
-        chapter_uid = scenes[0]["chapter_uid"]
-        counts = {}
-        for label, sql in (
-            ("drafts", "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?"),
-            ("branch_states", "SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene' AND object_uid=?"),
-            ("notes", "SELECT COUNT(*) AS n FROM writing_scene_notes WHERE scene_uid=?"),
-            ("beats", "SELECT COUNT(*) AS n FROM writing_scene_beats WHERE scene_uid=?"),
-            ("scene_queue", "SELECT COUNT(*) AS n FROM memory_outbox WHERE target_type='scene' AND target_uid=?"),
-        ):
-            counts[label] = self.db.query(sql, (scene_uid,))[0]["n"]
-        states = self.db.query(
-            "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
-            "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
-        parent = self.db.query("SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' AND object_uid=?", (branch_uid, chapter_uid))
-        payload = {"branch_uid": branch_uid, "scene_uid": scene_uid, "chapter_uid": chapter_uid,
-                   "chapter_lifecycle_state": parent[0]["lifecycle_state"] if parent else "active",
-                   "inventory_complete": False,
-                   "state_version": version,
-                   "lifecycle_state": states[0]["lifecycle_state"] if states else "active",
-                   "references": counts, "delete_enabled": False,
-                   "blockers": ["shared physical hierarchy", "immutable history contract not approved", "canon, lineage and audit inventory not verified"]}
-        payload["preview_digest"] = hashlib.sha256(
-            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        ).hexdigest()
-        return payload
+        """Consistent read-only inventory. Physical deletion is not authorized."""
+        self.db.begin()
+        try:
+            if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+                raise StorageError("scene does not belong to branch story")
+            version = self.get_state_version(branch_uid)
+            scenes = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+            if not scenes:
+                raise StorageError("scene not found")
+            chapter_uid = scenes[0]["chapter_uid"]
+            counts = {}
+            for label, sql in (
+                ("drafts", "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?"),
+                ("branch_states", "SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene' AND object_uid=?"),
+                ("notes", "SELECT COUNT(*) AS n FROM writing_scene_notes WHERE scene_uid=?"),
+                ("beats", "SELECT COUNT(*) AS n FROM writing_scene_beats WHERE scene_uid=?"),
+                ("scene_queue", "SELECT COUNT(*) AS n FROM memory_outbox WHERE target_type='scene' AND target_uid=?"),
+            ):
+                counts[label] = self.db.query(sql, (scene_uid,))[0]["n"]
+            states = self.db.query(
+                "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
+            parent = self.db.query("SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' AND object_uid=?", (branch_uid, chapter_uid))
+            payload = {"branch_uid": branch_uid, "scene_uid": scene_uid, "chapter_uid": chapter_uid,
+                       "chapter_lifecycle_state": parent[0]["lifecycle_state"] if parent else "active",
+                       "inventory_complete": False,
+                       "state_version": version,
+                       "lifecycle_state": states[0]["lifecycle_state"] if states else "active",
+                       "references": counts, "delete_enabled": False,
+                       "blockers": ["shared physical hierarchy", "immutable history contract not approved", "canon, lineage and audit inventory not verified"]}
+            payload["preview_digest"] = hashlib.sha256(
+                json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
+            return payload
+        finally:
+            # No commit: preview must release the snapshot without writing.
+            self.db.rollback()
 
     def set_scene_archived(self, branch_uid, scene_uid, archived, expected_version):
         """Reversibly hide/show a scene in one branch; never delete shared history.
@@ -1217,12 +1222,8 @@ class WritingMixin:
                 raise VersionConflict("unexpected branch version after scene lifecycle change")
             # A hidden source cannot complete queued or leased scene work. Restore
             # also cancels old work rather than resurrecting a previous lease.
-            self.db.exec(
-                "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
-                "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error=?,updated_at=? "
-                "WHERE branch_uid=? AND task_type='generate_summary' AND target_type='scene' "
-                "AND target_uid=? AND status IN ('pending','retry_wait','leased')",
-                (now, "scene lifecycle changed", now, branch_uid, scene_uid))
+            self._cancel_scene_summary_tasks_for_lifecycle_in_transaction(
+                branch_uid, scene_uid, now)
             self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
                 branch_uid, chapter_uid, now)
             rollups = {}

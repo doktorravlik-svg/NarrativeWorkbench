@@ -501,8 +501,6 @@ class SceneArchiveQueueRegression(unittest.TestCase):
         row = a.db.query("SELECT status FROM memory_outbox WHERE task_uid=?",(other["task_uid"],))[0]
         self.assertEqual(row["status"], "pending")
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 
@@ -543,3 +541,33 @@ class SceneLifecycleConsolidatedTests(unittest.TestCase):
         self.assertFalse(first["inventory_complete"])
         self.assertFalse(first["delete_enabled"])
         self.assertEqual(a.get_state_version("b1"), v)
+
+
+class ConsolidatedCancellationMatrix(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_pending_retry_and_leased_are_cancelled_on_archive_and_restore(self):
+        from unittest.mock import patch
+        a, fx = self.fx.adapter, self.fx
+        uid = fx.scene["scene_uid"]
+        draft = fx.accept(uid, "Matrix source")
+        v = a.get_state_version("b1")
+        with patch("novelforge_runtime.providers.load_provider_config", return_value={"id":"p","type":"openai","model":"m"}), patch("novelforge_runtime.providers.provider_config_fingerprint", return_value="f"):
+            task = a.enqueue_summary_generation("b1", "scene", uid, draft["draft_uid"], v)
+        tid = task["task_uid"]
+        for status in ("pending", "retry_wait", "leased"):
+            with self.subTest(status=status):
+                # Exercise the real SQL cancellation against the real queue row.
+                a.db.exec("UPDATE memory_outbox SET status=?,lease_token=NULL,lease_expires_at=NULL WHERE task_uid=?", (status, tid))
+                count = a._cancel_scene_summary_tasks_for_lifecycle_in_transaction("other", uid)
+                self.assertEqual(count, 0)
+                self.assertEqual(a._cancel_scene_summary_tasks_for_lifecycle_in_transaction("b1", uid), 1)
+                row = a.db.query("SELECT status,lease_token,lease_expires_at FROM memory_outbox WHERE task_uid=?", (tid,))[0]
+                self.assertEqual(row["status"], "cancelled")
+                self.assertIsNone(row["lease_token"])
+                self.assertIsNone(row["lease_expires_at"])
+                self.assertEqual(a._cancel_scene_summary_tasks_for_lifecycle_in_transaction("b1", uid), 0)
