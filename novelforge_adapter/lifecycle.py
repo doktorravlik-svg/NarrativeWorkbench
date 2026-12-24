@@ -2,17 +2,24 @@
 from .common import *
 
 class LifecycleMixin:
-    def _invalidate_dependents(self, branch_uid, source_message_uid, source_swipe_uid=None):
+    def _invalidate_dependents(self, branch_uid, source_message_uid, source_swipe_uid=None, parent_states=('tombstoned',), before_revision=None):
         """Invalidate every transitive Ledger descendant of tombstoned source rows.
 
         record_deps has no branch column, so both endpoints are joined back to
         ledger and constrained to the owning branch at every recursive step.
         UNION (not UNION ALL) makes cycles terminate and deduplicates diamonds.
         """
+        allowed = {"tombstoned", "invalidated"}
+        if not parent_states or any(state not in allowed for state in parent_states):
+            raise StorageError("unsupported dependency parent state")
+        states = tuple(dict.fromkeys(parent_states))
         swipe_filter = " AND parent.source_swipe_uid=?" if source_swipe_uid is not None else ""
-        params = [branch_uid, branch_uid, source_message_uid]
+        revision_filter = " AND (parent.source_revision IS NULL OR parent.source_revision < ?)" if before_revision is not None else ""
+        params = [branch_uid, branch_uid, source_message_uid, *states]
         if source_swipe_uid is not None:
             params.append(source_swipe_uid)
+        if before_revision is not None:
+            params.append(before_revision)
         params.extend([branch_uid, branch_uid])
         sql = (
             "WITH RECURSIVE descendants(record_uid) AS ("
@@ -20,7 +27,7 @@ class LifecycleMixin:
             " JOIN ledger parent ON parent.record_uid=d.parent_record_uid "
             " JOIN ledger child ON child.record_uid=d.child_record_uid "
             " WHERE parent.branch_uid=? AND child.branch_uid=? "
-            " AND parent.source_message_uid=? AND parent.lifecycle_state='tombstoned'" + swipe_filter +
+            " AND parent.source_message_uid=? AND parent.lifecycle_state IN (" + ",".join("?" for _ in states) + ")" + swipe_filter + revision_filter +
             " UNION "
             " SELECT d.child_record_uid FROM record_deps d "
             " JOIN descendants prior ON prior.record_uid=d.parent_record_uid "
@@ -237,6 +244,7 @@ class LifecycleMixin:
             self.db.exec("UPDATE ledger SET lifecycle_state='invalidated' WHERE source_message_uid=? AND branch_uid=? "
                          "AND (source_revision IS NULL OR source_revision < ?) "
                          "AND lifecycle_state IN ('active','inactive')",(message_uid,branch_uid,new_revision))
+            self._invalidate_dependents(branch_uid, message_uid, parent_states=("invalidated",), before_revision=new_revision)
             for table in ("events","init_cards","summaries"):
                 self.db.exec("UPDATE %s SET lifecycle_state='invalidated' WHERE source_message_uid=? AND branch_uid=? "
                              "AND (source_revision IS NULL OR source_revision < ?) "

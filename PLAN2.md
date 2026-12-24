@@ -3029,3 +3029,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added transaction-owned readiness reconciliation and explicit public recovery entry point; missing sources wait without partial writes.
 - Scene Summary worker completion now attempts deterministic chapter rollup before committing the same transaction. No model dispatch or schema change.
 - Added waiting/idempotency/version regression. Manual projection and structural eager scheduling remain separate unverified call paths; exact CI pending.
+
+
+## Integrity review P0/P1 — 2026-12-24
+- Baseline `147d730ec18f`: Adapter run 51600306983 PASS; UI run 51600306887 PASS.
+- Implemented whole-scene cherry-pick accepted-pointer archival and candidate normalization; target chapter rollup scheduled in transaction for both kinds.
+- Implemented revision-bounded recursive invalidation for edit, preserving tombstone callers and branch isolation.
+- Extended schema verification for memory summary tables and six provider pin columns. Exact lineage column contract must match migration DDL; CI pending.
+- Remaining: WAL durable finalizer metadata/recovery, continuity no-op, full structural rollup scheduling, source-local queue freshness, fork summary remapping, World Info ACL conditions, regex safety, CJK indexing design and integration regressions.

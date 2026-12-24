@@ -612,6 +612,14 @@ class BranchMixin:
             beats = [dict(r) for r in self.db.query(
                 "SELECT * FROM writing_scene_beats WHERE branch_uid=? AND scene_uid=? "
                 "ORDER BY beat_order,beat_uid", (source_uid, scene_uid))]
+            target_rows = self.db.query(
+                "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+                "AND object_type='scene' AND object_uid=?", (target_uid, scene_uid))
+            old_accepted_uid = target_rows[0]["accepted_draft_uid"] if target_rows else None
+            if old_accepted_uid is not None:
+                old = self.db.query("SELECT status FROM writing_scene_drafts WHERE branch_uid=? AND scene_uid=? AND draft_uid=?", (target_uid, scene_uid, old_accepted_uid))
+                if not old or old[0]["status"] != "accepted":
+                    raise StorageError("target accepted pointer is dangling")
             base_version = self.db.query(
                 "SELECT COALESCE(MAX(version_no),0) AS n FROM writing_scene_drafts "
                 "WHERE branch_uid=? AND scene_uid=?", (target_uid, scene_uid))[0]["n"]
@@ -623,6 +631,8 @@ class BranchMixin:
                     "draft_uid": new_uid, "branch_uid": target_uid,
                     "version_no": base_version + index,
                     "parent_draft_uid": draft_map.get(draft.get("parent_draft_uid")),
+                    "status": "accepted" if draft["draft_uid"] == accepted_uid else "candidate",
+                    "accepted_at": draft.get("accepted_at") if draft["draft_uid"] == accepted_uid else None,
                 })
             note_base = self.db.query(
                 "SELECT COALESCE(MAX(order_index),-1)+1 AS n FROM writing_scene_notes "
@@ -660,12 +670,20 @@ class BranchMixin:
                     "DELETE FROM writing_object_state WHERE branch_uid=? "
                     "AND object_type='scene' AND object_uid=?", (target_uid, scene_uid))
                 self._cp_insert("writing_object_state", new_state, {})
+            if old_accepted_uid is not None:
+                self.db.exec("UPDATE writing_scene_drafts SET status='archived' WHERE branch_uid=? AND scene_uid=? AND draft_uid=?", (target_uid, scene_uid, old_accepted_uid))
             self._writing_audit(target_uid, "scene", scene_uid,
                                 draft_map.get(accepted_uid), "accepted",
                                 after_hash=source_state.get("content_hash") if source_state else None,
                                 reason="cherry-picked scene from %s: %s" % (source_uid, reason.strip()))
             # No explicit bump: object-state/notes/beats inserts already
             # advanced the target version via triggers (fork-style).
+            if source_state and source_state.get("lifecycle_state") == "active":
+                chapter = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+                if chapter:
+                    version = self.get_state_version(target_uid)
+                    for kind in ("one_line", "detailed"):
+                        self._schedule_chapter_rollup_in_transaction(target_uid, chapter[0]["chapter_uid"], version, kind)
             result = {"scene_uid": scene_uid, "drafts": len(drafts),
                       "notes": len(notes), "beats": len(beats),
                       "source_branch_uid": source_uid, "target_branch_uid": target_uid,
