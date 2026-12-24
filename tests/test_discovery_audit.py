@@ -45,3 +45,20 @@ def test_fixture(value, *, other): pass
             path = Path(tmp) / "test_example.py"
             path.write_text("class TestExisting: pass\n", encoding="utf-8")
             self.assertEqual(audit([path]), [])
+
+    def test_import_alias_and_annotated_assignment(self):
+        result = inspect_source(
+            "from helpers import make_load_tests as build\n"
+            "load_tests: object = build()\ndef test_one(): pass\n")
+        self.assertEqual(result["hooks"], ["shared"])
+
+    def test_module_alias_and_unknown_attribute(self):
+        shared = inspect_source("import helpers as h\nload_tests = h.make_load_tests()\n")
+        unknown = inspect_source("load_tests = other.make_load_tests()\n")
+        self.assertEqual(shared["hooks"], ["shared"])
+        self.assertEqual(unknown["hooks"], ["other"])
+
+    def test_default_arguments_and_keyword_only_requirements(self):
+        result = inspect_source("def test_one(a=1, *, b=2): pass\n"
+                                "def test_two(a=1, *, b): pass\n")
+        self.assertEqual([x["required_arguments"] for x in result["functions"]], [0, 1])

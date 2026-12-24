@@ -10,6 +10,15 @@ def inspect_source(source, filename="<memory>"):
     functions = []
     classes = []
     hooks = []
+    aliases = {"make_load_tests"}
+    module_aliases = {"helpers"}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.module in {"helpers", "tests.helpers"}:
+            aliases.update(alias.asname or alias.name for alias in node.names
+                           if alias.name == "make_load_tests")
+        elif isinstance(node, ast.Import):
+            module_aliases.update(alias.asname or alias.name for alias in node.names
+                                  if alias.name == "helpers")
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if node.name == "load_tests":
@@ -26,15 +35,16 @@ def inspect_source(source, filename="<memory>"):
                 })
         elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
             classes.append(node.name)
-        elif isinstance(node, ast.Assign):
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if any(isinstance(target, ast.Name) and target.id == "load_tests"
-                   for target in node.targets):
-                if (isinstance(node.value, ast.Call)
-                        and isinstance(node.value.func, ast.Name)
-                        and node.value.func.id == "make_load_tests"):
-                    hooks.append("shared")
-                else:
-                    hooks.append("other")
+                   for target in targets):
+                call = node.value
+                func = call.func if isinstance(call, ast.Call) else None
+                shared = (isinstance(func, ast.Name) and func.id in aliases) or (
+                    isinstance(func, ast.Attribute) and func.attr == "make_load_tests"
+                    and isinstance(func.value, ast.Name) and func.value.id in module_aliases)
+                hooks.append("shared" if shared else "other")
     return {"functions": functions, "classes": classes, "hooks": hooks}
 
 
@@ -63,7 +73,12 @@ def main(argv=None):
     parser.add_argument("--fail-on-risk", action="store_true")
     args = parser.parse_args(argv)
     rows = audit(args.root.rglob("test_*.py"))
-    print(json.dumps(rows, ensure_ascii=False, indent=2))
+    summary = {"modules_with_procedural_tests": len(rows),
+               "modules_with_risks": sum(bool(row["risks"]) for row in rows),
+               "risk_counts": {risk: sum(risk in row["risks"] for row in rows)
+                               for risk in sorted({risk for row in rows for risk in row["risks"]})},
+               "modules": rows}
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
     return int(args.fail_on_risk and any(row["risks"] for row in rows))
 
 

@@ -2949,3 +2949,12 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Added regression tests for duplicate collection and atomic failure behavior.
 - Static inventory remains opt-in until repository-wide results have been reviewed; no blanket claim of complete test coverage.
 - Schema 0.1.28 unchanged. Exact new HEAD CI pending.
+
+
+### Procedural discovery inventory in CI
+- Baseline `a3e281c6`: Adapter 51581663005 PASS; UI 51581663019 PASS.
+- Adapter workflow now generates and uploads `test-discovery-report.json` with module and risk counts before test execution.
+- AST scanner recognizes direct imports, aliased helper imports, module aliases and annotated assignments; unknown loader expressions remain review candidates.
+- Added regression tests for aliases and keyword-only arguments.
+- Report publication is observational, not a strict gate; full module remediation and exact new CI remain open.
+- No Schema migration or runtime behavior change.
