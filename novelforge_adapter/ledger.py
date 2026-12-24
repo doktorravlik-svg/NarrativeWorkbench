@@ -946,7 +946,8 @@ class LedgerMixin:
 
                 if last == "prepared":
                     current = self.get_state_version(branch) if branch else None
-                    if expected is not None and current != expected:
+                    if ((expected is None and pre_image) or
+                            (expected is not None and current != expected)):
                         self._wal(txid, "needs_manual", branch,
                                   {"reason": "prepared recovery version mismatch",
                                    "cur": current, "expected": expected})
