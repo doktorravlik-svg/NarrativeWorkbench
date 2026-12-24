@@ -2871,3 +2871,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Existing populated upgrade, subprocess death, independent writer and rollback regressions retained.
 - Added strict SQLite column affinity, nullability and primary-key order verification and reversed-key regression.
 - [ ] Exact new HEAD CI pending; expanded populated outbox/replay/provider-pin migration fixture remains open.
+
+
+### Consolidated migration regression block (schema 0.1.28)
+- CI baseline `44466b4`: Adapter and UI passed.
+- Expanded populated 0.1.27 upgrade fixture to preserve full writing and memory rows, including a live synopsis lease and separate pending synopsis.
+- Verify SQLite integrity and foreign keys after upgrade and repeated reopen; verify lease token and pending status remain unchanged.
+- Replay history and provider-pin fixture coverage remain open; do not mark the migration matrix complete until those cases pass.

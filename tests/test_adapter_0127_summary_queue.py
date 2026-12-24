@@ -543,8 +543,28 @@ class SummaryQueueTests(unittest.TestCase):
     def test_populated_0127_upgrade_preserves_real_accepted_scene_sources(self):
         version = self._archive_ready()
         db = self.adapter.db
-        before = {name: [dict(r) for r in db.query("SELECT * FROM "+name+" ORDER BY rowid")]
-                  for name in ("writing_scene_drafts","memory_summaries","branches")}
+        # Populate real queue records before simulating an upgrade.  A migration
+        # must preserve both an outstanding lease and a separate pending request.
+        leased_request = self.adapter.enqueue_chapter_llm_synopsis(
+            "b1", "ch1", version, profile_version="migration-leased")
+        leased = self.adapter.claim_memory_task()
+        self.assertEqual(leased["task_uid"], leased_request["task_uid"])
+        pending = self.adapter.enqueue_chapter_llm_synopsis(
+            "b1", "ch1", version, profile_version="migration-pending")
+        tables = ("branches", "writing_chapters", "writing_scenes",
+                  "writing_scene_drafts", "writing_object_state",
+                  "memory_summaries", "memory_summary_lineage", "memory_outbox")
+        def snapshot(database):
+            return {name: [dict(row) for row in database.query(
+                "SELECT * FROM " + name + " ORDER BY rowid")] for name in tables}
+        before = snapshot(db)
+        self.assertTrue(before["memory_outbox"])
+        self.assertEqual(
+            db.query("SELECT lease_token FROM memory_outbox WHERE task_uid=?",
+                     (leased["task_uid"],))[0]["lease_token"], leased["lease_token"])
+        self.assertEqual(
+            db.query("SELECT status FROM memory_outbox WHERE task_uid=?",
+                     (pending["task_uid"],))[0]["status"], "pending")
         db.exec("DROP TABLE chapter_rollup_sources")
         db.exec("DROP TABLE chapter_rollup_projections")
         db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
@@ -552,10 +572,22 @@ class SummaryQueueTests(unittest.TestCase):
         self.adapter.close()
         self.adapter = Adapter(self.path, REGISTRY)
         db = self.adapter.db
-        after = {name: [dict(r) for r in db.query("SELECT * FROM "+name+" ORDER BY rowid")]
-                 for name in before}
-        self.assertEqual(before, after)
+        self.assertEqual(before, snapshot(db))
         self.assertFalse(db.query("PRAGMA foreign_key_check"))
+        self.assertEqual(db.query("PRAGMA integrity_check")[0][0], "ok")
+        # Reopening an already migrated populated database must be idempotent.
+        self.adapter.close()
+        self.adapter = Adapter(self.path, REGISTRY)
+        db = self.adapter.db
+        self.assertEqual(before, snapshot(db))
+        self.assertFalse(db.query("PRAGMA foreign_key_check"))
+        self.assertEqual(db.query("PRAGMA integrity_check")[0][0], "ok")
+        self.assertEqual(
+            db.query("SELECT lease_token FROM memory_outbox WHERE task_uid=?",
+                     (leased["task_uid"],))[0]["lease_token"], leased["lease_token"])
+        self.assertEqual(
+            db.query("SELECT status FROM memory_outbox WHERE task_uid=?",
+                     (pending["task_uid"],))[0]["status"], "pending")
         snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest("b1","ch1",version)
         self.assertEqual(len(snapshot["manifest"]["scenes"]), 2)
         self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
