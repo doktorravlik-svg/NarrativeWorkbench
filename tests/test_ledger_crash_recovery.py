@@ -330,6 +330,55 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
             finally:
                 recovered.close()
 
+    def test_nonempty_staged_replay_and_hash_mismatch(self):
+        import json
+        for state in ("applied", "verified"):
+            for mismatch in (False, True):
+                with self.subTest(state=state, mismatch=mismatch):
+                    tmp = tempfile.TemporaryDirectory()
+                    self.addCleanup(tmp.cleanup)
+                    path = str(Path(tmp.name) / "replay.db")
+                    seed = Adapter(path, REGISTRY)
+                    seed.ensure_branch("main", "story", "chat")
+                    seed.ingest_events("main", [{
+                        "seq": 1, "when": "Day 1, 10:00", "actors": "a",
+                        "action": "arrived", "outcome": "met",
+                        "consequence": "lead", "priority": "P2"
+                    }], "seed")
+                    records = [{
+                        "type": "item", "id": "crash-key", "field": "owner",
+                        "scope": "mutable", "ref": "E0001", "was": "none",
+                        "now": "a", "cause": "recovery", "when": "Day 1, 10:00",
+                        "certainty": "confirmed", "status": "active"
+                    }]
+                    staged = seed._stage("main", records, "seed", "swipe",
+                                         source_revision=1, source_state_version=0)
+                    key = next(iter(staged))
+                    seed._apply_staged("main", staged)
+                    if mismatch:
+                        staged[key]["content_hash"] = "mismatch"
+                    seed.db.exec(
+                        "INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+                        ("replay", 1, state, "main", json.dumps({
+                            "pre_image": {key: None}, "staged": staged,
+                            "expected_version": 0
+                        }), 100))
+                    seed.close()
+                    for _ in range(2):
+                        recovered = Adapter(path, REGISTRY)
+                        try:
+                            states = recovered.db.query(
+                                "SELECT state FROM wal WHERE txid='replay' ORDER BY seq")
+                            self.assertEqual([r["state"] for r in states],
+                                             [state, "rolled_back" if mismatch else "committed"])
+                            self.assertEqual(recovered.get_state_version("main"),
+                                             0 if mismatch else 1)
+                            self.assertEqual(len(recovered.db.query("SELECT * FROM ledger")),
+                                             0 if mismatch else 1)
+                            self.assertEqual(recovered.db.query("PRAGMA foreign_key_check"), [])
+                        finally:
+                            recovered.close()
+
     def test_malformed_nested_recovery_records_are_quarantined(self):
         import json
         path = self._recovery_fixture_path()
