@@ -1621,8 +1621,6 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.close()
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
     def test_scene_at_a_glance_wraps_without_horizontal_overflow(self):
         for width in (320, 360, 390):
             page = self.browser.new_page(viewport={"width": width, "height": 844})
@@ -1660,3 +1658,7 @@ if __name__ == "__main__":
             finally:
                 page.close()
 
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

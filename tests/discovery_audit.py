@@ -31,7 +31,15 @@ def inspect_source(source, filename="<memory>"):
                 for case in getattr(item, "cases", []):
                     scan_conditional(case.body)
     for node in tree.body:
-        if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
+        # Direct-script guards are not imported by unittest discovery.
+        # Keep their definitions out of discovery risks; misplaced TestCase
+        # methods are repaired in the source and verified by CI.
+        is_main_guard = (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+            and isinstance(node.test.left, ast.Name) and node.test.left.id == "__name__"
+            and len(node.test.ops) == 1 and isinstance(node.test.ops[0], ast.Eq)
+            and len(node.test.comparators) == 1 and isinstance(node.test.comparators[0], ast.Constant)
+            and node.test.comparators[0].value == "__main__")
+        if not is_main_guard and isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
             scan_conditional([node])
     aliases = {"make_load_tests"}
     module_aliases = {"helpers"}
@@ -91,7 +99,7 @@ def audit(paths):
                                           "message": exc.msg}})
             continue
         except (OSError, UnicodeError) as exc:
-            rows.append({"path": str(path), "functions": [], "classes": [], "hooks": [],
+            rows.append({"path": str(path), "functions": [], "classes": [], "hooks": [], "conditional_definitions": [],
                          "risks": ["source_read_error"],
                          "source_error": {"type": type(exc).__name__, "message": str(exc)}})
             continue

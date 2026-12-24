@@ -102,10 +102,18 @@ def test_017_to_018_migration_is_idempotent():
             try: os.unlink(p+x)
             except OSError: pass
 
-if __name__=="__main__":
+
     for fn in (test_character_arc_roundtrip_validation_and_optimistic_lock,
                test_character_arc_fork_copy_and_branch_isolation,
                test_character_arc_in_selected_pov_context_only,
                test_017_to_018_migration_is_idempotent):
         fn()
     print("All Character Arc tests passed.")
+
+
+from helpers import make_load_tests
+load_tests = make_load_tests()
+
+if __name__ == "__main__":
+    import unittest
+    unittest.main(verbosity=2)

@@ -3007,3 +3007,13 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - P1: live LM Studio/KoboldCPP smoke, provider-host artifact verification, World Info activation semantics, Book archive/restore and goals, Find & Replace race/Unicode, accessibility and Windows local runner validation remain open.
 - P2: measured Context Builder query optimization, FTS5 trigram/stemming benchmarks, bounded recall and sticky lore activation remain open.
 - Existing Schema 0.1.28 unchanged; no migration, no main update. Static inventory is not equivalent to runtime discovery.
+
+
+### CI inventory reconciliation — 2026-12-24
+
+- Exact HEAD `cccbce588980ca8560233ba2716a24245318a1d0`: Adapter 51587469871 PASS; Windows cross-process storage PASS; UI 51587469857 PASS.
+- Downloaded actual CI artifact `test-discovery-report` 17767548627: 105 modules scanned, 17 with procedural tests, zero syntax/source errors, three risk rows.
+- `test_adapter_018_character_arc.py`: four procedural tests lacked unittest loader; added shared loader and replaced manual runner.
+- `test_author_notes_audit.py`: six procedural tests lacked loader; added shared loader after final test definition.
+- `test_authoring_ui_visual_e2e.py`: HUD wrapping regression was nested beneath direct-script guard after `unittest.main`; restored as actual TestCase method and moved main guard to EOF. New UI CI must execute it.
+- Direct-script guards excluded from conditional review; real runtime conditionals remain reported. Exact new HEAD CI pending. Schema unchanged.

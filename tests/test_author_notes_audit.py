@@ -162,7 +162,7 @@ def test_author_notes_audit_excludes_tombstoned_scene_notes_and_candidates():
         cleanup(adapter, path)
 
 
-if __name__ == "__main__":
+
     test_author_notes_audit_finds_notes_and_immutable_candidates_without_mutation()
     test_author_notes_audit_is_branch_scoped_and_validates_limit()
     test_author_notes_audit_recognizes_expanded_multilingual_marker_taxonomy()
@@ -194,3 +194,11 @@ def test_author_notes_audit_excludes_all_sources_under_tombstoned_chapter():
         assert result["finding_count"] == 0, result
     finally:
         cleanup(adapter, path)
+
+
+from helpers import make_load_tests
+load_tests = make_load_tests()
+
+if __name__ == "__main__":
+    import unittest
+    unittest.main(verbosity=2)

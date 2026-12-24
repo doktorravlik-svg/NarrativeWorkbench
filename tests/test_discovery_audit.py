@@ -190,3 +190,11 @@ class CompoundDiscoveryAuditTests(unittest.TestCase):
                   "    class Existing:\n        def test_method(self): pass\n")
         result = inspect_source(source)
         self.assertEqual([x["name"] for x in result["conditional_definitions"]], ["test_nested"])
+
+
+class MainGuardDiscoveryTests(unittest.TestCase):
+    def test_direct_script_guard_is_not_runtime_discovery(self):
+        source = ("if __name__ == \"__main__\":\n    def test_direct(): pass\n"
+                  "if enabled:\n    def test_conditional(): pass\n")
+        result = inspect_source(source)
+        self.assertEqual([x["name"] for x in result["conditional_definitions"]], ["test_conditional"])

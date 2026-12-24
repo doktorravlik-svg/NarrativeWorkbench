@@ -497,3 +497,6 @@ Direct arguments return the Python exit code. The launcher uses configured, port
 ### Test discovery audit (development)
 
 Run `python tests/discovery_audit.py tests` to print the JSON inventory; add `--fail-on-risk` for a strict review gate. Syntax and source-read errors always return a nonzero status. The audit reports module-level procedural tests, loader hooks, and conditional definitions requiring manual review. It does not execute modules or prove runtime collection; confirm candidates with `python -m unittest discover -s tests` and targeted tests. CI remains the authoritative integration check.
+
+
+Test discovery inventory is published by Adapter CI as `test-discovery-report`. Review its `risk_counts` and candidate modules; a static inventory is not a substitute for executing unittest and Playwright. The visual E2E HUD wrapping regression runs as a TestCase method on 320, 360 and 390 px viewports.
