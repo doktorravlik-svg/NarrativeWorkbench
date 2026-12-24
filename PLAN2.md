@@ -3071,3 +3071,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Fork snapshot now includes mutable Draft Summary projections and branch-local lineage; child summary IDs and source draft IDs are remapped, text/hash/status preserved, invalid sources fail closed, and read-back verifies counts and source identity.
 - Added source remapping/isolation, lineage endpoint remapping and corrupt-source rollback regressions.
 - Immutable Chapter Rollup archive and outbox jobs are intentionally not copied in this block; their fork policy remains open. Schema unchanged. Exact CI pending.
+
+## Fork archive and outbox policy
+- Previous d734dae: UI and Windows PASS, Adapter failed only new lineage fixture KeyError; corrected in 8fdf9d2.
+- Child fork rebuilds ready one-line/detailed Chapter Rollups from child-local Draft Summary sources at baseline version 0 inside the fork transaction. Historical parent archive IDs and manifests are not copied; missing sources leave no aggregate.
+- Outbox is not included in fork snapshot: pending, leased, retry, quarantine and completed tasks remain parent-local. Child generation requires explicit enqueue and new provider pin. Parent worker cannot publish to child through a copied lease.
+- Added archive source remapping and pending outbox isolation test. Exact CI for this package pending. No schema migration.
