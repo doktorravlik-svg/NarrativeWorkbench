@@ -379,6 +379,54 @@ class BranchVersionConcurrencyTests(unittest.TestCase):
                         finally:
                             recovered.close()
 
+    def test_process_exit_after_durable_multi_record_apply_replays_once(self):
+        path = self._recovery_fixture_path()
+        seed = Adapter(path, REGISTRY)
+        try:
+            seed.ensure_branch("main", "story", "chat")
+            seed.ingest_events("main", [{
+                "seq": 1, "when": "Day 1, 10:00", "actors": "a",
+                "action": "arrived", "outcome": "met",
+                "consequence": "lead", "priority": "P2"
+            }], "seed")
+        finally:
+            seed.close()
+        script = r"""
+import json, os, sys
+from novelforge_adapter import Adapter
+registry = {"default_scope_policy":"quarantine","dynamic_path_rules":[],
+            "fields":{"item.owner":"mutable"}}
+a = Adapter(sys.argv[1], registry)
+records = [{"type":"item","id":name,"field":"owner","scope":"mutable",
+            "ref":"E0001","was":"none","now":"a","cause":"recovery",
+            "when":"Day 1, 10:00","certainty":"confirmed","status":"active"}
+           for name in ("first", "second")]
+staged = a._stage("main", records, "seed", "swipe", source_revision=1,
+                  source_state_version=0)
+assert len(staged) == 2
+a._apply_staged("main", staged)
+a.db.exec("INSERT INTO wal (txid,seq,state,branch_uid,payload,created_at) VALUES (?,?,?,?,?,?)",
+          ("multi-crash", 1, "applied", "main",
+           json.dumps({"pre_image":{key:None for key in staged},"staged":staged,
+                       "expected_version":0}), 100))
+os._exit(23)
+"""
+        result = subprocess.run([sys.executable, "-c", script, path],
+                                cwd=str(ROOT), capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
+        for _ in range(2):
+            recovered = Adapter(path, REGISTRY)
+            try:
+                states = recovered.db.query(
+                    "SELECT state FROM wal WHERE txid=? ORDER BY seq", ("multi-crash",))
+                self.assertEqual([r["state"] for r in states], ["applied", "committed"])
+                self.assertEqual(len(recovered.db.query("SELECT * FROM ledger")), 2)
+                self.assertEqual(recovered.get_state_version("main"), 1)
+                self.assertEqual(recovered.db.query("PRAGMA integrity_check")[0][0], "ok")
+                self.assertEqual(recovered.db.query("PRAGMA foreign_key_check"), [])
+            finally:
+                recovered.close()
+
     def test_applied_version_mismatch_preserves_newer_nonempty_ledger(self):
         import json
         for state in ("applied", "verified"):
