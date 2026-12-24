@@ -1244,6 +1244,28 @@ os._exit(93)
         self.assertEqual([row["status"] for row in states], ["cancelled", "cancelled"])
         self.assertTrue(all(row["lease_token"] is None for row in states))
 
+    def test_scene_acceptance_reconciles_both_rollup_kinds_without_partial_archive(self):
+        version = self._archive_ready()
+        initial = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(initial["status"], "created")
+        before = [dict(row) for row in self.adapter.db.query(
+            "SELECT * FROM chapter_rollup_projections ORDER BY projection_uid")]
+        candidate = self.adapter.create_draft(
+            "b1", "scene", "sc1", "New accepted text with no generated summary.",
+            self.adapter.get_state_version("b1"))
+        accepted = self.adapter.accept_draft(
+            "b1", "scene", "sc1", candidate["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        self.assertEqual(accepted["accepted_draft_uid"], candidate["draft_uid"])
+        after = [dict(row) for row in self.adapter.db.query(
+            "SELECT * FROM chapter_rollup_projections ORDER BY projection_uid")]
+        self.assertEqual(after, before)
+        for kind in ("one_line", "detailed"):
+            result = self.adapter.reconcile_chapter_scene_summary_rollup(
+                "b1", "ch1", self.adapter.get_state_version("b1"), kind)
+            self.assertEqual(result["status"], "waiting_for_sources")
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_sources")), 2)
+
     def test_scene_acceptance_eagerly_cancels_chapter_summary_work(self):
         chapter = self.adapter.create_draft(
             "b1", "chapter", "ch1", "Chapter working manuscript.",

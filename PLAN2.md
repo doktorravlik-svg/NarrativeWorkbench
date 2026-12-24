@@ -3046,3 +3046,5 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Exact baseline `1f8119ae13ff`: Adapter run 51602700505 PASS; UI run 51602700591 PASS.
 - Accepted scene draft, split, merge and cross-chapter move now reconcile deterministic one-line and detailed rollups inside their existing write transaction after source and membership updates. Both old/new chapter identities are deduplicated for same-chapter reorder. Missing sources remain waiting; integrity errors abort the mutation.
 - Schema unchanged. Exact new HEAD CI pending. Remaining P0: WAL finalizer recovery, continuity, source-local worker freshness, fork summary remapping and integration tests.
+
+- Added integration regression for accepted replacement with missing summaries: historical aggregate/lineage remain intact and both kinds wait without partial publication. CI pending.
