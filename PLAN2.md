@@ -2878,3 +2878,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Expanded populated 0.1.27 upgrade fixture to preserve full writing and memory rows, including a live synopsis lease and separate pending synopsis.
 - Verify SQLite integrity and foreign keys after upgrade and repeated reopen; verify lease token and pending status remain unchanged.
 - Replay history and provider-pin fixture coverage remain open; do not mark the migration matrix complete until those cases pass.
+
+### Populated migration: strict Replay and provider identity
+- Baseline `53b8c7a`: Adapter and UI CI passed.
+- Extended populated upgrade fixture with a quarantined Synopsis and explicit replay through the public API.
+- Assert original quarantine, replay actor, source linkage, strict provider/model/fingerprint and input identity survive migration and repeated reopen unchanged.
+- Legacy provider rebinding, actual expired-lease recovery, and Context Builder query optimization remain open pending dedicated verified cases.

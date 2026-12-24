@@ -545,6 +545,28 @@ class SummaryQueueTests(unittest.TestCase):
         db = self.adapter.db
         # Populate real queue records before simulating an upgrade.  A migration
         # must preserve both an outstanding lease and a separate pending request.
+        replay_source = self.adapter.enqueue_chapter_llm_synopsis(
+            "b1", "ch1", version, profile_version="migration-replay")
+        replay_lease = self.adapter.claim_memory_task()
+        self.assertEqual(replay_lease["task_uid"], replay_source["task_uid"])
+        invalid_result = self._synopsis_result(replay_lease)
+        invalid_result["source_manifest_hash"] = "0" * 64
+        quarantined = self.adapter.complete_memory_task(
+            replay_lease["task_uid"], replay_lease["lease_token"], invalid_result)
+        self.assertEqual(quarantined["status"], "quarantined")
+        replay = self.adapter.replay_quarantined_memory_task(
+            replay_source["task_uid"], actor="migration-test")
+        original_row = dict(db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?",
+            (replay_source["task_uid"],))[0])
+        replay_row = dict(db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0])
+        self.assertEqual(replay_row["replay_of_task_uid"], replay_source["task_uid"])
+        self.assertEqual(replay_row["replay_actor"], "migration-test")
+        self.assertEqual(replay_row["pin_policy"], "strict")
+        for field in ("provider_id", "provider_type", "model_id", "config_fingerprint",
+                      "provider_config_version", "input_hash", "source_content_hash"):
+            self.assertEqual(replay_row[field], original_row[field])
         leased_request = self.adapter.enqueue_chapter_llm_synopsis(
             "b1", "ch1", version, profile_version="migration-leased")
         leased = self.adapter.claim_memory_task()
@@ -582,6 +604,12 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(before, snapshot(db))
         self.assertFalse(db.query("PRAGMA foreign_key_check"))
         self.assertEqual(db.query("PRAGMA integrity_check")[0][0], "ok")
+        self.assertEqual(dict(db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0]),
+            replay_row)
+        self.assertEqual(dict(db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay_source["task_uid"],))[0]),
+            original_row)
         self.assertEqual(
             db.query("SELECT lease_token FROM memory_outbox WHERE task_uid=?",
                      (leased["task_uid"],))[0]["lease_token"], leased["lease_token"])
