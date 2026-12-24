@@ -3017,3 +3017,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - `test_author_notes_audit.py`: six procedural tests lacked loader; added shared loader after final test definition.
 - `test_authoring_ui_visual_e2e.py`: HUD wrapping regression was nested beneath direct-script guard after `unittest.main`; restored as actual TestCase method and moved main guard to EOF. New UI CI must execute it.
 - Direct-script guards excluded from conditional review; real runtime conditionals remain reported. Exact new HEAD CI pending. Schema unchanged.
+
+## 2026-12-24 — Discovery recursion correction
+
+- Removed legacy manual execution blocks left inside the final Character Arc and Author Notes tests. Standard unittest discovery remains the sole runner.
+- Baseline 11e46c9279c1aae578847816c9f7afca827879c6: visual PASS (51588352707), Windows storage PASS, adapter FAIL (51588352781) due to recursive test invocation, not a verified migration defect.
+- Exact corrected HEAD CI pending. Summary lifecycle automatic rebuild, archive/restore and move atomicity remain separate P0 gates.
