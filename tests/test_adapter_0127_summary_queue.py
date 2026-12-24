@@ -575,10 +575,14 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertTrue(move["moved"])
         current = self.adapter.get_state_version("b1")
         self.assertGreater(current, version)
-        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
-            "b1", "ch1", current)["status"], "missing")
+        # The reorder transaction publishes the ready deterministic Rollup.
+        published = self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", current)
+        self.assertEqual(published["status"], "current")
         new = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", current)
-        self.assertEqual(new["status"], "created")
+        self.assertEqual(new["status"], "reused")
+        self.assertEqual(new["projection"]["projection_uid"],
+                         published["projection"]["projection_uid"])
         self.assertNotEqual(old_projection["projection_uid"], new["projection"]["projection_uid"])
         after = [dict(r) for r in self.adapter.db.query(
             "SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",
