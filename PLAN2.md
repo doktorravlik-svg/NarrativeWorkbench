@@ -3037,3 +3037,5 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Implemented revision-bounded recursive invalidation for edit, preserving tombstone callers and branch isolation.
 - Extended schema verification for memory summary tables and six provider pin columns. Exact lineage column contract must match migration DDL; CI pending.
 - Remaining: WAL durable finalizer metadata/recovery, continuity no-op, full structural rollup scheduling, source-local queue freshness, fork summary remapping, World Info ACL conditions, regex safety, CJK indexing design and integration regressions.
+
+- Corrected schema verifier to match canonical `_mig_0125` DDL exactly (`source_content_hash`, generator/profile versions, lineage created_at); no migration.
