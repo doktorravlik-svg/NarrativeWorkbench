@@ -2780,3 +2780,12 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Exact HEAD `70eaa528`: Visual E2E and Windows cross-process PASS; Adapter reached Character Arc and failed stale 0.1.26 assertion. Writing Context passed.
 - Updated Character Arc and Quick Idea legacy migration fixtures to remove archive child then parent before lowering schema marker; current assertions aligned with 0.1.28. Character Arc repeat uses `_ensure_schema` and verifies archive/FKs.
 - Production migration unchanged; new HEAD CI pending. Durable aggregate task dispatch remains P0.
+
+
+## 2026-12-24 — Exact HEAD 684dcdf and transaction boundary
+
+- [x] Adapter CI 51521487489 and UI Visual E2E 51521487492 passed on exact HEAD 684dcdf4e831b0b1bd9340f831e19526395c52e2.
+- [x] Extracted caller-owned transaction primitive for deterministic archive persistence; public API retains BEGIN IMMEDIATE/commit/rollback ownership.
+- [x] Hardened archived row verification against identity/version/hash metadata mismatch, in addition to manifest JSON, source content and ordered lineage.
+- [ ] Exact CI for this change; dedicated metadata tamper regression still required.
+- [ ] Durable task enqueue, typed dispatch, lease fencing and atomic task completion remain open; no worker activation or schema change.

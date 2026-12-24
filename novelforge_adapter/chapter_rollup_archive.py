@@ -112,36 +112,51 @@ class ChapterRollupArchiveMixin:
         sources = [dict(r) for r in self.db.query("SELECT * FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",(row["projection_uid"],))]
         expected = [(i,s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]) for i,s in enumerate(m["scenes"])]
         actual = [(s["position"],s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]) for s in sources]
-        if (row["manifest_json"] != self._memory_json_bytes(m).decode("utf-8")
+        if (row["branch_uid"] != m["branch_uid"] or row["chapter_uid"] != m["chapter_uid"]
+            or row["summary_kind"] != m["summary_kind"] or row["source_state_version"] != m["source_state_version"]
+            or row["manifest_hash"] != snapshot["manifest_hash"]
+            or hashlib.sha256(self._memory_json_bytes(m)).hexdigest() != snapshot["manifest_hash"]
+            or row["manifest_json"] != self._memory_json_bytes(m).decode("utf-8")
             or row["source_content"] != snapshot["source_content"] or actual != expected):
             raise StorageError("rollup archive integrity mismatch")
         return row
+
+    def _persist_chapter_scene_summary_rollup_in_transaction(self, branch_uid, chapter_uid, expected_version,
+                                                               summary_kind="detailed", expected_manifest_hash=None):
+        """Caller owns BEGIN IMMEDIATE; rebuild, verify and persist without committing.
+
+        This boundary allows a future fenced task completion to share the exact
+        transaction. Never call provider code or commit from this helper.
+        """
+        snapshot = self._rollup_live(branch_uid,chapter_uid,expected_version,summary_kind)
+        if expected_manifest_hash is not None and snapshot["manifest_hash"] != expected_manifest_hash:
+            raise VersionConflict("rollup manifest changed")
+        if snapshot["mode"] == "reuse_scene_projection":
+                return {"status":"reused_scene","snapshot":snapshot}
+        row = self._rollup_archive_row(snapshot)
+        if row:
+            self.db.commit()
+            return {"status":"reused","projection":row}
+        m = snapshot["manifest"]
+        uid = str(uuid.uuid4())
+        self.db.exec("INSERT INTO chapter_rollup_projections VALUES(?,?,?,?,?,?,?,?,?)",
+            (uid,branch_uid,chapter_uid,summary_kind,expected_version,snapshot["manifest_hash"],
+             self._memory_json_bytes(m).decode("utf-8"),snapshot["source_content"],now_ts()))
+        for i,s in enumerate(m["scenes"]):
+            self.db.exec("INSERT INTO chapter_rollup_sources VALUES(?,?,?,?,?,?,?,?)",
+                (uid,i,s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]))
+        row = self._rollup_archive_row(snapshot)
+        self.db.commit()
+        return {"status":"created","projection":row}
 
     def persist_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version,
                                               summary_kind="detailed", expected_manifest_hash=None):
         self.db.begin()
         try:
-            snapshot = self._rollup_live(branch_uid,chapter_uid,expected_version,summary_kind)
-            if expected_manifest_hash is not None and snapshot["manifest_hash"] != expected_manifest_hash:
-                raise VersionConflict("rollup manifest changed")
-            if snapshot["mode"] == "reuse_scene_projection":
-                self.db.commit()
-                return {"status":"reused_scene","snapshot":snapshot}
-            row = self._rollup_archive_row(snapshot)
-            if row:
-                self.db.commit()
-                return {"status":"reused","projection":row}
-            m = snapshot["manifest"]
-            uid = str(uuid.uuid4())
-            self.db.exec("INSERT INTO chapter_rollup_projections VALUES(?,?,?,?,?,?,?,?,?)",
-                (uid,branch_uid,chapter_uid,summary_kind,expected_version,snapshot["manifest_hash"],
-                 self._memory_json_bytes(m).decode("utf-8"),snapshot["source_content"],now_ts()))
-            for i,s in enumerate(m["scenes"]):
-                self.db.exec("INSERT INTO chapter_rollup_sources VALUES(?,?,?,?,?,?,?,?)",
-                    (uid,i,s["scene_uid"],s["order_index"],s["draft_uid"],s["draft_hash"],s["summary_uid"],s["summary_hash"]))
-            row = self._rollup_archive_row(snapshot)
+            result = self._persist_chapter_scene_summary_rollup_in_transaction(
+                branch_uid, chapter_uid, expected_version, summary_kind, expected_manifest_hash)
             self.db.commit()
-            return {"status":"created","projection":row}
+            return result
         except Exception:
             self.db.rollback()
             raise
