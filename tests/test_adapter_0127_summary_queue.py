@@ -367,6 +367,26 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(len(snapshot["manifest"]["scenes"]), 2)
         self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
 
+    def test_archive_transaction_primitive_never_commits_caller_work(self):
+        version = self._archive_ready()
+        expected = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", version)["manifest_hash"]
+        self.adapter.db.begin()
+        try:
+            first = self.adapter._persist_chapter_scene_summary_rollup_in_transaction(
+                "b1", "ch1", version, expected_manifest_hash=expected)
+            second = self.adapter._persist_chapter_scene_summary_rollup_in_transaction(
+                "b1", "ch1", version, expected_manifest_hash=expected)
+            self.assertEqual((first["status"], second["status"]), ("created", "reused"))
+            self.assertTrue(self.adapter.db.conn.in_transaction)
+        finally:
+            self.adapter.db.rollback()
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+        self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+        self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_sources"))
+        self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup(
+            "b1", "ch1", version, expected_manifest_hash=expected)["status"], "created")
+
     def test_archive_process_death_rolls_back_aggregate_and_partial_lineage(self):
         version = self._archive_ready()
         script = """

@@ -2789,3 +2789,11 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - [x] Hardened archived row verification against identity/version/hash metadata mismatch, in addition to manifest JSON, source content and ordered lineage.
 - [ ] Exact CI for this change; dedicated metadata tamper regression still required.
 - [ ] Durable task enqueue, typed dispatch, lease fencing and atomic task completion remain open; no worker activation or schema change.
+
+
+## 2026-12-24 — Exact HEAD e4f5a7c and queue contract blocker
+
+- [x] Adapter CI 51522591519 and UI Visual E2E 51522591442 passed on exact HEAD e4f5a7c53e982d85af881940a5134fd435ce1f9b.
+- [x] Added caller-owned transaction rollback regression for archive helper (CI pending).
+- [!] Reserved outbox trigger requires model_call_required=true for generate_chapter_summary_rollup, while deterministic rollup manifest explicitly requires false. Existing generic source-current dispatch rejects unknown task types. Do not enable enqueue or claim until deterministic archive and optional LLM synopsis contracts are explicitly separated and SQL trigger/runtime/tests aligned. No silent flag flip.
+- [ ] Implement separate typed contracts, migration-safe trigger replacement, enqueue, dispatch, lease fencing and atomic completion; exact CI required.
