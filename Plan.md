@@ -1287,3 +1287,13 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 
 
 2026-12-23 — **README language editions and current-version cleanup.** Added `README.en.md` and `README.uk.md`, updated the Russian root `README.md`, added language navigation, and corrected stale current-version references from 0.1.25 to 0.1.26 while retaining explicitly historical verification notes. All three editions describe the Summary Queue guarantees and the not-yet-implemented automatic chapter aggregate rebuild without overstating completion. Exact documentation HEAD `1d297eecfbae8ec49985d0ec2f36eda8f5ad12b0` has Adapter Push run `51363537768` queued; documentation CI is not yet confirmed. PR #3 remains open/unmerged; `main` untouched.
+
+
+## 24.12.2026 — Актуальная матрица оставшихся задач
+
+Основной технический журнал — [PLAN2.md](PLAN2.md), раздел Current remaining-work matrix. Исторические записи pending выше не являются текущим статусом.
+
+- P0: автоматическое обновление Chapter Summary, production Synopsis worker, полная матрица lifecycle invalidation, аудит 101 тестового файла.
+- P1: реальные LM Studio/KoboldCPP smoke-тесты, World Info activation, Book archive/restore и goals, Find & Replace, доступность и Windows runner.
+- P2: измеренная оптимизация Context Builder, FTS5/stemming, bounded recall и sticky lore.
+- Schema 0.1.28 сохранена; PR #3 открыт. CI текущего исправления ожидается.

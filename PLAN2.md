@@ -2997,3 +2997,13 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Inventory reports conditional module-level test and load_tests definitions for manual review, without traversing class methods or nested function bodies.
 - Added regression coverage for conditional-only modules and mixed conditional definitions.
 - Static results are review candidates, not proof of runtime collection. Exact new CI pending; schema unchanged.
+
+
+## 2026-12-24 — Current remaining-work matrix / discovery CI repair
+
+- Exact baseline `73fb14f455c95976619a1c926f9e5c75b277ed32`: Adapter 51586703104 FAIL in conditional AST scanner (`ast.Assert.body`); Windows cross-process storage and UI 51586703096 PASS.
+- Fixed traversal to visit only statement-list fields of compound statements, exception handlers and match cases; added leaf, nested, exception and match regressions. Exact new HEAD CI pending.
+- Historical pending entries above are not current status. Current P0: automatic chapter Summary scheduling/rebuild, production Synopsis worker activation verification, complete lifecycle eager-invalidation matrix and full 101-file test audit remain open.
+- P1: live LM Studio/KoboldCPP smoke, provider-host artifact verification, World Info activation semantics, Book archive/restore and goals, Find & Replace race/Unicode, accessibility and Windows local runner validation remain open.
+- P2: measured Context Builder query optimization, FTS5 trigram/stemming benchmarks, bounded recall and sticky lore activation remain open.
+- Existing Schema 0.1.28 unchanged; no migration, no main update. Static inventory is not equivalent to runtime discovery.

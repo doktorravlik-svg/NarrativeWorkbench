@@ -167,3 +167,26 @@ class ConditionalDiscoveryAuditTests(unittest.TestCase):
             rows = audit([path])
         self.assertEqual(len(rows), 1)
         self.assertIn("conditional_definition_review", rows[0]["risks"])
+
+
+class CompoundDiscoveryAuditTests(unittest.TestCase):
+    def test_leaf_statements_do_not_break_conditional_scan(self):
+        source = ("if enabled:\n    assert True\n    x = call()\n"
+                  "    try:\n        pass\n    except Exception:\n        def test_handler(): pass\n"
+                  "    else:\n        def test_else(): pass\n    finally:\n        pass\n")
+        result = inspect_source(source)
+        self.assertEqual([x["name"] for x in result["conditional_definitions"]],
+                         ["test_handler", "test_else"])
+
+    def test_match_cases_are_scanned_without_leaf_recursion(self):
+        source = ("match value:\n    case 1:\n        assert True\n"
+                  "    case _:\n        load_tests = make_load_tests()\n")
+        result = inspect_source(source)
+        self.assertEqual([x["name"] for x in result["conditional_definitions"]], ["load_tests"])
+
+    def test_nested_compounds_and_class_scope(self):
+        source = ("if outer:\n    while inner:\n        with context():\n"
+                  "            def test_nested(): pass\n"
+                  "    class Existing:\n        def test_method(self): pass\n")
+        result = inspect_source(source)
+        self.assertEqual([x["name"] for x in result["conditional_definitions"]], ["test_nested"])

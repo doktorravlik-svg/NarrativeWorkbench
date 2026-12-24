@@ -22,9 +22,14 @@ def inspect_source(source, filename="<memory>"):
                 if any(isinstance(target, ast.Name) and target.id == "load_tests" for target in targets):
                     conditional.append({"name": "load_tests", "line": item.lineno})
             elif isinstance(item, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
-                for field in ("body", "orelse", "finalbody", "handlers", "cases"):
-                    for child in getattr(item, field, []):
-                        scan_conditional(child if isinstance(child, list) else child.body)
+                # Only statement lists belonging to compound statements. Never walk
+                # arbitrary AST children: expressions and leaf statements have no body.
+                for field in ("body", "orelse", "finalbody"):
+                    scan_conditional(getattr(item, field, []))
+                for handler in getattr(item, "handlers", []):
+                    scan_conditional(handler.body)
+                for case in getattr(item, "cases", []):
+                    scan_conditional(case.body)
     for node in tree.body:
         if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
             scan_conditional([node])
