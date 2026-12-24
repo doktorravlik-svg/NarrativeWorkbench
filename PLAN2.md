@@ -1,3 +1,13 @@
+## 2026-12-24 — Exact CI and unified remaining-work audit
+
+- [x] Exact 5d260e7: Adapter push 51664940335 PASS, Adapter PR 51664943416 PASS, Visual E2E 51664943442 PASS.
+- [x] Scene lifecycle implementation and existing SQLite rollback/isolation tests passed as part of those exact workflows.
+- [x] Follow-up aligns initial lifecycle row status with archived state and adds branch-scoped scene Summary cancellation regression. CI for this follow-up is pending.
+- [ ] Existing historical entries below are snapshots; this entry and the latest verification supersede them. Do not interpret previous Navigator archive implementation as proof of the new transactional Summary integration.
+- [ ] Permanent physical deletion remains blocked on impact preview and shared-history safety contract; no destructive delete was enabled.
+- [ ] Remaining engineering gates: API/UI integration with new transaction, complete queue status matrix, real multi-scene fallback, WAL process-kill matrix, cross-branch reorder rollback, automatic provider dispatch.
+- Schema 0.1.28 unchanged; branch only.
+
 ## 2026-12-24 — Reversible scene lifecycle and exact CI follow-up
 
 - [x] Exact f72b101: Adapter push 51664089762 PASS; Visual E2E 51664089744 PASS.
