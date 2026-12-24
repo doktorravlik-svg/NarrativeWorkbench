@@ -3039,3 +3039,5 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Remaining: WAL durable finalizer metadata/recovery, continuity no-op, full structural rollup scheduling, source-local queue freshness, fork summary remapping, World Info ACL conditions, regex safety, CJK indexing design and integration regressions.
 
 - Corrected schema verifier to match canonical `_mig_0125` DDL exactly (`source_content_hash`, generator/profile versions, lineage created_at); no migration.
+
+- Added executable SQLite regressions for old-revision transitive invalidation, cycle termination, branch isolation, newer-revision exclusion and backward-compatible tombstone/swipe behavior. Exact HEAD CI pending.
