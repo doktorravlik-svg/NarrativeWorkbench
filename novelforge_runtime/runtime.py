@@ -309,7 +309,11 @@ class NovelForgeRuntime:
     def _notify_observer_switch(self):
         observer = getattr(self, "observer", None)
         if observer is not None:
-            observer.on_model_or_provider_switched()
+            try:
+                observer.on_model_or_provider_switched()
+            except Exception:
+                # A successful provider swap must not be reported as failed telemetry.
+                pass
 
     def register_model_capability_report(self, report):
         """Attach a verified report only when it matches the live transport/model."""
