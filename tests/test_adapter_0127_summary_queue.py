@@ -1824,5 +1824,66 @@ os._exit(93)
         self.assertNotIn("secret", row["last_error"])
         self.assertIsNone(row["lease_token"])
 
+    def test_synopsis_heartbeat_at_expiry_before_reclaim_is_rejected(self):
+        _, queued, task = self._synopsis_task()
+        expiry = task["lease_expires_at"]
+        self.assertTrue(self.adapter.heartbeat_memory_task(task["task_uid"], task["lease_token"], now=expiry-1))
+        before = dict(self.adapter.db.query("SELECT * FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0])
+        self.assertFalse(self.adapter.heartbeat_memory_task(task["task_uid"], task["lease_token"], now=before["lease_expires_at"]))
+        after = dict(self.adapter.db.query("SELECT * FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0])
+        self.assertEqual(after["lease_expires_at"], before["lease_expires_at"])
+        self.assertEqual(after["lease_token"], before["lease_token"])
+        self.assertEqual(after["status"], "leased")
+        self.assertEqual(queued["task_uid"], task["task_uid"])
+
+    def test_four_workers_race_for_one_synopsis_claim(self):
+        version = self._archive_ready()
+        queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)
+        adapters = [Adapter(self.path, REGISTRY) for _ in range(4)]
+        barrier = threading.Barrier(4)
+        lock = threading.Lock()
+        outcomes = []
+        def claim(adapter):
+            try:
+                barrier.wait(timeout=15)
+                value = adapter.claim_memory_task()
+                outcome = ("claimed", value["task_uid"]) if value else ("empty", None)
+            except Exception as exc:
+                outcome = ("error", repr(exc))
+            with lock:
+                outcomes.append(outcome)
+        threads = [threading.Thread(target=claim, args=(adapter,)) for adapter in adapters]
+        try:
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=30)
+            self.assertFalse(any(thread.is_alive() for thread in threads))
+            self.assertEqual(len(outcomes), 4)
+            self.assertFalse([o for o in outcomes if o[0] == "error"], outcomes)
+            self.assertEqual([o for o in outcomes if o[0] == "claimed"], [("claimed", queued["task_uid"])])
+            self.assertEqual(sum(o[0] == "empty" for o in outcomes), 3)
+            row = dict(self.adapter.db.query("SELECT status,attempts FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+            self.assertEqual((row["status"], row["attempts"]), ("leased", 1))
+        finally:
+            for adapter in adapters:
+                adapter.close()
+
+    def test_synopsis_scene_acceptance_rejects_old_completion_without_result(self):
+        _, queued, task = self._synopsis_task()
+        self.accepted_scene("Replacement while synopsis worker holds its lease.")
+        result = self._synopsis_result(task)
+        try:
+            outcome = self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], result)
+        except VersionConflict:
+            outcome = None
+        if outcome is not None:
+            self.assertEqual(outcome["status"], "cancelled")
+        row = dict(self.adapter.db.query("SELECT status,result_payload,result_hash FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+        self.assertEqual(row["status"], "cancelled")
+        self.assertIsNone(row["result_payload"])
+        self.assertIsNone(row["result_hash"])
+        self.assertIsNone(self.adapter.get_current_chapter_llm_synopsis(queued["task_uid"]))
+
 if __name__ == "__main__":
     unittest.main()
