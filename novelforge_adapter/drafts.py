@@ -221,6 +221,9 @@ class DraftMixin:
             after = self.get_state_version(branch_uid)
             if after != expected_version + 1:
                 raise StorageError("acceptance must advance branch state_version exactly once")
+            if object_type == "scene" and parent:
+                for kind in ("one_line", "detailed"):
+                    self._schedule_chapter_rollup_in_transaction(branch_uid, parent[0]["chapter_uid"], after, kind)
             pointer = self.db.query("SELECT accepted_draft_uid FROM writing_object_state "
                                     "WHERE branch_uid=? AND object_type=? AND object_uid=?",
                                     (branch_uid,object_type,object_uid))[0]["accepted_draft_uid"]

@@ -1231,6 +1231,8 @@ class WritingMixin:
             # Cancel leased as well as queued chapter aggregates in this transaction.
             self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
                 branch_uid, chapter_uid, now)
+            for kind in ("one_line", "detailed"):
+                self._schedule_chapter_rollup_in_transaction(branch_uid, chapter_uid, self.get_state_version(branch_uid), kind)
             new_scene = self._get_writing_row("scene", new_scene_uid)
             self.db.commit()
             return {"scene": new_scene, "source_scene_uid": scene_uid,
@@ -1313,6 +1315,8 @@ class WritingMixin:
             # Merge changes scene membership and the surviving accepted Draft.
             self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
                 branch_uid, chapter_uid, now)
+            for kind in ("one_line", "detailed"):
+                self._schedule_chapter_rollup_in_transaction(branch_uid, chapter_uid, self.get_state_version(branch_uid), kind)
             self.db.commit()
             return {"scene_uid": scene_uid, "previous_scene_uid": previous["scene_uid"],
                     "merged_draft_uid": new_draft_uid, "chapter_uid": chapter_uid,
@@ -1546,6 +1550,10 @@ class WritingMixin:
                 if new_parent_uid != old_parent_uid:
                     self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
                         branch_uid, new_parent_uid, now)
+            if object_type == "scene":
+                for chapter in dict.fromkeys((old_parent_uid, new_parent_uid)):
+                    for kind in ("one_line", "detailed"):
+                        self._schedule_chapter_rollup_in_transaction(branch_uid, chapter, self.get_state_version(branch_uid), kind)
             # Moving a chapter between books does not change its scene set or
             # accepted Draft sources; chapter Summary work remains valid.
             self.db.commit()

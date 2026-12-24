@@ -1297,3 +1297,8 @@ Schema/Adapter 0.1.26 exact HEAD `b2a97455838858f3eb19402ecc8abbe7859190f2` is C
 - P1: реальные LM Studio/KoboldCPP smoke-тесты, World Info activation, Book archive/restore и goals, Find & Replace, доступность и Windows runner.
 - P2: измеренная оптимизация Context Builder, FTS5/stemming, bounded recall и sticky lore.
 - Schema 0.1.28 сохранена; PR #3 открыт. CI текущего исправления ожидается.
+
+## Structural Chapter Rollup scheduling — 2026-12-24
+- Exact baseline `1f8119ae13ff`: Adapter run 51602700505 PASS; UI run 51602700591 PASS.
+- Accepted scene draft, split, merge and cross-chapter move now reconcile deterministic one-line and detailed rollups inside their existing write transaction after source and membership updates. Both old/new chapter identities are deduplicated for same-chapter reorder. Missing sources remain waiting; integrity errors abort the mutation.
+- Schema unchanged. Exact new HEAD CI pending. Remaining P0: WAL finalizer recovery, continuity, source-local worker freshness, fork summary remapping and integration tests.

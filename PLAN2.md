@@ -3041,3 +3041,8 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Corrected schema verifier to match canonical `_mig_0125` DDL exactly (`source_content_hash`, generator/profile versions, lineage created_at); no migration.
 
 - Added executable SQLite regressions for old-revision transitive invalidation, cycle termination, branch isolation, newer-revision exclusion and backward-compatible tombstone/swipe behavior. Exact HEAD CI pending.
+
+## Structural Chapter Rollup scheduling — 2026-12-24
+- Exact baseline `1f8119ae13ff`: Adapter run 51602700505 PASS; UI run 51602700591 PASS.
+- Accepted scene draft, split, merge and cross-chapter move now reconcile deterministic one-line and detailed rollups inside their existing write transaction after source and membership updates. Both old/new chapter identities are deduplicated for same-chapter reorder. Missing sources remain waiting; integrity errors abort the mutation.
+- Schema unchanged. Exact new HEAD CI pending. Remaining P0: WAL finalizer recovery, continuity, source-local worker freshness, fork summary remapping and integration tests.
