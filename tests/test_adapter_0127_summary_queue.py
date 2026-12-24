@@ -360,6 +360,62 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.db.exec("UPDATE chapter_rollup_projections SET source_content='tampered'")
         self.adapter.db.rollback()
 
+    def test_archive_two_independent_connections_converge_on_one_projection(self):
+        version = self._archive_ready()
+        expected = self.adapter.build_chapter_scene_summary_rollup_manifest(
+            "b1", "ch1", version)["manifest_hash"]
+        barrier = threading.Barrier(2, timeout=10)
+        results = []
+        errors = []
+        guard = threading.Lock()
+
+        def writer():
+            adapter = None
+            try:
+                adapter = Adapter(self.path, REGISTRY)
+                self.assertNotEqual(adapter.db.conn, self.adapter.db.conn)
+                barrier.wait()
+                result = adapter.persist_chapter_scene_summary_rollup(
+                    "b1", "ch1", version, expected_manifest_hash=expected)
+                with guard:
+                    results.append(result)
+            except BaseException as exc:
+                with guard:
+                    errors.append(exc)
+            finally:
+                if adapter is not None:
+                    adapter.close()
+
+        workers = [threading.Thread(target=writer) for _ in range(2)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(20)
+        self.assertFalse(any(worker.is_alive() for worker in workers))
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(r["status"] for r in results), ["created", "reused"])
+        self.assertEqual(len({r["projection"]["projection_uid"] for r in results}), 1)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 1)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_sources")[0]["n"], 2)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", version)["status"], "current")
+
+    def test_archive_expected_manifest_mismatch_rolls_back_without_writes(self):
+        version = self._archive_ready()
+        with self.assertRaises(VersionConflict):
+            self.adapter.persist_chapter_scene_summary_rollup(
+                "b1", "ch1", version, expected_manifest_hash="0" * 64)
+        self.assertFalse(self.adapter.db.conn.in_transaction)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"], 0)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT count(*) AS n FROM chapter_rollup_sources")[0]["n"], 0)
+        self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup(
+            "b1", "ch1", version)["status"], "created")
+
     def test_archive_source_drift_does_not_return_history(self):
         version = self._archive_ready()
         self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
