@@ -3059,3 +3059,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Scene/chapter Draft Summary workers now fence accepted Draft identity, lifecycle and content hash rather than unrelated branch audit version changes. Candidate extraction retains the global version fence.
 - Chapter LLM Synopsis revalidates its immutable original payload/hash, rebuilds current sources, compares all manifest identity fields except the branch audit counter, and preserves original result provenance. Changed accepted sources, order, projection text or membership still fail closed.
 - Added regressions for both worker types surviving unaccepted candidate edits. Exact new CI pending. WAL recovery and fork remapping remain separate P0 work; no schema migration.
+
+## Transactional Summary completion and WAL recovery follow-up
+- Exact baseline 8c2f5a4f96ffe3899f212a5cf538a49c130e7ee8: Adapter run 51605247875 FAIL (64/65 Summary Queue tests); UI run 51605248090 PASS; Windows cross-process PASS.
+- Corrected worker finalization to use current branch fence after source-local validation under the same transaction; immutable outbox provenance remains unchanged. Added projection-version assertion.
+- WAL startup recovery now acquires a write transaction per transaction ID, re-reads latest state under lock, commits all terminal paths, skips needs_manual and refuses prepared rollback on branch-version mismatch. Added idempotence regression.
+- Fork Summary remapping remains open. No schema migration. CI for this package pending.
