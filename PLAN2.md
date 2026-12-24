@@ -3304,3 +3304,13 @@ Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 5162305097
 - Adapter run 51623050977 artifact 17783148423: 106 test modules scanned, 17 procedural modules, zero syntax errors, zero source-read errors, zero discovery risks. This verifies static discovery inventory only, not complete behavioral coverage.
 - Added stale Synopsis preflight regression: source replacement after claim must cancel before transport and clear the lease. Exact new HEAD CI pending.
 - No claim that Scene Archive/Restore/Delete, full cross-branch move matrix, applied/verified WAL recovery, or production dispatch is complete.
+
+
+### P0 / Observer and WAL follow-up — 2026-12-24
+
+- [x] Add opt-in deterministic runtime observer facade using existing meta key observer_baseline; versioned JSON, generation fencing against stale writers, bounded repetition heuristic, three-failure/six-success hysteresis, no raw prose persistence, no DDL changes. Integration tests added. Exact CI pending.
+- [x] Add WAL prepared-version mismatch regression and two competing recovery-process regression with one terminal transition. Existing nonempty applied/verified replay and mismatch regressions retained. Exact CI pending.
+- [ ] Verify full Adapter/UI CI on final HEAD, including Windows process behavior.
+- [ ] Integrate observer into actual runtime lifecycle, provider selection, worker completion and synopsis dispatch only after API contract review. The current facade is opt-in and does not alter queue semantics or automatically execute maintenance.
+- [ ] Verify deterministic rollup return contract, expected-version fencing, stale task cancellation and authoritative projection behavior before enabling fallback dispatch.
+- [ ] No ML observer dependencies were found at baseline; supplied hybrid implementation remains deferred. No blanket exception added to version hygiene.
