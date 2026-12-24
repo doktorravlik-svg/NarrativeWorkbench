@@ -3023,3 +3023,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Removed legacy manual execution blocks left inside the final Character Arc and Author Notes tests. Standard unittest discovery remains the sole runner.
 - Baseline 11e46c9279c1aae578847816c9f7afca827879c6: visual PASS (51588352707), Windows storage PASS, adapter FAIL (51588352781) due to recursive test invocation, not a verified migration defect.
 - Exact corrected HEAD CI pending. Summary lifecycle automatic rebuild, archive/restore and move atomicity remain separate P0 gates.
+
+### Automatic deterministic rollup — worker completion
+- Audited actual acceptance, split, merge, move and summary completion call sites.
+- Added transaction-owned readiness reconciliation and explicit public recovery entry point; missing sources wait without partial writes.
+- Scene Summary worker completion now attempts deterministic chapter rollup before committing the same transaction. No model dispatch or schema change.
+- Added waiting/idempotency/version regression. Manual projection and structural eager scheduling remain separate unverified call paths; exact CI pending.

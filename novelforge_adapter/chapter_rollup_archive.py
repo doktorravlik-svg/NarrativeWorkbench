@@ -206,6 +206,34 @@ class ChapterRollupArchiveMixin:
         row = self._rollup_archive_row(snapshot)
         return {"status":"created","projection":row}
 
+    def _schedule_chapter_rollup_in_transaction(self, branch_uid, chapter_uid, expected_version, summary_kind="detailed"):
+        """Publish deterministic work only when all current sources are ready.
+        
+        Caller owns the write transaction. Missing source material is a normal
+        waiting state; version, integrity and storage errors must still abort it.
+        """
+        from .memory_queue import ChapterRollupSourcesPending
+        try:
+            result = self._persist_chapter_scene_summary_rollup_in_transaction(
+                branch_uid, chapter_uid, expected_version, summary_kind)
+        except ChapterRollupSourcesPending as exc:
+            return {"status": "waiting_for_sources", "reason": exc.reason,
+                    "scene_uid": exc.scene_uid}
+        return result
+
+    def reconcile_chapter_scene_summary_rollup(self, branch_uid, chapter_uid,
+                                                expected_version, summary_kind="detailed"):
+        """Explicitly reconcile current sources; no provider or background worker."""
+        self.db.begin()
+        try:
+            result = self._schedule_chapter_rollup_in_transaction(
+                branch_uid, chapter_uid, expected_version, summary_kind)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
     def persist_chapter_scene_summary_rollup(self, branch_uid, chapter_uid, expected_version,
                                               summary_kind="detailed", expected_manifest_hash=None):
         self.db.begin()

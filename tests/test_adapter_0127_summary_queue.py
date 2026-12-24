@@ -435,6 +435,26 @@ class SummaryQueueTests(unittest.TestCase):
         self._put_scene_summary("sc2", second, "Second summary.")
         return self.adapter.get_state_version("b1")
 
+    def test_rollup_reconcile_waits_then_reuses_without_duplicate_archive(self):
+        first = self.accepted_scene("First accepted prose.")
+        second = self._add_second_accepted_scene()
+        self._put_scene_summary("sc1", first, "First summary.")
+        version = self.adapter.get_state_version("b1")
+        waiting = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(waiting["status"], "waiting_for_sources")
+        self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+        self._put_scene_summary("sc2", second, "Second summary.")
+        version = self.adapter.get_state_version("b1")
+        created = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        reused = self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version)
+        self.assertEqual(created["status"], "created")
+        self.assertEqual(reused["status"], "reused")
+        self.assertEqual(created["projection"]["projection_uid"], reused["projection"]["projection_uid"])
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_projections")), 1)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_sources")), 2)
+        with self.assertRaises(VersionConflict):
+            self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version - 1)
+
     def test_rollup_reuses_archive_after_unaccepted_draft_advances_branch(self):
         version = self._archive_ready()
         first = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
