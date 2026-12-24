@@ -85,6 +85,13 @@ class BranchMixin:
                 rows = self.db.query("SELECT * FROM %s WHERE branch_uid=? AND lifecycle_state='active' ORDER BY rowid" % table,
                                      (branch_uid,))
             tables[table] = [dict(row) for row in rows]
+        tables["memory_summaries"] = [dict(r) for r in self.db.query(
+            "SELECT * FROM memory_summaries WHERE branch_uid=? ORDER BY summary_uid", (branch_uid,))]
+        tables["memory_summary_lineage"] = [dict(r) for r in self.db.query(
+            "SELECT l.* FROM memory_summary_lineage l JOIN memory_summaries p "
+            "ON p.summary_uid=l.parent_summary_uid JOIN memory_summaries c "
+            "ON c.summary_uid=l.child_summary_uid WHERE p.branch_uid=? AND c.branch_uid=? "
+            "ORDER BY l.parent_summary_uid,l.child_summary_uid", (branch_uid,branch_uid))]
         deps = self.db.query(
             "SELECT d.* FROM record_deps d JOIN ledger p ON p.record_uid=d.parent_record_uid "
             "JOIN ledger c ON c.record_uid=d.child_record_uid WHERE p.branch_uid=? AND c.branch_uid=? "
@@ -202,11 +209,32 @@ class BranchMixin:
             self._insert_copied_row("writing_object_state",row,{
                 "branch_uid":child_uid,"accepted_draft_uid":mapping.get(old_accepted)})
 
+        summary_map = {r["summary_uid"]: "msum-" + uuid.uuid4().hex[:16]
+                       for r in tables.get("memory_summaries", [])}
+        for row in tables.get("memory_summaries", []):
+            if row["target_type"] not in ("scene", "chapter"):
+                raise StorageError("fork snapshot has unsupported Summary target")
+            mapping = scene_draft_map if row["target_type"] == "scene" else chapter_draft_map
+            source = row["source_draft_uid"]
+            if source not in mapping:
+                raise StorageError("fork snapshot has unresolved Summary draft")
+            self._insert_copied_row("memory_summaries", row, {
+                "summary_uid": summary_map[row["summary_uid"]], "branch_uid": child_uid,
+                "source_draft_uid": mapping[source]})
+        for row in tables.get("memory_summary_lineage", []):
+            parent = summary_map.get(row["parent_summary_uid"])
+            child = summary_map.get(row["child_summary_uid"])
+            if not parent or not child:
+                raise StorageError("fork snapshot has unresolved Summary lineage")
+            self._insert_copied_row("memory_summary_lineage", row, {
+                "parent_summary_uid": parent, "child_summary_uid": child})
+
     def _verify_materialized_snapshot(self, child_uid, snapshot):
         expected = snapshot["tables"]
         for table in ("entities","events","ledger","init_cards","summaries","scene_state",
                       "writing_object_state","writing_scene_notes","writing_scene_beats","writing_scene_drafts","writing_chapter_drafts","writing_audit",
-                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
+                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs",
+                      "memory_summaries"):
             count = self.db.query("SELECT COUNT(*) AS n FROM %s WHERE branch_uid=?" % table,(child_uid,))[0]["n"]
             if count != len(expected.get(table,[])):
                 raise StorageError("fork materialization row-count mismatch: "+table)
@@ -217,6 +245,23 @@ class BranchMixin:
             "WHERE p.branch_uid=? AND q.branch_uid=?",(child_uid,child_uid))[0]["n"]
         if count != len(expected.get("record_deps",[])):
             raise StorageError("fork materialization row-count mismatch: record_deps")
+        links = self.db.query(
+            "SELECT COUNT(*) AS n FROM memory_summary_lineage l JOIN memory_summaries p "
+            "ON p.summary_uid=l.parent_summary_uid JOIN memory_summaries c ON c.summary_uid=l.child_summary_uid "
+            "WHERE p.branch_uid=? AND c.branch_uid=?", (child_uid,child_uid))[0]["n"]
+        if links != len(expected.get("memory_summary_lineage", [])):
+            raise StorageError("fork materialization Summary lineage count mismatch")
+        dangling = self.db.query(
+            "SELECT COUNT(*) AS n FROM memory_summaries s "
+            "LEFT JOIN writing_scene_drafts d ON s.target_type='scene' AND d.branch_uid=s.branch_uid "
+            "AND d.scene_uid=s.target_uid AND d.draft_uid=s.source_draft_uid AND d.content_hash=s.source_content_hash "
+            "LEFT JOIN writing_chapter_drafts c ON s.target_type='chapter' AND c.branch_uid=s.branch_uid "
+            "AND c.chapter_uid=s.target_uid AND c.draft_uid=s.source_draft_uid AND c.content_hash=s.source_content_hash "
+            "WHERE s.branch_uid=? AND ((s.target_type='scene' AND d.draft_uid IS NULL) "
+            "OR (s.target_type='chapter' AND c.draft_uid IS NULL) OR s.target_type NOT IN ('scene','chapter'))",
+            (child_uid,))[0]["n"]
+        if dangling:
+            raise StorageError("fork materialization contains invalid Summary draft references")
         dangling = self.db.query("SELECT COUNT(*) AS n FROM ledger l LEFT JOIN events e ON e.event_uid=l.ref_event_uid "
                                  "WHERE l.branch_uid=? AND l.ref_event_uid IS NOT NULL AND (e.event_uid IS NULL OR e.branch_uid<>?)",
                                  (child_uid,child_uid))[0]["n"]
