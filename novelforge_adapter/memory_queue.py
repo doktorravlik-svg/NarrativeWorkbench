@@ -705,7 +705,7 @@ class MemoryQueueMixin:
         self.db.begin()
         try:
             expired = self.db.query(
-                "SELECT * FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?)",
+                "SELECT * FROM memory_outbox WHERE status='leased' AND (lease_expires_at<=? OR hard_deadline_at<=?) ORDER BY MIN(lease_expires_at,hard_deadline_at),created_at,task_uid",
                 (now, now))
             for row in expired:
                 # Expiry must not turn obsolete work back into a retry. Recheck

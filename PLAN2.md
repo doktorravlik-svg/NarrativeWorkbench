@@ -1,5 +1,10 @@
 ## P0/P1/P2 continuation — 2026-12-25
 
+- [x] Exact c11d9d: Adapter push, Adapter PR and Visual E2E all PASS.
+- [~] Expired lease recovery has deterministic deadline/creation/UID ordering; historical future manifests are canonicalized before being skipped. Added regression tests.
+- [ ] New exact CI pending; full P0/P1/P2 remains open (production dispatcher, crash matrix, graph ACL, profiling and packaging).
+
+
 - [x] Exact 9c304bb: Adapter push 51676910863, Adapter PR 51676916095 and Visual E2E 51676916108 all PASS.
 - [~] P1 queue source validation now fails closed for unknown target types rather than raising KeyError and blocking dispatch. Added regression.
 - [~] P2 deterministic backoff bounds/repeat regression; no performance claim or production optimization.

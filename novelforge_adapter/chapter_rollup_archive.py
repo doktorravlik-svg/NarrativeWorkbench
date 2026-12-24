@@ -171,10 +171,12 @@ class ChapterRollupArchiveMixin:
                 archived_version = archived.get("source_state_version")
                 if type(archived_version) is not int or archived_version < 0:
                     raise ValueError("invalid historical source state version")
-                if archived_version > live["source_state_version"]:
-                    continue
+                # Validate persisted bytes even when the candidate is from a future
+                # branch version. Skipping first would hide archive corruption.
                 if self._memory_json_bytes(archived).decode("utf-8") != candidate["manifest_json"]:
                     raise ValueError("noncanonical manifest")
+                if archived_version > live["source_state_version"]:
+                    continue
                 if {k: v for k, v in archived.items() if k != "source_state_version"} != live_identity:
                     continue
                 historical = dict(snapshot)

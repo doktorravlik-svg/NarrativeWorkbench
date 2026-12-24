@@ -943,5 +943,39 @@ class P1UnknownQueueTargetRegression(unittest.TestCase):
         self.assertTrue(all(5 <= v <= 1080 for v in values))
         self.assertTrue(all(values[i] >= min(5 * 2**i, 900) for i in range(15)))
 
+class P0P1P2RecoveryDeterminismTests(unittest.TestCase):
+    def test_future_noncanonical_archive_is_not_silently_skipped(self):
+        import json
+        from unittest.mock import Mock
+        from novelforge_adapter.chapter_rollup_archive import ChapterRollupArchiveMixin
+        class Harness(ChapterRollupArchiveMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        h._rollup_archive_row = Mock(return_value=None)
+        h._memory_json_bytes = Mock(side_effect=lambda value: json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
+        live = {"branch_uid":"b","chapter_uid":"c","summary_kind":"detailed","source_state_version":3,
+                "scenes":[{"scene_uid":"s","order_index":0,"draft_uid":"d","draft_hash":"dh","summary_uid":"u","summary_hash":"sh"}]}
+        future = dict(live, source_state_version=4)
+        h.db.query.return_value = [{"manifest_json":json.dumps(future, indent=2)}]
+        with self.assertRaises(StorageError):
+            h._rollup_archive_equivalent({"manifest":live})
+        self.assertEqual(h._rollup_archive_row.call_count, 1)
+
+    def test_expired_recovery_uses_stable_order(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.memory_queue import MemoryQueueMixin
+        class Harness(MemoryQueueMixin):
+            pass
+        h = Harness()
+        h.db = Mock()
+        h.db.query.side_effect = [[], []]
+        self.assertIsNone(h.claim_memory_task(now=100))
+        sql = h.db.query.call_args_list[0].args[0]
+        self.assertIn("ORDER BY MIN(lease_expires_at,hard_deadline_at),created_at,task_uid", sql)
+        h.db.commit.assert_called_once()
+        h.db.rollback.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
