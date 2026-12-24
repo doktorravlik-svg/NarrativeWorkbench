@@ -1758,6 +1758,34 @@ os._exit(93)
         result = run_chapter_synopsis(self.adapter, task, generate)
         self.assertEqual(result["status"], "completed")
 
+    def test_synopsis_worker_rejects_tampered_claim_before_transport(self):
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        version, queued, task = self._synopsis_task()
+        task["input_payload"]["source_content"] = "Tampered source"
+        def forbidden(*args):
+            self.fail("transport called with invalid snapshot")
+        result = run_chapter_synopsis(self.adapter, task, forbidden)
+        self.assertEqual(result["status"], "quarantined")
+        row = self.adapter.db.query("SELECT status,lease_token FROM memory_outbox WHERE task_uid=?",
+                                    (task["task_uid"],))[0]
+        self.assertEqual(row["status"], "quarantined")
+        self.assertIsNone(row["lease_token"])
+
+    def test_synopsis_worker_configuration_io_failure_retries_safely(self):
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        version, queued, task = self._synopsis_task()
+        def unavailable(**kwargs):
+            raise OSError("private filesystem path")
+        def forbidden(*args):
+            self.fail("transport called without configuration")
+        result = run_chapter_synopsis(self.adapter, task, forbidden, config_loader=unavailable)
+        self.assertEqual(result["status"], "retry_wait")
+        row = self.adapter.db.query("SELECT status,last_error,lease_token FROM memory_outbox WHERE task_uid=?",
+                                    (task["task_uid"],))[0]
+        self.assertEqual(row["status"], "retry_wait")
+        self.assertNotIn("private", row["last_error"])
+        self.assertIsNone(row["lease_token"])
+
     def test_synopsis_worker_provider_drift_never_calls_transport(self):
         from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
         from novelforge_runtime.providers import load_provider_config
