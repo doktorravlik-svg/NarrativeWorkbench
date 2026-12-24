@@ -844,6 +844,38 @@ os._exit(93)
         self.adapter.db.commit()
         self.assertEqual(stale(), 1)
 
+    def test_corkboard_public_replacement_marks_saved_summary_stale(self):
+        original = self.accepted_scene("Original accepted prose.")
+        self.adapter.save_summary(
+            "b1", "scene", "sc1",
+            {"text": "Original synopsis", "draft_uid": original["draft_uid"]},
+            self.adapter.get_state_version("b1"), reason="Save source-bound synopsis")
+        def card():
+            return self.adapter.get_scene_timeline("b1", "ch1")["scenes"][0]
+        self.assertEqual(card()["synopsis"], "Original synopsis")
+        self.assertFalse(card()["summary_stale"])
+        candidate = self.adapter.create_draft(
+            "b1", "scene", "sc1", "Replacement candidate.",
+            self.adapter.get_state_version("b1"))
+        self.assertFalse(card()["summary_stale"])
+        self.adapter.accept_draft(
+            "b1", "scene", "sc1", candidate["draft_uid"],
+            self.adapter.get_state_version("b1"))
+        self.assertEqual(card()["synopsis"], "Original synopsis")
+        self.assertTrue(card()["summary_stale"])
+        with self.assertRaises(StorageError):
+            self.adapter.save_summary(
+                "b1", "scene", "sc1",
+                {"text": "Invalid old source", "draft_uid": original["draft_uid"]},
+                self.adapter.get_state_version("b1"), reason="Reject superseded source")
+        self.assertTrue(card()["summary_stale"])
+        self.adapter.save_summary(
+            "b1", "scene", "sc1",
+            {"text": "Replacement synopsis", "draft_uid": candidate["draft_uid"]},
+            self.adapter.get_state_version("b1"), reason="Save replacement synopsis")
+        self.assertEqual(card()["synopsis"], "Replacement synopsis")
+        self.assertFalse(card()["summary_stale"])
+
     def test_scene_split_failure_rolls_back_text_order_and_leased_task(self):
         original = "First half of the scene. Second half of the scene."
         draft = self.accepted_scene(original)

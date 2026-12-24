@@ -2850,3 +2850,9 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 ### Public scene reorder and archive identity regression
 - Added public `move_writing_object` regression for accepted scene reorder, new ordered archive lineage, immutable original archive and restoration/reuse of the original projection.
 - Existing Schema 0.1.28 retained; no migration. Exact-HEAD CI required.
+
+
+### Corkboard accepted-source lifecycle
+- Added public API regression for candidate creation (no stale flag), accepted draft replacement (old synopsis remains visible but stale), rejection of superseded source, and saving a fresh synopsis.
+- Accepted archived draft reactivation is not exposed by accept_draft; restoration is not claimed.
+- No migration; exact HEAD CI required.
