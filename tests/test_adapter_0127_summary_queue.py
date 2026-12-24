@@ -920,5 +920,43 @@ os._exit(93)
         self.assertEqual(row["status"], "completed")
         self.assertIsNotNone(row["result_payload"])
 
+
+    def test_synopsis_worker_transport_runs_outside_transaction(self):
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        from novelforge_runtime.providers import load_provider_config
+        version, queued, task = self._synopsis_task()
+        def generate(config, source, profile, revision, checkpoint):
+            self.assertFalse(self.adapter.db.conn.in_transaction)
+            self.assertIn("First summary.", source)
+            checkpoint()
+            return "A generated chapter synopsis."
+        result = run_chapter_synopsis(self.adapter, task, generate)
+        self.assertEqual(result["status"], "completed")
+
+    def test_synopsis_worker_provider_drift_never_calls_transport(self):
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        from novelforge_runtime.providers import load_provider_config
+        version, queued, task = self._synopsis_task()
+        def drift(**kwargs):
+            config = load_provider_config(**kwargs)
+            config["model"] = "different-model"
+            return config
+        def forbidden(*args):
+            self.fail("transport called after provider drift")
+        result = run_chapter_synopsis(self.adapter, task, forbidden, config_loader=drift)
+        self.assertEqual(result["status"], "quarantined")
+
+    def test_synopsis_worker_transport_failure_retries_without_raw_error(self):
+        from novelforge_adapter.chapter_synopsis_worker import run_chapter_synopsis
+        version, queued, task = self._synopsis_task()
+        def fail(*args):
+            raise RuntimeError("secret transport detail")
+        result = run_chapter_synopsis(self.adapter, task, fail)
+        self.assertEqual(result["status"], "retry_wait")
+        row = self.adapter.db.query("SELECT status,last_error,lease_token FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
+        self.assertEqual(row["status"], "retry_wait")
+        self.assertNotIn("secret", row["last_error"])
+        self.assertIsNone(row["lease_token"])
+
 if __name__ == "__main__":
     unittest.main()
