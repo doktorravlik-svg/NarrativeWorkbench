@@ -1,4 +1,5 @@
 """Opt-in, transport-injected chapter synopsis worker. No background activation."""
+import hashlib
 from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
 
 class SynopsisProviderMismatch(ValueError):
@@ -18,6 +19,17 @@ def run_chapter_synopsis(adapter, task, generate, config_loader=load_provider_co
     def checkpoint():
         if not adapter.heartbeat_memory_task(uid, token):
             raise SynopsisLeaseLost("synopsis lease lost")
+    # Validate the exact claimed snapshot before spending model resources.
+    # Completion still revalidates under its own write transaction.
+    try:
+        raw = adapter._memory_json_bytes(task["input_payload"])
+        if (len(raw) > adapter.MEMORY_INPUT_MAX_BYTES
+                or hashlib.sha256(raw).hexdigest() != task["input_hash"]):
+            raise SynopsisProviderMismatch("invalid input snapshot")
+    except (KeyError, TypeError, ValueError):
+        if not adapter.quarantine_memory_task(uid, token, "invalid synopsis input snapshot"):
+            raise SynopsisLeaseLost("synopsis lease lost")
+        return {"status": "quarantined", "task_uid": uid}
     try:
         if task["task_type"] != adapter.MEMORY_TASK_CHAPTER_SYNOPSIS:
             raise SynopsisProviderMismatch("unsupported worker task")
@@ -30,7 +42,14 @@ def run_chapter_synopsis(adapter, task, generate, config_loader=load_provider_co
         if not adapter.quarantine_memory_task(uid, token, "provider pin mismatch or invalid configuration"):
             raise SynopsisLeaseLost("synopsis lease lost")
         return {"status": "quarantined", "task_uid": uid}
+    except OSError:
+        if not adapter.retry_memory_task(uid, token, "provider configuration temporarily unavailable"):
+            raise SynopsisLeaseLost("synopsis lease lost")
+        return {"status": "retry_wait", "task_uid": uid}
     checkpoint()
+    if not adapter._chapter_synopsis_source_is_current(task):
+        adapter.cancel_stale_memory_tasks(task["branch_uid"])
+        raise SynopsisLeaseLost("synopsis source is no longer current")
     try:
         text = generate(config, task["input_payload"]["source_content"],
                         task["profile_id"], task["profile_version"], checkpoint)
