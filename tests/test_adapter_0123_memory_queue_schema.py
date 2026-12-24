@@ -37,6 +37,12 @@ def cleanup(path):
             pass
 
 
+def drop_0128_archive_for_legacy_fixture(adapter):
+    """Remove only 0.1.28 objects, child first, before lowering a fixture marker."""
+    adapter.db.exec("DROP TABLE chapter_rollup_sources")
+    adapter.db.exec("DROP TABLE chapter_rollup_projections")
+
+
 def check(value, message):
     if not value:
         raise AssertionError(message)
@@ -154,7 +160,10 @@ def test_fresh_and_upgrade_schema():
             version = adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
             check(version == "0.1.22", "direct _migrate keeps marker ownership with _ensure_schema")
-            adapter.db.exec("UPDATE meta SET value='0.1.23' WHERE key='schema_version'")
+            # Direct _migrate already applied every migration through the current
+            # release. Publish that marker before exercising repeated initialization;
+            # never relabel a current physical schema as 0.1.23.
+            adapter.db.exec("UPDATE meta SET value=? WHERE key='schema_version'", (SCHEMA_VERSION,))
             adapter.db.commit()
             check(bool(adapter.db.query(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_outbox'")),
@@ -168,7 +177,8 @@ def test_fresh_and_upgrade_schema():
             adapter._verify_rollup_archive()
             check(not adapter.db.query("PRAGMA foreign_key_check"),
                   "repeated initialization preserves archive foreign keys")
-            check(True, "0.1.23 migration is idempotent through _ensure_schema")
+            adapter._ensure_schema()
+            check(True, "current migration is idempotent through _ensure_schema")
         finally:
             adapter.close()
     finally:
@@ -275,6 +285,7 @@ def test_migration_failure_rolls_back():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
+            drop_0128_archive_for_legacy_fixture(adapter)
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
             adapter.db.exec("DROP TRIGGER trg_memory_outbox_source_owner_insert")
@@ -302,6 +313,8 @@ def test_migration_failure_rolls_back():
             check(failed and "memory_outbox" not in tables,
                   "failed 0.1.23 migration rolls back table and indexes")
             check(marker == "0.1.22", "failed migration preserves prior version marker")
+            check("chapter_rollup_projections" not in tables and "chapter_rollup_sources" not in tables,
+                  "failed legacy migration leaves no partially installed archive")
         finally:
             adapter.close()
     finally:
@@ -679,6 +692,7 @@ def test_populated_0125_to_0126_preserves_replay_lease_and_provider_pin():
                         lease_token="lease-token", lease_expires_at=220,
                         hard_deadline_at=1000, heartbeat_at=120,
                         idempotency_key="3" * 64, **pin)
+            drop_0128_archive_for_legacy_fixture(adapter)
             adapter.db.exec("UPDATE meta SET value='0.1.25' WHERE key='schema_version'")
             adapter.db.commit()
 
@@ -732,6 +746,7 @@ def test_0126_to_0127_preserves_existing_outbox_rows_and_lease_identity():
             adapter.db.begin()
             adapter._mig_0126()
             adapter.db.commit()
+            drop_0128_archive_for_legacy_fixture(adapter)
             adapter.db.exec("UPDATE meta SET value='0.1.26' WHERE key='schema_version'")
             adapter.db.commit()
             adapter._migrate()
