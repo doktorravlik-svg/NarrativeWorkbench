@@ -824,5 +824,64 @@ class P0LifecycleTerminalAndPreviewTests(unittest.TestCase):
                 second.close()
             fx.close()
 
+class RealMultiSceneRollupP0(unittest.TestCase):
+    def test_partial_and_deterministic_sources(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            ids = [fx.scene["scene_uid"], fx.scene2["scene_uid"], fx.scene3["scene_uid"]]
+            def project(uid, text):
+                draft = fx.accept(uid, "Draft: " + text)
+                a.put_summary_projection("b1", "scene", uid, "detailed",
+                    draft["draft_uid"], draft["content_hash"], a.get_state_version("b1"), text,
+                    generator_version="test", profile_version="test")
+            project(ids[0], "Alpha")
+            v = a.get_state_version("b1")
+            pending = a.inspect_chapter_scene_summary_rollup("b1", fx.chapter["chapter_uid"], v)
+            self.assertEqual(pending["status"], "waiting_for_sources")
+            self.assertIsNone(pending["snapshot"])
+            self.assertEqual(pending["scene_uid"], ids[1])
+            project(ids[1], "Beta")
+            project(ids[2], "Gamma")
+            v = a.get_state_version("b1")
+            first = a.build_chapter_scene_summary_rollup_manifest("b1", fx.chapter["chapter_uid"], v)
+            second = a.build_chapter_scene_summary_rollup_manifest("b1", fx.chapter["chapter_uid"], v)
+            self.assertEqual(first, second)
+            self.assertEqual([s["scene_uid"] for s in first["manifest"]["scenes"]], ids)
+            self.assertLess(first["source_content"].index("Alpha"), first["source_content"].index("Beta"))
+            self.assertLess(first["source_content"].index("Beta"), first["source_content"].index("Gamma"))
+            self.assertEqual(a.get_state_version("b1"), v)
+            with self.assertRaises(VersionConflict):
+                a.build_chapter_scene_summary_rollup_manifest("b1", fx.chapter["chapter_uid"], v-1)
+            fx.accept(ids[1], "Changed source")
+            pending = a.inspect_chapter_scene_summary_rollup("b1", fx.chapter["chapter_uid"], a.get_state_version("b1"))
+            self.assertEqual(pending["status"], "waiting_for_sources")
+            self.assertIsNone(pending["snapshot"])
+        finally:
+            fx.close()
+
+
+class P1BranchContractTests(unittest.TestCase):
+    def test_foreign_preview_and_stale_retry(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            uid = fx.scene["scene_uid"]
+            a.ensure_branch("foreign", "foreign-story", "foreign-chat")
+            foreign_version = a.get_state_version("foreign")
+            with self.assertRaises(StorageError):
+                a.preview_scene_permanent_delete("foreign", uid)
+            self.assertEqual(a.get_state_version("foreign"), foreign_version)
+            v = a.get_state_version("b1")
+            self.assertTrue(a.archive_scene("b1", uid, v)["changed"])
+            current = a.get_state_version("b1")
+            with self.assertRaises(VersionConflict):
+                a.archive_scene("b1", uid, v)
+            self.assertFalse(a.archive_scene("b1", uid, current)["changed"])
+            self.assertEqual(a.get_state_version("b1"), current)
+        finally:
+            fx.close()
+
+
 if __name__ == "__main__":
     unittest.main()
