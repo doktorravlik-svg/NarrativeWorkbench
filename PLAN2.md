@@ -2765,3 +2765,10 @@ Exact HEAD 302b2a96c3340aa8fae47b5dc2e039ab5528d60a: UI PASS, Windows storage PA
 - Exact CI a254dcc: UI and Windows storage passed; Adapter stopped at stale 0.1.26 snapshot schema assertion.
 - Updated Writing State test to use current schema contract, preserve snapshot format 3 and remove 0.1.28 archive child/parent before reconstructing legacy schema.
 - No production changes. Exact new HEAD CI pending; downstream tests remain unverified.
+
+
+## 2026-12-24 — Writing Draft acceptance regression compatibility
+
+- Exact CI 2999847: UI and Windows storage passed; Writing State and Estaran fixture passed; Writing Draft snapshot stopped on stale 0.1.26 schema assertion.
+- Updated current schema assertions, preserving independent snapshot format 3 and historical fixture labels. Legacy reconstruction removes archive child and parent before old draft tables.
+- No production behavior changed. New HEAD CI and remaining downstream gates pending.
