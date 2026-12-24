@@ -1,3 +1,16 @@
+## 2026-12-24 — Prototype hardening and source triage (PLAN2)
+
+- [x] Previous exact HEAD `b68fb7d95abc39eae73e1f88948ce3cc3da7a378`: Adapter push run 51636666604 PASS, PR Adapter run 51636672825 PASS, PR UI run 51636672855 PASS.
+- [x] Removed recursion from fractional midpoint implementation to avoid recursion-limit failure under adversarial repeated insertions.
+- [x] Added 6000-iteration lower and upper hot-gap regression tests; execution on new HEAD pending.
+- [ ] Differential-test against reference Python implementation using test-only fixtures; no runtime dependency.
+- [ ] Measure key length and runtime under hot-gap workloads before defining rebalance thresholds.
+- [ ] Integrate ordering only after branch-local hierarchy and migration review; existing shared dense order remains authoritative.
+- [ ] Compare SQLite queue prototypes for atomic claim, lease fencing, stale completion rejection, retry and crash recovery; preserve existing outbox contract.
+- [ ] Evaluate graphlib for deterministic dependency traversal and cycle detection; do not replace immutable relational lineage.
+- [ ] Keep distributed Fugue/CRDT and collision handling research-only until offline multi-writer synchronization is required.
+- [ ] Scene archive/restore/delete, cross-branch move matrix, WAL recovery and continuity no-op remain independent P0 gates.
+
 ## 2026-12-24 — Dependency-free ordering prototype (PLAN2)
 
 - [x] Added isolated pure-Python Base62 ordering prototype; no schema or runtime dependency change.
