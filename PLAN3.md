@@ -321,3 +321,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Rewind fixture now removes the placement projection plus its five migration-owned sync/owner/identity triggers and ordering index before setting schema marker to 0.1.18.
 - [x] Preserves direct SQL scene rows and freeform audit history while exercising a true historical upgrade; current placement table is no longer mistaken for a valid pre-existing projection.
 - [ ] Confirm Quick Idea Inbox migration and complete placement integration CI after fixture correction.
+
+### Placement lifecycle trigger test branch scoping
+- [x] Lifecycle sync assertions now select the explicit `main` placement. A shared scene UID legitimately has one row in each branch; an unscoped query could read the fork's still-active row and report a false trigger failure.
+- [ ] Confirm explicit migration/placement suites and full CI after the fixture corrections.
