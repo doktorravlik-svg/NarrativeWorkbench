@@ -90,6 +90,7 @@ class WritingMixin:
                     item["sort_key"] = item.pop("placement_sort_key")
                     item["chapter_uid"] = chapter
                     item["order_index"] = positions.get(chapter,0)
+                    item["scene_number"] = item["order_index"] + 1
                     positions[chapter] = item["order_index"] + 1
                     converted.append(item)
                 result[plural_key] = converted
@@ -345,6 +346,7 @@ class WritingMixin:
                 item["chapter_uid"] = item.pop("branch_chapter_uid")
                 item["sort_key"] = item.pop("branch_sort_key")
                 item["order_index"] = position
+                item["scene_number"] = position + 1
             try:
                 metadata = json.loads(item.get("metadata") or "{}")
             except (TypeError, ValueError):
@@ -379,6 +381,22 @@ class WritingMixin:
                               (branch_uid, object_type, object_uid))
         result = {"object": dict(rows[0]), "state": dict(state[0]) if state else None,
                   "notes": [], "beats": []}
+        if object_type == "scene" and self._branch_placements_enabled():
+            from .placement_backfill import read_branch_placements
+            placement = self._branch_scene_placement(branch_uid,object_uid)
+            if placement["visibility_state"] == "tombstoned":
+                raise StorageError("writing target is archived in this branch")
+            ordered = read_branch_placements(
+                self.db,branch_uid,placement["chapter_uid"],
+                visibility=("active","inactive","archived"))
+            position = next((i for i,row in enumerate(ordered)
+                             if row["scene_uid"]==object_uid),None)
+            if position is None:
+                raise StorageError("scene placement is missing from its branch chapter")
+            result["object"]["chapter_uid"] = placement["chapter_uid"]
+            result["object"]["sort_key"] = placement["sort_key"]
+            result["object"]["order_index"] = position
+            result["object"]["scene_number"] = position + 1
         if object_type == "scene":
             result["notes"] = [dict(x) for x in self.db.query(
                 "SELECT * FROM writing_scene_notes WHERE branch_uid=? AND scene_uid=? "
@@ -1956,20 +1974,35 @@ class WritingMixin:
             if not details["beats"]:
                 add("suggestion", "no_scene_beats", "No scene beats are defined.")
             table, key = "writing_scene_drafts", "scene_uid"
-            parent_rows = self.db.query(
-                "SELECT c.chapter_uid,c.pov_uid AS chapter_pov,c.story_time_start,c.story_time_end "
-                "FROM writing_chapters c JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid WHERE s.scene_uid=?",
-                (object_uid,))
-            if parent_rows:
+            if self._branch_placements_enabled():
+                placement = self._branch_scene_placement(branch_uid,object_uid)
+                parent_rows = self.db.query(
+                    "SELECT chapter_uid,pov_uid AS chapter_pov,story_time_start,story_time_end "
+                    "FROM writing_chapters WHERE chapter_uid=?", (placement["chapter_uid"],))
+                if not parent_rows:
+                    raise StorageError("scene placement references a missing chapter")
                 parent = dict(parent_rows[0])
                 siblings = [dict(x) for x in self.db.query(
-                    "SELECT scene_uid,scene_number,order_index,story_time_anchor,pov_uid FROM writing_scenes "
-                    # Phase 7 slice 5: merged-away scenes are not numbering gaps.
-                    "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-                    "WHERE ts.branch_uid=? AND ts.object_type='scene' "
-                    "AND ts.object_uid=writing_scenes.scene_uid "
-                    "AND ts.lifecycle_state='tombstoned') "
-                    "ORDER BY order_index,scene_uid", (parent["chapter_uid"], branch_uid))]
+                    "SELECT s.scene_uid,ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid) AS scene_number,"
+                    "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS order_index,"
+                    "s.story_time_anchor,s.pov_uid FROM writing_scene_placements pl "
+                    "JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                    "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
+                    "ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid",
+                    (branch_uid,placement["chapter_uid"]))]
+            else:
+                parent_rows = self.db.query(
+                    "SELECT c.chapter_uid,c.pov_uid AS chapter_pov,c.story_time_start,c.story_time_end "
+                    "FROM writing_chapters c JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid WHERE s.scene_uid=?",
+                    (object_uid,))
+                if parent_rows:
+                    parent = dict(parent_rows[0])
+                    siblings = [dict(x) for x in self.db.query(
+                        "SELECT scene_uid,scene_number,order_index,story_time_anchor,pov_uid FROM writing_scenes "
+                        "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                        "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                        "AND ts.object_uid=writing_scenes.scene_uid AND ts.lifecycle_state='tombstoned') "
+                        "ORDER BY order_index,scene_uid", (parent["chapter_uid"], branch_uid))]
                 numbers = [int(x["scene_number"]) for x in siblings]
                 if numbers != list(range(1, len(numbers) + 1)):
                     add("warning", "scene_number_gap", "Scene numbering contains gaps or is not ordered consecutively.",
