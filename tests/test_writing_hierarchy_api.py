@@ -341,6 +341,27 @@ def test_branch_local_scene_placements_end_to_end():
         assert {row["scene_uid"] for row in a.get_writing_hierarchy("main")["scenes"]} == {
             s1["scene_uid"],s2["scene_uid"]}
 
+        # Chapter lifecycle cascades only through the owning branch placements;
+        # the fork keeps its own chapter tree and active scenes.
+        chapter_preview = a.preview_writing_lifecycle(
+            "main","chapter",c1["chapter_uid"],"archive")
+        a.set_writing_lifecycle(
+            "main","chapter",c1["chapter_uid"],"archive",
+            chapter_preview["expected_version"],chapter_preview["preview_digest"],
+            "Archive chapter in parent only")
+        assert all(row["scene_uid"] != s1["scene_uid"]
+                   for row in a.get_writing_hierarchy("main")["scenes"])
+        assert {row["scene_uid"] for row in a.get_writing_hierarchy("fork")["scenes"]} == {
+            s1["scene_uid"],s2["scene_uid"]}
+        chapter_restore = a.preview_writing_lifecycle(
+            "main","chapter",c1["chapter_uid"],"restore")
+        a.set_writing_lifecycle(
+            "main","chapter",c1["chapter_uid"],"restore",
+            chapter_restore["expected_version"],chapter_restore["preview_digest"],
+            "Restore chapter in parent")
+        assert {row["scene_uid"] for row in a.get_writing_hierarchy("main")["scenes"]} == {
+            s1["scene_uid"],s2["scene_uid"]}
+
         a.ensure_branch("child-after-move","story-placement","child-chat",parent="main")
         child_chapters = {row["scene_uid"]:row["chapter_uid"]
                           for row in a.get_writing_hierarchy("child-after-move")["scenes"]}
