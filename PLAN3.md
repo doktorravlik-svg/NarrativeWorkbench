@@ -117,3 +117,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Existing projection is verified even when its row count is zero; an emptied committed projection fails closed.
 - [x] Added tests for legitimate empty initialization, corrupted empty projection, and interrupted multi-row backfill rollback/retry.
 - [ ] Verify CI for this slice; historical fork audit and full reader/writer cutover remain open. Schema 0.2.0 is not enabled.
+
+### Package 2 — staged branch-local reader
+- [x] Explicit branch/chapter isolation, active-only default, visibility opt-in.
+- [x] Binary cursor pagination and bounded limit; missing projection fails closed.
+- [x] Regression tests for parent/fork/foreign isolation, archive/tombstone and pagination.
+- [ ] Production cutover, writers, fork inheritance and rollup remain open; schema version unchanged.
