@@ -92,6 +92,124 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             raise
         # Точка расширения для 0.1.5+: новый шаг добавляется в steps.
 
+    def _verify_scene_placements(self):
+        """Verify the canonical 0.2.0 branch-local placement table and safeguards."""
+        info = self.db.query("PRAGMA table_info(writing_scene_placements)")
+        layout = [(row["name"],row["type"],row["notnull"],row["pk"]) for row in info]
+        expected = [
+            ("branch_uid","TEXT",1,1),("scene_uid","TEXT",1,2),
+            ("chapter_uid","TEXT",1,0),("sort_key","TEXT",1,0),
+            ("visibility_state","TEXT",1,0),("updated_at","INTEGER",1,0)]
+        if layout != expected:
+            raise StorageError("invalid writing_scene_placements column layout")
+        definitions = self.db.query(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'")
+        normalized = "".join(str(definitions[0]["sql"] or "").lower().split()) if definitions else ""
+        for token in (
+            "sort_keytextcollatebinarynotnull",
+            "length(sort_key)between2and256",
+            "sort_keynotglob'*[^0-9a-za-z]*'",
+            "primarykey(branch_uid,scene_uid)",
+            "unique(branch_uid,chapter_uid,sort_key)",
+        ):
+            if token not in normalized:
+                raise StorageError("non-canonical placement table DDL: missing " + token)
+        fk_rows = self.db.query("PRAGMA foreign_key_list(writing_scene_placements)")
+        actual_fks = {(row["from"],row["table"],row["to"],row["on_delete"])
+                      for row in fk_rows}
+        expected_fks = {
+            ("branch_uid","branches","branch_uid","RESTRICT"),
+            ("scene_uid","writing_scenes","scene_uid","RESTRICT"),
+            ("chapter_uid","writing_chapters","chapter_uid","RESTRICT"),
+        }
+        if actual_fks != expected_fks or len(fk_rows) != 3:
+            raise StorageError("invalid writing_scene_placements foreign keys")
+        indexes = {row["name"] for row in self.db.query(
+            "SELECT name FROM sqlite_master WHERE type='index'")}
+        if "idx_writing_scene_placements_branch_chapter_order" not in indexes:
+            raise StorageError("missing branch-local placement ordering index")
+        unique_groups = []
+        for row in self.db.query("PRAGMA index_list(writing_scene_placements)"):
+            if row["unique"]:
+                cols = tuple(info["name"] for info in self.db.query(
+                    "PRAGMA index_info('" + row["name"].replace("'","''") + "')"))
+                unique_groups.append(cols)
+        if ("branch_uid","scene_uid") not in unique_groups or (
+            "branch_uid","chapter_uid","sort_key") not in unique_groups:
+            raise StorageError("missing placement primary/unique constraints")
+        required_triggers = {
+            "trg_writing_scene_placement_owner_insert",
+            "trg_writing_scene_placement_owner_update",
+            "trg_writing_scene_placement_identity_immutable",
+            "trg_writing_scene_placement_state_ai",
+            "trg_writing_scene_placement_state_au",
+        }
+        present_triggers = {row["name"] for row in self.db.query(
+            "SELECT name FROM sqlite_master WHERE type='trigger'")}
+        missing = required_triggers-present_triggers
+        if missing:
+            raise StorageError("missing placement triggers: " + ",".join(sorted(missing)))
+        from .placement_backfill import verify_placements
+        verify_placements(self.db)
+
+    def _mig_020(self):
+        """Atomic branch-local scene placement migration (0.2.0)."""
+        from .placement_backfill import prepare_placement_table
+        self.db.exec("SAVEPOINT nf_mig_020")
+        try:
+            prepare_placement_table(self.db)
+            self.db.exec(
+                "CREATE INDEX IF NOT EXISTS idx_writing_scene_placements_branch_chapter_order "
+                "ON writing_scene_placements(branch_uid,chapter_uid,sort_key COLLATE BINARY,scene_uid)")
+            owner_insert = """
+                CREATE TRIGGER IF NOT EXISTS trg_writing_scene_placement_owner_insert
+                BEFORE INSERT ON writing_scene_placements BEGIN
+                    SELECT CASE WHEN NOT EXISTS (
+                        SELECT 1 FROM writing_scenes s
+                        JOIN writing_chapters c ON c.chapter_uid=NEW.chapter_uid
+                        JOIN writing_books bk ON bk.book_uid=c.book_uid
+                        JOIN writing_projects p ON p.project_uid=bk.project_uid
+                        JOIN branches br ON br.branch_uid=NEW.branch_uid AND br.story_uid=p.story_uid
+                        WHERE s.scene_uid=NEW.scene_uid
+                    ) THEN RAISE(ABORT,'scene placement owner does not belong to branch story') END;
+                END"""
+            owner_update = owner_insert.replace(
+                "trg_writing_scene_placement_owner_insert","trg_writing_scene_placement_owner_update"
+            ).replace("BEFORE INSERT","BEFORE UPDATE OF chapter_uid")
+            self.db.exec(owner_insert)
+            self.db.exec(owner_update)
+            self.db.exec("""
+                CREATE TRIGGER IF NOT EXISTS trg_writing_scene_placement_identity_immutable
+                BEFORE UPDATE OF branch_uid,scene_uid ON writing_scene_placements
+                WHEN NEW.branch_uid<>OLD.branch_uid OR NEW.scene_uid<>OLD.scene_uid
+                BEGIN SELECT RAISE(ABORT,'scene placement identity is immutable'); END
+            """)
+            state_sync = """
+                UPDATE writing_scene_placements
+                SET visibility_state=CASE
+                    WHEN NEW.lifecycle_state='tombstoned' THEN 'tombstoned'
+                    WHEN NEW.status='archived' THEN 'archived'
+                    WHEN NEW.lifecycle_state='active' THEN 'active'
+                    ELSE 'inactive' END
+                WHERE branch_uid=NEW.branch_uid AND scene_uid=NEW.object_uid
+            """
+            self.db.exec(
+                "CREATE TRIGGER IF NOT EXISTS trg_writing_scene_placement_state_ai "
+                "AFTER INSERT ON writing_object_state WHEN NEW.object_type='scene' BEGIN "
+                + state_sync + "; END"
+            )
+            self.db.exec(
+                "CREATE TRIGGER IF NOT EXISTS trg_writing_scene_placement_state_au "
+                "AFTER UPDATE OF status,lifecycle_state ON writing_object_state "
+                "WHEN NEW.object_type='scene' BEGIN " + state_sync + "; END"
+            )
+            self._verify_scene_placements()
+            self.db.exec("RELEASE SAVEPOINT nf_mig_020")
+        except Exception:
+            self.db.exec("ROLLBACK TO SAVEPOINT nf_mig_020")
+            self.db.exec("RELEASE SAVEPOINT nf_mig_020")
+            raise
+
     def _mig_012(self):
         # 0.1.2: таблица init_cards (INIT:CHARACTER/LOCATION).
         self.db.exec(
