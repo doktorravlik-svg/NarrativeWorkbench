@@ -64,3 +64,7 @@
 
 ## Критерий завершения
 Код интегрирован, тесты написаны и выполнены, CI подтверждён, документация обновлена. Независимые физические удаления и main merge требуют отдельного решения.
+
+### Compatibility 0.2.0 readiness
+
+Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b9), behavioral header cleanup (45d4675). Parser version 0.1.9 unchanged. CI pending; actual migration/backfill/rollback tests remain mandatory.
