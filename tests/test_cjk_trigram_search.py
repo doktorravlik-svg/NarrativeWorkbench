@@ -8,7 +8,8 @@ from novelforge_adapter import Adapter
 REGISTRY = {
     "default_scope_policy": "quarantine",
     "dynamic_path_rules": [],
-    "fields": {"character.name": "mutable", "location.name": "mutable"},
+    "fields": {"character.name": "mutable", "location.name": "mutable",
+               "secret.known_by": "mutable"},
 }
 
 
@@ -276,6 +277,19 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.get_state_version("main"), text)
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        # Verify canonical ingestion and the FTS candidate independently of ACL.
+        records = self.adapter.db.query(
+            "SELECT record_uid, known_by FROM ledger WHERE branch_uid=? "
+            "AND rec_type='secret' AND lifecycle_state='active' "
+            "AND assertion_status='active' AND now_value LIKE ?",
+            ("main", "%龍の秘密%"))
+        self.assertEqual(len(records), 1, records)
+        candidates = self.adapter.db.query(
+            "SELECT source_uid FROM fts_narrative_trigram "
+            "WHERE fts_narrative_trigram MATCH ? AND branch_uid=? "
+            "AND source_kind='ledger'",
+            ('"龍の秘"', "main"))
+        self.assertIn(records[0]["record_uid"], [row["source_uid"] for row in candidates])
         outsider = self.adapter.search_narrative("main", "龍の秘", pov_char="chr_b")
         insider = self.adapter.search_narrative("main", "龍の秘", pov_char="chr_a")
         self.assertFalse(any(row["source_kind"] == "ledger" for row in outsider), outsider)
