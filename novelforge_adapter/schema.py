@@ -111,6 +111,9 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "sort_keynotglob'*[^0-9a-za-z]*'",
             "primarykey(branch_uid,scene_uid)",
             "unique(branch_uid,chapter_uid,sort_key)",
+            "visibility_statein('active','inactive','archived','tombstoned')",
+            "visibility_statetextnotnullcheck(",
+            "updated_atintegernotnull",
         ):
             if token not in normalized:
                 raise StorageError("non-canonical placement table DDL: missing " + token)

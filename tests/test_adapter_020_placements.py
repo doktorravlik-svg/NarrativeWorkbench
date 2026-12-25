@@ -118,6 +118,44 @@ class PlacementSchema020Tests(unittest.TestCase):
         self.assertFalse(self.adapter.db.query(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
 
+    def test_null_actor_legacy_history_fails_closed_and_retry_is_safe(self):
+        self.adapter.db.exec(
+            "INSERT INTO writing_audit "
+            "(audit_uid,branch_uid,object_type,object_uid,action,reason,actor,is_baseline,created_at) "
+            "VALUES ('audit-null','main','scene',?,'scene_moved','unknown provenance',NULL,0,?)",
+            (self.scene["scene_uid"], 9999999999))
+        with self.assertRaisesRegex(Exception, "independent historical branch orders cannot be reconstructed"):
+            self.migrate()
+        self.assertFalse(self.adapter.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+        self.adapter.db.exec("UPDATE writing_audit SET actor='branch-local:user' WHERE audit_uid='audit-null'")
+        self.migrate()
+        self.adapter._verify_scene_placements()
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"], 2)
+
+    def test_historical_missing_optional_state_uses_scene_baseline(self):
+        # Old snapshots can omit branch-local state. A placement must still exist.
+        self.adapter.db.exec(
+            "DELETE FROM writing_object_state WHERE branch_uid='fork' "
+            "AND object_type='scene' AND object_uid=?", (self.scene["scene_uid"],))
+        self.migrate()
+        rows = self.adapter.db.query(
+            "SELECT branch_uid,visibility_state FROM writing_scene_placements "
+            "WHERE scene_uid=? ORDER BY branch_uid", (self.scene["scene_uid"],))
+        self.assertEqual([(r["branch_uid"],r["visibility_state"]) for r in rows],
+                         [("fork","active"),("main","active")])
+        self.adapter._verify_scene_placements()
+
+    def test_missing_guard_trigger_fails_structural_verification(self):
+        self.migrate()
+        self.adapter.db.exec("DROP TRIGGER trg_writing_scene_placement_identity_immutable")
+        with self.assertRaisesRegex(Exception, "missing placement triggers"):
+            self.adapter._verify_scene_placements()
+        # A migration rerun recreates the missing safeguard atomically.
+        self.migrate()
+        self.adapter._verify_scene_placements()
+
     def test_branch_local_audit_markers_do_not_block_migration(self):
         self.adapter.db.exec(
             "INSERT INTO writing_audit "

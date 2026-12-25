@@ -134,7 +134,8 @@ def audit_legacy_shared_order_mutations(db):
 
     If a sibling branch already existed when the old operation ran, changing
     the shared scene order may have changed both branches. New placement-aware
-    operations use *_branch_local action names and are intentionally excluded.
+    operations use the branch-local actor marker and are intentionally excluded.
+    NULL actor is historical unknown provenance, never evidence of a local write.
     """
     if not db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_audit'"):
         return {"safe_to_migrate":True,"ambiguous":[]}
@@ -143,7 +144,7 @@ def audit_legacy_shared_order_mutations(db):
         FROM writing_audit a JOIN branches b ON b.branch_uid=a.branch_uid
         WHERE a.object_type='scene'
           AND a.action IN ('scene_moved','scene_split','scene_merge')
-          AND a.actor NOT LIKE 'branch-local:%'
+          AND (a.actor IS NULL OR a.actor NOT LIKE 'branch-local:%')
         ORDER BY a.created_at,a.audit_uid
     """)
     ambiguous = []

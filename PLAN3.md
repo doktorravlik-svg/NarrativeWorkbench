@@ -188,3 +188,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Add new placement table to `_verify_structure`'s conditional 0.2.0 requirements and fresh-install tests.
 - [ ] Add placement tests for split/merge, chapter archive cascade, Author Notes Audit, export/compile, summary manifest, and post-move nested fork before activating 0.2.0.
 - [ ] No production Schema 0.2.0 activation yet; databases remain at 0.1.28 until all checks are complete.
+
+
+### Package 2 — historical migration safety follow-up
+- [x] Actual branch HEAD 3559a3f: Adapter/Strict Contract push CI success (51796028480).
+- [x] Legacy shared-order audit treats NULL actor as unknown legacy provenance rather than excluding it through SQL three-valued logic. Ambiguous history still fails closed; branch-local marker remains explicit.
+- [x] Direct adapter migration regressions: NULL actor rejection, no partial DDL, explicit provenance correction and retry; optional missing fork scene-state row still receives baseline placement; missing immutable-identity trigger is detected and restored on migration rerun.
+- [x] Canonical structural verification now checks visibility CHECK constraint and non-null integer updated_at declaration, in addition to existing key/PK/FK/index/trigger/data checks.
+- [ ] Ordered migration registration, 0.2.0 version bump and fresh/historical full-chain activation remain gated on integration matrix and CI for this commit.
