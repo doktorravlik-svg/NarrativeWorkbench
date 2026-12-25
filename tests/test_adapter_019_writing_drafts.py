@@ -168,7 +168,6 @@ def test_018_to_019_migration_and_idempotency():
         c.commit(); c.close()
         a=Adapter(f.name,REGISTRY)
         try:
-            assert SCHEMA_VERSION=="0.1.28"
             assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]==SCHEMA_VERSION
             a._migrate(); a._verify_structure()
         finally: a.close()

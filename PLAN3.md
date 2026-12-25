@@ -299,3 +299,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] The pre-0.2.0 migration fixture now removes migration-owned placement sync/owner/identity triggers and the projection index together with the placement table; legacy writes before `_mig_020` no longer hit dangling trigger SQL.
 - [x] `_mig_020` remains responsible for recreating and verifying the trigger set atomically.
 - [ ] Re-run targeted placement CI and confirm the chapter lifecycle and split/merge integration regressions.
+
+### Historical 0.1.9 test version hygiene
+- [x] Removed a stale current-schema literal (`0.1.28`) from the historical Draft migration test; its meaningful assertion already compares the persisted marker to the imported `SCHEMA_VERSION`.
+- [ ] Confirm historical Draft/Acceptance tests and full regression in CI.
