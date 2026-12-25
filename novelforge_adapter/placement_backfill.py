@@ -38,6 +38,15 @@ def backfill_placements(db):
     owned = db.query("SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene'")[0]["n"]
     if len(rows) != owned:
         raise ValueError("ambiguous, missing or foreign scene placement owner")
+    orphaned = db.query("""
+        SELECT COUNT(*) AS n FROM writing_scenes s
+        WHERE NOT EXISTS (
+            SELECT 1 FROM writing_object_state o
+            WHERE o.object_type='scene' AND o.object_uid=s.scene_uid
+        )
+    """)[0]["n"]
+    if orphaned:
+        raise ValueError("scene without explicit branch placement owner")
     groups = {}
     for row in rows:
         groups.setdefault((row["branch_uid"],row["chapter_uid"]),[]).append(row)
