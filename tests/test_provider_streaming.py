@@ -7,15 +7,41 @@ import json
 import threading
 import time
 import unittest
+import urllib.error
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from novelforge_runtime.koboldcpp_client import (
     GenerationCancelled,
     OpenAICompatibleClient,
+    ProviderError,
+    ProviderTimeout,
+    ProviderUnavailable,
 )
 
 
 class ProviderStreamingTests(unittest.TestCase):
+    def test_chat_transport_classifies_typed_connection_failures(self):
+        client = OpenAICompatibleClient("http://127.0.0.1:1/v1", connect_timeout=1)
+        messages = [{"role": "user", "content": "write"}]
+        cases = (
+            (urllib.error.URLError(ConnectionRefusedError("refused")), ProviderUnavailable),
+            (ConnectionRefusedError("direct refusal"), ProviderUnavailable),
+            (urllib.error.URLError(TimeoutError("timeout")), ProviderTimeout),
+            (TimeoutError("direct timeout"), ProviderTimeout),
+            (urllib.error.URLError("unknown reason"), ProviderError),
+            (urllib.error.HTTPError("http://localhost", 503, "unavailable", {}, None), ProviderError),
+        )
+        for error, expected in cases:
+            with self.subTest(error=repr(error)):
+                with patch("novelforge_runtime.koboldcpp_client.urllib.request.urlopen",
+                           side_effect=error):
+                    with self.assertRaises(expected) as caught:
+                        client.chat(messages, "test-model", stream=False)
+                    if expected is ProviderError:
+                        self.assertNotIsInstance(caught.exception, ProviderUnavailable)
+                        self.assertNotIsInstance(caught.exception, ProviderTimeout)
+
     def _server(self, block_after_first=False):
         first_chunk_sent = threading.Event()
         release_stream = threading.Event()
