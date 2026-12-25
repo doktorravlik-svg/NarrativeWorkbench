@@ -116,6 +116,57 @@ class PlacementMigrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_branch_placements(db, "parent", "c", **kwargs)
 
+    def test_reorder_branch_isolation_noop_and_stale_guard(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, reorder_branch_placements, read_branch_placements
+        conn = self.make_db()
+        db = self.adapter(conn)
+        with conn:
+            prepare_placement_table(db)
+        before_fork = [tuple(r) for r in read_branch_placements(db, "fork", "c", visibility=("tombstoned",))]
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertTrue(reorder_branch_placements(db, "parent", "c", ["s2","s1"], expected_order=["s1","s2"], updated_at=10))
+        conn.commit()
+        rows = read_branch_placements(db, "parent", "c", visibility=("active","archived"))
+        self.assertEqual([r["scene_uid"] for r in rows], ["s2","s1"])
+        self.assertEqual([r["updated_at"] for r in rows], [10,10])
+        self.assertEqual(before_fork, [tuple(r) for r in read_branch_placements(db, "fork", "c", visibility=("tombstoned",))])
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertFalse(reorder_branch_placements(db, "parent", "c", ["s2","s1"], expected_order=["s2","s1"], updated_at=11))
+        conn.commit()
+        self.assertEqual([r["updated_at"] for r in read_branch_placements(db, "parent", "c", visibility=("active","archived"))], [10,10])
+        for desired, expected in ((["s1","s2"],["s1","s2"]), (["s1","s1"],["s2","s1"]), (["s1"],["s2","s1"])):
+            with self.assertRaises(ValueError):
+                reorder_branch_placements(db, "parent", "c", desired, expected_order=expected, updated_at=12)
+
+    def test_reorder_failure_rolls_back_temporary_keys(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, reorder_branch_placements, read_branch_placements
+        conn = self.make_db()
+        db = self.adapter(conn)
+        with conn:
+            prepare_placement_table(db)
+        states = ("active","archived")
+        before = [tuple(r) for r in read_branch_placements(db, "parent", "c", visibility=states)]
+        original = db.exec
+        calls = [0]
+        def fail(sql, args=()):
+            if "UPDATE writing_scene_placements" in sql:
+                calls[0] += 1
+                if calls[0] == 3:
+                    raise RuntimeError("injected reorder failure")
+            return original(sql, args)
+        conn.execute("BEGIN IMMEDIATE")
+        db.exec = fail
+        try:
+            with self.assertRaisesRegex(RuntimeError, "injected"):
+                reorder_branch_placements(db, "parent", "c", ["s2","s1"], expected_order=["s1","s2"], updated_at=20)
+        finally:
+            conn.rollback()
+            db.exec = original
+        self.assertEqual(before, [tuple(r) for r in read_branch_placements(db, "parent", "c", visibility=states)])
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertTrue(reorder_branch_placements(db, "parent", "c", ["s2","s1"], expected_order=["s1","s2"], updated_at=20))
+        conn.commit()
+
     def test_drift_fails_closed(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()
