@@ -16,10 +16,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             else:
                 self.db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         # Existing DBs are never pre-mutated by the latest schema script; migrations own DDL.
-        self._migrate()
-        # Проверка структуры всех таблиц (fail-closed при несоответствии).
-        self._verify_structure()
-        self._verify_rollup_archive()
+        self._migrate(write_version=True)
         self.db.exec("INSERT OR REPLACE INTO meta VALUES ('core_compat', ?)", (CORE_COMPAT,))
 
     @staticmethod
@@ -34,7 +31,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 parts.append(0)
         return tuple(parts)
 
-    def _migrate(self):
+    def _migrate(self, *, write_version=False):
         """Настоящий контроль версий: упорядоченная последовательность миграций
         (prev -> ... -> SCHEMA_VERSION), только вперёд; метка версии обновляется
         ТОЛЬКО после успешного завершения всех шагов."""
@@ -85,8 +82,10 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 raise StorageError("migration failed: ledger.links missing")
             self._verify_structure()
             self._verify_rollup_archive()
-            # Version and migrated data must commit as one unit.
-            self.db.exec("INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
+            # _ensure_schema owns version finalization; direct migration calls
+            # retain the historical marker-ownership contract.
+            if write_version:
+                self.db.exec("INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
             self.db.commit()
         except Exception:
             self.db.rollback()

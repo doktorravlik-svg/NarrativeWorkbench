@@ -198,6 +198,6 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Ordered migration registration, 0.2.0 version bump and fresh/historical full-chain activation remain gated on integration matrix and CI for this commit.
 
 ### Package 2 — ordered migration transaction boundary
-- [x] Schema version marker now commits inside the ordered migration transaction, after structural and rollup verification; failed upgrade cannot advance the version.
-- [x] Regression exercises the actual ordered migration path from a historical marker, injected verifier failure, rollback of DDL/version, successful retry and idempotent rerun.
+- [x] `_ensure_schema()` finalizes `schema_version` inside the ordered migration transaction, after structural and rollup verification; direct `_migrate()` retains the existing marker-ownership behavior.
+- [x] Regression exercises the version-finalizing migration path from a historical marker, injected verifier failure, rollback of DDL/version, successful retry and idempotent rerun. Existing 0.1.23 schema test continues to assert that direct `_migrate()` does not advance the marker.
 - [ ] Confirm CI and complete the remaining 0.2.0 activation matrix; `_mig_020` is still deliberately unregistered and version remains 0.1.28.
