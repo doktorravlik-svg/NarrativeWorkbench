@@ -59,3 +59,44 @@ class LiteralSearchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_explicit_empty_and_unknown_kinds_do_not_scan(self):
+        import sqlite3
+        from novelforge_adapter.search import SearchMixin
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        db.execute("CREATE TABLE branches(branch_uid TEXT)")
+        db.execute("INSERT INTO branches VALUES ('b')")
+        class DB:
+            def query(self, sql, params=()):
+                return db.execute(sql, params).fetchall()
+        class Search(SearchMixin):
+            pass
+        search = Search()
+        search.db = DB()
+        for kinds in ([], (), set(), ["unknown"]):
+            self.assertEqual(search.search_narrative(
+                "b", "query", kinds=kinds, mode="literal"), [])
+
+    def test_title_only_match_does_not_return_unrelated_body(self):
+        import sqlite3
+        from novelforge_adapter.search import SearchMixin
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        db.executescript("""
+            CREATE TABLE branches(branch_uid TEXT);
+            INSERT INTO branches VALUES ('b');
+            CREATE TABLE writing_scene_notes(branch_uid TEXT,note_uid TEXT,scene_uid TEXT,note_type TEXT,content TEXT,lifecycle_state TEXT);
+            INSERT INTO writing_scene_notes VALUES ('b','n','s','Київ','unrelated body','active');
+        """)
+        class DB:
+            def query(self, sql, params=()):
+                return db.execute(sql, params).fetchall()
+        class Search(SearchMixin):
+            pass
+        search = Search()
+        search.db = DB()
+        rows = search.search_narrative("b", "київ", kinds=["scene_note"], mode="literal")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["snippet"], "Київ")
+        self.assertNotIn("unrelated body", str(rows))
