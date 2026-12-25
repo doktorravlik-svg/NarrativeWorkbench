@@ -726,7 +726,6 @@ class NovelForgeRuntime:
             chat_options["cancel_event"] = cancel_event
         if cancel_event is not None and cancel_event.is_set():
             diagnostic("runtime_generation_cancelled", stage="before_provider", cancelled=True)
-            from .koboldcpp_client import GenerationCancelled
             raise GenerationCancelled("generation cancelled before provider request")
         chat_options["request_uid"] = request_uid
         effective_profile = dict(self.profile)
@@ -835,7 +834,6 @@ class NovelForgeRuntime:
                 raise
             if cancel_event is not None and cancel_event.is_set():
                 diagnostic("runtime_generation_cancelled", stage="before_candidate_persist", cancelled=True)
-                from .koboldcpp_client import GenerationCancelled
                 raise GenerationCancelled("generation cancelled before Candidate persistence")
             observer_output = raw_response if isinstance(raw_response, str) else ""
             if not raw_response or not raw_response.strip():
@@ -893,7 +891,6 @@ class NovelForgeRuntime:
                 for attempt in range(1, auto_repair_retries + 1) if preserved_prose.strip() else ():
                     if cancel_event is not None and cancel_event.is_set():
                         diagnostic("runtime_generation_cancelled", stage="auto_repair", cancelled=True)
-                        from .koboldcpp_client import GenerationCancelled
                         raise GenerationCancelled("generation cancelled before auto-repair request")
                     issue_lines = _format_repair_issues(previous_errors)
                     if not issue_lines:
@@ -933,7 +930,6 @@ class NovelForgeRuntime:
                     if cancel_event is not None and cancel_event.is_set():
                         diagnostic("runtime_generation_cancelled", stage="auto_repair_before_persist",
                                    cancelled=True)
-                        from .koboldcpp_client import GenerationCancelled
                         raise GenerationCancelled("generation cancelled before auto-repair persistence")
                     if not repaired_raw or not repaired_raw.strip():
                         diagnostic("runtime_auto_repair_rejected", attempt=attempt,
