@@ -6,7 +6,7 @@ from functools import wraps
 import uuid
 import time
 from contextlib import nullcontext
-from .koboldcpp_client import GenerationCancelled, ProviderTimeout
+from .koboldcpp_client import GenerationCancelled
 
 from .core_prompt import build_core_prompt
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
@@ -801,6 +801,17 @@ class NovelForgeRuntime:
         observer_validation_completed = False
         observer_empty = False
         observer_output = ""
+
+        def observed_chat(*args, **kwargs):
+            # Only deadlines raised by the provider call count as provider health.
+            # A local database or diagnostics TimeoutError must not trip fallback.
+            nonlocal observer_timed_out
+            try:
+                return self.client.chat(*args, **kwargs)
+            except TimeoutError:
+                observer_timed_out = True
+                raise
+
         try:
             # Revalidate the process-local probe before every generation. Native
             # version checks are cached by the provider client; a changed server
@@ -808,7 +819,7 @@ class NovelForgeRuntime:
             self.current_model_capability_report()
             try:
                 provider_called = True
-                raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
+                raw_response = observed_chat(messages, model=self.model, profile=effective_profile, **chat_options)
                 self._record_token_usage(self.client, getattr(self, "profile_name", ""),
                                          self.model, request_uid)
             except Exception as exc:
@@ -901,7 +912,7 @@ class NovelForgeRuntime:
                                error_count=len(previous_errors))
                     try:
                         provider_called = True
-                        repaired_raw = self.client.chat(
+                        repaired_raw = observed_chat(
                             repair_messages, model=self.model, profile=repair_profile,
                             stream=False, on_update=None, request_uid=request_uid,
                             **({"cancel_event": cancel_event} if cancel_event is not None else {}))
@@ -984,9 +995,6 @@ class NovelForgeRuntime:
             # Caller cancellation is not a provider health signal.
             observer_validation_completed = False
             observer_empty = False
-            raise
-        except (ProviderTimeout, TimeoutError):
-            observer_timed_out = provider_called
             raise
         finally:
             observer = getattr(self, "observer", None)
