@@ -65,8 +65,15 @@ class SummaryProjectionMixin:
             # callers already reconcile after marking their task completed.
             # Keep deterministic publication atomic with this projection write.
             if target_type == "scene" and not transaction_open and reconcile_rollup:
-                parent = self.db.query(
-                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
+                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    parent = self.db.query(
+                        "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                        (branch_uid,target_uid))
+                    if len(parent) != 1:
+                        raise StorageError("scene placement missing or ambiguous in branch")
+                else:
+                    parent = self.db.query(
+                        "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
                 if parent:
                     self._schedule_chapter_rollup_in_transaction(
                         branch_uid, parent[0]["chapter_uid"], int(expected_version), summary_kind)
@@ -143,9 +150,15 @@ class SummaryProjectionMixin:
                 (parent_summary_uid, child_summary_uid))
             if details[0]["parent_type"] != "chapter" or details[0]["child_type"] != "scene":
                 raise StorageError("summary lineage currently requires chapter parent and scene child")
-            belongs = self.db.query(
-                "SELECT 1 FROM writing_scenes WHERE scene_uid=? AND chapter_uid=?",
-                (details[0]["scene_uid"], details[0]["chapter_uid"]))
+            if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                belongs = self.db.query(
+                    "SELECT 1 FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=? AND chapter_uid=? "
+                    "AND visibility_state<>'tombstoned'",
+                    (parent[0]["branch_uid"],details[0]["scene_uid"],details[0]["chapter_uid"]))
+            else:
+                belongs = self.db.query(
+                    "SELECT 1 FROM writing_scenes WHERE scene_uid=? AND chapter_uid=?",
+                    (details[0]["scene_uid"], details[0]["chapter_uid"]))
             if not belongs:
                 raise StorageError("summary scene must belong to the linked chapter")
             cycle = self.db.query("""WITH RECURSIVE descendants(uid) AS (
