@@ -1,4 +1,4 @@
-name: Adapter 0.2.0 + Strict Contract tests (Schema 0.2.0)
+name: Adapter + Strict Contract tests
 
 on:
   push:
@@ -13,6 +13,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Report Python and SQLite runtime
+        run: python -c "import sys, sqlite3; c=sqlite3.connect(':memory:'); print(sys.version); print('SQLite:', sqlite3.sqlite_version); print('source:', c.execute('select sqlite_source_id()').fetchone()[0]); print('trusted_schema:', c.execute('PRAGMA trusted_schema').fetchone()[0]); print('compile options:', c.execute('PRAGMA compile_options').fetchall()); c.execute(\"CREATE VIRTUAL TABLE temp.fts_probe USING fts5(body, tokenize='trigram')\")"
       - name: Publish procedural test discovery inventory
         run: python tests/discovery_audit.py > test-discovery-report.json
       - name: Upload procedural test discovery inventory
@@ -29,7 +35,7 @@ jobs:
       - name: Verify editable package installation and release metadata
         run: |
           python -m pip install --no-deps -e .
-          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; assert version('novelforge') == '0.2.1.0rc1'; assert SCHEMA_VERSION == '0.2.1'; assert ADAPTER_RELEASE == '0.2.1.0-rc1'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
+          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; from packaging.version import Version; assert Version(version('novelforge')) == Version(ADAPTER_RELEASE); assert SCHEMA_VERSION == '0.2.2'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
       - name: Install optional JSON performance codecs
         run: python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
       - name: Smoke-test serializer benchmark
@@ -151,7 +157,10 @@ jobs:
           PYTHONPATH=. python tests/test_adapter_020_placements.py
           PYTHONPATH=. python tests/test_placement_integration_surfaces.py
       - name: Test CJK trigram search, sync and POV ACL
-        run: PYTHONPATH=. python tests/test_cjk_trigram_search.py
+        run: |
+          PYTHONPATH=. python tests/test_cjk_trigram_search.py
+          PYTHONPATH=. python tests/test_literal_search.py
+          PYTHONPATH=. python tests/test_sqlite_snapshot.py
       - name: Test branch-versioned dependency edge ingestion
         run: PYTHONPATH=. python tests/test_record_dependency_ingestion.py
       - name: Test Writing hierarchy migration to current schema
@@ -195,13 +204,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install runtime dependencies
         run: |
           python -m pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" "python-docx>=1.1.2" "reportlab>=4.2.0"
           python -m pip install --no-deps -e .
+      - name: Report Python and SQLite runtime
+        run: python -c "import sys, sqlite3; c=sqlite3.connect(':memory:'); print(sys.version); print('SQLite:', sqlite3.sqlite_version); print('source:', c.execute('select sqlite_source_id()').fetchone()[0]); print('trusted_schema:', c.execute('PRAGMA trusted_schema').fetchone()[0]); print('compile options:', c.execute('PRAGMA compile_options').fetchall()); c.execute(\"CREATE VIRTUAL TABLE temp.fts_probe USING fts5(body, tokenize='trigram')\")"
       - name: Test Windows process locking, atomic profiles and telemetry retention
         run: |
           python -m py_compile novelforge_runtime/file_lock.py novelforge_runtime/diagnostics.py novelforge_runtime/providers.py novelforge_runtime/profiles.py novelforge_runtime/token_usage.py tests/test_file_lock.py
