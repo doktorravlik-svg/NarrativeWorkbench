@@ -34,6 +34,30 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
         self.assertTrue(g.close())
         self.assertFalse(RuntimeObserverFacade(self.path).should_use_deterministic_rollup_fallback())
 
+
+    def test_loop_detector_uses_utf8_byte_bounds_and_multilingual_variety(self):
+        from unittest.mock import patch
+        from novelforge_runtime import observer_facade
+        detector = observer_facade.looks_like_generation_loop
+        self.assertFalse(detector("x" * 79))
+        self.assertTrue(detector("я" * 40))
+        varied = " ".join(
+            "记录%d：旅人发现第%d封信，决定继续前往北方。" % (n,n)
+            for n in range(120))
+        varied += " " + " ".join(
+            "مقطع%d: وصل المسافر إلى مدينة جديدة واختار طريقاً مختلفاً." % n
+            for n in range(120))
+        self.assertFalse(detector(varied))
+        observed = []
+        original = observer_facade.zlib.compress
+        def bounded(data, level=6):
+            observed.append(len(data))
+            return original(data, level=level)
+        with patch.object(observer_facade.zlib, "compress", side_effect=bounded):
+            detector("界" * 10000)
+        self.assertTrue(observed)
+        self.assertLessEqual(max(observed), 8192)
+
     def test_zlib_loop_detector_flags_repeated_output_without_false_positive_on_varied_text(self):
         from novelforge_runtime.observer_facade import looks_like_generation_loop
         self.assertTrue(looks_like_generation_loop("repeat the same phrase " * 80))

@@ -15,7 +15,7 @@ from pathlib import Path
 META_OBSERVER_KEY = "observer_baseline"
 
 LOOP_SAMPLE_MAX_BYTES = 8192
-LOOP_MIN_SAMPLE_BYTES = 256
+LOOP_MIN_SAMPLE_BYTES = 80
 LOOP_COMPRESSED_RATIO = 0.22
 
 
@@ -23,11 +23,13 @@ def looks_like_generation_loop(output_text):
     """Detect highly compressible/repeated output without retaining raw prose."""
     if not isinstance(output_text, str) or not output_text:
         return False
-    sample = output_text[:LOOP_SAMPLE_MAX_BYTES].encode("utf-8", errors="replace")
+    # Bound the actual UTF-8 byte buffer, not Python characters: CJK and
+    # emoji can otherwise exceed the intended compression/memory budget.
+    sample = output_text.encode("utf-8", errors="replace")[:LOOP_SAMPLE_MAX_BYTES]
     if len(sample) < LOOP_MIN_SAMPLE_BYTES:
         return False
     compressed_ratio = len(zlib.compress(sample, level=6)) / float(len(sample))
-    words = output_text[:LOOP_SAMPLE_MAX_BYTES].split()
+    words = sample.decode("utf-8", errors="ignore").split()
     repeated_words = (len(words) >= 32 and
                       len(set(words)) / float(len(words)) < 0.15)
     return compressed_ratio < LOOP_COMPRESSED_RATIO or repeated_words

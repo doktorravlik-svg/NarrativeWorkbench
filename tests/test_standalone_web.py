@@ -23,12 +23,24 @@ class _Adapter:
         self.agent_reports = []
         self.search_calls = []
         self.project_metadata = {"canon_extract_after_accept": False}
+        self.chapter_synopsis_dispatch = {
+            "enabled": False, "profile_id": "summary", "profile_version": "1"}
         self.canon_extract_calls = []
         self.canon_record_calls = []
         self.repeated_calls = []
         self.scene_split_calls = []
         self.scene_merge_calls = []
         self.project_metadata_calls = []
+
+    def get_chapter_synopsis_dispatch(self):
+        return dict(self.chapter_synopsis_dispatch)
+
+    def set_chapter_synopsis_dispatch(self, enabled, profile_id="summary", profile_version="1"):
+        if type(enabled) is not bool:
+            raise ValueError("enabled must be a boolean")
+        self.chapter_synopsis_dispatch = {
+            "enabled": enabled, "profile_id": profile_id, "profile_version": profile_version}
+        return dict(self.chapter_synopsis_dispatch)
 
     def list_branches(self):
         return list(self.branches)
@@ -336,6 +348,22 @@ class AuthoringWebTests(unittest.TestCase):
                       headers={"Content-Type": "application/json"} if data is not None else {})
         with urlopen(req, timeout=3) as response:
             return response.status, json.loads(response.read().decode("utf-8"))
+
+    def test_chapter_synopsis_dispatch_setting_is_explicit_and_readable(self):
+        status, payload = self.request("/api/settings/chapter-synopsis")
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["settings"]["enabled"])
+        status, payload = self.request("/api/settings/chapter-synopsis", {
+            "enabled": True, "profile_id": "chapter", "profile_version": "2"})
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["settings"], {
+            "enabled": True, "profile_id": "chapter", "profile_version": "2"})
+        status, payload = self.request("/api/settings/chapter-synopsis")
+        self.assertEqual(payload["settings"], {
+            "enabled": True, "profile_id": "chapter", "profile_version": "2"})
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/settings/chapter-synopsis", {"enabled": "yes"})
+        self.assertEqual(caught.exception.code, 400)
 
     def test_provider_capability_probe_requires_explicit_confirmation(self):
         with self.assertRaises(HTTPError) as caught:

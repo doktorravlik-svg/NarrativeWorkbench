@@ -355,3 +355,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added direct dispatch tests for the multi-scene chapter synopsis task: strict provider pin, ordered source envelope, validated LLM result, provider-error extractive fallback, and repeated-output loop fallback.
 - [x] Added a Node runner regression proving the `generate_chapter_summary_rollup` task type reaches the Python inference subprocess and the explicit deterministic-fallback result is passed unchanged to durable completion.
 - [ ] Confirm the new inference/runner tests and combined CI.
+
+### Package 3 — observer byte-bound and UI API verification
+- [x] Loop detector now caps the actual UTF-8 byte sample at 8192 (not code points) and uses an 80-byte minimum before compression ratio / diversity checks.
+- [x] Added boundary, multilingual-variety, and oversized UTF-8 input tests; existing repeated-output and raw-prose persistence tests remain.
+- [x] Added standalone Authoring GET/POST tests for the chapter synopsis opt-in endpoint, including strict boolean rejection.
+- [ ] Confirm the complete CI run with auto-dispatch, inference, runner and observer boundary tests.
