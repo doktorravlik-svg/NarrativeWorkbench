@@ -34,6 +34,26 @@ class MemoryQueueMixin:
     MEMORY_CANCELLED_RETENTION = 7 * 86400
     MEMORY_QUARANTINE_RETENTION = 30 * 86400
 
+    def _chapter_summary_scene_rows(self, branch_uid, chapter_uid):
+        """Ordered source scenes for a branch-local Chapter Summary."""
+        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+            return self.db.query(
+                "SELECT s.scene_uid,"
+                "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS order_index,"
+                "st.accepted_draft_uid,st.lifecycle_state "
+                "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                "LEFT JOIN writing_object_state st ON st.branch_uid=pl.branch_uid "
+                "AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+                "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
+                "ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid",
+                (branch_uid,chapter_uid))
+        return self.db.query(
+            "SELECT s.scene_uid,s.order_index,st.accepted_draft_uid,st.lifecycle_state "
+            "FROM writing_scenes s LEFT JOIN writing_object_state st "
+            "ON st.branch_uid=? AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+            "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
+            (branch_uid,chapter_uid))
+
     @staticmethod
     def _memory_json_depth(value, depth=0):
         if depth > MemoryQueueMixin.MEMORY_JSON_MAX_DEPTH:
@@ -335,12 +355,7 @@ class MemoryQueueMixin:
             (branch_uid, chapter_uid))
         if chapter_state and chapter_state[0]["lifecycle_state"] != "active":
             raise VersionConflict("Chapter Summary target is not active")
-        scenes = self.db.query(
-            "SELECT s.scene_uid,s.order_index,st.accepted_draft_uid,st.lifecycle_state "
-            "FROM writing_scenes s LEFT JOIN writing_object_state st "
-            "ON st.branch_uid=? AND st.object_type='scene' AND st.object_uid=s.scene_uid "
-            "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
-            (branch_uid, chapter_uid))
+        scenes = self._chapter_summary_scene_rows(branch_uid,chapter_uid)
         entries = []
         sections = []
         for scene in scenes:
@@ -967,8 +982,13 @@ class MemoryQueueMixin:
                 completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
                 if completed.rowcount != 1: raise VersionConflict("lease changed during Summary completion")
                 if task["target_type"] == "scene":
-                    parent = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?",
-                                           (task["target_uid"],))
+                    if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                        parent = self.db.query(
+                            "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                            (task["branch_uid"],task["target_uid"]))
+                    else:
+                        parent = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?",
+                                               (task["target_uid"],))
                     if parent:
                         self._schedule_chapter_rollup_in_transaction(
                             task["branch_uid"], parent[0]["chapter_uid"],
