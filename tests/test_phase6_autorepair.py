@@ -7,7 +7,7 @@ from pathlib import Path
 
 from novelforge_runtime.agent_roles import AgentRoleRunner
 from novelforge_runtime.diagnostics import RuntimeDiagnostics
-from novelforge_runtime.koboldcpp_client import GenerationCancelled
+from novelforge_runtime.koboldcpp_client import GenerationCancelled, ProviderTimeout
 from novelforge_runtime.runtime import (
     NovelForgeRuntime, GenerationInProgress, _format_repair_issues, _repair_temperature,
     _validate_auto_repair_retries)
@@ -338,6 +338,45 @@ class ObserverCompletionTests(unittest.TestCase):
             self._run(_Adapter(), TimeoutClient([]), observer)
         observer.on_llm_task_finished.assert_called_once()
         self.assertTrue(observer.on_llm_task_finished.call_args.kwargs["timed_out"])
+
+    def test_explicit_provider_deadline_on_initial_or_repair_call(self):
+        from unittest.mock import Mock
+
+        class DeadlineClient(_Client):
+            def __init__(self, fail_on):
+                super().__init__(["bad", "fixed"])
+                self.fail_on = fail_on
+
+            def chat(self, *args, **kwargs):
+                if len(self.calls) + 1 == self.fail_on:
+                    raise ProviderTimeout("transport deadline")
+                return super().chat(*args, **kwargs)
+
+        for fail_on in (1, 2):
+            with self.subTest(fail_on=fail_on):
+                observer = Mock()
+                with self.assertRaises(ProviderTimeout):
+                    self._run(_Adapter([dict(REJECTED)]),
+                              DeadlineClient(fail_on), observer)
+                observer.on_llm_task_finished.assert_called_once()
+                fields = observer.on_llm_task_finished.call_args.kwargs
+                self.assertTrue(fields["timed_out"])
+                self.assertFalse(fields["schema_valid"])
+
+    def test_cancellation_during_repair_does_not_update_observer(self):
+        from unittest.mock import Mock
+
+        class CancelRepairClient(_Client):
+            def chat(self, *args, **kwargs):
+                if self.calls:
+                    raise GenerationCancelled("cancel repair")
+                return super().chat(*args, **kwargs)
+
+        observer = Mock()
+        with self.assertRaises(GenerationCancelled):
+            self._run(_Adapter([dict(REJECTED)]),
+                      CancelRepairClient(["bad"]), observer)
+        observer.on_llm_task_finished.assert_not_called()
 
     def test_local_timeout_is_not_provider_timeout(self):
         from unittest.mock import Mock
