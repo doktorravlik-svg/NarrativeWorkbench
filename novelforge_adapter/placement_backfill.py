@@ -117,3 +117,60 @@ def prepare_placement_table(db):
     if actual != count:
         raise ValueError("placement backfill cardinality mismatch")
     return verify_placements(db)
+
+
+def audit_placement_ownership(db):
+    """Read-only migration preflight; report blockers without creating DDL."""
+    checks = {
+        "orphan_scenes": """
+            SELECT COUNT(*) AS n FROM writing_scenes s WHERE NOT EXISTS (
+                SELECT 1 FROM writing_object_state o
+                WHERE o.object_type='scene' AND o.object_uid=s.scene_uid)
+        """,
+        "unresolved_owners": """
+            SELECT COUNT(*) AS n FROM writing_object_state o
+            WHERE o.object_type='scene' AND NOT EXISTS (
+                SELECT 1 FROM writing_scenes s
+                JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid
+                JOIN writing_books bk ON bk.book_uid=c.book_uid
+                JOIN writing_projects p ON p.project_uid=bk.project_uid
+                JOIN branches b ON b.branch_uid=o.branch_uid AND b.story_uid=p.story_uid
+                WHERE s.scene_uid=o.object_uid)
+        """,
+        "duplicate_branch_scene": """
+            SELECT COUNT(*) AS n FROM (
+                SELECT branch_uid,object_uid FROM writing_object_state
+                WHERE object_type='scene' GROUP BY branch_uid,object_uid HAVING COUNT(*)>1)
+        """,
+        "legacy_order_collisions": """
+            SELECT COUNT(*) AS n FROM (
+                SELECT o.branch_uid,s.chapter_uid,s.order_index FROM writing_scenes s
+                JOIN writing_object_state o ON o.object_uid=s.scene_uid AND o.object_type='scene'
+                GROUP BY o.branch_uid,s.chapter_uid,s.order_index HAVING COUNT(*)>1)
+        """,
+    }
+    result = {name: db.query(sql)[0]["n"] for name, sql in checks.items()}
+    result["safe_to_backfill"] = not any(result.values())
+    return result
+
+
+def read_staged_chapter_placements(db, branch_uid, chapter_uid, include_archived=False):
+    """Explicit opt-in projection reader; never falls back to global scene order."""
+    if type(include_archived) is not bool:
+        raise ValueError("include_archived must be boolean")
+    ownership = db.query("""
+        SELECT 1 FROM writing_chapters c
+        JOIN writing_books bk ON bk.book_uid=c.book_uid
+        JOIN writing_projects p ON p.project_uid=bk.project_uid
+        JOIN branches b ON b.story_uid=p.story_uid
+        WHERE b.branch_uid=? AND c.chapter_uid=?
+    """, (branch_uid, chapter_uid))
+    if not ownership:
+        raise ValueError("chapter does not belong to branch story")
+    return [dict(row) for row in db.query("""
+        SELECT scene_uid,chapter_uid,sort_key,visibility_state,updated_at
+        FROM writing_scene_placements
+        WHERE branch_uid=? AND chapter_uid=?
+          AND (visibility_state='active' OR (?=1 AND visibility_state='archived'))
+        ORDER BY sort_key COLLATE BINARY,scene_uid
+    """, (branch_uid, chapter_uid, int(include_archived)))]
