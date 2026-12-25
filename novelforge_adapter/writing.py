@@ -296,48 +296,48 @@ class WritingMixin:
                 (branch_uid,branch_uid,branch_uid,branch_uid,branch_uid,branch_uid,branch_uid,
                  branch_uid,chapter_uid,branch_uid))
         else:
-        rows = self.db.query(
-            "SELECT s.*,COALESCE(st.status,s.status) AS branch_status,st.outline_text,st.metadata,"
-            "st.accepted_draft_uid,"
-            # Phase 8.2 Corkboard: the accepted-text summary (synopsis) rides
-            # along so a card needs no second round trip; `summary_stale`
-            # mirrors build_writing_context freshness (summary draft_uid no
-            # longer the pointer's accepted draft). Both stay honest when
-            # there is no summary at all (synopsis NULL, stale 0).
-            "(SELECT json_extract(sm.metadata,'$.scene_summary.text') "
-            "FROM writing_object_state sm WHERE sm.branch_uid=? AND sm.object_type='scene' "
-            "AND sm.object_uid=s.scene_uid AND sm.lifecycle_state='active') AS synopsis,"
-            "(SELECT CASE WHEN sm2.metadata IS NOT NULL "
-            "AND json_type(sm2.metadata,'$.scene_summary') IS NOT NULL "
-            "AND (json_extract(sm2.metadata,'$.scene_summary.draft_uid') IS NULL "
-            "OR st.accepted_draft_uid IS NULL "
-            "OR json_extract(sm2.metadata,'$.scene_summary.draft_uid') "
-            "IS NOT st.accepted_draft_uid) THEN 1 ELSE 0 END "
-            "FROM writing_object_state sm2 WHERE sm2.branch_uid=? AND sm2.object_type='scene' "
-            "AND sm2.object_uid=s.scene_uid AND sm2.lifecycle_state='active') AS summary_stale,"
-            # Scene hook for the card: the LAST active authoring beat whose
-            # type is 'hook' (case-insensitive), in beat order.
-            "(SELECT bt.content FROM writing_scene_beats bt WHERE bt.branch_uid=? "
-            "AND bt.scene_uid=s.scene_uid AND bt.lifecycle_state='active' "
-            "AND lower(bt.beat_type)='hook' ORDER BY bt.beat_order DESC,bt.beat_uid DESC LIMIT 1) AS hook,"
-            "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid "
-            "AND n.lifecycle_state='active') AS note_count,"
-            "(SELECT COUNT(*) FROM writing_scene_beats bt WHERE bt.branch_uid=? AND bt.scene_uid=s.scene_uid "
-            "AND bt.lifecycle_state='active') AS beat_count,"
-            "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count "
-            "FROM writing_scenes s LEFT JOIN writing_object_state st ON st.branch_uid=? "
-            "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='active' "
-            # Phase 7 slice 5: merged-away scenes leave this branch's timeline.
-            "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-            "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
-            "AND ts.lifecycle_state='tombstoned') "
-            "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
-            "AND tc.object_type='chapter' AND tc.object_uid=s.chapter_uid AND tc.lifecycle_state='tombstoned') "
-            "ORDER BY s.order_index,s.scene_uid",
-            # 7 branch-uid placeholders (2 new Corkboard subqueries + hook +
-            # note/beat/draft counts + join), then chapter and both tombstone guards
-            # — 10 placeholders in total.
-            (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid, branch_uid))
+            rows = self.db.query(
+                "SELECT s.*,COALESCE(st.status,s.status) AS branch_status,st.outline_text,st.metadata,"
+                "st.accepted_draft_uid,"
+                # Phase 8.2 Corkboard: the accepted-text summary (synopsis) rides
+                # along so a card needs no second round trip; `summary_stale`
+                # mirrors build_writing_context freshness (summary draft_uid no
+                # longer the pointer's accepted draft). Both stay honest when
+                # there is no summary at all (synopsis NULL, stale 0).
+                "(SELECT json_extract(sm.metadata,'$.scene_summary.text') "
+                "FROM writing_object_state sm WHERE sm.branch_uid=? AND sm.object_type='scene' "
+                "AND sm.object_uid=s.scene_uid AND sm.lifecycle_state='active') AS synopsis,"
+                "(SELECT CASE WHEN sm2.metadata IS NOT NULL "
+                "AND json_type(sm2.metadata,'$.scene_summary') IS NOT NULL "
+                "AND (json_extract(sm2.metadata,'$.scene_summary.draft_uid') IS NULL "
+                "OR st.accepted_draft_uid IS NULL "
+                "OR json_extract(sm2.metadata,'$.scene_summary.draft_uid') "
+                "IS NOT st.accepted_draft_uid) THEN 1 ELSE 0 END "
+                "FROM writing_object_state sm2 WHERE sm2.branch_uid=? AND sm2.object_type='scene' "
+                "AND sm2.object_uid=s.scene_uid AND sm2.lifecycle_state='active') AS summary_stale,"
+                # Scene hook for the card: the LAST active authoring beat whose
+                # type is 'hook' (case-insensitive), in beat order.
+                "(SELECT bt.content FROM writing_scene_beats bt WHERE bt.branch_uid=? "
+                "AND bt.scene_uid=s.scene_uid AND bt.lifecycle_state='active' "
+                "AND lower(bt.beat_type)='hook' ORDER BY bt.beat_order DESC,bt.beat_uid DESC LIMIT 1) AS hook,"
+                "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid "
+                "AND n.lifecycle_state='active') AS note_count,"
+                "(SELECT COUNT(*) FROM writing_scene_beats bt WHERE bt.branch_uid=? AND bt.scene_uid=s.scene_uid "
+                "AND bt.lifecycle_state='active') AS beat_count,"
+                "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count "
+                "FROM writing_scenes s LEFT JOIN writing_object_state st ON st.branch_uid=? "
+                "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='active' "
+                # Phase 7 slice 5: merged-away scenes leave this branch's timeline.
+                "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+                "AND ts.lifecycle_state='tombstoned') "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
+                "AND tc.object_type='chapter' AND tc.object_uid=s.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                "ORDER BY s.order_index,s.scene_uid",
+                # 7 branch-uid placeholders (2 new Corkboard subqueries + hook +
+                # note/beat/draft counts + join), then chapter and both tombstone guards
+                # — 10 placeholders in total.
+                (branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, branch_uid, chapter_uid, branch_uid, branch_uid))
         scenes = []
         for position, row in enumerate(rows):
             item = dict(row)
