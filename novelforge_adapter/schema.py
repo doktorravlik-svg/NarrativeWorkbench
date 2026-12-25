@@ -77,6 +77,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.1.26", self._mig_0126),
                 ("0.1.27", self._mig_0127),
                 ("0.1.28", self._mig_0128),
+                ("0.2.0", self._mig_020),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -792,6 +793,8 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                             "writing_freeform_documents","writing_freeform_drafts","writing_freeform_state","writing_freeform_audit",
                             "writing_character_arcs","memory_outbox",
                             "fts_narrative"}
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,0):
+            required_tables.add("writing_scene_placements")
         present = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='table'")}
         missing = required_tables - present
         if missing:
@@ -893,6 +896,8 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         triggers = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='trigger'")}
         if required_triggers - triggers:
             raise StorageError("missing writing ownership triggers: " + ",".join(sorted(required_triggers - triggers)))
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,0):
+            self._verify_scene_placements()
         fk_errors = self.db.query("PRAGMA foreign_key_check")
         if fk_errors:
             raise StorageError("foreign_key_check failed: %d violation(s)" % len(fk_errors))

@@ -1,59 +1,38 @@
-# Schema 0.2.0 design gate: branch-local scene lifecycle and ordering
+# Schema 0.2.0 — branch-local scene placements
 
-Status: proposed; no executable migration, no version bump, no production behavior change.
+**Status (25.12.2026):** migration is registered in the ordered Adapter schema chain and version metadata is 0.2.0 / 0.2.0.0-rc1 in the working branch. This is a release candidate; the CI run for the activation commit must pass before it is treated as verified. The previous integration baseline is run #51804220553 (Adapter and Windows jobs passed, including the explicit placement migration and cross-surface tests).
 
-## Verified 0.1.28 baseline
+## 0.1.28 compatibility boundary
 
-- writing_scenes owns shared chapter_uid, order_index and scene_number, with unique chapter/order and chapter/number indexes.
-- writing_object_state already has branch-scoped lifecycle_state (active, inactive, tombstoned), status, accepted_draft_uid and metadata. This is not equivalent to branch-local placement or a complete archive/restore/delete contract.
-- writing_audit has a closed action CHECK, append-only triggers and owner validation. The latest inspected migration includes candidate_created, patch_created, reviewed, rejected, accepted, fork_baseline, scene_split, scene_merge, chapter_moved and scene_moved.
-- Existing migrations rebuild writing_audit transactionally, restore indexes/triggers and run foreign_key_check.
-- Physical order and existing move semantics remain authoritative in 0.1.28.
+Schema 0.1.28 stores chapter_uid, order_index and scene_number on story-shared writing_scenes. When sibling branches existed, a legacy move/split/merge could mutate the same physical order for more than one branch. The migration does not invent branch-specific historical intent: ambiguous legacy audit provenance fails closed. NULL/unknown actors in historical audit rows are treated as unknown provenance, not ignored.
 
-## Decisions required before implementation
+## 0.2.0 placement contract
 
-1. Archive semantics: distinguish manuscript visibility, object lifecycle, editorial status and retained accepted content. Define whether archived scenes participate in rollup, continuity, search, export, and fork.
-2. Restore semantics: original branch-local position versus explicit destination; conflict policy when neighbors have changed; idempotency and expected version.
-3. Delete semantics: reversible soft delete versus permanent purge. Permanent purge must have explicit retention/impact policy and must not erase immutable audit or referenced lineage.
-4. Branch-local placement: evaluate a dedicated writing_scene_placements table (branch_uid, scene_uid, chapter_uid, sort_key, visibility_state, revision) rather than overloading generic writing_object_state. This is a proposal, not an approved table. Define inherited rows, fork materialization, merge conflict handling, uniqueness and stable tie-breakers.
-5. Audit vocabulary: evaluate a seeded writing_audit_actions registry referenced by writing_audit.action, with explicit supported actions and immutable registry policy. Do not silently permit arbitrary action names. Preserve all historical rows and action meaning. Alternatively retain closed CHECK if registry adds no benefit.
-6. Old-client behavior: 0.1.28 readers/writers must fail closed or operate only on a compatible read-only view; do not silently write shared order after branch-local cutover.
-7. Fractional keys: Base62 ASCII, SQLite BINARY, branch/chapter scope, uniqueness, validation and deterministic tie-breaker. ordering.py is a prototype, not a persistence contract.
+writing_scene_placements is branch-local and keyed by (branch_uid, scene_uid). It stores chapter_uid, a variable-length Base62 sort_key using SQLite BINARY ordering, visibility_state and updated_at. Sort keys are validated, length-bounded (2–256), and unique per branch/chapter. Foreign keys use RESTRICT. Owner guards require scene, destination chapter and branch to belong to the same story. Placement identity is immutable.
 
-## Proposed migration sequence (not executable SQL)
+Lifecycle synchronization triggers mirror scene writing_object_state inserts/updates into placement visibility. Fork snapshots copy the exact parent placement rows when available; pre-0.2.0 branch histories are backfilled deterministically per story branch using legacy order_index, scene_uid. Missing optional state rows use the physical scene baseline; orphan or foreign owners fail closed.
 
-A. Preflight: schema version, integrity_check, foreign_key_check, duplicate order/number, orphan states, malformed metadata, branch/story ownership, existing tombstones and conflicting inherited placement.
-B. Backup and record schema/data counts, hashes and audit high-water mark.
-C. Create candidate tables/indexes/triggers in one migration transaction. Keep old columns untouched.
-D. Backfill deterministic placement for every visible branch/scene according to approved fork inheritance. Preserve original physical order and generate keys in stable (order_index, scene_uid) order.
-E. Backfill audit action registry from exact historical CHECK values; verify all audit rows resolve. Rebuild audit only if needed, preserving columns, row count, immutable triggers, owner checks and indexes.
-F. Run parity checks: per-branch ordered scene lists, accepted pointers, lifecycle, chapter rollup source order, queue state, audit row counts/hashes, foreign_key_check, integrity_check.
-G. Enable read path behind explicit compatibility gate. No dual-write without atomicity and rollback tests.
-H. Cutover only after fork, merge, archive, restore, delete, reorder, cross-chapter move and concurrent lease cancellation matrices pass.
-I. Rollback before cutover by transaction rollback; after cutover restore tested backup rather than lossy downgrade. Reject old clients that cannot understand 0.2.0.
+The old 10-character fixed-width staging format is converted transactionally to the variable-length fractional Base62 contract. Existing local order is preserved; missing branch/scene pairs are recovered without silently overwriting previously materialized local order. Interrupted conversion and rollback are covered with FK enforcement, indexes and triggers enabled.
 
-## Transaction contract for future lifecycle API
+## Ordered migration and verification
 
-Within one BEGIN IMMEDIATE transaction:
-- check branch ownership, expected version, current placement/lifecycle and impact preconditions;
-- update branch-local placement/visibility;
-- append exact audit action with before/after hashes;
-- cancel pending/retry_wait/leased chapter Summary and Synopsis work with lease fencing;
-- mark affected projections stale or schedule deterministic rebuild according to source contract;
-- commit once; provider calls must occur outside transaction.
-On any failure rollback all changes, including queue cancellation and audit.
+The Adapter 0.2.0 step runs after 0.1.28 in the same ordered migration transaction. _ensure_schema() writes the new schema_version marker inside that transaction, after structural and rollup checks. Direct calls to _migrate() retain historical marker ownership and do not write the marker unless called through initialization. Current-version reopen still runs full structural verification.
 
-## Required test matrix
+The verifier checks canonical table layout and DDL, key constraints, foreign keys, unique indexes, owner/identity/lifecycle triggers, exact placement cardinality and branch/story ownership, visibility/state parity and PRAGMA foreign_key_check. Missing or drifted projection data fails closed; migration reruns must be idempotent.
 
-- 0.1.28 -> 0.2.0 populated migration, empty DB, repeated open, unsupported downgrade.
-- Fault injection at every migration step; exact rollback of data, indexes, triggers and schema version.
-- Fork before/after archive, restore and move; parent/child isolation.
-- Cross-branch move conflicts, duplicate keys, stale expected version, destination mismatch, rollback.
-- Leased Synopsis/Summary cancellation, late heartbeat and completion rejection; no stale projection write.
-- Immutable audit update/delete rejection and historical action preservation.
-- BINARY ordering parity, duplicate rejection, hot-gap diagnostics and rebalance policy (if later justified).
-- WAL recovery and continuity no-op are independent 0.1.28 gates and must not be claimed complete by this design.
+## Runtime contract
 
-## Current status
+Hierarchy, timeline, context/neighbor windows, continuity traversal, archive preview/apply, Summary source manifests, compile/export and manuscript statistics read branch-local coordinates after the projection exists. Scene create/split/merge/archive/restore, same-chapter reorder and cross-chapter move update placements transactionally; legacy shared writing_scenes.order_index is not renumbered to simulate a branch-local move.
 
-Design only. No schema 0.2.0 migration has been applied. Scene Archive/Restore/Delete remains blocked pending explicit semantics and review. The queue and ordering test work can continue on 0.1.28.
+Permanent physical deletion remains disabled: preview is read-only and explicitly reports incomplete inventory/blockers. This migration does not claim a permanent-delete retention contract or chapter-level archive cascade; those remain separate lifecycle work. The closed writing_audit.action vocabulary is retained, with explicit actor=branch-local:<actor> provenance markers rather than arbitrary action strings.
+
+## Regression coverage
+
+- Populated 0.1.28 root/fork upgrade and idempotent reopen.
+- Fail-closed legacy audit preflight, including NULL actor in a historical nullable audit schema.
+- Backfill with optional missing branch state, foreign/orphan owner rejection and exact structural verification.
+- Fixed-width conversion rollback/retry with FKs, index and trigger.
+- Lifecycle trigger synchronization, immutable identity/owner guards and savepoint rollback.
+- Parent/fork order isolation, nested-fork inheritance, Summary manifest order, Author Notes Audit scope and read-only behavior, Compile/Markdown Export ordering.
+
+The exact activation commit still requires its own CI result. Do not treat the 0.2.0 release candidate as verified until both Adapter and Windows cross-process jobs pass.

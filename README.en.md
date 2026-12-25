@@ -1,28 +1,16 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.26.0-rc1 (Schema 0.1.26)
+# NovelForge Core 2.2.4 + Adapter 0.2.0.0-rc1 (Schema 0.2.0)
 
-NovelForge is a local-first authoring workspace designed primarily for long-form fiction, novels, interactive storytelling and roleplay. The model proposes prose; Core defines narrative rules; Adapter provides context, memory, validation and storage. The author remains in control: a Draft is not Accepted Canon, and candidates do not become part of the accepted manuscript until explicitly accepted.
+NovelForge is a local-first authoring workspace for long-form fiction, novels, interactive storytelling and roleplay. Core defines narrative rules; the Adapter owns context, memory, validation and SQLite persistence. Drafts remain separate from the accepted manuscript and Canon until explicitly accepted.
 
-KoboldCpp is supported directly in standalone mode; SillyTavern is an optional interface/integration.
+## Current status — 2026-12-25
+
+Schema 0.2.0 / Adapter 0.2.0.0-rc1 is a release candidate on PR #3. The migration adds branch-local scene placements with variable-length Base62 keys, BINARY ordering, branch/story ownership guards, lifecycle synchronization and fail-closed historical audit preflight. The migration is registered in the ordered schema chain and upgrades populated 0.1.28 databases atomically. The activation commit CI is pending; the immediately preceding integration run #51804220553 passed Adapter and Windows cross-process jobs, including placement migration, Summary manifest, compile/export, Author Notes Audit and nested-fork tests.
+
+The current working branch is work/novelforge-output-contract-e1-e8. PR #3 remains open and unmerged; main has not been modified. See [PLAN3](PLAN3.md) and [Schema 0.2.0 migration specification](MIGRATION_0.2.0_DESIGN.md).
 
 **README languages:** [English](README.en.md) · [Українська](README.uk.md) · [Русский](README.md)
 
-## Current status — 2026-12-23
-
-Adapter 0.1.26.0-rc1 / Schema 0.1.26. The exact code HEAD `9bb683684305e17d5f012c2c16c9570635176ad3` passed all three GitHub Actions workflows:
-
-- Adapter Push: `51359435524` — SUCCESS.
-- Adapter PR: `51359448451` — SUCCESS.
-- UI visual E2E: `51359448359` — SUCCESS.
-
-The Adapter workflow includes Windows cross-process storage, full regression, compatibility checks and contract smoke tests.
-
-The 0.1.26 Summary Queue uses the existing SQLite `memory_outbox`; it does not introduce a second database or canonical store. Summary generation is pinned to a provider/model and an immutable accepted-Draft source. Source identity, content hash, object lifecycle and branch version are checked before a Summary Projection is committed atomically with task completion. Replacing an accepted Draft cancels superseded Summary work. Accepting a scene Draft also cancels queued, retrying or leased chapter Summary tasks for its parent chapter; stale worker completions are rejected.
-
-**Not yet implemented:** automatic chapter Summary regeneration from an aggregate manifest of all current accepted scene Drafts. Eager invalidation hooks for every archive/delete/move/split/merge lifecycle path also remain open. A Summary is a derived projection, not Canon.
-
-See the [Summary Queue user guide (Russian)](docs/SUMMARY_QUEUE_USER_GUIDE_RU.md), [technical contract](docs/DURABLE_SUMMARY_QUEUE_0.1.26.md), and [development plan](PLAN2.md).
-
-PR #3 remains open and unmerged. The `main` branch has not been modified. The documentation commits made after the verified code HEAD require their own CI run; the workflow results above apply to the stated code HEAD.
+KoboldCpp is supported directly in standalone mode; SillyTavern remains an optional interface/integration.
 
 ## What NovelForge provides
 

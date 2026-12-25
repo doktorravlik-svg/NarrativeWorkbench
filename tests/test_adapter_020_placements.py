@@ -24,6 +24,8 @@ class PlacementSchema020Tests(unittest.TestCase):
         self.scene = self.adapter.create_writing_object(
             "main", "scene", "Scene", self.chapter["chapter_uid"])
         self.adapter.ensure_branch("fork", "story-main", "chat-fork", parent="main")
+        # Exercise migration from a populated pre-0.2.0 physical schema.
+        self.adapter.db.exec("DROP TABLE IF EXISTS writing_scene_placements")
 
     def tearDown(self):
         self.adapter.close()
@@ -186,6 +188,30 @@ class PlacementSchema020Tests(unittest.TestCase):
             (self.scene["scene_uid"], 9999999999))
         self.migrate()
         self.adapter._verify_scene_placements()
+
+    def test_registered_020_upgrade_from_populated_0128_database(self):
+        from novelforge_adapter.common import SCHEMA_VERSION
+        # The fixture has root and child branches; remove only the new
+        # projection to model a populated 0.1.28 database.
+        self.adapter.db.exec("UPDATE meta SET value='0.1.28' WHERE key='schema_version'")
+        self.adapter._ensure_schema()
+        version = self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+        self.assertEqual(version, SCHEMA_VERSION)
+        self.assertEqual(version, "0.2.0")
+        rows = self.adapter.db.query(
+            "SELECT branch_uid,scene_uid,chapter_uid,visibility_state FROM writing_scene_placements "
+            "WHERE scene_uid=? ORDER BY branch_uid", (self.scene["scene_uid"],))
+        self.assertEqual(
+            [(row["branch_uid"],row["scene_uid"],row["chapter_uid"],row["visibility_state"]) for row in rows],
+            [("fork",self.scene["scene_uid"],self.chapter["chapter_uid"],"active"),
+             ("main",self.scene["scene_uid"],self.chapter["chapter_uid"],"active")])
+        self.adapter._verify_structure()
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+        self.adapter._ensure_schema()
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_scene_placements WHERE scene_uid=?",
+            (self.scene["scene_uid"],))[0]["n"], 2)
 
     def test_ordered_upgrade_version_marker_rolls_back_with_migration(self):
         from novelforge_adapter.common import SCHEMA_VERSION

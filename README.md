@@ -1,6 +1,9 @@
-# NovelForge Core 2.2.4 + Adapter 0.1.28.0-rc1 (Schema 0.1.28)
+# NovelForge Core 2.2.4 + Adapter 0.2.0.0-rc1 (Schema 0.2.0)
 
-> **Проверенный статус ветки (24.12.2026):** HEAD `5237d69f6abea4306305bf316a90a4ab3d18fdfe`: Adapter push `51645150669`, Adapter PR `51645158156`, UI PR `51645158234` — PASS; Windows cross-process storage и compatibility smoke — PASS. Fractional ordering — изолированный прототип, не production-порядок; branch-local placement и Scene Archive/Restore/Delete требуют согласования миграции 0.2.0. Synopsis lease/concurrency/stale-result tests проверены; production dispatch, WAL applied/verified и Continuity No-op остаются открытыми. Исторические статусы ниже относятся только к указанным HEAD. Текущий реестр: [PLAN2](PLAN2.md), проект миграции: [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md).
+> **Статус release candidate — 25.12.2026:** миграция branch-local scene placement зарегистрирована как последовательная Schema 0.2.0; старые БД 0.1.28 проходят безопасный backfill с отказом при неоднозначной общей истории. Проверки предыдущего интеграционного среза: run #51804220553 — Adapter и Windows cross-process SUCCESS, включая backfill (19 тестов), migration (10 тестов), Summary/Compile/Export/Author Notes и nested fork. Для коммита активации 0.2.0 выполняется отдельный CI; до его подтверждения это release candidate. PR #3 открыт и не слит; main не изменён. Текущий план: [PLAN3](PLAN3.md), спецификация миграции: [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md).
+
+NovelForge предназначен прежде всего для длинной прозы, романов, интерактивного повествования и RP. Core задаёт нарративные правила; Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.
+KoboldCPP поддерживается напрямую, без обязательного SillyTavern; SillyTavern остаётся дополнительным интерфейсом.
 
 NovelForge предназначен прежде всего для длинной прозы, романов, интерактивного повествования и RP. Core задаёт нарративные правила;
 Adapter хранит канон и состояние, строит контекст и управляет Candidate/Accepted Manuscript.

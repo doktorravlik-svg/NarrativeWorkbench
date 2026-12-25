@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novelforge"
-version = "0.1.28.0rc1"
-description = "NovelForge Core 2.2.4 + Adapter 0.1.28.0-rc1 (Schema 0.1.28)"
+version = "0.2.0.0rc1"
+description = "NovelForge Core 2.2.4 + Adapter 0.2.0.0-rc1 (Schema 0.2.0)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

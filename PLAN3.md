@@ -237,3 +237,14 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Diagnosed the missing child state: the integration fixture passed `fork-chat` as the third positional `chat_uid` argument and omitted the fourth `parent` argument, so it created a second root branch.
 - [x] Corrected the fixture to call `ensure_branch(..., parent="main")`; production snapshot materialization was not changed based on this false alarm.
 - [ ] Re-run cross-surface assertions for a genuine child fork and nested fork.
+
+
+## Package 2 — Schema 0.2.0 activation candidate (25.12.2026)
+- [x] Registered _mig_020 after _mig_0128 in the ordered migration chain.
+- [x] Bumped SCHEMA_VERSION=0.2.0, ADAPTER_RELEASE=0.2.0.0-rc1 and package metadata to 0.2.0.0rc1.
+- [x] _verify_structure requires and fully verifies writing_scene_placements for 0.2.0 and newer; current-version reopen remains fail-closed.
+- [x] Added a populated 0.1.28 root/fork upgrade through _ensure_schema(), checking placement cardinality, FK validity, version marker and idempotent reopen.
+- [x] Updated current-version tests, version hygiene, release workflow assertions, README languages and migration specification.
+- [x] Pre-activation integration baseline run #51804220553 passed Adapter and Windows jobs, including 19 backfill tests, 10 direct migration tests and Summary/Compile/Export/Author Notes/nested-fork integration.
+- [ ] Await CI for the activation commit itself before calling Schema 0.2.0 production-verified.
+- [ ] Chapter-level archive cascade and permanent-delete retention remain separate lifecycle work; physical purge remains disabled.
