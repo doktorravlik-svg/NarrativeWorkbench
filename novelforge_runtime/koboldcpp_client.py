@@ -590,6 +590,8 @@ class OpenAICompatibleClient:
             diagnostic("generation_failed", error_type="URLError", cancelled=event.is_set())
             if event.is_set():
                 raise GenerationCancelled("generation cancelled while connecting") from exc
+            if isinstance(exc.reason, TimeoutError):
+                raise ProviderTimeout("%s connection/read timed out" % self.provider_name) from exc
             raise ProviderError("Cannot connect to %s at %s: %s" % (self.provider_name, self.base_url, exc)) from exc
         except socket.timeout as exc:
             diagnostic("generation_failed", error_type="TimeoutError", cancelled=event.is_set())
