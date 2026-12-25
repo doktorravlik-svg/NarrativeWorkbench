@@ -7,7 +7,7 @@ from pathlib import Path
 
 from novelforge_runtime.agent_roles import AgentRoleRunner
 from novelforge_runtime.diagnostics import RuntimeDiagnostics
-from novelforge_runtime.koboldcpp_client import GenerationCancelled, ProviderTimeout
+from novelforge_runtime.koboldcpp_client import GenerationCancelled, ProviderTimeout, ProviderUnavailable
 from novelforge_runtime.runtime import (
     NovelForgeRuntime, GenerationInProgress, _format_repair_issues, _repair_temperature,
     _validate_auto_repair_retries)
@@ -377,6 +377,22 @@ class ObserverCompletionTests(unittest.TestCase):
             self._run(_Adapter([dict(REJECTED)]),
                       CancelRepairClient(["bad"]), observer)
         observer.on_llm_task_finished.assert_not_called()
+
+    def test_provider_unavailable_reports_once(self):
+        from unittest.mock import Mock
+
+        class UnavailableClient(_Client):
+            def chat(self, *args, **kwargs):
+                raise ProviderUnavailable("connection refused")
+
+        observer = Mock()
+        with self.assertRaises(ProviderUnavailable):
+            self._run(_Adapter(), UnavailableClient([]), observer)
+        observer.on_llm_task_finished.assert_called_once()
+        fields = observer.on_llm_task_finished.call_args.kwargs
+        self.assertTrue(fields["provider_unreachable"])
+        self.assertFalse(fields["timed_out"])
+        self.assertFalse(fields["schema_valid"])
 
     def test_local_timeout_is_not_provider_timeout(self):
         from unittest.mock import Mock
