@@ -26,7 +26,7 @@ LOCALE_KEYS = {
 NEW_PRESETS = {"builtin_" + k for k in ["voyage_micro_rp","reasoning_architect","dialogue_banter_spark"]}
 NEW_FLAVORS = {"flavor_" + k for k in ["slow_burn_tension","unreliable_narrator"]}
 NEW_MODELS = ["gemma4_26b_moe","qwen4_deepseek_v4"]
-NEW_LABELS = ["voyage_micro_rp","reasoning_architect","dialogue_banter_spark"]
+NEW_LABELS = {"voyage_micro_rp", "reasoning_architect", "dialogue_banter_spark"}
 
 
 class ExtendedStylePresetCatalogTests(unittest.TestCase):

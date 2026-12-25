@@ -79,3 +79,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Добавлены восемь локалей и регрессионные тесты ссылок на Core, уникальности, tracker allowlist и локализации (тесты ещё не выполнены).
 - [ ] Подтвердить reasoning_effort через реальный provider capability path и capability-specific тесты; текущий PRESET_SAMPLING_MAP не передаёт этот параметр, поэтому он намеренно не объявлен рабочим.
 - [ ] Измерить фактический token budget Voyage Micro RP и сравнить модели/бэкенды; 1.5k не гарантируется. Проверить runtime resolution и полный CI нового коммита.
+
+### Package 1 — CI repair и cherry-pick regression
+
+- [x] Исправлена ошибка NEW_LABELS: set вместо list в extended catalog test (по логу CI 51768708862).
+- [x] Добавлены интеграционные тесты двух rollup kinds, post-write version и rollback при отказе второго scheduler. Выполнение тестов ожидается в CI.
+- [ ] Проверить новый CI; L3 public allowlist, реальные ACL integration tests и fresh/historical index verification остаются открытыми.

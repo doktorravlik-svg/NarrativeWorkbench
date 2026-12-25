@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -145,6 +146,51 @@ class CherryPickDraftTests(unittest.TestCase):
             "SELECT action,reason FROM writing_audit WHERE branch_uid='main' "
             "AND action='accepted' ORDER BY created_at DESC LIMIT 1")
         self.assertIn("cherry-picked from exp", audit[0]["reason"])
+
+    def test_cherry_pick_schedules_both_rollups_at_authoritative_version(self):
+        a = self.fx.adapter
+        scene = self.fx.scene["scene_uid"]
+        draft = self.fx.accept("exp", "scene", scene, "Source accepted.")
+        sv, tv = self.fx.versions()
+        with patch.object(a, "_schedule_chapter_rollup_in_transaction",
+                          wraps=a._schedule_chapter_rollup_in_transaction) as schedule:
+            a.cherry_pick_accepted_draft("exp", "main", "scene", scene,
+                                         draft["draft_uid"], sv, tv, reason="rollup")
+            version = a.get_state_version("main")
+            calls = [call.args for call in schedule.call_args_list]
+            self.assertEqual(calls, [
+                ("main", self.fx.chapter["chapter_uid"], version, "one_line"),
+                ("main", self.fx.chapter["chapter_uid"], version, "detailed")])
+        self.assertEqual(a.get_state_version("exp"), sv)
+
+    def test_second_rollup_failure_rolls_back_cherry_pick_and_first_rollup(self):
+        a = self.fx.adapter
+        scene = self.fx.scene["scene_uid"]
+        self.fx.accept("main", "scene", scene, "Original accepted.")
+        draft = self.fx.accept("exp", "scene", scene, "Source accepted.")
+        sv, tv = self.fx.versions()
+        before_drafts = a.list_drafts("main", "scene", scene)
+        before_rollups = a.db.query(
+            "SELECT * FROM chapter_rollup_projections WHERE branch_uid=? ORDER BY rowid", ("main",))
+        before_audit = a.db.query(
+            "SELECT * FROM writing_audit WHERE branch_uid=? ORDER BY rowid", ("main",))
+        original = a._schedule_chapter_rollup_in_transaction
+        def fail_second(branch, chapter, version, kind):
+            if kind == "detailed":
+                raise StorageError("injected rollup failure")
+            return original(branch, chapter, version, kind)
+        with patch.object(a, "_schedule_chapter_rollup_in_transaction", side_effect=fail_second):
+            with self.assertRaisesRegex(StorageError, "injected rollup failure"):
+                a.cherry_pick_accepted_draft("exp", "main", "scene", scene,
+                                             draft["draft_uid"], sv, tv, reason="rollback")
+        self.assertEqual(self.fx.versions(), (sv, tv))
+        self.assertEqual(a.list_drafts("main", "scene", scene), before_drafts)
+        self.assertEqual(a.db.query(
+            "SELECT * FROM chapter_rollup_projections WHERE branch_uid=? ORDER BY rowid", ("main",)),
+            before_rollups)
+        self.assertEqual(a.db.query(
+            "SELECT * FROM writing_audit WHERE branch_uid=? ORDER BY rowid", ("main",)),
+            before_audit)
 
     def test_non_accepted_or_stale_versions_refused_without_writes(self):
         a = self.fx.adapter
