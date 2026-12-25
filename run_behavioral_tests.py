@@ -1,5 +1,5 @@
 """
-NovelForge Behavioral Test Runner v2.2.4 + Adapter 0.1.4
+NovelForge Behavioral Test Runner v2.2.4 + current Adapter release
 Автоматизатор прогона 12 поведенческих сценариев.
 
 Запуск:
