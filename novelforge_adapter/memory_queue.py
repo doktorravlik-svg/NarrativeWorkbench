@@ -593,9 +593,12 @@ class MemoryQueueMixin:
                     or int(task["source_state_version"]) != manifest["source_state_version"]):
                 return False
             current_version = self.get_state_version(task["branch_uid"])
+            summary_kind = payload["summary_kind"]
+            if summary_kind not in ("one_line","detailed"):
+                return False
             rebuilt = self._build_chapter_scene_summary_rollup_manifest_snapshot(
                 task["branch_uid"], task["target_uid"], current_version,
-                manifest["summary_kind"])
+                summary_kind)
             # The original payload/hash remain immutable provenance. Compare
             # every live source field except the branch-wide audit counter.
             if hashlib.sha256(self._memory_json_bytes(manifest)).hexdigest() != payload["manifest_hash"]:
@@ -629,7 +632,7 @@ class MemoryQueueMixin:
             if len(snapshot["manifest"]["scenes"]) < 2:
                 raise StorageError("LLM synopsis requires at least two scenes")
             digest = snapshot["manifest_hash"]
-            payload = dict(snapshot, mode="scene_summary_rollup",
+            payload = dict(snapshot, mode="scene_summary_rollup", summary_kind=summary_kind,
                             model_call_required=True, chapter_projection_created=False)
             encoded = self._memory_json_bytes(payload)
             if len(encoded) > self.MEMORY_INPUT_MAX_BYTES or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
