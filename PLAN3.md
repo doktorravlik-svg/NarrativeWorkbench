@@ -335,3 +335,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Common Quick Idea Inbox setup now initializes branch-local placement after its direct-SQL scene insert. A second Adapter connection can verify the current schema without bypassing the canonical placement invariant.
 - [x] The 0.1.18 rewind regression continues to explicitly remove the 0.2.0 table/triggers/index before replaying the full migration chain.
 - [ ] Confirm full CI (the previous run passed all Package 2 placement and migration steps; only this stale direct-SQL fixture failed).
+
+### Quick Idea Inbox lineage fixtures after placement cutover
+- [x] The shared accepted-summary helper now initializes branch-local placement for scene fixtures inserted through direct SQL, across all branches in the story and within a single transaction.
+- [x] Covers both the separate-story cross-branch lineage test and same-story wrong-chapter lineage test without weakening production fail-closed scene acceptance.
+- [ ] Confirm full CI; previous run passed migration, all placement suites, Summary Queue and Windows tests, and failed only on this direct-SQL fixture gap.

@@ -281,6 +281,26 @@ def test_quick_idea_capture_serializes_across_independent_adapter_connections():
 
 
 def _accepted_summary(adapter, branch_uid, target_type, target_uid, draft_uid):
+    if target_type == "scene" and not adapter.db.query(
+            "SELECT 1 FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+            (branch_uid,target_uid)):
+        # Some legacy lineage tests add shared scenes through direct SQL.
+        # Bring every branch in that story up to the placement invariant before
+        # the normal Draft acceptance path exercises the canonical reader.
+        from novelforge_adapter.common import now_ts
+        from novelforge_adapter.placement_backfill import insert_scene_placements_all_branches
+        physical = adapter.db.query(
+            "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
+        if len(physical) != 1:
+            raise AssertionError("scene fixture is missing or ambiguous")
+        adapter.db.begin()
+        try:
+            insert_scene_placements_all_branches(
+                adapter.db,target_uid,physical[0]["chapter_uid"],updated_at=now_ts())
+            adapter.db.commit()
+        except Exception:
+            adapter.db.rollback()
+            raise
     content = "Accepted source for " + draft_uid
     draft = adapter.create_draft(
         branch_uid, target_type, target_uid, content,
