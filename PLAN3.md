@@ -85,3 +85,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Исправлена ошибка NEW_LABELS: set вместо list в extended catalog test (по логу CI 51768708862).
 - [x] Добавлены интеграционные тесты двух rollup kinds, post-write version и rollback при отказе второго scheduler. Выполнение тестов ожидается в CI.
 - [ ] Проверить новый CI; L3 public allowlist, реальные ACL integration tests и fresh/historical index verification остаются открытыми.
+
+### Package 1 — ACL integration и публичный L3 snapshot
+
+- [x] CI предыдущего среза 57025af: run 51769250457 — success (push).
+- [x] L3 World Info conditions: только Core INIT observable scalar appearance/atmosphere; конфликтующие карточки делают путь неизвестным.
+- [x] L4 regression: explicit POV known_by, отсутствие POV, participant-only knowledge, конфликт и отрицание неизвестного.
+- [x] Keyword scan использует только public scene fields вместо сырого scene payload; исправлен порядок fixture content_hash/payload.
+- [ ] Проверить CI нового атомарного среза, fresh/historical index verification и остальные пакеты.

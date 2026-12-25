@@ -70,7 +70,7 @@ class LocationResolutionExactTests(unittest.TestCase):
             for eid in ("North Gate", "North Gatehouse", "Straße", "STRASSE"):
                 a.db.exec("INSERT INTO init_cards (card_uid,branch_uid,card_type,entity_id,payload,"
                           "content_hash,lifecycle_state) VALUES (?,?,?,?,?,?,'active')",
-                          ("loc-" + eid, "b1", "location", eid, "0" * 64, "{}"))
+                          ("loc-" + eid, "b1", "location", eid, "{}", "0" * 64))
             self.assertEqual(a._resolve_entity_id("b1", "location", "north gate"),
                              ("North Gate", True))
             self.assertEqual(a._resolve_entity_id("b1", "location", "Gate"), ("Gate", False))
@@ -150,6 +150,79 @@ class StateConditionImportTests(unittest.TestCase):
             self.assertEqual(texts, ["lore-1"])
         finally:
             fx.close()
+
+
+class StateConditionACLIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+        self.a = self.fx.adapter
+
+    def tearDown(self):
+        self.fx.close()
+
+    def install(self, entries):
+        raw = {"entries": entries}
+        self.a.update_project_metadata("b1", {"world_info": normalize_world_info(raw)},
+                                       self.a.get_state_version("b1"))
+
+    def condition(self, uid, path, value, op="eq"):
+        return {"uid": uid, "constant": True, "content": "lore-%d" % uid,
+                "state_condition": {"op": op, "path": path, "value": value}}
+
+    def card(self, uid, entity, payload):
+        self.a.db.exec(
+            "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,payload,content_hash) "
+            "VALUES (?,?,?,?,?,?)", (uid, "b1", "character", entity,
+                                    json.dumps(payload), "0" * 64))
+
+    def fact(self, uid, value, known_by):
+        self.a.db.exec(
+            "INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,"
+            "now_value,cause,certainty,known_by,content_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (uid, "b1", uid, "secret", "secret", "mutable", json.dumps(value),
+             "test", "certain", json.dumps(known_by), "0" * 64))
+
+    def lore(self, pov, participants):
+        ctx = self.a.build_context("b1", pov, participants, budget=5000)
+        return [b["now_value"] for b in ctx["blocks"] if b.get("rec_type") == "world_info"]
+
+    def test_l3_only_observable_scalar_fields_and_ambiguous_values_fail_closed(self):
+        self.card("alice", "Alice", {"appearance": "red coat", "knowledge": "hidden",
+                                     "current_state": "private", "atmosphere": ["not scalar"]})
+        self.install([self.condition(1, "canon.appearance", "red coat"),
+                      self.condition(2, "canon.knowledge", "hidden"),
+                      self.condition(3, "canon.current_state", "private"),
+                      self.condition(4, "canon.atmosphere", "not scalar")])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["lore-1"])
+        self.card("bob", "Bob", {"appearance": "blue coat"})
+        self.assertEqual(self.lore("Alice", ["Alice", "Bob"]), [])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["lore-1"])
+
+    def test_l4_requires_explicit_pov_knowledge_not_participant_or_negation(self):
+        self.fact("secret-a", "code", ["Alice"])
+        self.install([self.condition(1, "knowledge.secret", "code"),
+                      self.condition(2, "knowledge.secret", "other", "ne")])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["lore-1", "lore-2"])
+        self.assertEqual(self.lore("Bob", ["Bob", "Alice"]), [])
+        self.assertEqual(self.lore(None, ["Alice"]), [])
+
+    def test_l4_conflicting_known_facts_are_unknown_even_under_not(self):
+        self.fact("secret-a", "code", ["Alice"])
+        self.fact("secret-b", "other", ["Alice"])
+        self.install([self.condition(1, "knowledge.secret", "code"),
+                      {"uid": 2, "constant": True, "content": "negated",
+                       "state_condition": {"op": "not", "arg": {
+                           "op": "eq", "path": "knowledge.secret", "value": "code"}}}])
+        self.assertEqual(self.lore("Alice", ["Alice"]), [])
+
+    def test_keyword_scan_does_not_use_raw_scene_payload(self):
+        self.a.db.exec(
+            "INSERT INTO scene_state(scene_uid,branch_uid,region,location,when_day,goal,present,payload,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?)", ("scene-test", "b1", "North", "Gate", "Day 1",
+             "goal", json.dumps(["Alice"]), json.dumps({"private": "hidden-keyword"}), 1))
+        self.install([{"uid": 1, "key": ["hidden-keyword"], "content": "leak"},
+                      {"uid": 2, "key": ["Gate"], "content": "public"}])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["public"])
 
 
 class StorageActivationTests(unittest.TestCase):

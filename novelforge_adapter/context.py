@@ -6,6 +6,8 @@ class ContextMixin:
     # Explicit public scene fields only; never expose arbitrary payload or ledger paths.
     WORLD_INFO_SCENE_FIELDS = ("location", "region", "when_day")
     WORLD_INFO_KNOWLEDGE_PATHS = ("knowledge.secret", "knowledge.knowledge", "knowledge.clue")
+    # Core 2.2.4 INIT grammar: only observable scalar card fields.
+    WORLD_INFO_CANON_FIELDS = ("appearance", "atmosphere")
 
     @staticmethod
     def _strip_non_pov_private_fields(value):
@@ -101,6 +103,7 @@ class ContextMixin:
         if scene:
             scene_terms.update(x.casefold() for x in (scene.get("location"), scene.get("region")) if x)
         relevant = set(allowed_actors)
+        public_canon = {}
         for row in card_rows:
             card = dict(row)
             try:
@@ -126,6 +129,15 @@ class ContextMixin:
                 owns_card = bool(identity_values.intersection({str(pov_char)} if pov_char else set()))
                 if not owns_card:
                     fields = self._strip_non_pov_private_fields(fields)
+            if isinstance(fields, dict):
+                for field in self.WORLD_INFO_CANON_FIELDS:
+                    value = fields.get(field)
+                    if type(value) not in (str, int, float, bool):
+                        continue
+                    if field in public_canon and (type(public_canon[field]) is not type(value) or public_canon[field] != value):
+                        public_canon[field] = None
+                    else:
+                        public_canon[field] = value
             block = {"rec_type": "init", "field_path": "%s:%s" % (card["card_type"], card["entity_id"]),
                      "branch_uid": branch_uid, "scope": "immutable", "assertion_status": "active",
                      "now_value": json.dumps(fields, ensure_ascii=False)}
@@ -229,14 +241,15 @@ class ContextMixin:
                 ]
         if world_info:
             scan_texts = []
-            if scene and scene.get("payload"):
-                scan_texts.append(str(scene["payload"]))
+            if scene:
+                # Keyword activation must not infer hidden scene payload fields.
+                scan_texts.append(" ".join(str(scene[field]) for field in self.WORLD_INFO_SCENE_FIELDS if scene.get(field) is not None))
             for ev in reversed(selected_events[-10:]):
                 scan_texts.append(json.dumps(ev, ensure_ascii=False))
 
             # Conditions see only explicitly public, scalar L1 fields. No arbitrary
             # payload, L3 card internals or L4 knowledge is exposed to authored ASTs.
-            state_snapshot = {"scene": {}}
+            state_snapshot = {"scene": {}, "canon": {k: v for k, v in public_canon.items() if v is not None}}
             if scene:
                 for field in self.WORLD_INFO_SCENE_FIELDS:
                     value = scene.get(field)
@@ -266,7 +279,8 @@ class ContextMixin:
                 state_snapshot["knowledge"] = {k: v for k, v in facts.items() if v is not None}
             allowed_paths = frozenset(
                 ["scene." + field for field in self.WORLD_INFO_SCENE_FIELDS]
-                + list(self.WORLD_INFO_KNOWLEDGE_PATHS))
+                + list(self.WORLD_INFO_KNOWLEDGE_PATHS)
+                + ["canon." + field for field in self.WORLD_INFO_CANON_FIELDS])
             for decision in select_world_info_entries(
                 world_info, scan_texts, state_snapshot=state_snapshot, allowed_paths=allowed_paths
             ):
