@@ -12,6 +12,12 @@
 5. SQLite Adapter — единый источник истины. Candidate ≠ Accepted Manuscript ≠ Canon. Строгий CSP, без frontend build. main не изменять.
 
 ## Пакет 1 — State Conditions и хвосты 0.1.28
+
+### Частичный прогресс
+- [x] Adapter pure World Info selection и dry-run используют общий fail-closed state-condition gate (9adb4c2).
+- [x] Добавлены регрессионные тесты: constant, keyword, null, отсутствие разрешённого snapshot.
+- [ ] Runtime import/normalization, ACL snapshot в Context Builder, остальные задачи пакета.
+- CI и локальные тесты нового среза ещё не проверены; весь пакет не закрыт.
 - [ ] Runtime worldinfo.py: state_condition в KNOWN_ENTRY_FIELDS; AST validation при импорте и нормализации.
 - [ ] Adapter world_info.py: evaluate_state_condition в select/dry-run; ошибки fail-closed.
 - [ ] Context Builder: передавать только ACL-разрешённые L1/L3/L4 данные текущего POV.
