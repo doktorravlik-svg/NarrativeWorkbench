@@ -3,6 +3,7 @@ import hashlib
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from novelforge_adapter import Adapter, StorageError
 from novelforge_runtime.exporter import build_markdown, render_export
@@ -52,6 +53,61 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
                 os.unlink(self.path + suffix)
             except OSError:
                 pass
+
+    def test_acceptance_and_chapter_audit_follow_branch_local_parent(self):
+        book_uid = self.adapter.db.query(
+            "SELECT book_uid FROM writing_chapters WHERE chapter_uid=?",
+            (self.chapter_uid,))[0]["book_uid"]
+        destination = self.adapter.create_writing_object(
+            "main", "chapter", "Moved Scene Chapter", book_uid)
+        first, second = self.scene_uids
+        self.adapter.update_writing_metadata(
+            "main", "scene", first, {"story_time_anchor":"2026-01-02T00:00:00"},
+            self.adapter.get_state_version("main"))
+        self.adapter.update_writing_metadata(
+            "main", "scene", second, {"story_time_anchor":"2026-01-01T00:00:00"},
+            self.adapter.get_state_version("main"))
+        moved = self.adapter.move_writing_object(
+            "main", "scene", second, "chapter", destination["chapter_uid"], 0,
+            self.adapter.get_state_version("main"), "Move before a new accepted revision")
+        self.assertTrue(moved["moved"])
+
+        # Put a later scene in the source chapter. The source chapter's current
+        # branch sequence is now Scene One -> Scene Three; Scene Two's physical
+        # legacy parent is intentionally stale and must not create a false time conflict.
+        third = self.adapter.create_writing_object(
+            "main", "scene", "Scene Three", self.chapter_uid)
+        self.adapter.update_writing_metadata(
+            "main", "scene", third["scene_uid"],
+            {"story_time_anchor":"2026-01-03T00:00:00"},
+            self.adapter.get_state_version("main"))
+        source_audit = self.adapter.audit_writing_target("main", "chapter", self.chapter_uid)
+        self.assertFalse(any(
+            item["code"] == "chapter_scene_time_order_conflict"
+            for item in source_audit["findings"]))
+
+        # Accepting a new revision after the move must target the new Chapter
+        # for queue invalidation and deterministic rollup scheduling.
+        draft = self.adapter.create_draft(
+            "main", "scene", second, "Updated moved scene text.",
+            self.adapter.get_state_version("main"), source_type="revision")
+        with patch.object(self.adapter, "_schedule_chapter_rollup_in_transaction",
+                          wraps=self.adapter._schedule_chapter_rollup_in_transaction) as schedule:
+            self.adapter.accept_draft(
+                "main", "scene", second, draft["draft_uid"],
+                self.adapter.get_state_version("main"))
+        scheduled_chapters = [call.args[1] for call in schedule.call_args_list]
+        self.assertEqual(scheduled_chapters, [destination["chapter_uid"],
+                                              destination["chapter_uid"]])
+        destination_audit = self.adapter.audit_writing_target(
+            "main", "chapter", destination["chapter_uid"])
+        self.assertFalse(any(
+            item["code"] == "chapter_scene_time_order_conflict"
+            for item in destination_audit["findings"]))
+        self.assertEqual(
+            [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+                "main", destination["chapter_uid"])["scenes"]],
+            [second])
 
     def test_fork_materialization_verifies_exact_placement_snapshot(self):
         snapshot = self.adapter._capture_branch_snapshot(

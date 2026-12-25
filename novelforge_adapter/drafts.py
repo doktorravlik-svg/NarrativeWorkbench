@@ -209,9 +209,15 @@ class DraftMixin:
             # scene invalidates any queued chapter aggregate immediately; its
             # completion-time branch/source fence remains the final authority.
             if object_type == "scene":
-                parent = self.db.query(
-                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?",
-                    (object_uid,))
+                if self._branch_placements_enabled():
+                    placement = self._branch_scene_placement(branch_uid, object_uid)
+                    if placement["visibility_state"] != "active":
+                        raise StorageError("scene placement is not active in this branch")
+                    parent = [{"chapter_uid": placement["chapter_uid"]}]
+                else:
+                    parent = self.db.query(
+                        "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?",
+                        (object_uid,))
                 if parent:
                     self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
                         branch_uid, parent[0]["chapter_uid"])

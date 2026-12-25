@@ -253,3 +253,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Fork materialization now verifies the complete placement projection values (branch identity, scene, chapter, fractional key, visibility and timestamp), not just row count.
 - [x] Added an integration test that verifies an untouched fork snapshot and detects silent placement-row drift even when the row count is unchanged.
 - [ ] Await CI after the Compile/Export fixture adaptation and fork snapshot verification change.
+
+### Branch-local parent resolution after cross-chapter movement
+- [x] Scene acceptance now resolves its parent chapter through the branch placement row, so queued chapter-summary invalidation/rebuild targets the moved scene's current chapter.
+- [x] Scene and Chapter continuity audits now perform sibling numbering/time checks against the same branch-local placement order used by the Navigator and Compile/Export.
+- [x] Added a cross-chapter integration case covering moved scene acceptance, rollup dispatch parent, source/destination chapter audit and branch timeline.
+- [ ] Await the full Adapter and Windows CI run for this integration slice.
