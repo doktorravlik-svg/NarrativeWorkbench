@@ -409,6 +409,7 @@ class ContextMixin:
                     rows = self.db.query(
                         "SELECT s.*,pl.chapter_uid AS branch_chapter_uid,"
                         "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid) AS branch_scene_number,"
+                        "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS branch_order_index,"
                         "c.title AS chapter_title,c.chapter_number,c.book_uid "
                         "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
                         "JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid "
@@ -424,6 +425,7 @@ class ContextMixin:
                 if "branch_chapter_uid" in scene:
                     scene["chapter_uid"] = scene.pop("branch_chapter_uid")
                     scene["scene_number"] = scene.pop("branch_scene_number")
+                    scene["order_index"] = scene.pop("branch_order_index")
                 chapter = {"chapter_uid": scene["chapter_uid"], "title": scene["chapter_title"],
                            "chapter_number": scene["chapter_number"], "book_uid": scene["book_uid"]}
                 target = scene
