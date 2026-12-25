@@ -173,11 +173,16 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 BEFORE INSERT ON writing_scene_placements BEGIN
                     SELECT CASE WHEN NOT EXISTS (
                         SELECT 1 FROM writing_scenes s
-                        JOIN writing_chapters c ON c.chapter_uid=NEW.chapter_uid
-                        JOIN writing_books bk ON bk.book_uid=c.book_uid
-                        JOIN writing_projects p ON p.project_uid=bk.project_uid
-                        JOIN branches br ON br.branch_uid=NEW.branch_uid AND br.story_uid=p.story_uid
+                        JOIN writing_chapters source_c ON source_c.chapter_uid=s.chapter_uid
+                        JOIN writing_books source_bk ON source_bk.book_uid=source_c.book_uid
+                        JOIN writing_projects source_p ON source_p.project_uid=source_bk.project_uid
+                        JOIN writing_chapters target_c ON target_c.chapter_uid=NEW.chapter_uid
+                        JOIN writing_books target_bk ON target_bk.book_uid=target_c.book_uid
+                        JOIN writing_projects target_p ON target_p.project_uid=target_bk.project_uid
+                        JOIN branches br ON br.branch_uid=NEW.branch_uid
                         WHERE s.scene_uid=NEW.scene_uid
+                          AND source_p.story_uid=target_p.story_uid
+                          AND source_p.story_uid=br.story_uid
                     ) THEN RAISE(ABORT,'scene placement owner does not belong to branch story') END;
                 END"""
             owner_update = owner_insert.replace(

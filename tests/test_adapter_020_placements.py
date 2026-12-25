@@ -93,6 +93,14 @@ class PlacementSchema020Tests(unittest.TestCase):
             self.adapter.db.exec(
                 "UPDATE writing_scene_placements SET scene_uid='forged' "
                 "WHERE branch_uid='main' AND scene_uid=?",(self.scene["scene_uid"],))
+        foreign_scene = self.adapter.create_writing_object(
+            "other","scene","Other scene",chapter["chapter_uid"])
+        with self.assertRaises(Exception):
+            self.adapter.db.exec(
+                "INSERT INTO writing_scene_placements "
+                "(branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at) "
+                "VALUES ('main',?,?,?,'active',1)",
+                (foreign_scene["scene_uid"],self.chapter["chapter_uid"],"a0"))
         self.adapter._verify_scene_placements()
 
     def test_legacy_shared_order_history_blocks_ambiguous_migration(self):

@@ -86,11 +86,16 @@ def verify_placements(db):
         SELECT COUNT(*) AS n
         FROM writing_scene_placements pl
         JOIN writing_scenes s ON s.scene_uid=pl.scene_uid
-        JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid
-        JOIN writing_books bk ON bk.book_uid=c.book_uid
-        JOIN writing_projects p ON p.project_uid=bk.project_uid
+        JOIN writing_chapters source_c ON source_c.chapter_uid=s.chapter_uid
+        JOIN writing_books source_bk ON source_bk.book_uid=source_c.book_uid
+        JOIN writing_projects source_p ON source_p.project_uid=source_bk.project_uid
+        JOIN writing_chapters target_c ON target_c.chapter_uid=pl.chapter_uid
+        JOIN writing_books target_bk ON target_bk.book_uid=target_c.book_uid
+        JOIN writing_projects target_p ON target_p.project_uid=target_bk.project_uid
         JOIN branches b ON b.branch_uid=pl.branch_uid
-        WHERE p.story_uid<>b.story_uid
+        WHERE source_p.story_uid<>target_p.story_uid
+           OR source_p.story_uid<>b.story_uid
+           OR target_p.story_uid<>b.story_uid
     """)[0]["n"]
     if invalid_owners:
         raise ValueError("placement scene/chapter does not belong to branch story")
