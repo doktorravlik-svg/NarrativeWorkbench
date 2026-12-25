@@ -316,3 +316,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Author Notes Audit fixture on Schema 0.2.0
 - [x] Author Notes Audit fixture backfills its direct-SQL scene before testing visibility/ACL filters, so its source inventory includes canonical branch placements.
 - [ ] Confirm read-only audit and tombstone/Chapter cascade coverage in current CI.
+
+### Quick Idea Inbox historical migration fixture on Schema 0.2.0
+- [x] Rewind fixture now removes the placement projection plus its five migration-owned sync/owner/identity triggers and ordering index before setting schema marker to 0.1.18.
+- [x] Preserves direct SQL scene rows and freeform audit history while exercising a true historical upgrade; current placement table is no longer mistaken for a valid pre-existing projection.
+- [ ] Confirm Quick Idea Inbox migration and complete placement integration CI after fixture correction.

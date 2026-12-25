@@ -203,6 +203,18 @@ def test_schema_0119_migrates_existing_freeform_audit_rows():
             "INSERT INTO writing_freeform_audit_legacy SELECT * FROM writing_freeform_audit")
         adapter.db.exec("DROP TABLE writing_freeform_audit")
         adapter.db.exec("ALTER TABLE writing_freeform_audit_legacy RENAME TO writing_freeform_audit")
+        # Simulate a genuine 0.1.18 schema: placement table, migration-owned
+        # sync/owner/identity triggers and projection index did not exist yet.
+        for trigger in (
+            "trg_writing_scene_placement_state_ai",
+            "trg_writing_scene_placement_state_au",
+            "trg_writing_scene_placement_owner_insert",
+            "trg_writing_scene_placement_owner_update",
+            "trg_writing_scene_placement_identity_immutable",
+        ):
+            adapter.db.exec("DROP TRIGGER IF EXISTS " + trigger)
+        adapter.db.exec("DROP INDEX IF EXISTS idx_writing_scene_placements_branch_chapter_order")
+        adapter.db.exec("DROP TABLE writing_scene_placements")
         adapter.db.exec("DROP TABLE chapter_rollup_sources")
         adapter.db.exec("DROP TABLE chapter_rollup_projections")
         adapter.db.exec("UPDATE meta SET value='0.1.18' WHERE key='schema_version'")
