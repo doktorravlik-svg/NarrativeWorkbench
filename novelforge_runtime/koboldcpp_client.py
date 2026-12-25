@@ -608,6 +608,8 @@ class OpenAICompatibleClient:
             diagnostic("generation_failed", error_type=type(exc).__name__, cancelled=event.is_set())
             if event.is_set():
                 raise GenerationCancelled("generation cancelled by caller") from exc
+            if isinstance(exc, ConnectionRefusedError):
+                raise ProviderUnavailable("%s connection refused" % self.provider_name) from exc
             raise ProviderError("%s response failed: %s" % (self.provider_name, exc)) from exc
         finally:
             if response is not None:
