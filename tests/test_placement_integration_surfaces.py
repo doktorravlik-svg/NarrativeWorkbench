@@ -64,6 +64,23 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
         self.adapter._verify_scene_placements()
 
         first, second = self.scene_uids
+        # Fork must materialize accepted Draft pointers using the remapped
+        # child Draft UIDs before any child Summary manifest can be ready.
+        fork_states = self.adapter.db.query(
+            "SELECT object_uid,accepted_draft_uid,lifecycle_state FROM writing_object_state "
+            "WHERE branch_uid='fork' AND object_type='scene' ORDER BY object_uid")
+        self.assertEqual(
+            [row["object_uid"] for row in fork_states], sorted(self.scene_uids),
+            "fork snapshot did not materialize both branch-local scene states")
+        for state in fork_states:
+            self.assertEqual(state["lifecycle_state"], "active")
+            self.assertTrue(state["accepted_draft_uid"])
+            copied_draft = self.adapter.db.query(
+                "SELECT status FROM writing_scene_drafts WHERE branch_uid='fork' "
+                "AND scene_uid=? AND draft_uid=?",
+                (state["object_uid"],state["accepted_draft_uid"]))
+            self.assertEqual(len(copied_draft), 1, "fork accepted pointer does not resolve")
+            self.assertEqual(copied_draft[0]["status"], "accepted")
         moved = self.adapter.move_writing_object(
             "main", "scene", second, "chapter", self.chapter_uid, 0,
             self.adapter.get_state_version("main"), "Verify placement-aware output")

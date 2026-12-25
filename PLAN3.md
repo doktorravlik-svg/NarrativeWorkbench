@@ -229,3 +229,6 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Lifecycle synchronization test now seeds an actual branch-local scene state row before running the placement migration; it validates the existing row's tombstoned/active transitions against the installed trigger.
 - [x] NULL actor preflight test now uses an explicit historical nullable audit-table fixture. Current 0.1.28 schema correctly rejects NULL actor at insert time.
 - [ ] Re-run explicit placement suite including cross-surface integration; do not activate 0.2.0 until all tests pass.
+
+### Fork/Summary cross-surface investigation
+- [ ] Targeted CI exposed that a fork's branch-local Summary manifest reports `scene_not_accepted` after parent Draft acceptance. Added explicit assertions for child state rows, remapped accepted Draft pointers and accepted status to isolate whether the defect is in fork snapshot materialization or in the manifest join. Production behavior not changed pending diagnosis.
