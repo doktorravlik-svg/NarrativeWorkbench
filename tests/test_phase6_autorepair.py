@@ -413,5 +413,29 @@ class ObserverCompletionTests(unittest.TestCase):
         observer.on_llm_task_finished.assert_called_once()
 
 
+class ObserverHysteresisRegressionTests(unittest.TestCase):
+    def test_three_bad_six_healthy_and_immediate_refusal(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from novelforge_runtime.observer_facade import RuntimeObserverFacade
+
+        with TemporaryDirectory() as tmp:
+            observer = RuntimeObserverFacade(Path(tmp) / "absent.sqlite")
+            def notify(valid=True, unreachable=False):
+                observer.on_llm_task_finished(duration_ms=1, schema_valid=valid,
+                                              provider_unreachable=unreachable)
+                return observer.should_use_deterministic_rollup_fallback()
+
+            self.assertFalse(notify(False))
+            self.assertFalse(notify(False))
+            self.assertTrue(notify(False))
+            for _ in range(5):
+                self.assertTrue(notify())
+            self.assertFalse(notify())
+            self.assertTrue(notify(False, unreachable=True))
+            for _ in range(5):
+                self.assertTrue(notify())
+            self.assertFalse(notify())
+
 if __name__ == "__main__":
     unittest.main()
