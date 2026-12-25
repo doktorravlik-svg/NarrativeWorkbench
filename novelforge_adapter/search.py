@@ -6,6 +6,7 @@ so a limited-POV query never leaks secret/knowledge/clue records.
 """
 from .common import *
 from .morphology import build_fts5_match_query, tokenize_narrative
+from .literal_search import literal_contains
 
 
 class SearchMixin:
@@ -71,8 +72,62 @@ class SearchMixin:
         return bool(self.db.query(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fts_narrative_trigram'"))
 
+
+    def _literal_narrative_search(self, branch_uid, query, pov_char, participants, kinds, limit):
+        """Canonical exact substring scan, deterministic source/UID order, no ranking."""
+        if not query:
+            return []
+        sources = (
+            ("scene_draft", "writing_scene_drafts", "draft_uid", "scene_uid", "''", "content", "status='accepted'"),
+            ("chapter_draft", "writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content", "status='accepted'"),
+            ("freeform_draft", "writing_freeform_drafts", "draft_uid", "document_uid", "''", "content", "status='accepted'"),
+            ("scene_note", "writing_scene_notes", "note_uid", "scene_uid", "note_type", "content", "lifecycle_state='active'"),
+            ("ledger", "ledger", "record_uid", "rec_type", "field_path", "now_value", "lifecycle_state='active' AND assertion_status='active'"),
+        )
+        results = []
+        for kind, table, uid, parent, title, body, predicate in sources:
+            if kinds is not None and kind not in kinds:
+                continue
+            cursor = None
+            while len(results) < limit:
+                sql = (f"SELECT branch_uid, {uid} AS source_uid, {parent} AS parent_uid, "
+                       f"{title} AS title, {body} AS body FROM {table} "
+                       f"WHERE branch_uid=? AND {predicate}")
+                params = [branch_uid]
+                if cursor is not None:
+                    sql += f" AND {uid}>?"
+                    params.append(cursor)
+                sql += f" ORDER BY {uid} LIMIT 128"
+                rows = self.db.query(sql, tuple(params))
+                if not rows:
+                    break
+                cursor = rows[-1]["source_uid"]
+                for row in rows:
+                    if kind == "ledger":
+                        records = self.db.query(
+                            "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?",
+                            (branch_uid, row["source_uid"]))
+                        if not records:
+                            continue
+                        rec = dict(records[0])
+                        ok, _ = self.acl.can_inject(rec, pov_char, participants)
+                        if not ok or not self.acl.can_narrate(rec, pov_char):
+                            continue
+                    title_value = row["title"] or ""
+                    body_value = row["body"] or ""
+                    if not (literal_contains(title_value, query) or literal_contains(body_value, query)):
+                        continue
+                    results.append({"branch_uid": row["branch_uid"], "source_kind": kind,
+                                    "source_uid": row["source_uid"], "parent_uid": row["parent_uid"],
+                                    "title": title_value, "snippet": body_value[:240]})
+                    if len(results) >= limit:
+                        return results
+                if len(rows) < 128:
+                    break
+        return results
+
     def search_narrative(self, branch_uid, query, pov_char=None, participants=None,
-                         kinds=None, limit=20, lang=None):
+                         kinds=None, limit=20, lang=None, mode="morphology"):
         """Search accepted drafts, active notes and active Canon facts in one branch.
 
         Ranked by bm25 (title weighted 2x body) and returns a native FTS5 snippet.
@@ -85,6 +140,16 @@ class SearchMixin:
             raise StorageError("search query must be text")
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch")
+        if mode not in ("morphology", "literal"):
+            raise StorageError("unknown narrative search mode")
+        if mode == "literal":
+            if kinds is not None and not isinstance(kinds, (str, list, tuple, set)):
+                raise StorageError("search kinds must be a string or a collection of strings")
+            selected = [kinds] if isinstance(kinds, str) else kinds
+            if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+                limit = 20
+            return self._literal_narrative_search(
+                branch_uid, query, pov_char, participants, selected, min(limit, 100))
         trigram_query = self._cjk_trigram_query(query) if self._trigram_search_enabled() else None
         fts_table = "fts_narrative_trigram" if trigram_query else "fts_narrative"
         safe = trigram_query or self._fts_query(query, lang=lang)
