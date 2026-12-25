@@ -312,3 +312,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Character Arc fixtures now initialize the branch placement projection before building branch scene context.
 - [x] Its 0.1.17 migration fixture now removes placement DDL/index/trigger objects alongside later-version tables before replaying migrations, so 0.2.0 backfill is tested from a genuine pre-placement state.
 - [ ] Confirm Character Arc suite, then full regression run.
+
+### Author Notes Audit fixture on Schema 0.2.0
+- [x] Author Notes Audit fixture backfills its direct-SQL scene before testing visibility/ACL filters, so its source inventory includes canonical branch placements.
+- [ ] Confirm read-only audit and tombstone/Chapter cascade coverage in current CI.
