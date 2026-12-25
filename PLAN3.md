@@ -499,3 +499,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Package 4 — release metadata CI alignment
 - [x] Updated editable-install assertion and workflow identity to Schema 0.2.1 / Adapter 0.2.1.0-rc1 / package 0.2.1.0rc1.
 - [ ] Re-run full CI including trigram capability probe and CJK search regression.
+
+### Follow-up — Scene Steering HTTP and immutable reasoning overrides (25.12.2026)
+
+- [x] Verified branch source: runtime accepts `steering_note`, but POST `/api/generate` did not forward it; forward the optional text to runtime, which owns length/control validation. Agent-role route is separate and unchanged.
+- [x] Removed duplicate mutating `profile_override` reasoning translation; the existing unified effective-profile block handles `off`, `minimal`, `low`, `medium`, `high`, `xhigh` without modifying caller input.
+- [ ] Add/execute HTTP and runtime regressions for steering forwarding, invalid values, reusable override dict and all reasoning levels; verify CI before closure.
+- [ ] Scene Steering UI, observer telemetry and remaining attachment findings require source verification and implementation; do not mark complete.
