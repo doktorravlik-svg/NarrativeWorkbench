@@ -28,6 +28,9 @@ class BranchMixin:
             if parent is None:
                 self.db.exec("INSERT INTO branches (branch_uid,story_uid,chat_uid,parent_branch_uid,created_at,state_version) "
                              "VALUES (?,?,?,NULL,?,0)", (branch_uid,story_uid,chat_uid,now_ts()))
+                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    from .placement_backfill import initialize_branch_placements
+                    initialize_branch_placements(self.db, branch_uid)
                 self.db.commit()
                 return
             parent_rows = self.db.query("SELECT story_uid,state_version FROM branches WHERE branch_uid=?", (parent,))
@@ -54,13 +57,19 @@ class BranchMixin:
             self._verify_materialized_snapshot(branch_uid,snapshot)
             # Rebuild derived archives only from child-local projections and drafts.
             # The parent archive and its outbox are deliberately not copied.
-            chapters = self.db.query(
-                "SELECT DISTINCT s.chapter_uid FROM writing_scenes s "
-                "JOIN writing_object_state st ON st.object_uid=s.scene_uid "
-                "AND st.object_type='scene' "
-                "WHERE st.branch_uid=? AND st.lifecycle_state='active' "
-                "ORDER BY s.chapter_uid",
-                (branch_uid,))
+            if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                chapters = self.db.query(
+                    "SELECT DISTINCT chapter_uid FROM writing_scene_placements "
+                    "WHERE branch_uid=? AND visibility_state='active' ORDER BY chapter_uid",
+                    (branch_uid,))
+            else:
+                chapters = self.db.query(
+                    "SELECT DISTINCT s.chapter_uid FROM writing_scenes s "
+                    "JOIN writing_object_state st ON st.object_uid=s.scene_uid "
+                    "AND st.object_type='scene' "
+                    "WHERE st.branch_uid=? AND st.lifecycle_state='active' "
+                    "ORDER BY s.chapter_uid",
+                    (branch_uid,))
             for chapter in chapters:
                 for kind in ("one_line", "detailed"):
                     self._schedule_chapter_rollup_in_transaction(
@@ -73,10 +82,13 @@ class BranchMixin:
 
     def _capture_branch_snapshot(self, branch_uid, state_version):
         tables = {}
-        for table in ("entities","events","ledger","init_cards","summaries","scene_state",
+        snapshot_tables = ("entities","events","ledger","init_cards","summaries","scene_state",
                       "writing_object_state","writing_scene_notes","writing_scene_beats",
                       "writing_scene_drafts","writing_chapter_drafts","writing_audit",
-                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
+                      "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs")
+        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+            snapshot_tables += ("writing_scene_placements",)
+        for table in snapshot_tables:
             if table == "entities":
                 rows = self.db.query("SELECT * FROM entities WHERE branch_uid=? ORDER BY entity_uid",(branch_uid,))
             elif table == "writing_scene_drafts":
@@ -91,6 +103,9 @@ class BranchMixin:
                 # would resurrect archived/merged Scenes in a new child.
                 rows = self.db.query("SELECT * FROM writing_object_state WHERE branch_uid=? "
                                      "ORDER BY object_type,object_uid",(branch_uid,))
+            elif table == "writing_scene_placements":
+                rows = self.db.query("SELECT * FROM writing_scene_placements WHERE branch_uid=? "
+                                     "ORDER BY chapter_uid,sort_key COLLATE BINARY,scene_uid",(branch_uid,))
             elif table in ("writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs"):
                 order = {"writing_freeform_state":"document_uid", "writing_freeform_drafts":"document_uid,version_no", "writing_freeform_audit":"created_at,audit_uid", "writing_character_arcs":"character_uid"}[table]
                 rows = self.db.query("SELECT * FROM %s WHERE branch_uid=? ORDER BY %s" % (table,order),(branch_uid,))
@@ -222,6 +237,11 @@ class BranchMixin:
             self._insert_copied_row("writing_object_state",row,{
                 "branch_uid":child_uid,"accepted_draft_uid":mapping.get(old_accepted)})
 
+        # Scene identities are story-shared; placements are copied per branch.
+        # Preserve the exact parent order/visibility snapshot, not legacy indices.
+        for row in tables.get("writing_scene_placements",[]):
+            self._insert_copied_row("writing_scene_placements",row,{"branch_uid":child_uid})
+
         summary_map = {r["summary_uid"]: "msum-" + uuid.uuid4().hex[:16]
                        for r in tables.get("memory_summaries", [])}
         for row in tables.get("memory_summaries", []):
@@ -247,7 +267,9 @@ class BranchMixin:
         for table in ("entities","events","ledger","init_cards","summaries","scene_state",
                       "writing_object_state","writing_scene_notes","writing_scene_beats","writing_scene_drafts","writing_chapter_drafts","writing_audit",
                       "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs",
-                      "memory_summaries"):
+                      "memory_summaries") + (("writing_scene_placements",)
+                          if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'")
+                          and "writing_scene_placements" in expected else ()):
             count = self.db.query("SELECT COUNT(*) AS n FROM %s WHERE branch_uid=?" % table,(child_uid,))[0]["n"]
             if count != len(expected.get(table,[])):
                 raise StorageError("fork materialization row-count mismatch: "+table)
