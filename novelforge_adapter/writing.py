@@ -1294,11 +1294,14 @@ class WritingMixin:
                 raise StorageError("scene does not belong to branch story")
             if self.get_state_version(branch_uid) != expected_version:
                 raise VersionConflict("branch state changed")
-            scenes = self.db.query(
-                "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
-            if not scenes:
-                raise StorageError("scene not found")
-            chapter_uid = scenes[0]["chapter_uid"]
+            if self._branch_placements_enabled():
+                chapter_uid = self._branch_scene_placement(branch_uid,scene_uid)["chapter_uid"]
+            else:
+                scenes = self.db.query(
+                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+                if not scenes:
+                    raise StorageError("scene not found")
+                chapter_uid = scenes[0]["chapter_uid"]
             parent = self.db.query(
                 "SELECT 1 FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' "
                 "AND object_uid=? AND lifecycle_state='tombstoned'", (branch_uid, chapter_uid))
@@ -1323,6 +1326,9 @@ class WritingMixin:
                 "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
                 "lifecycle_state=excluded.lifecycle_state,updated_at=excluded.updated_at",
                 (branch_uid, scene_uid, target, now))
+            if self._branch_placements_enabled():
+                from .placement_backfill import set_branch_placement_visibility
+                set_branch_placement_visibility(self.db,branch_uid,scene_uid,target,now)
             version = self.get_state_version(branch_uid)
             if version != expected_version + 1:
                 raise VersionConflict("unexpected branch version after scene lifecycle change")
@@ -1387,7 +1393,8 @@ class WritingMixin:
         tail = content[split_offset:].lstrip()
         if not head.strip() or not tail.strip():
             raise StorageError("split position must leave non-empty text on both sides")
-        chapter_uid = scene["chapter_uid"]
+        placement = self._branch_scene_placement(branch_uid,scene_uid) if self._branch_placements_enabled() else None
+        chapter_uid = placement["chapter_uid"] if placement else scene["chapter_uid"]
         visible = self._sm_branch_scenes(branch_uid, chapter_uid)
         if not any(s["scene_uid"] == scene_uid for s in visible):
             raise StorageError("scene is hidden in this branch (merged away)")
@@ -1398,36 +1405,35 @@ class WritingMixin:
         try:
             if self.get_state_version(branch_uid) != expected_version:
                 raise VersionConflict("branch state changed")
-            # Free the (chapter, order_index)/(chapter, scene_number) slots
-            # for the insert: CHECK(scene_number>=1) forbids negative staging,
-            # so later siblings first jump to temporary +1000000 offsets.
-            for sibling in visible:
-                if sibling["scene_uid"] == scene_uid:
-                    continue
-                if int(sibling["order_index"]) > int(scene["order_index"]):
+            if self._branch_placements_enabled():
+                # Legacy indices are now stable identity metadata only.
+                slots = self.db.query(
+                    "SELECT COALESCE(MAX(order_index),-1)+1 AS order_index,"
+                    "COALESCE(MAX(scene_number),0)+1 AS scene_number "
+                    "FROM writing_scenes WHERE chapter_uid=?", (scene["chapter_uid"],))[0]
+                physical_order = slots["order_index"]
+                physical_number = slots["scene_number"]
+            else:
+                physical_order = int(scene["order_index"]) + 1
+                physical_number = int(scene["scene_number"]) + 1
+                for sibling in visible:
+                    if sibling["scene_uid"] == scene_uid or int(sibling["order_index"]) <= int(scene["order_index"]):
+                        continue
                     self.db.exec(
-                        "UPDATE writing_scenes SET order_index=?+1000000,"
-                        "scene_number=?+1000000,updated_at=? WHERE scene_uid=?",
-                        (int(sibling["order_index"]), int(sibling["scene_number"]),
-                         now, sibling["scene_uid"]))
+                        "UPDATE writing_scenes SET order_index=?+1000000,scene_number=?+1000000,updated_at=? "
+                        "WHERE scene_uid=?",
+                        (int(sibling["order_index"]),int(sibling["scene_number"]),now,sibling["scene_uid"]))
             self.db.exec(
                 "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (new_scene_uid, chapter_uid, int(scene["scene_number"]) + 1,
-                 int(scene["order_index"]) + 1, new_title, scene["status"],
-                 scene.get("pov_uid"), scene.get("location_uid"),
-                 scene.get("story_time_anchor"), "{}", now, now))
-            # Settle later siblings one slot up (the new scene already holds
-            # its final number/order, earlier scenes keep theirs).
-            for sibling in visible:
-                if sibling["scene_uid"] == scene_uid:
-                    continue
-                if int(sibling["order_index"]) <= int(scene["order_index"]):
-                    continue
-                self.db.exec(
-                    "UPDATE writing_scenes SET order_index=?,scene_number=?,updated_at=? "
-                    "WHERE scene_uid=?",
-                    (int(sibling["order_index"]) + 1, int(sibling["scene_number"]) + 1,
-                     now, sibling["scene_uid"]))
+                (new_scene_uid,scene["chapter_uid"],physical_number,physical_order,new_title,scene["status"],
+                 scene.get("pov_uid"),scene.get("location_uid"),scene.get("story_time_anchor"),"{}",now,now))
+            if not self._branch_placements_enabled():
+                for sibling in visible:
+                    if sibling["scene_uid"] == scene_uid or int(sibling["order_index"]) <= int(scene["order_index"]):
+                        continue
+                    self.db.exec(
+                        "UPDATE writing_scenes SET order_index=?,scene_number=?,updated_at=? WHERE scene_uid=?",
+                        (int(sibling["order_index"])+1,int(sibling["scene_number"])+1,now,sibling["scene_uid"]))
             head_draft_uid = self._sm_insert_accepted(
                 branch_uid, scene_uid, head, accepted["draft_uid"], reason.strip(), now)
             self._sm_point_state(branch_uid, scene_uid, head_draft_uid, head, now)
@@ -1437,6 +1443,10 @@ class WritingMixin:
             tail_draft_uid = self._sm_insert_accepted(
                 branch_uid, new_scene_uid, tail, None, reason.strip(), now)
             self._sm_point_state(branch_uid, new_scene_uid, tail_draft_uid, tail, now)
+            if self._branch_placements_enabled():
+                from .placement_backfill import insert_scene_placements_all_branches
+                insert_scene_placements_all_branches(
+                    self.db,new_scene_uid,scene["chapter_uid"],updated_at=now,after_scene_uid=scene_uid)
             self._writing_audit(branch_uid, "scene", scene_uid, head_draft_uid,
                                 "scene_split", before_hash=accepted["content_hash"],
                                 after_hash=hashlib.sha256(head.encode("utf-8")).hexdigest(),
@@ -1454,6 +1464,8 @@ class WritingMixin:
             for kind in ("one_line", "detailed"):
                 self._schedule_chapter_rollup_in_transaction(branch_uid, chapter_uid, self.get_state_version(branch_uid), kind)
             new_scene = self._get_writing_row("scene", new_scene_uid)
+            if self._branch_placements_enabled():
+                new_scene["chapter_uid"] = chapter_uid
             self.db.commit()
             return {"scene": new_scene, "source_scene_uid": scene_uid,
                     "new_scene_uid": new_scene_uid, "chapter_uid": chapter_uid,
@@ -1481,7 +1493,8 @@ class WritingMixin:
         if not rows:
             raise StorageError("scene not found")
         scene = dict(rows[0])
-        chapter_uid = scene["chapter_uid"]
+        placement = self._branch_scene_placement(branch_uid,scene_uid) if self._branch_placements_enabled() else None
+        chapter_uid = placement["chapter_uid"] if placement else scene["chapter_uid"]
         visible = self._sm_branch_scenes(branch_uid, chapter_uid)
         index = next((i for i, s in enumerate(visible) if s["scene_uid"] == scene_uid), None)
         if index is None:
@@ -1517,6 +1530,10 @@ class WritingMixin:
                 "status='archived',accepted_draft_uid=NULL,lifecycle_state='tombstoned',"
                 "updated_at=excluded.updated_at",
                 (branch_uid, "scene", previous["scene_uid"], now))
+            if self._branch_placements_enabled():
+                from .placement_backfill import set_branch_placement_visibility
+                set_branch_placement_visibility(
+                    self.db,branch_uid,previous["scene_uid"],"tombstoned",now)
             # Archive the hidden scene's accepted draft in THIS branch so its
             # text stops matching search here (drafts are branch-scoped; the
             # pointer was cleared above, which the archive trigger requires).
