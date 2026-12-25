@@ -64,6 +64,52 @@ class _Fixture:
                 pass
 
 
+class SummaryIndexVerificationTests(unittest.TestCase):
+    """Fresh databases and the 0.1.25 index repair must satisfy the verifier."""
+
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def indexes(self):
+        return {row["name"] for row in self.fx.adapter.db.query(
+            "SELECT name FROM sqlite_master WHERE type='index'")}
+
+    def test_fresh_database_has_both_summary_indexes(self):
+        expected = {"idx_memory_summaries_lookup", "idx_memory_summary_lineage_child"}
+        self.assertTrue(expected.issubset(self.indexes()))
+        self.fx.adapter._verify_structure()
+        self.assertEqual(self.fx.adapter.db.query("PRAGMA foreign_key_check"), [])
+
+    def test_missing_summary_index_fails_closed_then_0125_repairs(self):
+        a = self.fx.adapter
+        expected = {"idx_memory_summaries_lookup", "idx_memory_summary_lineage_child"}
+        a.db.exec("DROP INDEX idx_memory_summary_lineage_child")
+        with self.assertRaisesRegex(StorageError, "idx_memory_summary_lineage_child"):
+            a._verify_structure()
+        a.db.begin()
+        try:
+            a._mig_0125()
+            a._verify_structure()
+            a.db.commit()
+        except Exception:
+            a.db.rollback()
+            raise
+        self.assertTrue(expected.issubset(self.indexes()))
+        self.assertEqual(a.db.query("PRAGMA foreign_key_check"), [])
+        # Migration repair is idempotent.
+        a.db.begin()
+        try:
+            a._mig_0125()
+            a.db.commit()
+        except Exception:
+            a.db.rollback()
+            raise
+        self.assertTrue(expected.issubset(self.indexes()))
+
+
 class LedgerRecoveryStatusTests(unittest.TestCase):
     def setUp(self):
         self.fx = _Fixture()
