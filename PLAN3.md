@@ -366,3 +366,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added the missing `json` import used by the synopsis result fixtures.
 - [x] Corrected the fallback source fixture to contain actual newline-delimited scene sections, as required by the deterministic parser, rather than literal backslash-n text.
 - [ ] Re-run inference/runner, auto-dispatch, observer and full CI checks.
+
+### Package 3 — SillyTavern memory-runner Observer bridge
+- [x] Added JSONL operation to persist bounded inference health signals through RuntimeObserverFacade using the existing Adapter database; exact types, finite duration and bounded output input are validated.
+- [x] MemoryQueueRunner reports successful model/fallback outcomes and failed/malformed inference to Observer before durable task completion/retry. Telemetry errors are isolated and cannot change queue authority.
+- [x] Tests verify provider-error fallback transitions, raw synopsis prose is absent from Observer meta, malformed telemetry flags are rejected, and the Node runner invokes the Observer bridge for an explicit fallback result.
+- [ ] Re-run Package 3 inference/runner/observer tests and full CI.

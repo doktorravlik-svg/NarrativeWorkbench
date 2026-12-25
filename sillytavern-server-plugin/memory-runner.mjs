@@ -85,6 +85,26 @@ export class MemoryQueueRunner {
         }
     }
 
+    async _recordObservation(task, result, durationMs, overrides = {}) {
+        const fallbackReason = result?.fallback_reason || null;
+        const outputText = typeof result?.synopsis_text === 'string' ? result.synopsis_text :
+            typeof result?.summary_text === 'string' ? result.summary_text : '';
+        try {
+            await this.workerCall('record_memory_task_observation', {
+                duration_ms: Math.max(0, Number(durationMs) || 0),
+                schema_valid: overrides.schemaValid ?? !fallbackReason,
+                timed_out: overrides.timedOut ?? false,
+                quarantined: overrides.quarantined ?? false,
+                provider_unreachable: overrides.providerUnreachable ??
+                    (fallbackReason === 'provider_error'),
+                output_text: outputText.slice(0, 8192),
+            });
+        } catch (error) {
+            // Telemetry is advisory: it must never alter authoritative queue completion.
+            this.logger.error?.('[NovelForge memory queue] observer update failed:', error?.name || 'Error');
+        }
+    }
+
     async _runTask(task) {
         if (!task || typeof task.task_uid !== 'string' || typeof task.lease_token !== 'string' ||
             !task.input_payload || typeof task.input_payload !== 'object') {
@@ -92,6 +112,7 @@ export class MemoryQueueRunner {
             return;
         }
         this.activeTask = task;
+        const startedAt = Date.now();
         let leaseLost = false;
         let stdout = '';
         let stderr = '';
@@ -141,6 +162,8 @@ export class MemoryQueueRunner {
             if (exit.code !== 0) {
                 let detail = null;
                 try { detail = JSON.parse(stdout); } catch { /* provider process may have failed before its envelope */ }
+                await this._recordObservation(task, null, Date.now() - startedAt,
+                    { schemaValid: false, quarantined: Boolean(detail?.permanent) });
                 if (detail?.permanent) {
                     await this.workerCall('quarantine_memory_task', {
                         task_uid: task.task_uid, lease_token: task.lease_token,
@@ -158,6 +181,8 @@ export class MemoryQueueRunner {
             try { envelope = JSON.parse(stdout); }
             catch { throw Object.assign(new Error('inference process returned invalid JSON'), { permanent: true }); }
             if (!envelope || envelope.ok !== true || !envelope.result || typeof envelope.result !== 'object') {
+                await this._recordObservation(task, null, Date.now() - startedAt,
+                    { schemaValid: false, quarantined: Boolean(envelope?.permanent) });
                 if (envelope?.permanent) {
                     await this.workerCall('quarantine_memory_task', {
                         task_uid: task.task_uid, lease_token: task.lease_token,
@@ -171,11 +196,15 @@ export class MemoryQueueRunner {
                 }
                 return;
             }
+            await this._recordObservation(task, envelope.result, Date.now() - startedAt);
             await this.workerCall('complete_memory_task', {
                 task_uid: task.task_uid, lease_token: task.lease_token, result: envelope.result,
             });
         } catch (error) {
             if (leaseLost || this.stopping) return;
+            await this._recordObservation(task, null, Date.now() - startedAt, {
+                schemaValid: false, quarantined: Boolean(error?.permanent || error?.name === 'StorageError'),
+            });
             if (error?.permanent || error?.name === 'StorageError') {
                 try {
                     await this.workerCall('quarantine_memory_task', {

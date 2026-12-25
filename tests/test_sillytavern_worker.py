@@ -79,6 +79,21 @@ class SillyTavernWorkerTests(unittest.TestCase):
             raise AssertionError(response["error"])
         return response["result"]
 
+    def test_worker_records_observer_degradation_without_persisting_raw_prose(self):
+        for index in range(3):
+            result = self.call("record_memory_task_observation", {
+                "duration_ms": 123.5, "schema_valid": False,
+                "output_text": "private synopsis prose " * 120})
+            self.assertTrue(result["deterministic_fallback_active"])
+        with opened_database(self.db_path) as db:
+            row = db.execute("SELECT value FROM meta WHERE key='observer_baseline'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertNotIn("private synopsis prose", row[0])
+        self.assertTrue(json.loads(row[0])["fallback"])
+        with self.assertRaisesRegex(AssertionError, "schema_valid must be a boolean"):
+            self.call("record_memory_task_observation", {
+                "duration_ms": 1, "schema_valid": "false"})
+
     def test_worker_exposes_opt_in_chapter_synopsis_dispatch_settings(self):
         default = self.call("get_chapter_synopsis_dispatch")
         self.assertEqual(default, {

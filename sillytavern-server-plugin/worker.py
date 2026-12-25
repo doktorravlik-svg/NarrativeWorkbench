@@ -139,6 +139,27 @@ def _dispatch(adapter, op, args):
         return adapter.set_chapter_synopsis_dispatch(
             args["enabled"], args.get("profile_id", "summary"),
             args.get("profile_version", "1"))
+    if op == "record_memory_task_observation":
+        duration = args.get("duration_ms")
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)):
+            raise StorageError("duration_ms must be a finite nonnegative number")
+        for flag in ("schema_valid", "timed_out", "quarantined", "provider_unreachable"):
+            if flag in args and type(args[flag]) is not bool:
+                raise StorageError(flag + " must be a boolean")
+        output_text = args.get("output_text", "")
+        if not isinstance(output_text, str) or len(output_text) > 65536:
+            raise StorageError("output_text must be a string no longer than 65536 characters")
+        from novelforge_runtime.observer_facade import RuntimeObserverFacade
+        observer = RuntimeObserverFacade(os.environ.get("NOVELFORGE_DB_PATH", ""))
+        try:
+            return observer.on_llm_task_finished(
+                duration_ms=float(duration), schema_valid=args.get("schema_valid", False),
+                timed_out=args.get("timed_out", False),
+                quarantined=args.get("quarantined", False),
+                provider_unreachable=args.get("provider_unreachable", False),
+                output_text=output_text[:8192])
+        finally:
+            observer.close()
     if op == "claim_memory_task":
         return adapter.claim_memory_task()
     if op == "heartbeat_memory_task":

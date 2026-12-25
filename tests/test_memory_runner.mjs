@@ -101,6 +101,10 @@ test('runner routes a chapter synopsis task and preserves its explicit fallback 
         task_type: 'generate_chapter_summary_rollup',
         input_payload: { manifest: { scenes: [{scene_uid:'s1'},{scene_uid:'s2'}] } },
     });
+    const observed = calls.find(([op]) => op === 'record_memory_task_observation');
+    assert.ok(observed);
+    assert.equal(observed[1].schema_valid, false);
+    assert.equal(observed[1].provider_unreachable, true);
     const completed = calls.find(([op]) => op === 'complete_memory_task');
     assert.ok(completed);
     assert.deepEqual(completed[1].result, synopsis);
