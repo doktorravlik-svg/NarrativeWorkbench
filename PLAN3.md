@@ -173,3 +173,18 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Implement and register atomic `_mig_020`, canonical DDL structural verification, Schema/Adapter/package version bump, historical 0.1.28 populated DB migration, fresh install, failure rollback, FK check, idempotent upgrade and old fixed-width staging-table conversion.
 - [ ] Complete final schema activation only after every reader/writer surface and migration/rollback test is covered. Do not enable schema 0.2.0 or declare Package 2 complete before this.
 
+
+### Package 2 — Schema 0.2.0 migration groundwork (not activated)
+
+- [x] Added callable `_mig_020` under a savepoint; placement table, branch/story owner guards, immutable identity guard, lifecycle-to-visibility triggers, ordering index and canonical structural verifier.
+- [x] Added direct migration tests for branch backfill, fork inheritance, rerun, lifecycle trigger synchronization, foreign-story rejection and savepoint rollback.
+- [x] Added conversion of the early fixed-width (10-character) staging table to variable-length fractional Base62; existing branch-local key order is preserved and missing branch/scene pairs are recovered without overwriting existing local order.
+- [x] Migration preflight detects legacy `scene_moved` / `scene_split` / `scene_merge` events performed while a sibling branch existed. Those records are ambiguous because the old shared `writing_scenes.order_index` may have mutated both branches; migration now fails closed rather than fabricating historical branch-local intent.
+- [x] New placement-aware move/split/merge audit writes keep the established `writing_audit.action` CHECK values and use `actor='branch-local:<actor>'`; legacy audit history remains distinguishable without a table rebuild.
+- [x] Placement owner verification and INSERT/UPDATE guards require source scene story, destination chapter story and owning branch story to agree; same-story cross-chapter moves remain valid.
+- [ ] Register `_mig_020` in the ordered migration chain and change `SCHEMA_VERSION` / `ADAPTER_RELEASE` / `pyproject.toml` only after the migration and historical fixture matrix pass.
+- [ ] Add representative populated Schema 0.1.28 fixture with old global scene moves, fork snapshots, archived/tombstoned scenes and partially populated `writing_object_state`; verify safe upgrade or explicit fail-closed report.
+- [ ] Verify conversion/rollback against an already-created early fixed-width staging database with indexes and foreign keys enabled.
+- [ ] Add new placement table to `_verify_structure`'s conditional 0.2.0 requirements and fresh-install tests.
+- [ ] Add placement tests for split/merge, chapter archive cascade, Author Notes Audit, export/compile, summary manifest, and post-move nested fork before activating 0.2.0.
+- [ ] No production Schema 0.2.0 activation yet; databases remain at 0.1.28 until all checks are complete.
