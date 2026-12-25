@@ -1,5 +1,5 @@
 """
-NovelForge Complete Test Suite v2.2.4 + Adapter 0.1.13.0-rc1
+NovelForge Complete Test Suite for the current Adapter release
 Запуск: python test_novelforge_complete.py
 
 Секции:
@@ -44,7 +44,7 @@ try:
         Adapter, Validator, FieldRegistry, KnowledgeAccessController,
         parse_message, parse_event_body, sha256, now_ts,
         VersionConflict, StorageError,
-        SCHEMA_VERSION, CORE_COMPAT, SCOPE, CERTAINTY, ASSERTION,
+        SCHEMA_VERSION, ADAPTER_RELEASE, CORE_COMPAT, SCOPE, CERTAINTY, ASSERTION,
         REC_TYPES, REQUIRED_UPDATE, NEVER_DROP, SUMMARY_KINDS,
     )
 except ImportError as e:
@@ -254,16 +254,14 @@ def run_infrastructure():
 
     # 16. restart persistence
     f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
-    a = Adapter(f.name, fresh_adapter.__defaults__[0] if False else
-                {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
-                 "fields": {"item.owner": "mutable"}})
+    restart_registry = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
+                        "fields": {"item.owner": "mutable"}}
+    a = Adapter(f.name, restart_registry)
     a.ensure_branch("b1", "s1", "c1")
     a.ingest_events("b1", [BASE_EV], "m0")
     a.commit("b1", [BASE_REC], "m1", "s1", expected_version=0)
     v1 = a.get_state_version("b1"); a.close()
-    a2 = Adapter(f.name,
-                 {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
-                  "fields": {"item.owner": "mutable"}})
+    a2 = Adapter(f.name, restart_registry)
     v2 = a2.get_state_version("b1")
     n = a2.db.query("SELECT COUNT(*) c FROM ledger")[0]["c"]
     S.check("16 restart persistence", v1 == v2 == 1 and n == 1)
@@ -806,7 +804,7 @@ def dump_behavioral():
 # ===================== main =====================
 if __name__ == "__main__":
     print("=" * 70)
-    print("NovelForge Complete Test Suite v2.2.4 + Adapter 0.1.16")
+    print(f"NovelForge Complete Test Suite v2.2.4 + Adapter {ADAPTER_RELEASE} / Schema {SCHEMA_VERSION}")
     print("=" * 70)
     ok_infra = run_infrastructure()
     ok_integ = run_integration()
