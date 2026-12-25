@@ -514,3 +514,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Run CLI startup and shutdown regression with file-backed DB and existing observer fixtures.
 - [ ] Run provider discovery regression with mixed chat/TTS/embedding and loaded model payloads.
 - [ ] Runtime generation completion telemetry, UI steering and remaining audit items remain open; no CI verification claimed.
+
+### Runtime Observer completion — initial implementation (unverified)
+
+- [x] Added one fail-soft completion notification around provider-backed generation, spanning repair retries; preflight failures excluded.
+- [x] Observer failures do not replace generation results or exceptions; raw response is passed only to existing bounded loop detector, not persisted by this change.
+- [ ] Verify syntax, existing observer contract, actual timeout/cancellation exception classes, quarantine semantics and provider-unreachable signal; implementation currently only recognizes built-in TimeoutError and does not infer provider-unreachable.
+- [ ] Add existing-fixture regressions for success, rejected candidate, retry, cancellation, timeout and observer failure; run CI before marking complete.
