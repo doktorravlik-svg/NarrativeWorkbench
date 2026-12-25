@@ -18,5 +18,75 @@ class PlacementKeyTests(unittest.TestCase):
                 evenly_spaced_keys(count)
 
 
+class PlacementMigrationTests(unittest.TestCase):
+    def make_db(self):
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        for sql in (
+            "CREATE TABLE branches(branch_uid TEXT PRIMARY KEY,story_uid TEXT)",
+            "CREATE TABLE writing_projects(project_uid TEXT PRIMARY KEY,story_uid TEXT)",
+            "CREATE TABLE writing_books(book_uid TEXT PRIMARY KEY,project_uid TEXT)",
+            "CREATE TABLE writing_chapters(chapter_uid TEXT PRIMARY KEY,book_uid TEXT)",
+            "CREATE TABLE writing_scenes(scene_uid TEXT PRIMARY KEY,chapter_uid TEXT,order_index INTEGER)",
+            "CREATE TABLE writing_object_state(branch_uid TEXT,object_uid TEXT,object_type TEXT,status TEXT,lifecycle_state TEXT,updated_at INTEGER)",
+            "INSERT INTO branches VALUES ('parent','story'),('fork','story'),('foreign','other')",
+            "INSERT INTO writing_projects VALUES ('p','story')",
+            "INSERT INTO writing_books VALUES ('b','p')",
+            "INSERT INTO writing_chapters VALUES ('c','b')",
+            "INSERT INTO writing_scenes VALUES ('s1','c',1),('s2','c',2)",
+            "INSERT INTO writing_object_state VALUES ('parent','s1','scene','planned','active',1),('parent','s2','scene','archived','active',2),('fork','s1','scene','planned','tombstoned',3)",
+        ):
+            db.execute(sql)
+        db.commit()
+        return db
+
+    @staticmethod
+    def adapter(conn):
+        class DB:
+            def query(self, sql, args=()):
+                return conn.execute(sql, args).fetchall()
+            def exec(self, sql, args=()):
+                return conn.execute(sql, args)
+        return DB()
+
+    def test_branch_order_visibility_and_idempotency(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        conn = self.make_db()
+        db = self.adapter(conn)
+        with conn:
+            self.assertEqual(prepare_placement_table(db), 3)
+        self.assertEqual(prepare_placement_table(db), 3)
+        rows = conn.execute("SELECT branch_uid,scene_uid,visibility_state FROM writing_scene_placements ORDER BY branch_uid,scene_uid").fetchall()
+        self.assertEqual([tuple(r) for r in rows], [('fork','s1','tombstoned'),('parent','s1','active'),('parent','s2','archived')])
+        keys = conn.execute("SELECT sort_key FROM writing_scene_placements WHERE branch_uid='parent' ORDER BY sort_key COLLATE BINARY").fetchall()
+        self.assertLess(keys[0][0], keys[1][0])
+
+    def test_drift_fails_closed(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        conn = self.make_db()
+        db = self.adapter(conn)
+        with conn:
+            prepare_placement_table(db)
+        with conn:
+            conn.execute("UPDATE writing_scene_placements SET visibility_state='active' WHERE branch_uid='fork'")
+        with self.assertRaises(ValueError):
+            prepare_placement_table(db)
+
+    def test_orphan_and_foreign_owner_roll_back_ddl(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        for sql in ("DELETE FROM writing_object_state WHERE object_uid='s2'",
+                    "UPDATE writing_object_state SET branch_uid='foreign' WHERE branch_uid='parent'"):
+            conn = self.make_db()
+            conn.execute(sql)
+            conn.commit()
+            with self.assertRaises(ValueError):
+                with conn:
+                    conn.execute("BEGIN")
+                    prepare_placement_table(self.adapter(conn))
+            self.assertFalse(conn.execute("SELECT name FROM sqlite_master WHERE name='writing_scene_placements'").fetchall())
+
+
 if __name__ == "__main__":
     unittest.main()

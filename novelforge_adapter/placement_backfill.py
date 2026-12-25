@@ -17,7 +17,7 @@ def evenly_spaced_keys(count):
     return [encode(step * i) for i in range(1, count + 1)]
 
 
-def backfill_placements(db):
+def expected_placements(db):
     """Materialize explicitly owned scene states; reject missing/foreign owners.
 
     The caller MUST hold the migration write transaction. No commit here.
@@ -50,17 +50,40 @@ def backfill_placements(db):
     groups = {}
     for row in rows:
         groups.setdefault((row["branch_uid"],row["chapter_uid"]),[]).append(row)
+    expected = []
     for group in groups.values():
         for row,key in zip(group,evenly_spaced_keys(len(group))):
-            db.exec("""INSERT INTO writing_scene_placements
-                (branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at)
-                VALUES (?,?,?,?,?,?)""",
-                (row["branch_uid"],row["scene_uid"],row["chapter_uid"],key,
+            expected.append((row["branch_uid"], row["scene_uid"], row["chapter_uid"], key,
                  "tombstoned" if row["lifecycle_state"]=="tombstoned" else
                  "archived" if row["status"]=="archived" else
                  "active" if row["lifecycle_state"]=="active" else "inactive",
                  row["updated_at"]))
-    return len(rows)
+    return sorted(expected)
+
+
+def backfill_placements(db):
+    """Insert the complete projection; caller owns the transaction."""
+    expected = expected_placements(db)
+    for placement in expected:
+        db.exec("""INSERT INTO writing_scene_placements
+            (branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at)
+            VALUES (?,?,?,?,?,?)""", placement)
+    return len(expected)
+
+
+def verify_placements(db):
+    """Verify exact legacy parity before accepting an existing projection."""
+    expected = expected_placements(db)
+    fields = ("branch_uid", "scene_uid", "chapter_uid", "sort_key",
+              "visibility_state", "updated_at")
+    actual = db.query("""SELECT branch_uid,scene_uid,chapter_uid,sort_key,
+        visibility_state,updated_at FROM writing_scene_placements
+        ORDER BY branch_uid,scene_uid""")
+    if [tuple(row[k] for k in fields) for row in actual] != expected:
+        raise ValueError("placement projection differs from legacy state")
+    if db.query("PRAGMA foreign_key_check(writing_scene_placements)"):
+        raise ValueError("placement foreign key check failed")
+    return len(expected)
 
 
 def prepare_placement_table(db):
@@ -87,12 +110,9 @@ def prepare_placement_table(db):
     """)
     existing = db.query("SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"]
     if existing:
-        raise ValueError("placement projection already populated; explicit verification required")
+        return verify_placements(db)
     count = backfill_placements(db)
     actual = db.query("SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"]
     if actual != count:
         raise ValueError("placement backfill cardinality mismatch")
-    violations = db.query("PRAGMA foreign_key_check(writing_scene_placements)")
-    if violations:
-        raise ValueError("placement foreign key check failed")
-    return count
+    return verify_placements(db)

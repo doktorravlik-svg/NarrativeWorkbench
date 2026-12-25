@@ -102,3 +102,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 
 - [x] Placement projection preparation helper: constrained DDL, explicit backfill, cardinality/FK checks (not yet wired to automatic schema upgrade).
 - [ ] Switch all placement readers/writers and fork inheritance before enabling _mig_020.
+
+### Package 2 — verified projection
+- [x] Existing projection is verified against exact legacy ownership, chapter, key, visibility and timestamp; drift fails closed.
+- [x] SQLite regression fixtures cover branch visibility, binary order, verified rerun, drift, orphan and foreign owner rollback.
+- [ ] CI verification, historical fork snapshot audit, reader/writer cutover and schema version bump remain open.
