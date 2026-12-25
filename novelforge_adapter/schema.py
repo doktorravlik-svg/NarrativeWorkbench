@@ -79,6 +79,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.1.28", self._mig_0128),
                 ("0.2.0", self._mig_020),
                 ("0.2.1", self._mig_021),
+                ("0.2.2", self._mig_022),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -175,6 +176,110 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "INSERT INTO fts_narrative_trigram "
             "(branch_uid,source_kind,source_uid,parent_uid,title,body) "
             "SELECT branch_uid,source_kind,source_uid,parent_uid,title,body FROM fts_narrative")
+        self.db.exec(
+            "INSERT INTO meta(key,value) VALUES('search_trigram_mode','trigram') "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+
+    def _mig_022(self):
+        """Forward repair of trigram index from canonical sources (0.2.2).
+
+        FTS5 trigram is an optimization, not a hard runtime dependency. SQLite
+        builds without the tokenizer keep the established unicode61 index and
+        record that capability explicitly. The derived table is rebuilt from
+        the canonical fts_narrative rows inside this migration transaction.
+        """
+        existing = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
+        if existing and existing[0]["value"] == "unicode61_fallback":
+            return
+        self.db.exec("SAVEPOINT nf_fts_trigram_probe")
+        try:
+            self.db.exec(
+                "CREATE VIRTUAL TABLE temp.nf_fts5_trigram_probe "
+                "USING fts5(value, tokenize='trigram')")
+            self.db.exec("DROP TABLE temp.nf_fts5_trigram_probe")
+            self.db.exec("RELEASE SAVEPOINT nf_fts_trigram_probe")
+        except Exception as exc:
+            message = str(exc).lower()
+            self.db.exec("ROLLBACK TO SAVEPOINT nf_fts_trigram_probe")
+            self.db.exec("RELEASE SAVEPOINT nf_fts_trigram_probe")
+            if "no such tokenizer: trigram" not in message:
+                raise
+            self.db.exec(
+                "INSERT INTO meta(key,value) VALUES('search_trigram_mode','unicode61_fallback') "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+            return
+
+        self.db.exec(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS fts_narrative_trigram USING fts5("
+            "branch_uid UNINDEXED, source_kind UNINDEXED, source_uid UNINDEXED, "
+            "parent_uid UNINDEXED, title, body, tokenize='trigram')")
+        sources = (
+            ("scene_draft", "writing_scene_drafts", "draft_uid", "scene_uid", "''", "content",
+             "NEW.status='accepted'", "status,content,scene_uid"),
+            ("chapter_draft", "writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content",
+             "NEW.status='accepted'", "status,content,chapter_uid"),
+            ("freeform_draft", "writing_freeform_drafts", "draft_uid", "document_uid", "''", "content",
+             "NEW.status='accepted'", "status,content,document_uid"),
+            ("scene_note", "writing_scene_notes", "note_uid", "scene_uid", "note_type", "content",
+             "NEW.lifecycle_state='active'", "lifecycle_state,content,note_type,scene_uid"),
+            ("ledger", "ledger", "record_uid", "rec_type", "field_path", "now_value",
+             "NEW.lifecycle_state='active' AND NEW.assertion_status='active'",
+             "lifecycle_state,assertion_status,now_value,rec_type,field_path"),
+        )
+        for kind, table, uid_col, parent_col, title_expr, body_expr, predicate, update_cols in sources:
+            prefix = "trg_fts_trigram_" + kind
+            # Expressions must be bound to the trigger row; bare column
+            # names are not in scope inside VALUES/SELECT trigger bodies.
+            title_expr = title_expr if title_expr == "''" else "NEW." + title_expr
+            body_expr = "NEW." + body_expr
+            for suffix in ("_insert", "_update", "_delete"):
+                self.db.exec("DROP TRIGGER IF EXISTS " + prefix + suffix)
+            insert_sql = (
+                "CREATE TRIGGER IF NOT EXISTS " + prefix + "_insert "
+                "AFTER INSERT ON " + table + " WHEN " + predicate + " BEGIN "
+                "INSERT INTO fts_narrative_trigram(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+                "VALUES(NEW.branch_uid,'" + kind + "',NEW." + uid_col + ",NEW." + parent_col + ","
+                + title_expr + "," + body_expr + "); END")
+            update_sql = (
+                "CREATE TRIGGER IF NOT EXISTS " + prefix + "_update "
+                "AFTER UPDATE OF " + update_cols + " ON " + table + " BEGIN "
+                "DELETE FROM fts_narrative_trigram WHERE branch_uid=OLD.branch_uid AND source_kind='" + kind + "' AND source_uid=OLD." + uid_col + "; "
+                "INSERT INTO fts_narrative_trigram(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+                "SELECT NEW.branch_uid,'" + kind + "',NEW." + uid_col + ",NEW." + parent_col + ","
+                + title_expr + "," + body_expr + " WHERE " + predicate + "; END")
+            delete_sql = (
+                "CREATE TRIGGER IF NOT EXISTS " + prefix + "_delete "
+                "AFTER DELETE ON " + table + " BEGIN "
+                "DELETE FROM fts_narrative_trigram WHERE branch_uid=OLD.branch_uid AND source_kind='" + kind + "' AND source_uid=OLD." + uid_col + "; END")
+            self.db.exec(insert_sql)
+            self.db.exec(update_sql)
+            self.db.exec(delete_sql)
+        self.db.exec("DELETE FROM fts_narrative_trigram")
+        self.db.exec(
+            "INSERT INTO fts_narrative_trigram "
+            "(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+            "SELECT branch_uid,'scene_draft',draft_uid,scene_uid,'',content "
+            "FROM writing_scene_drafts WHERE status='accepted'")
+        self.db.exec(
+            "INSERT INTO fts_narrative_trigram "
+            "(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+            "SELECT branch_uid,'chapter_draft',draft_uid,chapter_uid,'',content "
+            "FROM writing_chapter_drafts WHERE status='accepted'")
+        self.db.exec(
+            "INSERT INTO fts_narrative_trigram "
+            "(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+            "SELECT branch_uid,'freeform_draft',draft_uid,document_uid,'',content "
+            "FROM writing_freeform_drafts WHERE status='accepted'")
+        self.db.exec(
+            "INSERT INTO fts_narrative_trigram "
+            "(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+            "SELECT branch_uid,'scene_note',note_uid,scene_uid,note_type,content "
+            "FROM writing_scene_notes WHERE lifecycle_state='active'")
+        self.db.exec(
+            "INSERT INTO fts_narrative_trigram "
+            "(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+            "SELECT branch_uid,'ledger',record_uid,rec_type,field_path,now_value "
+            "FROM ledger WHERE lifecycle_state='active' AND assertion_status='active'")
         self.db.exec(
             "INSERT INTO meta(key,value) VALUES('search_trigram_mode','trigram') "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value")
