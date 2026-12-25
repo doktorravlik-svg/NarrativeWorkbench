@@ -325,3 +325,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Placement lifecycle trigger test branch scoping
 - [x] Lifecycle sync assertions now select the explicit `main` placement. A shared scene UID legitimately has one row in each branch; an unscoped query could read the fork's still-active row and report a false trigger failure.
 - [ ] Confirm explicit migration/placement suites and full CI after the fixture corrections.
+
+### Package 2 — post-activation implementation/documentation consistency
+- [x] Current working tree is Schema 0.2.0 / Adapter 0.2.0.0-rc1; ordered migration includes _mig_020, package metadata is aligned, and branch-local reader/reorder/move helpers are wired into production hierarchy, Compile, Summary and Writing paths.
+- [x] Removed stale "staged/not wired to production" claims from placement helper docstrings; clarified transaction ownership, canonical branch-local reads, and the deliberate retention of legacy scene columns as identity metadata.
+- [ ] CI confirmation remains pending for the complete historical + placement + cross-surface suite. Do not mark Package 2 fully verified until the current run succeeds.

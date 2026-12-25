@@ -257,10 +257,12 @@ def upgrade_fixed_width_placement_table(db):
 
 
 def prepare_placement_table(db):
-    """Create and populate the 0.2.0 projection inside the caller's write transaction.
+    """Create, convert and verify the canonical placement projection.
 
-    This is intentionally not an automatic schema-version migration yet: legacy
-    readers still use writing_scenes for ordering and must switch first.
+    The caller owns the write transaction. Production schema upgrades call this
+    from _mig_020; explicit callers in migration tests must use the same
+    serialized transaction boundary. Existing projections are verified, never
+    silently rebuilt from legacy global order.
     """
     existed = bool(db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
     if existed:
@@ -403,10 +405,11 @@ VISIBILITY_STATES = frozenset(("active", "inactive", "archived", "tombstoned"))
 
 def read_branch_placements(db, branch_uid, chapter_uid, *, visibility=("active",),
                            after_key=None, limit=None):
-    """Read staged branch-local placements without legacy fallback.
+    """Read canonical branch-local placements without legacy fallback.
 
-    Caller owns the read transaction when combining this with other queries.
-    Not wired into production before the transactional cutover.
+    Caller owns the read/write transaction when combining this with other
+    queries. This reader is shared by production hierarchy, Summary and
+    branch-local writer paths; it never falls back to global scene order.
     """
     if not isinstance(branch_uid, str) or not branch_uid or not isinstance(chapter_uid, str) or not chapter_uid:
         raise ValueError("branch_uid and chapter_uid are required")
@@ -450,8 +453,9 @@ def reorder_branch_placements(db, branch_uid, chapter_uid, scene_uids, *,
     """Reorder all placements in one branch/chapter under a caller write transaction.
 
     BEGIN IMMEDIATE (or equivalent serialized write ownership) is required.
-    Includes hidden placements to preserve their relative positions explicitly.
-    The caller rolls back on any exception; this helper never commits.
+    Production move/reorder code includes hidden placements to preserve their
+    relative slots. The caller rolls back on any exception; this helper never
+    begins or commits a transaction itself.
     """
     if not isinstance(branch_uid, str) or not branch_uid or not isinstance(chapter_uid, str) or not chapter_uid:
         raise ValueError("branch_uid and chapter_uid are required")
@@ -494,9 +498,11 @@ def reorder_branch_placements(db, branch_uid, chapter_uid, scene_uids, *,
 def move_branch_placement(db, branch_uid, scene_uid, source_chapter_uid,
                           target_chapter_uid, *, expected_source, expected_target,
                           target_index, updated_at):
-    """Staged cross-chapter move. Caller must hold serialized write transaction.
+    """Move a placement between chapters without mutating shared scene identity.
 
-    Legacy writing_scenes is deliberately untouched; not a production cutover.
+    Caller must hold the serialized write transaction. The legacy
+    writing_scenes.chapter_uid/order_index columns remain identity-era
+    metadata; production readers use this branch-local placement instead.
     """
     if source_chapter_uid == target_chapter_uid:
         raise ValueError("use reorder for same-chapter movement")
@@ -619,9 +625,10 @@ def set_branch_placement_visibility(db, branch_uid, scene_uid, visibility_state,
 
 
 def rebalance_branch_placements(db, branch_uid, chapter_uid, *, updated_at):
-    """Rebalance staged keys only when a key exceeds the soft threshold.
+    """Rebalance production fractional keys only when one exceeds the soft limit.
 
-    Caller holds the serialized write transaction. No production cutover implied.
+    Caller holds the serialized write transaction. Existing visible and hidden
+    relative ordering is preserved; the helper never commits independently.
     """
     if type(updated_at) is not int or updated_at < 0:
         raise ValueError("invalid placement timestamp")
