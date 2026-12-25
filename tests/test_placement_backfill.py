@@ -256,6 +256,37 @@ class PlacementMigrationTests(unittest.TestCase):
         self.assertFalse(rebalance_branch_placements(db, "parent", "c", updated_at=10))
         conn.rollback()
 
+    def test_fixed_width_staging_table_upgrade_preserves_order_and_recovers_missing_pairs(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, read_branch_placements
+        conn = self.make_db()
+        conn.execute("""CREATE TABLE writing_scene_placements (
+            branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+            scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
+            chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
+            sort_key TEXT COLLATE BINARY NOT NULL CHECK (
+                length(sort_key)=10 AND sort_key NOT GLOB '*[^0-9A-Za-z]*'),
+            visibility_state TEXT NOT NULL CHECK (
+                visibility_state IN ('active','inactive','archived','tombstoned')),
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY(branch_uid,scene_uid),
+            UNIQUE(branch_uid,chapter_uid,sort_key))""")
+        conn.executemany("INSERT INTO writing_scene_placements VALUES(?,?,?,?,?,?)", [
+            ("parent","s1","c","0000000001","active",1),
+            ("parent","s2","c","0000000002","archived",2),
+            ("fork","s1","c","0000000001","tombstoned",3),
+        ])
+        conn.commit()
+        db = self.adapter(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertEqual(prepare_placement_table(db), 4)
+        parent = read_branch_placements(db,"parent","c",visibility=("active","inactive","archived","tombstoned"))
+        fork = read_branch_placements(db,"fork","c",visibility=("active","inactive","archived","tombstoned"))
+        self.assertEqual([r["scene_uid"] for r in parent], ["s1","s2"])
+        self.assertEqual([r["scene_uid"] for r in fork], ["s1","s2"])
+        self.assertNotEqual(parent[0]["sort_key"], "0000000001")
+        self.assertEqual(prepare_placement_table(db), 4)
+        conn.rollback()
+
     def test_drift_fails_closed(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()
