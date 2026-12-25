@@ -363,7 +363,8 @@ class DeclaredContinuityMixin:
             if book_uid:
                 params.append(book_uid)
             return [dict(row) for row in self.db.query(
-                "SELECT s.scene_uid,s.title AS scene_title,s.scene_number,"
+                "SELECT s.scene_uid,s.title AS scene_title,"
+                "ROW_NUMBER() OVER(PARTITION BY pl.chapter_uid ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid) AS scene_number,"
                 "ROW_NUMBER() OVER(PARTITION BY pl.chapter_uid ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS scene_order,"
                 "s.pov_uid,s.location_uid,s.story_time_anchor,pl.chapter_uid AS chapter_uid,"
                 "c.title AS chapter_title,c.chapter_number,c.order_index AS chapter_order,"

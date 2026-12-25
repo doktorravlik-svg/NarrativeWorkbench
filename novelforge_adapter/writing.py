@@ -1483,7 +1483,9 @@ class WritingMixin:
                 self._schedule_chapter_rollup_in_transaction(branch_uid, chapter_uid, self.get_state_version(branch_uid), kind)
             new_scene = self._get_writing_row("scene", new_scene_uid)
             if self._branch_placements_enabled():
-                new_scene["chapter_uid"] = chapter_uid
+                new_placement = self._branch_scene_placement(branch_uid,new_scene_uid)
+                new_scene["chapter_uid"] = new_placement["chapter_uid"]
+                new_scene["sort_key"] = new_placement["sort_key"]
             self.db.commit()
             return {"scene": new_scene, "source_scene_uid": scene_uid,
                     "new_scene_uid": new_scene_uid, "chapter_uid": chapter_uid,
