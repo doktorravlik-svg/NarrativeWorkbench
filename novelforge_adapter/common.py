@@ -508,17 +508,16 @@ class SQLiteStore:
         if getattr(self._transaction_state, "active", False):
             try:
                 self.conn.commit()
-            except Exception:
-                # A failed COMMIT (e.g. SQLITE_BUSY after busy_timeout) leaves the
-                # transaction open on the shared connection. Roll it back before
-                # releasing the lock so the next begin() does not fail with
-                # "cannot start a transaction within a transaction".
+            except BaseException as commit_error:
                 try:
                     self.conn.rollback()
-                except Exception as rollback_error:
-                    self._broken_reason = "%s: %s" % (type(rollback_error).__name__, rollback_error)
+                except BaseException as rollback_error:
+                    self._broken_reason = (
+                        "COMMIT: %s: %s; ROLLBACK: %s: %s" %
+                        (type(commit_error).__name__, commit_error,
+                         type(rollback_error).__name__, rollback_error))
                     raise StorageError(
-                        "SQLiteStore quarantined: COMMIT failed and ROLLBACK could not restore connection state") from rollback_error
+                        "SQLiteStore quarantined: COMMIT and ROLLBACK failed") from commit_error
                 raise
             finally:
                 self._transaction_state.active = False
@@ -526,12 +525,16 @@ class SQLiteStore:
                 self._transaction_state.read_only = False
                 try:
                     if read_only:
-                        self.conn.execute("PRAGMA query_only=OFF")
+                        try:
+                            self.conn.execute("PRAGMA query_only=OFF")
+                        except BaseException as reset_error:
+                            self._broken_reason = "%s: %s" % (
+                                type(reset_error).__name__, reset_error)
+                            raise StorageError(
+                                "SQLiteStore quarantined: failed to reset query_only after COMMIT") from reset_error
                 finally:
                     self.lock.release()
         else:
-            # Preserve compatibility with callers that commit an autocommit
-            # statement without having opened an explicit transaction.
             with self.lock:
                 self._ensure_usable()
                 self.conn.commit()
