@@ -843,8 +843,17 @@ class BranchMixin:
                                 "accepted", before_hash=None,
                                 after_hash=source_draft["content_hash"],
                                 reason="cherry-picked from %s: %s" % (source_uid, reason.strip()))
-            # No explicit _cp_bump_target here: the object-state write above
-            # already advanced the target version via trigger (fork-style).
+            # Read the authoritative post-trigger version and reconcile both scene
+            # rollups in this same transaction; never use target_version + 1.
+            resulting_version = self.get_state_version(target_uid)
+            if object_type == "scene":
+                chapter_rows = self.db.query(
+                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (object_uid,))
+                if len(chapter_rows) != 1:
+                    raise StorageError("scene chapter is missing or ambiguous")
+                for kind in ("one_line", "detailed"):
+                    self._schedule_chapter_rollup_in_transaction(
+                        target_uid, chapter_rows[0]["chapter_uid"], resulting_version, kind)
             result = {"draft_uid": new_uid, "version_no": next_version,
                       "source_branch_uid": source_uid, "source_draft_uid": draft_uid,
                       "target_branch_uid": target_uid, "object_type": object_type,
