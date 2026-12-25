@@ -219,3 +219,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Confirmed previous adapter workflow did not execute the new placement backfill/schema/cross-surface test modules as standalone jobs; successful general CI was not evidence for these tests.
 - [x] Added py_compile coverage and an explicit CI step for `test_placement_backfill.py`, `test_adapter_020_placements.py`, and `test_placement_integration_surfaces.py`.
 - [ ] Await this targeted CI result before treating the placement migration and output-surface regression matrix as verified.
+
+### Placement test expectation correction
+- [x] CI exposed two stale test assumptions, not implementation defects: `bad` is a valid Base62 fractional key, and the rebalance fixture had moved its scene after its sibling before asserting original order.
+- [x] Use an actually invalid cursor key (`bad!`) and a >32-character valid key that remains before the same sibling; rebalance now tests order preservation rather than order inference.
+- [ ] Re-run the explicit placement suite, then review the Adapter 0.2.0 schema activation gate.

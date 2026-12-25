@@ -187,7 +187,7 @@ class PlacementMigrationTests(unittest.TestCase):
         first = read_branch_placements(db, "parent", "c", visibility=states, limit=1)
         second = read_branch_placements(db, "parent", "c", visibility=states, after_key=first[0]["sort_key"], limit=1)
         self.assertEqual(ids(first + second), ids(all_rows))
-        for kwargs in ({"visibility":"active"}, {"visibility":()}, {"visibility":("unknown",)}, {"after_key":"bad"}, {"limit":True}, {"limit":0}):
+        for kwargs in ({"visibility":"active"}, {"visibility":()}, {"visibility":("unknown",)}, {"after_key":"bad!"}, {"limit":True}, {"limit":0}):
             with self.assertRaises(ValueError):
                 read_branch_placements(db, "parent", "c", **kwargs)
 
@@ -248,7 +248,10 @@ class PlacementMigrationTests(unittest.TestCase):
         db = self.adapter(conn)
         conn.execute("BEGIN IMMEDIATE")
         prepare_placement_table(db)
-        db.exec("UPDATE writing_scene_placements SET sort_key=? WHERE branch_uid='parent' AND scene_uid='s1'", ("a0" + "1" * 33,))
+        long_key = "Zz" + "1" * 33
+        second_key = db.query("SELECT sort_key FROM writing_scene_placements WHERE branch_uid='parent' AND scene_uid='s2'")[0]["sort_key"]
+        self.assertLess(long_key, second_key)  # Exceeds the soft limit without changing sibling order.
+        db.exec("UPDATE writing_scene_placements SET sort_key=? WHERE branch_uid='parent' AND scene_uid='s1'", (long_key,))
         self.assertTrue(rebalance_branch_placements(db, "parent", "c", updated_at=9))
         rows = db.query("SELECT scene_uid,sort_key FROM writing_scene_placements WHERE branch_uid='parent' ORDER BY sort_key COLLATE BINARY")
         self.assertEqual([r["scene_uid"] for r in rows], ["s1", "s2"])
