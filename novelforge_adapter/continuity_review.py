@@ -358,27 +358,42 @@ class DeclaredContinuityMixin:
             if not belongs:
                 raise StorageError("book does not belong to branch story")
             book_filter = " AND b.book_uid=?"
-            params.append(book_uid)
+        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+            params = [branch_uid, branch_uid, branch_uid]
+            if book_uid:
+                params.append(book_uid)
+            return [dict(row) for row in self.db.query(
+                "SELECT s.scene_uid,s.title AS scene_title,s.scene_number,"
+                "ROW_NUMBER() OVER(PARTITION BY pl.chapter_uid ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS scene_order,"
+                "s.pov_uid,s.location_uid,s.story_time_anchor,pl.chapter_uid AS chapter_uid,"
+                "c.title AS chapter_title,c.chapter_number,c.order_index AS chapter_order,"
+                "b.book_uid,b.title AS book_title,b.order_index AS book_order,"
+                "pl.sort_key AS scene_sort_key,st.metadata "
+                "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                "JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid "
+                "JOIN writing_books b ON b.book_uid=c.book_uid "
+                "JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "LEFT JOIN writing_object_state st ON st.branch_uid=pl.branch_uid "
+                "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='active' "
+                "WHERE pl.branch_uid=? AND pl.visibility_state<>'tombstoned' "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=pl.branch_uid "
+                "AND tc.object_type='chapter' AND tc.object_uid=pl.chapter_uid AND tc.lifecycle_state='tombstoned')"
+                + book_filter +
+                " ORDER BY b.order_index,c.order_index,pl.sort_key COLLATE BINARY,s.scene_uid",
+                tuple(params))]
         return [dict(row) for row in self.db.query(
             "SELECT s.scene_uid,s.title AS scene_title,s.scene_number,s.order_index AS scene_order,"
-            "s.pov_uid,s.location_uid,"
-            "s.story_time_anchor,c.chapter_uid,c.title AS chapter_title,c.chapter_number,"
-            "c.order_index AS chapter_order,b.book_uid,b.title AS book_title,b.order_index AS book_order,"
-            "st.metadata FROM writing_scenes s "
-            "JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
-            "JOIN writing_books b ON b.book_uid=c.book_uid "
-            "JOIN writing_projects p ON p.project_uid=b.project_uid "
+            "s.pov_uid,s.location_uid,s.story_time_anchor,c.chapter_uid,c.title AS chapter_title,c.chapter_number,"
+            "c.order_index AS chapter_order,b.book_uid,b.title AS book_title,b.order_index AS book_order,st.metadata "
+            "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+            "JOIN writing_books b ON b.book_uid=c.book_uid JOIN writing_projects p ON p.project_uid=b.project_uid "
             "JOIN branches br ON br.story_uid=p.story_uid "
             "LEFT JOIN writing_object_state st ON st.branch_uid=? AND st.object_type='scene' "
             "AND st.object_uid=s.scene_uid AND st.lifecycle_state='active' "
-            # Phase 7 slice 5: scenes merged away in this branch (tombstoned
-            # state) are invisible to continuity review/index entirely.
             "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
-            "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
-            "AND ts.lifecycle_state='tombstoned') "
+            "AND ts.object_type='scene' AND ts.object_uid=s.scene_uid AND ts.lifecycle_state='tombstoned') "
             "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
-            "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid "
-            "AND tc.lifecycle_state='tombstoned') "
+            "AND tc.object_type='chapter' AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
             "WHERE br.branch_uid=?" + book_filter +
             " ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid", tuple(params))]
 
