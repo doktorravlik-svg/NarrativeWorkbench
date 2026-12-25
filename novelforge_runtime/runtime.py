@@ -6,7 +6,7 @@ from functools import wraps
 import uuid
 import time
 from contextlib import nullcontext
-from .koboldcpp_client import GenerationCancelled
+from .koboldcpp_client import GenerationCancelled, ProviderTimeout
 
 from .core_prompt import build_core_prompt
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
@@ -808,7 +808,7 @@ class NovelForgeRuntime:
             nonlocal observer_timed_out
             try:
                 return self.client.chat(*args, **kwargs)
-            except TimeoutError:
+            except (ProviderTimeout, TimeoutError):
                 observer_timed_out = True
                 raise
 
