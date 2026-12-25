@@ -29,7 +29,7 @@ jobs:
       - name: Verify editable package installation and release metadata
         run: |
           python -m pip install --no-deps -e .
-          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; assert version('novelforge') == '0.2.0.0rc1'; assert SCHEMA_VERSION == '0.2.0'; assert ADAPTER_RELEASE == '0.2.0.0-rc1'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
+          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; assert version('novelforge') == '0.2.1.0rc1'; assert SCHEMA_VERSION == '0.2.1'; assert ADAPTER_RELEASE == '0.2.1.0-rc1'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
       - name: Install optional JSON performance codecs
         run: python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
       - name: Smoke-test serializer benchmark

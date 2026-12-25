@@ -394,3 +394,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added a dedicated CI test module for capability marker/index parity, mid-token CJK substring lookup, accepted-Draft replacement, Scene Note lifecycle synchronization, sibling-branch isolation, and POV-known secret filtering.
 - [x] Added an explicit workflow step and py_compile entry for the CJK suite.
 - [ ] Confirm the trigram tokenizer is available on CI; unsupported SQLite builds are expected to use the recorded unicode61 fallback and skip trigram-only assertions.
+
+### Package 4 — release metadata CI alignment
+- [x] Updated editable-install assertion and workflow identity to Schema 0.2.1 / Adapter 0.2.1.0-rc1 / package 0.2.1.0rc1.
+- [ ] Re-run full CI including trigram capability probe and CJK search regression.
