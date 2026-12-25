@@ -152,8 +152,13 @@ class SearchMixin:
             selected = [kinds] if isinstance(kinds, str) else kinds
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
                 limit = 20
-            return self._literal_narrative_search(
-                branch_uid, query, pov_char, participants, selected, min(limit, 100))
+            with self.db.read_snapshot():
+                # Recheck branch inside the same snapshot used by all source
+                # pages and ACL reads; an outer transaction remains caller-owned.
+                if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+                    raise StorageError("unknown branch")
+                return self._literal_narrative_search(
+                    branch_uid, query, pov_char, participants, selected, min(limit, 100))
         trigram_query = self._cjk_trigram_query(query) if self._trigram_search_enabled() else None
         fts_table = "fts_narrative_trigram" if trigram_query else "fts_narrative"
         safe = trigram_query or self._fts_query(query, lang=lang)
