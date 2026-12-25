@@ -71,6 +71,8 @@ def evaluate_state_condition(
             raise ConditionValidationError("condition operator is required")
 
         if op in ("and", "or"):
+            if set(node) != {"op", "args"}:
+                raise ConditionValidationError("%s requires exactly op and args" % op)
             args = node.get("args")
             if not isinstance(args, list) or not args:
                 raise ConditionValidationError("%s requires a non-empty args list" % op)
@@ -88,18 +90,18 @@ def evaluate_state_condition(
             raise ConditionValidationError("condition path is not allowlisted")
         if set(node) != {"op", "path", "value"}:
             raise ConditionValidationError("leaf requires exactly op, path and value")
+        expected = node["value"]
+        if op in ("in", "not_in") and not isinstance(expected, list):
+            raise ConditionValidationError("%s value must be a list" % op)
         exists, actual = _resolve_path(snapshot, path)
         if not exists:
             return False
-        expected = node["value"]
 
         if op in ("eq", "ne"):
             if not _same_type(actual, expected):
                 return False
             return actual == expected if op == "eq" else actual != expected
         if op in ("in", "not_in"):
-            if not isinstance(expected, list):
-                raise ConditionValidationError("%s value must be a list" % op)
             hit = any(_same_type(actual, item) and actual == item for item in expected)
             return hit if op == "in" else not hit
         if isinstance(actual, bool) or isinstance(expected, bool):
