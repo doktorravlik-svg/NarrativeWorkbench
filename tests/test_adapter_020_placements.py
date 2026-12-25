@@ -25,6 +25,14 @@ class PlacementSchema020Tests(unittest.TestCase):
             "main", "scene", "Scene", self.chapter["chapter_uid"])
         self.adapter.ensure_branch("fork", "story-main", "chat-fork", parent="main")
         # Exercise migration from a populated pre-0.2.0 physical schema.
+        # Placement-state sync triggers are migration-owned too: remove them
+        # with the projection so pre-migration writes do not target a missing table.
+        self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_writing_scene_placement_state_ai")
+        self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_writing_scene_placement_state_au")
+        self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_writing_scene_placement_owner_insert")
+        self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_writing_scene_placement_owner_update")
+        self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_writing_scene_placement_identity_immutable")
+        self.adapter.db.exec("DROP INDEX IF EXISTS idx_writing_scene_placements_branch_chapter_order")
         self.adapter.db.exec("DROP TABLE IF EXISTS writing_scene_placements")
 
     def tearDown(self):

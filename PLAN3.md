@@ -294,3 +294,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Reordered-source test now asserts that the public move transaction creates a new current rollup and that persistence reuses it, while the immutable old archive remains unchanged.
 - [x] Read-time archive drift test separately alters a valid fractional placement key without publishing a new projection, verifying that the old archive is rejected and not silently treated as equivalent.
 - [ ] Re-run Summary Queue and targeted placement suites.
+
+### Placement migration fixture trigger ownership
+- [x] The pre-0.2.0 migration fixture now removes migration-owned placement sync/owner/identity triggers and the projection index together with the placement table; legacy writes before `_mig_020` no longer hit dangling trigger SQL.
+- [x] `_mig_020` remains responsible for recreating and verifying the trigger set atomically.
+- [ ] Re-run targeted placement CI and confirm the chapter lifecycle and split/merge integration regressions.
