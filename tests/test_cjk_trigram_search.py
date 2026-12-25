@@ -47,6 +47,30 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.get_state_version("main"))
         return draft
 
+    def test_forward_repair_backfills_canonical_rows_and_is_idempotent(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        self.adapter.db.exec(
+            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            ("main", "scene_draft", draft["draft_uid"]))
+        with self.assertRaises(Exception):
+            self.adapter._verify_trigram_search_index()
+        self.adapter.db.begin()
+        try:
+            self.adapter._mig_022()
+            self.adapter._verify_trigram_search_index()
+            self.adapter._mig_022()
+            self.adapter._verify_trigram_search_index()
+            rows = self.adapter.db.query(
+                "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+                ("main", "scene_draft", draft["draft_uid"]))
+            self.assertEqual(rows[0]["n"], 1)
+            self.adapter.db.commit()
+        except Exception:
+            self.adapter.db.rollback()
+            raise
+
     def test_migration_records_runtime_capability_and_index_parity(self):
         self.assertIn(self.mode, ("trigram", "unicode61_fallback"))
         if self.mode == "trigram":
