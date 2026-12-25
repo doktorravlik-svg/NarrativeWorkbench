@@ -58,6 +58,12 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [ ] Inspect actual FTS table definitions (ordinary/external/contentless), five canonical source queries, trigger SQL and identity mapping; record exact filenames and version gates.
 - [ ] Establish baseline on fresh DB, populated historical DB and upgrade fixture; record exact commit, Python, SQLite runtime/source ID and CI status.
 
+### Literal search checkpoint (2026-12-25, unverified)
+- [x] Opt-in adapter API mode="literal"; default morphology unchanged. Canonical five-source scan, NFC/casefold, literal punctuation, branch filtering, deterministic source/UID order and ACL before final limit.
+- [x] Added pure Unicode and canonical SQLite fixture covering hidden ledger rows before a public hit, branch isolation and lifecycle.
+- [ ] Execute existing/new tests in combined CI; verify API callers and add explicit server/UI mode before advertising it.
+- [ ] Benchmark large databases, bounded scan policy and snippet highlighting. Literal scan is not ranked and is intentionally not accelerated yet.
+
 ### Snapshot primitive — implementation checkpoint (2026-12-25, unverified)
 - [x] Added `novelforge_adapter/sqlite_snapshot.py`: standard-library online backup, read-only source, quick_check, optional validation callback, temporary file and atomic publication.
 - [x] Added `tests/test_sqlite_snapshot.py`: committed WAL rows, snapshot restore read, failed validation cleanup, existing destination preservation and same-path rejection.
