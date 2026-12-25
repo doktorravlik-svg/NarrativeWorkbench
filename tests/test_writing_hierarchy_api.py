@@ -284,6 +284,82 @@ def test_cross_parent_move_rolls_back_when_rollup_reconciliation_fails():
             except OSError: pass
 
 
+def test_branch_local_scene_placements_end_to_end():
+    from novelforge_adapter.placement_backfill import prepare_placement_table
+    f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
+    a = Adapter(f.name, REGISTRY)
+    try:
+        a.ensure_branch("main", "story-placement", "main-chat")
+        project = a.create_writing_object("main", "project", "Placement Story")
+        book = a.create_writing_object("main", "book", "Book", project["project_uid"])
+        c1 = a.create_writing_object("main", "chapter", "Chapter One", book["book_uid"])
+        c2 = a.create_writing_object("main", "chapter", "Chapter Two", book["book_uid"])
+        s1 = a.create_writing_object("main", "scene", "Scene One", c1["chapter_uid"])
+        s2 = a.create_writing_object("main", "scene", "Scene Two", c1["chapter_uid"])
+        a.ensure_branch("fork", "story-placement", "fork-chat", parent="main")
+
+        a.db.begin()
+        try:
+            self_count = prepare_placement_table(a.db)
+            assert self_count == 4
+            a.db.commit()
+        except Exception:
+            a.db.rollback()
+            raise
+
+        legacy_before = tuple(a.db.query(
+            "SELECT chapter_uid,order_index,scene_number FROM writing_scenes WHERE scene_uid=?",
+            (s2["scene_uid"],))[0])
+        version = a.get_state_version("main")
+        moved = a.move_writing_object(
+            "main","scene",s2["scene_uid"],"chapter",c2["chapter_uid"],0,
+            version,"Move only in the parent branch")
+        assert moved["moved"] is True
+        assert tuple(a.db.query(
+            "SELECT chapter_uid,order_index,scene_number FROM writing_scenes WHERE scene_uid=?",
+            (s2["scene_uid"],))[0]) == legacy_before
+
+        parent_tree = a.get_writing_hierarchy("main")
+        fork_tree = a.get_writing_hierarchy("fork")
+        parent_scene_chapters = {row["scene_uid"]:row["chapter_uid"] for row in parent_tree["scenes"]}
+        fork_scene_chapters = {row["scene_uid"]:row["chapter_uid"] for row in fork_tree["scenes"]}
+        assert parent_scene_chapters[s2["scene_uid"]] == c2["chapter_uid"]
+        assert fork_scene_chapters[s2["scene_uid"]] == c1["chapter_uid"]
+        assert [row["scene_uid"] for row in a.get_scene_timeline("main",c1["chapter_uid"])["scenes"]] == [s1["scene_uid"]]
+        assert [row["scene_uid"] for row in a.get_scene_timeline("main",c2["chapter_uid"])["scenes"]] == [s2["scene_uid"]]
+        assert [row["scene_uid"] for row in a.get_scene_timeline("fork",c1["chapter_uid"])["scenes"]] == [
+            s1["scene_uid"],s2["scene_uid"]]
+
+        preview = a.preview_writing_lifecycle("main","scene",s2["scene_uid"],"archive")
+        a.set_writing_lifecycle("main","scene",s2["scene_uid"],"archive",
+            preview["expected_version"],preview["preview_digest"],"Archive in parent only")
+        assert all(row["scene_uid"]!=s2["scene_uid"] for row in a.get_writing_hierarchy("main")["scenes"])
+        assert any(row["scene_uid"]==s2["scene_uid"] for row in a.get_writing_hierarchy("fork")["scenes"])
+        restored = a.preview_writing_lifecycle("main","scene",s2["scene_uid"],"restore")
+        a.set_writing_lifecycle("main","scene",s2["scene_uid"],"restore",
+            restored["expected_version"],restored["preview_digest"],"Restore in parent")
+        assert {row["scene_uid"] for row in a.get_writing_hierarchy("main")["scenes"]} == {
+            s1["scene_uid"],s2["scene_uid"]}
+
+        a.ensure_branch("child-after-move","story-placement","child-chat",parent="main")
+        child_chapters = {row["scene_uid"]:row["chapter_uid"]
+                          for row in a.get_writing_hierarchy("child-after-move")["scenes"]}
+        assert child_chapters[s2["scene_uid"]] == c2["chapter_uid"]
+
+        s3 = a.create_writing_object("main","scene","Scene Three",c1["chapter_uid"])
+        for branch in ("main","fork","child-after-move"):
+            assert s3["scene_uid"] in {
+                row["scene_uid"] for row in a.get_writing_hierarchy(branch)["scenes"]}
+        a.ensure_branch("root-after-placement","story-placement","root-chat")
+        assert {row["scene_uid"] for row in a.get_writing_hierarchy("root-after-placement")["scenes"]} == {
+            s1["scene_uid"],s2["scene_uid"],s3["scene_uid"]}
+    finally:
+        a.close()
+        for suffix in ("","-wal","-shm"):
+            try: os.unlink(f.name+suffix)
+            except OSError: pass
+
+
 if __name__ == "__main__":
     test_writing_hierarchy_api()
 
