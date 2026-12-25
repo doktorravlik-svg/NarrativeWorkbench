@@ -16,11 +16,12 @@
 ### Частичный прогресс
 - [x] Adapter pure World Info selection и dry-run используют общий fail-closed state-condition gate (9adb4c2).
 - [x] Добавлены регрессионные тесты: constant, keyword, null, отсутствие разрешённого snapshot.
-- [ ] Runtime import/normalization, ACL snapshot в Context Builder, остальные задачи пакета.
+- [x] Runtime import/normalization/export AST (c8da4be), минимальный public L1 snapshot (03087e2), интеграционные тесты (f60206c), структурная валидация evaluator (2831fef). CI не проверен.
+- [ ] ACL snapshot для L3/L4 и остальные задачи пакета.
 - CI и локальные тесты нового среза ещё не проверены; весь пакет не закрыт.
-- [ ] Runtime worldinfo.py: state_condition в KNOWN_ENTRY_FIELDS; AST validation при импорте и нормализации.
+- [x] Runtime worldinfo.py: state_condition в KNOWN_ENTRY_FIELDS; AST validation при импорте и нормализации.
 - [ ] Adapter world_info.py: evaluate_state_condition в select/dry-run; ошибки fail-closed.
-- [ ] Context Builder: передавать только ACL-разрешённые L1/L3/L4 данные текущего POV.
+- [ ] Context Builder: L1 public scalar allowlist реализован; L3/L4 ACL-разрешённые данные текущего POV остаются открытыми.
 - [ ] Cherry-pick accepted draft: атомарно планировать one_line и detailed chapter rollups.
 - [ ] Ledger location resolver: только точное совпадение, без подстрочного поиска.
 - [ ] Schema verification: обязательные индексы idx_memory_summaries_lookup и idx_memory_summary_lineage_child.
