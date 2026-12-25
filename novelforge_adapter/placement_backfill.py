@@ -211,3 +211,64 @@ def read_branch_placements(db, branch_uid, chapter_uid, *, visibility=("active",
         sql += " LIMIT ?"
         args.append(limit)
     return db.query(sql, tuple(args))
+
+
+def reorder_branch_placements(db, branch_uid, chapter_uid, scene_uids, *,
+                              expected_order, updated_at):
+    """Reorder all placements in one branch/chapter under a caller write transaction.
+
+    BEGIN IMMEDIATE (or equivalent serialized write ownership) is required.
+    Includes hidden placements to preserve their relative positions explicitly.
+    The caller rolls back on any exception; this helper never commits.
+    """
+    if not isinstance(branch_uid, str) or not branch_uid or not isinstance(chapter_uid, str) or not chapter_uid:
+        raise ValueError("branch_uid and chapter_uid are required")
+    if type(updated_at) is not int or updated_at < 0:
+        raise ValueError("invalid placement timestamp")
+    if isinstance(scene_uids, (str, bytes)) or isinstance(expected_order, (str, bytes)):
+        raise ValueError("scene orders must be sequences")
+    desired, expected = list(scene_uids), list(expected_order)
+    for order in (desired, expected):
+        if any(not isinstance(uid, str) or not uid for uid in order) or len(set(order)) != len(order):
+            raise ValueError("invalid or duplicate scene uid")
+    rows = read_branch_placements(db, branch_uid, chapter_uid,
+        visibility=("active", "inactive", "archived", "tombstoned"))
+    current = [row["scene_uid"] for row in rows]
+    if current != expected:
+        raise ValueError("stale placement order")
+    if len(desired) != len(current) or set(desired) != set(current):
+        raise ValueError("reorder must contain exactly the chapter placements")
+    if desired == current:
+        return False
+    keys = [row["sort_key"] for row in rows]
+    # Move to a disjoint temporary namespace to avoid UNIQUE collisions during
+    # permutation. Fixed-width Base62 has no unused valid namespace, so use
+    # freshly allocated keys from the complement of the current set.
+    used = set(keys)
+    temporary = []
+    candidate = 0
+    while len(temporary) < len(keys):
+        if candidate >= CAPACITY:
+            raise ValueError("no temporary placement keys available")
+        value = candidate
+        chars = []
+        for _ in range(WIDTH):
+            value, digit = divmod(value, len(ALPHABET))
+            chars.append(ALPHABET[digit])
+        key = "".join(reversed(chars))
+        if key not in used:
+            temporary.append(key)
+        candidate += 1
+    for uid, key in zip(desired, temporary):
+        db.exec("""UPDATE writing_scene_placements SET sort_key=?
+            WHERE branch_uid=? AND chapter_uid=? AND scene_uid=?""",
+            (key, branch_uid, chapter_uid, uid))
+    for uid, key in zip(desired, keys):
+        db.exec("""UPDATE writing_scene_placements SET sort_key=?,updated_at=?
+            WHERE branch_uid=? AND chapter_uid=? AND scene_uid=?""",
+            (key, updated_at, branch_uid, chapter_uid, uid))
+    final = read_branch_placements(db, branch_uid, chapter_uid,
+        visibility=("active", "inactive", "archived", "tombstoned"))
+    if [row["scene_uid"] for row in final] != desired:
+        raise RuntimeError("placement reorder verification failed")
+    return True
