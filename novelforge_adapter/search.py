@@ -75,7 +75,7 @@ class SearchMixin:
 
     def _literal_narrative_search(self, branch_uid, query, pov_char, participants, kinds, limit):
         """Canonical exact substring scan, deterministic source/UID order, no ranking."""
-        if not query:
+        if not query or (kinds is not None and not kinds):
             return []
         sources = (
             ("scene_draft", "writing_scene_drafts", "draft_uid", "scene_uid", "''", "content", "status='accepted'"),
@@ -115,11 +115,14 @@ class SearchMixin:
                             continue
                     title_value = row["title"] or ""
                     body_value = row["body"] or ""
-                    if not (literal_contains(title_value, query) or literal_contains(body_value, query)):
+                    body_matches = literal_contains(body_value, query)
+                    if not body_matches and not literal_contains(title_value, query):
                         continue
+                    # Do not return unrelated body text for a title-only hit.
+                    snippet = (body_value if body_matches else title_value)[:240]
                     results.append({"branch_uid": row["branch_uid"], "source_kind": kind,
                                     "source_uid": row["source_uid"], "parent_uid": row["parent_uid"],
-                                    "title": title_value, "snippet": body_value[:240]})
+                                    "title": title_value, "snippet": snippet})
                     if len(results) >= limit:
                         return results
                 if len(rows) < 128:
@@ -130,7 +133,8 @@ class SearchMixin:
                          kinds=None, limit=20, lang=None, mode="morphology"):
         """Search accepted drafts, active notes and active Canon facts in one branch.
 
-        Ranked by bm25 (title weighted 2x body) and returns a native FTS5 snippet.
+        Morphology mode ranks by bm25 and returns a native FTS5 snippet.
+        Literal mode scans canonical records in source/UID order and is unranked.
         Ledger results are filtered through the ACL for the current POV character,
         so secrets the POV does not know are dropped even when their text matched.
         """
