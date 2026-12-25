@@ -11,6 +11,21 @@ class WritingMixin:
         "scene": ("writing_scenes", "scene_uid"),
     }
 
+    def _branch_placements_enabled(self):
+        return bool(self.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+
+    def _branch_scene_placement(self, branch_uid, scene_uid):
+        if not self._branch_placements_enabled():
+            return None
+        rows = self.db.query(
+            "SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at "
+            "FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+            (branch_uid,scene_uid))
+        if len(rows) != 1:
+            raise StorageError("scene placement missing or ambiguous in branch")
+        return dict(rows[0])
+
     def get_writing_hierarchy(self, branch_uid):
         """Return the shared manuscript tree for the story owned by a branch."""
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
@@ -42,23 +57,44 @@ class WritingMixin:
                                      "ORDER BY b.order_index,c.order_index,c.chapter_uid",
                                      (project["project_uid"], branch_uid))
             else:
-                # Phase 7 slice 5: scenes merged away in THIS branch stay
-                # physical rows (other branches still see them) but are hidden
-                # from this branch's tree. The NOT EXISTS guard below binds to
-                # the queried branch_uid — hierarchy is branch-scoped, not
-                # story-shared, for merged scenes.
-                rows = self.db.query("SELECT s.* FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
-                                     "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
-                                     "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-                                     "WHERE ts.branch_uid=? AND ts.object_type='scene' "
-                                     "AND ts.object_uid=s.scene_uid AND ts.lifecycle_state='tombstoned') "
-                                     "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
-                                     "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
-                                     "AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
-                                     "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
-                                     (project["project_uid"], branch_uid, branch_uid))
+                if self._branch_placements_enabled():
+                    rows = self.db.query(
+                        "SELECT s.*,pl.chapter_uid AS placement_chapter_uid,"
+                        "pl.sort_key AS placement_sort_key "
+                        "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                        "JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid "
+                        "JOIN writing_books b ON b.book_uid=c.book_uid "
+                        "WHERE pl.branch_uid=? AND b.project_uid=? AND pl.visibility_state<>'tombstoned' "
+                        "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                        "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
+                        "AND tc.object_uid=pl.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                        "ORDER BY b.order_index,c.order_index,pl.sort_key COLLATE BINARY,s.scene_uid",
+                        (branch_uid,project["project_uid"],branch_uid))
+                else:
+                    rows = self.db.query("SELECT s.* FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+                                         "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
+                                         "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                                         "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                                         "AND ts.object_uid=s.scene_uid AND ts.lifecycle_state='tombstoned') "
+                                         "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                                         "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
+                                         "AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                                         "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
+                                         (project["project_uid"], branch_uid, branch_uid))
             plural_key = {"series": "series", "book": "books", "arc": "arcs", "chapter": "chapters", "scene": "scenes"}[key]
-            result[plural_key] = [dict(row) for row in rows]
+            if key == "scene" and self._branch_placements_enabled():
+                converted, positions = [], {}
+                for row in rows:
+                    item = dict(row)
+                    chapter = item.pop("placement_chapter_uid")
+                    item["sort_key"] = item.pop("placement_sort_key")
+                    item["chapter_uid"] = chapter
+                    item["order_index"] = positions.get(chapter,0)
+                    positions[chapter] = item["order_index"] + 1
+                    converted.append(item)
+                result[plural_key] = converted
+            else:
+                result[plural_key] = [dict(row) for row in rows]
         # Archived structural nodes are exposed separately for explicit restore;
         # normal hierarchy/statistics only include active branch-visible nodes.
         result["archived"] = []
@@ -69,16 +105,30 @@ class WritingMixin:
             "WHERE st.branch_uid=? AND st.object_type='chapter' AND st.object_uid=c.chapter_uid "
             "AND st.lifecycle_state='tombstoned') ORDER BY b.order_index,c.order_index,c.chapter_uid",
             (project["project_uid"], branch_uid))])
-        result["archived"].extend([{"object_type": "scene", **dict(row)} for row in self.db.query(
-            "SELECT s.scene_uid,s.title,s.scene_number,s.chapter_uid,c.title AS chapter_title "
-            "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
-            "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
-            "AND EXISTS (SELECT 1 FROM writing_object_state st WHERE st.branch_uid=? "
-            "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='tombstoned') "
-            "AND NOT EXISTS (SELECT 1 FROM writing_object_state ct WHERE ct.branch_uid=? "
-            "AND ct.object_type='chapter' AND ct.object_uid=c.chapter_uid AND ct.lifecycle_state='tombstoned') "
-            "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
-            (project["project_uid"], branch_uid, branch_uid))])
+        if self._branch_placements_enabled():
+            archived_scenes = self.db.query(
+                "SELECT s.scene_uid,s.title,s.scene_number,pl.chapter_uid AS chapter_uid,"
+                "c.title AS chapter_title,pl.sort_key "
+                "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                "JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid "
+                "JOIN writing_books b ON b.book_uid=c.book_uid WHERE pl.branch_uid=? "
+                "AND b.project_uid=? AND pl.visibility_state='tombstoned' "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state ct WHERE ct.branch_uid=? "
+                "AND ct.object_type='chapter' AND ct.object_uid=pl.chapter_uid AND ct.lifecycle_state='tombstoned') "
+                "ORDER BY b.order_index,c.order_index,pl.sort_key COLLATE BINARY,s.scene_uid",
+                (branch_uid,project["project_uid"],branch_uid))
+        else:
+            archived_scenes = self.db.query(
+                "SELECT s.scene_uid,s.title,s.scene_number,s.chapter_uid,c.title AS chapter_title "
+                "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+                "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
+                "AND EXISTS (SELECT 1 FROM writing_object_state st WHERE st.branch_uid=? "
+                "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='tombstoned') "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state ct WHERE ct.branch_uid=? "
+                "AND ct.object_type='chapter' AND ct.object_uid=c.chapter_uid AND ct.lifecycle_state='tombstoned') "
+                "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
+                (project["project_uid"], branch_uid, branch_uid))
+        result["archived"].extend([{"object_type": "scene", **dict(row)} for row in archived_scenes])
         return result
 
     def create_writing_object(self, branch_uid, object_type, title, parent_uid=None, object_uid=None):
@@ -163,6 +213,10 @@ class WritingMixin:
                                        (parent_uid,))[0]["n"]
                 self.db.exec("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                              (uid, parent_uid, number, order, title, "planned", None, None, None, "{}", now, now))
+                if self._branch_placements_enabled():
+                    from .placement_backfill import insert_scene_placements_all_branches
+                    insert_scene_placements_all_branches(
+                        self.db,uid,parent_uid,updated_at=now)
             else:
                 raise StorageError("unsupported writing object_type")
             row = self._get_writing_row(object_type, uid)
