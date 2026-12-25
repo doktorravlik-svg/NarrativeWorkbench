@@ -579,3 +579,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Re-read actual branch: the same test already contains a 0.2.2 expectation (branch blob differs from failed run); do not repeat that edit. Replaced a separate unconditional 0.2.0 reopen PASS with an actual current-marker assertion (2070884).
 - [ ] Confirm CI for 2070884 and full final branch; no release gate closure until all jobs pass. Historical 0.1.27/0.1.22 fixtures currently reconstruct old boundaries by removing selected objects and rewinding the marker, not byte-for-byte historical snapshots. Keep independent historical snapshot coverage open.
 - [ ] Direct _migrate marker ownership remains legacy by default (write_version=False); production _ensure_schema uses write_version=True. Test fixture manually publishes marker after direct call; do not change public/internal ownership semantics without auditing callers.
+
+### PLAN3 — Provider transport and Observer recovery (26.12.2026)
+- [x] Re-read current migration test fixtures: current head assertions use SCHEMA_VERSION; do not repeat stale edits based on older run logs.
+- [x] Handle direct ConnectionRefusedError as ProviderUnavailable after cancellation precedence, in addition to wrapped urllib refusal (aa97ecf).
+- [x] Extend existing provider streaming tests with deterministic wrapped/direct refusal, timeout, unknown URL reason and HTTP 503 classification; no live provider required (0bd436d).
+- [x] Add Observer regression for three unhealthy / six healthy thresholds and immediate explicit provider refusal, using temporary isolated storage path (6283ada).
+- [ ] Verify all new fixtures and migration suites on final CI; do not infer green from Windows-only success or intermediate commits.
+- [ ] Real provider compatibility and independent historical SQLite snapshots remain separate acceptance items.
