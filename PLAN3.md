@@ -593,3 +593,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Inspected test registry and FieldRegistry.resolve: tracker fixture used secret.known_by but registry lacked that exact field; default quarantine means canonical insertion is not guaranteed. Added test-only registry field and independent canonical/FTS candidate assertions in 6e87a50.
 - [ ] Verify repaired fixture on final CI. If canonical insertion or candidate still fails, inspect exact parser/ledger result before changing production ACL or search.
 - [ ] Package 4A remains open until full CI and lifecycle matrix pass.
+
+### PLAN3 — schema migration CI gate follow-up
+- [x] Inspected completed runs 51856897949 and 51856932950: Windows passed; Ubuntu failed at schema migration because the executed test still asserted 0.2.0 against current 0.2.2.
+- [x] Current branch file tests/test_adapter_0123_memory_queue_schema.py already asserts 0.2.2 and compares persisted markers to SCHEMA_VERSION; the failing logs are not evidence for that newer file state.
+- [ ] Verify a workflow run triggered after the current schema fixture revision; do not treat the old run as green or as proof that later suites passed.
