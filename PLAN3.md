@@ -558,3 +558,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Reviewed Python 3.14 urllib.error/urllib.request and http.client primary docs: URLError.reason may be an exception or string; read exceptions can propagate directly; RemoteDisconnected is distinct from connection refusal.
 - [x] Reviewed SQLite FTS5 primary docs and official forum discussion with Dan Kennedy: LIKE ESCAPE cannot use trigram optimization; contentless LIKE/GLOB may require actual source values. No schema change based on this review alone.
 - [ ] Verify final CI and actual provider transport refusal path with deterministic fixture; test hysteresis and recovery before closure.
+
+### PLAN3 — CI migration fixture alignment (26.12.2026)
+- [x] Run 51856897949: Ubuntu passed primary Adapter migration suite, populated legacy preservation, foreign-key check and second reopen; next suite stopped at stale SCHEMA_VERSION == 0.2.0 assertion in test_adapter_0123_memory_queue_schema.py.
+- [x] Updated only current fresh-schema assertion to 0.2.2 in 7332e99; historical migration fixtures remain unchanged.
+- [ ] Confirm complete migration suite and final branch CI on commit after this checkpoint. No release closure until verified.
