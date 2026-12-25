@@ -51,6 +51,28 @@ class PlacementMigrationTests(unittest.TestCase):
                 return conn.execute(sql, args)
         return DB()
 
+    def test_cross_chapter_move_is_branch_local_and_rejects_stale_order(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, move_branch_placement, read_branch_placements
+        conn = self.make_db()
+        db = self.adapter(conn)
+        conn.execute("INSERT INTO writing_chapters VALUES ('c2','b')")
+        conn.commit()
+        conn.execute("BEGIN IMMEDIATE")
+        prepare_placement_table(db)
+        conn.commit()
+        conn.execute("BEGIN IMMEDIATE")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            move_branch_placement(db, "parent", "s1", "c", "c2",
+                expected_source=[], expected_target=[], target_index=0, updated_at=9)
+        move_branch_placement(db, "parent", "s1", "c", "c2",
+            expected_source=["s1","s2"], expected_target=[], target_index=0, updated_at=9)
+        self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"parent","c2")], ["s1"])
+        self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"parent","c",visibility=("archived",))], ["s2"])
+        self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"fork","c",visibility=("tombstoned",))], ["s1"])
+        conn.rollback()
+        self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"parent","c")], ["s1"])
+        self.assertEqual(read_branch_placements(db,"parent","c2"), [])
+
     def test_branch_order_visibility_and_idempotency(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()
