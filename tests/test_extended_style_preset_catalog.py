@@ -38,6 +38,17 @@ class ExtendedStylePresetCatalogTests(unittest.TestCase):
         cls.order = {p["identifier"]: p for p in cls.core["prompt_order"]}
         cls.presets = {p["uid"]: p for p in cls.catalog["presets"]}
 
+    def test_glm53_profile_has_resolvable_sampling_contract(self):
+        profile = self.catalog["genre_mixer"]["model_profiles"]["glm5_3_balanced"]
+        self.assertEqual(profile["i18n_key"], "presets.mixer.model.glm5_3_balanced")
+        self.assertEqual(profile["settings_overrides"], {
+            "temperature": 0.8,
+            "top_p": 0.9,
+            "repetition_penalty": 1.02,
+            "dry_multiplier": 0.5,
+        })
+        self.assertFalse({"temperature", "top_p", "rep_pen", "dry_multiplier"} & profile.keys())
+
     def test_six_styles_exist_in_prompt_and_order_and_group(self):
         self.assertTrue(STYLE_IDS.issubset(self.prompts))
         self.assertTrue(STYLE_IDS.issubset(self.order))
