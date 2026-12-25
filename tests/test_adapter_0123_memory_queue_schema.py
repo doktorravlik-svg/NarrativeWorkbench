@@ -113,7 +113,7 @@ def test_fresh_and_upgrade_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.2.0", "Adapter schema version is 0.2.0")
+            check(SCHEMA_VERSION == "0.2.2", "Adapter schema version is 0.2.2")
             version = adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
             check(version == SCHEMA_VERSION, "fresh database records current schema version")
