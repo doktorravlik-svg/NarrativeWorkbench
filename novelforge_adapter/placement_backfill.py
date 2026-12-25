@@ -64,18 +64,64 @@ def backfill_placements(db):
 
 
 def verify_placements(db):
-    """Verify exact legacy parity before accepting an existing projection."""
-    expected = expected_placements(db)
-    fields = ("branch_uid", "scene_uid", "chapter_uid", "sort_key",
-              "visibility_state", "updated_at")
-    actual = db.query("""SELECT branch_uid,scene_uid,chapter_uid,sort_key,
-        visibility_state,updated_at FROM writing_scene_placements
-        ORDER BY branch_uid,scene_uid""")
-    if [tuple(row[k] for k in fields) for row in actual] != expected:
-        raise ValueError("placement projection differs from legacy state")
+    """Verify projection integrity without comparing branch-local order to legacy indices.
+
+    Once a branch has moved a scene, writing_scenes.chapter_uid/order_index are
+    historical identity metadata, not an ordering source. Re-running migration
+    verification must therefore validate ownership, cardinality, Base62 keys,
+    visibility and foreign keys, never demand parity with the old shared order.
+    """
+    counts = db.query("""
+        SELECT
+          (SELECT COUNT(*) FROM writing_scene_placements) AS actual_count,
+          (SELECT COUNT(*) FROM writing_scenes s
+             JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid
+             JOIN writing_books bk ON bk.book_uid=c.book_uid
+             JOIN writing_projects p ON p.project_uid=bk.project_uid
+             JOIN branches b ON b.story_uid=p.story_uid) AS expected_count
+    """)[0]
+    if counts["actual_count"] != counts["expected_count"]:
+        raise ValueError("placement projection cardinality mismatch")
+    invalid_owners = db.query("""
+        SELECT COUNT(*) AS n
+        FROM writing_scene_placements pl
+        JOIN writing_scenes s ON s.scene_uid=pl.scene_uid
+        JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid
+        JOIN writing_books bk ON bk.book_uid=c.book_uid
+        JOIN writing_projects p ON p.project_uid=bk.project_uid
+        JOIN branches b ON b.branch_uid=pl.branch_uid
+        WHERE p.story_uid<>b.story_uid
+    """)[0]["n"]
+    if invalid_owners:
+        raise ValueError("placement scene/chapter does not belong to branch story")
+    rows = db.query("""
+        SELECT pl.branch_uid,pl.scene_uid,pl.sort_key,pl.visibility_state,
+               COALESCE(o.status,s.status) AS object_status,
+               COALESCE(o.lifecycle_state,'active') AS lifecycle_state
+        FROM writing_scene_placements pl
+        JOIN writing_scenes s ON s.scene_uid=pl.scene_uid
+        LEFT JOIN writing_object_state o ON o.branch_uid=pl.branch_uid
+          AND o.object_type='scene' AND o.object_uid=pl.scene_uid
+    """)
+    for row in rows:
+        key = row["sort_key"]
+        if not isinstance(key,str) or len(key)>256:
+            raise ValueError("invalid placement sort key length")
+        try:
+            validate_key(key)
+        except (TypeError,ValueError) as exc:
+            raise ValueError("invalid fractional placement key") from exc
+        expected_visibility = (
+            "tombstoned" if row["lifecycle_state"]=="tombstoned" else
+            "archived" if row["object_status"]=="archived" else
+            "active" if row["lifecycle_state"]=="active" else "inactive")
+        if row["visibility_state"] not in VISIBILITY_STATES:
+            raise ValueError("invalid placement visibility")
+        if row["visibility_state"] != expected_visibility:
+            raise ValueError("placement visibility differs from branch object lifecycle")
     if db.query("PRAGMA foreign_key_check(writing_scene_placements)"):
         raise ValueError("placement foreign key check failed")
-    return len(expected)
+    return counts["actual_count"]
 
 
 def prepare_placement_table(db):
@@ -151,13 +197,7 @@ def initialize_branch_placements(db, branch_uid, source_branch_uid=None):
 
     expected = [row for row in expected_placements(db) if row[0] == branch_uid]
     if existing:
-        fields = ("branch_uid","scene_uid","chapter_uid","sort_key","visibility_state","updated_at")
-        actual = [tuple(r[k] for k in fields) for r in db.query(
-            "SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at "
-            "FROM writing_scene_placements WHERE branch_uid=? ORDER BY branch_uid,scene_uid",
-            (branch_uid,))]
-        if actual != sorted(expected):
-            raise ValueError("existing root placements differ from legacy baseline")
+        verify_placements(db)
         return len(existing)
     for row in expected:
         db.exec("""INSERT INTO writing_scene_placements
