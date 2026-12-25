@@ -16,7 +16,11 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             else:
                 self.db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         # Existing DBs are never pre-mutated by the latest schema script; migrations own DDL.
-        self._migrate(write_version=True)
+        migrated = self._migrate(write_version=True)
+        if not migrated:
+            # An already-current database still receives full fail-closed checks.
+            self._verify_structure()
+            self._verify_rollup_archive()
         self.db.exec("INSERT OR REPLACE INTO meta VALUES ('core_compat', ?)", (CORE_COMPAT,))
 
     @staticmethod
@@ -38,11 +42,12 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         rows = self.db.query("SELECT value FROM meta WHERE key='schema_version'")
         prev = rows[0]["value"] if rows else None
         if prev == SCHEMA_VERSION:
-            return
+            return False
         if prev is not None and self._ver_tuple(prev) > self._ver_tuple(SCHEMA_VERSION):
             raise StorageError("downgrade forbidden: db %s > code %s" % (prev, SCHEMA_VERSION))
         # One transaction covers every migration and structural verification.
         # The schema version marker is written inside this transaction after verification.
+        return True
         self.db.begin()
         try:
             steps = [

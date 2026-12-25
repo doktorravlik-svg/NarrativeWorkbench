@@ -199,5 +199,6 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 
 ### Package 2 — ordered migration transaction boundary
 - [x] `_ensure_schema()` finalizes `schema_version` inside the ordered migration transaction, after structural and rollup verification; direct `_migrate()` retains the existing marker-ownership behavior.
-- [x] Regression exercises the version-finalizing migration path from a historical marker, injected verifier failure, rollback of DDL/version, successful retry and idempotent rerun. Existing 0.1.23 schema test continues to assert that direct `_migrate()` does not advance the marker.
+- [x] Current-version reopen still runs both structural verifiers; migration path reports whether it upgraded so checks are neither skipped nor needlessly run outside the transaction.
+- [x] Regression exercises `_ensure_schema()` from a historical marker, injected verifier failure, rollback of DDL/version, successful retry and idempotent reopen. Existing 0.1.23 schema test continues to assert that direct `_migrate()` does not advance the marker.
 - [ ] Confirm CI and complete the remaining 0.2.0 activation matrix; `_mig_020` is still deliberately unregistered and version remains 0.1.28.

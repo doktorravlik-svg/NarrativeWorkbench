@@ -172,20 +172,20 @@ class PlacementSchema020Tests(unittest.TestCase):
         with patch.object(self.adapter, "_verify_rollup_archive",
                           side_effect=RuntimeError("injected ordered verifier failure")):
             with self.assertRaisesRegex(RuntimeError, "ordered verifier failure"):
-                self.adapter._migrate(write_version=True)
+                self.adapter._ensure_schema()
         version = self.adapter.db.query(
             "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
         self.assertEqual(version, "0.1.27")
         self.assertFalse(self.adapter.db.query(
             "SELECT 1 FROM sqlite_master WHERE type='table' "
             "AND name='writing_scene_placements'"))
-        self.adapter._migrate(write_version=True)
+        self.adapter._ensure_schema()
         version = self.adapter.db.query(
             "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
         self.assertEqual(version, SCHEMA_VERSION)
         self.adapter._verify_structure()
         self.adapter._verify_rollup_archive()
-        self.adapter._migrate(write_version=True)
+        self.adapter._ensure_schema()
 
     def test_migration_ddl_and_backfill_roll_back_together(self):
         self.adapter.db.begin()
