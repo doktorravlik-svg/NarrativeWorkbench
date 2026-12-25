@@ -132,6 +132,68 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(StorageError, "placement snapshot mismatch"):
             self.adapter._verify_materialized_snapshot("snapshot-check", snapshot)
 
+    def test_chapter_archive_cascade_uses_branch_local_children_and_preserves_independent_archive(self):
+        first, second = self.scene_uids
+        book_uid = self.adapter.db.query(
+            "SELECT book_uid FROM writing_chapters WHERE chapter_uid=?",
+            (self.chapter_uid,))[0]["book_uid"]
+        destination = self.adapter.create_writing_object(
+            "main", "chapter", "Branch-local destination", book_uid)
+        self.adapter.move_writing_object(
+            "main", "scene", second, "chapter", destination["chapter_uid"], 0,
+            self.adapter.get_state_version("main"), "Move into the destination chapter")
+        third = self.adapter.create_writing_object(
+            "main", "scene", "Independently archived scene", destination["chapter_uid"])["scene_uid"]
+
+        independent = self.adapter.preview_writing_lifecycle(
+            "main", "scene", third, "archive")
+        self.adapter.set_writing_lifecycle(
+            "main", "scene", third, "archive",
+            independent["expected_version"], independent["preview_digest"],
+            "Archive this child independently")
+
+        chapter_preview = self.adapter.preview_writing_lifecycle(
+            "main", "chapter", destination["chapter_uid"], "archive")
+        self.assertEqual(chapter_preview["affected_scene_count"], 2)
+        self.assertEqual(chapter_preview["child_scene_transition_count"], 1)
+        archived = self.adapter.set_writing_lifecycle(
+            "main", "chapter", destination["chapter_uid"], "archive",
+            chapter_preview["expected_version"], chapter_preview["preview_digest"],
+            "Archive only this branch's destination chapter")
+        self.assertEqual(archived["child_scene_transitions"], 1)
+        parent_visible = {row["scene_uid"] for row in
+                          self.adapter.get_writing_hierarchy("main")["scenes"]}
+        fork_visible = {row["scene_uid"] for row in
+                        self.adapter.get_writing_hierarchy("fork")["scenes"]}
+        self.assertNotIn(second, parent_visible)
+        self.assertNotIn(third, parent_visible)
+        self.assertIn(second, fork_visible)
+        self.assertIn(third, fork_visible)
+
+        restore_preview = self.adapter.preview_writing_lifecycle(
+            "main", "chapter", destination["chapter_uid"], "restore")
+        restored = self.adapter.set_writing_lifecycle(
+            "main", "chapter", destination["chapter_uid"], "restore",
+            restore_preview["expected_version"], restore_preview["preview_digest"],
+            "Restore only the chapter-cascaded scene")
+        self.assertEqual(restored["child_scene_transitions"], 1)
+        parent_timeline = [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+            "main", destination["chapter_uid"])["scenes"]]
+        fork_timeline = [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+            "fork", destination["chapter_uid"])["scenes"]]
+        self.assertEqual(parent_timeline, [second])
+        self.assertEqual(fork_timeline, [third])
+        placements = {
+            (row["branch_uid"], row["scene_uid"]): row["visibility_state"]
+            for row in self.adapter.db.query(
+                "SELECT branch_uid,scene_uid,visibility_state FROM writing_scene_placements "
+                "WHERE scene_uid IN (?,?)", (second, third))
+        }
+        self.assertEqual(placements[("main", second)], "active")
+        self.assertEqual(placements[("main", third)], "tombstoned")
+        self.assertEqual(placements[("fork", second)], "active")
+        self.assertEqual(placements[("fork", third)], "active")
+
     def test_reorder_flows_through_summary_audit_compile_export_and_nested_fork(self):
         self.adapter.db.begin()
         try:

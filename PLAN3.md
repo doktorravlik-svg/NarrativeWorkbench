@@ -279,3 +279,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Adapter 0.1.8, 0.1.9 and 0.1.10 raw-SQL authoring fixtures now explicitly backfill branch placements before exercising Context, Draft and fork APIs.
 - [x] Adapter 0.1.16 hierarchy test assertions now identify current Schema 0.2.0 while retaining its original physical hierarchy constraint checks.
 - [ ] Confirm these compatibility suites in the current CI after this fixture batch.
+
+### Chapter lifecycle cascade after branch-local move
+- [x] Added a genuine fork integration regression: move a scene into a different chapter in the parent branch, independently archive a sibling, archive/restore that chapter, and verify only the chapter-cascaded scene is restored.
+- [x] Assertions cover each branch's visible timeline and all four placement visibility rows; the fork retains the original scene location throughout.
+- [ ] Await the targeted placement and full CI runs.
