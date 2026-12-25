@@ -1,0 +1,51 @@
+# PLAN3 — План доставки фич и миграции 0.2.0
+
+Актуально с 25.12.2026. Основной план реализации. PLAN2.md — архив достижений и проверок 0.1.4–0.1.28.
+
+База: Schema 0.1.28 / Adapter 0.1.28.0-rc1 / Core 2.2.4. Цель: Schema 0.2.0 / Adapter 0.2.0.0-rc1. Рабочая ветка work/novelforge-output-contract-e1-e8, PR #3; main не изменяется.
+
+## Правила
+1. Подключать state_conditions.py, ordering.py, chapter_synopsis_worker.py, observer_facade.py к рабочему pipeline.
+2. Миграция — DDL, код, backfill и тесты одним функциональным пакетом.
+3. Пакетная разработка: локальные проверки, затем один финальный полный CI на пакет.
+4. Текущие версии в тестах через SCHEMA_VERSION и ADAPTER_RELEASE; исторические migration fixtures могут фиксировать исходную версию.
+5. SQLite Adapter — единый источник истины. Candidate ≠ Accepted Manuscript ≠ Canon. Строгий CSP, без frontend build. main не изменять.
+
+## Пакет 1 — State Conditions и хвосты 0.1.28
+- [ ] Runtime worldinfo.py: state_condition в KNOWN_ENTRY_FIELDS; AST validation при импорте и нормализации.
+- [ ] Adapter world_info.py: evaluate_state_condition в select/dry-run; ошибки fail-closed.
+- [ ] Context Builder: передавать только ACL-разрешённые L1/L3/L4 данные текущего POV.
+- [ ] Cherry-pick accepted draft: атомарно планировать one_line и detailed chapter rollups.
+- [ ] Ledger location resolver: только точное совпадение, без подстрочного поиска.
+- [ ] Schema verification: обязательные индексы idx_memory_summaries_lookup и idx_memory_summary_lineage_child.
+- [ ] Интеграционные тесты ACL, скрытого секрета, rollup и location resolver.
+- [ ] Локальные проверки и финальный CI пакета.
+
+## Пакет 2 — Base62 branch-local placement, Schema 0.2.0
+- [ ] _mig_020, версии и SQL: writing_scene_placements(branch_uid, scene_uid, chapter_uid, sort_key COLLATE BINARY, visibility_state, updated_at), PK(branch_uid,scene_uid), UNIQUE(branch_uid,chapter_uid,sort_key), RESTRICT FKs.
+- [ ] Транзакционный backfill для каждой ветки, порядок (order_index,scene_uid), ключи generate_n_keys_between, видимость из writing_object_state. Проверить принадлежность глав истории ветки и отклонить неоднозначные данные.
+- [ ] WritingMixin: move, split, merge, archive/restore в одной транзакции; generate_key_between; локальная перебалансировка главы при длине ключа >64.
+- [ ] Перевести hierarchy, timeline, scene queries и rollup manifest на branch-local порядок ORDER BY sort_key COLLATE BINARY,scene_uid.
+- [ ] BranchMixin: fork snapshot/materialization, cherry-pick и ремаппинг ключей.
+- [ ] Migration-тест заполненной 0.1.28 БД, FK check, паритет порядка, rollback, независимость родителя/форка, hot-gap.
+- [ ] Локальные проверки и финальный CI.
+
+## Пакет 3 — LLM Synopsis и RuntimeObserverFacade
+- [ ] Worker и memory-runner маршрутизируют generate_chapter_summary_rollup в chapter synopsis worker.
+- [ ] После готовности scene summaries автоматически enqueue synopsis при включённой настройке и отсутствии активного fallback.
+- [ ] Runtime/server lifecycle: observer startup и shutdown, освобождение ресурсов.
+- [ ] Автоматический deterministic rollup fallback при деградации; восстановление штатного режима после успешных ответов.
+- [ ] Сквозные тесты двух сцен и provider degradation/recovery.
+- [ ] Локальные проверки и финальный CI.
+
+## Пакет 4 — CJK, UI, Windows
+- [ ] FTS5 trigram CJK, триггеры синхронизации и migration 0.2.0/0.2.1.
+- [ ] CJK queries длиной >=3, ACL-фильтрация до выдачи.
+- [ ] Inspector/Status Board: ready/waiting/deterministic_fallback без лишних запросов.
+- [ ] Windows Python 3.14 local_test_runner.bat.
+- [ ] Live KoboldCPP/LM Studio: generation, stream cancellation, background worker, model switch.
+- [ ] DOCX/PDF/EPUB export в целевых ридерах.
+- [ ] Локальные проверки и финальный CI.
+
+## Критерий завершения
+Код интегрирован, тесты написаны и выполнены, CI подтверждён, документация обновлена. Независимые физические удаления и main merge требуют отдельного решения.
