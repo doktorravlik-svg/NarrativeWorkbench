@@ -5,6 +5,7 @@ from .world_info import select_world_info_entries
 class ContextMixin:
     # Explicit public scene fields only; never expose arbitrary payload or ledger paths.
     WORLD_INFO_SCENE_FIELDS = ("location", "region", "when_day")
+    WORLD_INFO_KNOWLEDGE_PATHS = ("knowledge.secret", "knowledge.knowledge", "knowledge.clue")
 
     @staticmethod
     def _strip_non_pov_private_fields(value):
@@ -241,7 +242,31 @@ class ContextMixin:
                     value = scene.get(field)
                     if type(value) in (str, int, float, bool) or value is None:
                         state_snapshot["scene"][field] = value
-            allowed_paths = frozenset("scene." + field for field in self.WORLD_INFO_SCENE_FIELDS)
+            # L4: expose only scalar facts explicitly known by the active POV and
+            # already accepted by both ACL gates above. Never expose another actor’s
+            # knowledge, raw ledger payload, or participant-only authorization.
+            if pov_char:
+                facts = {}
+                for rec in blocks:
+                    if rec.get("_layer") != "L4" or str(pov_char) not in parse_known(rec.get("known_by")):
+                        continue
+                    field = rec.get("rec_type")
+                    value = rec.get("now_value")
+                    if isinstance(value, str):
+                        try:
+                            value = json.loads(value)
+                        except (ValueError, TypeError):
+                            pass
+                    if field in ("secret", "knowledge", "clue") and type(value) in (str, int, float, bool):
+                        # Multiple distinct facts are ambiguous: fail closed for that path.
+                        if field in facts and facts[field] != value:
+                            facts[field] = None
+                        else:
+                            facts[field] = value
+                state_snapshot["knowledge"] = {k: v for k, v in facts.items() if v is not None}
+            allowed_paths = frozenset(
+                ["scene." + field for field in self.WORLD_INFO_SCENE_FIELDS]
+                + list(self.WORLD_INFO_KNOWLEDGE_PATHS))
             for decision in select_world_info_entries(
                 world_info, scan_texts, state_snapshot=state_snapshot, allowed_paths=allowed_paths
             ):
