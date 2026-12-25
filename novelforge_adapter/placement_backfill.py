@@ -7,7 +7,7 @@ REBALANCE_KEY_LENGTH = 32
 
 
 def evenly_spaced_keys(count):
-    if type(count) is not int or count < 0 or count >= CAPACITY:
+    if type(count) is not int or count < 0 or count >= CAPACITY - 1:
         raise ValueError("invalid placement count")
     return generate_n_keys_between(None, None, count)
 
@@ -301,8 +301,9 @@ def rebalance_branch_placements(db, branch_uid, chapter_uid, *, updated_at):
     old = [r["sort_key"] for r in rows]
     if not any(len(k) > REBALANCE_KEY_LENGTH for k in old):
         return False
-    temporary = generate_n_keys_between(None, old[0], len(old))
     fresh = generate_n_keys_between(None, None, len(old))
+    # Temporary keys must be disjoint from both old and final key sets.
+    temporary = generate_n_keys_between(None, min(old[0], fresh[0]), len(old))
     # Fresh keys can overlap old keys, but all rows move out first.
     for row, key in zip(rows, temporary):
         db.exec("UPDATE writing_scene_placements SET sort_key=? WHERE branch_uid=? AND scene_uid=?",

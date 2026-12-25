@@ -189,6 +189,19 @@ class PlacementMigrationTests(unittest.TestCase):
         self.assertTrue(reorder_branch_placements(db, "parent", "c", ["s2","s1"], expected_order=["s1","s2"], updated_at=20))
         conn.commit()
 
+    def test_rebalance_long_fractional_keys_preserves_order(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, rebalance_branch_placements
+        conn, db = self.make_db()
+        db.exec("BEGIN IMMEDIATE")
+        prepare_placement_table(db)
+        db.exec("UPDATE writing_scene_placements SET sort_key=? WHERE branch_uid='parent' AND scene_uid='s1'", ("a0" + "1" * 33,))
+        self.assertTrue(rebalance_branch_placements(db, "parent", "c", updated_at=9))
+        rows = db.query("SELECT scene_uid,sort_key FROM writing_scene_placements WHERE branch_uid='parent' ORDER BY sort_key COLLATE BINARY")
+        self.assertEqual([r["scene_uid"] for r in rows], ["s1", "s2"])
+        self.assertTrue(all(len(r["sort_key"]) <= 32 for r in rows))
+        self.assertFalse(rebalance_branch_placements(db, "parent", "c", updated_at=10))
+        conn.rollback()
+
     def test_drift_fails_closed(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()

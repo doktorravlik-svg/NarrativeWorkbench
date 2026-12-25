@@ -152,3 +152,5 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Synopsis/observer production routing и fallback не заявлены завершёнными: необходим отдельный сквозной worker/server/plugin lifecycle с тестами lease/provider/fallback.
 - [~] on_edit принимает optional swipe_uid и ограничивает прямые проекции и dependency roots; отсутствие UID сохраняет legacy поведение. Необходимо подключить host callback и проверить интеграцию нескольких свайпов до закрытия пункта.
 - [ ] CJK trigram FTS и триггеры синхронизации не реализованы в этом блоке; текущий unicode61 prefix не решает поиск в середине строки.
+
+- Rebalance staging: temporary namespace ниже минимума старых и новых ключей; добавлена регрессия длинного ключа и no-op повторного запуска.
