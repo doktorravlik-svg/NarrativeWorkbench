@@ -26,7 +26,7 @@ class FakeClient:
 
 def make_task():
     manifest = {
-        "manifest_version": 2,
+        "manifest_version": 1,
         "policy": "scene_summary_rollup",
         "branch_uid": "b1",
         "chapter_uid": "c1",

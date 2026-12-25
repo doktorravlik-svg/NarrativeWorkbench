@@ -629,7 +629,8 @@ class MemoryQueueMixin:
             if len(snapshot["manifest"]["scenes"]) < 2:
                 raise StorageError("LLM synopsis requires at least two scenes")
             digest = snapshot["manifest_hash"]
-            payload = dict(snapshot, mode="scene_summary_rollup", model_call_required=True)
+            payload = dict(snapshot, mode="scene_summary_rollup",
+                            model_call_required=True, chapter_projection_created=False)
             encoded = self._memory_json_bytes(payload)
             if len(encoded) > self.MEMORY_INPUT_MAX_BYTES or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
                 raise StorageError("synopsis input exceeds queue limits")
