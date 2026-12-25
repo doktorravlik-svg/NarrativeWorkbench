@@ -84,7 +84,8 @@ class SillyTavernWorkerTests(unittest.TestCase):
             result = self.call("record_memory_task_observation", {
                 "duration_ms": 123.5, "schema_valid": False,
                 "output_text": "private synopsis prose " * 120})
-            self.assertTrue(result["deterministic_fallback_active"])
+            # Observer hysteresis requires three consecutive unhealthy events.
+            self.assertEqual(result["deterministic_fallback_active"], index == 2)
         with opened_database(self.db_path) as db:
             row = db.execute("SELECT value FROM meta WHERE key='observer_baseline'").fetchone()
         self.assertIsNotNone(row)

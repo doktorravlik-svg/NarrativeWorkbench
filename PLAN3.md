@@ -377,3 +377,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Replaced the incorrect static-SQL presence check with a source-level migration contract: schema 0.2.0 must register `_mig_020`, call `prepare_placement_table`, and the canonical builder must own the placement CREATE TABLE DDL.
 - [x] Keeps `novelforge_adapter.sql` a valid 0.1.28 bootstrap baseline; migration-owned 0.2.0 tables are no longer incorrectly expected in that file.
 - [ ] Confirm compatibility checker and the complete current CI.
+
+### Observer hysteresis regression expectation
+- [x] Runner bridge test now asserts the documented three-consecutive-unhealthy hysteresis (false for the first two observations, true on the third), rather than expecting fallback after every individual event.
+- [ ] Re-run SillyTavern worker, runner and full Package 3 CI.
