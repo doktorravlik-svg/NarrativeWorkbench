@@ -30,11 +30,13 @@
 ## Пакет 2 — Base62 branch-local placement, Schema 0.2.0
 - [ ] _mig_020, версии и SQL: writing_scene_placements(branch_uid, scene_uid, chapter_uid, sort_key COLLATE BINARY, visibility_state, updated_at), PK(branch_uid,scene_uid), UNIQUE(branch_uid,chapter_uid,sort_key), RESTRICT FKs.
 - [ ] Транзакционный backfill для каждой ветки, порядок (order_index,scene_uid), ключи generate_n_keys_between, видимость из writing_object_state. Проверить принадлежность глав истории ветки и отклонить неоднозначные данные.
-- [ ] WritingMixin: move, split, merge, archive/restore в одной транзакции; generate_key_between; локальная перебалансировка главы при длине ключа >64.
+- [ ] WritingMixin: move, split, merge, archive/restore в одной транзакции; generate_key_between; локальная перебалансировка главы текущей ветки при длине ключа >32; MAX_SCENE_SORT_KEY_LENGTH = 32; Move + Rebalance + Rollup атомарны, безопасная двухфазная замена UNIQUE ключей.
 - [ ] Перевести hierarchy, timeline, scene queries и rollup manifest на branch-local порядок ORDER BY sort_key COLLATE BINARY,scene_uid.
 - [ ] BranchMixin: fork snapshot/materialization, cherry-pick и ремаппинг ключей.
 - [ ] Migration-тест заполненной 0.1.28 БД, FK check, паритет порядка, rollback, независимость родителя/форка, hot-gap.
 - [ ] Локальные проверки и финальный CI.
+
+- [ ] После успешной 0.2.0 перенести _mig_012–_mig_0128 в migrations_legacy.py без изменения поведения; проверять пустую и историческую БД, rollback и повторный upgrade.
 
 ## Пакет 3 — LLM Synopsis и RuntimeObserverFacade
 - [ ] Worker и memory-runner маршрутизируют generate_chapter_summary_rollup в chapter synopsis worker.
@@ -44,6 +46,8 @@
 - [ ] Сквозные тесты двух сцен и provider degradation/recovery.
 - [ ] Локальные проверки и финальный CI.
 
+- [ ] Observer: bounded UTF-8 zlib compression (80–8192 bytes, ratio <0.22), hysteresis 3 unhealthy / 6 healthy; проверить multilingual false positives, boundary, fallback/recovery и отсутствие raw output в meta.
+
 ## Пакет 4 — CJK, UI, Windows
 - [ ] FTS5 trigram CJK, триггеры синхронизации и migration 0.2.0/0.2.1.
 - [ ] CJK queries длиной >=3, ACL-фильтрация до выдачи.
@@ -52,6 +56,10 @@
 - [ ] Live KoboldCPP/LM Studio: generation, stream cancellation, background worker, model switch.
 - [ ] DOCX/PDF/EPUB export в целевых ридерах.
 - [ ] Локальные проверки и финальный CI.
+
+- [ ] После проверки изоляции тестов настроить pytest -n auto в CI и local_test_runner.bat; добавить pytest-xdist, проверить shared ports/files и serial exceptions.
+- [ ] Runtime generate: context_build_ms, provider_ms, persist_ms в diagnostics.jsonl; монотонный таймер, запись в finally без raw prompts/outputs; тесты успеха и ошибок.
+- [ ] Архивировать проверенные устаревшие docs в docs/archive/ с сохранением истории и исправлением ссылок; не удалять активные контракты.
 
 ## Критерий завершения
 Код интегрирован, тесты написаны и выполнены, CI подтверждён, документация обновлена. Независимые физические удаления и main merge требуют отдельного решения.
