@@ -5,6 +5,8 @@ Callers must build scan text only from data already authorized for the active PO
 """
 from __future__ import annotations
 
+from .state_conditions import ConditionValidationError, evaluate_state_condition
+
 
 def _valid_scan_depth(value, fallback):
     if isinstance(value, bool) or not isinstance(value, int):
@@ -55,7 +57,7 @@ def _entry_matches(entry, book_scan_depth, scan_texts):
     return any(hits)  # AND_ANY (default)
 
 
-def evaluate_world_info_activation(world_info, scan_texts):
+def evaluate_world_info_activation(world_info, scan_texts, *, state_snapshot=None, allowed_paths=frozenset()):
     """Return deterministic per-entry dry-run decisions without mutating input."""
     if not isinstance(world_info, dict) or not isinstance(world_info.get("entries"), list):
         return []
@@ -72,10 +74,19 @@ def evaluate_world_info_activation(world_info, scan_texts):
     ))
     for entry in entries:
         uid = entry.get("uid")
+        condition = entry.get("state_condition")
+        condition_ok = True
+        if condition is not None:
+            try:
+                condition_ok = evaluate_state_condition(condition, state_snapshot or {}, allowed_paths)["matched"]
+            except (ConditionValidationError, TypeError, ValueError):
+                condition_ok = False
         if entry.get("disable"):
             reason = "disabled"
         elif not isinstance(entry.get("content"), str) or not entry["content"].strip():
             reason = "empty_content"
+        elif not condition_ok:
+            reason = "state_condition_false_or_invalid"
         elif entry.get("constant"):
             reason = "constant"
         elif _entry_matches(entry, book_depth, texts):
@@ -93,14 +104,14 @@ def evaluate_world_info_activation(world_info, scan_texts):
     return decisions
 
 
-def select_world_info_entries(world_info, scan_texts):
+def select_world_info_entries(world_info, scan_texts, **state):
     """The single activation path used by Context Builder and dry-run."""
     return [
-        decision for decision in evaluate_world_info_activation(world_info, scan_texts)
+        decision for decision in evaluate_world_info_activation(world_info, scan_texts, **state)
         if decision["activated"]
     ]
 
 
-def dry_run_world_info(world_info, scan_texts):
+def dry_run_world_info(world_info, scan_texts, **state):
     """Explain activation using the exact same evaluator as production selection."""
-    return evaluate_world_info_activation(world_info, scan_texts)
+    return evaluate_world_info_activation(world_info, scan_texts, **state)
