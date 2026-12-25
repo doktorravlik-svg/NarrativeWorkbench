@@ -224,3 +224,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] CI exposed two stale test assumptions, not implementation defects: `bad` is a valid Base62 fractional key, and the rebalance fixture had moved its scene after its sibling before asserting original order.
 - [x] Use an actually invalid cursor key (`bad!`) and a >32-character valid key that remains before the same sibling; rebalance now tests order preservation rather than order inference.
 - [ ] Re-run the explicit placement suite, then review the Adapter 0.2.0 schema activation gate.
+
+### Placement migration fixture repairs
+- [x] Lifecycle synchronization test now seeds an actual branch-local scene state row before running the placement migration; it validates the existing row's tombstoned/active transitions against the installed trigger.
+- [x] NULL actor preflight test now uses an explicit historical nullable audit-table fixture. Current 0.1.28 schema correctly rejects NULL actor at insert time.
+- [ ] Re-run explicit placement suite including cross-surface integration; do not activate 0.2.0 until all tests pass.

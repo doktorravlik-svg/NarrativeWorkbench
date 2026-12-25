@@ -59,6 +59,14 @@ class PlacementSchema020Tests(unittest.TestCase):
             "SELECT 1 FROM writing_scene_placements")), 2)
 
     def test_lifecycle_state_trigger_keeps_placement_visibility_atomic(self):
+        # The scene fixture has no branch-local state until authoring starts.
+        # Insert a real state row before migration so the AFTER UPDATE trigger
+        # is exercised instead of silently updating zero rows.
+        self.adapter.db.exec(
+            "INSERT INTO writing_object_state "
+            "(branch_uid,object_type,object_uid,status,outline_text,metadata,content_hash,lifecycle_state,updated_at) "
+            "VALUES ('main','scene',?,'planned','','{}','','active',1)",
+            (self.scene["scene_uid"],))
         self.migrate()
         self.adapter.db.exec(
             "UPDATE writing_object_state SET lifecycle_state='tombstoned' "
@@ -119,6 +127,20 @@ class PlacementSchema020Tests(unittest.TestCase):
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
 
     def test_null_actor_legacy_history_fails_closed_and_retry_is_safe(self):
+        # Model an older audit table whose actor provenance was nullable;
+        # the current 0.1.28 DDL correctly declares actor NOT NULL.
+        self.adapter.db.exec("DROP TABLE writing_audit")
+        self.adapter.db.exec("""CREATE TABLE writing_audit (
+            audit_uid TEXT PRIMARY KEY,
+            branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+            object_type TEXT NOT NULL,
+            object_uid TEXT NOT NULL,
+            action TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            is_baseline INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+        )""")
         self.adapter.db.exec(
             "INSERT INTO writing_audit "
             "(audit_uid,branch_uid,object_type,object_uid,action,reason,actor,is_baseline,created_at) "
