@@ -99,3 +99,6 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Добавлен pure fixed-width Base62 key generator и branch-owned backfill helper; требует транзакцию caller.
 - [ ] Подключить DDL, migration и verifier в едином Schema 0.2.0 контракте; staged helper пока не вызывается runtime.
 - [ ] Проверить исторические orphan scenes и fork snapshots до активации.
+
+- [x] Placement projection preparation helper: constrained DDL, explicit backfill, cardinality/FK checks (not yet wired to automatic schema upgrade).
+- [ ] Switch all placement readers/writers and fork inheritance before enabling _mig_020.

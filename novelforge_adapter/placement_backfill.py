@@ -61,3 +61,38 @@ def backfill_placements(db):
                  "active" if row["lifecycle_state"]=="active" else "inactive",
                  row["updated_at"]))
     return len(rows)
+
+
+def prepare_placement_table(db):
+    """Create and populate the 0.2.0 projection inside the caller's write transaction.
+
+    This is intentionally not an automatic schema-version migration yet: legacy
+    readers still use writing_scenes for ordering and must switch first.
+    """
+    db.exec("""
+        CREATE TABLE IF NOT EXISTS writing_scene_placements (
+            branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+            scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
+            chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
+            sort_key TEXT COLLATE BINARY NOT NULL CHECK (
+                length(sort_key) = 10 AND sort_key NOT GLOB '*[^0-9A-Za-z]*'
+            ),
+            visibility_state TEXT NOT NULL CHECK (
+                visibility_state IN ('active','inactive','archived','tombstoned')
+            ),
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (branch_uid, scene_uid),
+            UNIQUE (branch_uid, chapter_uid, sort_key)
+        )
+    """)
+    existing = db.query("SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"]
+    if existing:
+        raise ValueError("placement projection already populated; explicit verification required")
+    count = backfill_placements(db)
+    actual = db.query("SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"]
+    if actual != count:
+        raise ValueError("placement backfill cardinality mismatch")
+    violations = db.query("PRAGMA foreign_key_check(writing_scene_placements)")
+    if violations:
+        raise ValueError("placement foreign key check failed")
+    return count
