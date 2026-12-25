@@ -239,10 +239,13 @@
         }
       },
       "glm5_3_balanced": {
-        "temperature": 0.8,
-        "top_p": 0.9,
-        "rep_pen": 1.02,
-        "dry_multiplier": 0.5
+        "i18n_key": "presets.mixer.model.glm5_3_balanced",
+        "settings_overrides": {
+          "temperature": 0.8,
+          "top_p": 0.9,
+          "repetition_penalty": 1.02,
+          "dry_multiplier": 0.5
+        }
       }
     }
   },
