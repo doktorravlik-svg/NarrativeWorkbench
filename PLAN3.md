@@ -130,3 +130,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Tests for fork isolation, stale requests, duplicate/missing scenes, no-op timestamps, injected mid-write failure and retry.
 - [ ] CI for this slice; production writer, cross-chapter move, fork inheritance and rollup remain open.
 - [ ] Require serialized write transaction at production integration boundary; no implicit commit or legacy dual-write in staged helper.
+
+### Profile contract repair
+- [x] GLM 5.3 uses nested settings_overrides and repetition_penalty; i18n key added.
+- [x] Catalog regression checks exact resolver input. CI verification pending.
