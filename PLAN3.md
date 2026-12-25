@@ -506,3 +506,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Removed duplicate mutating `profile_override` reasoning translation; the existing unified effective-profile block handles `off`, `minimal`, `low`, `medium`, `high`, `xhigh` without modifying caller input.
 - [ ] Add/execute HTTP and runtime regressions for steering forwarding, invalid values, reusable override dict and all reasoning levels; verify CI before closure.
 - [ ] Scene Steering UI, observer telemetry and remaining attachment findings require source verification and implementation; do not mark complete.
+
+### Runtime follow-up — Observer startup and provider model safety
+
+- [x] Verified `serve` omitted `observer_db_path`; pass configured Adapter DB to `create_server`, retaining existing explicit observer ownership/cleanup contract.
+- [x] Verified provider auto-detection could select an unfiltered loaded model when another chat model exists. Normalize loaded IDs and intersect with filtered chat models before selection; do not blindly trust TTS/embedding IDs.
+- [ ] Run CLI startup and shutdown regression with file-backed DB and existing observer fixtures.
+- [ ] Run provider discovery regression with mixed chat/TTS/embedding and loaded model payloads.
+- [ ] Runtime generation completion telemetry, UI steering and remaining audit items remain open; no CI verification claimed.
