@@ -196,7 +196,7 @@ def generate_chapter_synopsis(task, client_factory=None):
     scenes = manifest.get("scenes")
     if (task.get("target_type")!="chapter" or task.get("target_uid")!=manifest.get("chapter_uid")
             or task.get("branch_uid")!=manifest.get("branch_uid")
-            or len(scenes) if isinstance(scenes,list) else 0 < 2):
+            or not isinstance(scenes,list) or len(scenes)<2):
         raise ValueError("invalid_synopsis_identity")
     if not isinstance(scenes,list) or len(scenes)<2 or len(scenes)>500:
         raise ValueError("invalid_synopsis_scene_manifest")
