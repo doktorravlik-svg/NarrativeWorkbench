@@ -6,6 +6,14 @@
 **Открыто:** production Synopsis dispatch/Safe Runner, WAL applied/verified matrix, Continuity No-op, Scene Archive/Restore/Delete, полный cross-branch move/rollback. 
 **Миграционный gate:** [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md) — проект, не реализованная схема; fractional ordering не подключён к production. Не повторять закрытые задачи без нового критерия или регрессии.
 
+## 2026-12-25 — SQLite / FTS recovery planning checkpoint
+
+- [x] PLAN3 Package 4A expanded from the SQLite 3.55 research and follow-up review: migration release gate, canonical backfill, trigger/identity repair, transaction ownership, capability probe, CJK fallback, ACL, integrity and rollback tests, runtime security diagnostics and isolated P2 experiments.
+- [ ] Verify actual branch HEAD, schema registry and whether 0.2.1 was released before selecting forward migration number. Existing Package 2 Schema 0.2.0 remains a dependency; no historical migration rewritten.
+- [ ] Implement and test Package 4A P0 in one batch; then P1 diagnostics/docs and P2 only after core correctness is verified.
+- [ ] Run local regression and exact-HEAD CI; no implementation, test pass or runtime DLL version is claimed by this documentation update.
+- **Next step:** inspect actual schema/FTS definitions and migration registry on the working branch, record release gate and baseline, then implement the confirmed forward repair. PR #3 remains unmerged; main untouched.
+
 ---
 
 - 2026-12-23 — **Summary Context Builder exact-HEAD verification:** code/test HEAD `06cad26154f33e701b22f109fa4372cbb985d2cd`; Adapter workflow run `51326149809` PASS, including Writing Context Builder step 56, World Info/L4 ACL step 59, full regression, Compatibility Checker, Contract Smoke and Windows cross-process storage. Summary injection, detailed preference, stale-source rejection and hidden-L4 limited-POV suppression are verified. Static context-route audit completed (not a runtime security proof). Automatic Summary generation/rebuild scheduling remains open. PR #3 open/unmerged; `main` untouched.
