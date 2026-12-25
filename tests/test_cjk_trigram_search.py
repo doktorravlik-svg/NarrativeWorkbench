@@ -47,6 +47,52 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.get_state_version("main"))
         return draft
 
+    def test_migration_dry_run_rolls_back_version_and_derived_state(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("Україна 東京駅")
+        identity = ("main", "scene_draft", draft["draft_uid"])
+        self.adapter.db.exec(
+            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)
+        self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
+        before = [(r["name"], r["sql"]) for r in self.adapter.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")]
+        self.assertTrue(self.adapter._migrate(write_version=True, dry_run=True))
+        self.assertEqual(self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.1")
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
+        self.assertEqual([(r["name"], r["sql"]) for r in self.adapter.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")], before)
+        self.assertTrue(self.adapter._migrate(write_version=True))
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 1)
+        self.assertFalse(self.adapter._migrate(write_version=True))
+
+    def test_version_write_failure_rolls_back_real_migration(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("Україна 東京駅")
+        identity = ("main", "scene_draft", draft["draft_uid"])
+        self.adapter.db.exec(
+            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)
+        self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
+        self.adapter.db.exec(
+            "CREATE TEMP TRIGGER fail_on_version_write BEFORE INSERT ON meta "
+            "WHEN NEW.key='schema_version' AND NEW.value='0.2.2' "
+            "BEGIN SELECT RAISE(ABORT,'injected_version_write_failure'); END")
+        try:
+            with self.assertRaisesRegex(Exception, "injected_version_write_failure"):
+                self.adapter._migrate(write_version=True)
+        finally:
+            self.adapter.db.exec("DROP TRIGGER fail_on_version_write")
+        self.assertEqual(self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.1")
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
+        self.assertTrue(self.adapter._migrate(write_version=True))
+        self.adapter._verify_trigram_search_index()
+
     def test_forward_repair_backfills_canonical_rows_and_is_idempotent(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
