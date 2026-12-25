@@ -372,3 +372,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] MemoryQueueRunner reports successful model/fallback outcomes and failed/malformed inference to Observer before durable task completion/retry. Telemetry errors are isolated and cannot change queue authority.
 - [x] Tests verify provider-error fallback transitions, raw synopsis prose is absent from Observer meta, malformed telemetry flags are rejected, and the Node runner invokes the Observer bridge for an explicit fallback result.
 - [ ] Re-run Package 3 inference/runner/observer tests and full CI.
+
+### Compatibility Checker — migration-owned placement DDL
+- [x] Replaced the incorrect static-SQL presence check with a source-level migration contract: schema 0.2.0 must register `_mig_020`, call `prepare_placement_table`, and the canonical builder must own the placement CREATE TABLE DDL.
+- [x] Keeps `novelforge_adapter.sql` a valid 0.1.28 bootstrap baseline; migration-owned 0.2.0 tables are no longer incorrectly expected in that file.
+- [ ] Confirm compatibility checker and the complete current CI.

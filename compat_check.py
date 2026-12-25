@@ -26,6 +26,10 @@ def main():
         registry = json.load(fh)
     with open(SQL_FILE, encoding="utf-8") as fh:
         sql = fh.read()
+    with open(os.path.join(HERE, "novelforge_adapter", "schema.py"), encoding="utf-8") as fh:
+        migration_source = fh.read()
+    with open(os.path.join(HERE, "novelforge_adapter", "placement_backfill.py"), encoding="utf-8") as fh:
+        placement_source = fh.read()
     ad = load_adapter()
 
     # --- Core version ---
@@ -125,11 +129,19 @@ def main():
     check("sql events unique seq", "UNIQUE (branch_uid, seq)" in sql)
     check("sql source provenance", all(x in sql for x in ("source_swipe_uid", "source_revision", "source_state_version")))
     check("sql revision registry", "CREATE TABLE IF NOT EXISTS message_revisions" in sql)
-    # Keep the 0.1.28 baseline valid, but require the placement table as soon
-    # as the public Adapter schema version reaches 0.2.0 or later.
+    # 0.2.0 placement DDL is migration-owned, not part of the 0.1.28 fresh
+    # baseline SQL. Verify the ordered migration calls the canonical table
+    # builder instead of requiring the table in the static SQL bootstrap.
     if tuple(map(int, ad.SCHEMA_VERSION.split("."))) >= (0, 2, 0):
-        check("sql branch-local scene placements",
-              re.search(r"CREATE TABLE IF NOT EXISTS writing_scene_placements\b", sql) is not None)
+        migration_registered = (
+            '("0.2.0", self._mig_020)' in migration_source
+            and "def _mig_020(self)" in migration_source
+            and "prepare_placement_table(self.db)" in migration_source)
+        placement_ddl = (
+            "def prepare_placement_table" in placement_source
+            and "CREATE TABLE IF NOT EXISTS writing_scene_placements" in placement_source)
+        check("adapter branch-local placement migration registered",
+              migration_registered and placement_ddl)
     check("sql summaries last_event_id not null",
           "last_event_id INTEGER NOT NULL" in sql)
 
