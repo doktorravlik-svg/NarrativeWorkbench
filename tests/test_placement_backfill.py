@@ -287,6 +287,84 @@ class PlacementMigrationTests(unittest.TestCase):
         self.assertEqual(prepare_placement_table(db), 4)
         conn.rollback()
 
+    def test_fixed_width_conversion_rolls_back_with_indexes_and_foreign_keys(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        conn = self.make_db()
+        conn.execute("""CREATE TABLE writing_scene_placements (
+            branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+            scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
+            chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
+            sort_key TEXT COLLATE BINARY NOT NULL CHECK (
+                length(sort_key)=10 AND sort_key NOT GLOB '*[^0-9A-Za-z]*'),
+            visibility_state TEXT NOT NULL CHECK (
+                visibility_state IN ('active','inactive','archived','tombstoned')),
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY(branch_uid,scene_uid),
+            UNIQUE(branch_uid,chapter_uid,sort_key))""")
+        conn.execute("""CREATE INDEX idx_fixed_placement_order
+            ON writing_scene_placements(branch_uid,chapter_uid,sort_key COLLATE BINARY)""")
+        conn.execute("""CREATE TRIGGER trg_fixed_placement_touch
+            AFTER UPDATE OF visibility_state ON writing_scene_placements
+            BEGIN SELECT 1; END""")
+        original_rows = [
+            ("parent","s1","c","0000000001","active",1),
+            ("parent","s2","c","0000000002","archived",2),
+            ("fork","s1","c","0000000001","tombstoned",3),
+        ]
+        conn.executemany("INSERT INTO writing_scene_placements VALUES(?,?,?,?,?,?)", original_rows)
+        conn.commit()
+        db = self.adapter(conn)
+        original_exec = db.exec
+
+        def fail_before_legacy_drop(sql, args=()):
+            normalized = " ".join(sql.lower().split())
+            if normalized.startswith("drop table writing_scene_placements_fixed_legacy"):
+                raise RuntimeError("injected fixed-width conversion failure")
+            return original_exec(sql, args)
+
+        conn.execute("BEGIN IMMEDIATE")
+        db.exec = fail_before_legacy_drop
+        with self.assertRaisesRegex(RuntimeError, "fixed-width conversion failure"):
+            prepare_placement_table(db)
+        conn.rollback()
+        db.exec = original_exec
+
+        definition = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"
+        ).fetchone()[0]
+        self.assertIn("length(sort_key)=10", definition)
+        rows = conn.execute(
+            "SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at "
+            "FROM writing_scene_placements ORDER BY branch_uid,scene_uid"
+        ).fetchall()
+        self.assertEqual([tuple(row) for row in rows], original_rows)
+        names = {row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('index','trigger')")}
+        self.assertIn("idx_fixed_placement_order", names)
+        self.assertIn("trg_fixed_placement_touch", names)
+        self.assertFalse(conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='writing_scene_placements_fixed_legacy'").fetchall())
+        self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertEqual(prepare_placement_table(db), 4)
+        conn.commit()
+        upgraded_sql = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"
+        ).fetchone()[0]
+        self.assertIn("length(sort_key) BETWEEN 2 AND 256", upgraded_sql)
+        self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+        upgraded = conn.execute(
+            "SELECT branch_uid,scene_uid FROM writing_scene_placements "
+            "ORDER BY branch_uid,chapter_uid,sort_key COLLATE BINARY,scene_uid"
+        ).fetchall()
+        self.assertEqual([tuple(row) for row in upgraded],
+                         [("fork","s1"),("fork","s2"),("parent","s1"),("parent","s2")])
+        self.assertFalse(conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name IN "
+            "('idx_fixed_placement_order','trg_fixed_placement_touch')").fetchall())
+
     def test_drift_fails_closed(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()

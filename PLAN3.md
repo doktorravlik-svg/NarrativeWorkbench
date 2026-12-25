@@ -207,3 +207,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Fixed migration control flow: successful-upgrade return now occurs only after the transaction commits; the previous misplaced return skipped every migration step.
 - [x] Ordered-upgrade test now removes 0.1.28 rollup tables, injects a failure, verifies rollback, retries and asserts the missing tables are actually recreated.
 - [ ] Confirm adapter CI and Windows cross-process tests after this repair. Schema 0.2.0 remains unregistered.
+
+### Package 2 — placement migration and cross-surface integration matrix
+- [x] CI #51801796720 confirms ordered migration rollback/retry and preserves direct `_migrate()` marker ownership.
+- [x] Added fixed-width projection conversion rollback coverage with foreign keys, an explicit ordering index and trigger; verifies original DDL/data survive injected failure and retry converts to fractional keys.
+- [x] Added real Adapter cross-surface test: branch-local reorder changes Summary manifest and Compile/Markdown export order in the parent, leaves sibling fork order intact, and is inherited by a nested fork.
+- [x] Author Notes Audit regression verifies branch scoping after placement-based reorder and read-only behavior.
+- [ ] Run CI for this combined regression slice. Full 0.2.0 migration registration/version activation remains gated by broader historical fixture matrix and schema verifier wiring.
