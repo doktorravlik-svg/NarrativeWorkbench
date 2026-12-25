@@ -138,6 +138,7 @@ class RuntimeObserverFacade:
         repeated = looks_like_generation_loop(output_text)
         bad = not schema_valid or timed_out or quarantined or provider_unreachable or repeated
         with self._lock:
+            previous_fallback = self._fallback
             self._provider_down = bool(provider_unreachable)
             if bad:
                 self._unhealthy = min(3, self._unhealthy + 1)
@@ -150,7 +151,9 @@ class RuntimeObserverFacade:
                 if self._healthy >= 6:
                     self._fallback = False
             self._updates += 1
-            if self._updates >= self.PERSIST_EVERY_N_UPDATES:
+            # Persist transitions immediately: another process may be deciding
+            # whether it is safe to enqueue a new provider-backed synopsis.
+            if self._fallback != previous_fallback or self._updates >= self.PERSIST_EVERY_N_UPDATES:
                 self.save_to_meta()
             return self.evaluate_and_act()
 

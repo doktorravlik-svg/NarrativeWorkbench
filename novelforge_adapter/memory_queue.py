@@ -20,6 +20,147 @@ class MemoryQueueMixin:
     # Legacy SQL identifier reserved exclusively for the future LLM synopsis.
     # Deterministic rollup remains outside the outbox; no worker is enabled here.
     MEMORY_TASK_CHAPTER_SYNOPSIS = "generate_chapter_summary_rollup"
+    CHAPTER_SYNOPSIS_DISPATCH_META_KEY = "chapter_synopsis_dispatch"
+
+    def get_chapter_synopsis_dispatch(self):
+        """Read the persisted, opt-in auto-dispatch policy (disabled by default)."""
+        rows = self.db.query("SELECT value FROM meta WHERE key=?",
+                             (self.CHAPTER_SYNOPSIS_DISPATCH_META_KEY,))
+        if not rows:
+            return {"enabled": False, "profile_id": "summary", "profile_version": "1"}
+        try:
+            value = json.loads(rows[0]["value"])
+        except (TypeError, ValueError) as exc:
+            raise StorageError("chapter synopsis dispatch settings are corrupt") from exc
+        if (not isinstance(value, dict) or set(value) != {"enabled", "profile_id", "profile_version"}
+                or type(value.get("enabled")) is not bool
+                or not isinstance(value.get("profile_id"), str) or not value["profile_id"]
+                or len(value["profile_id"]) > 120
+                or not isinstance(value.get("profile_version"), str) or not value["profile_version"]
+                or len(value["profile_version"]) > 80):
+            raise StorageError("chapter synopsis dispatch settings are invalid")
+        return value
+
+    def set_chapter_synopsis_dispatch(self, enabled, profile_id="summary", profile_version="1"):
+        """Persist an explicit auto-dispatch opt-in without changing schema or branch state."""
+        if type(enabled) is not bool:
+            raise StorageError("enabled must be a boolean")
+        if (not isinstance(profile_id, str) or not profile_id.strip() or len(profile_id) > 120
+                or not isinstance(profile_version, str) or not profile_version.strip()
+                or len(profile_version) > 80):
+            raise StorageError("invalid chapter synopsis profile identity")
+        value = {"enabled": enabled, "profile_id": profile_id.strip(),
+                 "profile_version": profile_version.strip()}
+        self.db.begin()
+        try:
+            self.db.exec(
+                "INSERT INTO meta(key,value) VALUES(?,?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (self.CHAPTER_SYNOPSIS_DISPATCH_META_KEY,
+                 self._memory_json_bytes(value).decode("utf-8")))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return value
+
+    def _observer_fallback_active_in_transaction(self):
+        """Fail closed on a corrupt persisted observer baseline; absent means opt-out."""
+        rows = self.db.query("SELECT value FROM meta WHERE key='observer_baseline'")
+        if not rows:
+            return False
+        try:
+            value = json.loads(rows[0]["value"])
+            if (not isinstance(value, dict) or value.get("bundle_version") != 1
+                    or type(value.get("generation")) is not int or value["generation"] < 0
+                    or type(value.get("unhealthy")) is not int or not 0 <= value["unhealthy"] <= 3
+                    or type(value.get("healthy")) is not int or not 0 <= value["healthy"] <= 6
+                    or type(value.get("fallback")) is not bool):
+                return True
+            return value["fallback"]
+        except (TypeError, ValueError):
+            return True
+
+    def _enqueue_chapter_llm_synopsis_in_transaction(
+            self, branch_uid, chapter_uid, expected_version, summary_kind,
+            profile_id, profile_version, config):
+        """Insert a provider-pinned synopsis while caller owns the write transaction."""
+        from novelforge_runtime.providers import provider_config_fingerprint
+        snapshot = self._build_chapter_scene_summary_rollup_manifest_snapshot(
+            branch_uid, chapter_uid, expected_version, summary_kind)
+        if len(snapshot["manifest"]["scenes"]) < 2:
+            raise StorageError("LLM synopsis requires at least two scenes")
+        pin = dict(provider_id=str(config["id"]), provider_type=str(config["type"]),
+                   model_id=str(config["model"]),
+                   config_fingerprint=provider_config_fingerprint(config),
+                   provider_config_version=1, pin_policy="strict")
+        digest = snapshot["manifest_hash"]
+        payload = dict(snapshot, mode="scene_summary_rollup", summary_kind=summary_kind,
+                       model_call_required=True, chapter_projection_created=False)
+        encoded = self._memory_json_bytes(payload)
+        if len(encoded) > self.MEMORY_INPUT_MAX_BYTES or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
+            raise StorageError("synopsis input exceeds queue limits")
+        key = sha256(dict(branch_uid=branch_uid, chapter_uid=chapter_uid,
+                          task_type=self.MEMORY_TASK_CHAPTER_SYNOPSIS,
+                          manifest_hash=digest, profile_id=str(profile_id),
+                          profile_version=str(profile_version), **pin))
+        rows = self.db.query("SELECT task_uid,status FROM memory_outbox WHERE idempotency_key=?",
+                             (key,))
+        if rows:
+            return {"created": False, "task_uid": rows[0]["task_uid"], "status": rows[0]["status"]}
+        uid, now = "mtask-" + uuid.uuid4().hex, now_ts()
+        self.db.exec("""INSERT INTO memory_outbox
+            (task_uid,branch_uid,source_content_hash,source_state_version,task_type,
+             task_schema_version,result_schema_version,target_type,target_uid,profile_id,profile_version,
+             provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,
+             idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at)
+            VALUES (?,?,?,?,?,1,1,'chapter',?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)""",
+            (uid, branch_uid, digest, int(expected_version), self.MEMORY_TASK_CHAPTER_SYNOPSIS,
+             chapter_uid, str(profile_id), str(profile_version), pin["provider_id"], pin["provider_type"],
+             pin["model_id"], pin["config_fingerprint"], pin["provider_config_version"], pin["pin_policy"],
+             key, encoded.decode("utf-8"), hashlib.sha256(encoded).hexdigest(), now, now, now))
+        return {"created": True, "task_uid": uid, "status": "pending"}
+
+    def _maybe_auto_enqueue_chapter_llm_synopsis_in_transaction(
+            self, branch_uid, chapter_uid, summary_kind):
+        """Feature-gated enqueue after scene Summary readiness; never masks source waiting."""
+        from novelforge_adapter.memory_queue import ChapterRollupSourcesPending
+        setting = self.get_chapter_synopsis_dispatch()
+        if not setting["enabled"]:
+            return {"status": "disabled"}
+        if self._observer_fallback_active_in_transaction():
+            return {"status": "deterministic_fallback_active"}
+        try:
+            from novelforge_runtime.providers import load_provider_config
+            config = load_provider_config()
+        except Exception as exc:
+            # A temporary provider/config failure must not roll back a valid
+            # immutable scene Summary. Another scene Summary publication can retry.
+            return {"status": "provider_unavailable", "error_code": type(exc).__name__}
+        expected_version = self.get_state_version(branch_uid)
+        try:
+            return self._enqueue_chapter_llm_synopsis_in_transaction(
+                branch_uid, chapter_uid, expected_version, summary_kind,
+                setting["profile_id"], setting["profile_version"], config)
+        except ChapterRollupSourcesPending as exc:
+            return {"status": "waiting_for_sources", "reason": exc.reason,
+                    "scene_uid": exc.scene_uid}
+
+    def reconcile_auto_chapter_synopsis(self, branch_uid, chapter_uid, summary_kind="detailed"):
+        """Explicitly retry the configured auto-dispatch policy for one chapter."""
+        if summary_kind not in ("one_line", "detailed"):
+            raise StorageError("summary_kind must be one_line or detailed")
+        self.db.begin()
+        try:
+            result = self._maybe_auto_enqueue_chapter_llm_synopsis_in_transaction(
+                branch_uid, chapter_uid, summary_kind)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+
     MEMORY_OPERATION_CHAPTER_SYNOPSIS = "chapter_llm_synopsis"
     MEMORY_TASK_TYPE = "extract_proposals_from_candidate"
     MEMORY_TASK_SCHEMA = 1
@@ -617,46 +758,20 @@ class MemoryQueueMixin:
     def enqueue_chapter_llm_synopsis(self, branch_uid, chapter_uid, expected_version,
                                      summary_kind="detailed", profile_id="summary",
                                      profile_version="1"):
-        """Queue one provider-pinned synopsis from a current multi-scene rollup."""
-        from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
-        if not profile_id or not profile_version:
-            raise StorageError("missing synopsis profile identity")
+        """Explicitly queue one provider-pinned synopsis, independent of auto-dispatch."""
+        from novelforge_runtime.providers import load_provider_config
+        if (not isinstance(profile_id, str) or not profile_id.strip() or len(profile_id)>120
+                or not isinstance(profile_version, str) or not profile_version.strip()
+                or len(profile_version)>80):
+            raise StorageError("missing or invalid synopsis profile identity")
         config = load_provider_config()
-        pin = dict(provider_id=str(config["id"]), provider_type=str(config["type"]),
-                   model_id=str(config["model"]), config_fingerprint=provider_config_fingerprint(config),
-                   provider_config_version=1, pin_policy="strict")
         self.db.begin()
         try:
-            snapshot = self._build_chapter_scene_summary_rollup_manifest_snapshot(
-                branch_uid, chapter_uid, expected_version, summary_kind)
-            if len(snapshot["manifest"]["scenes"]) < 2:
-                raise StorageError("LLM synopsis requires at least two scenes")
-            digest = snapshot["manifest_hash"]
-            payload = dict(snapshot, mode="scene_summary_rollup", summary_kind=summary_kind,
-                            model_call_required=True, chapter_projection_created=False)
-            encoded = self._memory_json_bytes(payload)
-            if len(encoded) > self.MEMORY_INPUT_MAX_BYTES or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
-                raise StorageError("synopsis input exceeds queue limits")
-            key = sha256(dict(branch_uid=branch_uid, chapter_uid=chapter_uid,
-                              task_type=self.MEMORY_TASK_CHAPTER_SYNOPSIS, manifest_hash=digest,
-                              profile_id=str(profile_id), profile_version=str(profile_version), **pin))
-            rows = self.db.query("SELECT task_uid,status FROM memory_outbox WHERE idempotency_key=?", (key,))
-            if rows:
-                self.db.commit()
-                return {"created": False, "task_uid": rows[0]["task_uid"], "status": rows[0]["status"]}
-            uid, now = "mtask-" + uuid.uuid4().hex, now_ts()
-            self.db.exec("""INSERT INTO memory_outbox
-                (task_uid,branch_uid,source_content_hash,source_state_version,task_type,
-                 task_schema_version,result_schema_version,target_type,target_uid,profile_id,profile_version,
-                 provider_id,provider_type,model_id,config_fingerprint,provider_config_version,pin_policy,
-                 idempotency_key,input_payload,input_hash,status,attempts,max_attempts,available_at,created_at,updated_at)
-                VALUES (?,?,?,?,?,1,1,'chapter',?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,5,?,?,?)""",
-                (uid, branch_uid, digest, int(expected_version), self.MEMORY_TASK_CHAPTER_SYNOPSIS,
-                 chapter_uid, str(profile_id), str(profile_version), pin["provider_id"], pin["provider_type"],
-                 pin["model_id"], pin["config_fingerprint"], pin["provider_config_version"], pin["pin_policy"],
-                 key, encoded.decode("utf-8"), hashlib.sha256(encoded).hexdigest(), now, now, now))
+            result = self._enqueue_chapter_llm_synopsis_in_transaction(
+                branch_uid, chapter_uid, expected_version, summary_kind,
+                profile_id, profile_version, config)
             self.db.commit()
-            return {"created": True, "task_uid": uid, "status": "pending"}
+            return result
         except Exception:
             self.db.rollback()
             raise

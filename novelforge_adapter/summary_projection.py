@@ -64,7 +64,7 @@ class SummaryProjectionMixin:
             # Direct/manual scene publication owns its transaction here. Worker
             # callers already reconcile after marking their task completed.
             # Keep deterministic publication atomic with this projection write.
-            if target_type == "scene" and not transaction_open and reconcile_rollup:
+            if target_type == "scene" and reconcile_rollup:
                 if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
                     parent = self.db.query(
                         "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
@@ -75,8 +75,15 @@ class SummaryProjectionMixin:
                     parent = self.db.query(
                         "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
                 if parent:
-                    self._schedule_chapter_rollup_in_transaction(
-                        branch_uid, parent[0]["chapter_uid"], int(expected_version), summary_kind)
+                    chapter_uid = parent[0]["chapter_uid"]
+                    if not transaction_open:
+                        self._schedule_chapter_rollup_in_transaction(
+                            branch_uid, chapter_uid, int(expected_version), summary_kind)
+                    # The synopsis is a separate optional LLM job; its immutable
+                    # manifest is built from all ready scene projections in this
+                    # same transaction, so no partial chapter task can escape.
+                    self._maybe_auto_enqueue_chapter_llm_synopsis_in_transaction(
+                        branch_uid, chapter_uid, summary_kind)
             if not transaction_open:
                 self.db.commit()
             return {"summary_uid":uid,"status":"ready","summary_kind":summary_kind}

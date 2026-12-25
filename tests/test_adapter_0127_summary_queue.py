@@ -1917,5 +1917,91 @@ os._exit(93)
         self.assertIsNone(row["result_hash"])
         self.assertIsNone(self.adapter.get_current_chapter_llm_synopsis(queued["task_uid"]))
 
+
+    def test_auto_synopsis_dispatch_is_opt_in_and_waits_for_all_scene_summaries(self):
+        first = self.accepted_scene("First accepted prose.")
+        self._add_second_accepted_scene()
+        self.assertEqual(
+            self.adapter.get_chapter_synopsis_dispatch(),
+            {"enabled": False, "profile_id": "summary", "profile_version": "1"})
+        self._put_scene_summary("sc1", first, "First summary.")
+        self.assertFalse(self.adapter.db.query(
+            "SELECT 1 FROM memory_outbox WHERE task_type=?",
+            (self.adapter.MEMORY_TASK_CHAPTER_SYNOPSIS,)))
+        setting = self.adapter.set_chapter_synopsis_dispatch(
+            True, profile_id="summary", profile_version="auto-1")
+        self.assertEqual(setting["enabled"], True)
+        from unittest.mock import patch
+        config = {"id":"test-provider","type":"openai_compatible","model":"test-model",
+                  "base_url":"http://localhost:1234/v1","sampling_mode":"profile",
+                  "sampling_overrides":{},"system_prompt_lang":"en","chat_path":"/chat/completions",
+                  "models_path":"/models","reasoning":False,"capabilities":{}}
+        with patch("novelforge_runtime.providers.load_provider_config", return_value=config):
+            self.adapter.put_summary_projection(
+                "b1","scene","sc2","detailed",
+                self.adapter.db.query(
+                    "SELECT accepted_draft_uid FROM writing_object_state "
+                    "WHERE branch_uid='b1' AND object_type='scene' AND object_uid='sc2'")[0]["accepted_draft_uid"],
+                self.adapter.db.query(
+                    "SELECT content_hash FROM writing_scene_drafts "
+                    "WHERE branch_uid='b1' AND scene_uid='sc2' AND status='accepted'")[0]["content_hash"],
+                self.adapter.get_state_version("b1"),"Second summary.")
+            tasks = self.adapter.db.query(
+                "SELECT * FROM memory_outbox WHERE task_type=?",
+                (self.adapter.MEMORY_TASK_CHAPTER_SYNOPSIS,))
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["status"], "pending")
+        self.assertEqual(tasks[0]["profile_version"], "auto-1")
+        self.assertEqual(tasks[0]["pin_policy"], "strict")
+        self.assertEqual(self.adapter.get_current_chapter_llm_synopsis(tasks[0]["task_uid"]), None)
+        with patch("novelforge_runtime.providers.load_provider_config", return_value=config):
+            duplicate = self.adapter.reconcile_auto_chapter_synopsis("b1","ch1","detailed")
+        self.assertFalse(duplicate["created"])
+        self.assertEqual(len(self.adapter.db.query(
+            "SELECT * FROM memory_outbox WHERE task_type=?",
+            (self.adapter.MEMORY_TASK_CHAPTER_SYNOPSIS,))), 1)
+
+    def test_observer_fallback_blocks_auto_synopsis_and_recovery_allows_it(self):
+        from novelforge_runtime.observer_facade import RuntimeObserverFacade
+        from unittest.mock import patch
+        first = self.accepted_scene("First accepted prose.")
+        self._add_second_accepted_scene()
+        self.adapter.set_chapter_synopsis_dispatch(True, profile_version="recovery-1")
+        observer = RuntimeObserverFacade(self.path)
+        for _ in range(3):
+            observer.on_llm_task_finished(duration_ms=1, schema_valid=False)
+        self.assertTrue(observer.should_use_deterministic_rollup_fallback())
+        self._put_scene_summary("sc1", first, "First summary.")
+        second_uid = self.adapter.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state "
+            "WHERE branch_uid='b1' AND object_type='scene' AND object_uid='sc2'")[0]["accepted_draft_uid"]
+        second_hash = self.adapter.db.query(
+            "SELECT content_hash FROM writing_scene_drafts WHERE draft_uid=?",
+            (second_uid,))[0]["content_hash"]
+        config = {"id":"test-provider","type":"openai_compatible","model":"test-model",
+                  "base_url":"http://localhost:1234/v1","sampling_mode":"profile",
+                  "sampling_overrides":{},"system_prompt_lang":"en","chat_path":"/chat/completions",
+                  "models_path":"/models","reasoning":False,"capabilities":{}}
+        with patch("novelforge_runtime.providers.load_provider_config", return_value=config):
+            self.adapter.put_summary_projection(
+                "b1","scene","sc2","detailed",second_uid,second_hash,
+                self.adapter.get_state_version("b1"),"Second summary.")
+        self.assertFalse(self.adapter.db.query(
+            "SELECT 1 FROM memory_outbox WHERE task_type=?",
+            (self.adapter.MEMORY_TASK_CHAPTER_SYNOPSIS,)))
+        for n in range(6):
+            observer.on_llm_task_finished(duration_ms=1, schema_valid=True,
+                                          output_text="Distinct valid synopsis %d." % n)
+        self.assertFalse(observer.should_use_deterministic_rollup_fallback())
+        with patch("novelforge_runtime.providers.load_provider_config", return_value=config):
+            recovered = self.adapter.reconcile_auto_chapter_synopsis("b1","ch1","detailed")
+        self.assertTrue(recovered["created"])
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM memory_outbox WHERE task_type=?",
+            (self.adapter.MEMORY_TASK_CHAPTER_SYNOPSIS,))[0]["n"], 1)
+        observer.close()
+
+
+
 if __name__ == "__main__":
     unittest.main()
