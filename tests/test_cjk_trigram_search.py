@@ -71,6 +71,40 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.db.rollback()
             raise
 
+    def test_trigram_verifier_ignores_independent_unicode61_drift(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        self.adapter.db.begin()
+        try:
+            self.adapter.db.exec(
+                "DELETE FROM fts_narrative WHERE branch_uid=? "
+                "AND source_kind='scene_draft' AND source_uid=?",
+                ("main", draft["draft_uid"]))
+            self.assertEqual(self.adapter.db.query(
+                "SELECT COUNT(*) AS n FROM fts_narrative WHERE branch_uid=? "
+                "AND source_kind='scene_draft' AND source_uid=?",
+                ("main", draft["draft_uid"]))[0]["n"], 0)
+            self.adapter._verify_trigram_search_index()
+        finally:
+            self.adapter.db.rollback()
+
+    def test_trigram_verifier_rejects_equal_count_semantic_drift(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        self.adapter.db.begin()
+        try:
+            self.adapter.db.exec(
+                "UPDATE fts_narrative_trigram SET body=? WHERE branch_uid=? "
+                "AND source_kind='scene_draft' AND source_uid=?",
+                ("別の物語", "main", draft["draft_uid"]))
+            with self.assertRaisesRegex(Exception, "semantic parity"):
+                self.adapter._verify_trigram_search_index()
+        finally:
+            self.adapter.db.rollback()
+        self.adapter._verify_trigram_search_index()
+
     def test_forward_repair_rolls_back_backfill_and_trigger_ddl(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
