@@ -759,7 +759,12 @@ class BranchMixin:
             # No explicit bump: object-state/notes/beats inserts already
             # advanced the target version via triggers (fork-style).
             if source_state and source_state.get("lifecycle_state") == "active":
-                chapter = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    chapter = self.db.query(
+                        "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                        (target_uid,scene_uid))
+                else:
+                    chapter = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
                 if chapter:
                     version = self.get_state_version(target_uid)
                     for kind in ("one_line", "detailed"):
@@ -869,8 +874,13 @@ class BranchMixin:
             # rollups in this same transaction; never use target_version + 1.
             resulting_version = self.get_state_version(target_uid)
             if object_type == "scene":
-                chapter_rows = self.db.query(
-                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (object_uid,))
+                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    chapter_rows = self.db.query(
+                        "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                        (target_uid,object_uid))
+                else:
+                    chapter_rows = self.db.query(
+                        "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (object_uid,))
                 if len(chapter_rows) != 1:
                     raise StorageError("scene chapter is missing or ambiguous")
                 for kind in ("one_line", "detailed"):
