@@ -78,23 +78,44 @@ class PlacementMigrationTests(unittest.TestCase):
         conn = self.make_db()
         db = self.adapter(conn)
         with conn:
-            self.assertEqual(prepare_placement_table(db), 3)
-        self.assertEqual(prepare_placement_table(db), 3)
+            self.assertEqual(prepare_placement_table(db), 4)
+        self.assertEqual(prepare_placement_table(db), 4)
         rows = conn.execute("SELECT branch_uid,scene_uid,visibility_state FROM writing_scene_placements ORDER BY branch_uid,scene_uid").fetchall()
-        self.assertEqual([tuple(r) for r in rows], [('fork','s1','tombstoned'),('parent','s1','active'),('parent','s2','archived')])
+        self.assertEqual([tuple(r) for r in rows], [('fork','s1','tombstoned'),('fork','s2','active'),('parent','s1','active'),('parent','s2','archived')])
         keys = conn.execute("SELECT sort_key FROM writing_scene_placements WHERE branch_uid='parent' ORDER BY sort_key COLLATE BINARY").fetchall()
         self.assertLess(keys[0][0], keys[1][0])
+
+    def test_initialize_root_and_fork_branch_placements(self):
+        from novelforge_adapter.placement_backfill import initialize_branch_placements, read_branch_placements
+        conn = self.make_db()
+        conn.execute("""CREATE TABLE writing_scene_placements(
+            branch_uid TEXT NOT NULL, scene_uid TEXT NOT NULL, chapter_uid TEXT NOT NULL,
+            sort_key TEXT NOT NULL, visibility_state TEXT NOT NULL, updated_at INTEGER NOT NULL,
+            PRIMARY KEY(branch_uid,scene_uid), UNIQUE(branch_uid,chapter_uid,sort_key))""")
+        db = self.adapter(conn)
+        self.assertEqual(initialize_branch_placements(db, "parent"), 2)
+        parent = [(r["scene_uid"],r["sort_key"],r["visibility_state"])
+                  for r in read_branch_placements(db,"parent","c",
+                      visibility=("active","inactive","archived","tombstoned"))]
+        conn.execute("INSERT INTO branches VALUES ('child','story')")
+        self.assertEqual(initialize_branch_placements(db, "child", "parent"), 2)
+        child = [(r["scene_uid"],r["sort_key"],r["visibility_state"])
+                 for r in read_branch_placements(db,"child","c",
+                     visibility=("active","inactive","archived","tombstoned"))]
+        self.assertEqual(child, parent)
+        conn.rollback()
 
     def test_read_only_audit_reports_blockers_without_ddl(self):
         from novelforge_adapter.placement_backfill import audit_placement_ownership
         conn = self.make_db()
         db = self.adapter(conn)
         self.assertTrue(audit_placement_ownership(db)["safe_to_backfill"])
-        conn.execute("DELETE FROM writing_object_state WHERE object_uid='s2'")
+        # A branch can lack an optional state row without losing a shared scene.
+        conn.execute("DELETE FROM writing_object_state WHERE branch_uid='parent' AND object_uid='s2'")
         conn.commit()
         report = audit_placement_ownership(db)
-        self.assertEqual(report["orphan_scenes"], 1)
-        self.assertFalse(report["safe_to_backfill"])
+        self.assertEqual(report["orphan_scenes"], 0)
+        self.assertTrue(report["safe_to_backfill"])
         self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='writing_scene_placements'").fetchone())
         conn.execute("UPDATE writing_object_state SET branch_uid='foreign' WHERE branch_uid='parent'")
         conn.commit()
@@ -109,7 +130,7 @@ class PlacementMigrationTests(unittest.TestCase):
         conn.commit()
         self.assertEqual([r["scene_uid"] for r in read_staged_chapter_placements(db,"parent","c")], ["s1"])
         self.assertEqual([r["scene_uid"] for r in read_staged_chapter_placements(db,"parent","c",True)], ["s1","s2"])
-        self.assertEqual(read_staged_chapter_placements(db,"fork","c",True), [])
+        self.assertEqual([r["scene_uid"] for r in read_staged_chapter_placements(db,"fork","c",True)], ["s2"])
         with self.assertRaises(ValueError):
             read_staged_chapter_placements(db,"foreign","c")
         with self.assertRaises(ValueError):
@@ -126,8 +147,9 @@ class PlacementMigrationTests(unittest.TestCase):
         def ids(rows):
             return [r["scene_uid"] for r in rows]
         self.assertEqual(ids(read_branch_placements(db, "parent", "c")), ["s1"])
-        self.assertEqual(ids(read_branch_placements(db, "fork", "c")), [])
-        self.assertEqual(ids(read_branch_placements(db, "foreign", "c")), [])
+        self.assertEqual(ids(read_branch_placements(db, "fork", "c")), ["s2"])
+        with self.assertRaises(ValueError):
+            read_branch_placements(db, "foreign", "c")
         self.assertEqual(ids(read_branch_placements(db, "fork", "c", visibility=("tombstoned",))), ["s1"])
         states = ("active", "archived")
         all_rows = read_branch_placements(db, "parent", "c", visibility=states)
@@ -266,7 +288,7 @@ class PlacementMigrationTests(unittest.TestCase):
 
     def test_orphan_and_foreign_owner_roll_back_ddl(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
-        for sql in ("DELETE FROM writing_object_state WHERE object_uid='s2'",
+        for sql in ("DELETE FROM branches WHERE branch_uid IN ('parent','fork')",
                     "UPDATE writing_object_state SET branch_uid='foreign' WHERE branch_uid='parent'"):
             conn = self.make_db()
             conn.execute(sql)
