@@ -205,8 +205,10 @@ class PlacementSchema020Tests(unittest.TestCase):
         self.adapter._ensure_schema()
         version = self.adapter.db.query(
             "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+        # _ensure_schema applies every registered migration through the current head,
+        # not only the historical 0.2.0 placement migration tested below.
         self.assertEqual(version, SCHEMA_VERSION)
-        self.assertEqual(version, "0.2.0")
+        self.assertEqual(version, "0.2.2")
         rows = self.adapter.db.query(
             "SELECT branch_uid,scene_uid,chapter_uid,visibility_state FROM writing_scene_placements "
             "WHERE scene_uid=? ORDER BY branch_uid", (self.scene["scene_uid"],))
