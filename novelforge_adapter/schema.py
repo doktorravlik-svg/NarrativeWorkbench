@@ -20,7 +20,6 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         # Проверка структуры всех таблиц (fail-closed при несоответствии).
         self._verify_structure()
         self._verify_rollup_archive()
-        self.db.exec("INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
         self.db.exec("INSERT OR REPLACE INTO meta VALUES ('core_compat', ?)", (CORE_COMPAT,))
 
     @staticmethod
@@ -46,7 +45,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         if prev is not None and self._ver_tuple(prev) > self._ver_tuple(SCHEMA_VERSION):
             raise StorageError("downgrade forbidden: db %s > code %s" % (prev, SCHEMA_VERSION))
         # One transaction covers every migration and structural verification.
-        # The version marker is written by _ensure_schema only after this commits.
+        # The schema version marker is written inside this transaction after verification.
         self.db.begin()
         try:
             steps = [
@@ -86,6 +85,8 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 raise StorageError("migration failed: ledger.links missing")
             self._verify_structure()
             self._verify_rollup_archive()
+            # Version and migrated data must commit as one unit.
+            self.db.exec("INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
             self.db.commit()
         except Exception:
             self.db.rollback()

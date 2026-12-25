@@ -165,6 +165,28 @@ class PlacementSchema020Tests(unittest.TestCase):
         self.migrate()
         self.adapter._verify_scene_placements()
 
+    def test_ordered_upgrade_version_marker_rolls_back_with_migration(self):
+        from novelforge_adapter.common import SCHEMA_VERSION
+        self.adapter.db.exec(
+            "UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
+        with patch.object(self.adapter, "_verify_rollup_archive",
+                          side_effect=RuntimeError("injected ordered verifier failure")):
+            with self.assertRaisesRegex(RuntimeError, "ordered verifier failure"):
+                self.adapter._migrate()
+        version = self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+        self.assertEqual(version, "0.1.27")
+        self.assertFalse(self.adapter.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='writing_scene_placements'"))
+        self.adapter._migrate()
+        version = self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+        self.assertEqual(version, SCHEMA_VERSION)
+        self.adapter._verify_structure()
+        self.adapter._verify_rollup_archive()
+        self.adapter._migrate()
+
     def test_migration_ddl_and_backfill_roll_back_together(self):
         self.adapter.db.begin()
         with patch.object(self.adapter, "_verify_scene_placements",
