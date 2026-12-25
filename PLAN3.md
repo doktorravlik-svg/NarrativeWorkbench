@@ -13,6 +13,14 @@
 - [ ] Проверить production integration snapshot, реальные ACL fixtures и исторические FTS migration fixtures.
 - main не изменять до прохождения проверок.
 
+### SQLite commit recovery — 25.12.2026
+- [x] COMMIT перехватывает BaseException; при неудаче пытается ROLLBACK до освобождения lock.
+- [x] При двойном отказе сохраняются обе диагностики, соединение помещается в quarantine.
+- [x] Read-only COMMIT сбрасывает query_only с fail-closed поведением; при дополнительной ошибке сохраняется предшествующая диагностика quarantine.
+- [x] Добавлены регрессии двойного отказа и reset failure (не запускались).
+- [ ] Проверить локально и в CI; заменить приватную проверку RLock в тестах на межпоточную проверку.
+- [ ] Production snapshot, ACL fixtures и исторические FTS fixtures остаются открытыми.
+
 ## Правила
 1. Подключать state_conditions.py, ordering.py, chapter_synopsis_worker.py, observer_facade.py к рабочему pipeline.
 2. Миграция — DDL, код, backfill и тесты одним функциональным пакетом.
