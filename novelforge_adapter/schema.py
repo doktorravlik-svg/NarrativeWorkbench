@@ -300,11 +300,9 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "SELECT name FROM sqlite_master WHERE type='trigger'")}
         if not expected.issubset(actual):
             raise StorageError("missing FTS5 trigram synchronization triggers")
-        counts = self.db.query(
-            "SELECT (SELECT COUNT(*) FROM fts_narrative) AS base_count, "
-            "(SELECT COUNT(*) FROM fts_narrative_trigram) AS trigram_count")[0]
-        if counts["base_count"] != counts["trigram_count"]:
-            raise StorageError("FTS5 trigram index is out of sync with canonical narrative index")
+        # Do not use the derivative unicode61 index as an authority here.
+        # It can independently drift; the canonical comparison below detects
+        # missing, extra, duplicate and changed trigram rows.
         if self._ver_tuple(SCHEMA_VERSION) >= (0,2,2):
             self.db.exec("INSERT INTO fts_narrative_trigram(fts_narrative_trigram) VALUES('integrity-check')")
             canonical = (
