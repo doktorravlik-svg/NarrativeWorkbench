@@ -186,11 +186,8 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         FTS5 trigram is an optimization, not a hard runtime dependency. SQLite
         builds without the tokenizer keep the established unicode61 index and
         record that capability explicitly. The derived table is rebuilt from
-        the canonical fts_narrative rows inside this migration transaction.
+        five canonical source tables inside this migration transaction.
         """
-        existing = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
-        if existing and existing[0]["value"] == "unicode61_fallback":
-            return
         self.db.exec("SAVEPOINT nf_fts_trigram_probe")
         try:
             self.db.exec(
@@ -215,16 +212,16 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "parent_uid UNINDEXED, title, body, tokenize='trigram')")
         sources = (
             ("scene_draft", "writing_scene_drafts", "draft_uid", "scene_uid", "''", "content",
-             "NEW.status='accepted'", "status,content,scene_uid"),
+             "NEW.status='accepted'", "branch_uid,draft_uid,status,content,scene_uid"),
             ("chapter_draft", "writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content",
-             "NEW.status='accepted'", "status,content,chapter_uid"),
+             "NEW.status='accepted'", "branch_uid,draft_uid,status,content,chapter_uid"),
             ("freeform_draft", "writing_freeform_drafts", "draft_uid", "document_uid", "''", "content",
-             "NEW.status='accepted'", "status,content,document_uid"),
+             "NEW.status='accepted'", "branch_uid,draft_uid,status,content,document_uid"),
             ("scene_note", "writing_scene_notes", "note_uid", "scene_uid", "note_type", "content",
-             "NEW.lifecycle_state='active'", "lifecycle_state,content,note_type,scene_uid"),
+             "NEW.lifecycle_state='active'", "branch_uid,note_uid,lifecycle_state,content,note_type,scene_uid"),
             ("ledger", "ledger", "record_uid", "rec_type", "field_path", "now_value",
              "NEW.lifecycle_state='active' AND NEW.assertion_status='active'",
-             "lifecycle_state,assertion_status,now_value,rec_type,field_path"),
+             "branch_uid,record_uid,lifecycle_state,assertion_status,now_value,rec_type,field_path"),
         )
         for kind, table, uid_col, parent_col, title_expr, body_expr, predicate, update_cols in sources:
             prefix = "trg_fts_trigram_" + kind
