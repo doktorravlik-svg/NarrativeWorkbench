@@ -446,6 +446,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 self._send(404, {"ok": False, "error": "locale not found"})
                 return
 
+            if parsed.path == "/api/settings/chapter-synopsis":
+                try:
+                    self._send(200, {"ok": True,
+                                     "settings": adapter.get_chapter_synopsis_dispatch()})
+                except Exception as exc:
+                    self._error(exc)
+                return
+
             # Locale list endpoint
             if parsed.path == "/api/locales":
                 self._send(200, {"ok": True, "locales": _discover_locales()})
@@ -1279,7 +1287,14 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 return
             try:
                 data = self._read_json()
-                if self.path == "/api/diagnostics/ui":
+                if self.path == "/api/settings/chapter-synopsis":
+                    if "enabled" not in data:
+                        raise ValueError("enabled is required")
+                    settings = adapter.set_chapter_synopsis_dispatch(
+                        data.get("enabled"), data.get("profile_id", "summary"),
+                        data.get("profile_version", "1"))
+                    self._send(200, {"ok": True, "settings": settings})
+                elif self.path == "/api/diagnostics/ui":
                     event_type = data.get("event_type")
                     if event_type not in ("window_error", "unhandled_rejection", "api_error", "api_network_error", "asset_load_error"):
                         raise ValueError("unsupported UI diagnostic event")

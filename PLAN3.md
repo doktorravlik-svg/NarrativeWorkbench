@@ -340,3 +340,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] The shared accepted-summary helper now initializes branch-local placement for scene fixtures inserted through direct SQL, across all branches in the story and within a single transaction.
 - [x] Covers both the separate-story cross-branch lineage test and same-story wrong-chapter lineage test without weakening production fail-closed scene acceptance.
 - [ ] Confirm full CI; previous run passed migration, all placement suites, Summary Queue and Windows tests, and failed only on this direct-SQL fixture gap.
+
+### Package 3 — opt-in settings control surface
+- [x] Added persistent, schema-free Adapter setting for automatic chapter synopsis dispatch; default is disabled, profile identity is validated and stored in `meta`.
+- [x] Exposed GET/POST `/api/settings/chapter-synopsis` in standalone Authoring server and matching JSONL worker operations / SillyTavern bridge allowlist.
+- [x] Worker integration test confirms default-off, enable/profile roundtrip, disable/reset and strict boolean validation.
+- [ ] Run full CI with the new opt-in auto-enqueue, observer fallback/recovery and settings control surfaces.

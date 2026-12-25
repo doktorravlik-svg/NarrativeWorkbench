@@ -22,6 +22,7 @@ const allowedOperations = new Set([
     'retry_memory_task', 'quarantine_memory_task', 'complete_memory_task',
     'cancel_stale_memory_tasks', 'replay_quarantined_memory_task',
     'put_summary_projection', 'get_summary_projection', 'link_summary_lineage',
+    'get_chapter_synopsis_dispatch', 'set_chapter_synopsis_dispatch',
 ]);
 
 export const info = {

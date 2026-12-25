@@ -79,6 +79,21 @@ class SillyTavernWorkerTests(unittest.TestCase):
             raise AssertionError(response["error"])
         return response["result"]
 
+    def test_worker_exposes_opt_in_chapter_synopsis_dispatch_settings(self):
+        default = self.call("get_chapter_synopsis_dispatch")
+        self.assertEqual(default, {
+            "enabled": False, "profile_id": "summary", "profile_version": "1"})
+        enabled = self.call("set_chapter_synopsis_dispatch", {
+            "enabled": True, "profile_id": "chapter-long", "profile_version": "2"})
+        self.assertEqual(enabled, {
+            "enabled": True, "profile_id": "chapter-long", "profile_version": "2"})
+        self.assertEqual(self.call("get_chapter_synopsis_dispatch"), enabled)
+        disabled = self.call("set_chapter_synopsis_dispatch", {"enabled": False})
+        self.assertFalse(disabled["enabled"])
+        self.assertEqual(disabled["profile_id"], "summary")
+        with self.assertRaisesRegex(AssertionError, "enabled must be a boolean"):
+            self.call("set_chapter_synopsis_dispatch", {"enabled": "yes"})
+
     def test_persistent_worker_creates_freeform_candidate(self):
         self.call("ensure_branch", {"branch_uid":"b1", "story_uid":"s1", "chat_uid":"c1"})
         with opened_database(self.db_path) as db:

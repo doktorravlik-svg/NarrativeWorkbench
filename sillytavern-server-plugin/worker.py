@@ -131,6 +131,14 @@ def _dispatch(adapter, op, args):
             _required(args, "target_uid"), _required(args, "draft_uid"), expected_version,
             summary_kind=args.get("summary_kind", "detailed"), profile_id=args.get("profile_id", "summary"),
             profile_version=args.get("profile_version", "1"))
+    if op == "get_chapter_synopsis_dispatch":
+        return adapter.get_chapter_synopsis_dispatch()
+    if op == "set_chapter_synopsis_dispatch":
+        if "enabled" not in args:
+            raise StorageError("missing required argument: enabled")
+        return adapter.set_chapter_synopsis_dispatch(
+            args["enabled"], args.get("profile_id", "summary"),
+            args.get("profile_version", "1"))
     if op == "claim_memory_task":
         return adapter.claim_memory_task()
     if op == "heartbeat_memory_task":
