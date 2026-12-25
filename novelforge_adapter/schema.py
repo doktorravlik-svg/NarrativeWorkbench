@@ -35,7 +35,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 parts.append(0)
         return tuple(parts)
 
-    def _migrate(self, *, write_version=False):
+    def _migrate(self, *, write_version=False, dry_run=False):
         """Настоящий контроль версий: упорядоченная последовательность миграций
         (prev -> ... -> SCHEMA_VERSION), только вперёд; метка версии обновляется
         ТОЛЬКО после успешного завершения всех шагов."""
@@ -49,6 +49,17 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         # The schema version marker is written inside this transaction after verification.
         self.db.begin()
         try:
+            # Re-read under BEGIN IMMEDIATE: another connection may have
+            # completed the upgrade while this connection waited for the lock.
+            rows = self.db.query("SELECT value FROM meta WHERE key='schema_version'")
+            prev = rows[0]["value"] if rows else None
+            if prev == SCHEMA_VERSION:
+                self._verify_structure()
+                self._verify_rollup_archive()
+                self.db.rollback()
+                return False
+            if prev is not None and self._ver_tuple(prev) > self._ver_tuple(SCHEMA_VERSION):
+                raise StorageError("downgrade forbidden: db %s > code %s" % (prev, SCHEMA_VERSION))
             steps = [
                 ("0.1.2", self._mig_012),
                 ("0.1.3", self._mig_013),
@@ -93,7 +104,10 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             # retain the historical marker-ownership contract.
             if write_version:
                 self.db.exec("INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
-            self.db.commit()
+            if dry_run:
+                self.db.rollback()
+            else:
+                self.db.commit()
         except Exception:
             self.db.rollback()
             raise
