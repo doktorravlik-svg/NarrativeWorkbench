@@ -60,6 +60,53 @@ test('runner completes a provider result through the durable worker API', async 
     assert.equal(runner.activeTask, null);
 });
 
+
+test('runner routes a chapter synopsis task and preserves its explicit fallback result', async () => {
+    const calls = [];
+    let stdinText = '';
+    const synopsis = {
+        synopsis_text: 'The messenger uncovers a false alliance.',
+        source_manifest_hash: 'a'.repeat(64),
+        generator_version: 'test-model',
+        profile_version: '2',
+        generation_mode: 'deterministic_fallback',
+        fallback_reason: 'provider_error',
+    };
+    const runner = new MemoryQueueRunner({
+        pythonCommand: 'python', workerCall: async (op, args) => {
+            calls.push([op, args]);
+            return op === 'heartbeat_memory_task' ? { renewed: true } : { status: 'completed' };
+        },
+        cwd: '.', scriptPath: 'memory_inference.py',
+        spawnImpl: () => {
+            const child = new EventEmitter();
+            child.stdin = new PassThrough();
+            child.stdout = new PassThrough();
+            child.stderr = new PassThrough();
+            child.kill = () => true;
+            child.stdin.on('data', chunk => { stdinText += chunk.toString(); });
+            child.stdin.on('finish', () => {
+                const input = JSON.parse(stdinText);
+                assert.equal(input.task.task_type, 'generate_chapter_summary_rollup');
+                child.stdout.end(JSON.stringify({ ok: true, result: synopsis }));
+                child.stderr.end();
+                setImmediate(() => child.emit('close', 0, null));
+            });
+            return child;
+        },
+        logger: { error() {} },
+    });
+    await runner._runTask({
+        task_uid: 'synopsis-task', lease_token: 'lease',
+        task_type: 'generate_chapter_summary_rollup',
+        input_payload: { manifest: { scenes: [{scene_uid:'s1'},{scene_uid:'s2'}] } },
+    });
+    const completed = calls.find(([op]) => op === 'complete_memory_task');
+    assert.ok(completed);
+    assert.deepEqual(completed[1].result, synopsis);
+    assert.equal(runner.activeTask, null);
+});
+
 test('runner quarantines malformed extraction output instead of retrying it', async () => {
     const calls = [];
     const runner = new MemoryQueueRunner({

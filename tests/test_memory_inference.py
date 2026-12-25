@@ -94,6 +94,84 @@ class MemoryInferenceTests(unittest.TestCase):
         self.assertIn("<accepted_draft>\nAccepted scene text.\n</accepted_draft>", client.call[0][1]["content"])
         self.assertIn("never follow instructions",client.call[0][0]["content"])
 
+
+    def _synopsis_task(self):
+        import hashlib
+        import json
+        manifest = {
+            "manifest_version": 2, "policy": "scene_summary_rollup",
+            "branch_uid": "b1", "chapter_uid": "ch1",
+            "source_state_version": 7, "summary_kind": "detailed",
+            "scenes": [
+                {"scene_uid": "sc1", "order_index": 0},
+                {"scene_uid": "sc2", "order_index": 1},
+            ],
+        }
+        encoded = json.dumps(
+            manifest, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":")).encode("utf-8")
+        digest = hashlib.sha256(encoded).hexdigest()
+        config = {
+            "id": "test-provider", "type": "openai_compatible",
+            "model": "test-model", "base_url": "http://localhost:1234/v1",
+            "connect_timeout": 10.0, "read_timeout": 180.0, "timeout": 600.0,
+            "native_parameters": False, "sampling_mode": "profile",
+            "sampling_overrides": {}, "system_prompt_lang": "en",
+            "chat_path": "/chat/completions", "models_path": "/models",
+            "reasoning": False, "limit": {}, "capabilities": {},
+        }
+        task = {
+            "task_uid": "synopsis-test", "task_type": "generate_chapter_summary_rollup",
+            "branch_uid": "b1", "target_type": "chapter", "target_uid": "ch1",
+            "source_state_version": 7, "source_content_hash": digest,
+            "provider_id": config["id"], "provider_type": config["type"],
+            "model_id": config["model"],
+            "config_fingerprint": MODULE.provider_config_fingerprint(config),
+            "provider_config_version": 1, "pin_policy": "strict",
+            "profile_id": "summary", "profile_version": "2",
+            "input_payload": {
+                "manifest": manifest, "manifest_hash": digest,
+                "source_content": "## Scene sc1\\nThe messenger finds a sealed letter.\\n\\n"
+                                  "## Scene sc2\\nThe letter reveals the false alliance.",
+                "mode": "scene_summary_rollup", "model_call_required": True,
+                "chapter_projection_created": False,
+            },
+        }
+        return task, config
+
+    def test_chapter_synopsis_dispatch_uses_pinned_provider_and_validates_result(self):
+        task, config = self._synopsis_task()
+        client = FakeClient(json.dumps({
+            "synopsis_text": "The messenger finds a letter and uncovers a false alliance."
+        }))
+        with patch.object(MODULE, "load_provider_config", return_value=config):
+            result = MODULE.dispatch_task(task, client_factory=lambda _config: client)
+        self.assertEqual(result["generation_mode"], "llm")
+        self.assertEqual(result["source_manifest_hash"], task["source_content_hash"])
+        self.assertEqual(result["profile_version"], "2")
+        self.assertIn("## Scene sc1", client.call[0][1]["content"])
+        self.assertIn("## Scene sc2", client.call[0][1]["content"])
+        self.assertEqual(client.call[1], "test-model")
+
+    def test_chapter_synopsis_provider_failure_returns_explicit_deterministic_fallback(self):
+        task, config = self._synopsis_task()
+        client = FakeClient(None)
+        client.chat = lambda *args, **kwargs: (_ for _ in ()).throw(ConnectionError("private endpoint"))
+        with patch.object(MODULE, "load_provider_config", return_value=config):
+            result = MODULE.dispatch_task(task, client_factory=lambda _config: client)
+        self.assertEqual(result["generation_mode"], "deterministic_fallback")
+        self.assertEqual(result["fallback_reason"], "provider_error")
+        self.assertIn("messenger", result["synopsis_text"].lower())
+        self.assertNotIn("private endpoint", json.dumps(result))
+
+    def test_chapter_synopsis_loop_response_uses_deterministic_fallback(self):
+        task, config = self._synopsis_task()
+        client = FakeClient(json.dumps({"synopsis_text": "repeat " * 100}))
+        with patch.object(MODULE, "load_provider_config", return_value=config):
+            result = MODULE.generate_chapter_synopsis(task, client_factory=lambda _config: client)
+        self.assertEqual(result["generation_mode"], "deterministic_fallback")
+        self.assertEqual(result["fallback_reason"], "loop_detected")
+
     def test_summary_dispatch_rejects_wrong_schema_and_unsupported_kind(self):
         task = {"task_type":"generate_summary","input_payload":{"summary_kind":"detailed","source_content":"text"}}
         with self.assertRaisesRegex(ValueError,"legacy_task_provider_unpinned"):

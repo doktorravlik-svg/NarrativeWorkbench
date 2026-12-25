@@ -350,3 +350,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Compatibility Checker 0.2 placement assertion
 - [x] Fixed the new 0.2.0 table-presence assertion: the raw regex now uses a true word-boundary token rather than searching for a literal backslash sequence.
 - [ ] Confirm `compat_check.py` and the full CI on the current combined branch head.
+
+### Package 3 — inference and runner route regression
+- [x] Added direct dispatch tests for the multi-scene chapter synopsis task: strict provider pin, ordered source envelope, validated LLM result, provider-error extractive fallback, and repeated-output loop fallback.
+- [x] Added a Node runner regression proving the `generate_chapter_summary_rollup` task type reaches the Python inference subprocess and the explicit deterministic-fallback result is passed unchanged to durable completion.
+- [ ] Confirm the new inference/runner tests and combined CI.
