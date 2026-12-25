@@ -269,3 +269,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Raw-SQL chapter/scene fixtures in `tests/test_adapter_0127_summary_queue.py` now create matching branch-local placement rows; production rollup readers remain fail-closed and do not fall back to legacy order.
 - [x] Historical test assertions now distinguish the 0.1.27/0.1.28 queue schema contracts from the current 0.2.0 Adapter release.
 - [ ] Re-run Summary Queue, placement migration, cross-surface, full regression and Windows CI.
+
+### Summary manifest legacy-order assertion repair
+- [x] Four historical Summary Queue tests now reorder via public `move_writing_object()` and branch-local placement keys instead of mutating `writing_scenes.order_index`, which is no longer an ordering source after Schema 0.2.0.
+- [x] Assertions use the resulting branch version and preserve the original intent: old archive is not reused after a real reorder, manifest validation is fenced, and a completed synopsis is hidden when its source placement manifest changes.
+- [ ] Await Summary Queue and full targeted placement CI.

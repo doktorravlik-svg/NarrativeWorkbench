@@ -732,8 +732,10 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
             "b1", "ch1", current)["projection"]["projection_uid"],
             old["projection"]["projection_uid"])
-        self.adapter.db.exec("UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
-        self.adapter.db.commit()
+        self.adapter.move_writing_object(
+            "b1", "scene", "sc1", "chapter", "ch1", 1, current,
+            "Exercise branch-local summary order")
+        current = self.adapter.get_state_version("b1")
         self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
             "b1", "ch1", current)["status"], "missing")
         new = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", current)
@@ -1078,9 +1080,11 @@ os._exit(93)
     def test_archive_source_drift_does_not_return_history(self):
         version = self._archive_ready()
         self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
-        self.adapter.db.exec("UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
-        self.adapter.db.commit()
-        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",version)["status"],"missing")
+        self.adapter.move_writing_object(
+            "b1", "scene", "sc1", "chapter", "ch1", 1, version,
+            "Verify archive lookup after branch-local reorder")
+        current = self.adapter.get_state_version("b1")
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",current)["status"],"missing")
         self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"],1)
 
     def test_archive_lookup_rechecks_summary_text_replaced_without_branch_bump(self):
@@ -1178,9 +1182,10 @@ os._exit(93)
         self._put_scene_summary("sc2", second, "Fresh second summary.")
         snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest(
             "b1", "ch1", self.adapter.get_state_version("b1"))
-        self.adapter.db.exec(
-            "UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
-        self.adapter.db.commit()
+        self.adapter.move_writing_object(
+            "b1", "scene", "sc1", "chapter", "ch1", 1,
+            self.adapter.get_state_version("b1"),
+            "Invalidate the captured source manifest by reordering")
         with self.assertRaises(VersionConflict):
             self.adapter.validate_chapter_scene_summary_rollup_manifest(snapshot)
 
@@ -1744,8 +1749,10 @@ os._exit(93)
     def test_synopsis_completed_result_hidden_after_source_change(self):
         version, queued, task = self._synopsis_task()
         self.adapter.complete_memory_task(task["task_uid"], task["lease_token"], self._synopsis_result(task))
-        self.adapter.db.exec("UPDATE writing_scenes SET order_index=3 WHERE scene_uid='sc1'")
-        self.adapter.db.commit()
+        self.adapter.move_writing_object(
+            "b1", "scene", "sc1", "chapter", "ch1", 1,
+            self.adapter.get_state_version("b1"),
+            "Invalidate the completed synopsis by reordering")
         self.assertIsNone(self.adapter.get_current_chapter_llm_synopsis(task["task_uid"]))
         row = self.adapter.db.query("SELECT status,result_payload FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0]
         self.assertEqual(row["status"], "completed")
