@@ -157,6 +157,13 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         from .placement_backfill import prepare_placement_table
         self.db.exec("SAVEPOINT nf_mig_020")
         try:
+            from .placement_backfill import audit_legacy_shared_order_mutations
+            legacy_audit = audit_legacy_shared_order_mutations(self.db)
+            if not legacy_audit["safe_to_migrate"]:
+                raise StorageError(
+                    "legacy shared scene order was edited while sibling branches existed; "
+                    "independent historical branch orders cannot be reconstructed automatically: "
+                    + repr(legacy_audit["ambiguous"][:20]))
             prepare_placement_table(self.db)
             self.db.exec(
                 "CREATE INDEX IF NOT EXISTS idx_writing_scene_placements_branch_chapter_order "

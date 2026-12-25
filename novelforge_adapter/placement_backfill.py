@@ -124,6 +124,37 @@ def verify_placements(db):
     return counts["actual_count"]
 
 
+def audit_legacy_shared_order_mutations(db):
+    """Find old global-order edits that cannot be reconstructed per branch.
+
+    If a sibling branch already existed when the old operation ran, changing
+    the shared scene order may have changed both branches. New placement-aware
+    operations use *_branch_local action names and are intentionally excluded.
+    """
+    if not db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_audit'"):
+        return {"safe_to_migrate":True,"ambiguous":[]}
+    rows = db.query("""
+        SELECT a.branch_uid,a.object_uid,a.action,a.created_at,b.story_uid
+        FROM writing_audit a JOIN branches b ON b.branch_uid=a.branch_uid
+        WHERE a.object_type='scene'
+          AND a.action IN ('scene_moved','scene_split','scene_merge')
+        ORDER BY a.created_at,a.audit_uid
+    """)
+    ambiguous = []
+    for row in rows:
+        siblings = db.query("""
+            SELECT branch_uid FROM branches
+            WHERE story_uid=? AND branch_uid<>? AND created_at<=?
+            ORDER BY branch_uid
+        """, (row["story_uid"],row["branch_uid"],row["created_at"]))
+        if siblings:
+            ambiguous.append({
+                "branch_uid":row["branch_uid"],"scene_uid":row["object_uid"],
+                "action":row["action"],"created_at":row["created_at"],
+                "sibling_branches":[item["branch_uid"] for item in siblings]})
+    return {"safe_to_migrate":not ambiguous,"ambiguous":ambiguous}
+
+
 def upgrade_fixed_width_placement_table(db):
     """Convert the early fixed-width staging table without losing branch order.
 
