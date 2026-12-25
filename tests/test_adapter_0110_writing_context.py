@@ -24,6 +24,8 @@ def setup():
               ("sc0","ch1",2,0,"Scene Before","accepted","pov-a","loc-a","Day 1","{}",1,1))
     c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
               ("sc2","ch1",3,2,"Scene After","planned","pov-b","loc-b","Day 2","{}",1,1))
+    from novelforge_adapter.placement_backfill import initialize_branch_placements
+    initialize_branch_placements(a.db, "parent")
     c.commit()
     return a,f.name
 

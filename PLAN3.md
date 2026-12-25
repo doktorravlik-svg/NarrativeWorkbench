@@ -274,3 +274,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Four historical Summary Queue tests now reorder via public `move_writing_object()` and branch-local placement keys instead of mutating `writing_scenes.order_index`, which is no longer an ordering source after Schema 0.2.0.
 - [x] Assertions use the resulting branch version and preserve the original intent: old archive is not reused after a real reorder, manifest validation is fenced, and a completed synopsis is hidden when its source placement manifest changes.
 - [ ] Await Summary Queue and full targeted placement CI.
+
+### Other historical writing fixtures on Schema 0.2.0
+- [x] Adapter 0.1.8, 0.1.9 and 0.1.10 raw-SQL authoring fixtures now explicitly backfill branch placements before exercising Context, Draft and fork APIs.
+- [x] Adapter 0.1.16 hierarchy test assertions now identify current Schema 0.2.0 while retaining its original physical hierarchy constraint checks.
+- [ ] Confirm these compatibility suites in the current CI after this fixture batch.

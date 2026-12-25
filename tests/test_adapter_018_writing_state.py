@@ -42,6 +42,8 @@ def seed_structure(a):
               ("note-parent","parent","sc1","continuity","Keep the door locked",0,"active",1,1))
     c.execute("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,?,?,?,?)",
               ("beat-parent","parent","sc1",0,"turn","The ally changes sides",1,"planned","active",1,1))
+    from novelforge_adapter.placement_backfill import initialize_branch_placements
+    initialize_branch_placements(a.db, "parent")
     c.commit()
 
 def test_fork_copies_independent_writing_state():
