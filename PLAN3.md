@@ -107,3 +107,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Existing projection is verified against exact legacy ownership, chapter, key, visibility and timestamp; drift fails closed.
 - [x] SQLite regression fixtures cover branch visibility, binary order, verified rerun, drift, orphan and foreign owner rollback.
 - [ ] CI verification, historical fork snapshot audit, reader/writer cutover and schema version bump remain open.
+
+### Community review
+- [x] Optional bounded steering suffix in runtime user prompt; no system-prefix mutation.
+- [x] Experimental GLM 5.3 sampling profile; cache behavior and model quality unverified.
+- [ ] Inspector UI/API wiring, cache diagnostics, measured token budgets.

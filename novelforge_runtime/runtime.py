@@ -91,6 +91,20 @@ def resolve_output_lang(adapter, branch_uid, explicit=None):
         return None
 
 
+def scene_steering_suffix(note):
+    """Ephemeral author instruction, kept outside the system prefix."""
+    if note is None:
+        return ""
+    if not isinstance(note, str):
+        raise ValueError("steering_note must be text")
+    note = note.strip()
+    if not note:
+        return ""
+    if len(note) > 500 or any(ord(c) < 32 and c not in "\n\t" for c in note):
+        raise ValueError("steering_note exceeds 500 characters or contains control codes")
+    return "\n\n[Scene Steering — current turn only]\n" + note
+
+
 def output_language_directive(output_lang):
     return ("Write the prose strictly in %s, while keeping all structural tags, "
             "JSON keys and [TRACKER_UPDATE] fields strictly in English." % output_lang)
@@ -583,13 +597,14 @@ class NovelForgeRuntime:
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
                  include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None, core_source=None, preset_uid=None, preset_profile=None,
-                 continue_from_draft_uid=None, continue_prefix=None):
+                 continue_from_draft_uid=None, continue_prefix=None, steering_note=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("generation prompt must not be empty")
         if participants is not None and not isinstance(participants, (list, tuple)):
             raise ValueError("participants must be a list of strings")
+        steering_suffix = scene_steering_suffix(steering_note)
         output_lang = resolve_output_lang(self.adapter, branch_uid, output_lang)
         if pov_char is not None and not isinstance(pov_char, str):
             raise ValueError("pov_char must be text")
@@ -682,7 +697,7 @@ class NovelForgeRuntime:
         # (Gemma 3/4, Mistral, etc.) that expect at most one system block happy.
         messages = [
             {"role": "system", "content": "\n\n".join(system_parts)},
-            {"role": "user", "content": prompt},
+            {"role": "user", "content": prompt + steering_suffix},
         ]
         # Author's Note (Phase 6 slice 5): SillyTavern-style standing author
         # instruction stored on the writing object. A system-role note is

@@ -237,6 +237,12 @@
           "min_p": 0.04,
           "repetition_penalty": 1.03
         }
+      },
+      "glm5_3_balanced": {
+        "temperature": 0.8,
+        "top_p": 0.9,
+        "rep_pen": 1.02,
+        "dry_multiplier": 0.5
       }
     }
   },
