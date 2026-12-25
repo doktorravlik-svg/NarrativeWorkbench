@@ -381,3 +381,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Observer hysteresis regression expectation
 - [x] Runner bridge test now asserts the documented three-consecutive-unhealthy hysteresis (false for the first two observations, true on the third), rather than expecting fallback after every individual event.
 - [ ] Re-run SillyTavern worker, runner and full Package 3 CI.
+
+### Package 4 — Schema 0.2.1 migration and optional trigram storage
+- [x] Ordered 0.2.1 migration probes FTS5 trigram support; unsupported SQLite builds persist an explicit unicode61 fallback marker and continue safely.
+- [x] Supported builds create a derived trigram FTS index, sync triggers for all five narrative source types, rebuild from canonical FTS rows, and verify schema/trigger/cardinality parity.
+- [x] Schema/Adapter/package metadata bumped to 0.2.1; 0.2.0 populated DBs upgrade through the new migration.
+- [ ] CJK query routing, substring/update/delete/branch/ACL tests, fallback CI and Windows CI remain pending.
