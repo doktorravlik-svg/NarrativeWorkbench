@@ -142,12 +142,20 @@ class AnalyticsMixin:
                 "ORDER BY order_index,chapter_number,chapter_uid", (book["book_uid"], branch_uid))
             for chapter in chapters:
                 out.append("## " + (chapter["title"] or "Chapter"))
-                scenes = self.db.query(
-                    "SELECT scene_uid,title FROM writing_scenes WHERE chapter_uid=? "
-                    "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
-                    "AND ts.object_type='scene' AND ts.object_uid=writing_scenes.scene_uid "
-                    "AND ts.lifecycle_state='tombstoned') "
-                    "ORDER BY order_index,scene_uid", (chapter["chapter_uid"], branch_uid))
+                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    scenes = self.db.query(
+                        "SELECT s.scene_uid,s.title FROM writing_scene_placements pl "
+                        "JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                        "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
+                        "ORDER BY pl.sort_key COLLATE BINARY,s.scene_uid",
+                        (branch_uid,chapter["chapter_uid"]))
+                else:
+                    scenes = self.db.query(
+                        "SELECT scene_uid,title FROM writing_scenes WHERE chapter_uid=? "
+                        "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
+                        "AND ts.object_type='scene' AND ts.object_uid=writing_scenes.scene_uid "
+                        "AND ts.lifecycle_state='tombstoned') "
+                        "ORDER BY order_index,scene_uid", (chapter["chapter_uid"], branch_uid))
                 for scene in scenes:
                     out.append("### " + (scene["title"] or "Scene"))
                     content = self._accepted_draft(branch_uid, "scene", scene["scene_uid"])
@@ -295,14 +303,22 @@ class AnalyticsMixin:
                 chapters = [c for c in chapters if c["chapter_uid"] == chapter_uid]
             chapters_out = []
             for chapter in chapters:
-                scenes = self.db.query(
-                    "SELECT scene_uid,title,scene_number FROM writing_scenes "
-                    "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-                    "WHERE ts.branch_uid=? AND ts.object_type='scene' "
-                    "AND ts.object_uid=writing_scenes.scene_uid "
-                    "AND ts.lifecycle_state='tombstoned') "
-                    "ORDER BY order_index,scene_uid",
-                    (chapter["chapter_uid"], branch_uid))
+                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    scenes = self.db.query(
+                        "SELECT s.scene_uid,s.title,"
+                        "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,s.scene_uid) AS scene_number "
+                        "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                        "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
+                        "ORDER BY pl.sort_key COLLATE BINARY,s.scene_uid",
+                        (branch_uid,chapter["chapter_uid"]))
+                else:
+                    scenes = self.db.query(
+                        "SELECT scene_uid,title,scene_number FROM writing_scenes "
+                        "WHERE chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                        "WHERE ts.branch_uid=? AND ts.object_type='scene' "
+                        "AND ts.object_uid=writing_scenes.scene_uid AND ts.lifecycle_state='tombstoned') "
+                        "ORDER BY order_index,scene_uid",
+                        (chapter["chapter_uid"], branch_uid))
                 scenes_out = [{
                     "scene_uid": scene["scene_uid"],
                     "title": scene["title"] or "Scene",
@@ -509,6 +525,25 @@ class AnalyticsMixin:
         """
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch")
+        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+            rows = self.db.query(
+                "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
+                "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
+                "ROW_NUMBER() OVER(PARTITION BY pl.chapter_uid ORDER BY pl.sort_key COLLATE BINARY,s.scene_uid) AS scene_number,"
+                "s.title AS scene_title,d.content AS accepted_content "
+                "FROM writing_books b JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "JOIN branches br ON br.story_uid=p.story_uid "
+                "JOIN writing_scene_placements pl ON pl.branch_uid=br.branch_uid "
+                "JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                "JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid "
+                "LEFT JOIN writing_object_state ast ON ast.branch_uid=br.branch_uid "
+                "AND ast.object_type='scene' AND ast.object_uid=s.scene_uid AND ast.lifecycle_state='active' "
+                "LEFT JOIN writing_scene_drafts d ON d.branch_uid=br.branch_uid "
+                "AND d.scene_uid=s.scene_uid AND d.draft_uid=ast.accepted_draft_uid AND d.status='accepted' "
+                "WHERE br.branch_uid=? AND pl.visibility_state<>'tombstoned' "
+                "ORDER BY b.order_index,c.order_index,c.chapter_number,pl.sort_key COLLATE BINARY,s.scene_uid",
+                (branch_uid,))
+        else:
         rows = self.db.query(
             "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
             "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
