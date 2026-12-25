@@ -543,9 +543,16 @@ class SQLiteStore:
                 self._transaction_state.active = False
                 read_only = getattr(self._transaction_state, "read_only", False)
                 self._transaction_state.read_only = False
-                if read_only:
-                    self.conn.execute("PRAGMA query_only=OFF")
-                self.lock.release()
+                try:
+                    if read_only:
+                        try:
+                            self.conn.execute("PRAGMA query_only=OFF")
+                        except BaseException as reset_error:
+                            self._broken_reason = "%s: %s" % (type(reset_error).__name__, reset_error)
+                            raise StorageError(
+                                "SQLiteStore quarantined: failed to reset query_only after ROLLBACK") from reset_error
+                finally:
+                    self.lock.release()
         else:
             with self.lock:
                 self._ensure_usable()
