@@ -144,6 +144,12 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         )
         for kind, table, uid_col, parent_col, title_expr, body_expr, predicate, update_cols in sources:
             prefix = "trg_fts_trigram_" + kind
+            # Expressions must be bound to the trigger row; bare column
+            # names are not in scope inside VALUES/SELECT trigger bodies.
+            title_expr = title_expr if title_expr == "''" else "NEW." + title_expr
+            body_expr = "NEW." + body_expr
+            for suffix in ("_insert", "_update", "_delete"):
+                self.db.exec("DROP TRIGGER IF EXISTS " + prefix + suffix)
             insert_sql = (
                 "CREATE TRIGGER IF NOT EXISTS " + prefix + "_insert "
                 "AFTER INSERT ON " + table + " WHEN " + predicate + " BEGIN "
