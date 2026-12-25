@@ -264,3 +264,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Permanent Delete remains disabled, but its impact preview now reports the selected branch's current chapter and every branch's placement identity, so a prior branch-local move is not misreported as the physical legacy parent.
 - [x] Integration test confirms parent/fork placements differ and the impact preview reports both without mutating branch state.
 - [ ] Await CI confirmation.
+
+### Summary Queue legacy fixture migration for Schema 0.2.0
+- [x] Raw-SQL chapter/scene fixtures in `tests/test_adapter_0127_summary_queue.py` now create matching branch-local placement rows; production rollup readers remain fail-closed and do not fall back to legacy order.
+- [x] Historical test assertions now distinguish the 0.1.27/0.1.28 queue schema contracts from the current 0.2.0 Adapter release.
+- [ ] Re-run Summary Queue, placement migration, cross-surface, full regression and Windows CI.

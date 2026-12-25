@@ -33,12 +33,25 @@ class SummaryQueueTests(unittest.TestCase):
         db.exec("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 ("sc1","ch1",1,0,"Scene","planned",None,None,None,"{}",1,1))
         db.commit()
+        from novelforge_adapter.placement_backfill import initialize_branch_placements
+        initialize_branch_placements(db, "b1")
+        db.commit()
 
     def tearDown(self):
         self.adapter.close()
         for suffix in ("","-wal","-shm"):
             try: os.unlink(self.path+suffix)
             except OSError: pass
+
+    def add_raw_scene(self, scene_uid, title, order_index):
+        self.adapter.db.exec(
+            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (scene_uid, "ch1", order_index + 1, order_index, title,
+             "planned", None, None, None, "{}", 1, 1))
+        from novelforge_adapter.placement_backfill import insert_scene_placements_all_branches
+        insert_scene_placements_all_branches(
+            self.adapter.db, scene_uid, "ch1", updated_at=1)
+        self.adapter.db.commit()
 
     def accepted_scene(self, content):
         d = self.adapter.create_draft("b1","scene","sc1",content,self.adapter.get_state_version("b1"))
@@ -205,7 +218,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertFalse(self.adapter.db.conn.in_transaction)
 
     def test_schema_027_and_atomic_summary_completion(self):
-        self.assertEqual(SCHEMA_VERSION,"0.1.28")
+        self.assertEqual(SCHEMA_VERSION,"0.2.0")
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
         queued = self.adapter.enqueue_summary_generation("b1","scene","sc1",draft["draft_uid"],
             self.adapter.get_state_version("b1"),summary_kind="one_line")
@@ -233,7 +246,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(state["status"],"completed")
 
     def test_schema_027_rollup_task_has_manifest_identity_not_single_draft_identity(self):
-        self.assertEqual(SCHEMA_VERSION, "0.1.28")
+        self.assertEqual(SCHEMA_VERSION, "0.2.0")
         columns = {row["name"]: row for row in self.adapter.db.query("PRAGMA table_info(memory_outbox)")}
         self.assertEqual(columns["source_draft_uid"]["notnull"], 0)
         self.assertEqual(columns["source_draft_hash"]["notnull"], 0)
@@ -367,10 +380,7 @@ class SummaryQueueTests(unittest.TestCase):
     def test_chapter_manifest_is_deterministic_and_tracks_all_accepted_scenes(self):
         first = self.accepted_scene("First scene: the traveler enters the observatory.")
         # Add a second scene at the end of the same chapter before creating its Draft.
-        self.adapter.db.exec(
-            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-            ("sc2", "ch1", 2, 1, "Second Scene", "planned", None, None, None, "{}", 1, 1))
-        self.adapter.db.commit()
+        self.add_raw_scene("sc2", "Second Scene", 1)
         second = self.adapter.create_draft(
             "b1", "scene", "sc2", "Second scene: the map reveals a hidden route.",
             self.adapter.get_state_version("b1"))
@@ -391,10 +401,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertIn("Second scene", manifest["source_content"])
 
     def _add_second_accepted_scene(self):
-        self.adapter.db.exec(
-            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-            ("sc2", "ch1", 2, 1, "Second Scene", "planned", None, None, None, "{}", 1, 1))
-        self.adapter.db.commit()
+        self.add_raw_scene("sc2", "Second Scene", 1)
         draft = self.adapter.create_draft(
             "b1", "scene", "sc2", "Second scene accepted prose.",
             self.adapter.get_state_version("b1"))
@@ -1189,10 +1196,7 @@ os._exit(93)
 
     def test_chapter_manifest_refuses_scene_without_accepted_draft(self):
         self.accepted_scene("Only the first scene is accepted.")
-        self.adapter.db.exec(
-            "INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-            ("sc2", "ch1", 2, 1, "Unaccepted Scene", "planned", None, None, None, "{}", 1, 1))
-        self.adapter.db.commit()
+        self.add_raw_scene("sc2", "Unaccepted Scene", 1)
         with self.assertRaises(VersionConflict):
             self.adapter.build_chapter_summary_manifest(
                 "b1", "ch1", self.adapter.get_state_version("b1"))
