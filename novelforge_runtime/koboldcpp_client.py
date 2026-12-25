@@ -17,6 +17,10 @@ class ProviderTimeout(ProviderError):
     """Provider transport exceeded a read, stall or total deadline."""
 
 
+class ProviderUnavailable(ProviderError):
+    """The provider actively refused the transport connection."""
+
+
 KoboldCPPError = ProviderError  # backwards-compatible exception alias
 
 
@@ -592,6 +596,8 @@ class OpenAICompatibleClient:
                 raise GenerationCancelled("generation cancelled while connecting") from exc
             if isinstance(exc.reason, TimeoutError):
                 raise ProviderTimeout("%s connection/read timed out" % self.provider_name) from exc
+            if isinstance(exc.reason, ConnectionRefusedError):
+                raise ProviderUnavailable("%s connection refused" % self.provider_name) from exc
             raise ProviderError("Cannot connect to %s at %s: %s" % (self.provider_name, self.base_url, exc)) from exc
         except socket.timeout as exc:
             diagnostic("generation_failed", error_type="TimeoutError", cancelled=event.is_set())
