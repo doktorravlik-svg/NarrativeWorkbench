@@ -19,6 +19,43 @@ class LiteralSearchTests(unittest.TestCase):
         self.assertFalse(literal_contains("abc", "%"))
         self.assertFalse(literal_contains("abc", "_"))
 
+    def test_acl_precedes_limit_and_uses_canonical_rows(self):
+        import sqlite3
+        from novelforge_adapter.search import SearchMixin
+
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        db.executescript("""
+            CREATE TABLE branches(branch_uid TEXT);
+            INSERT INTO branches VALUES ('b'),('other');
+            CREATE TABLE writing_scene_drafts(branch_uid TEXT,draft_uid TEXT,scene_uid TEXT,status TEXT,content TEXT);
+            CREATE TABLE writing_chapter_drafts(branch_uid TEXT,draft_uid TEXT,chapter_uid TEXT,status TEXT,content TEXT);
+            CREATE TABLE writing_freeform_drafts(branch_uid TEXT,draft_uid TEXT,document_uid TEXT,status TEXT,content TEXT);
+            CREATE TABLE writing_scene_notes(branch_uid TEXT,note_uid TEXT,scene_uid TEXT,note_type TEXT,content TEXT,lifecycle_state TEXT);
+            CREATE TABLE ledger(branch_uid TEXT,record_uid TEXT,rec_type TEXT,field_path TEXT,now_value TEXT,lifecycle_state TEXT,assertion_status TEXT);
+            INSERT INTO ledger VALUES ('b','01','secret','hidden','КИЇВ','active','active');
+            INSERT INTO ledger VALUES ('b','02','fact','public','КИЇВ','active','active');
+            INSERT INTO ledger VALUES ('other','03','fact','public','КИЇВ','active','active');
+            INSERT INTO ledger VALUES ('b','04','fact','public','КИЇВ','inactive','active');
+        """)
+        class DB:
+            def query(self, sql, params=()):
+                return db.execute(sql, params).fetchall()
+        class ACL:
+            def can_inject(self, rec, pov, participants):
+                return rec["rec_type"] != "secret", None
+            def can_narrate(self, rec, pov):
+                return rec["rec_type"] != "secret"
+        class Search(SearchMixin):
+            pass
+        search = Search()
+        search.db, search.acl = DB(), ACL()
+        result = search.search_narrative("b", "київ", kinds=["ledger"], limit=1, mode="literal")
+        self.assertEqual([r["source_uid"] for r in result], ["02"])
+        self.assertNotIn("hidden", str(result))
+        self.assertEqual(search.search_narrative("b", "%", kinds=["ledger"], mode="literal"), [])
+        db.close()
+
 
 if __name__ == "__main__":
     unittest.main()
