@@ -62,6 +62,24 @@ class _Fixture:
                 pass
 
 
+class LocationResolutionExactTests(unittest.TestCase):
+    def test_no_partial_or_ambiguous_casefold_match(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            for eid in ("North Gate", "North Gatehouse", "Straße", "STRASSE"):
+                a.db.exec("INSERT INTO init_cards (card_uid,branch_uid,card_type,entity_id,payload,"
+                          "lifecycle_state) VALUES (?,?,?,?,?,'active')",
+                          ("loc-" + eid, "b1", "location", eid, "{}"))
+            self.assertEqual(a._resolve_entity_id("b1", "location", "north gate"),
+                             ("North Gate", True))
+            self.assertEqual(a._resolve_entity_id("b1", "location", "Gate"), ("Gate", False))
+            self.assertEqual(a._resolve_entity_id("b1", "location", "strasse"),
+                             ("strasse", False))
+        finally:
+            fx.close()
+
+
 class MapperTests(unittest.TestCase):
     def test_roundtrip_preserves_unknown_and_ignored(self):
         normalized, report = parse_world_info(LOREBOOK)
