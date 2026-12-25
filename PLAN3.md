@@ -248,3 +248,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Pre-activation integration baseline run #51804220553 passed Adapter and Windows jobs, including 19 backfill tests, 10 direct migration tests and Summary/Compile/Export/Author Notes/nested-fork integration.
 - [ ] Await CI for the activation commit itself before calling Schema 0.2.0 production-verified.
 - [ ] Chapter-level archive cascade and permanent-delete retention remain separate lifecycle work; physical purge remains disabled.
+
+### Branch snapshot exactness hardening
+- [x] Fork materialization now verifies the complete placement projection values (branch identity, scene, chapter, fractional key, visibility and timestamp), not just row count.
+- [x] Added an integration test that verifies an untouched fork snapshot and detects silent placement-row drift even when the row count is unchanged.
+- [ ] Await CI after the Compile/Export fixture adaptation and fork snapshot verification change.

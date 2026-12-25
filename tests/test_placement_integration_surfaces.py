@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from novelforge_adapter import Adapter
+from novelforge_adapter import Adapter, StorageError
 from novelforge_runtime.exporter import build_markdown, render_export
 
 REGISTRY = {"default_scope_policy":"quarantine","dynamic_path_rules":[],"fields":{}}
@@ -52,6 +52,23 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
                 os.unlink(self.path + suffix)
             except OSError:
                 pass
+
+    def test_fork_materialization_verifies_exact_placement_snapshot(self):
+        snapshot = self.adapter._capture_branch_snapshot(
+            "main", self.adapter.get_state_version("main"))
+        self.adapter.ensure_branch(
+            "snapshot-check", "story-placement-surfaces", "snapshot-check-chat",
+            parent="main")
+        self.adapter._verify_materialized_snapshot("snapshot-check", snapshot)
+        row = self.adapter.db.query(
+            "SELECT scene_uid,updated_at FROM writing_scene_placements "
+            "WHERE branch_uid='snapshot-check' ORDER BY scene_uid LIMIT 1")[0]
+        self.adapter.db.exec(
+            "UPDATE writing_scene_placements SET updated_at=? "
+            "WHERE branch_uid='snapshot-check' AND scene_uid=?",
+            (row["updated_at"] + 1, row["scene_uid"]))
+        with self.assertRaisesRegex(StorageError, "placement snapshot mismatch"):
+            self.adapter._verify_materialized_snapshot("snapshot-check", snapshot)
 
     def test_reorder_flows_through_summary_audit_compile_export_and_nested_fork(self):
         self.adapter.db.begin()
