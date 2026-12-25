@@ -74,6 +74,56 @@ class PlacementMigrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare_placement_table(db)
 
+    def test_emptied_projection_fails_closed(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        conn = self.make_db()
+        db = self.adapter(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        prepare_placement_table(db)
+        conn.commit()
+        conn.execute("DELETE FROM writing_scene_placements")
+        conn.commit()
+        with self.assertRaisesRegex(ValueError, "differs from legacy state"):
+            prepare_placement_table(db)
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM writing_scene_placements").fetchone()[0], 0)
+
+    def test_genuinely_empty_projection_is_idempotent(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        conn = self.make_db()
+        conn.execute("DELETE FROM writing_object_state")
+        conn.execute("DELETE FROM writing_scenes")
+        conn.commit()
+        db = self.adapter(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertEqual(prepare_placement_table(db), 0)
+        conn.commit()
+        self.assertEqual(prepare_placement_table(db), 0)
+
+    def test_partial_backfill_rollback_and_retry(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table
+        conn = self.make_db()
+        db = self.adapter(conn)
+        original = db.exec
+        calls = [0]
+        def fail_second(sql, args=()):
+            if "INSERT INTO writing_scene_placements" in sql:
+                calls[0] += 1
+                if calls[0] == 2:
+                    raise RuntimeError("injected failure")
+            return original(sql, args)
+        conn.execute("BEGIN IMMEDIATE")
+        db.exec = fail_second
+        try:
+            with self.assertRaisesRegex(RuntimeError, "injected"):
+                prepare_placement_table(db)
+        finally:
+            conn.rollback()
+            db.exec = original
+        self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='writing_scene_placements'").fetchone())
+        conn.execute("BEGIN IMMEDIATE")
+        self.assertEqual(prepare_placement_table(db), 3)
+        conn.commit()
+
     def test_orphan_and_foreign_owner_roll_back_ddl(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         for sql in ("DELETE FROM writing_object_state WHERE object_uid='s2'",
