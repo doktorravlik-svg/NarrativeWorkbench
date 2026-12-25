@@ -78,5 +78,30 @@ class StateConditionTests(unittest.TestCase):
                 evaluate_state_condition(node, self.snapshot, self.allowed)
 
 
+class WorldInfoConditionIntegrationTests(unittest.TestCase):
+    def test_selection_and_dry_run_share_fail_closed_gate(self):
+        from novelforge_adapter.world_info import dry_run_world_info, select_world_info_entries
+        leaf = {"op": "eq", "path": "scene.day", "value": 4}
+        book = {"entries": [
+            {"uid": 1, "constant": True, "content": "visible", "state_condition": leaf},
+            {"uid": 2, "constant": True, "content": "hidden", "state_condition": None},
+            {"uid": 3, "constant": True, "content": "legacy"},
+        ]}
+        kwargs = {"state_snapshot": {"scene": {"day": 4}}, "allowed_paths": {"scene.day"}}
+        decisions = dry_run_world_info(book, [], **kwargs)
+        self.assertEqual([x["uid"] for x in select_world_info_entries(book, [], **kwargs)], [1, 3])
+        self.assertEqual(decisions[1]["content"], "")
+        self.assertEqual([x["uid"] for x in select_world_info_entries(book, [])], [3])
+
+    def test_keyword_and_condition_are_conjunctive(self):
+        from novelforge_adapter.world_info import select_world_info_entries
+        book = {"entries": [{"uid": 1, "key": ["harbor"], "content": "lore",
+                             "state_condition": {"op": "eq", "path": "day", "value": 2}}]}
+        self.assertEqual(select_world_info_entries(book, ["harbor"], state_snapshot={"day": 1},
+                                                    allowed_paths={"day"}), [])
+        self.assertEqual(select_world_info_entries(book, ["other"], state_snapshot={"day": 2},
+                                                    allowed_paths={"day"}), [])
+
+
 if __name__ == "__main__":
     unittest.main()
