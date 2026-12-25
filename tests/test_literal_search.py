@@ -1,4 +1,5 @@
 import unittest
+from contextlib import nullcontext
 
 from novelforge_adapter.literal_search import literal_contains, normalize_literal
 
@@ -39,6 +40,8 @@ class LiteralSearchTests(unittest.TestCase):
             INSERT INTO ledger VALUES ('b','04','fact','public','КИЇВ','inactive','active');
         """)
         class DB:
+            def read_snapshot(self):
+                return nullcontext()
             def query(self, sql, params=()):
                 return db.execute(sql, params).fetchall()
         class ACL:
@@ -65,6 +68,8 @@ class LiteralSearchTests(unittest.TestCase):
         db.execute("CREATE TABLE branches(branch_uid TEXT)")
         db.execute("INSERT INTO branches VALUES ('b')")
         class DB:
+            def read_snapshot(self):
+                return nullcontext()
             def query(self, sql, params=()):
                 return db.execute(sql, params).fetchall()
         class Search(SearchMixin):
@@ -87,6 +92,8 @@ class LiteralSearchTests(unittest.TestCase):
             INSERT INTO writing_scene_notes VALUES ('b','n','s','Київ','unrelated body','active');
         """)
         class DB:
+            def read_snapshot(self):
+                return nullcontext()
             def query(self, sql, params=()):
                 return db.execute(sql, params).fetchall()
         class Search(SearchMixin):
@@ -97,6 +104,61 @@ class LiteralSearchTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["snippet"], "Київ")
         self.assertNotIn("unrelated body", str(rows))
+
+    def test_real_wal_snapshot_spans_pages_and_borrows_outer_transaction(self):
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from novelforge_adapter.common import SQLiteStore
+        from novelforge_adapter.search import SearchMixin
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "search.db"
+            store = SQLiteStore(str(path))
+            store.script("""
+                CREATE TABLE branches(branch_uid TEXT);
+                INSERT INTO branches VALUES ('b');
+                CREATE TABLE writing_scene_notes(branch_uid TEXT,note_uid TEXT,scene_uid TEXT,note_type TEXT,content TEXT,lifecycle_state TEXT);
+            """)
+            store.conn.executemany(
+                "INSERT INTO writing_scene_notes VALUES ('b',?,?, '',?, 'active')",
+                [(f"{i:03}", "s", "filler") for i in range(128)] +
+                [("128", "s", "target old")])
+            writer = sqlite3.connect(path)
+            class Search(SearchMixin):
+                pass
+            search = Search()
+            search.db = store
+            original = store.query
+            changed = False
+            def query(sql, params=()):
+                nonlocal changed
+                rows = original(sql, params)
+                if not changed and "FROM writing_scene_notes" in sql:
+                    writer.execute("UPDATE writing_scene_notes SET content='new' WHERE note_uid='128'")
+                    writer.commit()
+                    changed = True
+                return rows
+            store.query = query
+            try:
+                rows = search.search_narrative("b", "target", kinds=["scene_note"], mode="literal")
+                self.assertTrue(changed)
+                self.assertEqual([r["source_uid"] for r in rows], ["128"])
+                self.assertFalse(store.conn.in_transaction)
+                store.query = original
+                store.begin()
+                search.search_narrative("b", "new", kinds=["scene_note"], mode="literal")
+                self.assertTrue(store.conn.in_transaction)
+                store.rollback()
+                self.assertFalse(store.conn.in_transaction)
+                with self.assertRaisesRegex(RuntimeError, "injected"):
+                    with store.read_snapshot():
+                        raise RuntimeError("injected")
+                self.assertFalse(store.conn.in_transaction)
+            finally:
+                writer.close()
+                store.close()
+
 
 if __name__ == "__main__":
     unittest.main()
