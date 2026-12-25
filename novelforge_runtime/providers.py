@@ -1003,7 +1003,10 @@ def auto_detect_live_provider(path=None, environ=None, timeout=1.2):
                 return None
             models = _extract_model_ids(health.get("models") or [])
             chat_models = [m for m in models if _is_chat_model(m)]
-            loaded_models = health.get("loaded_models", [])
+            # A loaded identifier may have a non-chat capability. Only trust it
+            # when it also appears in the filtered chat-capable model list.
+            loaded_models = [m for m in _extract_model_ids(health.get("loaded_models") or [])
+                             if m in chat_models]
             if not chat_models:
                 return None
             return cfg, chat_models, loaded_models
