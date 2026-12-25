@@ -125,6 +125,28 @@ class CJKTrigramSearchTests(unittest.TestCase):
         self.assertFalse(any(row["source_kind"] == "ledger" for row in outsider), outsider)
         self.assertTrue(any(row["source_kind"] == "ledger" for row in insider), insider)
 
+    def test_reopen_preserves_qualified_trigger_definitions_and_index(self):
+        """A persisted database must retain executable row-bound triggers."""
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        self.adapter.close()
+        self.adapter = Adapter(self.path, REGISTRY)
+        definitions = self.adapter.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
+            "AND name LIKE 'trg_fts_trigram_%'")
+        self.assertEqual(len(definitions), 15)
+        by_name = {row["name"]: row["sql"].lower() for row in definitions}
+        for kind in ("scene_draft", "chapter_draft", "freeform_draft"):
+            for suffix in ("insert", "update"):
+                self.assertIn("new.content", by_name["trg_fts_trigram_" + kind + "_" + suffix])
+        for suffix in ("insert", "update"):
+            self.assertIn("new.content", by_name["trg_fts_trigram_scene_note_" + suffix])
+            self.assertIn("new.now_value", by_name["trg_fts_trigram_ledger_" + suffix])
+        draft = self._accept_scene("古い手紙を見つけた旅人。")
+        hits = self.adapter.search_narrative("main", "古い手紙")
+        self.assertTrue(any(row["source_uid"] == draft["draft_uid"] for row in hits), hits)
+        self.adapter._verify_trigram_search_index()
+
     def test_short_cjk_queries_keep_unicode61_semantics(self):
         self.assertIsNone(self.adapter._cjk_trigram_query("手紙"))
         self.assertTrue(self.adapter._fts_query("手紙"))
