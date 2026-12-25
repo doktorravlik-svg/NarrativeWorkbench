@@ -92,6 +92,7 @@ def prepare_placement_table(db):
     This is intentionally not an automatic schema-version migration yet: legacy
     readers still use writing_scenes for ordering and must switch first.
     """
+    existed = bool(db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
     db.exec("""
         CREATE TABLE IF NOT EXISTS writing_scene_placements (
             branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
@@ -108,8 +109,8 @@ def prepare_placement_table(db):
             UNIQUE (branch_uid, chapter_uid, sort_key)
         )
     """)
-    existing = db.query("SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"]
-    if existing:
+    # Existing empty projections must be verified, not silently reconstructed.
+    if existed:
         return verify_placements(db)
     count = backfill_placements(db)
     actual = db.query("SELECT COUNT(*) AS n FROM writing_scene_placements")[0]["n"]
