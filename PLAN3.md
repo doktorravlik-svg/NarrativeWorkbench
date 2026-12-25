@@ -330,3 +330,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Current working tree is Schema 0.2.0 / Adapter 0.2.0.0-rc1; ordered migration includes _mig_020, package metadata is aligned, and branch-local reader/reorder/move helpers are wired into production hierarchy, Compile, Summary and Writing paths.
 - [x] Removed stale "staged/not wired to production" claims from placement helper docstrings; clarified transaction ownership, canonical branch-local reads, and the deliberate retention of legacy scene columns as identity metadata.
 - [ ] CI confirmation remains pending for the complete historical + placement + cross-surface suite. Do not mark Package 2 fully verified until the current run succeeds.
+
+### Quick Idea Inbox concurrent Adapter fixture on Schema 0.2.0
+- [x] Common Quick Idea Inbox setup now initializes branch-local placement after its direct-SQL scene insert. A second Adapter connection can verify the current schema without bypassing the canonical placement invariant.
+- [x] The 0.1.18 rewind regression continues to explicitly remove the 0.2.0 table/triggers/index before replaying the full migration chain.
+- [ ] Confirm full CI (the previous run passed all Package 2 placement and migration steps; only this stale direct-SQL fixture failed).

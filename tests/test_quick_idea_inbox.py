@@ -24,6 +24,11 @@ def setup():
     db.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                ("sc1", "ch1", 1, 0, "Scene", "planned", "char-a", None, None, "{}", 1, 1))
     db.commit()
+    # The fixture uses direct SQL for the shared hierarchy; initialize the
+    # required branch-local projection before a second Adapter verifies schema.
+    from novelforge_adapter.placement_backfill import initialize_branch_placements
+    initialize_branch_placements(adapter.db, "branch-a")
+    adapter.db.commit()
     return adapter, handle.name
 
 
