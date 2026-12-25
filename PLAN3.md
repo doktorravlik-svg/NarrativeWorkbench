@@ -58,6 +58,14 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [ ] Inspect actual FTS table definitions (ordinary/external/contentless), five canonical source queries, trigger SQL and identity mapping; record exact filenames and version gates.
 - [ ] Establish baseline on fresh DB, populated historical DB and upgrade fixture; record exact commit, Python, SQLite runtime/source ID and CI status.
 
+### Snapshot primitive — implementation checkpoint (2026-12-25, unverified)
+- [x] Added `novelforge_adapter/sqlite_snapshot.py`: standard-library online backup, read-only source, quick_check, optional validation callback, temporary file and atomic publication.
+- [x] Added `tests/test_sqlite_snapshot.py`: committed WAL rows, snapshot restore read, failed validation cleanup, existing destination preservation and same-path rejection.
+- [ ] Run targeted tests on supported Python/SQLite and Windows filesystems; hard-link publication may not work on every filesystem.
+- [ ] Integrate only after defining maintenance locking, retention, permissions and restore workflow; no automatic migration backup is enabled yet.
+- [ ] Run process-kill and concurrent-writer matrix against production adapter.
+- Design reference: SQLite online backup API; no third-party package or copied external code.
+
 ### Implementation checkpoint — 2026-12-25 (unverified)
 - Branch-only changes; no main merge or release claim. Local tests and CI remain unverified.
 - Forward migration 0.2.2 and canonical parity verifier are present in the branch; release history and historical fixtures remain to be verified.
