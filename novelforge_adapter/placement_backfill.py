@@ -151,7 +151,10 @@ def initialize_branch_placements(db, branch_uid, source_branch_uid=None):
     expected = [row for row in expected_placements(db) if row[0] == branch_uid]
     if existing:
         fields = ("branch_uid","scene_uid","chapter_uid","sort_key","visibility_state","updated_at")
-        actual = [tuple(r[k] for k in fields) for r in existing]
+        actual = [tuple(r[k] for k in fields) for r in db.query(
+            "SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at "
+            "FROM writing_scene_placements WHERE branch_uid=? ORDER BY branch_uid,scene_uid",
+            (branch_uid,))]
         if actual != sorted(expected):
             raise ValueError("existing root placements differ from legacy baseline")
         return len(existing)
@@ -345,6 +348,97 @@ def move_branch_placement(db, branch_uid, scene_uid, source_chapter_uid,
     actual_source = read_branch_placements(db, branch_uid, source_chapter_uid, visibility=states)
     if [r["scene_uid"] for r in actual_source] != [uid for uid in source_ids if uid != scene_uid]:
         raise RuntimeError("source placement verification failed")
+    return True
+
+
+def insert_scene_placements_all_branches(db, scene_uid, physical_chapter_uid, *,
+                                        updated_at, after_scene_uid=None):
+    """Insert a new story-shared scene into every branch's local chapter order.
+
+    Existing branch layouts may have moved the anchor to different chapters;
+    the new scene follows that anchor independently in each branch. Caller
+    owns the write transaction. This keeps legacy scene identity shared while
+    preventing one branch's sequence numbers from mutating another branch.
+    """
+    if type(updated_at) is not int or updated_at < 0:
+        raise ValueError("invalid placement timestamp")
+    scene_rows = db.query("""
+        SELECT s.status,p.story_uid FROM writing_scenes s
+        JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid
+        JOIN writing_books bk ON bk.book_uid=c.book_uid
+        JOIN writing_projects p ON p.project_uid=bk.project_uid
+        WHERE s.scene_uid=? AND c.chapter_uid=?
+    """, (scene_uid, physical_chapter_uid))
+    if len(scene_rows) != 1:
+        raise ValueError("scene does not belong to physical chapter")
+    story_uid = scene_rows[0]["story_uid"]
+    branches = db.query("SELECT branch_uid FROM branches WHERE story_uid=? ORDER BY branch_uid",
+                        (story_uid,))
+    if not branches:
+        raise ValueError("scene story has no branches")
+    results = []
+    for branch in branches:
+        branch_uid = branch["branch_uid"]
+        if db.query("SELECT 1 FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                    (branch_uid, scene_uid)):
+            raise ValueError("scene placement already exists")
+        if after_scene_uid is None:
+            chapter_uid = physical_chapter_uid
+            anchor = None
+        else:
+            anchors = db.query("""
+                SELECT chapter_uid,sort_key FROM writing_scene_placements
+                WHERE branch_uid=? AND scene_uid=?
+            """, (branch_uid, after_scene_uid))
+            if len(anchors) != 1:
+                raise ValueError("split anchor placement missing or ambiguous")
+            chapter_uid = anchors[0]["chapter_uid"]
+            anchor = dict(anchors[0])
+        rows = db.query("""
+            SELECT scene_uid,sort_key FROM writing_scene_placements
+            WHERE branch_uid=? AND chapter_uid=?
+            ORDER BY sort_key COLLATE BINARY,scene_uid
+        """, (branch_uid, chapter_uid))
+        if anchor is None:
+            left = rows[-1]["sort_key"] if rows else None
+            right = None
+        else:
+            positions = [i for i,row in enumerate(rows) if row["scene_uid"] == after_scene_uid]
+            if len(positions) != 1:
+                raise ValueError("split anchor is not in its branch chapter")
+            pos = positions[0]
+            left = rows[pos]["sort_key"]
+            right = rows[pos+1]["sort_key"] if pos+1 < len(rows) else None
+        key = generate_key_between(left, right)
+        state = db.query("""
+            SELECT status,lifecycle_state FROM writing_object_state
+            WHERE branch_uid=? AND object_type='scene' AND object_uid=?
+        """, (branch_uid,scene_uid))
+        status = state[0]["status"] if state else scene_rows[0]["status"]
+        lifecycle = state[0]["lifecycle_state"] if state else "active"
+        visibility = ("tombstoned" if lifecycle == "tombstoned" else
+                      "archived" if status == "archived" else
+                      "active" if lifecycle == "active" else "inactive")
+        db.exec("""INSERT INTO writing_scene_placements
+            (branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at)
+            VALUES (?,?,?,?,?,?)""",
+            (branch_uid,scene_uid,chapter_uid,key,visibility,updated_at))
+        if len(key) > REBALANCE_KEY_LENGTH:
+            rebalance_branch_placements(db,branch_uid,chapter_uid,updated_at=updated_at)
+        results.append({"branch_uid":branch_uid,"chapter_uid":chapter_uid,"sort_key":key})
+    return results
+
+
+def set_branch_placement_visibility(db, branch_uid, scene_uid, visibility_state, updated_at):
+    if visibility_state not in VISIBILITY_STATES:
+        raise ValueError("invalid placement visibility")
+    if type(updated_at) is not int or updated_at < 0:
+        raise ValueError("invalid placement timestamp")
+    cur = db.exec("""UPDATE writing_scene_placements SET visibility_state=?,updated_at=?
+        WHERE branch_uid=? AND scene_uid=?""",
+        (visibility_state,updated_at,branch_uid,scene_uid))
+    if getattr(cur,"rowcount",0) != 1:
+        raise ValueError("branch scene placement missing or ambiguous")
     return True
 
 
