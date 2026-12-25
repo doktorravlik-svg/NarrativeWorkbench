@@ -9,8 +9,8 @@ class PlacementKeyTests(unittest.TestCase):
             keys = evenly_spaced_keys(count)
             self.assertEqual(len(keys), count)
             self.assertEqual(keys, sorted(set(keys)))
-            self.assertTrue(all(len(k) == 10 and set(k) <= set(ALPHABET) for k in keys))
-            self.assertTrue(all("0" * 10 < k < "z" * 10 for k in keys))
+            from novelforge_adapter.ordering import validate_key
+            self.assertTrue(all(validate_key(k) == k and set(k) <= set(ALPHABET) for k in keys))
 
     def test_invalid_counts_fail_closed(self):
         for count in (-1, True, 1.5, CAPACITY - 1):

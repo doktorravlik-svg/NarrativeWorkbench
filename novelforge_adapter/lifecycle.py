@@ -206,8 +206,15 @@ class LifecycleMixin:
             except sqlite3.Error: pass
             raise
 
-    def on_edit(self, message_uid, new_revision):
-        """Invalidate old projections only inside the owning branch."""
+    def on_edit(self, message_uid, new_revision, swipe_uid=None):
+        """Invalidate old projections in the owning branch and optional swipe.
+
+        Omitted swipe_uid retains legacy message-wide behavior. A supplied UID
+        scopes direct projections and dependency roots; transitive descendants
+        remain invalidated regardless of their own source swipe.
+        """
+        if swipe_uid is not None and (not isinstance(swipe_uid, str) or not swipe_uid):
+            raise StorageError("swipe_uid must be a non-empty string or None")
         if not isinstance(new_revision,int) or new_revision < 1:
             raise StorageError("new_revision must be a positive integer")
         msg = self.db.query("SELECT branch_uid,current_revision FROM messages WHERE message_uid=?",(message_uid,))
@@ -241,22 +248,32 @@ class LifecycleMixin:
             if new_revision == current_revision:
                 self.db.commit()
                 return
+            swipe_clause = " AND source_swipe_uid=?" if swipe_uid is not None else ""
+            projection_args = (message_uid, branch_uid, new_revision) + ((swipe_uid,) if swipe_uid is not None else ())
             self.db.exec("UPDATE ledger SET lifecycle_state='invalidated' WHERE source_message_uid=? AND branch_uid=? "
                          "AND (source_revision IS NULL OR source_revision < ?) "
-                         "AND lifecycle_state IN ('active','inactive')",(message_uid,branch_uid,new_revision))
-            self._invalidate_dependents(branch_uid, message_uid, parent_states=("invalidated",), before_revision=new_revision)
+                         "AND lifecycle_state IN ('active','inactive')" + swipe_clause, projection_args)
+            self._invalidate_dependents(branch_uid, message_uid, swipe_uid, parent_states=("invalidated",), before_revision=new_revision)
             for table in ("events","init_cards","summaries"):
                 self.db.exec("UPDATE %s SET lifecycle_state='invalidated' WHERE source_message_uid=? AND branch_uid=? "
                              "AND (source_revision IS NULL OR source_revision < ?) "
-                             "AND lifecycle_state IN ('active','inactive')" % table,(message_uid,branch_uid,new_revision))
+                             "AND lifecycle_state IN ('active','inactive')" % table + swipe_clause, projection_args)
             self.db.exec("UPDATE scene_state SET lifecycle_state='invalidated' WHERE message_uid=? AND branch_uid=? "
                          "AND (source_revision IS NULL OR source_revision < ?) "
-                         "AND lifecycle_state IN ('active','inactive')",(message_uid,branch_uid,new_revision))
+                         "AND lifecycle_state IN ('active','inactive')" + swipe_clause, projection_args)
+            revision_clause = " AND swipe_uid=?" if swipe_uid is not None else ""
             self.db.exec("UPDATE message_revisions SET lifecycle_state='invalidated' WHERE message_uid=? AND branch_uid=? "
-                         "AND revision < ? AND lifecycle_state IN ('active','inactive')",
-                         (message_uid,branch_uid,new_revision))
-            self.db.exec("UPDATE messages SET current_revision=?,current_swipe_uid=NULL,content_hash=NULL "
-                         "WHERE message_uid=? AND branch_uid=?",(new_revision,message_uid,branch_uid))
+                         "AND revision < ? AND lifecycle_state IN ('active','inactive')" + revision_clause, projection_args)
+            if swipe_uid is None:
+                self.db.exec("UPDATE messages SET current_revision=?,current_swipe_uid=NULL,content_hash=NULL "
+                             "WHERE message_uid=? AND branch_uid=?",(new_revision,message_uid,branch_uid))
+            else:
+                # Keep the selected swipe; only clear its cached content when
+                # it is the edited swipe. Revision numbering remains message-wide.
+                self.db.exec("UPDATE messages SET current_revision=?,content_hash=CASE "
+                             "WHEN current_swipe_uid=? THEN NULL ELSE content_hash END "
+                             "WHERE message_uid=? AND branch_uid=?",
+                             (new_revision,swipe_uid,message_uid,branch_uid))
             self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",(branch_uid,))
             self._cancel_memory_tasks_for_source_in_transaction(branch_uid, message_uid)
             self.db.commit()

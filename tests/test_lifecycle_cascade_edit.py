@@ -49,6 +49,17 @@ class LifecycleCascadeEditTests(unittest.TestCase):
         self.assertEqual(states["newchild"], "active")
         self.assertEqual(states["foreign"], "active")
 
+    def test_edit_dependency_roots_are_swipe_scoped(self):
+        c = Cascade()
+        c.db.conn.executemany("INSERT INTO ledger VALUES(?,?,?,?,?,?)", [
+            ("p1","b","m","s1",1,"invalidated"),("p2","b","m","s2",1,"invalidated"),
+            ("c1","b","x","s1",1,"active"),("c2","b","x","s2",1,"active")])
+        c.db.conn.executemany("INSERT INTO record_deps VALUES(?,?)",[("p1","c1"),("p2","c2")])
+        c._invalidate_dependents("b","m","s1",parent_states=("invalidated",),before_revision=2)
+        states = dict(c.db.conn.execute("SELECT record_uid,lifecycle_state FROM ledger"))
+        self.assertEqual(states["c1"],"invalidated")
+        self.assertEqual(states["c2"],"active")
+
     def test_default_tombstone_and_swipe_filter_remain_compatible(self):
         c = Cascade()
         c.db.conn.executemany("INSERT INTO ledger VALUES(?,?,?,?,?,?)", [

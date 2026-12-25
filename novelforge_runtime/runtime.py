@@ -863,7 +863,12 @@ class NovelForgeRuntime:
             repair_profile = dict(effective_profile)
             repair_profile["temperature"] = _repair_temperature(effective_profile)
             previous_errors = result.get("errors") or []
-            for attempt in range(1, auto_repair_retries + 1):
+            # A block-only response cannot become a manuscript candidate even
+            # if every tag is repaired. Never spend a provider call on it.
+            preserved_prose = str(result.get("preserved_prose") or "")
+            if not preserved_prose.strip():
+                diagnostic("runtime_auto_repair_skipped", reason="no_preserved_prose")
+            for attempt in range(1, auto_repair_retries + 1) if preserved_prose.strip() else ():
                 if cancel_event is not None and cancel_event.is_set():
                     diagnostic("runtime_generation_cancelled", stage="auto_repair", cancelled=True)
                     from .koboldcpp_client import GenerationCancelled
@@ -908,12 +913,6 @@ class NovelForgeRuntime:
                     from .koboldcpp_client import GenerationCancelled
                     raise GenerationCancelled("generation cancelled before auto-repair persistence")
                 if not repaired_raw or not repaired_raw.strip():
-                    diagnostic("runtime_auto_repair_rejected", attempt=attempt,
-                               error_count=len(previous_errors))
-                    repair_attempts = attempt
-                    break
-                preserved_prose = str(result.get("preserved_prose") or "")
-                if not preserved_prose.strip():
                     diagnostic("runtime_auto_repair_rejected", attempt=attempt,
                                error_count=len(previous_errors))
                     repair_attempts = attempt

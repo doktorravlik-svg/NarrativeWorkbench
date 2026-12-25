@@ -1,20 +1,15 @@
 """Staged 0.2.0 placement backfill primitives; caller owns the transaction."""
-ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-WIDTH = 10
-CAPACITY = len(ALPHABET) ** WIDTH
+from .ordering import DIGITS as ALPHABET, generate_key_between, generate_n_keys_between, validate_key
+
+# Safety cap for untrusted legacy data, not a fixed-width key space.
+CAPACITY = 1_000_001
+REBALANCE_KEY_LENGTH = 32
 
 
 def evenly_spaced_keys(count):
-    if type(count) is not int or count < 0 or count >= CAPACITY - 1:
+    if type(count) is not int or count < 0 or count >= CAPACITY:
         raise ValueError("invalid placement count")
-    step = (CAPACITY - 1) // (count + 1)
-    def encode(value):
-        chars = []
-        for _ in range(WIDTH):
-            value, digit = divmod(value, len(ALPHABET))
-            chars.append(ALPHABET[digit])
-        return "".join(reversed(chars))
-    return [encode(step * i) for i in range(1, count + 1)]
+    return generate_n_keys_between(None, None, count)
 
 
 def expected_placements(db):
@@ -99,7 +94,7 @@ def prepare_placement_table(db):
             scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
             chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
             sort_key TEXT COLLATE BINARY NOT NULL CHECK (
-                length(sort_key) = 10 AND sort_key NOT GLOB '*[^0-9A-Za-z]*'
+                length(sort_key) BETWEEN 2 AND 256 AND sort_key NOT GLOB '*[^0-9A-Za-z]*'
             ),
             visibility_state TEXT NOT NULL CHECK (
                 visibility_state IN ('active','inactive','archived','tombstoned')
@@ -192,8 +187,8 @@ def read_branch_placements(db, branch_uid, chapter_uid, *, visibility=("active",
     states = tuple(visibility)
     if not states or any(not isinstance(s, str) or s not in VISIBILITY_STATES for s in states):
         raise ValueError("invalid placement visibility")
-    if after_key is not None and (not isinstance(after_key, str) or len(after_key) != WIDTH or any(c not in ALPHABET for c in after_key)):
-        raise ValueError("invalid placement cursor")
+    if after_key is not None:
+        validate_key(after_key)
     if limit is not None and (type(limit) is not int or not 1 <= limit <= 1000):
         raise ValueError("limit must be between 1 and 1000")
     if not db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
@@ -241,25 +236,9 @@ def reorder_branch_placements(db, branch_uid, chapter_uid, scene_uids, *,
     if desired == current:
         return False
     keys = [row["sort_key"] for row in rows]
-    # Move to a disjoint temporary namespace to avoid UNIQUE collisions during
-    # permutation. Fixed-width Base62 has no unused valid namespace, so use
-    # freshly allocated keys from the complement of the current set.
-    used = set(keys)
-    temporary = []
-    candidate = 0
-    while len(temporary) < len(keys):
-        if candidate >= CAPACITY:
-            raise ValueError("no temporary placement keys available")
-        value = candidate
-        chars = []
-        for _ in range(WIDTH):
-            value, digit = divmod(value, len(ALPHABET))
-            chars.append(ALPHABET[digit])
-        key = "".join(reversed(chars))
-        if key not in used:
-            temporary.append(key)
-        candidate += 1
-    for uid, key in zip(desired, temporary):
+    # Valid fractional keys below the existing minimum form a disjoint
+    # temporary namespace, avoiding UNIQUE collisions during permutation.
+    temporary = generate_n_keys_between(None, keys[0], len(keys))    for uid, key in zip(desired, temporary):
         db.exec("""UPDATE writing_scene_placements SET sort_key=?
             WHERE branch_uid=? AND chapter_uid=? AND scene_uid=?""",
             (key, branch_uid, chapter_uid, uid))
@@ -296,9 +275,7 @@ def move_branch_placement(db, branch_uid, scene_uid, source_chapter_uid,
         raise ValueError("invalid target index")
     if type(updated_at) is not int or updated_at < 0:
         raise ValueError("invalid placement timestamp")
-    temporary = ALPHABET[-1] * WIDTH
-    if any(r["sort_key"] == temporary for r in target):
-        raise ValueError("target temporary key unavailable")
+    temporary = generate_key_between(target[-1]["sort_key"] if target else None, None)
     db.exec("""UPDATE writing_scene_placements
         SET chapter_uid=?,sort_key=?,updated_at=?
         WHERE branch_uid=? AND scene_uid=? AND chapter_uid=?""",
@@ -309,4 +286,31 @@ def move_branch_placement(db, branch_uid, scene_uid, source_chapter_uid,
     actual_source = read_branch_placements(db, branch_uid, source_chapter_uid, visibility=states)
     if [r["scene_uid"] for r in actual_source] != [uid for uid in source_ids if uid != scene_uid]:
         raise RuntimeError("source placement verification failed")
+    return True
+
+
+def rebalance_branch_placements(db, branch_uid, chapter_uid, *, updated_at):
+    """Rebalance staged keys only when a key exceeds the soft threshold.
+
+    Caller holds the serialized write transaction. No production cutover implied.
+    """
+    if type(updated_at) is not int or updated_at < 0:
+        raise ValueError("invalid placement timestamp")
+    states = ("active", "inactive", "archived", "tombstoned")
+    rows = read_branch_placements(db, branch_uid, chapter_uid, visibility=states)
+    old = [r["sort_key"] for r in rows]
+    if not any(len(k) > REBALANCE_KEY_LENGTH for k in old):
+        return False
+    temporary = generate_n_keys_between(None, old[0], len(old))
+    fresh = generate_n_keys_between(None, None, len(old))
+    # Fresh keys can overlap old keys, but all rows move out first.
+    for row, key in zip(rows, temporary):
+        db.exec("UPDATE writing_scene_placements SET sort_key=? WHERE branch_uid=? AND scene_uid=?",
+                (key, branch_uid, row["scene_uid"]))
+    for row, key in zip(rows, fresh):
+        db.exec("UPDATE writing_scene_placements SET sort_key=?,updated_at=? WHERE branch_uid=? AND scene_uid=?",
+                (key, updated_at, branch_uid, row["scene_uid"]))
+    final = read_branch_placements(db, branch_uid, chapter_uid, visibility=states)
+    if [r["scene_uid"] for r in final] != [r["scene_uid"] for r in rows]:
+        raise RuntimeError("placement rebalance verification failed")
     return True

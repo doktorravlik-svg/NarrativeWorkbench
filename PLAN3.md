@@ -142,3 +142,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] CI verification and production wiring remain open; no legacy dual-write.
 - [ ] Review supplied test audit before schema activation: historical version assertions, rollback fixture FK cleanup, rollup order mutation through public API, direct SQL fixtures, and branch-isolation expectations.
 - [ ] Resolve fixed-width backfill versus variable fractional ordering contract before connecting ordering.py to placement DDL; do not mix formats silently.
+
+
+### Объединённый блок: проверка шести замечаний
+
+- [x] Auto-repair: block-only ответ без сохранённой прозы не вызывает второй LLM запрос; регрессия проверяет число вызовов и нулевые попытки.
+- [x] GLM 5.3: профиль уже содержит i18n_key и settings_overrides в текущем HEAD; дополнительная правка каталога не требуется.
+- [~] Placement staging: единый variable-length Base62 формат ordering.py, backfill, cursor, reorder и move; добавлена пороговая ребалансировка >32. Это НЕ production cutover: миграция, branch creation, writing.py/branches.py, hierarchy/timeline/rollup и dual-write ещё не переключены. Schema остаётся 0.1.28 до полного атомарного перехода.
+- [ ] Synopsis/observer production routing и fallback не заявлены завершёнными: необходим отдельный сквозной worker/server/plugin lifecycle с тестами lease/provider/fallback.
+- [~] on_edit принимает optional swipe_uid и ограничивает прямые проекции и dependency roots; отсутствие UID сохраняет legacy поведение. Необходимо подключить host callback и проверить интеграцию нескольких свайпов до закрытия пункта.
+- [ ] CJK trigram FTS и триггеры синхронизации не реализованы в этом блоке; текущий unicode61 prefix не решает поиск в середине строки.

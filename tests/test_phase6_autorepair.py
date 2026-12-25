@@ -149,8 +149,9 @@ class AutoRepairTests(unittest.TestCase):
         result = runtime.generate("b1", "Write.", mode="Novel",
                                    target_type="scene", target_uid="sc1")
         self.assertEqual(result["result"]["status"], "rejected")
-        self.assertEqual(len(client.calls), 2)
+        self.assertEqual(len(client.calls), 1)
         self.assertEqual(len(adapter.created), 1)
+        self.assertEqual(result["auto_repair_attempts"], 0)
 
     def test_hot_swap_is_blocked_while_generation_builds_context(self):
         entered = threading.Event()
