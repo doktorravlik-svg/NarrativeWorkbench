@@ -6,7 +6,7 @@ from functools import wraps
 import uuid
 import time
 from contextlib import nullcontext
-from .koboldcpp_client import GenerationCancelled, ProviderTimeout
+from .koboldcpp_client import GenerationCancelled, ProviderTimeout, ProviderUnavailable
 
 from .core_prompt import build_core_prompt
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
@@ -798,6 +798,7 @@ class NovelForgeRuntime:
         provider_called = False
         observer_schema_valid = False
         observer_timed_out = False
+        observer_provider_unreachable = False
         observer_validation_completed = False
         observer_empty = False
         observer_output = ""
@@ -805,11 +806,14 @@ class NovelForgeRuntime:
         def observed_chat(*args, **kwargs):
             # Only deadlines raised by the provider call count as provider health.
             # A local database or diagnostics TimeoutError must not trip fallback.
-            nonlocal observer_timed_out
+            nonlocal observer_timed_out, observer_provider_unreachable
             try:
                 return self.client.chat(*args, **kwargs)
             except (ProviderTimeout, TimeoutError):
                 observer_timed_out = True
+                raise
+            except ProviderUnavailable:
+                observer_provider_unreachable = True
                 raise
 
         try:
@@ -998,12 +1002,13 @@ class NovelForgeRuntime:
             raise
         finally:
             observer = getattr(self, "observer", None)
-            if provider_called and observer is not None and (observer_validation_completed or observer_timed_out or observer_empty):
+            if provider_called and observer is not None and (observer_validation_completed or observer_timed_out or observer_provider_unreachable or observer_empty):
                 try:
                     observer.on_llm_task_finished(
                         duration_ms=(time.monotonic() - observer_started) * 1000,
                         schema_valid=observer_schema_valid,
                         timed_out=observer_timed_out,
+                        provider_unreachable=observer_provider_unreachable,
                         quarantined=bool(observer_validation_completed and isinstance(result, dict) and result.get("status") == "quarantined"),
                         output_text=observer_output,
                     )
