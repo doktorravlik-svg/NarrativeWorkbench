@@ -1,5 +1,6 @@
 """Unit tests for the provider-neutral memory inference subprocess."""
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -131,8 +132,8 @@ class MemoryInferenceTests(unittest.TestCase):
             "profile_id": "summary", "profile_version": "2",
             "input_payload": {
                 "manifest": manifest, "manifest_hash": digest,
-                "source_content": "## Scene sc1\\nThe messenger finds a sealed letter.\\n\\n"
-                                  "## Scene sc2\\nThe letter reveals the false alliance.",
+                "source_content": "## Scene sc1\nThe messenger finds a sealed letter.\n\n"
+                                  "## Scene sc2\nThe letter reveals the false alliance.",
                 "mode": "scene_summary_rollup", "model_call_required": True,
                 "chapter_projection_created": False,
             },

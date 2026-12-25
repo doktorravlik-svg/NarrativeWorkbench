@@ -361,3 +361,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added boundary, multilingual-variety, and oversized UTF-8 input tests; existing repeated-output and raw-prose persistence tests remain.
 - [x] Added standalone Authoring GET/POST tests for the chapter synopsis opt-in endpoint, including strict boolean rejection.
 - [ ] Confirm the complete CI run with auto-dispatch, inference, runner and observer boundary tests.
+
+### Synopsis inference test fixture correction
+- [x] Added the missing `json` import used by the synopsis result fixtures.
+- [x] Corrected the fallback source fixture to contain actual newline-delimited scene sections, as required by the deterministic parser, rather than literal backslash-n text.
+- [ ] Re-run inference/runner, auto-dispatch, observer and full CI checks.
