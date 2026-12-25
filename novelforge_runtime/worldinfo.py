@@ -15,6 +15,8 @@ builder.
 """
 import json
 
+from novelforge_adapter.state_conditions import ConditionValidationError, evaluate_state_condition
+
 MAX_WORLD_INFO_ENTRIES = 1000
 MAX_WORLD_INFO_CONTENT_CHARS = 20000
 MAX_WORLD_INFO_KEY_CHARS = 200
@@ -37,7 +39,7 @@ ENTRY_DEFAULTS = {
     "automationId": "", "role": 0, "sticky": 0, "cooldown": 0, "delay": 0,
     "vectorized": False,
 }
-KNOWN_ENTRY_FIELDS = frozenset(ENTRY_DEFAULTS) | {"uid", "extensions"}
+KNOWN_ENTRY_FIELDS = frozenset(ENTRY_DEFAULTS) | {"uid", "extensions", "state_condition"}
 _BOOL_FIELDS = (
     "constant", "selective", "disable", "excludeRecursion",
     "preventRecursion", "delayUntilRecursion", "useProbability",
@@ -142,6 +144,36 @@ def _normalize_entry(raw, dict_key, fallback_uid, warnings):
         raise ValueError("%s: content exceeds %d characters"
                          % (label, MAX_WORLD_INFO_CONTENT_CHARS))
     entry = {"uid": uid, "content": content}
+    if "state_condition" in raw:
+        condition = raw["state_condition"]
+        # Derive candidate paths only for structural validation. Runtime authorization
+        # uses a separate trusted allowlist, never these imported names.
+        paths = set()
+        stack = [condition]
+        seen = set()
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                ident = id(node)
+                if ident in seen:
+                    raise ValueError("%s: cyclic state condition" % label)
+                seen.add(ident)
+                if isinstance(node.get("path"), str):
+                    paths.add(node["path"])
+                stack.extend(v for v in node.values() if isinstance(v, (dict, list)))
+            elif isinstance(node, list):
+                ident = id(node)
+                if ident in seen:
+                    raise ValueError("%s: cyclic state condition" % label)
+                seen.add(ident)
+                stack.extend(v for v in node if isinstance(v, (dict, list)))
+            if len(seen) > 128:
+                raise ValueError("%s: state condition too large" % label)
+        try:
+            evaluate_state_condition(condition, {}, paths)
+        except (ConditionValidationError, TypeError, ValueError) as exc:
+            raise ValueError("%s: invalid state condition" % label) from exc
+        entry["state_condition"] = condition
     entry["key"] = _as_str_list(raw.get("key"), warnings, label + " key")
     entry["keysecondary"] = _as_str_list(
         raw.get("keysecondary"), warnings, label + " keysecondary")
@@ -330,6 +362,8 @@ def build_world_info_export(normalized):
             for key, value in unknown.items():
                 if key not in exported:
                     exported[key] = value
+        if "state_condition" in entry:
+            exported["state_condition"] = entry["state_condition"]
         exported = {"uid": uid, **exported, "extensions": ext}
         entries[str(uid)] = exported
     top_ext = normalized.get("extensions")
