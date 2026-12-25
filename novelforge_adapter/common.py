@@ -455,6 +455,31 @@ class SQLiteStore:
             self.lock.release()
             raise
 
+    def read_snapshot(self):
+        """Borrow the current transaction or own a stable, read-only snapshot.
+
+        The store lock spans the entire read. Never commit or roll back a
+        transaction opened by the caller.
+        """
+        from contextlib import contextmanager
+
+        @contextmanager
+        def scope():
+            with self.lock:
+                self._ensure_usable()
+                if self.conn.in_transaction:
+                    yield
+                    return
+                self.begin_read_only()
+                try:
+                    yield
+                except BaseException:
+                    self.rollback()
+                    raise
+                else:
+                    self.rollback()
+        return scope()
+
     def begin_read_only(self):
         """Start a stable SQLite read snapshot and prohibit writes on this connection."""
         self.lock.acquire()
