@@ -232,3 +232,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 
 ### Fork/Summary cross-surface investigation
 - [ ] Targeted CI exposed that a fork's branch-local Summary manifest reports `scene_not_accepted` after parent Draft acceptance. Added explicit assertions for child state rows, remapped accepted Draft pointers and accepted status to isolate whether the defect is in fork snapshot materialization or in the manifest join. Production behavior not changed pending diagnosis.
+
+### Fork/Summary test fixture correction
+- [x] Diagnosed the missing child state: the integration fixture passed `fork-chat` as the third positional `chat_uid` argument and omitted the fourth `parent` argument, so it created a second root branch.
+- [x] Corrected the fixture to call `ensure_branch(..., parent="main")`; production snapshot materialization was not changed based on this false alarm.
+- [ ] Re-run cross-surface assertions for a genuine child fork and nested fork.

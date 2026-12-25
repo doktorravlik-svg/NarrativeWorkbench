@@ -43,7 +43,7 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
             self.assertEqual(result["status"], "ready")
         # Snapshot the accepted Drafts and Summary Projections before enabling
         # the placement projection; migration must then backfill both branches.
-        self.adapter.ensure_branch("fork", "story-placement-surfaces", "fork-chat")
+        self.adapter.ensure_branch("fork", "story-placement-surfaces", "fork-chat", parent="main")
 
     def tearDown(self):
         self.adapter.close()
