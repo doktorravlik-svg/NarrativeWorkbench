@@ -191,8 +191,9 @@ class PlacementMigrationTests(unittest.TestCase):
 
     def test_rebalance_long_fractional_keys_preserves_order(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table, rebalance_branch_placements
-        conn, db = self.make_db()
-        db.exec("BEGIN IMMEDIATE")
+        conn = self.make_db()
+        db = self.adapter(conn)
+        conn.execute("BEGIN IMMEDIATE")
         prepare_placement_table(db)
         db.exec("UPDATE writing_scene_placements SET sort_key=? WHERE branch_uid='parent' AND scene_uid='s1'", ("a0" + "1" * 33,))
         self.assertTrue(rebalance_branch_placements(db, "parent", "c", updated_at=9))
