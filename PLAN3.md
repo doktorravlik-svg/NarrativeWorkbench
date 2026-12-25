@@ -21,10 +21,10 @@
 - CI и локальные тесты нового среза ещё не проверены; весь пакет не закрыт.
 - [x] Runtime worldinfo.py: state_condition в KNOWN_ENTRY_FIELDS; AST validation при импорте и нормализации.
 - [ ] Adapter world_info.py: evaluate_state_condition в select/dry-run; ошибки fail-closed.
-- [ ] Context Builder: L1 public scalar allowlist реализован; L3/L4 ACL-разрешённые данные текущего POV остаются открытыми.
-- [ ] Cherry-pick accepted draft: атомарно планировать one_line и detailed chapter rollups.
-- [ ] Ledger location resolver: только точное совпадение, без подстрочного поиска.
-- [ ] Schema verification: обязательные индексы idx_memory_summaries_lookup и idx_memory_summary_lineage_child.
+- [ ] Context Builder: L1 public scalar allowlist и L4 POV-known scalar gate реализованы (859e6d5). L3 allowlist и полноценные ACL regression tests остаются открытыми.
+- [x] Cherry-pick accepted draft: атомарно планировать one_line и detailed chapter rollups по фактической версии (9f7f0f8); интеграционные тесты ещё нужны.
+- [x] Ledger location resolver: только точное casefold совпадение (8988ff5), regression fixture добавлен (c22c85c, 3fe16c7).
+- [x] Schema verification: обязательные индексы idx_memory_summaries_lookup и idx_memory_summary_lineage_child добавлены (509ad10); существующий migration 0.1.25 создаёт их, отдельный DDL не добавлен.
 - [ ] Интеграционные тесты ACL, скрытого секрета, rollup и location resolver.
 - [ ] Локальные проверки и финальный CI пакета.
 
@@ -61,6 +61,10 @@
 - [ ] После проверки изоляции тестов настроить pytest -n auto в CI и local_test_runner.bat; добавить pytest-xdist, проверить shared ports/files и serial exceptions.
 - [ ] Runtime generate: context_build_ms, provider_ms, persist_ms в diagnostics.jsonl; монотонный таймер, запись в finally без raw prompts/outputs; тесты успеха и ошибок.
 - [ ] Архивировать проверенные устаревшие docs в docs/archive/ с сохранением истории и исправлением ссылок; не удалять активные контракты.
+
+### Последний срез Package 1 — CI и локальные тесты не проверены
+
+Cherry-pick использует post-trigger version и оба rollup в одной транзакции; location exact; schema verifier требует существующие индексы; L4 ограничен POV-known scalar фактами. Fresh SQL сам не содержит memory summary DDL — его создаёт migration 0.1.25. Проверить fresh/historical DB и добавить cherry-pick/ACL integration tests до закрытия пакета.
 
 ## Критерий завершения
 Код интегрирован, тесты написаны и выполнены, CI подтверждён, документация обновлена. Независимые физические удаления и main merge требуют отдельного решения.
