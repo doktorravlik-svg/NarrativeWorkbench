@@ -284,3 +284,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added a genuine fork integration regression: move a scene into a different chapter in the parent branch, independently archive a sibling, archive/restore that chapter, and verify only the chapter-cascaded scene is restored.
 - [x] Assertions cover each branch's visible timeline and all four placement visibility rows; the fork retains the original scene location throughout.
 - [ ] Await the targeted placement and full CI runs.
+
+### Split/Merge integration after branch-local movement
+- [x] Added a forked end-to-end test that moves a scene to a different chapter in one branch, splits it, and merges the new tail back; verifies parent branch order and chapter remain local while the fork retains its original chapter and both scene identities.
+- [x] Confirms shared physical hierarchy metadata does not overwrite either branch's placement after split/merge.
+- [ ] Await the full targeted CI result for this regression and Package 2.

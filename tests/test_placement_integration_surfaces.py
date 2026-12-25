@@ -194,6 +194,50 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
         self.assertEqual(placements[("fork", second)], "active")
         self.assertEqual(placements[("fork", third)], "active")
 
+    def test_split_and_merge_after_branch_local_cross_chapter_move(self):
+        first, second = self.scene_uids
+        book_uid = self.adapter.db.query(
+            "SELECT book_uid FROM writing_chapters WHERE chapter_uid=?",
+            (self.chapter_uid,))[0]["book_uid"]
+        destination = self.adapter.create_writing_object(
+            "main", "chapter", "Split destination", book_uid)
+        self.adapter.move_writing_object(
+            "main", "scene", second, "chapter", destination["chapter_uid"], 0,
+            self.adapter.get_state_version("main"), "Move before splitting")
+
+        split = self.adapter.split_scene_at(
+            "main", second, len("SECOND SCENE"),
+            self.adapter.get_state_version("main"),
+            reason="Split after branch-local move")
+        tail_uid = split["new_scene_uid"]
+        self.assertEqual(split["chapter_uid"], destination["chapter_uid"])
+        self.assertEqual(split["scene"]["chapter_uid"], destination["chapter_uid"])
+        self.assertEqual(
+            [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+                "main", destination["chapter_uid"])["scenes"]],
+            [second, tail_uid])
+        self.assertEqual(
+            [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+                "fork", self.chapter_uid)["scenes"]],
+            [first, second, tail_uid])
+
+        merged = self.adapter.merge_scene_with_previous(
+            "main", tail_uid, self.adapter.get_state_version("main"),
+            reason="Merge after branch-local split")
+        self.assertEqual(merged["previous_scene_uid"], second)
+        self.assertEqual(merged["chapter_uid"], destination["chapter_uid"])
+        self.assertEqual(
+            [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+                "main", destination["chapter_uid"])["scenes"]],
+            [tail_uid])
+        self.assertEqual(
+            [row["scene_uid"] for row in self.adapter.get_scene_timeline(
+                "fork", self.chapter_uid)["scenes"]],
+            [first, second, tail_uid])
+        source_scene = self.adapter.db.query(
+            "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (tail_uid,))[0]
+        self.assertEqual(source_scene["chapter_uid"], self.chapter_uid)
+
     def test_reorder_flows_through_summary_audit_compile_export_and_nested_fork(self):
         self.adapter.db.begin()
         try:
