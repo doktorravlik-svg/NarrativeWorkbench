@@ -9,6 +9,8 @@ class ChapterSynopsisResult(msgspec.Struct, frozen=True, forbid_unknown_fields=T
     source_manifest_hash: str
     generator_version: str
     profile_version: str
+    generation_mode: str = "llm"
+    fallback_reason: str | None = None
 
 
 def decode_chapter_synopsis(payload: bytes, *, max_bytes: int = 128 * 1024,
@@ -24,4 +26,11 @@ def decode_chapter_synopsis(payload: bytes, *, max_bytes: int = 128 * 1024,
         raise ValueError("invalid manifest hash")
     if not result.generator_version.strip() or not result.profile_version.strip():
         raise ValueError("missing generator or profile version")
+    if result.generation_mode not in ("llm", "deterministic_fallback"):
+        raise ValueError("invalid synopsis generation mode")
+    if result.generation_mode == "llm" and result.fallback_reason is not None:
+        raise ValueError("LLM synopsis cannot include a fallback reason")
+    if result.generation_mode == "deterministic_fallback" and result.fallback_reason not in (
+            "provider_error", "invalid_model_response", "loop_detected"):
+        raise ValueError("deterministic synopsis fallback requires a known reason")
     return result
