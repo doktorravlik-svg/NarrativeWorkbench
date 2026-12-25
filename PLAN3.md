@@ -93,3 +93,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] L4 regression: explicit POV known_by, отсутствие POV, participant-only knowledge, конфликт и отрицание неизвестного.
 - [x] Keyword scan использует только public scene fields вместо сырого scene payload; исправлен порядок fixture content_hash/payload.
 - [ ] Проверить CI нового атомарного среза, fresh/historical index verification и остальные пакеты.
+
+### Package 2 — staged placement backfill primitives
+
+- [x] Добавлен pure fixed-width Base62 key generator и branch-owned backfill helper; требует транзакцию caller.
+- [ ] Подключить DDL, migration и verifier в едином Schema 0.2.0 контракте; staged helper пока не вызывается runtime.
+- [ ] Проверить исторические orphan scenes и fork snapshots до активации.
