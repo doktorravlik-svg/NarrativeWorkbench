@@ -64,6 +64,13 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [ ] Execute existing/new tests in combined CI; verify API callers and add explicit server/UI mode before advertising it.
 - [ ] Benchmark large databases, bounded scan policy and snippet highlighting. Literal scan is not ranked and is intentionally not accelerated yet.
 
+### Literal search follow-up (2026-12-25, unverified)
+- [x] Explicit empty kinds collections now return no results, matching morphology filtering semantics; unknown kinds do not expand the scan.
+- [x] Title-only matches return title text as snippet instead of unrelated body content.
+- [x] Added regression cases for empty/unknown kinds and title-only snippets.
+- [ ] Run targeted literal search tests and full combined CI; verify snapshot consistency and bounded scan before production enablement.
+- [ ] Wire explicit API/UI mode and document unranked deterministic ordering.
+
 ### Snapshot primitive — implementation checkpoint (2026-12-25, unverified)
 - [x] Added `novelforge_adapter/sqlite_snapshot.py`: standard-library online backup, read-only source, quick_check, optional validation callback, temporary file and atomic publication.
 - [x] Added `tests/test_sqlite_snapshot.py`: committed WAL rows, snapshot restore read, failed validation cleanup, existing destination preservation and same-path rejection.
