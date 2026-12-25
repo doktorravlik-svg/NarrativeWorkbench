@@ -101,7 +101,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Проверить исторические orphan scenes и fork snapshots до активации.
 
 - [x] Placement projection preparation helper: constrained DDL, explicit backfill, cardinality/FK checks (not yet wired to automatic schema upgrade).
-- [ ] Switch all placement readers/writers and fork inheritance before enabling _mig_020.
+- [~] Runtime reader/writer and fork inheritance wiring is staged; historical DB migration and final cutover remain open.
 
 ### Package 2 — verified projection
 - [x] Existing projection is verified against exact legacy ownership, chapter, key, visibility and timestamp; drift fails closed.
@@ -122,13 +122,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Explicit branch/chapter isolation, active-only default, visibility opt-in.
 - [x] Binary cursor pagination and bounded limit; missing projection fails closed.
 - [x] Regression tests for parent/fork/foreign isolation, archive/tombstone and pagination.
-- [ ] Production cutover, writers, fork inheritance and rollup remain open; schema version unchanged.
+- [x] Branch-local reader/writer and fork/rollup paths are staged; schema migration, final cutover and historical migration matrix remain open.
 
 ### Package 2 — staged transactional reorder
 - [x] Branch/chapter-scoped reorder with expected-order stale-write guard and explicit inclusion of hidden placements.
 - [x] Collision-free temporary keys, final order verification, no-op detection and caller-owned rollback.
 - [x] Tests for fork isolation, stale requests, duplicate/missing scenes, no-op timestamps, injected mid-write failure and retry.
-- [ ] CI for this slice; production writer, cross-chapter move, fork inheritance and rollup remain open.
+- [x] CI for the staged helper slice passed; production runtime writer, cross-chapter move, fork inheritance and rollup still required (see unified wiring checkpoint below).
 - [ ] Require serialized write transaction at production integration boundary; no implicit commit or legacy dual-write in staged helper.
 
 ### Profile contract repair
@@ -139,7 +139,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Package 2 — cross-chapter staging and transition blockers
 - [x] Staged branch-local cross-chapter move with stale source/target guards, target ownership validation, visibility preservation and caller-owned rollback.
 - [x] SQLite integration fixture covers fork isolation, stale requests and rollback.
-- [ ] CI verification and production wiring remain open; no legacy dual-write.
+- [x] Staged writer wiring and CI verification now exist; Schema 0.2.0 migration and complete historical migration matrix remain open.
 - [ ] Review supplied test audit before schema activation: historical version assertions, rollback fixture FK cleanup, rollup order mutation through public API, direct SQL fixtures, and branch-isolation expectations.
 - [ ] Resolve fixed-width backfill versus variable fractional ordering contract before connecting ordering.py to placement DDL; do not mix formats silently.
 
@@ -154,3 +154,22 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] CJK trigram FTS и триггеры синхронизации не реализованы в этом блоке; текущий unicode61 prefix не решает поиск в середине строки.
 
 - Rebalance staging: temporary namespace ниже минимума старых и новых ключей; добавлена регрессия длинного ключа и no-op повторного запуска.
+
+
+### Package 2 — unified branch-local runtime wiring checkpoint (CI verified)
+
+- [x] Backfill now creates a placement for every story-shared scene in every branch of that story; a missing optional scene-state row no longer silently drops a scene.
+- [x] Ownership audit distinguishes scenes with no story branch from optional missing branch-state rows and rejects foreign/unresolved branch owners.
+- [x] Placement verifier checks cardinality, branch/story ownership, fractional Base62 encoding, visibility/state parity and foreign keys. It deliberately does not compare moved branch placement against legacy shared order_index/chapter_uid.
+- [x] Root branch initialization derives a legacy baseline; forks copy exact parent placement chapter/key/visibility and snapshot read-back includes placement rows.
+- [x] New story-shared scenes are inserted into each branch's local chapter after the branch-local split anchor (or appended to the selected physical chapter); sort-key hot gaps trigger chapter-only rebalance above 32.
+- [x] Writing hierarchy, archived scene view, scene timeline, target lookup and target audit use branch-local placement coordinates when projection exists.
+- [x] Scene create, split, merge, archive/restore, same-chapter reorder and cross-chapter move update branch placements transactionally; legacy writing_scenes order columns are not physically renumbered by branch-local move/split.
+- [x] Context scene/neighbor windows, continuity scene traversal and archive preview/apply, Author Notes Audit visibility, Chapter Summary source manifests/lineage, export, compile and manuscript statistics use branch-local placements.
+- [x] Branch fork/cherry-pick rollup chapter lookup uses target/child branch placement ownership.
+- [x] Integration regression covers parent/fork order isolation, physical legacy row immutability on move, timeline, archive/restore, child fork inheritance, new scene propagation and new root branch baseline.
+- [x] CI for HEAD `de6974d9f932b830fd23c4796f7fadb2f14d9af3`: Adapter + Strict Contract run 51792885465 success; Windows cross-process tests success; UI visual E2E run 51792885464 success.
+- [ ] Add dedicated integration assertions for post-move Chapter Summary manifest order, Author Notes Audit, export/compile ordering and chapter archive cascade across branches.
+- [ ] Implement and register atomic `_mig_020`, canonical DDL structural verification, Schema/Adapter/package version bump, historical 0.1.28 populated DB migration, fresh install, failure rollback, FK check, idempotent upgrade and old fixed-width staging-table conversion.
+- [ ] Complete final schema activation only after every reader/writer surface and migration/rollback test is covered. Do not enable schema 0.2.0 or declare Package 2 complete before this.
+
