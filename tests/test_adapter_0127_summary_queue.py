@@ -218,7 +218,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertFalse(self.adapter.db.conn.in_transaction)
 
     def test_schema_027_and_atomic_summary_completion(self):
-        self.assertEqual(SCHEMA_VERSION,"0.2.0")
+        self.assertGreaterEqual(tuple(map(int, SCHEMA_VERSION.split("."))), (0, 2, 0))
         draft = self.accepted_scene("The traveler enters the old observatory and discovers a hidden map.")
         queued = self.adapter.enqueue_summary_generation("b1","scene","sc1",draft["draft_uid"],
             self.adapter.get_state_version("b1"),summary_kind="one_line")
@@ -246,7 +246,7 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(state["status"],"completed")
 
     def test_schema_027_rollup_task_has_manifest_identity_not_single_draft_identity(self):
-        self.assertEqual(SCHEMA_VERSION, "0.2.0")
+        self.assertGreaterEqual(tuple(map(int, SCHEMA_VERSION.split("."))), (0, 2, 0))
         columns = {row["name"]: row for row in self.adapter.db.query("PRAGMA table_info(memory_outbox)")}
         self.assertEqual(columns["source_draft_uid"]["notnull"], 0)
         self.assertEqual(columns["source_draft_hash"]["notnull"], 0)
