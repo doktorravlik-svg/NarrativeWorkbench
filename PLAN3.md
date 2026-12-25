@@ -72,6 +72,11 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [ ] Execute existing/new tests in combined CI; verify API callers and add explicit server/UI mode before advertising it.
 - [ ] Benchmark large databases, bounded scan policy and snippet highlighting. Literal scan is not ranked and is intentionally not accelerated yet.
 
+### Literal search test discovery repair (2026-12-25)
+- [x] Moved empty/unknown kinds and title-only snippet regression methods into LiteralSearchTests before unittest.main(); commit 4cc7251.
+- [x] Source review confirmed the previous placement made both methods unreachable under direct execution and absent from unittest class discovery.
+- [ ] Verify actual executed test count and results in GitHub Actions; source repair is not a passing test run.
+
 ### Literal search follow-up (2026-12-25, unverified)
 - [x] Explicit empty kinds collections now return no results, matching morphology filtering semantics; unknown kinds do not expand the scan.
 - [x] Title-only matches return title text as snippet instead of unrelated body content.
@@ -94,8 +99,8 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - Added regression cases for dry-run rollback and TEMP-trigger failure on version marker write. These are committed but not executed in this checkpoint.
 - FTS5 documentation §4.3.4 explicitly says LIKE with ESCAPE is not optimized by trigram. Short MATCH tokens (<3 Unicode characters) do not match; short LIKE/GLOB patterns may scan. Keep literal substring and morphology semantics distinct.
 - trusted_schema is per connection; diagnose actual configuration and fail explicitly on incompatible trigger use. Do not silently enable it for untrusted databases.
-- NFC + Python casefold is a proposed literal fallback policy, not an implemented backend. It does not equate ё and е. Keep wildcard characters literal and ACL filtering before final LIMIT.
-- Backup remains pending: use SQLite online backup API, verify the snapshot and test WAL restore; do not copy only the main DB file. External tools and native extensions remain P2 until independently verified.
+- NFC + Python casefold is implemented for opt-in literal search; production API/UI exposure and consistency checks remain pending. It does not equate ё and е. Keep wildcard characters literal and ACL filtering before final LIMIT.
+- Standalone online backup primitive and WAL snapshot fixture are implemented; production integration, process-kill and restore matrix remain pending. Do not copy only the main DB file. External tools and native extensions remain P2 until independently verified.
 
 ### P0 — migration and search correctness
 - [ ] Add forward migration when release gate confirms it: replace all applicable INSERT/UPDATE/DELETE triggers using qualified NEW/OLD; preserve existing valid table type.
