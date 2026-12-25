@@ -303,3 +303,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Historical 0.1.9 test version hygiene
 - [x] Removed a stale current-schema literal (`0.1.28`) from the historical Draft migration test; its meaningful assertion already compares the persisted marker to the imported `SCHEMA_VERSION`.
 - [ ] Confirm historical Draft/Acceptance tests and full regression in CI.
+
+### Historical Writing Context version hygiene
+- [x] Removed the remaining hard-coded Schema 0.1.28 / Adapter 0.1.28.0-rc1 assertion from the 0.1.10 Context suite; release metadata is checked centrally, while the suite keeps its context and ACL assertions.
+- [ ] Confirm Context Builder, remaining 0.1.18 and full regression jobs.
