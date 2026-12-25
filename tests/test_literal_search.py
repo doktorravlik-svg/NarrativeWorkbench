@@ -57,9 +57,6 @@ class LiteralSearchTests(unittest.TestCase):
         db.close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_explicit_empty_and_unknown_kinds_do_not_scan(self):
         import sqlite3
         from novelforge_adapter.search import SearchMixin
@@ -100,3 +97,6 @@ if __name__ == "__main__":
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["snippet"], "Київ")
         self.assertNotIn("unrelated body", str(rows))
+
+if __name__ == "__main__":
+    unittest.main()
