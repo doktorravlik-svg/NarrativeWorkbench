@@ -576,7 +576,7 @@ class LedgerMixin:
                 if not eid:
                     continue
                 ef = eid.casefold()
-                if ef == q or q in ef or ef in q:
+                if ef == q:
                     if eid not in matches:
                         matches.append(eid)
         if len(matches) == 1:
