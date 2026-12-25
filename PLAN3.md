@@ -544,3 +544,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Extended existing Phase 6 fixtures for initial/repair explicit deadlines and repair cancellation (68765ab02ecbba5330c552ead5038e36003e89e4).
 - [ ] Run full Phase 6/observer and provider transport regression suites; verify CI at final checkpoint. Intermediate push run 51855789791 was in progress when checked; it does not verify the later test commit.
 - [ ] Provider-unreachable classification, real HTTP timeout integration and production KoboldCPP/LM Studio verification remain open. Package 3 and Package 4A are not closed by this checkpoint.
+
+### PLAN3 continuation — CI recovery and typed provider refusal
+- [x] Inspected failed run 51855811201: Ubuntu metadata check lacked `packaging`; Windows PowerShell rejected nested quote escaping in SQLite FTS probe.
+- [x] Corrected both CI prerequisites in 55e79bd; rerun/verification pending.
+- [x] Added ProviderUnavailable for explicit ConnectionRefusedError wrapped by URLError; timeout and cancellation retain distinct handling. No HTTP status or arbitrary error text is classified as unreachable (dafbba0, 242e3e9).
+- [x] Extended existing Phase 6 fixture for unavailable provider notification (1043508).
+- [ ] Verify transport fixture, observer hysteresis, recovery and complete CI on final branch SHA; no package closure until green.
