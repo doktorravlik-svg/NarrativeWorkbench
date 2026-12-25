@@ -63,6 +63,36 @@ class PlacementMigrationTests(unittest.TestCase):
         keys = conn.execute("SELECT sort_key FROM writing_scene_placements WHERE branch_uid='parent' ORDER BY sort_key COLLATE BINARY").fetchall()
         self.assertLess(keys[0][0], keys[1][0])
 
+    def test_read_only_audit_reports_blockers_without_ddl(self):
+        from novelforge_adapter.placement_backfill import audit_placement_ownership
+        conn = self.make_db()
+        db = self.adapter(conn)
+        self.assertTrue(audit_placement_ownership(db)["safe_to_backfill"])
+        conn.execute("DELETE FROM writing_object_state WHERE object_uid='s2'")
+        conn.commit()
+        report = audit_placement_ownership(db)
+        self.assertEqual(report["orphan_scenes"], 1)
+        self.assertFalse(report["safe_to_backfill"])
+        self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='writing_scene_placements'").fetchone())
+        conn.execute("UPDATE writing_object_state SET branch_uid='foreign' WHERE branch_uid='parent'")
+        conn.commit()
+        self.assertGreater(audit_placement_ownership(db)["unresolved_owners"], 0)
+
+    def test_staged_reader_is_branch_scoped_and_filters_visibility(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, read_staged_chapter_placements
+        conn = self.make_db()
+        db = self.adapter(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        prepare_placement_table(db)
+        conn.commit()
+        self.assertEqual([r["scene_uid"] for r in read_staged_chapter_placements(db,"parent","c")], ["s1"])
+        self.assertEqual([r["scene_uid"] for r in read_staged_chapter_placements(db,"parent","c",True)], ["s1","s2"])
+        self.assertEqual(read_staged_chapter_placements(db,"fork","c",True), [])
+        with self.assertRaises(ValueError):
+            read_staged_chapter_placements(db,"foreign","c")
+        with self.assertRaises(ValueError):
+            read_staged_chapter_placements(db,"parent","c",1)
+
     def test_drift_fails_closed(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()
