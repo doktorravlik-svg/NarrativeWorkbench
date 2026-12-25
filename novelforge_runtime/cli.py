@@ -292,7 +292,8 @@ def main(argv=None):
             runtime.providers_path = cfg["providers"]
             runtime.profiles_path = cfg["profiles"]
             runtime.profiles = load_profiles(cfg["profiles"])
-            server = create_server(adapter, runtime, host=args.host, port=args.port)
+            server = create_server(adapter, runtime, host=args.host, port=args.port,
+                                   observer_db_path=cfg["db"])
             diagnostics = getattr(client, "diagnostics", None)
             # Phase 6 slice 7 (p. 299): first-run-of-the-day rolling snapshot
             # in the background (fail-soft; never blocks startup).
