@@ -160,5 +160,47 @@ class LiteralSearchTests(unittest.TestCase):
                 store.close()
 
 
+    def test_query_only_reset_failure_releases_lock_and_quarantines_store(self):
+        import threading
+        from novelforge_adapter.common import SQLiteStore, StorageError
+
+        class ConnectionProxy:
+            def __init__(self, conn):
+                self.conn = conn
+                self.fail_reset = False
+
+            def __getattr__(self, name):
+                return getattr(self.conn, name)
+
+            def execute(self, sql, *args):
+                if self.fail_reset and sql == "PRAGMA query_only=OFF":
+                    raise RuntimeError("injected reset failure")
+                return self.conn.execute(sql, *args)
+
+        store = SQLiteStore(":memory:")
+        proxy = ConnectionProxy(store.conn)
+        store.conn = proxy
+        try:
+            store.begin_read_only()
+            proxy.fail_reset = True
+            with self.assertRaisesRegex(StorageError, "query_only"):
+                store.rollback()
+            acquired = []
+            def check_lock():
+                ok = store.lock.acquire(timeout=1)
+                acquired.append(ok)
+                if ok:
+                    store.lock.release()
+            thread = threading.Thread(target=check_lock)
+            thread.start()
+            thread.join(timeout=2)
+            self.assertEqual(acquired, [True])
+            with self.assertRaises(StorageError):
+                store.query("SELECT 1")
+        finally:
+            proxy.fail_reset = False
+            store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
