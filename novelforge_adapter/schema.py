@@ -722,7 +722,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                             "idx_writing_character_arcs_branch",
                              "idx_entities_branch_name","idx_ledger_branch_entity_lifecycle",
                              "idx_ledger_branch_event_lifecycle","idx_init_branch_entity_lifecycle",
-                             "idx_record_deps_child_parent","idx_memory_outbox_claim","idx_memory_outbox_lease","idx_memory_outbox_source","idx_memory_outbox_branch_status","idx_memory_outbox_replay"}
+                             "idx_record_deps_child_parent","idx_memory_summaries_lookup","idx_memory_summary_lineage_child","idx_memory_outbox_claim","idx_memory_outbox_lease","idx_memory_outbox_source","idx_memory_outbox_branch_status","idx_memory_outbox_replay"}
         indexes = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='index'")}
         missing_indexes = required_indexes - indexes
         if missing_indexes:
