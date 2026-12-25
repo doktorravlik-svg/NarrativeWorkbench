@@ -521,3 +521,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Observer failures do not replace generation results or exceptions; raw response is passed only to existing bounded loop detector, not persisted by this change.
 - [ ] Verify syntax, existing observer contract, actual timeout/cancellation exception classes, quarantine semantics and provider-unreachable signal; implementation currently only recognizes built-in TimeoutError and does not infer provider-unreachable.
 - [ ] Add existing-fixture regressions for success, rejected candidate, retry, cancellation, timeout and observer failure; run CI before marking complete.
+
+### Runtime Observer follow-up — transport and cancellation classification (unverified)
+
+- [x] Introduced `ProviderTimeout` for the seven existing transport deadline raises; it remains a `ProviderError` for compatibility.
+- [x] Runtime recognizes explicit provider deadlines, excludes `GenerationCancelled` from observer health updates, and excludes local failures before candidate validation unless the provider returned empty output.
+- [x] Pass explicit quarantined status to the observer; retain one notification per completed generation including repair retries.
+- [ ] Verify every deadline replacement, wrapped socket/URL error classification, cancellation during repair, local persistence failures and observer exceptions with existing fixtures. Provider-unreachable classification remains pending.
+- [ ] Run runtime/observer regression suite and CI before marking complete.
