@@ -490,12 +490,17 @@ class SQLiteStore:
             self.conn.execute("PRAGMA query_only=ON")
             try:
                 self.conn.execute("BEGIN")
-            except Exception:
-                self.conn.execute("PRAGMA query_only=OFF")
+            except BaseException:
+                try:
+                    self.conn.execute("PRAGMA query_only=OFF")
+                except BaseException as reset_error:
+                    self._broken_reason = "%s: %s" % (type(reset_error).__name__, reset_error)
+                    raise StorageError(
+                        "SQLiteStore quarantined: failed to reset query_only after BEGIN failure") from reset_error
                 raise
             self._transaction_state.active = True
             self._transaction_state.read_only = True
-        except Exception:
+        except BaseException:
             self.lock.release()
             raise
 
