@@ -124,6 +124,100 @@ def verify_placements(db):
     return counts["actual_count"]
 
 
+def upgrade_fixed_width_placement_table(db):
+    """Convert the early fixed-width staging table without losing branch order.
+
+    Caller owns the write transaction. Existing local order is preserved;
+    missing branch/scene pairs from the first optional-state backfill are
+    appended to their legacy chapter in deterministic order.
+    """
+    definitions = db.query(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'")
+    if not definitions:
+        return 0
+    sql = "".join(str(definitions[0]["sql"] or "").lower().split())
+    if "length(sort_key)=10" not in sql:
+        return 0
+    if db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements_fixed_legacy'"):
+        raise ValueError("legacy placement conversion table already exists")
+    current = [dict(row) for row in db.query("""
+        SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at
+        FROM writing_scene_placements
+        ORDER BY branch_uid,chapter_uid,sort_key COLLATE BINARY,scene_uid
+    """)]
+    known = {(row["branch_uid"],row["scene_uid"]) for row in current}
+    expected = expected_placements(db)
+    expected_pairs = {(row[0],row[1]) for row in expected}
+    if known - expected_pairs:
+        raise ValueError("legacy placement table contains foreign scene owner")
+    missing = db.query("""
+        SELECT b.branch_uid,s.scene_uid,s.chapter_uid,s.order_index,
+               COALESCE(o.status,s.status) AS status,
+               COALESCE(o.lifecycle_state,'active') AS lifecycle_state,
+               COALESCE(o.updated_at,s.updated_at) AS updated_at
+        FROM writing_scenes s
+        JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid
+        JOIN writing_books bk ON bk.book_uid=c.book_uid
+        JOIN writing_projects p ON p.project_uid=bk.project_uid
+        JOIN branches b ON b.story_uid=p.story_uid
+        LEFT JOIN writing_object_state o ON o.branch_uid=b.branch_uid
+            AND o.object_type='scene' AND o.object_uid=s.scene_uid
+        WHERE NOT EXISTS (SELECT 1 FROM writing_scene_placements pl
+            WHERE pl.branch_uid=b.branch_uid AND pl.scene_uid=s.scene_uid)
+        ORDER BY b.branch_uid,s.chapter_uid,s.order_index,s.scene_uid
+    """)
+    groups = {}
+    for row in current:
+        groups.setdefault((row["branch_uid"],row["chapter_uid"]),[]).append({
+            "branch_uid":row["branch_uid"],"scene_uid":row["scene_uid"],
+            "chapter_uid":row["chapter_uid"],"old_sort_key":row["sort_key"],
+            "visibility_state":row["visibility_state"],"updated_at":row["updated_at"],
+            "missing":False})
+    for row in missing:
+        lifecycle = row["lifecycle_state"]
+        visibility = ("tombstoned" if lifecycle=="tombstoned" else
+                      "archived" if row["status"]=="archived" else
+                      "active" if lifecycle=="active" else "inactive")
+        groups.setdefault((row["branch_uid"],row["chapter_uid"]),[]).append({
+            "branch_uid":row["branch_uid"],"scene_uid":row["scene_uid"],
+            "chapter_uid":row["chapter_uid"],"old_sort_key":None,
+            "visibility_state":visibility,"updated_at":row["updated_at"],
+            "missing":True,"legacy_order":row["order_index"]})
+    db.exec("ALTER TABLE writing_scene_placements RENAME TO writing_scene_placements_fixed_legacy")
+    db.exec("""
+        CREATE TABLE writing_scene_placements (
+            branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+            scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
+            chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
+            sort_key TEXT COLLATE BINARY NOT NULL CHECK (
+                length(sort_key) BETWEEN 2 AND 256 AND sort_key NOT GLOB '*[^0-9A-Za-z]*'
+            ),
+            visibility_state TEXT NOT NULL CHECK (
+                visibility_state IN ('active','inactive','archived','tombstoned')
+            ),
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (branch_uid, scene_uid),
+            UNIQUE (branch_uid, chapter_uid, sort_key)
+        )
+    """)
+    converted = 0
+    for group in groups.values():
+        group.sort(key=lambda row: (
+            1 if row["missing"] else 0,
+            row.get("legacy_order",0) if row["missing"] else row["old_sort_key"],
+            row["scene_uid"]))
+        keys = evenly_spaced_keys(len(group))
+        for row,key in zip(group,keys):
+            db.exec("""INSERT INTO writing_scene_placements
+                (branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at)
+                VALUES (?,?,?,?,?,?)""",
+                (row["branch_uid"],row["scene_uid"],row["chapter_uid"],key,
+                 row["visibility_state"],row["updated_at"]))
+            converted += 1
+    db.exec("DROP TABLE writing_scene_placements_fixed_legacy")
+    return converted
+
+
 def prepare_placement_table(db):
     """Create and populate the 0.2.0 projection inside the caller's write transaction.
 
@@ -131,6 +225,8 @@ def prepare_placement_table(db):
     readers still use writing_scenes for ordering and must switch first.
     """
     existed = bool(db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+    if existed:
+        upgrade_fixed_width_placement_table(db)
     db.exec("""
         CREATE TABLE IF NOT EXISTS writing_scene_placements (
             branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
