@@ -272,3 +272,41 @@ def reorder_branch_placements(db, branch_uid, chapter_uid, scene_uids, *,
     if [row["scene_uid"] for row in final] != desired:
         raise RuntimeError("placement reorder verification failed")
     return True
+
+
+def move_branch_placement(db, branch_uid, scene_uid, source_chapter_uid,
+                          target_chapter_uid, *, expected_source, expected_target,
+                          target_index, updated_at):
+    """Staged cross-chapter move. Caller must hold serialized write transaction.
+
+    Legacy writing_scenes is deliberately untouched; not a production cutover.
+    """
+    if source_chapter_uid == target_chapter_uid:
+        raise ValueError("use reorder for same-chapter movement")
+    states = ("active", "inactive", "archived", "tombstoned")
+    source = read_branch_placements(db, branch_uid, source_chapter_uid, visibility=states)
+    target = read_branch_placements(db, branch_uid, target_chapter_uid, visibility=states)
+    source_ids = [r["scene_uid"] for r in source]
+    target_ids = [r["scene_uid"] for r in target]
+    if source_ids != list(expected_source) or target_ids != list(expected_target):
+        raise ValueError("stale placement order")
+    if scene_uid not in source_ids:
+        raise ValueError("scene not in source chapter")
+    if type(target_index) is not int or not 0 <= target_index <= len(target_ids):
+        raise ValueError("invalid target index")
+    if type(updated_at) is not int or updated_at < 0:
+        raise ValueError("invalid placement timestamp")
+    temporary = ALPHABET[-1] * WIDTH
+    if any(r["sort_key"] == temporary for r in target):
+        raise ValueError("target temporary key unavailable")
+    db.exec("""UPDATE writing_scene_placements
+        SET chapter_uid=?,sort_key=?,updated_at=?
+        WHERE branch_uid=? AND scene_uid=? AND chapter_uid=?""",
+        (target_chapter_uid, temporary, updated_at, branch_uid, scene_uid, source_chapter_uid))
+    desired = target_ids[:target_index] + [scene_uid] + target_ids[target_index:]
+    reorder_branch_placements(db, branch_uid, target_chapter_uid, desired,
+        expected_order=target_ids + [scene_uid], updated_at=updated_at)
+    actual_source = read_branch_placements(db, branch_uid, source_chapter_uid, visibility=states)
+    if [r["scene_uid"] for r in actual_source] != [uid for uid in source_ids if uid != scene_uid]:
+        raise RuntimeError("source placement verification failed")
+    return True
