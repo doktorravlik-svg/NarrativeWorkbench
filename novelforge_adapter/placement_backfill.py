@@ -13,35 +13,31 @@ def evenly_spaced_keys(count):
 
 
 def expected_placements(db):
-    """Materialize explicitly owned scene states; reject missing/foreign owners.
+    """Build one branch-local placement for every story-visible scene.
 
-    The caller MUST hold the migration write transaction. No commit here.
+    writing_scenes remains the story-shared identity catalog in 0.1.x. A
+    branch may legitimately lack a writing_object_state row for a scene, so
+    absence of that optional state must not make the scene disappear during
+    migration. Explicit branch state overrides default visibility/status.
+    Caller holds the migration write transaction.
     """
+    audit = audit_placement_ownership(db)
+    if not audit["safe_to_backfill"]:
+        raise ValueError("ambiguous scene placement ownership: " + repr(audit))
     rows = db.query("""
-        SELECT s.scene_uid,s.chapter_uid,s.order_index,o.branch_uid,
-               o.status,o.lifecycle_state,o.updated_at
+        SELECT b.branch_uid,s.scene_uid,s.chapter_uid,s.order_index,
+               COALESCE(o.status,s.status) AS status,
+               COALESCE(o.lifecycle_state,'active') AS lifecycle_state,
+               COALESCE(o.updated_at,s.updated_at) AS updated_at
         FROM writing_scenes s
-        JOIN writing_object_state o ON o.object_uid=s.scene_uid
-            AND o.object_type='scene'
-        JOIN branches b ON b.branch_uid=o.branch_uid
         JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid
         JOIN writing_books bk ON bk.book_uid=c.book_uid
         JOIN writing_projects p ON p.project_uid=bk.project_uid
-        WHERE p.story_uid=b.story_uid
-        ORDER BY o.branch_uid,s.chapter_uid,s.order_index,s.scene_uid
+        JOIN branches b ON b.story_uid=p.story_uid
+        LEFT JOIN writing_object_state o ON o.branch_uid=b.branch_uid
+            AND o.object_type='scene' AND o.object_uid=s.scene_uid
+        ORDER BY b.branch_uid,s.chapter_uid,s.order_index,s.scene_uid
     """)
-    owned = db.query("SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene'")[0]["n"]
-    if len(rows) != owned:
-        raise ValueError("ambiguous, missing or foreign scene placement owner")
-    orphaned = db.query("""
-        SELECT COUNT(*) AS n FROM writing_scenes s
-        WHERE NOT EXISTS (
-            SELECT 1 FROM writing_object_state o
-            WHERE o.object_type='scene' AND o.object_uid=s.scene_uid
-        )
-    """)[0]["n"]
-    if orphaned:
-        raise ValueError("scene without explicit branch placement owner")
     groups = {}
     for row in rows:
         groups.setdefault((row["branch_uid"],row["chapter_uid"]),[]).append(row)
@@ -114,13 +110,67 @@ def prepare_placement_table(db):
     return verify_placements(db)
 
 
+def initialize_branch_placements(db, branch_uid, source_branch_uid=None):
+    """Initialize a new branch from legacy order or an exact parent snapshot.
+
+    Caller owns the branch-creation transaction. Forks preserve parent keys and
+    visibility. Root branches use story-shared legacy order. Existing non-empty
+    targets are verified; they are never silently overwritten.
+    """
+    branches = db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
+    if not branches:
+        raise ValueError("unknown target branch")
+    target_story = branches[0]["story_uid"]
+    existing = [dict(r) for r in db.query(
+        "SELECT * FROM writing_scene_placements WHERE branch_uid=? "
+        "ORDER BY chapter_uid,sort_key COLLATE BINARY,scene_uid", (branch_uid,))]
+    if source_branch_uid is not None:
+        source = db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (source_branch_uid,))
+        if not source or source[0]["story_uid"] != target_story:
+            raise ValueError("source branch does not belong to target story")
+        source_rows = [dict(r) for r in db.query(
+            "SELECT chapter_uid,scene_uid,sort_key,visibility_state,updated_at "
+            "FROM writing_scene_placements WHERE branch_uid=? "
+            "ORDER BY chapter_uid,sort_key COLLATE BINARY,scene_uid", (source_branch_uid,))]
+        if existing:
+            comparable = [(r["chapter_uid"],r["scene_uid"],r["sort_key"],r["visibility_state"],r["updated_at"])
+                          for r in existing]
+            expected = [(r["chapter_uid"],r["scene_uid"],r["sort_key"],r["visibility_state"],r["updated_at"])
+                        for r in source_rows]
+            if comparable != expected:
+                raise ValueError("existing fork placements differ from parent snapshot")
+            return len(existing)
+        for row in source_rows:
+            db.exec("""INSERT INTO writing_scene_placements
+                (branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at)
+                VALUES (?,?,?,?,?,?)""",
+                (branch_uid,row["scene_uid"],row["chapter_uid"],row["sort_key"],
+                 row["visibility_state"],row["updated_at"]))
+        return len(source_rows)
+
+    expected = [row for row in expected_placements(db) if row[0] == branch_uid]
+    if existing:
+        fields = ("branch_uid","scene_uid","chapter_uid","sort_key","visibility_state","updated_at")
+        actual = [tuple(r[k] for k in fields) for r in existing]
+        if actual != sorted(expected):
+            raise ValueError("existing root placements differ from legacy baseline")
+        return len(existing)
+    for row in expected:
+        db.exec("""INSERT INTO writing_scene_placements
+            (branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at)
+            VALUES (?,?,?,?,?,?)""", row)
+    return len(expected)
+
+
 def audit_placement_ownership(db):
     """Read-only migration preflight; report blockers without creating DDL."""
     checks = {
         "orphan_scenes": """
-            SELECT COUNT(*) AS n FROM writing_scenes s WHERE NOT EXISTS (
-                SELECT 1 FROM writing_object_state o
-                WHERE o.object_type='scene' AND o.object_uid=s.scene_uid)
+            SELECT COUNT(*) AS n FROM writing_scenes s
+            JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid
+            JOIN writing_books bk ON bk.book_uid=c.book_uid
+            JOIN writing_projects p ON p.project_uid=bk.project_uid
+            WHERE NOT EXISTS (SELECT 1 FROM branches b WHERE b.story_uid=p.story_uid)
         """,
         "unresolved_owners": """
             SELECT COUNT(*) AS n FROM writing_object_state o
@@ -193,6 +243,15 @@ def read_branch_placements(db, branch_uid, chapter_uid, *, visibility=("active",
         raise ValueError("limit must be between 1 and 1000")
     if not db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
         raise RuntimeError("placement projection is not prepared")
+    ownership = db.query("""
+        SELECT 1 FROM branches b
+        JOIN writing_chapters c ON c.chapter_uid=?
+        JOIN writing_books bk ON bk.book_uid=c.book_uid
+        JOIN writing_projects p ON p.project_uid=bk.project_uid
+        WHERE b.branch_uid=? AND b.story_uid=p.story_uid
+    """, (chapter_uid, branch_uid))
+    if not ownership:
+        raise ValueError("chapter does not belong to branch story")
     marks = ",".join("?" for _ in states)
     sql = """SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at
         FROM writing_scene_placements WHERE branch_uid=? AND chapter_uid=?
