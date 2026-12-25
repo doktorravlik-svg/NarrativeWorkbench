@@ -537,3 +537,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Extend existing Phase 6 auto-repair fixtures with one-notification success, rejected/quarantined status, cancellation, provider timeout, local timeout and fail-soft observer regressions.
 - [ ] Execute `tests/test_phase6_autorepair.py`, `tests/test_standalone_runtime.py` and `tests/test_provider_streaming.py` in the branch environment; inspect CI results before closure.
 - [ ] Confirm provider-unreachable signal separately; no heuristic string matching or immediate fallback added.
+
+### Runtime Observer — explicit transport deadline regression (26.12.2026)
+- [x] Verified current exception hierarchy: `ProviderTimeout` is a `ProviderError`, not a built-in `TimeoutError`.
+- [x] Scoped `observed_chat()` now catches both explicit and built-in provider deadlines (25961691559485d76861e41e1bb345cc331a1260); local persistence errors remain outside this handler.
+- [x] Extended existing Phase 6 fixtures for initial/repair explicit deadlines and repair cancellation (68765ab02ecbba5330c552ead5038e36003e89e4).
+- [ ] Run full Phase 6/observer and provider transport regression suites; verify CI at final checkpoint. Intermediate push run 51855789791 was in progress when checked; it does not verify the later test commit.
+- [ ] Provider-unreachable classification, real HTTP timeout integration and production KoboldCPP/LM Studio verification remain open. Package 3 and Package 4A are not closed by this checkpoint.
