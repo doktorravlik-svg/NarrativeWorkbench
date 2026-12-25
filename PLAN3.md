@@ -568,3 +568,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Run 51857164578 reached branch-local placement suite: 10/11 passed, remaining failure was redundant hard-coded head marker 0.2.0 after _ensure_schema() applied all migrations through 0.2.2.
 - [x] Updated head expectation in test_adapter_020_placements.py (8e0e3ae), retained historical 0.1.28 source marker, populated branch checks, foreign keys and idempotent reopen. Historical placement migration is not redefined as 0.2.2.
 - [ ] Confirm remaining suite and final CI; package closure pending.
+
+### PLAN3 — registered placement upgrade fixture (26.12.2026)
+- [x] Run 51857164578: Windows cross-process storage passed. Ubuntu reached placement suite; registered 0.1.28 upgrade expected obsolete head 0.2.0 although runner applies all registered migrations and returned 0.2.2.
+- [x] Current placement fixture asserts both SCHEMA_VERSION and 0.2.2, preserves placement rows, foreign-key and idempotent reopen assertions (f39eee8).
+- [ ] Confirm final CI on branch head; no migration or release closure until full run passes.
