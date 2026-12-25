@@ -573,3 +573,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Run 51857164578: Windows cross-process storage passed. Ubuntu reached placement suite; registered 0.1.28 upgrade expected obsolete head 0.2.0 although runner applies all registered migrations and returned 0.2.2.
 - [x] Current placement fixture asserts both SCHEMA_VERSION and 0.2.2, preserves placement rows, foreign-key and idempotent reopen assertions (f39eee8).
 - [ ] Confirm final CI on branch head; no migration or release closure until full run passes.
+
+### PLAN3 — historical migration CI reconciliation (26.12.2026)
+- [x] Run 51856932950 on 72380c7: Windows cross-process passed; Ubuntu reached Test schema migration. Existing 0.1.4 and populated 0.1.28 upgrade checks passed before the failure. Exact failure: test_adapter_0123_memory_queue_schema.py:116 asserted current SCHEMA_VERSION == 0.2.0, while branch runtime is 0.2.2.
+- [x] Re-read actual branch: the same test already contains a 0.2.2 expectation (branch blob differs from failed run); do not repeat that edit. Replaced a separate unconditional 0.2.0 reopen PASS with an actual current-marker assertion (2070884).
+- [ ] Confirm CI for 2070884 and full final branch; no release gate closure until all jobs pass. Historical 0.1.27/0.1.22 fixtures currently reconstruct old boundaries by removing selected objects and rewinding the marker, not byte-for-byte historical snapshots. Keep independent historical snapshot coverage open.
+- [ ] Direct _migrate marker ownership remains legacy by default (write_version=False); production _ensure_schema uses write_version=True. Test fixture manually publishes marker after direct call; do not change public/internal ownership semantics without auditing callers.
