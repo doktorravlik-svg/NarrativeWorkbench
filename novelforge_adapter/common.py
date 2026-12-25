@@ -528,10 +528,14 @@ class SQLiteStore:
                         try:
                             self.conn.execute("PRAGMA query_only=OFF")
                         except BaseException as reset_error:
-                            self._broken_reason = "%s: %s" % (
+                            reset_reason = "query_only reset: %s: %s" % (
                                 type(reset_error).__name__, reset_error)
-                            raise StorageError(
-                                "SQLiteStore quarantined: failed to reset query_only after COMMIT") from reset_error
+                            if self._broken_reason:
+                                self._broken_reason += "; " + reset_reason
+                            else:
+                                self._broken_reason = reset_reason
+                                raise StorageError(
+                                    "SQLiteStore quarantined: failed to reset query_only after COMMIT") from reset_error
                 finally:
                     self.lock.release()
         else:
