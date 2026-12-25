@@ -551,3 +551,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added ProviderUnavailable for explicit ConnectionRefusedError wrapped by URLError; timeout and cancellation retain distinct handling. No HTTP status or arbitrary error text is classified as unreachable (dafbba0, 242e3e9).
 - [x] Extended existing Phase 6 fixture for unavailable provider notification (1043508).
 - [ ] Verify transport fixture, observer hysteresis, recovery and complete CI on final branch SHA; no package closure until green.
+
+### PLAN3 — CI execution and primary-source audit (26.12.2026)
+- [x] Run 51856604590: Windows cross-process job passed; Ubuntu reached review follow-up tests and reported six errors. Logs identify local GenerationCancelled imports shadowing the module import in generate().
+- [x] Removed four shadowing imports in 66acc91; existing failure fixtures retained. Verification on final branch SHA pending.
+- [x] Reviewed Python 3.14 urllib.error/urllib.request and http.client primary docs: URLError.reason may be an exception or string; read exceptions can propagate directly; RemoteDisconnected is distinct from connection refusal.
+- [x] Reviewed SQLite FTS5 primary docs and official forum discussion with Dan Kennedy: LIKE ESCAPE cannot use trigram optimization; contentless LIKE/GLOB may require actual source values. No schema change based on this review alone.
+- [ ] Verify final CI and actual provider transport refusal path with deterministic fixture; test hysteresis and recovery before closure.
