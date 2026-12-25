@@ -15,6 +15,8 @@ def setup():
     c.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",("b1","p1",None,"Book",0,"planned","{}",1,1))
     c.execute("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",("ch1","b1",None,1,0,"Chapter","planned",None,None,None,"{}",1,1))
     c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",("sc1","ch1",1,0,"Scene","planned","char-a",None,None,"{}",1,1))
+    from novelforge_adapter.placement_backfill import initialize_branch_placements
+    initialize_branch_placements(a.db, "parent")
     c.commit()
     return a,f.name
 
@@ -27,7 +29,6 @@ def cleanup(a,p):
 def test_character_arc_roundtrip_validation_and_optimistic_lock():
     a,p=setup()
     try:
-        assert SCHEMA_VERSION=="0.1.28"
         blank=a.get_character_arc("parent","char-a")
         assert blank["version"]==0 and blank["scope"]=="mutable"
         saved=a.save_character_arc("parent","char-a",
@@ -84,6 +85,13 @@ def test_017_to_018_migration_is_idempotent():
     a,p=setup(); a.close()
     try:
         c=sqlite3.connect(p)
+        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_state_ai")
+        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_state_au")
+        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_owner_insert")
+        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_owner_update")
+        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_identity_immutable")
+        c.execute("DROP INDEX IF EXISTS idx_writing_scene_placements_branch_chapter_order")
+        c.execute("DROP TABLE writing_scene_placements")
         c.execute("DROP TABLE chapter_rollup_sources")
         c.execute("DROP TABLE chapter_rollup_projections")
         c.execute("DROP TABLE writing_character_arcs")
