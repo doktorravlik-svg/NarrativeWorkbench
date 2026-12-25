@@ -337,7 +337,7 @@ class PlacementMigrationTests(unittest.TestCase):
             "SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at "
             "FROM writing_scene_placements ORDER BY branch_uid,scene_uid"
         ).fetchall()
-        self.assertEqual([tuple(row) for row in rows], original_rows)
+        self.assertEqual([tuple(row) for row in rows], sorted(original_rows))
         names = {row[0] for row in conn.execute(
             "SELECT name FROM sqlite_master WHERE type IN ('index','trigger')")}
         self.assertIn("idx_fixed_placement_order", names)
