@@ -571,7 +571,34 @@ class DeclaredContinuityMixin:
             raise StorageError("writing object is already archived in this branch")
         if action == "restore" and current != "tombstoned":
             raise StorageError("writing object is not archived in this branch")
-        if target_type == "scene":
+        has_placements = bool(self.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+        if has_placements:
+            if target_type == "scene":
+                scene_rows = self.db.query(
+                    "SELECT s.scene_uid,s.title,pl.chapter_uid AS chapter_uid,st.accepted_draft_uid,"
+                    "st.lifecycle_state AS scene_lifecycle_state,st.metadata AS scene_metadata,"
+                    "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count,"
+                    "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid AND n.lifecycle_state='active') AS note_count,"
+                    "(SELECT COUNT(*) FROM writing_scene_beats b WHERE b.branch_uid=? AND b.scene_uid=s.scene_uid AND b.lifecycle_state='active') AS beat_count "
+                    "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                    "LEFT JOIN writing_object_state st ON st.branch_uid=pl.branch_uid "
+                    "AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+                    "WHERE pl.branch_uid=? AND pl.scene_uid=?",
+                    (branch_uid,branch_uid,branch_uid,branch_uid,target_uid))
+            else:
+                scene_rows = self.db.query(
+                    "SELECT s.scene_uid,s.title,pl.chapter_uid AS chapter_uid,st.accepted_draft_uid,"
+                    "st.lifecycle_state AS scene_lifecycle_state,st.metadata AS scene_metadata,"
+                    "(SELECT COUNT(*) FROM writing_scene_drafts d WHERE d.branch_uid=? AND d.scene_uid=s.scene_uid) AS draft_count,"
+                    "(SELECT COUNT(*) FROM writing_scene_notes n WHERE n.branch_uid=? AND n.scene_uid=s.scene_uid AND n.lifecycle_state='active') AS note_count,"
+                    "(SELECT COUNT(*) FROM writing_scene_beats b WHERE b.branch_uid=? AND b.scene_uid=s.scene_uid AND b.lifecycle_state='active') AS beat_count "
+                    "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                    "LEFT JOIN writing_object_state st ON st.branch_uid=pl.branch_uid "
+                    "AND st.object_type='scene' AND st.object_uid=s.scene_uid "
+                    "WHERE pl.branch_uid=? AND pl.chapter_uid=? ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid",
+                    (branch_uid,branch_uid,branch_uid,branch_uid,target_uid))
+        elif target_type == "scene":
             scene_rows = self.db.query(
                 "SELECT s.scene_uid,s.title,s.chapter_uid,st.accepted_draft_uid,"
                 "st.lifecycle_state AS scene_lifecycle_state,st.metadata AS scene_metadata,"
