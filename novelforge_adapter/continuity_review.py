@@ -359,7 +359,7 @@ class DeclaredContinuityMixin:
                 raise StorageError("book does not belong to branch story")
             book_filter = " AND b.book_uid=?"
         if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
-            params = [branch_uid, branch_uid, branch_uid]
+            params = [branch_uid]
             if book_uid:
                 params.append(book_uid)
             return [dict(row) for row in self.db.query(
