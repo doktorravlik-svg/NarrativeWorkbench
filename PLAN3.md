@@ -587,3 +587,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Add Observer regression for three unhealthy / six healthy thresholds and immediate explicit provider refusal, using temporary isolated storage path (6283ada).
 - [ ] Verify all new fixtures and migration suites on final CI; do not infer green from Windows-only success or intermediate commits.
 - [ ] Real provider compatibility and independent historical SQLite snapshots remain separate acceptance items.
+
+### PLAN3 — CJK ACL fixture diagnosis (26.12.2026)
+- [x] Verified final CI 51858820675 on 76d4233: Windows cross-process passed; Ubuntu reached CJK search after preceding steps passed; 13/14 CJK tests passed, one ACL insider assertion failed.
+- [x] Inspected test registry and FieldRegistry.resolve: tracker fixture used secret.known_by but registry lacked that exact field; default quarantine means canonical insertion is not guaranteed. Added test-only registry field and independent canonical/FTS candidate assertions in 6e87a50.
+- [ ] Verify repaired fixture on final CI. If canonical insertion or candidate still fails, inspect exact parser/ledger result before changing production ACL or search.
+- [ ] Package 4A remains open until full CI and lifecycle matrix pass.
