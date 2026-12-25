@@ -46,6 +46,24 @@ class SearchMixin:
                     aliases.append(cand)
         return aliases
 
+    @staticmethod
+    def _cjk_trigram_query(query):
+        """Build phrase queries for CJK script tokens that support substring matching."""
+        cjk = re.compile(r"[\\u3400-\\u4dbf\\u4e00-\\u9fff\\u3040-\\u30ff\\u31f0-\\u31ff\\uac00-\\ud7af]")
+        tokens = [token for token in tokenize_narrative(query or "") if len(token) >= 3]
+        if not any(cjk.search(token) for token in tokens):
+            return None
+        # Trigram FTS matches a quoted phrase anywhere in the indexed text;
+        # no trailing * (which would restore start-of-token prefix semantics).
+        return " AND ".join('"' + token.replace('"', '""') + '"' for token in tokens)
+
+    def _trigram_search_enabled(self):
+        rows = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
+        if not rows or rows[0]["value"] != "trigram":
+            return False
+        return bool(self.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fts_narrative_trigram'"))
+
     def search_narrative(self, branch_uid, query, pov_char=None, participants=None,
                          kinds=None, limit=20, lang=None):
         """Search accepted drafts, active notes and active Canon facts in one branch.
@@ -60,17 +78,19 @@ class SearchMixin:
             raise StorageError("search query must be text")
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch")
-        safe = self._fts_query(query, lang=lang)
+        trigram_query = self._cjk_trigram_query(query) if self._trigram_search_enabled() else None
+        fts_table = "fts_narrative_trigram" if trigram_query else "fts_narrative"
+        safe = trigram_query or self._fts_query(query, lang=lang)
         if not safe:
             return []
-        aliases = self.story_aliases(branch_uid, query)
+        aliases = [] if trigram_query else self.story_aliases(branch_uid, query)
         if aliases:
             alias_clause = " OR ".join('"' + a.replace('"', '""') + '"*' for a in aliases)
             safe = "(" + safe + ") OR (" + alias_clause + ")"
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
             limit = 20
         limit = min(limit, 100)
-        clauses = ["fts_narrative MATCH ?", "branch_uid = ?"]
+        clauses = [fts_table + " MATCH ?", "branch_uid = ?"]
         params = [safe, branch_uid]
         if kinds:
             if isinstance(kinds, str):
@@ -88,9 +108,9 @@ class SearchMixin:
         page_size = max(40, limit * 4)
         sql = (
             "SELECT branch_uid, source_kind, source_uid, parent_uid, title, "
-            "snippet(fts_narrative, 5, '«', '»', '…', 24) AS snippet "
-            "FROM fts_narrative WHERE " + " AND ".join(clauses) +
-            " ORDER BY bm25(fts_narrative, 0, 0, 0, 0, 2.0, 1.0), source_kind, source_uid LIMIT ? OFFSET ?"
+            "snippet(" + fts_table + ", 5, '«', '»', '…', 24) AS snippet "
+            "FROM " + fts_table + " WHERE " + " AND ".join(clauses) +
+            " ORDER BY bm25(" + fts_table + ", 0, 0, 0, 0, 2.0, 1.0), source_kind, source_uid LIMIT ? OFFSET ?"
         )
         results = []
         offset = 0

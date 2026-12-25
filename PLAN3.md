@@ -387,3 +387,5 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Supported builds create a derived trigram FTS index, sync triggers for all five narrative source types, rebuild from canonical FTS rows, and verify schema/trigger/cardinality parity.
 - [x] Schema/Adapter/package metadata bumped to 0.2.1; 0.2.0 populated DBs upgrade through the new migration.
 - [ ] CJK query routing, substring/update/delete/branch/ACL tests, fallback CI and Windows CI remain pending.
+
+- [x] SearchMixin selects the trigram index for CJK tokens of length >=3 when the runtime capability marker is enabled; otherwise it keeps the safe unicode61 query builder. Branch and kind constraints plus the existing Ledger POV/knowledge ACL remain in the same pre-return filtering path.
