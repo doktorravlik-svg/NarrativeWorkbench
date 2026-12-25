@@ -620,6 +620,8 @@ class DeclaredContinuityMixin:
                 "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
                 (branch_uid, branch_uid, branch_uid, branch_uid, target_uid))
         scenes = [dict(row) for row in scene_rows]
+        if has_placements and target_type == "scene" and len(scenes) != 1:
+            raise StorageError("scene placement is missing or ambiguous in this branch")
         child_scene_transition_count = 0
         if target_type == "chapter":
             for scene in scenes:
@@ -696,6 +698,8 @@ class DeclaredContinuityMixin:
             if fresh["expected_version"] != expected_version or fresh["preview_digest"] != preview_digest:
                 raise VersionConflict("lifecycle impact preview is stale; refresh before confirming")
             target_state = "tombstoned" if action == "archive" else "active"
+            has_placements = bool(self.db.query(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
             changed_children = 0
             # Chapter archive cascades to branch-local scene states. Independently
             # archived scenes are not restored when their parent is restored.
@@ -703,7 +707,7 @@ class DeclaredContinuityMixin:
                 for scene in fresh["scene_refs"]:
                     scene_uid = scene["scene_uid"]
                     child_rows = self.db.query(
-                        "SELECT lifecycle_state,metadata FROM writing_object_state "
+                        "SELECT lifecycle_state,metadata,status FROM writing_object_state "
                         "WHERE branch_uid=? AND object_type='scene' AND object_uid=?",
                         (branch_uid, scene_uid))
                     child_metadata = {}
@@ -739,6 +743,10 @@ class DeclaredContinuityMixin:
                                 "VALUES (?,'scene',?,'planned','',?,'tombstoned',?)",
                                 (branch_uid, scene_uid, encoded, now_ts()))
                             changed_children += 1
+                        if has_placements:
+                            from .placement_backfill import set_branch_placement_visibility
+                            set_branch_placement_visibility(
+                                self.db,branch_uid,scene_uid,"tombstoned",now_ts())
                     else:
                         if child_state != "tombstoned" or child_lifecycle.get("archived_by_chapter_uid") != target_uid:
                             continue
@@ -754,6 +762,12 @@ class DeclaredContinuityMixin:
                             "WHERE branch_uid=? AND object_type='scene' AND object_uid=? AND lifecycle_state='tombstoned'",
                             (previous, json.dumps(child_metadata, ensure_ascii=False, sort_keys=True),
                              now_ts(), branch_uid, scene_uid)).rowcount
+                        if has_placements:
+                            from .placement_backfill import set_branch_placement_visibility
+                            child_status = child_rows[0]["status"] if child_rows else "planned"
+                            visibility = "archived" if child_status=="archived" else previous
+                            set_branch_placement_visibility(
+                                self.db,branch_uid,scene_uid,visibility,now_ts())
             existing = self.db.query(
                 "SELECT metadata FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?",
                 (branch_uid, target_type, target_uid))
@@ -784,6 +798,15 @@ class DeclaredContinuityMixin:
                     "VALUES (?,?,?,'planned','',?,?,?)",
                     (branch_uid, target_type, target_uid,
                      json.dumps(metadata, ensure_ascii=False, sort_keys=True), target_state, now_ts()))
+            if has_placements and target_type == "scene":
+                from .placement_backfill import set_branch_placement_visibility
+                state_rows = self.db.query(
+                    "SELECT status FROM writing_object_state WHERE branch_uid=? "
+                    "AND object_type='scene' AND object_uid=?", (branch_uid,target_uid))
+                visibility = ("tombstoned" if action=="archive" else
+                              "archived" if state_rows and state_rows[0]["status"]=="archived" else "active")
+                set_branch_placement_visibility(
+                    self.db,branch_uid,target_uid,visibility,now_ts())
             expected_delta = 1 + changed_children
             if self.get_state_version(branch_uid) != expected_version + expected_delta:
                 raise VersionConflict("branch version did not advance by the expected lifecycle delta")
