@@ -1562,6 +1562,93 @@ class WritingMixin:
             self.db.rollback()
             raise
 
+    def _move_branch_local_scene(self, branch_uid, scene_uid, target_chapter_uid,
+                                 new_index, expected_version, reason, actor):
+        """Move/reorder a scene in this branch without mutating shared scene rows."""
+        from .placement_backfill import (read_branch_placements,reorder_branch_placements,
+            move_branch_placement,rebalance_branch_placements)
+        if isinstance(new_index,bool) or not isinstance(new_index,int) or new_index<0:
+            raise StorageError("new_index must be a non-negative integer")
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            placement = self._branch_scene_placement(branch_uid,scene_uid)
+            source_chapter_uid = placement["chapter_uid"]
+            states = ("active","inactive","archived","tombstoned")
+            source_rows = [dict(r) for r in read_branch_placements(
+                self.db,branch_uid,source_chapter_uid,visibility=states)]
+            target_rows = source_rows if target_chapter_uid==source_chapter_uid else [
+                dict(r) for r in read_branch_placements(
+                    self.db,branch_uid,target_chapter_uid,visibility=states)]
+            source_ids = [r["scene_uid"] for r in source_rows]
+            target_ids = [r["scene_uid"] for r in target_rows]
+            if scene_uid not in source_ids or placement["visibility_state"]=="tombstoned":
+                raise StorageError("scene is hidden in this branch")
+            source_visible = [r for r in source_rows if r["visibility_state"]!="tombstoned"]
+            old_index = next(i for i,r in enumerate(source_visible) if r["scene_uid"]==scene_uid)
+            target_visible = [r for r in target_rows
+                              if r["visibility_state"]!="tombstoned" and
+                              (target_chapter_uid!=source_chapter_uid or r["scene_uid"]!=scene_uid)]
+            target_index = max(0,min(new_index,len(target_visible)))
+            now = now_ts()
+            if target_chapter_uid==source_chapter_uid:
+                remaining = [r for r in source_rows if r["scene_uid"]!=scene_uid]
+                remaining_visible = [r for r in remaining if r["visibility_state"]!="tombstoned"]
+                if target_index<len(remaining_visible):
+                    before_uid = remaining_visible[target_index]["scene_uid"]
+                    insert_at = next(i for i,r in enumerate(remaining) if r["scene_uid"]==before_uid)
+                else:
+                    insert_at = len(remaining)
+                desired = ([r["scene_uid"] for r in remaining[:insert_at]] + [scene_uid] +
+                           [r["scene_uid"] for r in remaining[insert_at:]])
+                if desired==source_ids:
+                    self.db.commit()
+                    return {"object_type":"scene","object_uid":scene_uid,
+                        "old_parent_uid":source_chapter_uid,"new_parent_uid":target_chapter_uid,
+                        "old_index":old_index,"new_index":old_index,"moved":False,
+                        "state_version":expected_version}
+                reorder_branch_placements(self.db,branch_uid,source_chapter_uid,desired,
+                    expected_order=source_ids,updated_at=now)
+            else:
+                if target_index<len(target_visible):
+                    before_uid = target_visible[target_index]["scene_uid"]
+                    insert_at = next(i for i,r in enumerate(target_rows) if r["scene_uid"]==before_uid)
+                else:
+                    insert_at = len(target_rows)
+                move_branch_placement(self.db,branch_uid,scene_uid,source_chapter_uid,
+                    target_chapter_uid,expected_source=source_ids,expected_target=target_ids,
+                    target_index=insert_at,updated_at=now)
+            rebalance_branch_placements(self.db,branch_uid,source_chapter_uid,updated_at=now)
+            if target_chapter_uid!=source_chapter_uid:
+                rebalance_branch_placements(self.db,branch_uid,target_chapter_uid,updated_at=now)
+            self._writing_audit(branch_uid,"scene",scene_uid,None,"scene_moved",
+                before_hash=json.dumps({"parent_uid":source_chapter_uid,"index":old_index},sort_keys=True),
+                after_hash=json.dumps({"parent_uid":target_chapter_uid,"index":target_index},sort_keys=True),
+                reason=reason.strip(),actor=actor)
+            if self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                (branch_uid,expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed during move")
+            for chapter in dict.fromkeys((source_chapter_uid,target_chapter_uid)):
+                self._cancel_chapter_summary_tasks_for_scene_change_in_transaction(
+                    branch_uid,chapter,now)
+            version = expected_version+1
+            for chapter in dict.fromkeys((source_chapter_uid,target_chapter_uid)):
+                for kind in ("one_line","detailed"):
+                    self._schedule_chapter_rollup_in_transaction(branch_uid,chapter,version,kind)
+            final = self._branch_scene_placement(branch_uid,scene_uid)
+            if final["chapter_uid"]!=target_chapter_uid:
+                raise StorageError("branch-local move verification failed")
+            self.db.commit()
+            return {"object_type":"scene","object_uid":scene_uid,
+                "old_parent_uid":source_chapter_uid,"new_parent_uid":target_chapter_uid,
+                "old_index":old_index,"new_index":target_index,"moved":True,
+                "state_version":version}
+        except Exception:
+            self.db.rollback()
+            raise
+
     def move_writing_object(self, branch_uid, object_type, object_uid,
                             new_parent_type, new_parent_uid, new_index,
                             expected_version, reason="", actor="user"):
@@ -1606,6 +1693,9 @@ class WritingMixin:
             raise StorageError("move requires an audit reason")
         if not self._writing_object_belongs(branch_uid, object_type, object_uid):
             raise StorageError("writing object does not belong to branch story")
+        if object_type == "scene" and self._branch_placements_enabled():
+            return self._move_branch_local_scene(
+                branch_uid,object_uid,new_parent_uid,new_index,expected_version,reason,actor)
         rows = self.db.query("SELECT * FROM writing_%ss WHERE %s_uid=?" % (
             "chapter" if object_type == "chapter" else "scene",
             object_type), (object_uid,))
