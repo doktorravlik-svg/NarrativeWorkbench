@@ -544,27 +544,27 @@ class AnalyticsMixin:
                 "ORDER BY b.order_index,c.order_index,c.chapter_number,pl.sort_key COLLATE BINARY,s.scene_uid",
                 (branch_uid,))
         else:
-        rows = self.db.query(
-            "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
-            "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
-            "s.scene_number,s.title AS scene_title,d.content AS accepted_content "
-            "FROM writing_books b "
-            "JOIN writing_projects p ON p.project_uid=b.project_uid "
-            "JOIN branches br ON br.story_uid=p.story_uid "
-            "JOIN writing_chapters c ON c.book_uid=b.book_uid "
-            "JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid "
-            "LEFT JOIN writing_object_state ast ON ast.branch_uid=br.branch_uid "
-            "AND ast.object_type='scene' AND ast.object_uid=s.scene_uid "
-            "AND ast.lifecycle_state='active' "
-            "LEFT JOIN writing_scene_drafts d ON d.branch_uid=br.branch_uid "
-            "AND d.scene_uid=s.scene_uid AND d.draft_uid=ast.accepted_draft_uid "
-            "AND d.status='accepted' "
-            # Phase 7 slice 5: merged-away scenes are not compile gaps here.
-            "WHERE br.branch_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-            "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
-            "AND ts.lifecycle_state='tombstoned') "
-            "ORDER BY b.order_index,c.order_index,c.chapter_number,s.order_index,s.scene_uid",
-            (branch_uid, branch_uid))
+            rows = self.db.query(
+                "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
+                "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
+                "s.scene_number,s.title AS scene_title,d.content AS accepted_content "
+                "FROM writing_books b "
+                "JOIN writing_projects p ON p.project_uid=b.project_uid "
+                "JOIN branches br ON br.story_uid=p.story_uid "
+                "JOIN writing_chapters c ON c.book_uid=b.book_uid "
+                "JOIN writing_scenes s ON s.chapter_uid=c.chapter_uid "
+                "LEFT JOIN writing_object_state ast ON ast.branch_uid=br.branch_uid "
+                "AND ast.object_type='scene' AND ast.object_uid=s.scene_uid "
+                "AND ast.lifecycle_state='active' "
+                "LEFT JOIN writing_scene_drafts d ON d.branch_uid=br.branch_uid "
+                "AND d.scene_uid=s.scene_uid AND d.draft_uid=ast.accepted_draft_uid "
+                "AND d.status='accepted' "
+                # Phase 7 slice 5: merged-away scenes are not compile gaps here.
+                "WHERE br.branch_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+                "AND ts.lifecycle_state='tombstoned') "
+                "ORDER BY b.order_index,c.order_index,c.chapter_number,s.order_index,s.scene_uid",
+                (branch_uid, branch_uid))
         chapters = {}
         order = []
         total = {"words": 0, "sentences": 0, "scenes": 0,
