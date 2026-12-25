@@ -798,7 +798,6 @@ class NovelForgeRuntime:
         provider_called = False
         observer_schema_valid = False
         observer_timed_out = False
-        observer_transport_failed = False
         observer_validation_completed = False
         observer_empty = False
         observer_output = ""
@@ -991,12 +990,13 @@ class NovelForgeRuntime:
             raise
         finally:
             observer = getattr(self, "observer", None)
-            if provider_called and observer is not None and (observer_validation_completed or observer_timed_out or observer_transport_failed or observer_empty):
+            if provider_called and observer is not None and (observer_validation_completed or observer_timed_out or observer_empty):
                 try:
                     observer.on_llm_task_finished(
                         duration_ms=(time.monotonic() - observer_started) * 1000,
                         schema_valid=observer_schema_valid,
                         timed_out=observer_timed_out,
+                        quarantined=bool(observer_validation_completed and isinstance(result, dict) and result.get("status") == "quarantined"),
                         output_text=observer_output,
                     )
                 except Exception:
