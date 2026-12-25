@@ -58,6 +58,16 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [ ] Inspect actual FTS table definitions (ordinary/external/contentless), five canonical source queries, trigger SQL and identity mapping; record exact filenames and version gates.
 - [ ] Establish baseline on fresh DB, populated historical DB and upgrade fixture; record exact commit, Python, SQLite runtime/source ID and CI status.
 
+### Implementation checkpoint — 2026-12-25 (unverified)
+- Branch-only changes; no main merge or release claim. Local tests and CI remain unverified.
+- Forward migration 0.2.2 and canonical parity verifier are present in the branch; release history and historical fixtures remain to be verified.
+- Migration runner now re-reads the schema version under BEGIN IMMEDIATE, avoiding stale pre-lock decisions. Internal `_migrate(write_version=True, dry_run=True)` executes migrations and structural checks then rolls back; it is not yet a public CLI or automatic backup facility.
+- Added regression cases for dry-run rollback and TEMP-trigger failure on version marker write. These are committed but not executed in this checkpoint.
+- FTS5 documentation §4.3.4 explicitly says LIKE with ESCAPE is not optimized by trigram. Short MATCH tokens (<3 Unicode characters) do not match; short LIKE/GLOB patterns may scan. Keep literal substring and morphology semantics distinct.
+- trusted_schema is per connection; diagnose actual configuration and fail explicitly on incompatible trigger use. Do not silently enable it for untrusted databases.
+- NFC + Python casefold is a proposed literal fallback policy, not an implemented backend. It does not equate ё and е. Keep wildcard characters literal and ACL filtering before final LIMIT.
+- Backup remains pending: use SQLite online backup API, verify the snapshot and test WAL restore; do not copy only the main DB file. External tools and native extensions remain P2 until independently verified.
+
 ### P0 — migration and search correctness
 - [ ] Add forward migration when release gate confirms it: replace all applicable INSERT/UPDATE/DELETE triggers using qualified NEW/OLD; preserve existing valid table type.
 - [ ] Rebuild from canonical eligible records, not derivative FTS; preserve branch/source-kind/source-ID identity; test collisions and all lifecycle transitions.
