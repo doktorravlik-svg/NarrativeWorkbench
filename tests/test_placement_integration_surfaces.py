@@ -71,6 +71,12 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
             "main", "scene", second, "chapter", destination["chapter_uid"], 0,
             self.adapter.get_state_version("main"), "Move before a new accepted revision")
         self.assertTrue(moved["moved"])
+        delete_preview = self.adapter.preview_scene_permanent_delete("main", second)
+        self.assertEqual(delete_preview["chapter_uid"], destination["chapter_uid"])
+        self.assertEqual(
+            {row["branch_uid"]:row["chapter_uid"]
+             for row in delete_preview["branch_placements"]},
+            {"main":destination["chapter_uid"],"fork":self.chapter_uid})
 
         # Put a later scene in the source chapter. The source chapter's current
         # branch sequence is now Scene One -> Scene Three; Scene Two's physical

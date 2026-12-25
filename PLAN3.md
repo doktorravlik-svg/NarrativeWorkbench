@@ -259,3 +259,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Scene and Chapter continuity audits now perform sibling numbering/time checks against the same branch-local placement order used by the Navigator and Compile/Export.
 - [x] Added a cross-chapter integration case covering moved scene acceptance, rollup dispatch parent, source/destination chapter audit and branch timeline.
 - [ ] Await the full Adapter and Windows CI run for this integration slice.
+
+### Branch-aware Permanent Delete impact preview
+- [x] Permanent Delete remains disabled, but its impact preview now reports the selected branch's current chapter and every branch's placement identity, so a prior branch-local move is not misreported as the physical legacy parent.
+- [x] Integration test confirms parent/fork placements differ and the impact preview reports both without mutating branch state.
+- [ ] Await CI confirmation.

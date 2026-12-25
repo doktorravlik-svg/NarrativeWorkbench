@@ -1264,10 +1264,19 @@ class WritingMixin:
             if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
                 raise StorageError("scene does not belong to branch story")
             version = self.get_state_version(branch_uid)
-            scenes = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
-            if not scenes:
-                raise StorageError("scene not found")
-            chapter_uid = scenes[0]["chapter_uid"]
+            if self._branch_placements_enabled():
+                placement = self._branch_scene_placement(branch_uid,scene_uid)
+                chapter_uid = placement["chapter_uid"]
+                branch_placements = [dict(row) for row in self.db.query(
+                    "SELECT branch_uid,chapter_uid,sort_key,visibility_state "
+                    "FROM writing_scene_placements WHERE scene_uid=? ORDER BY branch_uid",
+                    (scene_uid,))]
+            else:
+                scenes = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+                if not scenes:
+                    raise StorageError("scene not found")
+                chapter_uid = scenes[0]["chapter_uid"]
+                branch_placements = []
             counts = {}
             for label, sql in (
                 ("drafts", "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?"),
@@ -1283,6 +1292,7 @@ class WritingMixin:
             parent = self.db.query("SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' AND object_uid=?", (branch_uid, chapter_uid))
             payload = {"branch_uid": branch_uid, "scene_uid": scene_uid, "chapter_uid": chapter_uid,
                        "chapter_lifecycle_state": parent[0]["lifecycle_state"] if parent else "active",
+                       "branch_placements": branch_placements,
                        "inventory_complete": False,
                        "state_version": version,
                        "lifecycle_state": states[0]["lifecycle_state"] if states else "active",
