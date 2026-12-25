@@ -291,5 +291,72 @@ class AutoRepairTests(unittest.TestCase):
         self.assertEqual(len(client.calls), 2)
 
 
+class ObserverCompletionTests(unittest.TestCase):
+    def _run(self, adapter, client, observer, **kwargs):
+        runtime = _runtime(adapter, client)
+        runtime.observer = observer
+        return runtime.generate("b1", "Write.", mode="Novel",
+                                target_type="scene", target_uid="sc1", **kwargs)
+
+    def test_repair_reports_once_with_final_validity(self):
+        from unittest.mock import Mock
+        observer = Mock()
+        adapter = _Adapter([dict(REJECTED), {"status": "candidate_created"}])
+        result = self._run(adapter, _Client(["bad", "fixed"]), observer)
+        self.assertEqual(result["auto_repair_attempts"], 1)
+        observer.on_llm_task_finished.assert_called_once()
+        self.assertTrue(observer.on_llm_task_finished.call_args.kwargs["schema_valid"])
+
+    def test_rejected_and_quarantined_report_unhealthy(self):
+        from unittest.mock import Mock
+        for status in ("rejected", "quarantined"):
+            with self.subTest(status=status):
+                observer = Mock()
+                adapter = _Adapter([dict(REJECTED, status=status)])
+                self._run(adapter, _Client(["bad"]), observer, auto_repair_retries=0)
+                observer.on_llm_task_finished.assert_called_once()
+                fields = observer.on_llm_task_finished.call_args.kwargs
+                self.assertFalse(fields["schema_valid"])
+                self.assertEqual(fields["quarantined"], status == "quarantined")
+
+    def test_cancel_does_not_update_observer(self):
+        from unittest.mock import Mock
+        event = threading.Event()
+        observer = Mock()
+        with self.assertRaises(GenerationCancelled):
+            self._run(_Adapter(), _Client(["bad"], on_first_call=event.set),
+                      observer, cancel_event=event)
+        observer.on_llm_task_finished.assert_not_called()
+
+    def test_provider_timeout_reports_once(self):
+        from unittest.mock import Mock
+        class TimeoutClient(_Client):
+            def chat(self, *args, **kwargs):
+                raise TimeoutError("provider deadline")
+        observer = Mock()
+        with self.assertRaises(TimeoutError):
+            self._run(_Adapter(), TimeoutClient([]), observer)
+        observer.on_llm_task_finished.assert_called_once()
+        self.assertTrue(observer.on_llm_task_finished.call_args.kwargs["timed_out"])
+
+    def test_local_timeout_is_not_provider_timeout(self):
+        from unittest.mock import Mock
+        class TimeoutAdapter(_Adapter):
+            def create_candidate_from_raw(self, *args, **kwargs):
+                raise TimeoutError("local persistence deadline")
+        observer = Mock()
+        with self.assertRaises(TimeoutError):
+            self._run(TimeoutAdapter(), _Client(["valid prose"]), observer)
+        observer.on_llm_task_finished.assert_not_called()
+
+    def test_observer_failure_does_not_replace_result(self):
+        from unittest.mock import Mock
+        observer = Mock()
+        observer.on_llm_task_finished.side_effect = RuntimeError("observer failure")
+        result = self._run(_Adapter(), _Client(["valid prose"]), observer)
+        self.assertEqual(result["result"]["status"], "candidate_created")
+        observer.on_llm_task_finished.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
