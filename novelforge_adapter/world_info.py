@@ -76,9 +76,9 @@ def evaluate_world_info_activation(world_info, scan_texts, *, state_snapshot=Non
         uid = entry.get("uid")
         condition = entry.get("state_condition")
         condition_ok = True
-        if condition is not None:
+        if "state_condition" in entry:
             try:
-                condition_ok = evaluate_state_condition(condition, state_snapshot or {}, allowed_paths)["matched"]
+                condition_ok = evaluate_state_condition(condition, {} if state_snapshot is None else state_snapshot, allowed_paths)["matched"]
             except (ConditionValidationError, TypeError, ValueError):
                 condition_ok = False
         if entry.get("disable"):
