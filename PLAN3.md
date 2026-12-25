@@ -134,3 +134,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Profile contract repair
 - [x] GLM 5.3 uses nested settings_overrides and repetition_penalty; i18n key added.
 - [x] Catalog regression checks exact resolver input. CI verification pending.
+
+
+### Package 2 — cross-chapter staging and transition blockers
+- [x] Staged branch-local cross-chapter move with stale source/target guards, target ownership validation, visibility preservation and caller-owned rollback.
+- [x] SQLite integration fixture covers fork isolation, stale requests and rollback.
+- [ ] CI verification and production wiring remain open; no legacy dual-write.
+- [ ] Review supplied test audit before schema activation: historical version assertions, rollback fixture FK cleanup, rollup order mutation through public API, direct SQL fixtures, and branch-isolation expectations.
+- [ ] Resolve fixed-width backfill versus variable fractional ordering contract before connecting ordering.py to placement DDL; do not mix formats silently.
