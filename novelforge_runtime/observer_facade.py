@@ -9,9 +9,30 @@ import json
 import math
 import sqlite3
 import threading
+import zlib
 from pathlib import Path
 
 META_OBSERVER_KEY = "observer_baseline"
+
+LOOP_SAMPLE_MAX_BYTES = 8192
+LOOP_MIN_SAMPLE_BYTES = 256
+LOOP_COMPRESSED_RATIO = 0.22
+
+
+def looks_like_generation_loop(output_text):
+    """Detect highly compressible/repeated output without retaining raw prose."""
+    if not isinstance(output_text, str) or not output_text:
+        return False
+    sample = output_text[:LOOP_SAMPLE_MAX_BYTES].encode("utf-8", errors="replace")
+    if len(sample) < LOOP_MIN_SAMPLE_BYTES:
+        return False
+    compressed_ratio = len(zlib.compress(sample, level=6)) / float(len(sample))
+    words = output_text[:LOOP_SAMPLE_MAX_BYTES].split()
+    repeated_words = (len(words) >= 32 and
+                      len(set(words)) / float(len(words)) < 0.15)
+    return compressed_ratio < LOOP_COMPRESSED_RATIO or repeated_words
+
+
 
 
 class RuntimeObserverFacade:
@@ -112,10 +133,9 @@ class RuntimeObserverFacade:
                              output_text=""):
         if not math.isfinite(duration_ms) or duration_ms < 0:
             raise ValueError("duration must be finite and nonnegative")
-        # Bounded, local repetition heuristic; never persist raw prose.
-        sample = output_text[:8192]
-        words = sample.split()
-        repeated = len(words) >= 32 and len(set(words)) / len(words) < 0.15
+        # Bounded zlib compressibility + token diversity check. Only the
+        # boolean signal is kept; raw prose never enters the observer baseline.
+        repeated = looks_like_generation_loop(output_text)
         bad = not schema_valid or timed_out or quarantined or provider_unreachable or repeated
         with self._lock:
             self._provider_down = bool(provider_unreachable)

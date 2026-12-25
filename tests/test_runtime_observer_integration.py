@@ -34,6 +34,13 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
         self.assertTrue(g.close())
         self.assertFalse(RuntimeObserverFacade(self.path).should_use_deterministic_rollup_fallback())
 
+    def test_zlib_loop_detector_flags_repeated_output_without_false_positive_on_varied_text(self):
+        from novelforge_runtime.observer_facade import looks_like_generation_loop
+        self.assertTrue(looks_like_generation_loop("repeat the same phrase " * 80))
+        self.assertFalse(looks_like_generation_loop(
+            " ".join("unique%d" % i for i in range(120))))
+        self.assertFalse(looks_like_generation_loop("short repeated repeated"))
+
     def test_runtime_opt_in_fallback_uses_adapter_fence_without_enqueue(self):
         from unittest.mock import Mock
         from novelforge_runtime.runtime import NovelForgeRuntime
