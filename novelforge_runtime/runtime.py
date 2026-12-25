@@ -743,15 +743,6 @@ class NovelForgeRuntime:
             unknown_profile_fields = set(profile_override) - allowed_profile_fields
             if unknown_profile_fields:
                 raise ValueError("unsupported profile override fields: " + ", ".join(sorted(unknown_profile_fields)))
-            # Map UI-side reasoning_control -> backend reasoning_effort ("off" -> "none")
-            if "reasoning_control" in profile_override:
-                rc = profile_override["reasoning_control"]
-                if rc == "off":
-                    profile_override["reasoning_effort"] = "none"
-                elif rc in ("low", "medium", "high"):
-                    profile_override["reasoning_effort"] = rc
-                # drop the UI-only key so it is not sent to the provider
-                del profile_override["reasoning_control"]
             effective_profile.update(profile_override)
         # 2026 inference standards: translate the selected reasoning dialect/trigger
         # (api_effort / template_kwargs / slash_think / tag_think / budget) for the
