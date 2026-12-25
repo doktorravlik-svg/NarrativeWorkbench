@@ -72,3 +72,10 @@ Cherry-pick использует post-trigger version и оба rollup в одн
 ### Compatibility 0.2.0 readiness
 
 Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b9), behavioral header cleanup (45d4675). Parser version 0.1.9 unchanged. CI pending; actual migration/backfill/rollback tests remain mandatory.
+
+### Дополнение: экспериментальный каталог пресетов
+
+- [x] Добавлены Voyage Micro RP, Reasoning Architect, Dialogue & Banter Spark; Slow Burn Tension и Unreliable Narrator; два экспериментальных model profile. Core 2.2.4 и схема не изменяются.
+- [x] Добавлены восемь локалей и регрессионные тесты ссылок на Core, уникальности, tracker allowlist и локализации (тесты ещё не выполнены).
+- [ ] Подтвердить reasoning_effort через реальный provider capability path и capability-specific тесты; текущий PRESET_SAMPLING_MAP не передаёт этот параметр, поэтому он намеренно не объявлен рабочим.
+- [ ] Измерить фактический token budget Voyage Micro RP и сравнить модели/бэкенды; 1.5k не гарантируется. Проверить runtime resolution и полный CI нового коммита.

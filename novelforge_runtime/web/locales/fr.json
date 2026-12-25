@@ -2543,11 +2543,15 @@
         "scifi": "Hard science fiction",
         "intrigue": "Political intrigue",
         "tactical": "Tactical grit",
-        "intimate": "Intimate psychology"
+        "intimate": "Intimate psychology",
+        "slow_burn_tension": "Tension progressive",
+        "unreliable_narrator": "Narrateur non fiable"
       },
       "model": {
         "local": "Local 12B–32B",
-        "cloud": "Cloud reasoning"
+        "cloud": "Cloud reasoning",
+        "gemma4_26b_moe": "Gemma 4 26B MoE (expérimental)",
+        "qwen4_deepseek_v4": "Qwen 4 / DeepSeek V4 (expérimental)"
       }
     },
     "modules": {
@@ -2602,7 +2606,10 @@
       "deslop_surgical": "Révision chirurgicale anti-clichés",
       "genre_wry_adventure": "Aventure ironique et mordante",
       "cinematic_screenplay": "Prose objective cinématographique / scénario",
-      "epistolary_lore": "Récit épistolaire et archives"
+      "epistolary_lore": "Récit épistolaire et archives",
+      "voyage_micro_rp": "Voyage Micro RP",
+      "reasoning_architect": "Reasoning Architect",
+      "dialogue_banter_spark": "Dialogue & Banter Spark"
     },
     "button": "Préréglages"
   },

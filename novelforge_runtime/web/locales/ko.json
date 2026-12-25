@@ -2543,11 +2543,15 @@
         "scifi": "Hard science fiction",
         "intrigue": "Political intrigue",
         "tactical": "Tactical grit",
-        "intimate": "Intimate psychology"
+        "intimate": "Intimate psychology",
+        "slow_burn_tension": "서서히 고조되는 긴장",
+        "unreliable_narrator": "신뢰할 수 없는 화자"
       },
       "model": {
         "local": "Local 12B–32B",
-        "cloud": "Cloud reasoning"
+        "cloud": "Cloud reasoning",
+        "gemma4_26b_moe": "Gemma 4 26B MoE (실험적)",
+        "qwen4_deepseek_v4": "Qwen 4 / DeepSeek V4 (실험적)"
       }
     },
     "modules": {
@@ -2602,7 +2606,10 @@
       "deslop_surgical": "상투 표현 제거 정밀 수정",
       "genre_wry_adventure": "풍자와 재치가 있는 모험 소설",
       "cinematic_screenplay": "객관적 시네마틱 문체 / 각본",
-      "epistolary_lore": "서간체 및 기록물 서사"
+      "epistolary_lore": "서간체 및 기록물 서사",
+      "voyage_micro_rp": "Voyage Micro RP",
+      "reasoning_architect": "Reasoning Architect",
+      "dialogue_banter_spark": "Dialogue & Banter Spark"
     },
     "button": "사전 설정"
   },

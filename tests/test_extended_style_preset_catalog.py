@@ -23,6 +23,12 @@ LOCALE_KEYS = {
 }
 
 
+NEW_PRESETS = {"builtin_" + k for k in ["voyage_micro_rp","reasoning_architect","dialogue_banter_spark"]}
+NEW_FLAVORS = {"flavor_" + k for k in ["slow_burn_tension","unreliable_narrator"]}
+NEW_MODELS = ["gemma4_26b_moe","qwen4_deepseek_v4"]
+NEW_LABELS = ["voyage_micro_rp","reasoning_architect","dialogue_banter_spark"]
+
+
 class ExtendedStylePresetCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -54,6 +60,36 @@ class ExtendedStylePresetCatalogTests(unittest.TestCase):
                 if key.startswith("style_") and enabled is True
             ]
             self.assertLessEqual(len(active_styles), 1, f"{uid}: exclusive styles {active_styles}")
+
+    def test_plan3_catalog_additions_are_unique_and_reference_core(self):
+        mixer = self.catalog["genre_mixer"]
+        ids = [p["uid"] for p in self.catalog["presets"]]
+        flavors = {f["id"]: f for f in mixer["secondary_flavors"]}
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(NEW_PRESETS.issubset(ids))
+        self.assertTrue(NEW_FLAVORS.issubset(flavors))
+        self.assertTrue(set(NEW_MODELS).issubset(mixer["model_profiles"]))
+        known = set(self.prompts)
+        for uid in NEW_PRESETS:
+            preset = self.presets[uid]
+            self.assertFalse(set(preset["enabled_overrides"]) - known)
+            self.assertFalse(set(preset.get("content_overrides", {})) - known)
+            self.assertLessEqual(sum(v is True for k, v in preset["enabled_overrides"].items()
+                                     if k.startswith("style_")), 1)
+        for uid in NEW_FLAVORS:
+            self.assertFalse(set(flavors[uid]["enable"]) - known)
+        micro = self.presets["builtin_voyage_micro_rp"]["enabled_overrides"]
+        self.assertTrue(micro["tracker_scene"])
+        self.assertTrue(micro["tracker_event_log"])
+        self.assertTrue(micro["tracker_update_contract"])
+        self.assertTrue(all(not value for key, value in micro.items()
+                            if key.startswith("tracker_") and key not in
+                            {"tracker_scene", "tracker_event_log", "tracker_update_contract"}))
+        for code in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+            locale = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))["presets"]
+            self.assertTrue(NEW_LABELS.issubset(locale["catalog"]))
+            self.assertTrue({"slow_burn_tension", "unreliable_narrator"}.issubset(locale["mixer"]["flavor"]))
+            self.assertTrue(set(NEW_MODELS).issubset(locale["mixer"]["model"]))
 
     def test_all_eight_locales_have_the_five_catalog_labels(self):
         for code in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):

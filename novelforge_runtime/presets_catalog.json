@@ -158,6 +158,26 @@
           "tracker_relationship"
         ],
         "prompt_addon": "Prioritize interiority, emotional subtext, guarded boundaries, and authentic NPC-to-NPC interpersonal friction."
+      },
+      {
+        "id": "flavor_slow_burn_tension",
+        "i18n_key": "presets.mixer.flavor.slow_burn_tension",
+        "tone": "tonal_intimate",
+        "enable": [
+          "engine_pacing",
+          "engine_character_social"
+        ],
+        "prompt_addon": "Slow Burn Tension: Let stakes rise through small choices, everyday detail, hesitation, and unresolved friction. Do not force a climax or resolution in a single scene; preserve causal progress and character agency."
+      },
+      {
+        "id": "flavor_unreliable_narrator",
+        "i18n_key": "presets.mixer.flavor.unreliable_narrator",
+        "tone": "tonal_intimate",
+        "enable": [
+          "engine_character_perception",
+          "core_uncertainty"
+        ],
+        "prompt_addon": "Unreliable Narrator: Filter observations through the POV character's bias, fears, assumptions, and blind spots. Distinguish perception from established canon; do not expose objective truth unavailable to the viewpoint."
       }
     ],
     "weirdness_dials": {
@@ -197,6 +217,25 @@
           "min_p": 0,
           "repetition_penalty": 1,
           "dry_multiplier": 0
+        }
+      },
+      "gemma4_26b_moe": {
+        "i18n_key": "presets.mixer.model.gemma4_26b_moe",
+        "settings_overrides": {
+          "temperature": 0.85,
+          "top_p": 0.92,
+          "top_k": 64,
+          "min_p": 0.05,
+          "dry_multiplier": 0.8
+        }
+      },
+      "qwen4_deepseek_v4": {
+        "i18n_key": "presets.mixer.model.qwen4_deepseek_v4",
+        "settings_overrides": {
+          "temperature": 0.78,
+          "top_p": 0.9,
+          "min_p": 0.04,
+          "repetition_penalty": 1.03
         }
       }
     }
@@ -1447,6 +1486,107 @@
         "tracker_clues": true,
         "tracker_secrets": true,
         "tracker_timeline": true
+      }
+    },
+    {
+      "uid": "builtin_voyage_micro_rp",
+      "name": "Voyage Micro RP",
+      "category": "workflow",
+      "featured": false,
+      "tags": [
+        "rp",
+        "micro",
+        "local",
+        "agency"
+      ],
+      "i18n_key": "presets.catalog.voyage_micro_rp",
+      "settings_overrides": {
+        "temperature": 0.85,
+        "top_p": 0.92,
+        "min_p": 0.05,
+        "dry_multiplier": 0.8
+      },
+      "enabled_overrides": {
+        "mode_roleplay_strict": true,
+        "autonomy_balanced": true,
+        "style_minimal": true,
+        "core_user_agency": true,
+        "core_trust_the_gesture": true,
+        "tracker_scene": true,
+        "tracker_event_log": true,
+        "tracker_update_contract": true,
+        "tracker_character": false,
+        "tracker_location": false,
+        "tracker_secrets": false,
+        "tracker_relationship": false,
+        "tracker_items": false,
+        "tracker_parallel": false,
+        "tracker_timeline": false,
+        "tracker_plot_threads": false,
+        "tracker_foreshadowing": false,
+        "tracker_promises": false,
+        "tracker_quests": false,
+        "tracker_factions": false,
+        "tracker_wounds": false,
+        "tracker_resources": false,
+        "tracker_knowledge": false,
+        "tracker_clues": false
+      }
+    },
+    {
+      "uid": "builtin_reasoning_architect",
+      "name": "Reasoning Architect",
+      "category": "workflow",
+      "featured": false,
+      "tags": [
+        "planning",
+        "reasoning",
+        "mystery",
+        "canon"
+      ],
+      "i18n_key": "presets.catalog.reasoning_architect",
+      "settings_overrides": {
+        "temperature": 0.65,
+        "top_p": 0.9,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_director": true,
+        "autonomy_passive": true,
+        "style_minimal": true,
+        "core_telegraphic_thinking": true,
+        "core_uncertainty": true,
+        "engine_mystery_logic": true,
+        "engine_causality": true,
+        "memory_canon_validation": true
+      }
+    },
+    {
+      "uid": "builtin_dialogue_banter_spark",
+      "name": "Dialogue & Banter Spark",
+      "category": "workflow",
+      "featured": false,
+      "tags": [
+        "dialogue",
+        "comedy",
+        "banter",
+        "wit"
+      ],
+      "i18n_key": "presets.catalog.dialogue_banter_spark",
+      "settings_overrides": {
+        "temperature": 0.92,
+        "dry_multiplier": 0.85
+      },
+      "enabled_overrides": {
+        "mode_cowriter": true,
+        "autonomy_balanced": true,
+        "style_naturalistic_dialogue": true,
+        "style_wry_sardonic": false,
+        "engine_dialogue_social": true,
+        "engine_character_social": true
+      },
+      "content_overrides": {
+        "style_naturalistic_dialogue": "Naturalistic Dialogue: Build quick, character-specific banter from competing objectives, timing, interruptions, and practical absurdity. Vary rhythm; leave room for silence and consequences. Do not give every speaker the same wit or turn serious moments into punchlines."
       }
     }
   ]

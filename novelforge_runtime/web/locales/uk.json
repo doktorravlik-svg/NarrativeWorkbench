@@ -2543,11 +2543,15 @@
         "scifi": "Тверда НФ",
         "intrigue": "Політичні інтриги",
         "tactical": "Тактична суворість",
-        "intimate": "Інтимна психологія"
+        "intimate": "Інтимна психологія",
+        "slow_burn_tension": "Повільне нагнітання",
+        "unreliable_narrator": "Ненадійний оповідач"
       },
       "model": {
         "local": "Локальні 12B–32B",
-        "cloud": "Хмарні reasoning-моделі"
+        "cloud": "Хмарні reasoning-моделі",
+        "gemma4_26b_moe": "Gemma 4 26B MoE (експериментальний)",
+        "qwen4_deepseek_v4": "Qwen 4 / DeepSeek V4 (експериментальний)"
       }
     },
     "modules": {
@@ -2602,7 +2606,10 @@
       "deslop_surgical": "Хірургічне редагування без шаблонності",
       "genre_wry_adventure": "Іронічна пригодницька проза",
       "cinematic_screenplay": "Кінематографічна об'єктивна проза / сценарій",
-      "epistolary_lore": "Епістолярна проза й архівні матеріали"
+      "epistolary_lore": "Епістолярна проза й архівні матеріали",
+      "voyage_micro_rp": "Voyage Micro RP — компактний рольплей",
+      "reasoning_architect": "Reasoning Architect — сюжетна логіка",
+      "dialogue_banter_spark": "Dialogue & Banter Spark — дотепні діалоги"
     },
     "button": "Пресети"
   },

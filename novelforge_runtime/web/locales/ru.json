@@ -2543,11 +2543,15 @@
         "scifi": "Твёрдая НФ",
         "intrigue": "Политические интриги",
         "tactical": "Тактическая суровость",
-        "intimate": "Интимная психология"
+        "intimate": "Интимная психология",
+        "slow_burn_tension": "Медленное нагнетание",
+        "unreliable_narrator": "Ненадёжный рассказчик"
       },
       "model": {
         "local": "Локальные 12B–32B",
-        "cloud": "Облачные reasoning-модели"
+        "cloud": "Облачные reasoning-модели",
+        "gemma4_26b_moe": "Gemma 4 26B MoE (экспериментальный)",
+        "qwen4_deepseek_v4": "Qwen 4 / DeepSeek V4 (экспериментальный)"
       }
     },
     "modules": {
@@ -2602,7 +2606,10 @@
       "deslop_surgical": "Хирургическая правка без шаблонщины",
       "genre_wry_adventure": "Ироничное приключение",
       "cinematic_screenplay": "Кинематографичная объективная проза / сценарий",
-      "epistolary_lore": "Эпистолярная проза и архивные материалы"
+      "epistolary_lore": "Эпистолярная проза и архивные материалы",
+      "voyage_micro_rp": "Voyage Micro RP — компактный рольплей",
+      "reasoning_architect": "Reasoning Architect — сюжетная логика",
+      "dialogue_banter_spark": "Dialogue & Banter Spark — остроумные диалоги"
     },
     "button": "Пресеты"
   },
