@@ -69,8 +69,8 @@ class LocationResolutionExactTests(unittest.TestCase):
             a = fx.adapter
             for eid in ("North Gate", "North Gatehouse", "Straße", "STRASSE"):
                 a.db.exec("INSERT INTO init_cards (card_uid,branch_uid,card_type,entity_id,payload,"
-                          "lifecycle_state) VALUES (?,?,?,?,?,'active')",
-                          ("loc-" + eid, "b1", "location", eid, "{}"))
+                          "content_hash,lifecycle_state) VALUES (?,?,?,?,?,?,'active')",
+                          ("loc-" + eid, "b1", "location", eid, "0" * 64, "{}"))
             self.assertEqual(a._resolve_entity_id("b1", "location", "north gate"),
                              ("North Gate", True))
             self.assertEqual(a._resolve_entity_id("b1", "location", "Gate"), ("Gate", False))
