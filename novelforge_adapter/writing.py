@@ -1187,7 +1187,8 @@ class WritingMixin:
         """
         if self._branch_placements_enabled():
             rows = self.db.query(
-                "SELECT s.*,pl.chapter_uid AS branch_chapter_uid,pl.sort_key AS branch_sort_key "
+                "SELECT s.*,pl.chapter_uid AS branch_chapter_uid,pl.sort_key AS branch_sort_key,"
+                "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS branch_order_index "
                 "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
                 "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
                 "ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid",
@@ -1197,6 +1198,8 @@ class WritingMixin:
                 item = dict(row)
                 item["chapter_uid"] = item.pop("branch_chapter_uid")
                 item["sort_key"] = item.pop("branch_sort_key")
+                item["order_index"] = item.pop("branch_order_index")
+                item["scene_number"] = item["order_index"] + 1
                 result.append(item)
             return result
         return [dict(r) for r in self.db.query(

@@ -475,12 +475,7 @@ class MemoryQueueMixin:
             (branch_uid, chapter_uid))
         if chapter_state and chapter_state[0]["lifecycle_state"] != "active":
             raise VersionConflict("Chapter Summary target is not active")
-        scenes = self.db.query(
-            "SELECT s.scene_uid,s.order_index,st.accepted_draft_uid,st.lifecycle_state "
-            "FROM writing_scenes s LEFT JOIN writing_object_state st "
-            "ON st.branch_uid=? AND st.object_type='scene' AND st.object_uid=s.scene_uid "
-            "WHERE s.chapter_uid=? ORDER BY s.order_index,s.scene_uid",
-            (branch_uid, chapter_uid))
+        scenes = self._chapter_summary_scene_rows(branch_uid,chapter_uid)
         entries = []
         sections = []
         for scene in scenes:
