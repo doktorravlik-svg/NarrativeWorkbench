@@ -58,6 +58,14 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [ ] Inspect actual FTS table definitions (ordinary/external/contentless), five canonical source queries, trigger SQL and identity mapping; record exact filenames and version gates.
 - [ ] Establish baseline on fresh DB, populated historical DB and upgrade fixture; record exact commit, Python, SQLite runtime/source ID and CI status.
 
+### CI runtime alignment (2026-12-25, pending verification)
+- [x] Main Linux adapter CI explicitly selects Python 3.14; Windows storage and UI E2E aligned to 3.14.
+- [x] setup-python updated to v7; adapter CI reports Python, SQLite version/source ID, compile options, trusted_schema and probes FTS5 trigram.
+- [x] Corrected stale release assertions to schema 0.2.2 and added literal/snapshot test invocations.
+- [ ] Confirm hosted Linux and Windows logs and actual SQLite versions; verify complete CI.
+- [ ] Add Python 3.15 compatibility lane after baseline passes; preserve 3.11 minimum until separately decided.
+- Python upgrade does not repair existing SQLite migration/index defects; capability diagnostics must use the actual connection.
+
 ### Literal search checkpoint (2026-12-25, unverified)
 - [x] Opt-in adapter API mode="literal"; default morphology unchanged. Canonical five-source scan, NFC/casefold, literal punctuation, branch filtering, deterministic source/UID order and ACL before final limit.
 - [x] Added pure Unicode and canonical SQLite fixture covering hidden ledger rows before a public hit, branch isolation and lifecycle.
