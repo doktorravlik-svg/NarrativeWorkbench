@@ -140,7 +140,7 @@ def test_fresh_and_upgrade_schema():
             check(not adapter.db.query("PRAGMA foreign_key_check"),
                   "0.1.27 to current schema upgrade preserves foreign keys")
             adapter._ensure_schema()
-            check(True, "0.2.0 reopen is idempotent")
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION, "current schema reopen preserves version")
             # Remove the archive again before simulating the older schema.
             adapter.db.exec("DROP TABLE chapter_rollup_sources")
             adapter.db.exec("DROP TABLE chapter_rollup_projections")
