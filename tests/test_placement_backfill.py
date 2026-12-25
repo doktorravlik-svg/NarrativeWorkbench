@@ -93,6 +93,29 @@ class PlacementMigrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_staged_chapter_placements(db,"parent","c",1)
 
+    def test_staged_reader_isolation_visibility_and_pagination(self):
+        from novelforge_adapter.placement_backfill import prepare_placement_table, read_branch_placements
+        conn = self.make_db()
+        db = self.adapter(conn)
+        with self.assertRaisesRegex(RuntimeError, "not prepared"):
+            read_branch_placements(db, "parent", "c")
+        with conn:
+            prepare_placement_table(db)
+        def ids(rows):
+            return [r["scene_uid"] for r in rows]
+        self.assertEqual(ids(read_branch_placements(db, "parent", "c")), ["s1"])
+        self.assertEqual(ids(read_branch_placements(db, "fork", "c")), [])
+        self.assertEqual(ids(read_branch_placements(db, "foreign", "c")), [])
+        self.assertEqual(ids(read_branch_placements(db, "fork", "c", visibility=("tombstoned",))), ["s1"])
+        states = ("active", "archived")
+        all_rows = read_branch_placements(db, "parent", "c", visibility=states)
+        first = read_branch_placements(db, "parent", "c", visibility=states, limit=1)
+        second = read_branch_placements(db, "parent", "c", visibility=states, after_key=first[0]["sort_key"], limit=1)
+        self.assertEqual(ids(first + second), ids(all_rows))
+        for kwargs in ({"visibility":"active"}, {"visibility":()}, {"visibility":("unknown",)}, {"after_key":"bad"}, {"limit":True}, {"limit":0}):
+            with self.assertRaises(ValueError):
+                read_branch_placements(db, "parent", "c", **kwargs)
+
     def test_drift_fails_closed(self):
         from novelforge_adapter.placement_backfill import prepare_placement_table
         conn = self.make_db()
