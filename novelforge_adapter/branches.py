@@ -286,6 +286,19 @@ class BranchMixin:
             "WHERE p.branch_uid=? AND c.branch_uid=?", (child_uid,child_uid))[0]["n"]
         if links != len(expected.get("memory_summary_lineage", [])):
             raise StorageError("fork materialization Summary lineage count mismatch")
+        if "writing_scene_placements" in expected:
+            expected_placements = sorted(
+                [(child_uid,row["scene_uid"],row["chapter_uid"],row["sort_key"],
+                  row["visibility_state"],row["updated_at"])
+                 for row in expected["writing_scene_placements"]],
+                key=lambda row:(row[2],row[3],row[1]))
+            actual_placements = [tuple(row) for row in self.db.query(
+                "SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at "
+                "FROM writing_scene_placements WHERE branch_uid=? "
+                "ORDER BY chapter_uid,sort_key COLLATE BINARY,scene_uid",
+                (child_uid,))]
+            if actual_placements != expected_placements:
+                raise StorageError("fork materialization placement snapshot mismatch")
         dangling = self.db.query(
             "SELECT COUNT(*) AS n FROM memory_summaries s "
             "LEFT JOIN writing_scene_drafts d ON s.target_type='scene' AND d.branch_uid=s.branch_uid "
