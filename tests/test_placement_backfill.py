@@ -29,13 +29,13 @@ class PlacementMigrationTests(unittest.TestCase):
             "CREATE TABLE writing_projects(project_uid TEXT PRIMARY KEY,story_uid TEXT)",
             "CREATE TABLE writing_books(book_uid TEXT PRIMARY KEY,project_uid TEXT)",
             "CREATE TABLE writing_chapters(chapter_uid TEXT PRIMARY KEY,book_uid TEXT)",
-            "CREATE TABLE writing_scenes(scene_uid TEXT PRIMARY KEY,chapter_uid TEXT,order_index INTEGER)",
+            "CREATE TABLE writing_scenes(scene_uid TEXT PRIMARY KEY,chapter_uid TEXT,order_index INTEGER,status TEXT DEFAULT 'planned',updated_at INTEGER DEFAULT 1)",
             "CREATE TABLE writing_object_state(branch_uid TEXT,object_uid TEXT,object_type TEXT,status TEXT,lifecycle_state TEXT,updated_at INTEGER)",
             "INSERT INTO branches VALUES ('parent','story'),('fork','story'),('foreign','other')",
             "INSERT INTO writing_projects VALUES ('p','story')",
             "INSERT INTO writing_books VALUES ('b','p')",
             "INSERT INTO writing_chapters VALUES ('c','b')",
-            "INSERT INTO writing_scenes VALUES ('s1','c',1),('s2','c',2)",
+            "INSERT INTO writing_scenes(scene_uid,chapter_uid,order_index) VALUES ('s1','c',1),('s2','c',2)",
             "INSERT INTO writing_object_state VALUES ('parent','s1','scene','planned','active',1),('parent','s2','scene','archived','active',2),('fork','s1','scene','planned','tombstoned',3)",
         ):
             db.execute(sql)
@@ -103,6 +103,34 @@ class PlacementMigrationTests(unittest.TestCase):
                  for r in read_branch_placements(db,"child","c",
                      visibility=("active","inactive","archived","tombstoned"))]
         self.assertEqual(child, parent)
+        conn.rollback()
+
+    def test_new_story_scene_is_inserted_after_anchor_in_each_branch_local_chapter(self):
+        from novelforge_adapter.placement_backfill import (
+            prepare_placement_table,move_branch_placement,insert_scene_placements_all_branches,
+            read_branch_placements)
+        conn = self.make_db()
+        conn.execute("INSERT INTO writing_chapters VALUES ('c2','b')")
+        conn.commit()
+        db = self.adapter(conn)
+        with conn:
+            prepare_placement_table(db)
+        conn.execute("BEGIN IMMEDIATE")
+        move_branch_placement(db,"parent","s2","c","c2",
+            expected_source=["s1","s2"],expected_target=[],target_index=0,updated_at=4)
+        move_branch_placement(db,"fork","s1","c","c2",
+            expected_source=["s1","s2"],expected_target=[],target_index=0,updated_at=5)
+        conn.execute("INSERT INTO writing_scenes(scene_uid,chapter_uid,order_index) VALUES ('s3','c',3)")
+        result = insert_scene_placements_all_branches(
+            db,"s3","c",updated_at=6,after_scene_uid="s1")
+        self.assertEqual({r["branch_uid"]:r["chapter_uid"] for r in result},
+                         {"fork":"c2","parent":"c"})
+        self.assertEqual([r["scene_uid"] for r in read_branch_placements(
+            db,"parent","c",visibility=("active","inactive","archived","tombstoned"))],
+            ["s1","s3"])
+        self.assertEqual([r["scene_uid"] for r in read_branch_placements(
+            db,"fork","c2",visibility=("active","inactive","archived","tombstoned"))],
+            ["s1","s3"])
         conn.rollback()
 
     def test_read_only_audit_reports_blockers_without_ddl(self):
@@ -283,7 +311,7 @@ class PlacementMigrationTests(unittest.TestCase):
             db.exec = original
         self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='writing_scene_placements'").fetchone())
         conn.execute("BEGIN IMMEDIATE")
-        self.assertEqual(prepare_placement_table(db), 3)
+        self.assertEqual(prepare_placement_table(db), 4)
         conn.commit()
 
     def test_orphan_and_foreign_owner_roll_back_ddl(self):
