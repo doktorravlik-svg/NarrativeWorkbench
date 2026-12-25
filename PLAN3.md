@@ -77,6 +77,13 @@ Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section su
 - [x] Source review confirmed the previous placement made both methods unreachable under direct execution and absent from unittest class discovery.
 - [ ] Verify actual executed test count and results in GitHub Actions; source repair is not a passing test run.
 
+### Literal read consistency checkpoint (2026-12-25, unverified)
+- [x] Added SQLiteStore.read_snapshot() using existing reentrant lock and read-only transaction; borrows existing caller transaction without committing or rolling it back (a59c933).
+- [x] Literal search holds one snapshot across canonical pages and ACL reads, with branch recheck inside snapshot (48eb508).
+- [x] Added disk-backed WAL regression for concurrent writer between pages, caller-owned transaction preservation and exception cleanup (c78d967).
+- [ ] Execute regression and verify SQLite runtime/CI. Morphology path and snapshot backup integration unchanged.
+- [ ] Review cleanup failure behavior and production latency of long scans; no production release claim.
+
 ### Literal search follow-up (2026-12-25, unverified)
 - [x] Explicit empty kinds collections now return no results, matching morphology filtering semantics; unknown kinds do not expand the scan.
 - [x] Title-only matches return title text as snippet instead of unrelated body content.
