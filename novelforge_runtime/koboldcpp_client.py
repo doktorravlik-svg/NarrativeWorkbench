@@ -13,6 +13,10 @@ class ProviderError(RuntimeError):
     """Provider transport or response error."""
 
 
+class ProviderTimeout(ProviderError):
+    """Provider transport exceeded a read, stall or total deadline."""
+
+
 KoboldCPPError = ProviderError  # backwards-compatible exception alias
 
 
@@ -304,10 +308,10 @@ class OpenAICompatibleClient:
                     raise GenerationCancelled("generation cancelled by caller")
                 now = time.monotonic()
                 if now >= total_deadline:
-                    raise ProviderError("%s response exceeded total timeout (%s seconds)" %
+                    raise ProviderTimeout("%s response exceeded total timeout (%s seconds)" %
                                          (self.provider_name, self.timeout))
                 if now >= stall_deadline:
-                    raise ProviderError("%s response stalled (read timeout: %s seconds)" %
+                    raise ProviderTimeout("%s response stalled (read timeout: %s seconds)" %
                                          (self.provider_name, self.read_timeout))
                 continue
             if not chunk:
@@ -463,7 +467,7 @@ class OpenAICompatibleClient:
                 try:
                     raw = self._read_response(response, event, total_deadline)
                 except socket.timeout as exc:
-                    raise ProviderError("%s response stalled (read timeout: %s seconds)" %
+                    raise ProviderTimeout("%s response stalled (read timeout: %s seconds)" %
                                          (self.provider_name, self.read_timeout)) from exc
                 data = json.loads(raw.decode("utf-8"))
                 result = self._content(data)
@@ -512,10 +516,10 @@ class OpenAICompatibleClient:
                             raise GenerationCancelled("generation cancelled by caller")
                         now = time.monotonic()
                         if now >= total_deadline:
-                            raise ProviderError("%s stream exceeded total timeout (%s seconds)" %
+                            raise ProviderTimeout("%s stream exceeded total timeout (%s seconds)" %
                                                  (self.provider_name, self.timeout))
                         if now >= stall_deadline:
-                            raise ProviderError("%s stream stalled (read timeout: %s seconds)" %
+                            raise ProviderTimeout("%s stream stalled (read timeout: %s seconds)" %
                                                  (self.provider_name, self.read_timeout))
                         continue
                     if not raw_line:
@@ -565,7 +569,7 @@ class OpenAICompatibleClient:
             except socket.timeout as exc:
                 if event.is_set():
                     raise GenerationCancelled("generation cancelled by caller") from exc
-                raise ProviderError("%s stream stalled (read timeout: %s seconds)" %
+                raise ProviderTimeout("%s stream stalled (read timeout: %s seconds)" %
                                      (self.provider_name, self.read_timeout)) from exc
             self._check_cancel(event)
             self.last_finish_reason = finish
@@ -591,7 +595,7 @@ class OpenAICompatibleClient:
             diagnostic("generation_failed", error_type="TimeoutError", cancelled=event.is_set())
             if event.is_set():
                 raise GenerationCancelled("generation cancelled by caller") from exc
-            raise ProviderError("%s connection/read timed out" % self.provider_name) from exc
+            raise ProviderTimeout("%s connection/read timed out" % self.provider_name) from exc
         except (OSError, ValueError) as exc:
             diagnostic("generation_failed", error_type=type(exc).__name__, cancelled=event.is_set())
             if event.is_set():
