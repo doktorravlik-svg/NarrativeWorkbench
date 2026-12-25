@@ -71,6 +71,58 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.db.rollback()
             raise
 
+    def test_forward_repair_rolls_back_backfill_and_trigger_ddl(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        identity = ("main", "scene_draft", draft["draft_uid"])
+        self.adapter.db.exec(
+            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            identity)
+        before = [(r["name"], r["sql"]) for r in self.adapter.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
+            "AND name LIKE 'trg_fts_trigram_%' ORDER BY name")]
+        self.adapter.db.begin()
+        try:
+            self.adapter._mig_022()
+            self.assertEqual(self.adapter.db.query(
+                "SELECT COUNT(*) AS n FROM fts_narrative_trigram "
+                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 1)
+        finally:
+            self.adapter.db.rollback()
+        self.assertEqual(self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram "
+            "WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
+        after = [(r["name"], r["sql"]) for r in self.adapter.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
+            "AND name LIKE 'trg_fts_trigram_%' ORDER BY name")]
+        self.assertEqual(after, before)
+        self.adapter.db.begin()
+        try:
+            self.adapter._mig_022()
+            self.adapter._verify_trigram_search_index()
+            self.adapter.db.commit()
+        except Exception:
+            self.adapter.db.rollback()
+            raise
+
+    def test_forward_repair_reprobes_historical_fallback_marker(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        self.adapter.db.exec(
+            "UPDATE meta SET value='unicode61_fallback' WHERE key='search_trigram_mode'")
+        self.adapter.db.begin()
+        try:
+            self.adapter._mig_022()
+            self.assertEqual(self.adapter.db.query(
+                "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"],
+                "trigram")
+            self.adapter._verify_trigram_search_index()
+            self.adapter.db.commit()
+        except Exception:
+            self.adapter.db.rollback()
+            raise
+
     def test_migration_records_runtime_capability_and_index_parity(self):
         self.assertIn(self.mode, ("trigram", "unicode61_fallback"))
         if self.mode == "trigram":
