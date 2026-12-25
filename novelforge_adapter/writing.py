@@ -2172,17 +2172,31 @@ class WritingMixin:
             return "later"
         sources = []
         # Standing instructions are metadata, not Canon and not Candidate prose.
-        rows = self.db.query(
-            "SELECT st.object_type,st.object_uid,st.metadata,COALESCE(c.title,s.title) AS title "
-            "FROM writing_object_state st "
-            "LEFT JOIN writing_chapters c ON st.object_type='chapter' AND c.chapter_uid=st.object_uid "
-            "LEFT JOIN writing_scenes s ON st.object_type='scene' AND s.scene_uid=st.object_uid "
-            "WHERE st.branch_uid=? AND st.lifecycle_state='active' AND st.object_type IN ('chapter','scene') "
-            "AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
-            "ON tc.branch_uid=st.branch_uid AND tc.object_type='chapter' "
-            "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
-            "WHERE st.object_type='scene' AND ps.scene_uid=st.object_uid)",
-            (branch_uid,))
+        if self._branch_placements_enabled():
+            rows = self.db.query(
+                "SELECT st.object_type,st.object_uid,st.metadata,COALESCE(c.title,s.title) AS title "
+                "FROM writing_object_state st "
+                "LEFT JOIN writing_chapters c ON st.object_type='chapter' AND c.chapter_uid=st.object_uid "
+                "LEFT JOIN writing_scenes s ON st.object_type='scene' AND s.scene_uid=st.object_uid "
+                "WHERE st.branch_uid=? AND st.lifecycle_state='active' AND st.object_type IN ('chapter','scene') "
+                "AND (st.object_type='chapter' OR EXISTS (SELECT 1 FROM writing_scene_placements pl "
+                "WHERE pl.branch_uid=st.branch_uid AND pl.scene_uid=st.object_uid "
+                "AND pl.visibility_state<>'tombstoned' "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=pl.branch_uid "
+                "AND tc.object_type='chapter' AND tc.object_uid=pl.chapter_uid AND tc.lifecycle_state='tombstoned')))",
+                (branch_uid,))
+        else:
+            rows = self.db.query(
+                "SELECT st.object_type,st.object_uid,st.metadata,COALESCE(c.title,s.title) AS title "
+                "FROM writing_object_state st "
+                "LEFT JOIN writing_chapters c ON st.object_type='chapter' AND c.chapter_uid=st.object_uid "
+                "LEFT JOIN writing_scenes s ON st.object_type='scene' AND s.scene_uid=st.object_uid "
+                "WHERE st.branch_uid=? AND st.lifecycle_state='active' AND st.object_type IN ('chapter','scene') "
+                "AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
+                "ON tc.branch_uid=st.branch_uid AND tc.object_type='chapter' "
+                "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
+                "WHERE st.object_type='scene' AND ps.scene_uid=st.object_uid)",
+                (branch_uid,))
         for row in rows:
             try:
                 metadata = json.loads(row["metadata"] or "{}")
@@ -2193,17 +2207,27 @@ class WritingMixin:
                 sources.append(("author_note", row["object_type"], row["object_uid"],
                                 row["title"] or row["object_uid"], note["text"]))
         # Scene notes are already branch-scoped and independently archived.
-        rows = self.db.query(
-            "SELECT n.scene_uid,n.note_uid,n.note_type,n.content,s.title "
-            "FROM writing_scene_notes n JOIN writing_scenes s ON s.scene_uid=n.scene_uid "
-            "WHERE n.branch_uid=? AND n.lifecycle_state='active' "
-            "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=n.branch_uid "
-            "AND ts.object_type='scene' AND ts.object_uid=n.scene_uid AND ts.lifecycle_state='tombstoned') "
-            "AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
-            "ON tc.branch_uid=n.branch_uid AND tc.object_type='chapter' "
-            "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
-            "WHERE ps.scene_uid=n.scene_uid) ORDER BY n.created_at,n.note_uid",
-            (branch_uid,))
+        if self._branch_placements_enabled():
+            rows = self.db.query(
+                "SELECT n.scene_uid,n.note_uid,n.note_type,n.content,s.title "
+                "FROM writing_scene_notes n JOIN writing_scenes s ON s.scene_uid=n.scene_uid "
+                "JOIN writing_scene_placements pl ON pl.branch_uid=n.branch_uid AND pl.scene_uid=n.scene_uid "
+                "WHERE n.branch_uid=? AND n.lifecycle_state='active' AND pl.visibility_state<>'tombstoned' "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=pl.branch_uid "
+                "AND tc.object_type='chapter' AND tc.object_uid=pl.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                "ORDER BY n.created_at,n.note_uid", (branch_uid,))
+        else:
+            rows = self.db.query(
+                "SELECT n.scene_uid,n.note_uid,n.note_type,n.content,s.title "
+                "FROM writing_scene_notes n JOIN writing_scenes s ON s.scene_uid=n.scene_uid "
+                "WHERE n.branch_uid=? AND n.lifecycle_state='active' "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=n.branch_uid "
+                "AND ts.object_type='scene' AND ts.object_uid=n.scene_uid AND ts.lifecycle_state='tombstoned') "
+                "AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
+                "ON tc.branch_uid=n.branch_uid AND tc.object_type='chapter' "
+                "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
+                "WHERE ps.scene_uid=n.scene_uid) ORDER BY n.created_at,n.note_uid",
+                (branch_uid,))
         for row in rows:
             sources.append(("scene_note", "scene", row["scene_uid"],
                             row["title"] or row["scene_uid"], row["content"],
@@ -2216,19 +2240,30 @@ class WritingMixin:
         )
         for table, owner_col, kind, owner_table, owner_key in draft_specs:
             scene_visibility = (
-                " AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-                "WHERE ts.branch_uid=d.branch_uid AND ts.object_type='scene' "
-                "AND ts.object_uid=d.scene_uid AND ts.lifecycle_state='tombstoned')"
+                (" AND EXISTS (SELECT 1 FROM writing_scene_placements pl "
+                 "WHERE pl.branch_uid=d.branch_uid AND pl.scene_uid=d.scene_uid "
+                 "AND pl.visibility_state<>'tombstoned')")
+                if kind == "scene" and self._branch_placements_enabled() else
+                (" AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                 "WHERE ts.branch_uid=d.branch_uid AND ts.object_type='scene' "
+                 "AND ts.object_uid=d.scene_uid AND ts.lifecycle_state='tombstoned')")
                 if kind == "scene" else "")
             chapter_visibility = (
                 " AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
                 "WHERE tc.branch_uid=d.branch_uid AND tc.object_type='chapter' "
                 "AND tc.object_uid=d.chapter_uid AND tc.lifecycle_state='tombstoned')"
                 if kind == "chapter" else
-                " AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
-                "ON tc.branch_uid=d.branch_uid AND tc.object_type='chapter' "
-                "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
-                "WHERE ps.scene_uid=d.scene_uid)" if kind == "scene" else "")
+                (" AND EXISTS (SELECT 1 FROM writing_scene_placements pl "
+                 "WHERE pl.branch_uid=d.branch_uid AND pl.scene_uid=d.scene_uid "
+                 "AND pl.visibility_state<>'tombstoned' "
+                 "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
+                 "WHERE tc.branch_uid=pl.branch_uid AND tc.object_type='chapter' "
+                 "AND tc.object_uid=pl.chapter_uid AND tc.lifecycle_state='tombstoned'))")
+                if kind == "scene" and self._branch_placements_enabled() else
+                (" AND NOT EXISTS (SELECT 1 FROM writing_scenes ps JOIN writing_object_state tc "
+                 "ON tc.branch_uid=d.branch_uid AND tc.object_type='chapter' "
+                 "AND tc.object_uid=ps.chapter_uid AND tc.lifecycle_state='tombstoned' "
+                 "WHERE ps.scene_uid=d.scene_uid)") if kind == "scene" else "")
             rows = self.db.query(
                 "SELECT d.draft_uid,d.%s AS owner_uid,d.version_no,d.status,d.content,o.title "
                 "FROM %s d JOIN %s o ON o.%s=d.%s WHERE d.branch_uid=? " %
