@@ -123,3 +123,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Binary cursor pagination and bounded limit; missing projection fails closed.
 - [x] Regression tests for parent/fork/foreign isolation, archive/tombstone and pagination.
 - [ ] Production cutover, writers, fork inheritance and rollup remain open; schema version unchanged.
+
+### Package 2 — staged transactional reorder
+- [x] Branch/chapter-scoped reorder with expected-order stale-write guard and explicit inclusion of hidden placements.
+- [x] Collision-free temporary keys, final order verification, no-op detection and caller-owned rollback.
+- [x] Tests for fork isolation, stale requests, duplicate/missing scenes, no-op timestamps, injected mid-write failure and retry.
+- [ ] CI for this slice; production writer, cross-chapter move, fork inheritance and rollup remain open.
+- [ ] Require serialized write transaction at production integration boundary; no implicit commit or legacy dual-write in staged helper.
