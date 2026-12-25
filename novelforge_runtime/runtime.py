@@ -6,6 +6,7 @@ from functools import wraps
 import uuid
 import time
 from contextlib import nullcontext
+from .koboldcpp_client import GenerationCancelled, ProviderTimeout
 
 from .core_prompt import build_core_prompt
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
@@ -797,6 +798,9 @@ class NovelForgeRuntime:
         provider_called = False
         observer_schema_valid = False
         observer_timed_out = False
+        observer_transport_failed = False
+        observer_validation_completed = False
+        observer_empty = False
         observer_output = ""
         try:
             # Revalidate the process-local probe before every generation. Native
@@ -819,7 +823,9 @@ class NovelForgeRuntime:
                 diagnostic("runtime_generation_cancelled", stage="before_candidate_persist", cancelled=True)
                 from .koboldcpp_client import GenerationCancelled
                 raise GenerationCancelled("generation cancelled before Candidate persistence")
+            observer_output = raw_response if isinstance(raw_response, str) else ""
             if not raw_response or not raw_response.strip():
+                observer_empty = True
                 diagnostic("runtime_generation_failed", stage="empty_provider_response", error_type="EmptyResponse")
                 raise RuntimeError("%s returned an empty response" % getattr(self.client, "provider_name", "Model provider"))
     
@@ -850,6 +856,8 @@ class NovelForgeRuntime:
             except Exception as exc:
                 diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
                 raise
+            observer_validation_completed = True
+            observer_schema_valid = not (isinstance(result, dict) and result.get("status") in ("rejected", "quarantined"))
             # Phase 6 Auto-Repair Retry: when structured output is rejected by the
             # Output Contract validator, retry the *invalid blocks only* (never
             # regenerate prose) with the concrete validator/parser errors, at a
@@ -952,6 +960,8 @@ class NovelForgeRuntime:
                         continue
                     result = repaired_result
                     raw_response = merged_raw
+                    observer_schema_valid = not (isinstance(result, dict) and result.get("status") in ("rejected", "quarantined"))
+                    observer_output = merged_raw
                     diagnostic("runtime_auto_repair_succeeded", attempt=attempt)
                     break
             observer_schema_valid = not (isinstance(result, dict) and result.get("status") in ("rejected", "quarantined"))
@@ -971,12 +981,17 @@ class NovelForgeRuntime:
                 "raw_response":raw_response,"result":result,"provider":provider_name,
                 "auto_repair_attempts":repair_attempts,
                 "truncated":truncated}
-        except TimeoutError:
+        except GenerationCancelled:
+            # Caller cancellation is not a provider health signal.
+            observer_validation_completed = False
+            observer_empty = False
+            raise
+        except (ProviderTimeout, TimeoutError):
             observer_timed_out = provider_called
             raise
         finally:
             observer = getattr(self, "observer", None)
-            if provider_called and observer is not None:
+            if provider_called and observer is not None and (observer_validation_completed or observer_timed_out or observer_transport_failed or observer_empty):
                 try:
                     observer.on_llm_task_finished(
                         duration_ms=(time.monotonic() - observer_started) * 1000,
