@@ -401,12 +401,29 @@ class ContextMixin:
             if rows:
                 target = dict(rows[0])
         elif object_type == "scene":
-            rows = self.db.query(
-                "SELECT s.*,c.chapter_uid,c.title AS chapter_title,c.chapter_number,c.book_uid "
-                "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
-                "WHERE s.scene_uid=?", (object_uid,))
+            if self._branch_placements_enabled():
+                placement = self._branch_scene_placement(branch_uid,object_uid)
+                if placement["visibility_state"] == "tombstoned":
+                    rows = []
+                else:
+                    rows = self.db.query(
+                        "SELECT s.*,pl.chapter_uid AS branch_chapter_uid,"
+                        "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid) AS branch_scene_number,"
+                        "c.title AS chapter_title,c.chapter_number,c.book_uid "
+                        "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                        "JOIN writing_chapters c ON c.chapter_uid=pl.chapter_uid "
+                        "WHERE pl.branch_uid=? AND pl.scene_uid=?",
+                        (branch_uid,object_uid))
+            else:
+                rows = self.db.query(
+                    "SELECT s.*,c.chapter_uid,c.title AS chapter_title,c.chapter_number,c.book_uid "
+                    "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+                    "WHERE s.scene_uid=?", (object_uid,))
             if rows:
                 scene = dict(rows[0])
+                if "branch_chapter_uid" in scene:
+                    scene["chapter_uid"] = scene.pop("branch_chapter_uid")
+                    scene["scene_number"] = scene.pop("branch_scene_number")
                 chapter = {"chapter_uid": scene["chapter_uid"], "title": scene["chapter_title"],
                            "chapter_number": scene["chapter_number"], "book_uid": scene["book_uid"]}
                 target = scene
@@ -513,17 +530,30 @@ class ContextMixin:
                     "optional_scene_beat_requested")
 
             window = max(0, min(int(scene_window), 3))
-            siblings = self.db.query(
-                "SELECT s.scene_uid,s.scene_number,s.order_index,s.title,s.status,"
-                "COALESCE(ws.status,s.status) AS branch_status,s.pov_uid,s.location_uid,s.story_time_anchor "
-                "FROM writing_scenes s LEFT JOIN writing_object_state ws ON ws.branch_uid=? "
-                "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
-                # Phase 7 slice 5: merged-away scenes are not visible neighbors.
-                "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-                "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
-                "AND ts.lifecycle_state='tombstoned') "
-                "ORDER BY s.order_index,s.scene_uid",
-                (branch_uid,chapter["chapter_uid"],branch_uid))
+            if self._branch_placements_enabled():
+                siblings = self.db.query(
+                    "SELECT s.scene_uid,"
+                    "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid) AS scene_number,"
+                    "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS order_index,"
+                    "s.title,s.status,COALESCE(ws.status,s.status) AS branch_status,"
+                    "s.pov_uid,s.location_uid,s.story_time_anchor "
+                    "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                    "LEFT JOIN writing_object_state ws ON ws.branch_uid=pl.branch_uid "
+                    "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
+                    "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
+                    "ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid",
+                    (branch_uid,chapter["chapter_uid"]))
+            else:
+                siblings = self.db.query(
+                    "SELECT s.scene_uid,s.scene_number,s.order_index,s.title,s.status,"
+                    "COALESCE(ws.status,s.status) AS branch_status,s.pov_uid,s.location_uid,s.story_time_anchor "
+                    "FROM writing_scenes s LEFT JOIN writing_object_state ws ON ws.branch_uid=? "
+                    "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
+                    "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                    "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+                    "AND ts.lifecycle_state='tombstoned') "
+                    "ORDER BY s.order_index,s.scene_uid",
+                    (branch_uid,chapter["chapter_uid"],branch_uid))
             index = next((i for i,row in enumerate(siblings) if row["scene_uid"] == object_uid), None)
             if index is not None and window:
                 neighbor_rows = []
@@ -545,16 +575,30 @@ class ContextMixin:
                                       "W4", 560, chapter["chapter_uid"]+":scene-index",
                                       "bounded_previous_current_next_scene_index")
         elif object_type == "chapter":
-            scene_rows = self.db.query(
-                "SELECT s.scene_uid,s.scene_number,s.order_index,s.title,s.status,"
-                "COALESCE(ws.status,s.status) AS branch_status,s.pov_uid,s.location_uid,s.story_time_anchor "
-                "FROM writing_scenes s LEFT JOIN writing_object_state ws ON ws.branch_uid=? "
-                "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
-                "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
-                "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
-                "AND ts.lifecycle_state='tombstoned') "
-                "ORDER BY s.order_index,s.scene_uid LIMIT 12",
-                (branch_uid,object_uid,branch_uid))
+            if self._branch_placements_enabled():
+                scene_rows = self.db.query(
+                    "SELECT s.scene_uid,"
+                    "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid) AS scene_number,"
+                    "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS order_index,"
+                    "s.title,s.status,COALESCE(ws.status,s.status) AS branch_status,"
+                    "s.pov_uid,s.location_uid,s.story_time_anchor "
+                    "FROM writing_scene_placements pl JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
+                    "LEFT JOIN writing_object_state ws ON ws.branch_uid=pl.branch_uid "
+                    "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
+                    "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
+                    "ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid LIMIT 12",
+                    (branch_uid,object_uid))
+            else:
+                scene_rows = self.db.query(
+                    "SELECT s.scene_uid,s.scene_number,s.order_index,s.title,s.status,"
+                    "COALESCE(ws.status,s.status) AS branch_status,s.pov_uid,s.location_uid,s.story_time_anchor "
+                    "FROM writing_scenes s LEFT JOIN writing_object_state ws ON ws.branch_uid=? "
+                    "AND ws.object_type='scene' AND ws.object_uid=s.scene_uid AND ws.lifecycle_state='active' "
+                    "WHERE s.chapter_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state ts "
+                    "WHERE ts.branch_uid=? AND ts.object_type='scene' AND ts.object_uid=s.scene_uid "
+                    "AND ts.lifecycle_state='tombstoned') "
+                    "ORDER BY s.order_index,s.scene_uid LIMIT 12",
+                    (branch_uid,object_uid,branch_uid))
             compact = [{"scene_uid": r["scene_uid"], "scene_number": r["scene_number"],
                         "title": r["title"], "status": r["branch_status"], "pov_uid": r["pov_uid"],
                         "location_uid": r["location_uid"], "story_time_anchor": r["story_time_anchor"]}
