@@ -4,6 +4,15 @@
 
 База: Schema 0.1.28 / Adapter 0.1.28.0-rc1 / Core 2.2.4. Цель: Schema 0.2.0 / Adapter 0.2.0.0-rc1. Рабочая ветка work/novelforge-output-contract-e1-e8, PR #3; main не изменяется.
 
+### SQLite read-snapshot cleanup — 25.12.2026
+- [x] Исправлен rollback read-only: при ошибке сброса query_only соединение помещается в quarantine, блокировка освобождается в finally.
+- [x] При ошибке BEGIN и невозможности сброса query_only соединение также помещается в quarantine; BaseException не оставляет блокировку удержанной.
+- [x] Добавлен fault-injection regression с реальным SQLiteStore, прокси соединения и проверкой освобождения RLock другим потоком.
+- [ ] Выполнить локальные тесты и дождаться GitHub Actions; результаты не подтверждены.
+- [ ] Проверить аналогичную семантику reset failure в commit() и сохранить первичную ошибку при двойном отказе.
+- [ ] Проверить production integration snapshot, реальные ACL fixtures и исторические FTS migration fixtures.
+- main не изменять до прохождения проверок.
+
 ## Правила
 1. Подключать state_conditions.py, ordering.py, chapter_synopsis_worker.py, observer_facade.py к рабочему pipeline.
 2. Миграция — DDL, код, backfill и тесты одним функциональным пакетом.
