@@ -174,3 +174,40 @@ def read_staged_chapter_placements(db, branch_uid, chapter_uid, include_archived
           AND (visibility_state='active' OR (?=1 AND visibility_state='archived'))
         ORDER BY sort_key COLLATE BINARY,scene_uid
     """, (branch_uid, chapter_uid, int(include_archived)))]
+
+VISIBILITY_STATES = frozenset(("active", "inactive", "archived", "tombstoned"))
+
+
+def read_branch_placements(db, branch_uid, chapter_uid, *, visibility=("active",),
+                           after_key=None, limit=None):
+    """Read staged branch-local placements without legacy fallback.
+
+    Caller owns the read transaction when combining this with other queries.
+    Not wired into production before the transactional cutover.
+    """
+    if not isinstance(branch_uid, str) or not branch_uid or not isinstance(chapter_uid, str) or not chapter_uid:
+        raise ValueError("branch_uid and chapter_uid are required")
+    if isinstance(visibility, str):
+        raise ValueError("visibility must be a collection")
+    states = tuple(visibility)
+    if not states or any(not isinstance(s, str) or s not in VISIBILITY_STATES for s in states):
+        raise ValueError("invalid placement visibility")
+    if after_key is not None and (not isinstance(after_key, str) or len(after_key) != WIDTH or any(c not in ALPHABET for c in after_key)):
+        raise ValueError("invalid placement cursor")
+    if limit is not None and (type(limit) is not int or not 1 <= limit <= 1000):
+        raise ValueError("limit must be between 1 and 1000")
+    if not db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+        raise RuntimeError("placement projection is not prepared")
+    marks = ",".join("?" for _ in states)
+    sql = """SELECT branch_uid,scene_uid,chapter_uid,sort_key,visibility_state,updated_at
+        FROM writing_scene_placements WHERE branch_uid=? AND chapter_uid=?
+        AND visibility_state IN (""" + marks + ")"
+    args = [branch_uid, chapter_uid, *states]
+    if after_key is not None:
+        sql += " AND sort_key COLLATE BINARY > ?"
+        args.append(after_key)
+    sql += " ORDER BY sort_key COLLATE BINARY"
+    if limit is not None:
+        sql += " LIMIT ?"
+        args.append(limit)
+    return db.query(sql, tuple(args))
