@@ -214,3 +214,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added real Adapter cross-surface test: branch-local reorder changes Summary manifest and Compile/Markdown export order in the parent, leaves sibling fork order intact, and is inherited by a nested fork.
 - [x] Author Notes Audit regression verifies branch scoping after placement-based reorder and read-only behavior.
 - [ ] Run CI for this combined regression slice. Full 0.2.0 migration registration/version activation remains gated by broader historical fixture matrix and schema verifier wiring.
+
+### CI discovery correction — explicit placement test execution
+- [x] Confirmed previous adapter workflow did not execute the new placement backfill/schema/cross-surface test modules as standalone jobs; successful general CI was not evidence for these tests.
+- [x] Added py_compile coverage and an explicit CI step for `test_placement_backfill.py`, `test_adapter_020_placements.py`, and `test_placement_integration_surfaces.py`.
+- [ ] Await this targeted CI result before treating the placement migration and output-surface regression matrix as verified.
