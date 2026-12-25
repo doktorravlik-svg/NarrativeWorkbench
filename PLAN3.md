@@ -346,3 +346,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Exposed GET/POST `/api/settings/chapter-synopsis` in standalone Authoring server and matching JSONL worker operations / SillyTavern bridge allowlist.
 - [x] Worker integration test confirms default-off, enable/profile roundtrip, disable/reset and strict boolean validation.
 - [ ] Run full CI with the new opt-in auto-enqueue, observer fallback/recovery and settings control surfaces.
+
+### Compatibility Checker 0.2 placement assertion
+- [x] Fixed the new 0.2.0 table-presence assertion: the raw regex now uses a true word-boundary token rather than searching for a literal backslash sequence.
+- [ ] Confirm `compat_check.py` and the full CI on the current combined branch head.

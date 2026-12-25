@@ -129,7 +129,7 @@ def main():
     # as the public Adapter schema version reaches 0.2.0 or later.
     if tuple(map(int, ad.SCHEMA_VERSION.split("."))) >= (0, 2, 0):
         check("sql branch-local scene placements",
-              re.search(r"CREATE TABLE IF NOT EXISTS writing_scene_placements\\b", sql) is not None)
+              re.search(r"CREATE TABLE IF NOT EXISTS writing_scene_placements\b", sql) is not None)
     check("sql summaries last_event_id not null",
           "last_event_id INTEGER NOT NULL" in sql)
 
