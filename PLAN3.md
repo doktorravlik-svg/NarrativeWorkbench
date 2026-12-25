@@ -112,3 +112,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Optional bounded steering suffix in runtime user prompt; no system-prefix mutation.
 - [x] Experimental GLM 5.3 sampling profile; cache behavior and model quality unverified.
 - [ ] Inspector UI/API wiring, cache diagnostics, measured token budgets.
+
+### Package 2 — placement corruption guard
+- [x] Existing projection is verified even when its row count is zero; an emptied committed projection fails closed.
+- [x] Added tests for legitimate empty initialization, corrupted empty projection, and interrupted multi-row backfill rollback/retry.
+- [ ] Verify CI for this slice; historical fork audit and full reader/writer cutover remain open. Schema 0.2.0 is not enabled.
