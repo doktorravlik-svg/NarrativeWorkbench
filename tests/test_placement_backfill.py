@@ -69,6 +69,9 @@ class PlacementMigrationTests(unittest.TestCase):
         self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"parent","c2")], ["s1"])
         self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"parent","c",visibility=("archived",))], ["s2"])
         self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"fork","c",visibility=("tombstoned",))], ["s1"])
+        # Once branch-local moves exist, verification must not compare against
+        # the obsolete shared writing_scenes chapter/order baseline.
+        self.assertEqual(prepare_placement_table(db), 4)
         conn.rollback()
         self.assertEqual([r["scene_uid"] for r in read_branch_placements(db,"parent","c")], ["s1"])
         self.assertEqual(read_branch_placements(db,"parent","c2"), [])
@@ -273,7 +276,7 @@ class PlacementMigrationTests(unittest.TestCase):
         conn.commit()
         conn.execute("DELETE FROM writing_scene_placements")
         conn.commit()
-        with self.assertRaisesRegex(ValueError, "differs from legacy state"):
+        with self.assertRaisesRegex(ValueError, "cardinality mismatch"):
             prepare_placement_table(db)
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM writing_scene_placements").fetchone()[0], 0)
 
