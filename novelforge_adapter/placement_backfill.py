@@ -138,6 +138,7 @@ def audit_legacy_shared_order_mutations(db):
         FROM writing_audit a JOIN branches b ON b.branch_uid=a.branch_uid
         WHERE a.object_type='scene'
           AND a.action IN ('scene_moved','scene_split','scene_merge')
+          AND a.actor NOT LIKE 'branch-local:%'
         ORDER BY a.created_at,a.audit_uid
     """)
     ambiguous = []

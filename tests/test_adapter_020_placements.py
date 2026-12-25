@@ -95,6 +95,30 @@ class PlacementSchema020Tests(unittest.TestCase):
                 "WHERE branch_uid='main' AND scene_uid=?",(self.scene["scene_uid"],))
         self.adapter._verify_scene_placements()
 
+    def test_legacy_shared_order_history_blocks_ambiguous_migration(self):
+        self.adapter.db.exec(
+            "INSERT INTO writing_audit "
+            "(audit_uid,branch_uid,object_type,object_uid,action,reason,actor,is_baseline,created_at) "
+            "VALUES ('audit-old','main','scene',?,'scene_moved','legacy global reorder','user',0,?)",
+            (self.scene["scene_uid"], 9999999999))
+        self.adapter.db.begin()
+        try:
+            with self.assertRaisesRegex(Exception,"independent historical branch orders cannot be reconstructed"):
+                self.adapter._mig_020()
+        finally:
+            self.adapter.db.rollback()
+        self.assertFalse(self.adapter.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+
+    def test_branch_local_audit_markers_do_not_block_migration(self):
+        self.adapter.db.exec(
+            "INSERT INTO writing_audit "
+            "(audit_uid,branch_uid,object_type,object_uid,action,reason,actor,is_baseline,created_at) "
+            "VALUES ('audit-local','main','scene',?,'scene_moved','local reorder','branch-local:user',0,?)",
+            (self.scene["scene_uid"], 9999999999))
+        self.migrate()
+        self.adapter._verify_scene_placements()
+
     def test_migration_ddl_and_backfill_roll_back_together(self):
         self.adapter.db.begin()
         with patch.object(self.adapter, "_verify_scene_placements",

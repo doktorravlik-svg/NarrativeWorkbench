@@ -1469,13 +1469,13 @@ class WritingMixin:
                 insert_scene_placements_all_branches(
                     self.db,new_scene_uid,scene["chapter_uid"],updated_at=now,after_scene_uid=scene_uid)
             self._writing_audit(branch_uid, "scene", scene_uid, head_draft_uid,
-                                "scene_split_branch_local" if self._branch_placements_enabled() else "scene_split", before_hash=accepted["content_hash"],
+                                "scene_split", before_hash=accepted["content_hash"],
                                 after_hash=hashlib.sha256(head.encode("utf-8")).hexdigest(),
-                                reason=reason.strip(), actor=actor)
+                                reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             self._writing_audit(branch_uid, "scene", new_scene_uid, tail_draft_uid,
                                 "scene_split_branch_local" if self._branch_placements_enabled() else "scene_split", before_hash=None,
                                 after_hash=hashlib.sha256(tail.encode("utf-8")).hexdigest(),
-                                reason=reason.strip(), actor=actor)
+                                reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             if self.get_state_version(branch_uid) != expected_version + 2:
                 raise VersionConflict("branch state changed during scene split")
             # Split changes both accepted scene sources and scene membership.
@@ -1564,12 +1564,12 @@ class WritingMixin:
                 "UPDATE writing_scene_drafts SET status='archived' WHERE draft_uid=?",
                 (previous_accepted["draft_uid"],))
             self._writing_audit(branch_uid, "scene", scene_uid, new_draft_uid,
-                                "scene_merge_branch_local" if self._branch_placements_enabled() else "scene_merge", before_hash=current_accepted["content_hash"],
+                                "scene_merge", before_hash=current_accepted["content_hash"],
                                 after_hash=hashlib.sha256(merged.encode("utf-8")).hexdigest(),
-                                reason=reason.strip(), actor=actor)
+                                reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             self._writing_audit(branch_uid, "scene", previous["scene_uid"], None,
                                 "scene_merge_branch_local" if self._branch_placements_enabled() else "scene_merge", before_hash=previous_accepted["content_hash"],
-                                after_hash=None, reason=reason.strip(), actor=actor)
+                                after_hash=None, reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             if self.get_state_version(branch_uid) != expected_version + 2:
                 raise VersionConflict("branch state changed during scene merge")
             # Merge changes scene membership and the surviving accepted Draft.
@@ -1645,10 +1645,10 @@ class WritingMixin:
             rebalance_branch_placements(self.db,branch_uid,source_chapter_uid,updated_at=now)
             if target_chapter_uid!=source_chapter_uid:
                 rebalance_branch_placements(self.db,branch_uid,target_chapter_uid,updated_at=now)
-            self._writing_audit(branch_uid,"scene",scene_uid,None,"scene_moved_branch_local",
+            self._writing_audit(branch_uid,"scene",scene_uid,None,"scene_moved",
                 before_hash=json.dumps({"parent_uid":source_chapter_uid,"index":old_index},sort_keys=True),
                 after_hash=json.dumps({"parent_uid":target_chapter_uid,"index":target_index},sort_keys=True),
-                reason=reason.strip(),actor=actor)
+                reason=reason.strip(),actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             if self.db.exec(
                 "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
                 (branch_uid,expected_version)).rowcount != 1:
