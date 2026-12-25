@@ -791,171 +791,199 @@ class NovelForgeRuntime:
                          "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
                          "dynatemp_range", "dynatemp_exponent"):
                 effective_profile.pop(_key, None)
-        # Revalidate the process-local probe before every generation. Native
-        # version checks are cached by the provider client; a changed server
-        # version clears optional capability gates before constructing payload.
-        self.current_model_capability_report()
+        # Observe only actual provider-backed tasks; invalid input and preflight
+        # failures must not degrade provider health. Retries belong to one task.
+        observer_started = time.monotonic()
+        provider_called = False
+        observer_schema_valid = False
+        observer_timed_out = False
+        observer_output = ""
         try:
-            raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
-            self._record_token_usage(self.client, getattr(self, "profile_name", ""),
-                                     self.model, request_uid)
-        except Exception as exc:
-            if type(exc).__name__ == "GenerationCancelled":
-                diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
-                           error_type=type(exc).__name__)
-            else:
-                diagnostic("runtime_generation_failed", stage="provider", error_type=type(exc).__name__)
-            raise
-        if cancel_event is not None and cancel_event.is_set():
-            diagnostic("runtime_generation_cancelled", stage="before_candidate_persist", cancelled=True)
-            from .koboldcpp_client import GenerationCancelled
-            raise GenerationCancelled("generation cancelled before Candidate persistence")
-        if not raw_response or not raw_response.strip():
-            diagnostic("runtime_generation_failed", stage="empty_provider_response", error_type="EmptyResponse")
-            raise RuntimeError("%s returned an empty response" % getattr(self.client, "provider_name", "Model provider"))
-
-        provider_name = getattr(self.client, "provider_name", "custom")
-        capture_fidelity = capture_fidelity or (provider_name + ("_sse" if stream else "_chat_completions"))
-        # Phase 4 backlog #6: detect truncation (finish_reason == "length")
-        # so the UI can offer Continue. Stored on the client by koboldcpp_client.chat().
-        truncated = bool(getattr(self.client, "last_finish_reason", None) == "length")
-        try:
-            if mode == "RP":
-                result = self.adapter.orchestrate_strict(branch_uid, request_uid, swipe_uid,
-                    expected_version, raw_response, source_revision=1, mode="RP",
-                    task="rp_turn", persist_state=True)
-            else:
-                result = self.adapter.create_candidate_from_raw(branch_uid, target_type, target_uid,
-                    raw_response, expected_version, mode=mode, task=task,
-                    source_message_uid=request_uid, source_swipe_uid=swipe_uid, source_revision=1,
-                    parent_draft_uid=parent_draft_uid or selected_draft_uid,
-                    reason="NovelForge Runtime generation", capture_fidelity=capture_fidelity,
-                    generation_metadata={"provider":provider_name,"model":self.model,
-                        "profile":effective_profile,"stream":bool(stream),
-                        "api_base":getattr(self.client,"base_url",None),
-                        "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
-                        "pov_char":pov_char, "output_lang":output_lang,
-                        "system_prompt_lang":self.system_prompt_lang,
-                        "preset_uid":preset_uid},
-                    regex_post_rules=regex_post_rules)
-        except Exception as exc:
-            diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
-            raise
-        # Phase 6 Auto-Repair Retry: when structured output is rejected by the
-        # Output Contract validator, retry the *invalid blocks only* (never
-        # regenerate prose) with the concrete validator/parser errors, at a
-        # clamped temperature 0.1-0.2, preserving cancel_event/request_uid.
-        # Non-streaming manuscript modes only; rejected repair responses stay
-        # rejected and are never persisted.
-        repair_attempts = 0
-        if (mode != "RP" and not stream and auto_repair_retries
-                and isinstance(result, dict) and result.get("status") == "rejected"
-                and result.get("errors")):
-            repair_profile = dict(effective_profile)
-            repair_profile["temperature"] = _repair_temperature(effective_profile)
-            previous_errors = result.get("errors") or []
-            # A block-only response cannot become a manuscript candidate even
-            # if every tag is repaired. Never spend a provider call on it.
-            preserved_prose = str(result.get("preserved_prose") or "")
-            if not preserved_prose.strip():
-                diagnostic("runtime_auto_repair_skipped", reason="no_preserved_prose")
-            for attempt in range(1, auto_repair_retries + 1) if preserved_prose.strip() else ():
-                if cancel_event is not None and cancel_event.is_set():
-                    diagnostic("runtime_generation_cancelled", stage="auto_repair", cancelled=True)
-                    from .koboldcpp_client import GenerationCancelled
-                    raise GenerationCancelled("generation cancelled before auto-repair request")
-                issue_lines = _format_repair_issues(previous_errors)
-                if not issue_lines:
-                    break
-                repair_messages = [
-                    {"role": "system", "content":
-                        "You repair ONLY the invalid structured blocks of a NovelForge "
-                        "response. Return ONLY the corrected service blocks "
-                        "([EVENT], [TRACKER_UPDATE], [INIT], [SUMMARY], [SCENE]) "
-                        "with exact tag grammar and the required fields. Do not "
-                        "regenerate, quote or alter any prose. Keep all structural "
-                        "tags, JSON keys and [TRACKER_UPDATE] fields strictly in English."},
-                    {"role": "user", "content":
-                        "VALIDATION ERRORS (fix each one):\n%s\n\n"
-                        "PREVIOUS RESPONSE (prose is shown only as context and "
-                        "must not be returned):\n%s" % (
-                            issue_lines, raw_response[:MAX_REPAIR_RAW_CHARS])},
-                ]
-                diagnostic("runtime_auto_repair_started", attempt=attempt,
-                           error_count=len(previous_errors))
-                try:
-                    repaired_raw = self.client.chat(
-                        repair_messages, model=self.model, profile=repair_profile,
-                        stream=False, on_update=None, request_uid=request_uid,
-                        **({"cancel_event": cancel_event} if cancel_event is not None else {}))
-                    self._record_token_usage(self.client, getattr(self, "profile_name", ""),
-                                             self.model, request_uid)
-                except Exception as exc:
-                    if type(exc).__name__ == "GenerationCancelled":
-                        diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
-                                   cancelled=True, error_type=type(exc).__name__)
-                    else:
-                        diagnostic("runtime_generation_failed", stage="auto_repair_provider",
-                                   error_type=type(exc).__name__)
-                    raise
-                if cancel_event is not None and cancel_event.is_set():
-                    diagnostic("runtime_generation_cancelled", stage="auto_repair_before_persist",
-                               cancelled=True)
-                    from .koboldcpp_client import GenerationCancelled
-                    raise GenerationCancelled("generation cancelled before auto-repair persistence")
-                if not repaired_raw or not repaired_raw.strip():
-                    diagnostic("runtime_auto_repair_rejected", attempt=attempt,
-                               error_count=len(previous_errors))
-                    repair_attempts = attempt
-                    break
-                # The repair model returns service blocks only. Recombine them
-                # with the original validated prose; never replace manuscript
-                # prose with a repair-model paraphrase.
-                merged_raw = preserved_prose.rstrip() + "\n\n" + repaired_raw.strip()
-                try:
-                    repaired_result = self.adapter.create_candidate_from_raw(
-                        branch_uid, target_type, target_uid, merged_raw, expected_version,
-                        mode=mode, task=task, source_message_uid=request_uid,
-                        source_swipe_uid=swipe_uid, source_revision=1,
-                        parent_draft_uid=parent_draft_uid or selected_draft_uid,
-                        reason="NovelForge Runtime generation (auto-repair)", capture_fidelity=capture_fidelity,
-                        generation_metadata={"provider": provider_name, "model": self.model,
-                            "profile": repair_profile, "stream": False,
-                            "api_base": getattr(self.client, "base_url", None),
-                            "selected_draft_uid": selected_draft_uid, "agent_role": agent_role,
-                            "pov_char": pov_char, "output_lang": output_lang,
-                            "system_prompt_lang": self.system_prompt_lang,
-                            "preset_uid": preset_uid,
-                            "auto_repair_attempt": attempt},
-                        # Preserved prose was already passed through regex post-processing
-                        # during the initial validation; do not apply it a second time.
-                        regex_post_rules=None)
-                except Exception as exc:
-                    diagnostic("runtime_generation_failed", stage="auto_repair_persistence",
+            # Revalidate the process-local probe before every generation. Native
+            # version checks are cached by the provider client; a changed server
+            # version clears optional capability gates before constructing payload.
+            self.current_model_capability_report()
+            try:
+                provider_called = True
+                raw_response = self.client.chat(messages, model=self.model, profile=effective_profile, **chat_options)
+                self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                         self.model, request_uid)
+            except Exception as exc:
+                if type(exc).__name__ == "GenerationCancelled":
+                    diagnostic("runtime_generation_cancelled", stage="provider", cancelled=True,
                                error_type=type(exc).__name__)
-                    raise
-                repair_attempts = attempt
-                if isinstance(repaired_result, dict) and repaired_result.get("status") == "rejected":
-                    diagnostic("runtime_auto_repair_rejected", attempt=attempt,
-                               error_count=len(repaired_result.get("errors") or []))
-                    previous_errors = repaired_result.get("errors") or previous_errors
-                    continue
-                result = repaired_result
-                raw_response = merged_raw
-                diagnostic("runtime_auto_repair_succeeded", attempt=attempt)
-                break
-        diagnostic("runtime_candidate_persisted", result_kind="rp_turn" if mode == "RP" else "candidate",
-                   stream=stream)
-        return {"request_uid":request_uid,"branch_uid":branch_uid,
-            "target_type":target_type,"target_uid":target_uid,"mode":mode,"model":self.model,
-            "pov_char":pov_char,"output_lang":output_lang,
-            "system_prompt_lang":self.system_prompt_lang,
-            "preset_uid":preset_uid,
-            "expected_state_version":expected_version,
-            "context":{"blocks":len(context.get("blocks",[])),
-                "estimated_tokens":context.get("est_tokens",0),
-                "dropped":len(context.get("dropped",[])),
-                "selected_draft_uid":selected_draft_uid},
-            "raw_response":raw_response,"result":result,"provider":provider_name,
-            "auto_repair_attempts":repair_attempts,
-            "truncated":truncated}
+                else:
+                    diagnostic("runtime_generation_failed", stage="provider", error_type=type(exc).__name__)
+                raise
+            if cancel_event is not None and cancel_event.is_set():
+                diagnostic("runtime_generation_cancelled", stage="before_candidate_persist", cancelled=True)
+                from .koboldcpp_client import GenerationCancelled
+                raise GenerationCancelled("generation cancelled before Candidate persistence")
+            if not raw_response or not raw_response.strip():
+                diagnostic("runtime_generation_failed", stage="empty_provider_response", error_type="EmptyResponse")
+                raise RuntimeError("%s returned an empty response" % getattr(self.client, "provider_name", "Model provider"))
+    
+            provider_name = getattr(self.client, "provider_name", "custom")
+            capture_fidelity = capture_fidelity or (provider_name + ("_sse" if stream else "_chat_completions"))
+            # Phase 4 backlog #6: detect truncation (finish_reason == "length")
+            # so the UI can offer Continue. Stored on the client by koboldcpp_client.chat().
+            truncated = bool(getattr(self.client, "last_finish_reason", None) == "length")
+            try:
+                if mode == "RP":
+                    result = self.adapter.orchestrate_strict(branch_uid, request_uid, swipe_uid,
+                        expected_version, raw_response, source_revision=1, mode="RP",
+                        task="rp_turn", persist_state=True)
+                else:
+                    result = self.adapter.create_candidate_from_raw(branch_uid, target_type, target_uid,
+                        raw_response, expected_version, mode=mode, task=task,
+                        source_message_uid=request_uid, source_swipe_uid=swipe_uid, source_revision=1,
+                        parent_draft_uid=parent_draft_uid or selected_draft_uid,
+                        reason="NovelForge Runtime generation", capture_fidelity=capture_fidelity,
+                        generation_metadata={"provider":provider_name,"model":self.model,
+                            "profile":effective_profile,"stream":bool(stream),
+                            "api_base":getattr(self.client,"base_url",None),
+                            "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
+                            "pov_char":pov_char, "output_lang":output_lang,
+                            "system_prompt_lang":self.system_prompt_lang,
+                            "preset_uid":preset_uid},
+                        regex_post_rules=regex_post_rules)
+            except Exception as exc:
+                diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
+                raise
+            # Phase 6 Auto-Repair Retry: when structured output is rejected by the
+            # Output Contract validator, retry the *invalid blocks only* (never
+            # regenerate prose) with the concrete validator/parser errors, at a
+            # clamped temperature 0.1-0.2, preserving cancel_event/request_uid.
+            # Non-streaming manuscript modes only; rejected repair responses stay
+            # rejected and are never persisted.
+            repair_attempts = 0
+            if (mode != "RP" and not stream and auto_repair_retries
+                    and isinstance(result, dict) and result.get("status") == "rejected"
+                    and result.get("errors")):
+                repair_profile = dict(effective_profile)
+                repair_profile["temperature"] = _repair_temperature(effective_profile)
+                previous_errors = result.get("errors") or []
+                # A block-only response cannot become a manuscript candidate even
+                # if every tag is repaired. Never spend a provider call on it.
+                preserved_prose = str(result.get("preserved_prose") or "")
+                if not preserved_prose.strip():
+                    diagnostic("runtime_auto_repair_skipped", reason="no_preserved_prose")
+                for attempt in range(1, auto_repair_retries + 1) if preserved_prose.strip() else ():
+                    if cancel_event is not None and cancel_event.is_set():
+                        diagnostic("runtime_generation_cancelled", stage="auto_repair", cancelled=True)
+                        from .koboldcpp_client import GenerationCancelled
+                        raise GenerationCancelled("generation cancelled before auto-repair request")
+                    issue_lines = _format_repair_issues(previous_errors)
+                    if not issue_lines:
+                        break
+                    repair_messages = [
+                        {"role": "system", "content":
+                            "You repair ONLY the invalid structured blocks of a NovelForge "
+                            "response. Return ONLY the corrected service blocks "
+                            "([EVENT], [TRACKER_UPDATE], [INIT], [SUMMARY], [SCENE]) "
+                            "with exact tag grammar and the required fields. Do not "
+                            "regenerate, quote or alter any prose. Keep all structural "
+                            "tags, JSON keys and [TRACKER_UPDATE] fields strictly in English."},
+                        {"role": "user", "content":
+                            "VALIDATION ERRORS (fix each one):\n%s\n\n"
+                            "PREVIOUS RESPONSE (prose is shown only as context and "
+                            "must not be returned):\n%s" % (
+                                issue_lines, raw_response[:MAX_REPAIR_RAW_CHARS])},
+                    ]
+                    diagnostic("runtime_auto_repair_started", attempt=attempt,
+                               error_count=len(previous_errors))
+                    try:
+                        provider_called = True
+                        repaired_raw = self.client.chat(
+                            repair_messages, model=self.model, profile=repair_profile,
+                            stream=False, on_update=None, request_uid=request_uid,
+                            **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+                        self._record_token_usage(self.client, getattr(self, "profile_name", ""),
+                                                 self.model, request_uid)
+                    except Exception as exc:
+                        if type(exc).__name__ == "GenerationCancelled":
+                            diagnostic("runtime_generation_cancelled", stage="auto_repair_provider",
+                                       cancelled=True, error_type=type(exc).__name__)
+                        else:
+                            diagnostic("runtime_generation_failed", stage="auto_repair_provider",
+                                       error_type=type(exc).__name__)
+                        raise
+                    if cancel_event is not None and cancel_event.is_set():
+                        diagnostic("runtime_generation_cancelled", stage="auto_repair_before_persist",
+                                   cancelled=True)
+                        from .koboldcpp_client import GenerationCancelled
+                        raise GenerationCancelled("generation cancelled before auto-repair persistence")
+                    if not repaired_raw or not repaired_raw.strip():
+                        diagnostic("runtime_auto_repair_rejected", attempt=attempt,
+                                   error_count=len(previous_errors))
+                        repair_attempts = attempt
+                        break
+                    # The repair model returns service blocks only. Recombine them
+                    # with the original validated prose; never replace manuscript
+                    # prose with a repair-model paraphrase.
+                    merged_raw = preserved_prose.rstrip() + "\n\n" + repaired_raw.strip()
+                    try:
+                        repaired_result = self.adapter.create_candidate_from_raw(
+                            branch_uid, target_type, target_uid, merged_raw, expected_version,
+                            mode=mode, task=task, source_message_uid=request_uid,
+                            source_swipe_uid=swipe_uid, source_revision=1,
+                            parent_draft_uid=parent_draft_uid or selected_draft_uid,
+                            reason="NovelForge Runtime generation (auto-repair)", capture_fidelity=capture_fidelity,
+                            generation_metadata={"provider": provider_name, "model": self.model,
+                                "profile": repair_profile, "stream": False,
+                                "api_base": getattr(self.client, "base_url", None),
+                                "selected_draft_uid": selected_draft_uid, "agent_role": agent_role,
+                                "pov_char": pov_char, "output_lang": output_lang,
+                                "system_prompt_lang": self.system_prompt_lang,
+                                "preset_uid": preset_uid,
+                                "auto_repair_attempt": attempt},
+                            # Preserved prose was already passed through regex post-processing
+                            # during the initial validation; do not apply it a second time.
+                            regex_post_rules=None)
+                    except Exception as exc:
+                        diagnostic("runtime_generation_failed", stage="auto_repair_persistence",
+                                   error_type=type(exc).__name__)
+                        raise
+                    repair_attempts = attempt
+                    if isinstance(repaired_result, dict) and repaired_result.get("status") == "rejected":
+                        diagnostic("runtime_auto_repair_rejected", attempt=attempt,
+                                   error_count=len(repaired_result.get("errors") or []))
+                        previous_errors = repaired_result.get("errors") or previous_errors
+                        continue
+                    result = repaired_result
+                    raw_response = merged_raw
+                    diagnostic("runtime_auto_repair_succeeded", attempt=attempt)
+                    break
+            observer_schema_valid = not (isinstance(result, dict) and result.get("status") in ("rejected", "quarantined"))
+            observer_output = raw_response if isinstance(raw_response, str) else ""
+            diagnostic("runtime_candidate_persisted", result_kind="rp_turn" if mode == "RP" else "candidate",
+                       stream=stream)
+            return {"request_uid":request_uid,"branch_uid":branch_uid,
+                "target_type":target_type,"target_uid":target_uid,"mode":mode,"model":self.model,
+                "pov_char":pov_char,"output_lang":output_lang,
+                "system_prompt_lang":self.system_prompt_lang,
+                "preset_uid":preset_uid,
+                "expected_state_version":expected_version,
+                "context":{"blocks":len(context.get("blocks",[])),
+                    "estimated_tokens":context.get("est_tokens",0),
+                    "dropped":len(context.get("dropped",[])),
+                    "selected_draft_uid":selected_draft_uid},
+                "raw_response":raw_response,"result":result,"provider":provider_name,
+                "auto_repair_attempts":repair_attempts,
+                "truncated":truncated}
+        except TimeoutError:
+            observer_timed_out = provider_called
+            raise
+        finally:
+            observer = getattr(self, "observer", None)
+            if provider_called and observer is not None:
+                try:
+                    observer.on_llm_task_finished(
+                        duration_ms=(time.monotonic() - observer_started) * 1000,
+                        schema_valid=observer_schema_valid,
+                        timed_out=observer_timed_out,
+                        output_text=observer_output,
+                    )
+                except Exception:
+                    # Telemetry must never replace generation result or error.
+                    pass
