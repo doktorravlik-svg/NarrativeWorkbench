@@ -100,6 +100,40 @@ class MapperTests(unittest.TestCase):
         self.assertNotIn("Alice guards", json.dumps(preview))
 
 
+class StateConditionImportTests(unittest.TestCase):
+    def test_roundtrip_and_reject_invalid_ast(self):
+        condition = {"op": "eq", "path": "scene.location", "value": "Gate"}
+        raw = {"entries": [{"uid": 1, "constant": True, "content": "lore",
+                            "state_condition": condition}]}
+        normalized = normalize_world_info(raw)
+        self.assertEqual(build_world_info_export(normalized)["entries"]["1"]["state_condition"], condition)
+        for bad in (None, {"op": "unknown", "path": "scene.location", "value": "Gate"}):
+            with self.assertRaises(ValueError):
+                normalize_world_info({"entries": [{"uid": 1, "content": "x", "state_condition": bad}]})
+
+    def test_context_only_exposes_public_scene_fields(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            entries = []
+            for uid, path, value in ((1, "scene.location", "Gate"),
+                                     (2, "scene.goal", "secret"),
+                                     (3, "scene.region", "South")):
+                entries.append({"uid": uid, "constant": True, "content": "lore-%d" % uid,
+                                "state_condition": {"op": "eq", "path": path, "value": value}})
+            a.update_project_metadata("b1", {"world_info": normalize_world_info({"entries": entries})},
+                                      a.get_state_version("b1"))
+            a.db.exec("INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+                      "goal, present, payload, updated_at, lifecycle_state) "
+                      "VALUES ('sc-condition','b1','North','Gate','Day 1','secret','Alice',?,1,'active')",
+                      (json.dumps({"secret": "hidden"}),))
+            ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+            texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+            self.assertEqual(texts, ["lore-1"])
+        finally:
+            fx.close()
+
+
 class StorageActivationTests(unittest.TestCase):
     def setUp(self):
         self.fx = _Fixture()
