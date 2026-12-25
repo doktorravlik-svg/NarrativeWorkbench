@@ -53,6 +53,12 @@ class _Fixture:
                    "{}", 1, 1))
         c.commit()
         a = self.adapter
+        # These rows were inserted directly into the shared hierarchy above.
+        # Schema 0.2.0 makes the branch-local placement projection canonical,
+        # so materialize the fixture's rows explicitly rather than relying on
+        # a legacy writing_scenes ordering fallback.
+        from novelforge_adapter.placement_backfill import initialize_branch_placements
+        initialize_branch_placements(a.db, "b1")
         # sc1: generation v1 (accepted) + manual revision child v2 candidate.
         d1 = a.create_draft("b1", "scene", "sc1", "Accepted body mentions @chr_a.",
                             a.get_state_version("b1"), source_type="generation")
