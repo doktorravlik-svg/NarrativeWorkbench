@@ -120,10 +120,26 @@ class AgentRoleCapacityError(RuntimeError):
     """Raised when the bounded background Agent Role executor is saturated."""
 
 
-def create_server(adapter, runtime, host="127.0.0.1", port=8765):
-    """Create a loopback-only authoring server around existing Adapter/Runtime instances."""
+def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_path=None):
+    """Create a loopback-only authoring server.
+
+    ``observer_db_path`` explicitly opts into RuntimeObserverFacade using an
+    existing Adapter SQLite database. The observer never creates its own DB or
+    changes Adapter schema. The server closes only an observer it initialized.
+    """
     if host != "127.0.0.1":
         raise ValueError("NovelForge UI may only bind to 127.0.0.1")
+
+    observer_owned = False
+    if observer_db_path is not None:
+        if not isinstance(observer_db_path, (str, os.PathLike)):
+            raise ValueError("observer_db_path must identify an existing Adapter SQLite database")
+        observer_path = Path(observer_db_path).expanduser()
+        if str(observer_path) == ":memory:" or not observer_path.is_file():
+            raise ValueError("observer_db_path must be an existing file-backed Adapter database")
+        if getattr(runtime, "observer", None) is None:
+            runtime.enable_runtime_observer(str(observer_path.resolve()))
+            observer_owned = True
 
     providers_path = getattr(runtime, "providers_path", None)
 
@@ -3020,6 +3036,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
                 self._error(exc)
 
     class NovelForgeHTTPServer(ThreadingHTTPServer):
+        def _close_owned_runtime_observer(self):
+            if observer_owned and not getattr(self, "_runtime_observer_closed", False):
+                self._runtime_observer_closed = True
+                runtime.close_runtime_observer()
+
+        def server_close(self):
+            try:
+                super().server_close()
+            finally:
+                self._close_owned_runtime_observer()
+
         def shutdown(self):
             with agent_role_jobs_lock:
                 active = [(uid, job) for uid, job in agent_role_jobs.items()
@@ -3060,7 +3087,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765):
             for worker in workers:
                 if worker is not threading.current_thread():
                     worker.join(timeout=2.0)
+            self._close_owned_runtime_observer()
 
-    server = NovelForgeHTTPServer((host, int(port)), Handler)
+    try:
+        server = NovelForgeHTTPServer((host, int(port)), Handler)
+    except Exception:
+        if observer_owned:
+            runtime.close_runtime_observer()
+        raise
     server.daemon_threads = True
+    server._runtime_observer_owned = observer_owned
+    server._runtime_observer_closed = False
     return server
