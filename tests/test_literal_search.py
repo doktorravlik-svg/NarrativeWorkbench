@@ -202,5 +202,61 @@ class LiteralSearchTests(unittest.TestCase):
             store.close()
 
 
+    def test_commit_and_rollback_double_failure_quarantines(self):
+        from novelforge_adapter.common import SQLiteStore, StorageError
+
+        class Proxy:
+            def __init__(self, conn):
+                self.conn = conn
+            def __getattr__(self, name):
+                return getattr(self.conn, name)
+            def commit(self):
+                raise RuntimeError("injected commit")
+            def rollback(self):
+                raise RuntimeError("injected rollback")
+
+        store = SQLiteStore(":memory:")
+        store.conn = Proxy(store.conn)
+        try:
+            store.begin()
+            with self.assertRaises(StorageError) as caught:
+                store.commit()
+            self.assertIn("injected commit", str(caught.exception.__cause__))
+            self.assertIn("injected rollback", store._broken_reason)
+            self.assertFalse(store.lock._is_owned())
+            with self.assertRaises(StorageError):
+                store.query("SELECT 1")
+        finally:
+            store.close()
+
+    def test_read_only_commit_reset_failure_quarantines(self):
+        from novelforge_adapter.common import SQLiteStore, StorageError
+
+        class Proxy:
+            def __init__(self, conn):
+                self.conn = conn
+                self.fail = False
+            def __getattr__(self, name):
+                return getattr(self.conn, name)
+            def execute(self, sql, *args):
+                if self.fail and sql == "PRAGMA query_only=OFF":
+                    raise RuntimeError("injected reset")
+                return self.conn.execute(sql, *args)
+
+        store = SQLiteStore(":memory:")
+        proxy = Proxy(store.conn)
+        store.conn = proxy
+        try:
+            store.begin_read_only()
+            proxy.fail = True
+            with self.assertRaisesRegex(StorageError, "query_only"):
+                store.commit()
+            self.assertFalse(store.lock._is_owned())
+            with self.assertRaises(StorageError):
+                store.query("SELECT 1")
+        finally:
+            store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
