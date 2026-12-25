@@ -2886,6 +2886,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     continue_prefix = data.get("continue_prefix") or None
                     if continue_prefix is not None and not isinstance(continue_prefix, str):
                         raise ValueError("continue_prefix must be text")
+                    steering_note = data.get("steering_note")
+                    if steering_note is not None and not isinstance(steering_note, str):
+                        raise ValueError("steering_note must be text")
                     profile_override = data.get("profile_override")
                     if profile_override is not None and not isinstance(profile_override, dict):
                         raise ValueError("profile_override must be an object")
@@ -2939,7 +2942,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         core_source=_preset_core, preset_uid=_preset_uid,
                         preset_profile=_preset_profile,
                         continue_from_draft_uid=continue_from_draft_uid,
-                        continue_prefix=continue_prefix)
+                        continue_prefix=continue_prefix, steering_note=steering_note)
                     self._send(200, {"ok": True, "generation": result, "preset_reason": _preset_reason})
                 elif self.path == "/api/drafts/manual":
                     branch_uid = data.get("branch_uid")
