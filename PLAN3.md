@@ -529,3 +529,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Pass explicit quarantined status to the observer; retain one notification per completed generation including repair retries.
 - [ ] Verify every deadline replacement, wrapped socket/URL error classification, cancellation during repair, local persistence failures and observer exceptions with existing fixtures. Provider-unreachable classification remains pending.
 - [ ] Run runtime/observer regression suite and CI before marking complete.
+
+### Runtime Observer — scoped deadlines and existing-fixture regression extension
+
+- [x] Restrict built-in timeout observation to the actual provider chat call; local persistence/diagnostic timeouts do not count as provider failures.
+- [x] Recognize urllib URL errors whose reason is an explicit timeout, preserving cancellation precedence and avoiding error-message parsing.
+- [x] Extend existing Phase 6 auto-repair fixtures with one-notification success, rejected/quarantined status, cancellation, provider timeout, local timeout and fail-soft observer regressions.
+- [ ] Execute `tests/test_phase6_autorepair.py`, `tests/test_standalone_runtime.py` and `tests/test_provider_streaming.py` in the branch environment; inspect CI results before closure.
+- [ ] Confirm provider-unreachable signal separately; no heuristic string matching or immediate fallback added.
