@@ -3,6 +3,9 @@ from .common import *
 from .world_info import select_world_info_entries
 
 class ContextMixin:
+    # Explicit public scene fields only; never expose arbitrary payload or ledger paths.
+    WORLD_INFO_SCENE_FIELDS = ("location", "region", "when_day")
+
     @staticmethod
     def _strip_non_pov_private_fields(value):
         """Recursively remove private/knowledge-bearing INIT keys from non-POV cards."""
@@ -230,9 +233,18 @@ class ContextMixin:
             for ev in reversed(selected_events[-10:]):
                 scan_texts.append(json.dumps(ev, ensure_ascii=False))
 
-            # One pure selector is shared with dry-run. Scan text above is built
-            # only from the current scene and POV-approved events.
-            for decision in select_world_info_entries(world_info, scan_texts):
+            # Conditions see only explicitly public, scalar L1 fields. No arbitrary
+            # payload, L3 card internals or L4 knowledge is exposed to authored ASTs.
+            state_snapshot = {"scene": {}}
+            if scene:
+                for field in self.WORLD_INFO_SCENE_FIELDS:
+                    value = scene.get(field)
+                    if type(value) in (str, int, float, bool) or value is None:
+                        state_snapshot["scene"][field] = value
+            allowed_paths = frozenset("scene." + field for field in self.WORLD_INFO_SCENE_FIELDS)
+            for decision in select_world_info_entries(
+                world_info, scan_texts, state_snapshot=state_snapshot, allowed_paths=allowed_paths
+            ):
                 uid = decision["uid"]
                 entry_order = decision["order"]
                 block = {"rec_type": "world_info",
