@@ -47,7 +47,6 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             raise StorageError("downgrade forbidden: db %s > code %s" % (prev, SCHEMA_VERSION))
         # One transaction covers every migration and structural verification.
         # The schema version marker is written inside this transaction after verification.
-        return True
         self.db.begin()
         try:
             steps = [
@@ -95,6 +94,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         except Exception:
             self.db.rollback()
             raise
+        return True
         # Точка расширения для 0.1.5+: новый шаг добавляется в steps.
 
     def _verify_scene_placements(self):

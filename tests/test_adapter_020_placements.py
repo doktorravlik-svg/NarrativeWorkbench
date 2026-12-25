@@ -167,6 +167,9 @@ class PlacementSchema020Tests(unittest.TestCase):
 
     def test_ordered_upgrade_version_marker_rolls_back_with_migration(self):
         from novelforge_adapter.common import SCHEMA_VERSION
+        # Recreate a real 0.1.27 boundary, not merely an old version label.
+        self.adapter.db.exec("DROP TABLE chapter_rollup_sources")
+        self.adapter.db.exec("DROP TABLE chapter_rollup_projections")
         self.adapter.db.exec(
             "UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
         with patch.object(self.adapter, "_verify_rollup_archive",
@@ -183,6 +186,10 @@ class PlacementSchema020Tests(unittest.TestCase):
         version = self.adapter.db.query(
             "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
         self.assertEqual(version, SCHEMA_VERSION)
+        self.assertTrue(self.adapter.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chapter_rollup_projections'"))
+        self.assertTrue(self.adapter.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chapter_rollup_sources'"))
         self.adapter._verify_structure()
         self.adapter._verify_rollup_archive()
         self.adapter._ensure_schema()

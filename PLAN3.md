@@ -202,3 +202,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Current-version reopen still runs both structural verifiers; migration path reports whether it upgraded so checks are neither skipped nor needlessly run outside the transaction.
 - [x] Regression exercises `_ensure_schema()` from a historical marker, injected verifier failure, rollback of DDL/version, successful retry and idempotent reopen. Existing 0.1.23 schema test continues to assert that direct `_migrate()` does not advance the marker.
 - [ ] Confirm CI and complete the remaining 0.2.0 activation matrix; `_mig_020` is still deliberately unregistered and version remains 0.1.28.
+
+### CI repair — ordered migration early-return regression
+- [x] Fixed migration control flow: successful-upgrade return now occurs only after the transaction commits; the previous misplaced return skipped every migration step.
+- [x] Ordered-upgrade test now removes 0.1.28 rollup tables, injects a failure, verifies rollback, retries and asserts the missing tables are actually recreated.
+- [ ] Confirm adapter CI and Windows cross-process tests after this repair. Schema 0.2.0 remains unregistered.
