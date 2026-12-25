@@ -260,7 +260,7 @@ class StorageActivationTests(unittest.TestCase):
         a.db.exec(
             "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
             "goal, present, payload, updated_at, lifecycle_state) "
-            "VALUES ('sc-1', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            "VALUES ('sc-1', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
             (json.dumps({"location": "Gate", "note": "night watch"}),))
         ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
         texts = [b.get("now_value", "") for b in ctx["blocks"]
@@ -312,7 +312,7 @@ class StorageActivationTests(unittest.TestCase):
         a.db.exec(
             "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
             "goal, present, payload, updated_at, lifecycle_state) "
-            "VALUES ('sc-selective', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            "VALUES ('sc-selective', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
             (json.dumps({"note": "trigger alpha"}),))
         ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
         texts = [b.get("now_value", "") for b in ctx["blocks"]
@@ -322,7 +322,7 @@ class StorageActivationTests(unittest.TestCase):
         self.assertEqual(set(texts), {"logic-0", "logic-1"})
 
         a.db.exec(
-            "UPDATE scene_state SET payload=? WHERE branch_uid='b1'",
+            "UPDATE scene_state SET location='trigger alpha beta', payload=? WHERE branch_uid='b1'",
             (json.dumps({"note": "trigger alpha beta"}),))
         ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
         texts = [b.get("now_value", "") for b in ctx["blocks"]
@@ -350,7 +350,7 @@ class StorageActivationTests(unittest.TestCase):
         a.db.exec(
             "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
             "goal, present, payload, updated_at, lifecycle_state) "
-            "VALUES ('sc-unsupported', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            "VALUES ('sc-unsupported', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
             (json.dumps({"note": "trigger"}),))
         ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
         texts = [b.get("now_value", "") for b in ctx["blocks"]
@@ -398,7 +398,7 @@ class StorageActivationTests(unittest.TestCase):
         a.db.exec(
             "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
             "goal, present, payload, updated_at, lifecycle_state) "
-            "VALUES ('sc-depth', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            "VALUES ('sc-depth', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
             (json.dumps({"note": "trigger"}),))
         ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
         texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
@@ -441,7 +441,7 @@ class StorageActivationTests(unittest.TestCase):
         a.db.exec(
             "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
             "goal, present, payload, updated_at, lifecycle_state) "
-            "VALUES ('sc-depth-bounds', 'b1', 'North', 'Gate', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            "VALUES ('sc-depth-bounds', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
             (json.dumps({"note": "trigger"}),))
         ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
         texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
