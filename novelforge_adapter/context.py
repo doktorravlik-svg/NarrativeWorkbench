@@ -259,7 +259,7 @@ class ContextMixin:
                             pass
                     if field in ("secret", "knowledge", "clue") and type(value) in (str, int, float, bool):
                         # Multiple distinct facts are ambiguous: fail closed for that path.
-                        if field in facts and facts[field] != value:
+                        if field in facts and (type(facts[field]) is not type(value) or facts[field] != value):
                             facts[field] = None
                         else:
                             facts[field] = value

@@ -43,7 +43,7 @@ def evaluate_state_condition(
 
     Leaf form: {"op":"eq|ne|in|not_in|gt|gte|lt|lte","path":"a.b","value":...}
     Boolean form: {"op":"and|or","args":[...]} or {"op":"not","arg":...}
-    Missing paths are false (including for ne/not_in); invalid paths/operators
+    Missing paths propagate unknown through boolean operators and never match; invalid paths/operators
     raise ConditionValidationError. No implicit type conversion is performed.
     """
     if not isinstance(condition, Mapping) or not isinstance(snapshot, Mapping):
@@ -57,7 +57,7 @@ def evaluate_state_condition(
 
     visited = 0
 
-    def walk(node: Any, depth: int) -> bool:
+    def walk(node: Any, depth: int) -> bool | None:
         nonlocal visited
         visited += 1
         if visited > max_nodes:
@@ -77,11 +77,14 @@ def evaluate_state_condition(
             if not isinstance(args, list) or not args:
                 raise ConditionValidationError("%s requires a non-empty args list" % op)
             values = [walk(child, depth + 1) for child in args]
-            return all(values) if op == "and" else any(values)
+            if op == "and":
+                return False if False in values else (None if None in values else True)
+            return True if True in values else (None if None in values else False)
         if op == "not":
             if set(node) != {"op", "arg"}:
                 raise ConditionValidationError("not requires exactly op and arg")
-            return not walk(node["arg"], depth + 1)
+            value = walk(node["arg"], depth + 1)
+            return None if value is None else not value
 
         if op not in ("eq", "ne", "in", "not_in", "gt", "gte", "lt", "lte"):
             raise ConditionValidationError("unsupported condition operator: %s" % op)
@@ -95,7 +98,7 @@ def evaluate_state_condition(
             raise ConditionValidationError("%s value must be a list" % op)
         exists, actual = _resolve_path(snapshot, path)
         if not exists:
-            return False
+            return None
 
         if op in ("eq", "ne"):
             if not _same_type(actual, expected):
@@ -116,6 +119,6 @@ def evaluate_state_condition(
             return actual < expected
         return actual <= expected
 
-    matched = walk(condition, 1)
+    matched = walk(condition, 1) is True
     return {"matched": matched, "reason": "matched" if matched else "condition_false",
             "version": SUPPORTED_VERSION, "nodes_evaluated": visited}

@@ -31,6 +31,24 @@ class StateConditionTests(unittest.TestCase):
                 self.snapshot, self.allowed)
             self.assertFalse(result["matched"])
 
+    def test_missing_path_cannot_be_inverted_or_double_negated(self):
+        missing = {"op": "eq", "path": "scene.day", "value": 4}
+        allowed = {"scene.day"}
+        for node in ({"op": "not", "arg": missing},
+                     {"op": "not", "arg": {"op": "not", "arg": missing}},
+                     {"op": "and", "args": [missing, {"op": "not", "arg": missing}]},
+                     {"op": "or", "args": [missing, {"op": "not", "arg": missing}]}):
+            with self.subTest(node=node):
+                self.assertFalse(evaluate_state_condition(node, {}, allowed)["matched"])
+
+    def test_known_true_or_unknown_still_matches(self):
+        true = {"op": "eq", "path": "scene.day", "value": 4}
+        missing = {"op": "eq", "path": "scene.other", "value": 1}
+        result = evaluate_state_condition(
+            {"op": "or", "args": [true, missing]},
+            {"scene": {"day": 4}}, {"scene.day", "scene.other"})
+        self.assertTrue(result["matched"])
+
     def test_unknown_paths_and_operators_are_rejected(self):
         for node in (
             {"op": "eq", "path": "secret.hidden", "value": True},
