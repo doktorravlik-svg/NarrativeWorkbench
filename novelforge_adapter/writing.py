@@ -1473,7 +1473,7 @@ class WritingMixin:
                                 after_hash=hashlib.sha256(head.encode("utf-8")).hexdigest(),
                                 reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             self._writing_audit(branch_uid, "scene", new_scene_uid, tail_draft_uid,
-                                "scene_split_branch_local" if self._branch_placements_enabled() else "scene_split", before_hash=None,
+                                "scene_split", before_hash=None,
                                 after_hash=hashlib.sha256(tail.encode("utf-8")).hexdigest(),
                                 reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             if self.get_state_version(branch_uid) != expected_version + 2:
@@ -1568,7 +1568,7 @@ class WritingMixin:
                                 after_hash=hashlib.sha256(merged.encode("utf-8")).hexdigest(),
                                 reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             self._writing_audit(branch_uid, "scene", previous["scene_uid"], None,
-                                "scene_merge_branch_local" if self._branch_placements_enabled() else "scene_merge", before_hash=previous_accepted["content_hash"],
+                                "scene_merge", before_hash=previous_accepted["content_hash"],
                                 after_hash=None, reason=reason.strip(), actor=("branch-local:"+str(actor)) if self._branch_placements_enabled() else actor)
             if self.get_state_version(branch_uid) != expected_version + 2:
                 raise VersionConflict("branch state changed during scene merge")
