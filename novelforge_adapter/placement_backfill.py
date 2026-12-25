@@ -4,6 +4,7 @@ from .ordering import DIGITS as ALPHABET, generate_key_between, generate_n_keys_
 # Safety cap for untrusted legacy data, not a fixed-width key space.
 CAPACITY = 1_000_001
 REBALANCE_KEY_LENGTH = 32
+MAX_SCENE_SORT_KEY_LENGTH = REBALANCE_KEY_LENGTH
 
 
 def evenly_spaced_keys(count):
@@ -300,7 +301,8 @@ def reorder_branch_placements(db, branch_uid, chapter_uid, scene_uids, *,
     keys = [row["sort_key"] for row in rows]
     # Valid fractional keys below the existing minimum form a disjoint
     # temporary namespace, avoiding UNIQUE collisions during permutation.
-    temporary = generate_n_keys_between(None, keys[0], len(keys))    for uid, key in zip(desired, temporary):
+    temporary = generate_n_keys_between(None, keys[0], len(keys))
+    for uid, key in zip(desired, temporary):
         db.exec("""UPDATE writing_scene_placements SET sort_key=?
             WHERE branch_uid=? AND chapter_uid=? AND scene_uid=?""",
             (key, branch_uid, chapter_uid, uid))
