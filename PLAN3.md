@@ -49,6 +49,39 @@
 
 - [ ] Observer: bounded UTF-8 zlib compression (80–8192 bytes, ratio <0.22), hysteresis 3 unhealthy / 6 healthy; проверить multilingual false positives, boundary, fallback/recovery и отсутствие raw output в meta.
 
+## Package 4A — SQLite / FTS5 recovery (2026-12-25, approved design; implementation pending)
+
+Source: SQLite 3.55 review and follow-up discussion, 25.12.2026. This section supersedes conflicting Package 4 FTS wording; existing Package 4 UI/Windows tasks remain open. No item below is completed by this planning update.
+
+### Release gate and inventory
+- [ ] Resolve Package 2 / Schema 0.2.0 release dependency first: verify actual branch HEAD, schema version, migration registry, DDL and CI; do not assume 0.2.1 shipped merely from earlier discussion. If 0.2.1 was released, never rewrite it; register forward repair 0.2.2 after 0.2.0/0.2.1. If not released, record evidence and explicitly decide release sequence before editing migration history.
+- [ ] Inspect actual FTS table definitions (ordinary/external/contentless), five canonical source queries, trigger SQL and identity mapping; record exact filenames and version gates.
+- [ ] Establish baseline on fresh DB, populated historical DB and upgrade fixture; record exact commit, Python, SQLite runtime/source ID and CI status.
+
+### P0 — migration and search correctness
+- [ ] Add forward migration when release gate confirms it: replace all applicable INSERT/UPDATE/DELETE triggers using qualified NEW/OLD; preserve existing valid table type.
+- [ ] Rebuild from canonical eligible records, not derivative FTS; preserve branch/source-kind/source-ID identity; test collisions and all lifecycle transitions.
+- [ ] Integrate with existing migration transaction owner: individual execute, no executescript implicit-commit hazard; atomic version marker, rollback and retry; test existing transaction and competing writer.
+- [ ] Probe trigram on actual connection; classify only known unsupported capability as fallback, propagate corruption, I/O and migration errors.
+- [ ] Verify FTS integrity and semantic parity against canonical sources; test stale/extra/missing rows and known MATCH results.
+- [ ] Route short CJK and literal wildcard queries through canonical fallback where needed; compare parameterized LIKE ESCAPE and instr semantics; do not promise trigram acceleration for ESCAPE.
+- [ ] Apply canonical branch, lifecycle and ACL filtering before final LIMIT for every backend; test L4, hidden/archived records and no metadata/snippet leakage.
+- [ ] Regression matrix: all five sources; pre-existing CJK before migration; broken 0.2.1 fixture where applicable; collision, update/delete/archive/restore, idempotence, injected rollback, concurrent writer, unsupported tokenizer and corruption.
+- [ ] Run focused local tests first, then complete batch regression/CI; record commands, environment, exact HEAD and results. No production release or main merge without separate decision.
+
+### P1 — runtime and operations
+- [ ] Runtime report: Python version, SQLite version/source ID, capability probes, backend and fallback reason; distinguish feature support from security baseline and vendor backports.
+- [ ] Defensive connection configuration where supported; test compatibility with migrations and maintenance connections.
+- [ ] Disk-backed fault injection, snapshot/restore through SQLite backup API, WAL concurrency and process-kill coverage coordinated with existing recovery plan.
+- [ ] Inspector/Status Board wiring and Windows Python 3.14 runner; verify real loaded SQLite DLL separately.
+- [ ] Update Help, README EN/UK and migration notes after verified implementation; keep pending items unchecked.
+
+### P2 — isolated prototypes, no required runtime dependency
+- [ ] Benchmark ordinary/external/contentless-delete FTS, short CJK LIKE vs instr, SQLite builds and index size at 10k/100k/500k; record correctness and p50/p95/p99.
+- [ ] Evaluate sqlean-text, Lindera, optional N-gram tokenizer, JSONB diagnostics, diskused/dbstat, CLI tests and Python 3.15 grapheme handling.
+- [ ] Vec1 streaming/hybrid retrieval: prototype canonical identity and ACL filtering before considering schema integration; no production L4 vector storage.
+- [ ] Record version/license/platform and measured benefit before adopting any native extension.
+
 ## Пакет 4 — CJK, UI, Windows
 - [ ] FTS5 trigram CJK, триггеры синхронизации и migration 0.2.0/0.2.1.
 - [ ] CJK queries длиной >=3, ACL-фильтрация до выдачи.
