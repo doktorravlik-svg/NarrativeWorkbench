@@ -142,6 +142,12 @@ def main():
             and "CREATE TABLE IF NOT EXISTS writing_scene_placements" in placement_source)
         check("adapter branch-local placement migration registered",
               migration_registered and placement_ddl)
+    if tuple(map(int, ad.SCHEMA_VERSION.split("."))) >= (0, 2, 1):
+        check("adapter optional CJK trigram migration registered",
+              '("0.2.1", self._mig_021)' in migration_source
+              and "def _mig_021(self)" in migration_source
+              and "tokenize='trigram'" in migration_source
+              and "search_trigram_mode" in migration_source)
     check("sql summaries last_event_id not null",
           "last_event_id INTEGER NOT NULL" in sql)
 

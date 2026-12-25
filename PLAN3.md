@@ -389,3 +389,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] CJK query routing, substring/update/delete/branch/ACL tests, fallback CI and Windows CI remain pending.
 
 - [x] SearchMixin selects the trigram index for CJK tokens of length >=3 when the runtime capability marker is enabled; otherwise it keeps the safe unicode61 query builder. Branch and kind constraints plus the existing Ledger POV/knowledge ACL remain in the same pre-return filtering path.
+
+### Package 4 — CJK trigram search regression matrix
+- [x] Added a dedicated CI test module for capability marker/index parity, mid-token CJK substring lookup, accepted-Draft replacement, Scene Note lifecycle synchronization, sibling-branch isolation, and POV-known secret filtering.
+- [x] Added an explicit workflow step and py_compile entry for the CJK suite.
+- [ ] Confirm the trigram tokenizer is available on CI; unsupported SQLite builds are expected to use the recorded unicode61 fallback and skip trigram-only assertions.

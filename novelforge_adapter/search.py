@@ -49,9 +49,16 @@ class SearchMixin:
     @staticmethod
     def _cjk_trigram_query(query):
         """Build phrase queries for CJK script tokens that support substring matching."""
-        cjk = re.compile(r"[\\u3400-\\u4dbf\\u4e00-\\u9fff\\u3040-\\u30ff\\u31f0-\\u31ff\\uac00-\\ud7af]")
+        def is_cjk(char):
+            code = ord(char)
+            return (
+                0x3400 <= code <= 0x4DBF or 0x4E00 <= code <= 0x9FFF
+                or 0xF900 <= code <= 0xFAFF or 0x3040 <= code <= 0x30FF
+                or 0x31F0 <= code <= 0x31FF or 0xAC00 <= code <= 0xD7AF
+                or 0x1100 <= code <= 0x11FF or 0xA960 <= code <= 0xA97F
+                or 0xD7B0 <= code <= 0xD7FF or 0x20000 <= code <= 0x2FA1F)
         tokens = [token for token in tokenize_narrative(query or "") if len(token) >= 3]
-        if not any(cjk.search(token) for token in tokens):
+        if not any(is_cjk(char) for token in tokens for char in token):
             return None
         # Trigram FTS matches a quoted phrase anywhere in the indexed text;
         # no trailing * (which would restore start-of-token prefix semantics).

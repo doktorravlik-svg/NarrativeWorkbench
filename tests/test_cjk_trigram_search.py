@@ -1,0 +1,134 @@
+"""Schema 0.2.1 CJK trigram index, synchronization and ACL coverage."""
+import os
+import tempfile
+import unittest
+
+from novelforge_adapter import Adapter
+
+REGISTRY = {
+    "default_scope_policy": "quarantine",
+    "dynamic_path_rules": [],
+    "fields": {"character.name": "mutable", "location.name": "mutable"},
+}
+
+
+class CJKTrigramSearchTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        self.adapter = Adapter(self.path, REGISTRY)
+        self.adapter.ensure_branch("main", "story-cjk", "chat-main")
+        project = self.adapter.create_writing_object("main", "project", "CJK Story")
+        book = self.adapter.create_writing_object(
+            "main", "book", "Book", project["project_uid"])
+        chapter = self.adapter.create_writing_object(
+            "main", "chapter", "Chapter", book["book_uid"])
+        scene = self.adapter.create_writing_object(
+            "main", "scene", "Scene", chapter["chapter_uid"])
+        self.scene_uid = scene["scene_uid"]
+        self.mode = self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"]
+
+    def tearDown(self):
+        self.adapter.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def _accept_scene(self, content):
+        draft = self.adapter.create_draft(
+            "main", "scene", self.scene_uid, content,
+            self.adapter.get_state_version("main"), source_type="manual")
+        self.adapter.accept_draft(
+            "main", "scene", self.scene_uid, draft["draft_uid"],
+            self.adapter.get_state_version("main"))
+        return draft
+
+    def test_migration_records_runtime_capability_and_index_parity(self):
+        self.assertIn(self.mode, ("trigram", "unicode61_fallback"))
+        if self.mode == "trigram":
+            self.adapter._verify_trigram_search_index()
+            base = self.adapter.db.query(
+                "SELECT COUNT(*) AS n FROM fts_narrative")[0]["n"]
+            trigram = self.adapter.db.query(
+                "SELECT COUNT(*) AS n FROM fts_narrative_trigram")[0]["n"]
+            self.assertEqual(trigram, base)
+        else:
+            self.assertFalse(self.adapter.db.query(
+                "SELECT 1 FROM sqlite_master WHERE type='table' "
+                "AND name='fts_narrative_trigram'"))
+
+    def test_internal_cjk_substring_search_and_branch_isolation(self):
+        draft = self._accept_scene(
+            "旅人は山奥で古い手紙を見つけ、秘密の場所へ向かった。")
+        self.adapter.ensure_branch("sibling", "story-cjk", "chat-sibling")
+        if self.mode == "trigram":
+            hits = self.adapter.search_narrative("main", "古い手紙")
+            self.assertTrue(any(row["source_uid"] == draft["draft_uid"] for row in hits), hits)
+            self.assertFalse(self.adapter.search_narrative("sibling", "古い手紙"))
+        else:
+            self.assertTrue(self.adapter.search_narrative("main", "旅人"))
+
+    def test_accepted_revision_update_removes_old_trigram_match(self):
+        first = self._accept_scene("旅人は古い手紙を読み、山へ向かった。")
+        second = self.adapter.create_draft(
+            "main", "scene", self.scene_uid, "旅人は青い宝石を探し続けた。",
+            self.adapter.get_state_version("main"), source_type="revision",
+            parent_draft_uid=first["draft_uid"])
+        self.adapter.accept_draft(
+            "main", "scene", self.scene_uid, second["draft_uid"],
+            self.adapter.get_state_version("main"))
+        if self.mode == "trigram":
+            old_hits = self.adapter.search_narrative("main", "古い手紙")
+            new_hits = self.adapter.search_narrative("main", "青い宝石")
+            self.assertFalse(any(row["source_uid"] == first["draft_uid"] for row in old_hits))
+            self.assertTrue(any(row["source_uid"] == second["draft_uid"] for row in new_hits))
+            self.adapter._verify_trigram_search_index()
+
+    def test_scene_note_lifecycle_updates_the_trigram_index(self):
+        self._accept_scene("開始した物語。")
+        version = self.adapter.get_state_version("main")
+        note = self.adapter.add_scene_note(
+            "main", self.scene_uid, "continuity", "壁の奥に秘密の部屋がある。", version)
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        self.assertTrue(any(
+            row["source_uid"] == note["note_uid"]
+            for row in self.adapter.search_narrative("main", "秘密の部屋")))
+        version = self.adapter.get_state_version("main")
+        self.adapter.archive_scene_item(
+            "main", self.scene_uid, "note", note["note_uid"], version)
+        self.assertFalse(any(
+            row["source_uid"] == note["note_uid"]
+            for row in self.adapter.search_narrative("main", "秘密の部屋")))
+        self.adapter._verify_trigram_search_index()
+
+    def test_cjk_secret_search_still_obeys_pov_acl(self):
+        text = (
+            "[EVENT|E1|Day 1, 10:00|chr_a|whispers|秘密を伝えた|誰にも聞こえない|P1]\n"
+            "[TRACKER_UPDATE]\n"
+            "type: secret\nid: cjk_secret\nfield: known_by\nscope: mutable\n"
+            "ref: E1\nwas: unknown\nnow: 龍の秘密\ncause: overheard\n"
+            "when: Day 1, 10:00\ncertainty: confirmed\nstatus: active\n"
+            "source: chr_a\nreveal_condition: trust\nknown_by: chr_a\n[/TRACKER_UPDATE]"
+        )
+        self.adapter.orchestrate(
+            "main", "message-cjk-secret", "swipe-a",
+            self.adapter.get_state_version("main"), text)
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        outsider = self.adapter.search_narrative("main", "龍の秘", pov_char="chr_b")
+        insider = self.adapter.search_narrative("main", "龍の秘", pov_char="chr_a")
+        self.assertFalse(any(row["source_kind"] == "ledger" for row in outsider), outsider)
+        self.assertTrue(any(row["source_kind"] == "ledger" for row in insider), insider)
+
+    def test_short_cjk_queries_keep_unicode61_semantics(self):
+        self.assertIsNone(self.adapter._cjk_trigram_query("手紙"))
+        self.assertTrue(self.adapter._fts_query("手紙"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
