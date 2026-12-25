@@ -732,15 +732,20 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
             "b1", "ch1", current)["projection"]["projection_uid"],
             old["projection"]["projection_uid"])
-        self.adapter.move_writing_object(
+        moved = self.adapter.move_writing_object(
             "b1", "scene", "sc1", "chapter", "ch1", 1, current,
             "Exercise branch-local summary order")
+        self.assertTrue(moved["moved"])
         current = self.adapter.get_state_version("b1")
-        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
-            "b1", "ch1", current)["status"], "missing")
+        published = self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1", "ch1", current)
+        self.assertEqual(published["status"], "current")
+        self.assertNotEqual(old["projection"]["projection_uid"],
+                            published["projection"]["projection_uid"])
         new = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", current)
-        self.assertEqual(new["status"], "created")
-        self.assertNotEqual(old["projection"]["projection_uid"], new["projection"]["projection_uid"])
+        self.assertEqual(new["status"], "reused")
+        self.assertEqual(new["projection"]["projection_uid"],
+                         published["projection"]["projection_uid"])
         sources = self.adapter.db.query(
             "SELECT scene_uid FROM chapter_rollup_sources WHERE projection_uid=? ORDER BY position",
             (new["projection"]["projection_uid"],))
@@ -1080,11 +1085,25 @@ os._exit(93)
     def test_archive_source_drift_does_not_return_history(self):
         version = self._archive_ready()
         self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)
-        self.adapter.move_writing_object(
-            "b1", "scene", "sc1", "chapter", "ch1", 1, version,
-            "Verify archive lookup after branch-local reorder")
-        current = self.adapter.get_state_version("b1")
-        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup("b1","ch1",current)["status"],"missing")
+        from novelforge_adapter.ordering import generate_key_between
+        placements = self.adapter.db.query(
+            "SELECT scene_uid,sort_key FROM writing_scene_placements "
+            "WHERE branch_uid='b1' AND chapter_uid='ch1' ORDER BY sort_key COLLATE BINARY")
+        self.assertEqual([row["scene_uid"] for row in placements], ["sc1", "sc2"])
+        # Simulate a placement change outside the publication transaction: the
+        # read-time manifest fence must not return the old equivalent archive.
+        reordered_key = generate_key_between(placements[1]["sort_key"], None)
+        self.adapter.db.exec(
+            "UPDATE writing_scene_placements SET sort_key=?,updated_at=updated_at+1 "
+            "WHERE branch_uid='b1' AND scene_uid='sc1'", (reordered_key,))
+        self.adapter.db.commit()
+        self.assertEqual(
+            [row["scene_uid"] for row in self.adapter.db.query(
+                "SELECT scene_uid FROM writing_scene_placements WHERE branch_uid='b1' "
+                "AND chapter_uid='ch1' ORDER BY sort_key COLLATE BINARY")],
+            ["sc2", "sc1"])
+        self.assertEqual(self.adapter.get_current_chapter_scene_summary_rollup(
+            "b1","ch1",version)["status"],"missing")
         self.assertEqual(self.adapter.db.query("SELECT count(*) AS n FROM chapter_rollup_projections")[0]["n"],1)
 
     def test_archive_lookup_rechecks_summary_text_replaced_without_branch_bump(self):

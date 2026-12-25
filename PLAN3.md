@@ -289,3 +289,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added a forked end-to-end test that moves a scene to a different chapter in one branch, splits it, and merges the new tail back; verifies parent branch order and chapter remain local while the fork retains its original chapter and both scene identities.
 - [x] Confirms shared physical hierarchy metadata does not overwrite either branch's placement after split/merge.
 - [ ] Await the full targeted CI result for this regression and Package 2.
+
+### Summary Queue rollup expectation correction — automatic publication
+- [x] Reordered-source test now asserts that the public move transaction creates a new current rollup and that persistence reuses it, while the immutable old archive remains unchanged.
+- [x] Read-time archive drift test separately alters a valid fractional placement key without publishing a new projection, verifying that the old archive is rejected and not silently treated as equivalent.
+- [ ] Re-run Summary Queue and targeted placement suites.
