@@ -308,6 +308,24 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "(SELECT COUNT(*) FROM fts_narrative_trigram) AS trigram_count")[0]
         if counts["base_count"] != counts["trigram_count"]:
             raise StorageError("FTS5 trigram index is out of sync with canonical narrative index")
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,2):
+            self.db.exec("INSERT INTO fts_narrative_trigram(fts_narrative_trigram) VALUES('integrity-check')")
+            canonical = (
+                "SELECT branch_uid,'scene_draft' AS source_kind,draft_uid AS source_uid,scene_uid AS parent_uid,'' AS title,content  AS body FROM writing_scene_drafts WHERE status='accepted'",
+                "SELECT branch_uid,'chapter_draft' AS source_kind,draft_uid AS source_uid,chapter_uid AS parent_uid,'' AS title,content  AS body FROM writing_chapter_drafts WHERE status='accepted'",
+                "SELECT branch_uid,'freeform_draft' AS source_kind,draft_uid AS source_uid,document_uid AS parent_uid,'' AS title,content  AS body FROM writing_freeform_drafts WHERE status='accepted'",
+                "SELECT branch_uid,'scene_note' AS source_kind,note_uid AS source_uid,scene_uid AS parent_uid,note_type AS title,content  AS body FROM writing_scene_notes WHERE lifecycle_state='active'",
+                "SELECT branch_uid,'ledger' AS source_kind,record_uid AS source_uid,rec_type AS parent_uid,field_path AS title,now_value  AS body FROM ledger WHERE lifecycle_state='active' AND assertion_status='active'",
+            )
+            cols = "branch_uid,source_kind,source_uid,parent_uid,title,body"
+            expected_sql = " UNION ALL ".join(canonical)
+            expected = self.db.query("SELECT " + cols + " FROM (" + expected_sql + ")")
+            actual = self.db.query("SELECT " + cols + " FROM fts_narrative_trigram")
+            def identity(rows):
+                return [tuple(row[c] for c in cols.split(",")) for row in rows]
+            from collections import Counter
+            if Counter(identity(expected)) != Counter(identity(actual)):
+                raise StorageError("FTS5 trigram canonical semantic parity failed")
     def _verify_scene_placements(self):
         """Verify the canonical 0.2.0 branch-local placement table and safeguards."""
         info = self.db.query("PRAGMA table_info(writing_scene_placements)")
