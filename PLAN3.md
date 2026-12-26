@@ -909,3 +909,14 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Updated Russian Estaran guide with acceptance scenarios for summaries, canon, archive, context budget and chronological/narrative ordering. Future scenarios are explicitly marked not implemented.
 - [ ] Await exact CI for a448258 / f0ad31f and documentation checkpoint. No local execution or main merge.
 - [ ] Continue with public API audit for existing candidate/proposal and summary/rollup coverage before adding duplicate integration tests; verify runtime context exclusion separately from static fixture data.
+
+
+### PLAN3 — graph research and SQLite dependency regression (2026-12-26)
+
+- [x] Exact prior branch a9ea10d: five GitHub check runs completed successfully (visual, adapter and Windows storage; push/PR duplicates). No local execution claimed.
+- [x] Verified Kuzu SQLite attachment is a scan, not automatic graph synchronization; reviewed Ladybug, GraphQLite, Helix, ArcadeDB and SurrealDB primary docs.
+- [x] Existing Ledger impact uses recursive CTEs, branch/lifecycle filters, cycle-safe UNION, stable limits and version fencing; no new graph schema required.
+- [x] Added real adapter regressions for diamond/cycle deduplication, stable limit+1 truncation, and corrupt foreign/inactive bridges.
+- [x] Added docs/GRAPH_BACKEND_RESEARCH.md with corrections, security boundary and optional prototype acceptance gate.
+- [ ] Await CI for this commit; no local tests, native extension, benchmark or main merge.
+- [ ] Continue Estaran P0 context/ACL and draft/canon integration; temporal graph remains research.

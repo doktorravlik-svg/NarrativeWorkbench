@@ -138,6 +138,39 @@ class RecordDependencyIngestionTests(unittest.TestCase):
         with self.assertRaises(StorageError):
             self.adapter.preview_record_dependency_impact("main", "parent", 0, limit=0)
 
+    def test_transitive_preview_diamond_deduplicates_and_is_stably_limited(self):
+        for uid in ("a", "b", "z"):
+            self._insert_record(uid, "main")
+        edges = [("parent", "b"), ("parent", "a"), ("a", "z"),
+                 ("b", "z"), ("z", "child"), ("child", "parent"),
+                 ("parent", "parent")]
+        for version, (source, target) in enumerate(edges):
+            self.adapter.add_record_dependency("main", source, target, version)
+        preview = self.adapter.preview_record_dependency_impact("main", "parent", 7)
+        expected = ["a", "b", "child", "z"]
+        self.assertEqual([r["record_uid"] for r in preview["affected_dependents"]], expected)
+        self.assertEqual([r["record_uid"] for r in preview["prerequisites"]], expected)
+        limited = self.adapter.preview_record_dependency_impact("main", "parent", 7, limit=2)
+        self.assertEqual([r["record_uid"] for r in limited["affected_dependents"]], expected[:2])
+        self.assertEqual([r["record_uid"] for r in limited["prerequisites"]], expected[:2])
+        self.assertEqual(limited["truncated"], {"prerequisites": True, "affected_dependents": True})
+        self.assertEqual(self.adapter.get_state_version("main"), 7)
+
+    def test_transitive_preview_never_crosses_foreign_or_inactive_bridge(self):
+        self._insert_record("inactive", "main", lifecycle="inactive")
+        self._insert_record("behind-foreign", "main")
+        self._insert_record("behind-inactive", "main")
+        # Simulate corrupt/legacy edges bypassing public ingestion; preview must fail closed.
+        for source, target in [("parent", "foreign"), ("foreign", "behind-foreign"),
+                               ("parent", "inactive"), ("inactive", "behind-inactive")]:
+            self.adapter.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES (?,?)",
+                                 (source, target))
+        preview = self.adapter.preview_record_dependency_impact("main", "parent", 0)
+        self.assertEqual(preview["affected_dependents"], [])
+        self.assertEqual(preview["prerequisites"], [])
+        self.assertEqual(preview["truncated"], {"prerequisites": False, "affected_dependents": False})
+        self.assertEqual(self.adapter.get_state_version("main"), 0)
+
     def test_audit_rows_are_append_only(self):
         self.adapter.add_record_dependency("main", "parent", "child", 0)
         with self.assertRaises(Exception):
