@@ -670,3 +670,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Extended Windows job to execute existing SQLite snapshot, CJK trigram and literal search suites (d460037).
 - [ ] Confirm exact workflow revision on both platforms; Windows FTS capability and process-kill results must not be inferred before execution.
 - [ ] Production migration process-kill and historical artifact verification remain separate gates.
+
+### Package 4A — Windows/Linux verified and real migration crash boundary
+- [x] Exact Windows workflow revision `d460037` passed run 51921802771 on Windows and Ubuntu; WAL snapshot/process termination, FTS trigram collision and literal search completed.
+- [x] Added subprocess termination immediately after real 0.2.2 migration deletes derived FTS rows (4da8a41). Existing CJK fixture checks pre-migration marker and derived row after reopen, integrity, automatic retry and idempotence.
+- [ ] Confirm crash regression on exact revision in Linux and Windows CI; child startup bypasses automatic migration solely to inject the explicit migration boundary.
+- [ ] Historical release database artifacts and production maintenance/restore integration remain open. No release publication or main merge claimed.
