@@ -651,3 +651,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added disk-backed WAL abrupt child-process termination regression, committed/uncommitted distinction, reopen integrity and verified online snapshot after recovery (d20b6b9). Uses existing snapshot fixture and standard library.
 - [ ] Verify new regression on its own exact revision in Linux CI. This tests process termination, not power loss or Windows execution of this specific new fixture.
 - [ ] Independent historical release artifacts and historical database snapshots remain unverified. Production maintenance/restore integration remains separate; do not claim release publication or main merge.
+
+### Package 4A — WAL process-kill CI verification
+- [x] Exact test commit `d20b6b92b15e4eadbae673113ae3666cc8129132`: GitHub Actions push run 51919905552 completed successfully. The disk-backed subprocess WAL recovery test and full adapter workflow passed.
+- [x] PLAN3 checkpoint commit `7a82984b7b7d75172d20ffc5f940567b20ffbb98`: GitHub Actions push run 51919911075 completed successfully.
+- [x] Re-read actual process-kill test: child SQL quoting is valid; handshake is bounded; process is killed with an open transaction; integrity, rollback, subsequent write and verified snapshot restore are asserted.
+- [ ] Separate production-adapter migration process-kill matrix, independent historical release database artifacts, five-source lifecycle/collision audit and maintenance restore integration remain open. Do not interpret this generic WAL test as proof of all those cases.
