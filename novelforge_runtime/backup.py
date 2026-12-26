@@ -86,19 +86,29 @@ def restore_backup(database_path, backup_path, keep_current=True):
             raise BackupError("restored copy schema version changed during copy")
         preserved = None
         if target.exists() and keep_current:
-            preserved = target.with_name(target.name + ".pre-restore")
-            counter = 1
-            while preserved.exists():
-                preserved = target.with_name(target.name + ".pre-restore.%d" % counter)
-                counter += 1
-            os.replace(str(target), str(preserved))
-        # Without preservation, replace the existing target atomically. Never
-        # unlink it first: a failed replace must leave the original intact.
+            # Link the original inode before replacement: there is no interval
+            # in which the active path is absent. Fail closed on filesystems that
+            # cannot create the link; never downgrade to a destructive rename.
+            counter = 0
+            while True:
+                suffix = ".pre-restore" if counter == 0 else ".pre-restore.%d" % counter
+                candidate = target.with_name(target.name + suffix)
+                try:
+                    os.link(str(target), str(candidate))
+                    preserved = candidate
+                    break
+                except FileExistsError:
+                    counter += 1
+                except OSError as exc:
+                    raise BackupError("cannot preserve current database before restore: %s" % exc) from exc
         try:
             os.replace(temporary, target)
         except Exception:
-            if preserved and preserved.exists() and not target.exists():
-                os.replace(str(preserved), str(target))
+            if preserved is not None:
+                try:
+                    os.unlink(str(preserved))
+                except OSError:
+                    pass  # Retaining an extra original copy is safer than masking the failure.
             raise
         return {"path": str(target), "schema_version": copied_validation["schema_version"],
                 "integrity": "ok", "foreign_key_violations": 0,
