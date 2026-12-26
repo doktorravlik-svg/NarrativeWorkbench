@@ -120,13 +120,16 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
     _reject_same_file(source, target, "restore source must differ from the active database")
     _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
     _reject_hardlinked(target)
+    _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
     validation = _validate(source)
     target.parent.mkdir(parents=True, exist_ok=True)
     _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
     fd, temporary = tempfile.mkstemp(prefix=target.name + ".restore.", suffix=".tmp", dir=str(target.parent))
     try:
         os.close(fd)
+        _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
         _copy_database(source, temporary)
+        _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
         copied_validation = _validate(temporary)
         _sync_file(temporary)
         if copied_validation["schema_version"] != validation["schema_version"]:
@@ -152,7 +155,13 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
                     raise BackupError("cannot preserve current database before restore: %s" % exc) from exc
         try:
             # Recheck after preservation, immediately before publication.
-            _reject_hardlinked(target)
+            if preserved is None:
+                _reject_hardlinked(target)
+            else:
+                # The preservation link intentionally raises nlink to two.
+                if not os.path.samefile(target, preserved) or target.stat().st_nlink != 2:
+                    raise BackupError("restore target identity or hardlink count changed")
+            _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
             _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
             os.replace(temporary, target)
         except Exception:
