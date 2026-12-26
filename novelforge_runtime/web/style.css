@@ -8,7 +8,8 @@
   color-scheme:dark;
   --bg:oklch(5.9% 0.036 277deg); /* #111318 */
   --panel:oklch(11.3% 0.060 279deg); /* #1b1e26 */
-  --panel2:oklch(15.2% 0.079 280deg); /* #222631 */
+  --panel2:oklch(15.2% 0.079 280deg);
+  --field:var(--panel2); /* #222631 */
   --line:oklch(24.4% 0.101 278deg); /* #343a49 */
   --field-line:oklch(44.8% 0.224 274deg); /* #556b8f */
   --text:oklch(94.7% 0.032 272deg); /* #edf0f6 */
@@ -430,8 +431,6 @@ textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-vi
 .provider-select-row select{flex:1 1 auto;min-width:0}
 .provider-select-row .icon-btn,.model-input-row .icon-btn{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;font-size:15px}
 .settings-meta{font-size:.7875rem;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
-.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.25rem}
-.settings-footer .status{white-space:pre-wrap;flex:0 0 auto}
 
 main.workspace-grid{
   max-width:none;
@@ -1636,9 +1635,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .settings-section{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel)}
 .settings-section .topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .settings-section .topline h3{flex:none;margin:0;font-size:.875rem;font-weight:600}
-.settings-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .settings-meta{font-size:.75rem;color:var(--muted);margin-top:4px}
-.split{display:flex;gap:12px;flex-wrap:wrap}
 .provider-select-row,.model-input-row{display:flex;align-items:center;gap:6px}
 .provider-select-row select,.model-input-row input{flex:1 1 auto}
 .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -1659,11 +1656,11 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .reasoning-badge.check-neutral{background:var(--field);color:var(--muted);border:1px solid var(--line)}
 .check-neutral{background:var(--field);color:var(--muted);border:1px solid var(--line)}
 .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.6875rem;font-weight:600;white-space:nowrap}
-.pill.active{background:var(--accent);color:#fff}
-.pill.check-good{background:rgba(0,128,0,.1);color:green;border:1px solid rgba(0,128,0,.2)}
+.pill.active{background:var(--accent);color:var(--accent-fg)}
+.pill.check-good{background:rgba(0,128,0,.1);color:var(--good);border:1px solid rgba(0,128,0,.2)}
 .pill.check-neutral{background:rgba(128,128,128,.1);color:var(--muted);border:1px solid var(--line)}
 .pill.secondary{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.6875rem;font-weight:600;white-space:nowrap;background:var(--field);color:var(--muted);border:1px solid var(--line)}
-.check-good{background:rgba(0,128,0,.1);color:green;border:1px solid rgba(0,128,0,.2)}
+.check-good{background:rgba(0,128,0,.1);color:var(--good);border:1px solid rgba(0,128,0,.2)}
 
 /* Built-in help dialog (modules/help.js): wider than prompt dialogs,
    own scroll region; sections reuse .advanced-details accordions. */
@@ -2147,3 +2144,7 @@ header.header-compact #providerTestStatus.bad{
 .plotgrid-heatmap-total{display:block;font-size:17px;line-height:1.2}
 .plotgrid-heatmap-detail{display:block;font-size:10px;white-space:nowrap;margin-top:3px}
 .plotgrid-heatmap-empty{margin:4px 0}
+
+/* Settings status must remain shrinkable. */
+.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.settings-footer .status{flex:1 1 auto;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
