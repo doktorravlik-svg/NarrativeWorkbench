@@ -735,3 +735,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Define shared lease lifetime (open through close), exclusive restore lease (before validation through publication), fail-closed behavior, memory DB handling, Windows semantics and crash-release tests. Require all cooperating openers to use same protocol.
 - [ ] Preserve existing online backup semantics; do not require exclusive restore lease for ordinary live backup. External SQLite clients remain outside cooperative guarantee.
 - [ ] Historical database artifacts and physical power-loss validation remain open. No implementation or new test claimed in this audit checkpoint.
+
+
+### Package 4A — direct SQLite openers follow-up
+- [x] Inspected branch files common.py, backup.py, observer_facade.py and web.py. SQLiteStore owns the primary adapter connection; backup opens independent source/destination connections; observer_facade has two direct sqlite3.connect call sites with timeout=2; web server explicitly accepts observer_db_path.
+- [x] Repository code search is default-branch only and returned incomplete/older results; do not use it as proof of branch-wide inventory. Branch-file evidence above is verified; remaining production entry points require branch-wide tree/content scan.
+- [ ] Inspect observer read/write transaction lifetime and exception handling before choosing shared lease granularity. Ensure observer connections cannot start during exclusive restore.
+- [ ] Inspect web server ownership/shutdown and all remaining standalone entry points; no claim that every opener is covered.
+- [ ] Implement only after contract review: common cross-platform cooperative lease, shared opener lifetime, exclusive restore lifetime, deterministic subprocess tests, explicit external-client limitation. No dependency or production change in this checkpoint.
