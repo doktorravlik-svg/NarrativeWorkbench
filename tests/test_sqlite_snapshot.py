@@ -1,4 +1,6 @@
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,6 +46,67 @@ class SQLiteSnapshotTests(unittest.TestCase):
                 self.assertEqual(writer.execute("SELECT value FROM sample").fetchall(), [("stable",)])
             finally:
                 writer.close()
+
+    def test_process_kill_recovers_wal_before_verified_snapshot(self):
+        """Abrupt process termination must not publish its open transaction."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            source, dest = root / "live.db", root / "recovered.db"
+            with sqlite3.connect(source) as setup:
+                self.assertEqual(setup.execute(
+                    "PRAGMA journal_mode=WAL").fetchone()[0].lower(), "wal")
+                setup.execute("CREATE TABLE sample(value TEXT PRIMARY KEY)")
+                setup.execute("INSERT INTO sample VALUES ('committed')")
+                setup.commit()
+            child_code = (
+                "import sqlite3,sys; "
+                "db=sqlite3.connect(sys.argv[1]); "
+                "db.execute('BEGIN IMMEDIATE'); "
+                "db.execute(\"INSERT INTO sample VALUES ('uncommitted')\"); "
+                "print('transaction-ready',flush=True); "
+                "sys.stdin.readline()"
+            )
+            child = subprocess.Popen(
+                [sys.executable, "-u", "-c", child_code, str(source)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True)
+            try:
+                # Bound the handshake even if SQLite startup fails.
+                import queue
+                import threading
+                signals = queue.Queue()
+                threading.Thread(
+                    target=lambda: signals.put(child.stdout.readline()),
+                    daemon=True).start()
+                try:
+                    ready = signals.get(timeout=15)
+                except queue.Empty:
+                    self.fail("child did not reach its open transaction")
+                self.assertEqual(ready.strip(), "transaction-ready")
+                child.kill()
+                child.wait(timeout=15)
+                self.assertNotEqual(child.returncode, 0)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=15)
+                for stream in (child.stdin, child.stdout, child.stderr):
+                    if stream is not None:
+                        stream.close()
+            with sqlite3.connect(source) as recovered:
+                self.assertEqual(recovered.execute(
+                    "PRAGMA integrity_check").fetchone(), ("ok",))
+                self.assertEqual(recovered.execute(
+                    "SELECT value FROM sample").fetchall(), [("committed",)])
+                recovered.execute("INSERT INTO sample VALUES ('after-recovery')")
+                recovered.commit()
+            create_verified_snapshot(source, dest, pages=1)
+            with sqlite3.connect(dest) as restored:
+                self.assertEqual(restored.execute(
+                    "PRAGMA integrity_check").fetchone(), ("ok",))
+                self.assertEqual(restored.execute(
+                    "SELECT value FROM sample ORDER BY value").fetchall(),
+                    [("after-recovery",), ("committed",)])
 
     def test_validation_failure_never_publishes(self):
         with tempfile.TemporaryDirectory() as d:
