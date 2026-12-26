@@ -634,3 +634,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Scoped scene authoring field, continuity, split and long-label containment to #inspectorPane; no global overflow clipping or sticky-layout containment (964cca2).
 - [ ] Verify actual reported overlay in browser with selected scene, long labels, narrow desktop and mobile; screenshot not supplied, exact root cause remains unconfirmed.
 - [ ] Verify CI for WAL test and CSS revision; Package 4A remains open.
+
+### PLAN3 — Scene Inspector responsive browser regression
+- [x] Added long-label, textarea and expanded continuity containment checks at 390, 768 and 1280px in existing Playwright fixture (da34dc7; fixture URL correction 813ae7d).
+- [x] Adapter workflow 51917728868 passed both jobs for CSS revision 964cca2. This is not the visual workflow.
+- [ ] Confirm visual E2E on current PR revision; inspect failing geometry before further CSS changes.
