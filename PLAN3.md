@@ -920,3 +920,21 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added docs/GRAPH_BACKEND_RESEARCH.md with corrections, security boundary and optional prototype acceptance gate.
 - [ ] Await CI for this commit; no local tests, native extension, benchmark or main merge.
 - [ ] Continue Estaran P0 context/ACL and draft/canon integration; temporal graph remains research.
+
+
+### PLAN3 — Estaran / narrative knowledge design audit (2026-12-26)
+
+- [x] Reviewed supplied narrative database proposal against branch sources. Existing Ledger carries source_revision, source_state_version, lifecycle, certainty and assertion status; L4 known_by is normalized for secret/knowledge/clue records. Existing writing object state and drafts distinguish accepted pointer and lifecycle. Existing dependency graph is not a full epistemic or temporal graph.
+- [x] Keep SQLite/FTS5/recursive CTE as the production stack; no graph-engine migration or new dependency is justified by this proposal.
+- [x] Reject generic revisions/entities/chapters trigger DDL as a drop-in migration. Current schema uses branch-local identity, draft pointers and provenance; revision retention and restore semantics need an explicit existing-model audit. FTS is a derived index, not an audit log.
+- [x] Treat explicit scene/entity mentions as a candidate derived projection, not a source of truth. Use stable scene and entity UIDs, branch identity, source revision/hash, lifecycle and extraction method. Never infer an entity solely from a display name when ambiguous.
+- [x] Separate world facts, character beliefs, rumors and author knowledge. known_by alone is not a full epistemic model; no POV means fail closed for restricted facts. Do not expose author-only or contradictory candidate data in ordinary scene context.
+- [x] Distinguish narrative order, in-world event time and database transaction/provenance time. Flashback and parallel scenes require explicit temporal anchors; chapter number is not a valid substitute for world time. No bi-temporal claim until valid-time and recorded-time semantics are defined.
+- [x] Narrative lint must emit evidence-bearing warnings, not automatically reject creative prose. Location conflicts need overlapping in-world intervals; death needs resurrection/illusion exceptions; causality requires comparable temporal anchors; unmentioned threads are reminders, not proof of a plot hole.
+- [x] Character voice, pacing, travel, lexicon and graph bottlenecks remain optional advisory layers. FTS retrieves evidence but does not establish speaker identity or stylistic correctness. Travel needs route/mode/season assumptions; bridge analysis must specify graph and edge direction.
+- [ ] P0: audit current context/ACL evaluator and add Estaran regressions for author-only fact, POV knowledge, false belief, missing POV, draft vs accepted Canon, stale source and branch isolation. No schema change until coverage gap is demonstrated.
+- [ ] P1: define mention projection contract and rebuild/invalidation tests (scene edit, accepted draft replacement, archive/restore, move, fork, rollback, ambiguous alias). Verify current appearance heatmap/mention-like functionality before adding tables.
+- [ ] P1: define narrative/world/recorded time vocabulary and Estaran flashback/parallel-scene fixtures; preserve unknown time and explicit uncertainty. Do not compare opaque dates or chapter positions as if equivalent.
+- [ ] P1: implement read-only continuity lint prototype over verified existing data; return rule_id, severity, branch, evidence/source IDs, version and limitations. No automatic mutation or prose rejection.
+- [ ] P2: plot thread aging, character arc proposals, voice/pacing analysis, travel matrix, conlang lexicon and graph centrality remain backlog; promote only after measured author workflow need.
+- [ ] No code migration, new SQL table, external database or CI result is claimed by this audit. Exact current branch source audit only; validate implementation and tests separately.
