@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 from pathlib import Path
+from novelforge_maintenance import MaintenanceLease
 
 
 class BackupError(RuntimeError):
@@ -58,7 +59,7 @@ def _reject_sidecars(path, message):
         raise BackupError(message)
 
 
-def create_backup(database_path, destination_path):
+def _create_backup_locked(database_path, destination_path):
     """Create a consistent online backup using SQLite's backup API."""
     source = Path(database_path).expanduser().resolve()
     destination = Path(destination_path).expanduser().resolve()
@@ -83,7 +84,7 @@ def create_backup(database_path, destination_path):
         raise
 
 
-def restore_backup(database_path, backup_path, keep_current=True):
+def _restore_backup_locked(database_path, backup_path, keep_current=True):
     """Validate a backup first, then atomically replace the database file."""
     target = Path(database_path).expanduser().resolve()
     source = Path(backup_path).expanduser().resolve()
@@ -137,3 +138,17 @@ def restore_backup(database_path, backup_path, keep_current=True):
             os.unlink(temporary)
         except OSError:
             pass
+
+
+def create_backup(database_path, destination_path):
+    """Online backup under a cooperative shared source lease."""
+    with MaintenanceLease(database_path):
+        return _create_backup_locked(database_path, destination_path)
+
+
+def restore_backup(database_path, backup_path, keep_current=True):
+    """Exclusive lease covers validation, copy, preservation and publication."""
+    target = Path(database_path).expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with MaintenanceLease(target, exclusive=True):
+        return _restore_backup_locked(target, backup_path, keep_current)
