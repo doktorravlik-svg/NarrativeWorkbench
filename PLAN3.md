@@ -657,3 +657,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] PLAN3 checkpoint commit `7a82984b7b7d75172d20ffc5f940567b20ffbb98`: GitHub Actions push run 51919911075 completed successfully.
 - [x] Re-read actual process-kill test: child SQL quoting is valid; handshake is bounded; process is killed with an open transaction; integrity, rollback, subsequent write and verified snapshot restore are asserted.
 - [ ] Separate production-adapter migration process-kill matrix, independent historical release database artifacts, five-source lifecycle/collision audit and maintenance restore integration remain open. Do not interpret this generic WAL test as proof of all those cases.
+
+
+### Package 4A — cross-source identity regression
+- [x] Added transactional collision regression to existing CJK fixture: scene draft and scene note share UID, note update/delete must preserve draft; canonical parity and rollback checked (07da278).
+- [ ] Verify exact revision in CI; do not treat test addition as passing evidence.
+- [ ] Remaining: production migration process-kill, five-source lifecycle matrix, historical artifacts, maintenance restore integration.
