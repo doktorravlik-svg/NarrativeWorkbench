@@ -4,6 +4,11 @@
 
 Status: implementation in progress; no infrastructure freeze or main merge.
 
+### Scene/Sequel containment follow-up — 26.12.2026
+- [x] CI #7230 Adapter passed; UI #2304 failed 390/1280, passed 768. Browser diagnostics identified #sceneSequelPanel fields at 398px, outside prior #sceneDetailsFieldset selector.
+- [x] Constrained actual Scene/Sequel stacks, split grid tracks, labels and form controls; no schema change.
+- [ ] Verify final browser geometry at all three widths; do not mark UI green before CI.
+
 ### Combined continuation — 26.12.2026 (F1/F2 + UI)
 - [x] CI #7220 on 498de78: Adapter + Strict Contract passed; UI #2300 failed only Scene Inspector containment at 390/1280 (25 tests, 2 failures).
 - [x] Added explicit zero-min grid tracks and details width containment (a338290); added browser diagnostics for offending elements (356cb57). Browser result pending; previous CSS fix did not pass.

@@ -2234,3 +2234,23 @@ header.header-compact #providerTestStatus.bad{
   min-inline-size: 0;
   box-sizing: border-box;
 }
+
+/* Scene/Sequel lives outside sceneDetailsFieldset: constrain its own grid items. */
+#inspectorPane #sceneSequelPanel,
+#inspectorPane #sceneSequelPanel .stack,
+#inspectorPane #sceneSequelPanel .stack > div,
+#inspectorPane #sceneSequelPanel .split > div {
+  min-width: 0;
+  max-width: 100%;
+}
+#inspectorPane #sceneSequelPanel .split {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+#inspectorPane #sceneSequelPanel :is(label,input,select,textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
