@@ -4,6 +4,7 @@
 блокировка (state_version), строгий валидатор вывода. Актуальные версии — в
 SCHEMA_VERSION / ADAPTER_RELEASE ниже. Тесты: python -m unittest discover -s tests -p "test_*.py"."""
 import re, os, json, hashlib, sqlite3, time, uuid, threading, importlib.util
+from novelforge_maintenance import MaintenanceLease
 
 SCHEMA_VERSION = "0.2.2"
 ADAPTER_RELEASE = "0.2.2.0-rc1"
@@ -404,7 +405,26 @@ class SQLiteStore:
         legacy_control = getattr(sqlite3, "LEGACY_TRANSACTION_CONTROL", None)
         if legacy_control is not None:
             connect_options["autocommit"] = legacy_control
-        self.conn = sqlite3.connect(path, **connect_options)
+        self._maintenance_lease = MaintenanceLease(path)
+        try:
+            self.conn = sqlite3.connect(path, **connect_options)
+        except BaseException:
+            self._maintenance_lease.close()
+            raise
+        try:
+            self._configure_connection()
+        except BaseException:
+            try:
+                self.conn.close()
+            finally:
+                self._maintenance_lease.close()
+            raise
+        self.lock = threading.RLock()
+        self._transaction_state = threading.local()
+        self._broken_reason = None
+        self._closed = False
+
+    def _configure_connection(self):
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
         # SQLite docs recommend synchronous=NORMAL with WAL: durable across
@@ -414,13 +434,6 @@ class SQLiteStore:
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.conn.execute("PRAGMA busy_timeout=5000")
-        self.lock = threading.RLock()
-        self._transaction_state = threading.local()
-        # If SQLite cannot roll back a failed transaction, connection state is
-        # unknowable. Quarantine this store instead of reusing a possibly-open
-        # transaction for later requests.
-        self._broken_reason = None
-        self._closed = False
 
     def _ensure_usable(self):
         if self._closed:
@@ -580,6 +593,7 @@ class SQLiteStore:
                 pass
             finally:
                 self._closed = True
+                self._maintenance_lease.close()
 
 # ---------- Adapter ----------
 def _day(when):
