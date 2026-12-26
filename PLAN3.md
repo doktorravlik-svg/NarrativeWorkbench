@@ -876,3 +876,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Audited sqlite_snapshot.py: transaction context managers did not explicitly close reader, staging writer or validation connection. Replaced with contextlib.closing (9d1b9c4).
 - [x] Added real SQLite validation-failure regression asserting all three connections closed, no published destination and staging cleanup (449f9a1).
 - [ ] Exact new CI pending. Snapshot helper still explicitly does not coordinate application maintenance; caller-level lease integration remains open. Repository-wide opener inventory and historical artifacts remain open.
+
+### Package 4A — observer no-create race
+- [x] Exact previous snapshot lifecycle checkpoint a3128c9: push Adapter run 51966655273, PR Adapter run 51966662323 and UI run 51966662458 completed successfully.
+- [x] Runtime observer opens existing database using escaped SQLite URI mode=rw under shared lease; optional telemetry no longer creates an empty database if file disappears after precheck.
+- [x] Added deterministic simulated removal-before-open regression and special-character URI path regression in tests/test_runtime_observer_integration.py.
+- [ ] Verify exact observer code/test revision on remote CI; no local execution in this checkpoint.
+- [ ] Full opener inventory, durable rollup debounce, historical artifacts and physical durability remain open. No main merge.
