@@ -9,6 +9,32 @@ from novelforge_adapter.sqlite_snapshot import create_verified_snapshot
 
 
 class SQLiteSnapshotTests(unittest.TestCase):
+    def test_snapshot_closes_all_connections_after_validation_failure(self):
+        from unittest.mock import patch
+        real_connect = sqlite3.connect
+        opened = []
+        def tracked(*args, **kwargs):
+            connection = real_connect(*args, **kwargs)
+            opened.append(connection)
+            return connection
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source.db"
+            destination = Path(directory) / "snapshot.db"
+            connection = real_connect(source)
+            connection.execute("CREATE TABLE sample(id INTEGER)")
+            connection.close()
+            def reject(_):
+                raise ValueError("injected validation failure")
+            with patch("novelforge_adapter.sqlite_snapshot.sqlite3.connect", side_effect=tracked):
+                with self.assertRaisesRegex(ValueError, "injected"):
+                    create_verified_snapshot(source, destination, validate=reject)
+            self.assertEqual(len(opened), 3)
+            for connection in opened:
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    connection.execute("SELECT 1")
+            self.assertFalse(destination.exists())
+            self.assertEqual(list(Path(directory).glob(".nw-backup-*")), [])
+
     def test_wal_committed_rows_and_restore(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
