@@ -883,3 +883,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added deterministic simulated removal-before-open regression and special-character URI path regression in tests/test_runtime_observer_integration.py.
 - [ ] Verify exact observer code/test revision on remote CI; no local execution in this checkpoint.
 - [ ] Full opener inventory, durable rollup debounce, historical artifacts and physical durability remain open. No main merge.
+
+### Package 4A — FK startup verification and opener inventory
+- [x] Exact prior observer checkpoint d0ba5eb: push Adapter 51970369847, PR Adapter 51970376318 and UI 51970376315 completed successfully.
+- [x] SQLiteStore verifies PRAGMA foreign_keys readback and fails closed on unsupported or ignored enforcement. Existing constructor cleanup closes connection and releases maintenance lease on configuration failure.
+- [x] Added real FK constraint enforcement regression and simulated failed readback regression with connection closure and exclusive lease reacquisition.
+- [x] Expanded SQLite connection inventory with direct ownership, inspected delegation paths and explicit remaining audit boundaries.
+- [ ] Await exact new CI; local execution not performed in this checkpoint.
+- [ ] Snapshot helper caller-level lease ownership, web shutdown, remaining production and historical scripts, durable F2 debounce, historical artifacts and physical durability remain open.
