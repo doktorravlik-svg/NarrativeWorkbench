@@ -4,6 +4,16 @@
 
 Status: implementation in progress; no infrastructure freeze or main merge.
 
+### Combined continuation — 26.12.2026 (F1/F2 + UI)
+- [x] CI #7220 on 498de78: Adapter + Strict Contract passed; UI #2300 failed only Scene Inspector containment at 390/1280 (25 tests, 2 failures).
+- [x] Added explicit zero-min grid tracks and details width containment (a338290); added browser diagnostics for offending elements (356cb57). Browser result pending; previous CSS fix did not pass.
+- [x] F1: validated Summary durable input identity against task columns and recomputed source content hash before dispatch/retry/completion (3c0c64d). Existing completion revalidates accepted pointer, branch, hash and lease under write transaction.
+- [x] Added rehashed foreign target/draft/content/profile envelope regression (6a5d0c1); execution pending.
+- [x] F2 audit: deterministic rollup already reconciles transactionally, stores ordered lineage, reuses equivalent archive and waits for missing sources; synopsis has manifest fencing and durable queue. No new DDL justified by this slice.
+- [ ] Verify F1 regression and existing queue/rollup suite on final CI; verify visual containment on all viewport sizes. No green claim before completion.
+- [ ] Pending debounce/coalescing policy and direct opener inventory remain open; do not confuse deterministic archive with provider synopsis queue.
+
+
 ### Combined CI recovery — 26.12.2026
 - [x] CI #7209 exposed missing novelforge_output_contract in built wheel; added module to setuptools py-modules (3f0f599).
 - [x] CI #2296 exposed three stale branch placement fixtures and two inspector overflow cases; added placements and containment CSS (08fb270 plus subsequent fixture/CSS commits).
