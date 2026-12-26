@@ -1,5 +1,16 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
+### Package 4A — maintenance / snapshot source fencing (26.12.2026)
+
+- [x] CI #7190 passed for observer lease fix (82896d2).
+- [x] Restore now holds a shared snapshot lease throughout validation/copy and exclusive target lease; nonblocking acquisition prevents reverse-order deadlock.
+- [x] Backup and restore fsync the closed staging file before publication; POSIX parent directory fsync follows atomic replace. Windows directory durability is not claimed.
+- [x] Added snapshot lease contention and observer connection lifetime regression tests; execution pending on new CI.
+- [x] Added wheel installation smoke gate outside checkout; execution pending.
+- [ ] Recheck CI for e523e5d; complete direct opener inventory, hardlink alias policy, structured error classification, manifest and impact preview.
+- [ ] Package 4A remains open; no schema change, no main merge. Post-publication directory fsync failure may report an error after replacement; do not blindly retry without inspecting target.
+
+
 Актуально с 25.12.2026. Основной план реализации. PLAN2.md — архив достижений и проверок 0.1.4–0.1.28.
 
 База: Schema 0.1.28 / Adapter 0.1.28.0-rc1 / Core 2.2.4. Цель: Schema 0.2.0 / Adapter 0.2.0.0-rc1. Рабочая ветка work/novelforge-output-contract-e1-e8, PR #3; main не изменяется.
