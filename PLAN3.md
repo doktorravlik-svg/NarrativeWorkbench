@@ -753,3 +753,12 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Verify exact final revision on Ubuntu and Windows CI, including full suite and explicit new test discovery. No local execution in this checkpoint.
 - [ ] Branch-wide inventory still incomplete: inspect all direct sqlite3.connect, web shutdown, runtime and external tools before claiming complete coverage. External SQLite clients, hard-link aliases across distinct paths, network filesystems, fairness and physical power-loss durability are not covered.
 - [ ] Lock file must remain persistent; do not delete it while processes may run. Operator must stop non-cooperating SQLite clients before restore. Historical release database artifacts remain unverified.
+
+
+### Package 4A — CI 7181 regression follow-up
+- [x] Run 51934571092: Ubuntu adapter job failed in verified SQLite backup/restore (7 assertions); Windows storage job passed its configured steps, not the newly added maintenance tests. Later Ubuntu steps were skipped.
+- [x] Inspected job logs: all seven failures were exact directory inventories that omitted intentionally persistent maintenance lock files. Updated those assertions to include expected lock files explicitly; existing byte/sidecar/temp cleanup checks remain intact.
+- [x] Added novelforge_maintenance to setuptools py-modules; editable checkout alone does not prove wheel inclusion.
+- [x] Added explicit maintenance test invocation to both Ubuntu and Windows workflow steps, and compile coverage.
+- [ ] Await new CI; do not infer success from prior Windows job or claim full regression.
+- [ ] Wheel installation outside checkout and complete opener inventory remain separate verification gates.
