@@ -27,6 +27,53 @@ class SQLiteStoreRecoveryTests(unittest.TestCase):
     def _store(self, name: str) -> SQLiteStore:
         return SQLiteStore(os.path.join(self._tmp.name, name))
 
+    def test_foreign_keys_are_enabled_and_enforced(self):
+        store = self._store("foreign-keys.db")
+        self.addCleanup(store.close)
+        self.assertEqual(store.query("PRAGMA foreign_keys")[0][0], 1)
+        store.script("CREATE TABLE parent(id INTEGER PRIMARY KEY)")
+        store.script("CREATE TABLE child(parent_id INTEGER REFERENCES parent(id))")
+        with self.assertRaises(sqlite3.IntegrityError):
+            store.exec("INSERT INTO child VALUES (42)")
+        self.assertEqual(store.query("SELECT * FROM child"), [])
+
+    def test_failed_foreign_key_readback_closes_connection_and_releases_lease(self):
+        from unittest.mock import patch
+        from novelforge_maintenance import MaintenanceLease
+        real_connect = sqlite3.connect
+        opened = []
+        class CursorProxy:
+            def fetchone(self):
+                return (0,)
+        class ConnectionProxy:
+            def __init__(self, inner):
+                self.inner = inner
+                self.closed = False
+            def __setattr__(self, key, value):
+                if key == "row_factory" and "inner" in self.__dict__:
+                    self.inner.row_factory = value
+                else:
+                    object.__setattr__(self, key, value)
+            def execute(self, sql, *args):
+                if sql == "PRAGMA foreign_keys":
+                    return CursorProxy()
+                return self.inner.execute(sql, *args)
+            def close(self):
+                self.inner.close()
+                self.closed = True
+        def connect(*args, **kwargs):
+            proxy = ConnectionProxy(real_connect(*args, **kwargs))
+            opened.append(proxy)
+            return proxy
+        path = os.path.join(self._tmp.name, "failed-config.db")
+        with patch("novelforge_adapter.common.sqlite3.connect", side_effect=connect):
+            with self.assertRaisesRegex(StorageError, "foreign key enforcement"):
+                SQLiteStore(path)
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed)
+        with MaintenanceLease(path, exclusive=True):
+            pass
+
     def test_failed_commit_rolls_back_and_keeps_store_usable(self):
         store = self._store("recovery.db")
         self.addCleanup(store.close)
