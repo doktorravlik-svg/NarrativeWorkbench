@@ -13,6 +13,34 @@ REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fie
 
 
 class BackupTests(unittest.TestCase):
+    def test_restore_rejects_snapshot_sidecars_and_distinct_hardlinked_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            snapshot = Path(directory) / "snapshot.db"
+            alias = Path(directory) / "alias.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, snapshot)
+            original = db.read_bytes()
+            for suffix in ("-wal", "-shm", "-journal"):
+                sidecar = Path(str(snapshot) + suffix)
+                sidecar.write_bytes(b"sentinel")
+                try:
+                    with self.assertRaisesRegex(BackupError, "snapshot sidecars"):
+                        restore_backup(db, snapshot)
+                    self.assertEqual(db.read_bytes(), original)
+                finally:
+                    sidecar.unlink()
+            try:
+                os.link(str(db), str(alias))
+            except OSError as exc:
+                self.skipTest("hard links unavailable: %s" % exc)
+            with self.assertRaisesRegex(BackupError, "hardlinked"):
+                restore_backup(db, snapshot)
+            self.assertTrue(os.path.samefile(db, alias))
+            self.assertEqual(db.read_bytes(), original)
+
     def test_backup_restore_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "novelforge.db"
