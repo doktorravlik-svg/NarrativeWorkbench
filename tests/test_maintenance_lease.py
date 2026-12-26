@@ -104,6 +104,11 @@ class MaintenanceLeaseTests(unittest.TestCase):
             store.exec("CREATE TABLE branches(id TEXT PRIMARY KEY)")
             store.exec("INSERT INTO meta VALUES('schema_version','test')")
             store.close()
+            # This test isolates lease fencing, not WAL-sidecar cleanup.
+            # Use a closed rollback-journal target so the live backup reader
+            # cannot legitimately leave WAL/SHM artifacts that block restore.
+            with sqlite3.connect(target) as connection:
+                self.assertEqual(connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0], "delete")
             create_backup(target, snapshot)
             original = target.read_bytes()
             with MaintenanceLease(snapshot, exclusive=True):

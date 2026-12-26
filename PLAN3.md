@@ -859,3 +859,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Package 4A — Backup CI fixture alignment
 - [x] CI 4e742958: UI and Windows storage passed; Adapter failed two standalone backup regressions.
 - [x] Late-sidecar injection mock forwards immutable keyword; live source assertion allows only legitimate SQLite WAL/SHM in addition to exact expected destination artifacts. Destination preservation and injected-sidecar checks retained. CI pending.
+
+
+### Package 4A — Lease fixture isolation
+- [x] CI d30ea1e: standalone backup fixture progressed; lease restore test failed because live WAL source sidecars remained.
+- [x] Isolate exclusive snapshot lease test using closed DELETE-journal target; retain fail-closed production sidecar policy. CI pending.
