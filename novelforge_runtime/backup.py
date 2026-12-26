@@ -3,7 +3,7 @@ import os
 import sqlite3
 import tempfile
 from pathlib import Path
-from novelforge_maintenance import MaintenanceLease
+from novelforge_maintenance import MaintenanceLease, MaintenanceBusyError
 
 
 class BackupError(RuntimeError):
@@ -142,13 +142,23 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
 
 def create_backup(database_path, destination_path):
     """Online backup under a cooperative shared source lease."""
-    with MaintenanceLease(database_path):
-        return _create_backup_locked(database_path, destination_path)
+    source = Path(database_path).expanduser().resolve()
+    destination = Path(destination_path).expanduser().resolve()
+    _reject_same_file(source, destination, "backup destination must differ from the active database")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with MaintenanceLease(source), MaintenanceLease(destination, exclusive=True):
+            return _create_backup_locked(source, destination)
+    except MaintenanceBusyError as exc:
+        raise BackupError("close all NovelForge processes; maintenance lease unavailable: %s" % exc) from exc
 
 
 def restore_backup(database_path, backup_path, keep_current=True):
     """Exclusive lease covers validation, copy, preservation and publication."""
     target = Path(database_path).expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
-    with MaintenanceLease(target, exclusive=True):
-        return _restore_backup_locked(target, backup_path, keep_current)
+    try:
+        with MaintenanceLease(target, exclusive=True):
+            return _restore_backup_locked(target, backup_path, keep_current)
+    except MaintenanceBusyError as exc:
+        raise BackupError("close all NovelForge processes; maintenance lease unavailable: %s" % exc) from exc
