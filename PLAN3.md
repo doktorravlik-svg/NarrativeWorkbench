@@ -891,3 +891,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Expanded SQLite connection inventory with direct ownership, inspected delegation paths and explicit remaining audit boundaries.
 - [ ] Await exact new CI; local execution not performed in this checkpoint.
 - [ ] Snapshot helper caller-level lease ownership, web shutdown, remaining production and historical scripts, durable F2 debounce, historical artifacts and physical durability remain open.
+
+
+### PLAN3 — Estaran reference fixture current-contract audit
+- [x] Exact prior checkpoint 1674310: push Adapter run 51982496570, PR Adapter run 51982503603 and UI run 51982503560 completed successfully.
+- [x] Audited public JSON, mirrored fixture, loader, primary and extended tests, Russian authoring guide. Fixture 1.0.0 is a teaching contract, not SQLite schema version; latest schema changes do not automatically expand its coverage.
+- [x] Added expected-reference consistency and actual CLI --check-only regression; added isolated reference backup/restore round-trip checking restored dependency count and foreign keys.
+- [x] Documented actual parameter types, values, limitations, and safe invocation; no new fixture data or schema migration.
+- [ ] Await exact CI for 52c8af5 / subsequent documentation checkpoint. No local test execution. Full summary/rollup example, draft/canon lifecycle and archive/restore example remain open.
