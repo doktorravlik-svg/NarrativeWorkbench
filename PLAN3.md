@@ -837,3 +837,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Align single-kind explicit reconciliation with the existing two-kind contract: reject bool, float, string, None and negative versions before opening the write transaction; accept nonnegative integer including zero.
 - [x] Add boundary regressions to explicitly executed Summary queue suite: invalid versions never begin, injected second-kind failure rolls back without commit, waiting state commits normally with both result keys. Mocked tests establish orchestration, not actual SQLite atomicity; existing integration coverage remains necessary.
 - [ ] Verify this code/test revision in remote CI. No debounce worker, schema migration or release gate closure in this package.
+
+### PLAN3 — F2 real SQLite two-kind rollback regression
+- [x] Exact previous code checkpoint `5327a052786197677ad74689819b1e6a74ea425a`: push Adapter #7237 / run 51952598508, PR Adapter #7238 / run 51952604763, UI #2308 / run 51952604720 all completed successfully.
+- [x] Added real SQLite trigger fault injection for explicit two-kind reconciliation: detailed insert fails after one_line insert; assert no archive or lineage survives, retry creates both, repeat reuses both and foreign keys remain clean.
+- [ ] Await exact revision CI. This does not implement debounce or prove process-kill recovery for this particular operation.

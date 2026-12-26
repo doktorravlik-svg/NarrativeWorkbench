@@ -705,6 +705,36 @@ class SummaryQueueTests(unittest.TestCase):
         with self.assertRaises(VersionConflict):
             self.adapter.reconcile_chapter_scene_summary_rollup("b1", "ch1", version - 1)
 
+    def test_explicit_two_kind_reconcile_sqlite_rolls_back_first_archive_on_second_failure(self):
+        first = self.accepted_scene("First accepted prose.")
+        second = self._add_second_accepted_scene()
+        for scene, draft in (("sc1", first), ("sc2", second)):
+            self._put_scene_summary(scene, draft, "Short " + scene, "one_line")
+            self._put_scene_summary(scene, draft, "Detailed " + scene, "detailed")
+        version = self.adapter.get_state_version("b1")
+        self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+        self.adapter.db.exec(
+            "CREATE TRIGGER fail_second_explicit_rollup BEFORE INSERT ON chapter_rollup_projections "
+            "WHEN NEW.summary_kind='detailed' BEGIN SELECT RAISE(ABORT,'second kind failure'); END")
+        self.adapter.db.commit()
+        try:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "second kind failure"):
+                self.adapter.reconcile_chapter_scene_summary_rollups("b1", "ch1", version)
+            self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_projections"))
+            self.assertFalse(self.adapter.db.query("SELECT * FROM chapter_rollup_sources"))
+        finally:
+            self.adapter.db.exec("DROP TRIGGER fail_second_explicit_rollup")
+            self.adapter.db.commit()
+        result = self.adapter.reconcile_chapter_scene_summary_rollups("b1", "ch1", version)
+        self.assertEqual({kind: result[kind]["status"] for kind in result},
+                         {"one_line": "created", "detailed": "created"})
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_projections")), 2)
+        self.assertEqual(len(self.adapter.db.query("SELECT * FROM chapter_rollup_sources")), 4)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+        repeated = self.adapter.reconcile_chapter_scene_summary_rollups("b1", "ch1", version)
+        self.assertEqual({kind: repeated[kind]["status"] for kind in repeated},
+                         {"one_line": "reused", "detailed": "reused"})
+
     def test_rollup_reuses_archive_after_unaccepted_draft_advances_branch(self):
         version = self._archive_ready()
         first = self.adapter.persist_chapter_scene_summary_rollup("b1", "ch1", version)
