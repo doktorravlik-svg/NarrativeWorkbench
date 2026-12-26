@@ -226,5 +226,6 @@ jobs:
           PYTHONPATH: .
         run: |
           python tests/test_sqlite_snapshot.py
+          python tests/test_standalone_backup.py
           python tests/test_cjk_trigram_search.py
           python tests/test_literal_search.py
