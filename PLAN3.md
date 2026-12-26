@@ -870,3 +870,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Source audit found _normalize_staging used SQLite connection as transaction context manager, which does not explicitly close the connection. Changed to try/finally close before validation and publication (593c948).
 - [x] Added real SQLite regression for successful normalization and injected open transaction failure, verifying connection is closed and uncommitted row is rolled back (96e2248).
 - [ ] Await exact final branch CI for these changes. Full opener inventory, historical artifacts and physical durability remain open. No release gate closure.
+
+### Package 4A — snapshot connection lifecycle continuation
+- [x] Exact checkpoint 62790f8: push Adapter 51963534297, PR Adapter 51963540655 and UI 51963540589 completed successfully.
+- [x] Audited sqlite_snapshot.py: transaction context managers did not explicitly close reader, staging writer or validation connection. Replaced with contextlib.closing (9d1b9c4).
+- [x] Added real SQLite validation-failure regression asserting all three connections closed, no published destination and staging cleanup (449f9a1).
+- [ ] Exact new CI pending. Snapshot helper still explicitly does not coordinate application maintenance; caller-level lease integration remains open. Repository-wide opener inventory and historical artifacts remain open.
