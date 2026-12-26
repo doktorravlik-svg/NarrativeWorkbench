@@ -619,3 +619,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Verified existing en/uk common.cancel translations; corrected Lore entity cancel binding (fb61c5c).
 - [ ] Run HTML5 validation, inspector containment/collapse E2E, responsive and theme visual checks. No UI closure or full CI claim.
 - [ ] Package 4A remains open: verify final CI, historical snapshots, FTS lifecycle and WAL recovery independently of UI fixes.
+
+### PLAN3 — combined UI structural and CI verification
+- [x] Push workflow 51915268498 on checkpoint 9ffb52c completed successfully; job results checked separately. This verifies that revision only, not later documentation commits.
+- [x] Static tag-stack audit of current web/index.html found no mismatched or unclosed tags and no duplicate IDs among 663 unique IDs. This is not a full HTML5 parser or browser accessibility audit.
+- [ ] Run browser inspector containment, responsive layouts and theme contrast checks before UI closure.
+- [ ] Package 4A remains open pending historical SQLite snapshots, FTS lifecycle and WAL recovery matrix; green CI is necessary but not sufficient.
