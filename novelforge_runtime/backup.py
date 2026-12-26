@@ -77,10 +77,13 @@ def _copy_database(source, destination, *, immutable=False):
 
 def _normalize_staging(path):
     """Publish a self-contained rollback-journal snapshot, never a live WAL."""
-    with sqlite3.connect(str(path)) as db:
+    db = sqlite3.connect(str(path))
+    try:
         mode = db.execute("PRAGMA journal_mode=DELETE").fetchone()
         if not mode or mode[0].lower() != "delete":
             raise BackupError("cannot normalize staging journal mode")
+    finally:
+        db.close()
 
 
 def _reject_same_file(source, destination, message):
