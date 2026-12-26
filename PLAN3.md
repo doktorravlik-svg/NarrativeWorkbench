@@ -663,3 +663,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added transactional collision regression to existing CJK fixture: scene draft and scene note share UID, note update/delete must preserve draft; canonical parity and rollback checked (07da278).
 - [ ] Verify exact revision in CI; do not treat test addition as passing evidence.
 - [ ] Remaining: production migration process-kill, five-source lifecycle matrix, historical artifacts, maintenance restore integration.
+
+
+### Package 4A — Windows WAL and FTS parity
+- [x] Run 51921410421 passed Ubuntu adapter-tests and Windows existing storage job; collision regression confirmed in Ubuntu.
+- [x] Extended Windows job to execute existing SQLite snapshot, CJK trigram and literal search suites (d460037).
+- [ ] Confirm exact workflow revision on both platforms; Windows FTS capability and process-kill results must not be inferred before execution.
+- [ ] Production migration process-kill and historical artifact verification remain separate gates.
