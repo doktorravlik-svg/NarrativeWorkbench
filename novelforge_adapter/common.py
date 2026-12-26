@@ -433,6 +433,10 @@ class SQLiteStore:
         # avoiding an fsync on every commit.
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
+        # A silently ignored pragma must not leave relational writes unprotected.
+        fk = self.conn.execute("PRAGMA foreign_keys").fetchone()
+        if fk is None or fk[0] != 1:
+            raise StorageError("SQLite foreign key enforcement is unavailable")
         self.conn.execute("PRAGMA busy_timeout=5000")
 
     def _ensure_usable(self):
