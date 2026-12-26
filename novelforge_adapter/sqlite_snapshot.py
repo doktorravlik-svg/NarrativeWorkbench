@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from typing import Callable
 
@@ -40,10 +41,10 @@ def create_verified_snapshot(
     os.close(fd)
     tmp = Path(name)
     try:
-        with sqlite3.connect(src.as_uri() + "?mode=ro", uri=True) as reader:
-            with sqlite3.connect(tmp) as writer:
+        with closing(sqlite3.connect(src.as_uri() + "?mode=ro", uri=True)) as reader:
+            with closing(sqlite3.connect(tmp)) as writer:
                 reader.backup(writer, pages=pages, sleep=sleep)
-        with sqlite3.connect(tmp.as_uri() + "?mode=ro", uri=True) as check:
+        with closing(sqlite3.connect(tmp.as_uri() + "?mode=ro", uri=True)) as check:
             rows = check.execute("PRAGMA quick_check").fetchall()
             if rows != [("ok",)]:
                 raise sqlite3.DatabaseError(f"snapshot quick_check failed: {rows!r}")
