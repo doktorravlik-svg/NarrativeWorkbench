@@ -1,5 +1,25 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
+## Architecture audit disposition — M0/F1–F9 (26.12.2026)
+
+Status: implementation in progress; no infrastructure freeze or main merge.
+
+- [x] Restore rejects snapshot SQLite sidecars and hardlinked publication targets; backup rejects hardlinked existing destination (cc5b146).
+- [x] Added restore snapshot sidecar and distinct hardlink regression (39134b0); CI verification pending.
+- [ ] Audit migration runner transaction boundaries and cross-process lease; retain BEGIN IMMEDIATE unless actual journal-mode requirements justify EXCLUSIVE. Re-read version under lock.
+- [ ] Add fresh/historical schema semantic fingerprint using table_xinfo, index_xinfo, foreign_key_list and required trigger/FTS behavior; compare data and strict positional contracts separately.
+- [ ] Inventory all direct SQLite openers; enforce foreign_keys ON before RW transactions and verify setting.
+- [ ] Test process-kill migration rollback, concurrent upgrade, stale sidecars, post-publication durability errors and Windows replacement.
+- [ ] Verify branch placement collation, unique scope, fork/cherry-pick collisions, scoped rebalance thresholds and rollback.
+- [ ] Probe actual FTS trigram creation and MATCH behavior; test ACL/branch filtering before LIMIT.
+- [ ] Verify scene/chapter summary publication against expected revision, content hash, branch and complete source lineage; stale results must not overwrite accepted state.
+- [ ] Coalesce pending rollup jobs with bounded debounce; preserve leased job fencing and follow-up scheduling.
+- [ ] Use same ACL/state evaluator for preview and production; validate L3/L4 knowledge and exact source selection.
+- [ ] Token estimator: provider capability, exact count where available, conservative fallback and reserved output budget.
+- [ ] Replay: retain immutable input or resolvable versioned source snapshot, provider/model/preset/template and generation parameters; seed alone does not guarantee reproducibility.
+- [ ] F6 analytics remains read-only; use projections only when query cost warrants.
+- [ ] Run full CI on final combined head, including Linux and Windows storage. No claim of completion before green results.
+
 ### Package 4A — maintenance / snapshot source fencing (26.12.2026)
 
 - [x] CI #7190 passed for observer lease fix (82896d2).
