@@ -71,6 +71,12 @@ def _reject_same_file(source, destination, message):
             raise BackupError("cannot establish distinct database files: %s" % exc) from exc
 
 
+def _reject_hardlinked(path):
+    """Replacement must not leave another database pathname on the old inode."""
+    if path.exists() and path.stat().st_nlink > 1:
+        raise BackupError("cannot replace a hardlinked database: %s" % path)
+
+
 def _reject_sidecars(path, message):
     if any(Path(str(path) + suffix).exists() for suffix in ("-wal", "-shm", "-journal")):
         raise BackupError(message)
@@ -83,6 +89,7 @@ def _create_backup_locked(database_path, destination_path):
     if not source.is_file():
         raise BackupError("source database does not exist: %s" % source)
     _reject_same_file(source, destination, "backup destination must differ from the active database")
+    _reject_hardlinked(destination)
     _reject_sidecars(destination, "close all SQLite processes; destination sidecars prevent safe backup replacement")
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=destination.name + ".", suffix=".tmp", dir=str(destination.parent))
@@ -91,6 +98,7 @@ def _create_backup_locked(database_path, destination_path):
         _copy_database(source, temporary)
         validation = _validate(temporary)
         _sync_file(temporary)
+        _reject_hardlinked(destination)
         _reject_sidecars(destination, "close all SQLite processes; destination sidecars prevent safe backup replacement")
         os.replace(temporary, destination)
         _sync_directory(destination.parent)
@@ -110,6 +118,8 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
     if not source.is_file():
         raise BackupError("backup file does not exist: %s" % source)
     _reject_same_file(source, target, "restore source must differ from the active database")
+    _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
+    _reject_hardlinked(target)
     validation = _validate(source)
     target.parent.mkdir(parents=True, exist_ok=True)
     _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
@@ -121,6 +131,7 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
         _sync_file(temporary)
         if copied_validation["schema_version"] != validation["schema_version"]:
             raise BackupError("restored copy schema version changed during copy")
+        _reject_hardlinked(target)
         _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
         preserved = None
         if target.exists() and keep_current:
@@ -141,6 +152,7 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
                     raise BackupError("cannot preserve current database before restore: %s" % exc) from exc
         try:
             # Recheck after preservation, immediately before publication.
+            _reject_hardlinked(target)
             _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
             os.replace(temporary, target)
         except Exception:
