@@ -1650,7 +1650,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
                     result = pane.evaluate("""el => {
                         const p=el.getBoundingClientRect();
                         const nodes=[...el.querySelectorAll('#sceneDetailsFieldset input,#sceneDetailsFieldset textarea,#sceneDetailsFieldset select,#sceneDetailsFieldset label,#continuityEditor details')].filter(n=>n.getClientRects().length);
-                        return {client:el.clientWidth,scroll:el.scrollWidth,pane:[p.left,p.right],nodes:nodes.map(n=>{const r=n.getBoundingClientRect();return [r.left,r.right]}),overflow:nodes.filter(n=>{const r=n.getBoundingClientRect();return r.right>p.right+2}).map(n=>({tag:n.tagName,id:n.id,cls:n.className,display:getComputedStyle(n).display,width:getComputedStyle(n).width,parent:n.parentElement?.id}))}};
+                        return {client:el.clientWidth,scroll:el.scrollWidth,pane:[p.left,p.right],nodes:nodes.map(n=>{const r=n.getBoundingClientRect();return [r.left,r.right]}),overflow:nodes.filter(n=>{const r=n.getBoundingClientRect();return r.right>p.right+2}).map(n=>({tag:n.tagName,id:n.id,cls:n.className,display:getComputedStyle(n).display,width:getComputedStyle(n).width,parent:n.parentElement?.id}))};
                     }""")
                     self.assertLessEqual(result["scroll"], result["client"] + 1, result)
                     self.assertTrue(all(a >= result["pane"][0]-2 and b <= result["pane"][1]+2 for a,b in result["nodes"]), result)
