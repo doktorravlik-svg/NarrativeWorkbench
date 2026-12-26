@@ -169,6 +169,33 @@ class RuntimeObserverIntegrationTests(unittest.TestCase):
                 adapter.reconcile_chapter_scene_summary_rollups("main", "chapter", invalid)
         adapter.db.begin.assert_not_called()
 
+    def test_observer_does_not_recreate_database_removed_during_lease_wait(self):
+        from contextlib import contextmanager
+        from unittest.mock import patch
+
+        observer = RuntimeObserverFacade(self.path)
+
+        @contextmanager
+        def remove_before_open(_path):
+            self.path.unlink()
+            yield
+
+        # The initial is_file() succeeds; simulate removal before sqlite opens.
+        with patch("novelforge_runtime.observer_facade.MaintenanceLease",
+                   side_effect=remove_before_open):
+            self.assertFalse(observer.close())
+        self.assertFalse(self.path.exists())
+
+    def test_observer_existing_uri_special_character_path(self):
+        path = self.path.parent / "observer #? unicode.db"
+        with sqlite3.connect(path) as conn:
+            conn.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        observer = RuntimeObserverFacade(path)
+        self.assertTrue(observer.close())
+        with sqlite3.connect(path) as conn:
+            self.assertIsNotNone(conn.execute(
+                "SELECT value FROM meta WHERE key=?", (META_OBSERVER_KEY,)).fetchone())
+
     def test_stale_writer_cannot_overwrite_newer_baseline(self):
         a, b = RuntimeObserverFacade(self.path), RuntimeObserverFacade(self.path)
         self.assertTrue(a.close())
