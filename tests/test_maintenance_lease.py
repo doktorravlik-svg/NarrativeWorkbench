@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ from pathlib import Path
 from novelforge_adapter.common import SQLiteStore
 from novelforge_maintenance import MaintenanceBusyError, MaintenanceLease
 from novelforge_runtime.observer_facade import RuntimeObserverFacade
+from novelforge_runtime.backup import BackupError, create_backup, restore_backup
 
 
 class MaintenanceLeaseTests(unittest.TestCase):
@@ -72,6 +74,26 @@ class MaintenanceLeaseTests(unittest.TestCase):
                 self.assertFalse(observer.load_from_meta())
                 self.assertFalse(observer.save_to_meta())
             self.assertTrue(observer.save_to_meta())
+
+    def test_live_backup_allowed_but_restore_refuses_open_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "active.sqlite"
+            backup = Path(tmp) / "backup.sqlite"
+            store = SQLiteStore(target)
+            store.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
+            store.exec("CREATE TABLE branches(id TEXT PRIMARY KEY)")
+            store.exec("INSERT INTO meta VALUES('schema_version','test')")
+            try:
+                self.assertEqual(create_backup(target, backup)["integrity"], "ok")
+                with self.assertRaisesRegex(BackupError, "maintenance lease unavailable"):
+                    restore_backup(target, backup)
+                self.assertTrue(target.exists())
+                self.assertTrue(backup.exists())
+            finally:
+                store.close()
+            result = restore_backup(target, backup)
+            self.assertEqual(result["integrity"], "ok")
+            self.assertTrue(Path(result["preserved_previous_database"]).exists())
 
     def test_memory_store_does_not_create_lock_file(self):
         store = SQLiteStore(":memory:")
