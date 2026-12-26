@@ -823,3 +823,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added explicit maintenance test invocation to both Ubuntu and Windows workflow steps, and compile coverage.
 - [ ] Await new CI; do not infer success from prior Windows job or claim full regression.
 - [ ] Wheel installation outside checkout and complete opener inventory remain separate verification gates.
+
+
+### PLAN3 — exact green checkpoint and F2 scheduling contract
+- [x] Exact branch commit `a52e0862e6db40193712b0aedcbfbbdc79e8f719`: push Adapter + Strict Contract #7233 / run 51950935553 completed successfully; PR Adapter + Strict Contract #7234 / run 51950940311 completed successfully; UI visual E2E #2306 / run 51950940303 completed successfully. These are remote CI results, not local execution.
+- [x] Reviewed current F2 transaction boundaries at the same revision: lifecycle mutation reconciles both kinds before commit; scene Summary completion persists its projection, marks leased task completed and reconciles the affected chapter in the same transaction. Missing sources return waiting_for_sources; other errors propagate and roll back.
+- [x] Confirmed existing explicit two-kind reconciliation already provides atomic deterministic catch-up and does not enqueue provider work. Keep it as the correctness fallback.
+- [ ] Actual trailing-edge debounce is not implemented by this checkpoint. Define durable dirty-key ownership, due time, crash recovery, branch-version fence and lifecycle cancellation before adding a dispatcher. Do not delay the existing correctness-critical transactional reconciliation until those semantics are tested.
+- [ ] Complete repository-wide SQLite opener inventory and historical release artifact verification remain open. No main merge or release gate closure.
