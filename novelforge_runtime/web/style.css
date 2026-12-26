@@ -2148,3 +2148,39 @@ header.header-compact #providerTestStatus.bad{
 /* Settings status must remain shrinkable. */
 .settings-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 .settings-footer .status{flex:1 1 auto;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Scene Inspector: contain long authoring content within its scrollable pane.
+   Do not contain layout/paint: sticky tabs and native overlays must remain usable. */
+#inspectorPane #panelScene,
+#inspectorPane #panelScene > .panel,
+#inspectorPane #sceneDetailsFieldset,
+#inspectorPane #sceneDetailsFieldset > *,
+#inspectorPane #sceneDetailsFieldset .stack,
+#inspectorPane #sceneDetailsFieldset .split,
+#inspectorPane #continuityEditor,
+#inspectorPane #continuityEditor details,
+#inspectorPane #continuityEditor details > summary {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+#inspectorPane #sceneDetailsFieldset .split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#inspectorPane #sceneDetailsFieldset .split > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+#inspectorPane #sceneDetailsFieldset :is(label, .muted, .status, summary, .uid-hint) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+#inspectorPane #sceneDetailsFieldset :is(input, select, textarea) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+#inspectorPane #continuityEditor details > summary {
+  white-space: normal;
+}
