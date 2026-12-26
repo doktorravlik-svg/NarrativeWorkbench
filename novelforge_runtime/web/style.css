@@ -2213,3 +2213,24 @@ header.header-compact #providerTestStatus.bad{
 #inspectorPane #continuityEditor details > div .split {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Explicit zero-min tracks are required at every grid boundary: auto tracks
+   can retain the intrinsic width of a native details element even when clipped. */
+#inspectorPane #sceneDetailsFieldset,
+#inspectorPane #continuityEditor,
+#inspectorPane #continuityEditor details > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+#inspectorPane #continuityEditor details {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  justify-self: stretch;
+  box-sizing: border-box;
+}
+#inspectorPane #continuityEditor details > summary {
+  inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
