@@ -349,6 +349,43 @@ class CJKTrigramSearchTests(unittest.TestCase):
         self.assertTrue(any(row["source_uid"] == draft["draft_uid"] for row in hits), hits)
         self.adapter._verify_trigram_search_index()
 
+    def test_reopened_triggers_preserve_all_five_source_identities(self):
+        """Inspect executable DDL, including OLD deletion and NEW reindexing."""
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        self.adapter.close()
+        self.adapter = Adapter(self.path, REGISTRY)
+        definitions = {
+            row["name"]: "".join(row["sql"].lower().split())
+            for row in self.adapter.db.query(
+                "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
+                "AND name LIKE 'trg_fts_trigram_%'")
+        }
+        identities = {
+            "scene_draft": ("draft_uid", "scene_uid", "content", "status"),
+            "chapter_draft": ("draft_uid", "chapter_uid", "content", "status"),
+            "freeform_draft": ("draft_uid", "document_uid", "content", "status"),
+            "scene_note": ("note_uid", "scene_uid", "content", "lifecycle_state"),
+            "ledger": ("record_uid", "rec_type", "now_value", "assertion_status"),
+        }
+        self.assertEqual(len(definitions), 3 * len(identities))
+        for kind, (uid, parent, body, eligibility) in identities.items():
+            with self.subTest(source=kind):
+                prefix = "trg_fts_trigram_" + kind + "_"
+                insert = definitions[prefix + "insert"]
+                update = definitions[prefix + "update"]
+                delete = definitions[prefix + "delete"]
+                for sql in (insert, update):
+                    for field in ("branch_uid", uid, parent, body):
+                        self.assertIn("new." + field, sql)
+                self.assertIn("new." + eligibility, update)
+                for sql in (update, delete):
+                    self.assertIn("branch_uid=old.branch_uid", sql)
+                    self.assertIn("source_kind='" + kind + "'", sql)
+                    self.assertIn("source_uid=old." + uid, sql)
+                self.assertIn("afterupdateofbranch_uid," + uid, update)
+                self.assertIn("where", update)
+
     def test_short_cjk_queries_keep_unicode61_semantics(self):
         self.assertIsNone(self.adapter._cjk_trigram_query("手紙"))
         self.assertTrue(self.adapter._fts_query("手紙"))
