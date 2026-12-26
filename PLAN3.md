@@ -625,3 +625,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Static tag-stack audit of current web/index.html found no mismatched or unclosed tags and no duplicate IDs among 663 unique IDs. This is not a full HTML5 parser or browser accessibility audit.
 - [ ] Run browser inspector containment, responsive layouts and theme contrast checks before UI closure.
 - [ ] Package 4A remains open pending historical SQLite snapshots, FTS lifecycle and WAL recovery matrix; green CI is necessary but not sufficient.
+
+### PLAN3 — WAL snapshot isolation regression
+- [x] Extended existing SQLite snapshot suite with deterministic uncommitted WAL exclusion, source transaction preservation, restored row parity and integrity_check (de55b89).
+- [ ] Verify test on CI for its exact revision; historical file snapshots and process-kill recovery remain separate acceptance gates.
