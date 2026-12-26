@@ -2184,3 +2184,19 @@ header.header-compact #providerTestStatus.bad{
 #inspectorPane #continuityEditor details > summary {
   white-space: normal;
 }
+
+/* Flex children in continuity accordions must shrink, not force the summary wider. */
+#inspectorPane #continuityEditor details > summary > :not(.pill) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+#inspectorPane #continuityEditor details > summary .pill,
+#inspectorPane #continuityEditor details > summary::before {
+  flex: 0 0 auto;
+}
+#inspectorPane #continuityEditor details > div,
+#inspectorPane #continuityEditor details > div > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
