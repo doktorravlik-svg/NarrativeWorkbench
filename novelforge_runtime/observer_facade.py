@@ -105,7 +105,7 @@ class RuntimeObserverFacade:
                                   "healthy": self._healthy, "fallback": self._fallback},
                                  separators=(",", ":"), allow_nan=False)
             try:
-                with sqlite3.connect(str(self.db_path), timeout=2) as conn:
+                with self._connect() as conn:
                     conn.execute("BEGIN IMMEDIATE")
                     row = conn.execute("SELECT value FROM meta WHERE key=?", (META_OBSERVER_KEY,)).fetchone()
                     if row:
@@ -120,7 +120,7 @@ class RuntimeObserverFacade:
                 self._generation = generation
                 self._updates = 0
                 return True
-            except (sqlite3.Error, ValueError, TypeError):
+            except (sqlite3.Error, ValueError, TypeError, OSError):
                 self._emit("baseline_save_failed")
                 return False
 
