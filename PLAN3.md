@@ -629,3 +629,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### PLAN3 — WAL snapshot isolation regression
 - [x] Extended existing SQLite snapshot suite with deterministic uncommitted WAL exclusion, source transaction preservation, restored row parity and integrity_check (de55b89).
 - [ ] Verify test on CI for its exact revision; historical file snapshots and process-kill recovery remain separate acceptance gates.
+
+### PLAN3 — Scene Inspector overflow containment
+- [x] Scoped scene authoring field, continuity, split and long-label containment to #inspectorPane; no global overflow clipping or sticky-layout containment (964cca2).
+- [ ] Verify actual reported overlay in browser with selected scene, long labels, narrow desktop and mobile; screenshot not supplied, exact root cause remains unconfirmed.
+- [ ] Verify CI for WAL test and CSS revision; Package 4A remains open.
