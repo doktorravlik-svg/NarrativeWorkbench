@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from novelforge_adapter import Adapter
 from novelforge_runtime.backup import BackupError, create_backup, restore_backup
@@ -71,6 +72,33 @@ class BackupTests(unittest.TestCase):
             adapter = Adapter(str(db), REGISTRY)
             try:
                 self.assertEqual([x["branch_uid"] for x in adapter.list_branches()], ["main"])
+            finally:
+                adapter.close()
+
+    def test_failed_atomic_replace_preserves_original_without_keep_current(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("later", "story-b", "local")
+            adapter.close()
+            original = db.read_bytes()
+            with patch("novelforge_runtime.backup.os.replace",
+                       side_effect=PermissionError("injected replace failure")):
+                with self.assertRaisesRegex(PermissionError, "injected"):
+                    restore_backup(db, backup, keep_current=False)
+            self.assertEqual(db.read_bytes(), original)
+            self.assertFalse(Path(str(db) + ".pre-restore").exists())
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
+                             ["novelforge.db", "snapshot.db"])
+            adapter = Adapter(str(db), REGISTRY)
+            try:
+                self.assertEqual(set(x["branch_uid"] for x in adapter.list_branches()),
+                                 {"main", "later"})
             finally:
                 adapter.close()
 
