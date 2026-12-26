@@ -864,3 +864,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### Package 4A — Lease fixture isolation
 - [x] CI d30ea1e: standalone backup fixture progressed; lease restore test failed because live WAL source sidecars remained.
 - [x] Isolate exclusive snapshot lease test using closed DELETE-journal target; retain fail-closed production sidecar policy. CI pending.
+
+### Package 4A — staging connection lifetime follow-up
+- [x] Exact prior checkpoint a0e6fc7: push Adapter run 51959617753, PR Adapter run 51959622723 and UI run 51959622722 completed successfully.
+- [x] Source audit found _normalize_staging used SQLite connection as transaction context manager, which does not explicitly close the connection. Changed to try/finally close before validation and publication (593c948).
+- [x] Added real SQLite regression for successful normalization and injected open transaction failure, verifying connection is closed and uncommitted row is rolled back (96e2248).
+- [ ] Await exact final branch CI for these changes. Full opener inventory, historical artifacts and physical durability remain open. No release gate closure.
