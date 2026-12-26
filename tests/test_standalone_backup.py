@@ -151,6 +151,75 @@ class BackupTests(unittest.TestCase):
             finally:
                 adapter.close()
 
+    def test_hardlink_alias_is_rejected_for_backup_and_restore(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            alias = Path(directory) / "alias.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            original = db.read_bytes()
+            try:
+                os.link(str(db), str(alias))
+            except OSError as exc:
+                self.skipTest("hard links unavailable: %s" % exc)
+            for operation in (create_backup, restore_backup):
+                with self.subTest(operation=operation.__name__):
+                    with self.assertRaisesRegex(BackupError, "must differ"):
+                        operation(db, alias)
+                    self.assertEqual(db.read_bytes(), original)
+                    self.assertTrue(os.path.samefile(db, alias))
+                    self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
+                                     ["alias.db", "novelforge.db"])
+
+    def test_backup_destination_sidecars_are_never_replaced(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            original = backup.read_bytes()
+            for suffix in ("-wal", "-shm", "-journal"):
+                with self.subTest(suffix=suffix):
+                    sidecar = Path(str(backup) + suffix)
+                    sidecar.write_bytes(b"destination-sidecar")
+                    with self.assertRaisesRegex(BackupError, "destination sidecars"):
+                        create_backup(db, backup)
+                    self.assertEqual(backup.read_bytes(), original)
+                    self.assertEqual(sidecar.read_bytes(), b"destination-sidecar")
+                    sidecar.unlink()
+
+    def test_backup_rechecks_sidecars_before_publication(self):
+        from novelforge_runtime import backup as backup_module
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            original = backup.read_bytes()
+            sidecar = Path(str(backup) + "-wal")
+            validate = backup_module._validate
+
+            def validate_then_create_sidecar(path):
+                result = validate(path)
+                sidecar.write_bytes(b"late-sidecar")
+                return result
+
+            try:
+                with patch.object(backup_module, "_validate", side_effect=validate_then_create_sidecar):
+                    with self.assertRaisesRegex(BackupError, "destination sidecars"):
+                        create_backup(db, backup)
+                self.assertEqual(backup.read_bytes(), original)
+                self.assertEqual(sidecar.read_bytes(), b"late-sidecar")
+                self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
+                                 ["novelforge.db", "snapshot.db", "snapshot.db-wal"])
+            finally:
+                sidecar.unlink(missing_ok=True)
+
     def test_restore_refuses_each_sqlite_sidecar_without_mutating_anything(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "novelforge.db"
@@ -160,7 +229,7 @@ class BackupTests(unittest.TestCase):
             adapter.close()
             create_backup(db, backup)
             original = db.read_bytes()
-            for suffix in ("-wal", "-shm"):
+            for suffix in ("-wal", "-shm", "-journal"):
                 with self.subTest(sidecar=suffix):
                     sidecar = Path(str(db) + suffix)
                     marker_bytes = b"do-not-delete-or-rewrite"
