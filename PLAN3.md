@@ -831,3 +831,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Confirmed existing explicit two-kind reconciliation already provides atomic deterministic catch-up and does not enqueue provider work. Keep it as the correctness fallback.
 - [ ] Actual trailing-edge debounce is not implemented by this checkpoint. Define durable dirty-key ownership, due time, crash recovery, branch-version fence and lifecycle cancellation before adding a dispatcher. Do not delay the existing correctness-critical transactional reconciliation until those semantics are tested.
 - [ ] Complete repository-wide SQLite opener inventory and historical release artifact verification remain open. No main merge or release gate closure.
+
+### PLAN3 — F2 explicit reconciliation boundary hardening
+- [x] Exact documentation checkpoint `ca19ed7431b51458fd824ed1187487af7ad7edd8`: push Adapter #7235 / run 51951867389, PR Adapter #7236 / run 51951871730, and UI #2307 / run 51951871741 all completed successfully.
+- [x] Align single-kind explicit reconciliation with the existing two-kind contract: reject bool, float, string, None and negative versions before opening the write transaction; accept nonnegative integer including zero.
+- [x] Add boundary regressions to explicitly executed Summary queue suite: invalid versions never begin, injected second-kind failure rolls back without commit, waiting state commits normally with both result keys. Mocked tests establish orchestration, not actual SQLite atomicity; existing integration coverage remains necessary.
+- [ ] Verify this code/test revision in remote CI. No debounce worker, schema migration or release gate closure in this package.

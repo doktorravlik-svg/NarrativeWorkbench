@@ -2028,5 +2028,49 @@ os._exit(93)
 
 
 
+
+class RollupReconciliationBoundaryTests(unittest.TestCase):
+    """Contract-level tests independent of provider configuration and wall time."""
+
+    def test_explicit_reconciliation_rejects_coercible_versions_before_begin(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.chapter_rollup_archive import ChapterRollupArchiveMixin
+        api = ChapterRollupArchiveMixin()
+        api.db = Mock()
+        for version in (None, True, False, "1", 1.0, -1):
+            for method in (api.reconcile_chapter_scene_summary_rollup,
+                           api.reconcile_chapter_scene_summary_rollups):
+                with self.subTest(version=version, method=method.__name__):
+                    with self.assertRaises(ValueError):
+                        method("branch", "chapter", version)
+        api.db.begin.assert_not_called()
+
+    def test_two_kind_failure_rolls_back_without_commit(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.chapter_rollup_archive import ChapterRollupArchiveMixin
+        api = ChapterRollupArchiveMixin()
+        api.db = Mock()
+        api._schedule_chapter_rollup_in_transaction = Mock(
+            side_effect=[{"status": "created"}, RuntimeError("injected second-kind failure")])
+        with self.assertRaisesRegex(RuntimeError, "injected second-kind failure"):
+            api.reconcile_chapter_scene_summary_rollups("branch", "chapter", 7)
+        self.assertEqual([c.args[-1] for c in api._schedule_chapter_rollup_in_transaction.call_args_list],
+                         ["one_line", "detailed"])
+        api.db.begin.assert_called_once()
+        api.db.rollback.assert_called_once()
+        api.db.commit.assert_not_called()
+
+    def test_waiting_is_normal_and_commits_both_results(self):
+        from unittest.mock import Mock
+        from novelforge_adapter.chapter_rollup_archive import ChapterRollupArchiveMixin
+        api = ChapterRollupArchiveMixin()
+        api.db = Mock()
+        expected = [{"status": "waiting_for_sources"}, {"status": "reused"}]
+        api._schedule_chapter_rollup_in_transaction = Mock(side_effect=expected)
+        result = api.reconcile_chapter_scene_summary_rollups("branch", "chapter", 0)
+        self.assertEqual(result, dict(zip(("one_line", "detailed"), expected)))
+        api.db.commit.assert_called_once()
+        api.db.rollback.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

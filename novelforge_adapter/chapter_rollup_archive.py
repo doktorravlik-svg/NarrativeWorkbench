@@ -231,9 +231,16 @@ class ChapterRollupArchiveMixin:
                     "scene_uid": exc.scene_uid}
         return result
 
+    @staticmethod
+    def _validate_rollup_expected_version(expected_version):
+        """Reject coercible values and booleans before opening a transaction."""
+        if type(expected_version) is not int or expected_version < 0:
+            raise ValueError("expected_version must be a nonnegative integer")
+
     def reconcile_chapter_scene_summary_rollup(self, branch_uid, chapter_uid,
                                                 expected_version, summary_kind="detailed"):
         """Explicitly reconcile current sources; no provider or background worker."""
+        self._validate_rollup_expected_version(expected_version)
         self.db.begin()
         try:
             result = self._schedule_chapter_rollup_in_transaction(
@@ -250,8 +257,7 @@ class ChapterRollupArchiveMixin:
         Missing sources are returned per kind. Integrity/version failures roll back
         every archive insert; no provider, queue dispatch or version bump occurs.
         """
-        if type(expected_version) is not int or expected_version < 0:
-            raise ValueError("expected_version must be a nonnegative integer")
+        self._validate_rollup_expected_version(expected_version)
         self.db.begin()
         try:
             results = {}
