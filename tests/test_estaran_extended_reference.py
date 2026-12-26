@@ -60,6 +60,37 @@ class EstaranExtendedReferenceTests(unittest.TestCase):
         self.assertEqual(json.loads(parent["state"]["metadata"])["pov_uid"], "maelin")
         self.assertEqual(json.loads(child["state"]["metadata"])["pov_uid"], "lyra")
 
+    def test_failed_cross_story_write_does_not_change_either_branch(self):
+        self.adapter.ensure_branch("other-story", "other-story-id", "other-chat")
+        other = self.adapter.create_writing_object("other-story", "project", "Unrelated")
+        main_before = self.adapter.get_state_version("estaran-main")
+        other_before = self.adapter.get_state_version("other-story")
+        with self.assertRaises(StorageError):
+            self.adapter.create_writing_object(
+                "other-story", "scene", "Forbidden", self.chapter1["chapter_uid"])
+        self.assertEqual(self.adapter.get_state_version("estaran-main"), main_before)
+        self.assertEqual(self.adapter.get_state_version("other-story"), other_before)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
+    def test_child_stale_write_does_not_mutate_parent_or_child(self):
+        self.adapter.ensure_branch("estaran-alt", "estaran-story", "estaran-alt-chat",
+                                   parent="estaran-main")
+        parent_before = self.adapter.get_writing_target("estaran-main", "scene", self.scene1["scene_uid"])
+        old_version = self.adapter.get_state_version("estaran-alt")
+        self.adapter.update_writing_metadata("estaran-alt", "scene", self.scene1["scene_uid"],
+                                             {"pov_uid": "maelin"}, old_version)
+        child_before = self.adapter.get_writing_target("estaran-alt", "scene", self.scene1["scene_uid"])
+        current_version = self.adapter.get_state_version("estaran-alt")
+        with self.assertRaises(StorageError):
+            self.adapter.update_writing_metadata("estaran-alt", "scene", self.scene1["scene_uid"],
+                                                 {"pov_uid": "lyra"}, old_version)
+        self.assertEqual(self.adapter.get_state_version("estaran-alt"), current_version)
+        self.assertEqual(self.adapter.get_writing_target("estaran-alt", "scene", self.scene1["scene_uid"]),
+                         child_before)
+        self.assertEqual(self.adapter.get_writing_target("estaran-main", "scene", self.scene1["scene_uid"]),
+                         parent_before)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
+
     def test_cross_story_parent_is_rejected(self):
         self.adapter.ensure_branch("other-story", "other-story-id", "other-chat")
         other_project = self.adapter.create_writing_object("other-story", "project", "Unrelated")
