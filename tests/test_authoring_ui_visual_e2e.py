@@ -483,6 +483,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
                       ("chapter-1", "book-1", None, 1, 0, "Chapter", "planned", None, None, None, "{}", 1, 1))
             c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                       ("scene-1", "chapter-1", 1, 0, "Scene", "planned", None, None, None, "{}", 1, 1))
+            c.execute("INSERT INTO writing_scene_placements VALUES(?,?,?,?,?,?)",
+                      ("book-progress", "scene-1", "chapter-1", "a0", "active", 1))
             c.commit()
             accepted = adapter.create_draft(
                 "book-progress", "scene", "scene-1", "one two three four five",
@@ -552,6 +554,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
                       ("nav-chapter", "nav-book", None, 1, 0, "Lifecycle Chapter", "planned", None, None, None, "{}", 1, 1))
             c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                       ("nav-scene", "nav-chapter", 1, 0, "Lifecycle Scene", "planned", None, None, None, "{}", 1, 1))
+            c.execute("INSERT INTO writing_scene_placements VALUES(?,?,?,?,?,?)",
+                      ("nav-life", "nav-scene", "nav-chapter", "a0", "active", 1))
             c.commit()
             accepted = adapter.create_draft(
                 "nav-life", "scene", "nav-scene", "Accepted scene words stay preserved.",
