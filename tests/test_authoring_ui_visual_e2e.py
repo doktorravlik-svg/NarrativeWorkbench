@@ -1621,6 +1621,36 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.close()
 
 
+    def test_scene_inspector_long_content_stays_inside_pane(self):
+        for width in (390, 768, 1280):
+            with self.subTest(width=width):
+                page = self.browser.new_page(viewport={"width": width, "height": 844})
+                try:
+                    page.goto(self.base_url, wait_until="domcontentloaded")
+                    page.wait_for_selector("#panelScene.active")
+                    pane = page.locator("#inspectorPane")
+                    if not pane.is_visible():
+                        page.locator("#restoreInspector").click()
+                    pane.scroll_into_view_if_needed()
+                    page.evaluate("""() => {
+                        const f=document.querySelector('#sceneDetailsFieldset');
+                        f.disabled=false;
+                        f.querySelectorAll('details').forEach(d=>d.open=true);
+                        const label=f.querySelector('label');
+                        if(label) label.textContent='LongSceneLabel'.repeat(20);
+                        const ta=f.querySelector('textarea');
+                        if(ta) ta.value='LongUnbrokenSceneText'.repeat(30);
+                    }""")
+                    result = pane.evaluate("""el => {
+                        const p=el.getBoundingClientRect();
+                        const nodes=[...el.querySelectorAll('#sceneDetailsFieldset input,#sceneDetailsFieldset textarea,#sceneDetailsFieldset select,#sceneDetailsFieldset label,#continuityEditor details')].filter(n=>n.getClientRects().length);
+                        return {client:el.clientWidth,scroll:el.scrollWidth,pane:[p.left,p.right],nodes:nodes.map(n=>{const r=n.getBoundingClientRect();return [r.left,r.right]})};
+                    }""")
+                    self.assertLessEqual(result["scroll"], result["client"] + 1, result)
+                    self.assertTrue(all(a >= result["pane"][0]-2 and b <= result["pane"][1]+2 for a,b in result["nodes"]), result)
+                finally:
+                    page.close()
+
     def test_scene_at_a_glance_wraps_without_horizontal_overflow(self):
         for width in (320, 360, 390):
             page = self.browser.new_page(viewport={"width": width, "height": 844})
