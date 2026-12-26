@@ -215,6 +215,13 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             self.db.exec("RELEASE SAVEPOINT nf_fts_trigram_probe")
             if "no such tokenizer: trigram" not in message:
                 raise
+            # A downgraded SQLite build must not leave stale triggers or an
+            # unusable virtual table attached to canonical writes. Remove only
+            # the derived trigram objects; unicode61 remains untouched.
+            for kind in ("scene_draft", "chapter_draft", "freeform_draft", "scene_note", "ledger"):
+                for suffix in ("_insert", "_update", "_delete"):
+                    self.db.exec("DROP TRIGGER IF EXISTS trg_fts_trigram_" + kind + suffix)
+            self.db.exec("DROP TABLE IF EXISTS fts_narrative_trigram")
             self.db.exec(
                 "INSERT INTO meta(key,value) VALUES('search_trigram_mode','unicode61_fallback') "
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value")
