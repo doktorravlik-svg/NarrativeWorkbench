@@ -743,3 +743,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Inspect observer read/write transaction lifetime and exception handling before choosing shared lease granularity. Ensure observer connections cannot start during exclusive restore.
 - [ ] Inspect web server ownership/shutdown and all remaining standalone entry points; no claim that every opener is covered.
 - [ ] Implement only after contract review: common cross-platform cooperative lease, shared opener lifetime, exclusive restore lifetime, deterministic subprocess tests, explicit external-client limitation. No dependency or production change in this checkpoint.
+
+
+### Package 4A — cooperative maintenance implementation (pending verification)
+- [x] Added top-level `novelforge_maintenance.py`: stable per-canonical-path lock file; POSIX flock and Windows LockFileEx, nonblocking shared/exclusive, kernel release on process exit; :memory: bypass. No lock-file unlink.
+- [x] SQLiteStore acquires shared lease before sqlite3.connect and holds through close. Observer direct connections now use scoped shared lease and explicit connection close; observer persistence remains optional/fail-closed.
+- [x] Online backup uses shared source and exclusive destination lease; restore uses exclusive target lease before validation through atomic publication. Existing sidecar checks retained as defense in depth. Lock conflict reported as BackupError at backup/restore boundary.
+- [x] Added tests for two shared stores, exclusive conflict, subprocess exit release, observer refusal during exclusive lease, memory database, live backup and restore exclusion.
+- [ ] Verify exact final revision on Ubuntu and Windows CI, including full suite and explicit new test discovery. No local execution in this checkpoint.
+- [ ] Branch-wide inventory still incomplete: inspect all direct sqlite3.connect, web shutdown, runtime and external tools before claiming complete coverage. External SQLite clients, hard-link aliases across distinct paths, network filesystems, fairness and physical power-loss durability are not covered.
+- [ ] Lock file must remain persistent; do not delete it while processes may run. Operator must stop non-cooperating SQLite clients before restore. Historical release database artifacts remain unverified.
