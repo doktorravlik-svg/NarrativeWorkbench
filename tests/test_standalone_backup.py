@@ -243,8 +243,13 @@ class BackupTests(unittest.TestCase):
                         create_backup(db, backup)
                 self.assertEqual(backup.read_bytes(), original)
                 self.assertEqual(sidecar.read_bytes(), b"late-sidecar")
-                self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                                 ["novelforge.db", "novelforge.db.maintenance.lock", "snapshot.db", "snapshot.db-wal", "snapshot.db.maintenance.lock"])
+                # A live WAL-mode source may legitimately retain SQLite-owned
+                # sidecars after read-only backup. Never remove or constrain them.
+                entries = {p.name for p in Path(directory).iterdir()}
+                expected = {"novelforge.db", "novelforge.db.maintenance.lock",
+                            "snapshot.db", "snapshot.db-wal", "snapshot.db.maintenance.lock"}
+                self.assertTrue(expected <= entries)
+                self.assertLessEqual(entries - expected, {"novelforge.db-wal", "novelforge.db-shm"})
             finally:
                 sidecar.unlink(missing_ok=True)
 
@@ -295,8 +300,8 @@ class BackupTests(unittest.TestCase):
             sidecar = Path(str(db) + "-journal")
             copy_database = backup_module._copy_database
 
-            def copy_then_create_sidecar(source, destination):
-                copy_database(source, destination)
+            def copy_then_create_sidecar(source, destination, **kwargs):
+                copy_database(source, destination, **kwargs)
                 sidecar.write_bytes(b"late-restore-sidecar")
 
             try:

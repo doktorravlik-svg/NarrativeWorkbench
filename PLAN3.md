@@ -854,3 +854,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] CI for 2a83461 failed both Adapter runs in agent-report restore; Windows storage and UI passed.
 - [x] Restore snapshot uses immutable read only after sidecar rejection under cooperative lease; staging journal normalized to DELETE before validation/publication.
 - [x] Added closed WAL snapshot restore and source sidecar absence regression; CI pending. Non-cooperating writers remain outside the lease guarantee.
+
+
+### Package 4A — Backup CI fixture alignment
+- [x] CI 4e742958: UI and Windows storage passed; Adapter failed two standalone backup regressions.
+- [x] Late-sidecar injection mock forwards immutable keyword; live source assertion allows only legitimate SQLite WAL/SHM in addition to exact expected destination artifacts. Destination preservation and injected-sidecar checks retained. CI pending.
