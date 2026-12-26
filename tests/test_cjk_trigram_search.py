@@ -1,5 +1,8 @@
 """Schema 0.2.1 CJK trigram index, synchronization and ACL coverage."""
 import os
+import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -423,6 +426,55 @@ class CJKTrigramSearchTests(unittest.TestCase):
                     self.assertIn("source_uid=old." + uid, sql)
                 self.assertIn("afterupdateofbranch_uid," + uid, update)
                 self.assertIn("where", update)
+
+    def test_process_exit_during_real_migration_preserves_marker_and_derived_rows(self):
+        """Kill after the real migration clears FTS; reopen must see no partial state."""
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("Міграція 東京 crash recovery")
+        identity = ("main", "scene_draft", draft["draft_uid"])
+        self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
+        self.adapter.close()
+        script = """
+import os, sys
+from novelforge_adapter import Adapter
+a = Adapter(sys.argv[1], {"default_scope_policy":"quarantine","dynamic_path_rules":[],"fields":{}})
+original = a.db.exec
+def crash_after_delete(sql, *args, **kwargs):
+    result = original(sql, *args, **kwargs)
+    if sql == "DELETE FROM fts_narrative_trigram":
+        os._exit(73)
+    return result
+a.db.exec = crash_after_delete
+a._migrate(write_version=True)
+os._exit(74)
+"""
+        # Opening Adapter would auto-migrate the downgraded marker. Patch the
+        # migration entry point before construction, then invoke it explicitly.
+        script = script.replace(
+            "a = Adapter(sys.argv[1],",
+            "from novelforge_adapter.schema import SchemaMixin\n"
+            "original_migrate = SchemaMixin._migrate\n"
+            "SchemaMixin._migrate = lambda self, **kwargs: False\n"
+            "a = Adapter(sys.argv[1],").replace(
+            "original = a.db.exec",
+            "SchemaMixin._migrate = original_migrate\noriginal = a.db.exec")
+        result = subprocess.run(
+            [sys.executable, "-c", script, self.path], capture_output=True,
+            text=True, timeout=30)
+        self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute(
+                "SELECT value FROM meta WHERE key='schema_version'").fetchone()[0], "0.2.1")
+            self.assertEqual(db.execute(
+                "SELECT count(*) FROM fts_narrative_trigram "
+                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity).fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        self.adapter = Adapter(self.path, REGISTRY)
+        self.assertEqual(self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.2")
+        self.adapter._verify_trigram_search_index()
+        self.assertFalse(self.adapter._migrate(write_version=True))
 
     def test_short_cjk_queries_keep_unicode61_semantics(self):
         self.assertIsNone(self.adapter._cjk_trigram_query("手紙"))
