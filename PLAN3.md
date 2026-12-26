@@ -707,3 +707,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added restore late-sidecar fault injection after database copy and before preservation/publication (20abe55). Existing restore guard should leave target and late journal untouched.
 - [ ] Confirm exact new test on Ubuntu and Windows CI; inspect hard-link test skip status rather than inferring coverage from a green job.
 - [ ] Exclusive maintenance protocol across all application database openers remains a separate gate. Directory durability, Windows sharing behavior, and physical power-loss testing remain explicitly outside current evidence.
+
+### Package 4A — final restore publication boundary
+- [x] Prior late-sidecar regression commit 20abe55 and PLAN3 revision 5fa382ab: push run 51927813036 completed success. Detailed job listing unavailable during this checkpoint; inspect individual platform logs if required.
+- [x] Recheck target WAL/SHM/journal after hard-link preservation and immediately before os.replace (331a3ae). Existing failure cleanup also removes the newly created preservation link when safe.
+- [x] Added deterministic sidecar injection inside the real hard-link operation; verify target bytes, journal retention and no orphan preservation link (2780d6f).
+- [ ] Await exact revision CI on Ubuntu/Windows. This is a defense-in-depth check, not an exclusive maintenance lock: a writer can still race after the final check. Do not close Package 4A on this basis.
