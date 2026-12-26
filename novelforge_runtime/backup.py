@@ -119,6 +119,8 @@ def restore_backup(database_path, backup_path, keep_current=True):
                 except OSError as exc:
                     raise BackupError("cannot preserve current database before restore: %s" % exc) from exc
         try:
+            # Recheck after preservation, immediately before publication.
+            _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
             os.replace(temporary, target)
         except Exception:
             if preserved is not None:
