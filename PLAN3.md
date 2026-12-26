@@ -4,6 +4,14 @@
 
 Status: implementation in progress; no infrastructure freeze or main merge.
 
+### Combined CI recovery — 26.12.2026
+- [x] CI #7209 exposed missing novelforge_output_contract in built wheel; added module to setuptools py-modules (3f0f599).
+- [x] CI #2296 exposed three stale branch placement fixtures and two inspector overflow cases; added placements and containment CSS (08fb270 plus subsequent fixture/CSS commits).
+- [x] Fixed restore self-hardlink rejection: preservation link is allowed only when it still refers to target and link count is exactly two; recheck snapshot sidecars under lease and before publication (52055a7).
+- [ ] Confirm final combined CI, wheel install outside checkout, round-trip restore with keep_current and visual E2E. Do not mark green before results.
+- [ ] Non-cooperating SQLite openers can race pathname checks; cooperative lease is not a universal filesystem lock. Windows directory fsync is not provided. No schema bump for these code-only fixes.
+
+
 - [x] Restore rejects snapshot SQLite sidecars and hardlinked publication targets; backup rejects hardlinked existing destination (cc5b146).
 - [x] Added restore snapshot sidecar and distinct hardlink regression (39134b0); CI verification pending.
 - [ ] Audit migration runner transaction boundaries and cross-process lease; retain BEGIN IMMEDIATE unless actual journal-mode requirements justify EXCLUSIVE. Re-read version under lock.
