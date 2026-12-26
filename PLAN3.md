@@ -713,3 +713,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Recheck target WAL/SHM/journal after hard-link preservation and immediately before os.replace (331a3ae). Existing failure cleanup also removes the newly created preservation link when safe.
 - [x] Added deterministic sidecar injection inside the real hard-link operation; verify target bytes, journal retention and no orphan preservation link (2780d6f).
 - [ ] Await exact revision CI on Ubuntu/Windows. This is a defense-in-depth check, not an exclusive maintenance lock: a writer can still race after the final check. Do not close Package 4A on this basis.
+
+### Package 4A — external persistence and lock reference review
+- [x] Push run 51928179400 for bc0a7d4 completed successfully: Ubuntu adapter, verified SQLite backup/restore, full regression, and Windows cross-process storage including WAL/backup/FTS step. This verifies the preceding post-hard-link sidecar regression.
+- [x] Reviewed safeatomic PyPI documentation: plain-file POSIX scope, optional checksum, cooperative single-host lock, Windows/NFS/SMB non-target, formal models under assumptions. Reference only; no dependency or copied implementation.
+- [x] Reviewed official Deno KV API: unstable, explicit flag, versionstamp optimistic concurrency; not a replacement for relational SQLite or maintenance coordination.
+- [x] Reviewed atomically source documentation: bounded retry and temp cleanup are useful patterns; fsyncWait=false is not a durability guarantee. Reference only.
+- [x] Reviewed proper-lockfile upstream: mkdir/mtime cooperative protocol and documented compromise limitations. No automatic stale-lock removal adopted for database restore.
+- [x] Reviewed SQLite official WAL/corruption guidance: WAL is not for network filesystems; sidecar checks do not establish exclusive ownership.
+- [ ] Audit all production database openers before implementing a maintenance protocol. Require explicit shared contract, deterministic multi-process tests and failure behavior; no new external runtime dependency.
+- [ ] Keep historical migration artifacts and physical power-loss validation open; successful CI does not establish those guarantees.
