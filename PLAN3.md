@@ -607,3 +607,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### PLAN3 — final CI gate continuation
 - [x] Re-read Ubuntu failure in run 51859898276: hierarchy test line 55 explicitly expected 0.2.0; Windows passed. Current branch fixture expects 0.2.2 and compares persisted version with SCHEMA_VERSION.
 - [ ] Full CI on corrected hierarchy fixture remains required; earlier steps passing is not a complete release gate. No production schema changes in this checkpoint.
+
+### PLAN3 — current fixture and CI revalidation
+- [x] Reopened current branch fixtures: schema migration and writing hierarchy both assert head 0.2.2 and compare persisted markers with SCHEMA_VERSION. Historical 0.2.1 CJK downgrade/rollback fixtures remain intentionally pinned.
+- [x] Completed run 51859898276 is a historical failure at writing hierarchy, not a verification of the corrected current fixture. No new production change or test data invented in this checkpoint.
+- [ ] Run complete current branch workflow, including corrected hierarchy and remaining suites. Verify CJK ACL fixture independently before closing Package 4A.
