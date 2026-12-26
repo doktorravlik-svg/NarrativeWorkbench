@@ -55,7 +55,7 @@ known-first-party = ["novelforge_adapter", "novelforge_runtime"]
 #   - every tests/test_*.py must expose at least one unittest.TestCase subclass
 
 [tool.setuptools]
-py-modules = ["novelforge_maintenance"]
+py-modules = ["novelforge_maintenance", "novelforge_output_contract"]
 
 [tool.setuptools.packages.find]
 where = ["."]
