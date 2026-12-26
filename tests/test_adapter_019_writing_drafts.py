@@ -1,4 +1,4 @@
-"""Adapter 0.1.9 candidate drafts, acceptance and snapshot tests."""
+"""Adapter 0.1.26 candidate drafts, acceptance and snapshot tests."""
 import json
 import os
 import sqlite3
@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from novelforge_adapter0_1_9 import Adapter, StorageError, VersionConflict, SCHEMA_VERSION
+from novelforge_adapter import Adapter, StorageError, VersionConflict, SCHEMA_VERSION
 
 REGISTRY = {"default_scope_policy":"quarantine","dynamic_path_rules":[],
             "fields":{"item.owner":"mutable"}}
@@ -24,6 +24,8 @@ def make_adapter():
               ("ch1","b1",None,1,0,"Chapter","planned",None,None,None,"{}",1,1))
     c.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
               ("sc1","ch1",1,0,"Scene","planned",None,None,None,"{}",1,1))
+    from novelforge_adapter.placement_backfill import initialize_branch_placements
+    initialize_branch_placements(a.db, "parent")
     c.commit()
     return a,f.name
 
@@ -132,7 +134,7 @@ def test_fork_snapshot_remaps_draft_history_and_accepted_pointer():
         a.ensure_branch("child","story-1","chat-child",parent="parent")
         snap=a.get_branch_snapshot("child")
         payload=json.loads(snap["payload"])
-        assert payload["format"]==3 and payload["schema_version"]=="0.1.9"
+        assert payload["format"]==3 and payload["schema_version"]==SCHEMA_VERSION
         assert len(payload["tables"]["writing_scene_drafts"])==2
         assert len(payload["tables"]["writing_audit"])==3
         child_drafts=a.list_drafts("child","scene","sc1")
@@ -160,14 +162,13 @@ def test_018_to_019_migration_and_idempotency():
     try:
         a=Adapter(f.name,REGISTRY); a.close()
         c=sqlite3.connect(f.name)
-        for t in ("writing_scene_drafts","writing_chapter_drafts","writing_audit"):
+        for t in ("chapter_rollup_sources","chapter_rollup_projections","writing_scene_drafts","writing_chapter_drafts","writing_audit"):
             c.execute("DROP TABLE "+t)
         c.execute("UPDATE meta SET value='0.1.8' WHERE key='schema_version'")
         c.commit(); c.close()
         a=Adapter(f.name,REGISTRY)
         try:
-            assert SCHEMA_VERSION=="0.1.9"
-            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]=="0.1.9"
+            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]==SCHEMA_VERSION
             a._migrate(); a._verify_structure()
         finally: a.close()
     finally:
@@ -248,4 +249,6 @@ if __name__=="__main__":
     test_018_to_019_migration_and_idempotency()
     test_audit_is_append_only_and_acceptance_rolls_back_atomically()
     test_status_transition_and_competing_acceptance_guards()
-    print("All Adapter 0.1.9 draft and acceptance tests passed.")
+    print("All Adapter 0.1.16 draft and acceptance tests passed.")
+
+load_tests = __import__("helpers").make_load_tests()

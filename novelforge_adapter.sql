@@ -109,6 +109,11 @@ CREATE TABLE IF NOT EXISTS record_deps (
     PRIMARY KEY (parent_record_uid, child_record_uid)
 );
 
+CREATE TABLE IF NOT EXISTS record_dep_audit (audit_uid TEXT PRIMARY KEY, branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT, parent_record_uid TEXT NOT NULL REFERENCES ledger(record_uid) ON DELETE RESTRICT, child_record_uid TEXT NOT NULL REFERENCES ledger(record_uid) ON DELETE RESTRICT, action TEXT NOT NULL CHECK(action='insert'), expected_version INTEGER NOT NULL CHECK(expected_version>=0), resulting_version INTEGER NOT NULL CHECK(resulting_version=expected_version+1), reason TEXT NOT NULL CHECK(length(trim(reason))>0), created_at INTEGER NOT NULL, UNIQUE(parent_record_uid,child_record_uid,action));
+CREATE INDEX IF NOT EXISTS idx_record_dep_audit_branch_time ON record_dep_audit(branch_uid,created_at);
+CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_update BEFORE UPDATE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS trg_record_dep_audit_immutable_delete BEFORE DELETE ON record_dep_audit BEGIN SELECT RAISE(ABORT,'Ledger dependency audit is append-only'); END;
+
 CREATE TABLE IF NOT EXISTS wal (
     txid TEXT NOT NULL,
     seq INTEGER NOT NULL,
@@ -442,7 +447,7 @@ CREATE TABLE IF NOT EXISTS writing_audit (
     branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
     object_type TEXT NOT NULL CHECK(object_type IN ('scene','chapter')),
     object_uid TEXT NOT NULL, draft_uid TEXT,
-    action TEXT NOT NULL CHECK(action IN ('candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline')),
+    action TEXT NOT NULL CHECK(action IN ('candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline','scene_split','scene_merge','chapter_moved','scene_moved')),
     before_hash TEXT, after_hash TEXT, reason TEXT NOT NULL DEFAULT '',
     actor TEXT NOT NULL DEFAULT 'user', source_message_uid TEXT, source_swipe_uid TEXT,
     source_revision INTEGER, is_baseline INTEGER NOT NULL DEFAULT 0 CHECK(is_baseline IN (0,1)),
@@ -562,3 +567,127 @@ CREATE TRIGGER IF NOT EXISTS trg_chapter_draft_status_transition BEFORE UPDATE O
  SELECT CASE WHEN NEW.status='accepted' AND NEW.accepted_at IS NULL
   THEN RAISE(ABORT,'accepted chapter draft requires accepted_at') END;
 END;
+
+
+-- Adapter 0.1.23: durable Candidate-scoped memory extraction outbox.
+--@@--
+CREATE TABLE IF NOT EXISTS memory_outbox (
+    task_uid TEXT PRIMARY KEY,
+    replay_of_task_uid TEXT REFERENCES memory_outbox(task_uid) ON DELETE RESTRICT,
+    replay_actor TEXT NOT NULL DEFAULT '',
+    branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+    source_message_uid TEXT NOT NULL REFERENCES messages(message_uid) ON DELETE RESTRICT,
+    source_swipe_uid TEXT NOT NULL CHECK(length(trim(source_swipe_uid)) BETWEEN 1 AND 200),
+    source_revision INTEGER NOT NULL CHECK(source_revision >= 1),
+    source_content_hash TEXT NOT NULL CHECK(length(source_content_hash)=64),
+    source_state_version INTEGER NOT NULL CHECK(source_state_version >= 0),
+    task_type TEXT NOT NULL CHECK(task_type='extract_proposals_from_candidate'),
+    task_schema_version INTEGER NOT NULL DEFAULT 1 CHECK(task_schema_version=1),
+    result_schema_version INTEGER NOT NULL DEFAULT 1 CHECK(result_schema_version=1),
+    target_type TEXT NOT NULL CHECK(target_type IN ('freeform','scene','chapter')),
+    target_uid TEXT NOT NULL CHECK(length(trim(target_uid)) BETWEEN 1 AND 200),
+    source_draft_uid TEXT NOT NULL CHECK(length(trim(source_draft_uid)) BETWEEN 1 AND 200),
+    source_draft_hash TEXT NOT NULL CHECK(length(source_draft_hash)=64),
+    profile_id TEXT NOT NULL CHECK(length(trim(profile_id)) BETWEEN 1 AND 120),
+    profile_version TEXT NOT NULL CHECK(length(trim(profile_version)) BETWEEN 1 AND 80),
+    idempotency_key TEXT NOT NULL UNIQUE CHECK(length(idempotency_key)=64),
+    input_payload TEXT NOT NULL CHECK(json_valid(input_payload)=1 AND length(CAST(input_payload AS BLOB))<=262144),
+    input_hash TEXT NOT NULL CHECK(length(input_hash)=64),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK(status IN ('pending','leased','retry_wait','completed','cancelled','quarantined')),
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts BETWEEN 0 AND 5),
+    max_attempts INTEGER NOT NULL DEFAULT 5 CHECK(max_attempts=5),
+    available_at INTEGER NOT NULL,
+    lease_token TEXT,
+    lease_expires_at INTEGER,
+    hard_deadline_at INTEGER,
+    heartbeat_at INTEGER,
+    result_payload TEXT CHECK(result_payload IS NULL OR
+        (json_valid(result_payload)=1 AND length(CAST(result_payload AS BLOB))<=131072)),
+    result_hash TEXT CHECK(result_hash IS NULL OR length(result_hash)=64),
+    last_error TEXT NOT NULL DEFAULT '',
+    quarantine_reason TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    completed_at INTEGER,
+    cancelled_at INTEGER,
+    CHECK(replay_of_task_uid IS NULL OR replay_of_task_uid<>task_uid),
+    CHECK((replay_of_task_uid IS NULL AND replay_actor='') OR
+          (replay_of_task_uid IS NOT NULL AND length(trim(replay_actor))>0)),
+    CHECK((status='leased' AND lease_token IS NOT NULL AND lease_expires_at IS NOT NULL
+           AND hard_deadline_at IS NOT NULL AND heartbeat_at IS NOT NULL
+           AND lease_expires_at<=hard_deadline_at)
+       OR (status<>'leased' AND lease_token IS NULL AND lease_expires_at IS NULL
+           AND hard_deadline_at IS NULL AND heartbeat_at IS NULL)),
+    CHECK((result_payload IS NULL AND result_hash IS NULL) OR (result_payload IS NOT NULL AND result_hash IS NOT NULL)),
+    CHECK(status<>'completed' OR (result_payload IS NOT NULL AND result_hash IS NOT NULL AND completed_at IS NOT NULL)),
+    CHECK(status<>'cancelled' OR cancelled_at IS NOT NULL),
+    CHECK(status<>'quarantined' OR length(trim(quarantine_reason))>0)
+);
+--@@--
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_claim ON memory_outbox(status,available_at,created_at,task_uid);
+--@@--
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_lease ON memory_outbox(status,lease_expires_at);
+--@@--
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_source ON memory_outbox(branch_uid,source_message_uid,source_swipe_uid,source_revision,status);
+--@@--
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_branch_status ON memory_outbox(branch_uid,status,created_at);
+--@@--
+CREATE INDEX IF NOT EXISTS idx_memory_outbox_replay ON memory_outbox(replay_of_task_uid,created_at);
+--@@--
+CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_source_owner_insert
+BEFORE INSERT ON memory_outbox BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM messages m
+        WHERE m.message_uid=NEW.source_message_uid AND m.branch_uid=NEW.branch_uid
+          AND m.current_revision=NEW.source_revision
+          AND m.current_swipe_uid=NEW.source_swipe_uid
+          AND m.content_hash=NEW.source_content_hash
+    ) THEN RAISE(ABORT,'outbox source message does not belong to branch') END;
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM branches b WHERE b.branch_uid=NEW.branch_uid AND b.state_version=NEW.source_state_version
+    ) THEN RAISE(ABORT,'outbox source branch state version is stale') END;
+    SELECT CASE WHEN
+        (NEW.target_type='freeform' AND NOT EXISTS (
+            SELECT 1 FROM writing_freeform_drafts d
+            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
+              AND d.document_uid=NEW.target_uid AND d.status<>'rejected'
+              AND d.source_message_uid=NEW.source_message_uid
+              AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
+              AND d.content_hash=NEW.source_draft_hash))
+        OR (NEW.target_type='scene' AND NOT EXISTS (
+            SELECT 1 FROM writing_scene_drafts d
+            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
+              AND d.scene_uid=NEW.target_uid AND d.status<>'rejected'
+              AND d.source_message_uid=NEW.source_message_uid
+              AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
+              AND d.content_hash=NEW.source_draft_hash))
+        OR (NEW.target_type='chapter' AND NOT EXISTS (
+            SELECT 1 FROM writing_chapter_drafts d
+            WHERE d.draft_uid=NEW.source_draft_uid AND d.branch_uid=NEW.branch_uid
+              AND d.chapter_uid=NEW.target_uid AND d.status<>'rejected'
+              AND d.source_message_uid=NEW.source_message_uid
+              AND d.source_swipe_uid=NEW.source_swipe_uid AND d.source_revision=NEW.source_revision
+              AND d.content_hash=NEW.source_draft_hash))
+    THEN RAISE(ABORT,'outbox source Candidate does not match branch, target and hash') END;
+END;
+--@@--
+CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_identity_immutable
+BEFORE UPDATE OF task_uid,replay_of_task_uid,replay_actor,branch_uid,source_message_uid,source_swipe_uid,source_revision,
+ source_content_hash,source_state_version,task_type,task_schema_version,result_schema_version,
+ target_type,target_uid,source_draft_uid,source_draft_hash,profile_id,profile_version,
+ idempotency_key,input_payload,input_hash,created_at ON memory_outbox
+BEGIN SELECT RAISE(ABORT,'memory outbox task identity is immutable'); END;
+--@@--
+CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_status_transition
+BEFORE UPDATE OF status ON memory_outbox WHEN NEW.status<>OLD.status BEGIN
+    SELECT CASE WHEN NOT (
+        (OLD.status='pending' AND NEW.status IN ('leased','cancelled','quarantined')) OR
+        (OLD.status='retry_wait' AND NEW.status IN ('leased','cancelled','quarantined')) OR
+        (OLD.status='leased' AND NEW.status IN ('retry_wait','completed','cancelled','quarantined'))
+    ) THEN RAISE(ABORT,'invalid memory outbox status transition') END;
+END;
+--@@--
+CREATE TRIGGER IF NOT EXISTS trg_memory_outbox_terminal_immutable
+BEFORE UPDATE ON memory_outbox WHEN OLD.status IN ('completed','cancelled','quarantined')
+BEGIN SELECT RAISE(ABORT,'terminal memory outbox task is immutable'); END;

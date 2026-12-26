@@ -1,0 +1,82 @@
+# NovelForge Core 2.2.4 + Adapter 0.2.0.0-rc1 (Schema 0.2.0)
+
+NovelForge is a local-first authoring workspace for long-form fiction, novels, interactive storytelling and roleplay. Core defines narrative rules; the Adapter owns context, memory, validation and SQLite persistence. Drafts remain separate from the accepted manuscript and Canon until explicitly accepted.
+
+## Current status — 2026-12-25
+
+Schema 0.2.0 / Adapter 0.2.0.0-rc1 is a release candidate on PR #3. The migration adds branch-local scene placements with variable-length Base62 keys, BINARY ordering, branch/story ownership guards, lifecycle synchronization and fail-closed historical audit preflight. The migration is registered in the ordered schema chain and upgrades populated 0.1.28 databases atomically. The activation commit CI is pending; the immediately preceding integration run #51804220553 passed Adapter and Windows cross-process jobs, including placement migration, Summary manifest, compile/export, Author Notes Audit and nested-fork tests.
+
+The current working branch is work/novelforge-output-contract-e1-e8. PR #3 remains open and unmerged; main has not been modified. See [PLAN3](PLAN3.md) and [Schema 0.2.0 migration specification](MIGRATION_0.2.0_DESIGN.md).
+
+**README languages:** [English](README.en.md) · [Українська](README.uk.md) · [Русский](README.md)
+
+KoboldCpp is supported directly in standalone mode; SillyTavern remains an optional interface/integration.
+
+## What NovelForge provides
+
+- Structured manuscript hierarchy: projects, books, chapters and scenes.
+- Branch-aware writing with immutable Draft versions and explicit acceptance.
+- Canon proposals and controlled application, separate from manuscript Drafts.
+- Continuity and knowledge-boundary tools, including branch/POV-aware context controls.
+- AI-assisted scene and chapter drafting, revision and planning.
+- Local SQLite persistence, diagnostics and recovery-oriented workflows.
+- KoboldCpp standalone support and optional SillyTavern integration.
+- Manuscript export to Markdown, plain text, standalone HTML, EPUB, DOCX and PDF.
+
+Project data is stored locally in SQLite. If a remote inference provider is selected, prompts and context sent to it are subject to that provider's data-handling policies.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `NovelForge_v2.2.4.json` | Narrative Core prompt modules and ordering metadata. |
+| `novelforge_contract.schema.json` | Machine-readable contract schema. |
+| `novelforge_fields.registry.json` | Field registry and scope defaults. |
+| `novelforge_adapter/` | Modular SQLite Adapter implementation. |
+| `novelforge_runtime/` | Standalone runtime, provider integration, CLI and local authoring UI/API. |
+| `sillytavern-extension/` | Optional SillyTavern browser extension. |
+| `sillytavern-server-plugin/` | Optional local server plugin and worker bridge. |
+| `tests/` | Adapter, migration, lifecycle, compatibility and UI tests. |
+| `docs/` | Technical contracts, user guides, plans and audit notes. |
+| `examples/` | Reference fixtures and sample projects. |
+
+## Installation
+
+From a repository checkout:
+
+```bash
+python -m pip install -e .
+```
+
+If installing runtime dependencies separately:
+
+```bash
+python -m pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0"
+```
+
+## Quick start
+
+Run the main regression suite:
+
+```bash
+python test_novelforge_complete.py
+```
+
+Run the Adapter tests using the repository's documented test commands and environment. GitHub Actions is the authoritative shared CI record; do not interpret an older workflow result as validation of later commits.
+
+For the fictional reference project, start with [Estaran reference project](examples/estaran_reference_project.json), its [technical notes](docs/ESTARAN_REFERENCE_PROJECT.md), and the [Russian walkthrough](docs/ESTARAN_REFERENCE_GUIDE_RU.md).
+
+## Design guarantees and boundaries
+
+- SQLite is the canonical store; there is no parallel canonical database.
+- Draft content and Accepted Canon are separate states.
+- Background workers never apply Canon directly; extracted facts become proposals for review.
+- Durable queue payloads are bounded and treated as untrusted input.
+- Provider calls run outside SQLite transactions.
+- Worker results must pass source, lease, schema and lifecycle validation before persistence.
+- Summary projections do not replace source Drafts or establish Canon.
+- Branch and POV access controls must be enforced by the Adapter, not trusted to prompt text alone.
+
+## Contributing and project status
+
+Use the active working branch `work/novelforge-output-contract-e1-e8` for the current PR #3 work. Do not force-push, rebase or merge into `main` without explicit authorization. Update `PLAN2.md`, `Plan.md` and relevant user/technical documentation alongside implementation changes. Report tests as passed only when the exact commit has corresponding successful CI or reproducible local output.

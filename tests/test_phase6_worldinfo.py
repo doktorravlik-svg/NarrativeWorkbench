@@ -1,0 +1,776 @@
+"""Phase 6 slice 5: SillyTavern World Info + Author's Note compatibility."""
+
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from novelforge_adapter import Adapter
+from novelforge_adapter.common import VersionConflict
+from novelforge_runtime.worldinfo import (
+    build_world_info_export, normalize_world_info, parse_world_info,
+    preview_world_info)
+
+REGISTRY = {
+    "default_scope_policy": "quarantine",
+    "dynamic_path_rules": [],
+    "fields": {"character.name": "mutable", "location.name": "mutable"},
+}
+
+LOREBOOK = {
+    "name": "Test Book", "scanDepth": 2, "tokenBudget": 300, "fooTop": 1,
+    "entries": {
+        "0": {"uid": 0, "key": ["Alice"], "content": "Alice guards the gate.",
+              "constant": True, "customField": 42, "probability": 50},
+        "1": {"uid": 1, "key": ["Bob"], "content": "Bob left the city.",
+              "disable": True},
+        "2": {"uid": 2, "key": ["Gate"], "keysecondary": ["night"],
+              "content": "The gate closes at night.", "selective": True,
+              "selectiveLogic": 0},
+    },
+}
+
+
+class _Fixture:
+    def __init__(self):
+        fd, self.path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self.adapter = Adapter(self.path, REGISTRY)
+        self.adapter.ensure_branch("b1", "story-1", "chat-1")
+        self.project = self.adapter.create_writing_object("b1", "project", "Novel")
+        self.book = self.adapter.create_writing_object(
+            "b1", "book", "Book 1", parent_uid=self.project["project_uid"])
+        self.chapter = self.adapter.create_writing_object(
+            "b1", "chapter", "Chapter 1", parent_uid=self.book["book_uid"])
+        self.scene = self.adapter.create_writing_object(
+            "b1", "scene", "Scene 1", parent_uid=self.chapter["chapter_uid"])
+
+    def close(self):
+        self.adapter.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+
+class LocationResolutionExactTests(unittest.TestCase):
+    def test_no_partial_or_ambiguous_casefold_match(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            for eid in ("North Gate", "North Gatehouse", "Straße", "STRASSE"):
+                a.db.exec("INSERT INTO init_cards (card_uid,branch_uid,card_type,entity_id,payload,"
+                          "content_hash,lifecycle_state) VALUES (?,?,?,?,?,?,'active')",
+                          ("loc-" + eid, "b1", "location", eid, "{}", "0" * 64))
+            self.assertEqual(a._resolve_entity_id("b1", "location", "north gate"),
+                             ("North Gate", True))
+            self.assertEqual(a._resolve_entity_id("b1", "location", "Gate"), ("Gate", False))
+            self.assertEqual(a._resolve_entity_id("b1", "location", "strasse"),
+                             ("strasse", False))
+        finally:
+            fx.close()
+
+
+class MapperTests(unittest.TestCase):
+    def test_roundtrip_preserves_unknown_and_ignored(self):
+        normalized, report = parse_world_info(LOREBOOK)
+        self.assertEqual(report["entry_count"], 3)
+        self.assertEqual(report["unknown_top_level_fields"], ["fooTop"])
+        self.assertIn("customField", report["entries"][0]["unknown_fields"])
+        self.assertIn("probability", report["entries"][0]["ignored_fields"])
+        exported = build_world_info_export(normalized)
+        self.assertEqual(exported["entries"]["0"]["content"],
+                         "Alice guards the gate.")
+        self.assertEqual(exported["entries"]["0"]["customField"], 42)
+        self.assertEqual(exported["entries"]["0"]["probability"], 50)
+        self.assertEqual(exported["fooTop"], 1)
+        self.assertEqual(exported["scanDepth"], 2)
+        self.assertEqual(exported["tokenBudget"], 300)
+
+    def test_duplicate_uid_renumbered(self):
+        book = {"entries": [{"uid": 0, "content": "One."},
+                            {"uid": 0, "content": "Two."}]}
+        normalized, report = parse_world_info(book)
+        self.assertEqual([e["uid"] for e in normalized["entries"]], [0, 1])
+        self.assertTrue(any("duplicate" in w for w in report["warnings"]))
+
+    def test_missing_content_rejected(self):
+        with self.assertRaises(ValueError):
+            normalize_world_info({"entries": {"0": {"uid": 0, "key": ["x"]}}})
+
+    def test_bare_list_and_json_string_accepted(self):
+        normalized = normalize_world_info([{"uid": 3, "content": "Solo."}])
+        self.assertEqual(normalized["entries"][0]["uid"], 3)
+        self.assertEqual(len(normalized["entries"]), 1)
+        normalized2 = normalize_world_info(json.dumps(LOREBOOK))
+        self.assertEqual(normalized2["name"], "Test Book")
+        preview = preview_world_info(LOREBOOK)
+        self.assertEqual(preview["entry_count"], 3)
+        self.assertNotIn("Alice guards", json.dumps(preview))
+
+
+class StateConditionImportTests(unittest.TestCase):
+    def test_roundtrip_and_reject_invalid_ast(self):
+        condition = {"op": "eq", "path": "scene.location", "value": "Gate"}
+        raw = {"entries": [{"uid": 1, "constant": True, "content": "lore",
+                            "state_condition": condition}]}
+        normalized = normalize_world_info(raw)
+        self.assertEqual(build_world_info_export(normalized)["entries"]["1"]["state_condition"], condition)
+        for bad in (None, {"op": "unknown", "path": "scene.location", "value": "Gate"}):
+            with self.assertRaises(ValueError):
+                normalize_world_info({"entries": [{"uid": 1, "content": "x", "state_condition": bad}]})
+
+    def test_context_only_exposes_public_scene_fields(self):
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            entries = []
+            for uid, path, value in ((1, "scene.location", "Gate"),
+                                     (2, "scene.goal", "secret"),
+                                     (3, "scene.region", "South")):
+                entries.append({"uid": uid, "constant": True, "content": "lore-%d" % uid,
+                                "state_condition": {"op": "eq", "path": path, "value": value}})
+            a.update_project_metadata("b1", {"world_info": normalize_world_info({"entries": entries})},
+                                      a.get_state_version("b1"))
+            a.db.exec("INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+                      "goal, present, payload, updated_at, lifecycle_state) "
+                      "VALUES ('sc-condition','b1','North','Gate','Day 1','secret','Alice',?,1,'active')",
+                      (json.dumps({"secret": "hidden"}),))
+            ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+            texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+            self.assertEqual(texts, ["lore-1"])
+        finally:
+            fx.close()
+
+
+class StateConditionACLIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+        self.a = self.fx.adapter
+
+    def tearDown(self):
+        self.fx.close()
+
+    def install(self, entries):
+        raw = {"entries": entries}
+        self.a.update_project_metadata("b1", {"world_info": normalize_world_info(raw)},
+                                       self.a.get_state_version("b1"))
+
+    def condition(self, uid, path, value, op="eq"):
+        return {"uid": uid, "constant": True, "content": "lore-%d" % uid,
+                "state_condition": {"op": op, "path": path, "value": value}}
+
+    def card(self, uid, entity, payload):
+        self.a.db.exec(
+            "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,payload,content_hash) "
+            "VALUES (?,?,?,?,?,?)", (uid, "b1", "character", entity,
+                                    json.dumps(payload), "0" * 64))
+
+    def fact(self, uid, value, known_by):
+        self.a.db.exec(
+            "INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,"
+            "now_value,cause,certainty,known_by,content_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (uid, "b1", uid, "secret", "secret", "mutable", json.dumps(value),
+             "test", "certain", json.dumps(known_by), "0" * 64))
+
+    def lore(self, pov, participants):
+        ctx = self.a.build_context("b1", pov, participants, budget=5000)
+        return [b["now_value"] for b in ctx["blocks"] if b.get("rec_type") == "world_info"]
+
+    def test_l3_only_observable_scalar_fields_and_ambiguous_values_fail_closed(self):
+        self.card("alice", "Alice", {"appearance": "red coat", "knowledge": "hidden",
+                                     "current_state": "private", "atmosphere": ["not scalar"]})
+        self.install([self.condition(1, "canon.appearance", "red coat"),
+                      self.condition(2, "canon.knowledge", "hidden"),
+                      self.condition(3, "canon.current_state", "private"),
+                      self.condition(4, "canon.atmosphere", "not scalar")])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["lore-1"])
+        self.card("bob", "Bob", {"appearance": "blue coat"})
+        self.assertEqual(self.lore("Alice", ["Alice", "Bob"]), [])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["lore-1"])
+
+    def test_l4_requires_explicit_pov_knowledge_not_participant_or_negation(self):
+        self.fact("secret-a", "code", ["Alice"])
+        self.install([self.condition(1, "knowledge.secret", "code"),
+                      self.condition(2, "knowledge.secret", "other", "ne")])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["lore-1", "lore-2"])
+        self.assertEqual(self.lore("Bob", ["Bob", "Alice"]), [])
+        self.assertEqual(self.lore(None, ["Alice"]), [])
+
+    def test_l4_conflicting_known_facts_are_unknown_even_under_not(self):
+        self.fact("secret-a", "code", ["Alice"])
+        self.fact("secret-b", "other", ["Alice"])
+        self.install([self.condition(1, "knowledge.secret", "code"),
+                      {"uid": 2, "constant": True, "content": "negated",
+                       "state_condition": {"op": "not", "arg": {
+                           "op": "eq", "path": "knowledge.secret", "value": "code"}}}])
+        self.assertEqual(self.lore("Alice", ["Alice"]), [])
+
+    def test_keyword_scan_does_not_use_raw_scene_payload(self):
+        self.a.db.exec(
+            "INSERT INTO scene_state(scene_uid,branch_uid,region,location,when_day,goal,present,payload,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?)", ("scene-test", "b1", "North", "Gate", "Day 1",
+             "goal", json.dumps(["Alice"]), json.dumps({"private": "hidden-keyword"}), 1))
+        self.install([{"uid": 1, "key": ["hidden-keyword"], "content": "leak"},
+                      {"uid": 2, "key": ["Gate"], "content": "public"}])
+        self.assertEqual(self.lore("Alice", ["Alice"]), ["public"])
+
+
+class StorageActivationTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_store_via_project_metadata_once(self):
+        a = self.fx.adapter
+        before = a.get_state_version("b1")
+        normalized = normalize_world_info(LOREBOOK)
+        a.update_project_metadata("b1", {"world_info": normalized}, before)
+        self.assertEqual(a.get_state_version("b1"), before + 1)
+        stored = a.resolve_world_info("b1")
+        self.assertIsNotNone(stored)
+        self.assertEqual(stored["name"], "Test Book")
+        self.assertEqual(len(stored["entries"]), 3)
+
+    def test_version_conflict_writes_nothing(self):
+        a = self.fx.adapter
+        before = a.get_state_version("b1")
+        normalized = normalize_world_info(LOREBOOK)
+        with self.assertRaises(VersionConflict):
+            a.update_project_metadata("b1", {"world_info": normalized}, before + 9)
+        self.assertIsNone(a.resolve_world_info("b1"))
+        self.assertEqual(a.get_state_version("b1"), before)
+
+    def test_activation_constant_and_keywords(self):
+        a = self.fx.adapter
+        before = a.get_state_version("b1")
+        a.update_project_metadata(
+            "b1", {"world_info": normalize_world_info(LOREBOOK)}, before)
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-1', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"location": "Gate", "note": "night watch"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        self.assertIn("Alice guards the gate.", texts)
+        self.assertIn("The gate closes at night.", texts)
+        self.assertNotIn("Bob left the city.", texts)
+
+    def test_author_note_save_resolve_clear(self):
+        a = self.fx.adapter
+        scene_uid = self.fx.scene["scene_uid"]
+        version = a.get_state_version("b1")
+        a.save_author_note("b1", "scene", scene_uid,
+                           {"text": "Always past-tense.", "depth": 2,
+                            "role": "user"}, version)
+        self.assertEqual(a.get_state_version("b1"), version + 1)
+        note = a.resolve_author_note("b1", "scene", scene_uid)
+        self.assertEqual(note, {"text": "Always past-tense.", "depth": 2,
+                                "role": "user"})
+        version = a.get_state_version("b1")
+        a.save_author_note("b1", "scene", scene_uid, None, version)
+        self.assertIsNone(a.resolve_author_note("b1", "scene", scene_uid))
+
+    def test_author_note_invalid_rejected(self):
+        a = self.fx.adapter
+        scene_uid = self.fx.scene["scene_uid"]
+        version = a.get_state_version("b1")
+        for bad in ({"text": "  "}, {"text": "x", "depth": 9},
+                    {"text": "x", "role": "assistant"},
+                    {"text": "x" * 4001}):
+            with self.assertRaises(Exception):
+                a.save_author_note("b1", "scene", scene_uid, bad, version)
+        self.assertIsNone(a.resolve_author_note("b1", "scene", scene_uid))
+
+
+    def test_selective_logic_matches_all_four_sillytavern_modes(self):
+        a = self.fx.adapter
+        entries = []
+        for logic in range(4):
+            entries.append({
+                "uid": logic, "key": ["trigger"],
+                "keysecondary": ["alpha", "beta"],
+                "content": "logic-%d" % logic,
+                "selective": True, "selectiveLogic": logic,
+            })
+        book = normalize_world_info({"entries": entries, "scanDepth": 4})
+        version = a.get_state_version("b1")
+        a.update_project_metadata("b1", {"world_info": book}, version)
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-selective', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger alpha"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        # AND_ANY and NOT_ALL both pass when one secondary key matches;
+        # NOT_ANY and AND_ALL fail.
+        self.assertEqual(set(texts), {"logic-0", "logic-1"})
+
+        a.db.exec(
+            "UPDATE scene_state SET location='trigger alpha beta', payload=? WHERE branch_uid='b1'",
+            (json.dumps({"note": "trigger alpha beta"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        # With all secondary keys matching, AND_ANY and NOT_ANY pass,
+        # NOT_ALL fails, and AND_ALL passes.
+        self.assertEqual(set(texts), {"logic-0", "logic-3"})
+
+    def test_probability_sticky_cooldown_delay_and_recursion_are_preserved_but_not_executed(self):
+        a = self.fx.adapter
+        raw = {"name": "Unsupported semantics", "entries": [{
+            "uid": 91, "key": ["trigger"], "content": "still injected",
+            "useProbability": True, "probability": 0, "sticky": 4,
+            "cooldown": 3, "delay": 2, "preventRecursion": True,
+        }]}
+        normalized = normalize_world_info(raw)
+        entry = normalized["entries"][0]
+        self.assertEqual(entry["probability"], 0)
+        self.assertEqual(entry["sticky"], 4)
+        self.assertEqual(entry["cooldown"], 3)
+        self.assertEqual(entry["delay"], 2)
+        self.assertTrue(entry["preventRecursion"])
+        version = a.get_state_version("b1")
+        a.update_project_metadata("b1", {"world_info": normalized}, version)
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-unsupported', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [b.get("now_value", "") for b in ctx["blocks"]
+                 if b.get("rec_type") == "world_info"]
+        self.assertIn("still injected", texts)
+
+
+    def test_world_info_is_branch_scoped(self):
+        a = self.fx.adapter
+        a.ensure_branch("b2", "story-2", "chat-2")
+        # Project metadata is owned by a Writing Project; create the second
+        # branch's project before exercising branch-scoped World Info storage.
+        a.create_writing_object("b2", "project", "Project 2")
+        for branch, content in (("b1", "branch-one"), ("b2", "branch-two")):
+            version = a.get_state_version(branch)
+            a.update_project_metadata(branch, {"world_info": normalize_world_info({
+                "entries": [{"uid": 1, "constant": True, "content": content}]
+            })}, version)
+        one = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        two = a.build_context("b2", "Alice", ["Alice"], budget=5000)
+        text_one = [x["now_value"] for x in one["blocks"] if x.get("rec_type") == "world_info"]
+        text_two = [x["now_value"] for x in two["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(text_one, ["branch-one"])
+        self.assertEqual(text_two, ["branch-two"])
+
+    def test_world_info_final_output_preserves_authored_order(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"entries": [
+            {"uid": 30, "order": 30, "constant": True, "content": "third"},
+            {"uid": 10, "order": 10, "constant": True, "content": "first"},
+            {"uid": 20, "order": 20, "constant": True, "content": "second"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(texts, ["first", "second", "third"])
+
+    def test_world_info_scan_depth_zero_and_entry_override(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"scanDepth": 0, "entries": [
+            {"uid": 1, "key": ["trigger"], "content": "global-zero"},
+            {"uid": 2, "key": ["trigger"], "scanDepth": 1, "content": "entry-one"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-depth', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(texts, ["entry-one"])
+
+    def test_world_info_resolver_failure_fails_closed(self):
+        a = self.fx.adapter
+        a.update_project_metadata("b1", {"world_info": normalize_world_info({
+            "entries": [{"uid": 1, "constant": True, "content": "must-not-appear"}]
+        })}, a.get_state_version("b1"))
+        def broken_resolver(_branch_uid):
+            raise RuntimeError("resolver unavailable")
+        a.resolve_world_info = broken_resolver
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        self.assertFalse([x for x in ctx["blocks"] if x.get("rec_type") == "world_info"])
+
+    def test_world_info_token_budget_is_enforced_independently(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"tokenBudget": 1, "entries": [
+            {"uid": 1, "order": 1, "constant": True, "content": "a fairly long lore entry"},
+            {"uid": 2, "order": 2, "constant": True, "content": "another long lore entry"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(texts, [])
+        self.assertEqual(sum(1 for _, reason in ctx["dropped"] if reason == "world_info_budget_dropped"), 2)
+
+
+    def test_world_info_scan_depth_invalid_values_are_bounded_and_fail_safe(self):
+        a = self.fx.adapter
+        book = normalize_world_info({"scanDepth": 1, "entries": [
+            {"uid": 1, "key": ["trigger"], "scanDepth": True, "content": "bool-falls-back"},
+            {"uid": 2, "key": ["trigger"], "scanDepth": -1, "content": "negative-is-zero"},
+            {"uid": 3, "key": ["trigger"], "scanDepth": 101, "content": "oversized-is-capped"},
+            {"uid": 4, "key": ["trigger"], "scanDepth": "2", "content": "string-falls-back"},
+            {"uid": 5, "key": ["trigger"], "scanDepth": 0, "content": "explicit-zero"},
+        ]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+        a.db.exec(
+            "INSERT INTO scene_state (scene_uid, branch_uid, region, location, when_day, "
+            "goal, present, payload, updated_at, lifecycle_state) "
+            "VALUES ('sc-depth-bounds', 'b1', 'North', 'trigger alpha Gate night', 'Day 1', 'watch', 'Alice', ?, 1, 'active')",
+            (json.dumps({"note": "trigger"}),))
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        texts = [x["now_value"] for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+        self.assertEqual(set(texts), {"bool-falls-back", "oversized-is-capped", "string-falls-back"})
+
+
+    def _insert_ledger_fact(self, record_uid, rec_type, text, known_by):
+        self.fx.adapter.db.exec(
+            "INSERT INTO ledger (record_uid, branch_uid, idempotency_key, rec_type, "
+            "field_path, scope, was_value, now_value, cause, certainty, known_by, "
+            "content_hash) VALUES (?, 'b1', ?, ?, ?, 'immutable', NULL, ?, ?, "
+            "'certain', ?, ?)",
+            (record_uid, "test|" + record_uid, rec_type, rec_type + ".test",
+             text, "ACL regression fixture", json.dumps(known_by),
+             "hash-" + record_uid))
+
+    def test_world_info_cannot_activate_from_hidden_l4_knowledge(self):
+        a = self.fx.adapter
+        self._insert_ledger_fact(
+            "secret-bob-only", "secret",
+            "The hidden passphrase is Moonwell and only Bob knows it.", ["Bob"])
+        # The only narrative mention is an off-screen Bob event. It must be
+        # filtered before the shared World Info selector receives scan text.
+        a.ingest_events("b1", [{
+            "seq": 1, "when": "Day 1, 10:00", "actors": "Bob",
+            "action": "hides Moonwell", "outcome": "passphrase concealed",
+            "consequence": "Alice remains unaware", "priority": "P1",
+            "offscreen": True, "channel": "private",
+        }], "bob-secret-source")
+        book = normalize_world_info({"scanDepth": 4, "entries": [{
+            "uid": 71, "key": ["Moonwell"],
+            "content": "World Info leaked Bob's secret.", "constant": False,
+        }]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        rendered = "\\n".join(str(block.get("now_value", "")) for block in ctx["blocks"])
+        self.assertNotIn("Moonwell", rendered)
+        self.assertNotIn("World Info leaked Bob's secret.", rendered)
+        self.assertFalse([block for block in ctx["blocks"]
+                          if block.get("rec_type") == "event"
+                          and "Moonwell" in str(block.get("now_value", ""))])
+        self.assertIn(("secret-bob-only", "pov_filtered"), ctx["dropped"])
+
+    def test_world_info_missing_and_invalid_resolver_fail_closed(self):
+        a = self.fx.adapter
+        a.update_project_metadata("b1", {"world_info": normalize_world_info({
+            "entries": [{"uid": 72, "constant": True, "content": "must-not-appear"}]
+        })}, a.get_state_version("b1"))
+
+        a.resolve_world_info = None
+        missing = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+        self.assertFalse([x for x in missing["blocks"] if x.get("rec_type") == "world_info"])
+
+        for invalid in ([], {"entries": None},
+                        {"entries": [None, "not-an-entry", 17]}):
+            a.resolve_world_info = lambda _branch_uid, value=invalid: value
+            ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+            self.assertFalse([x for x in ctx["blocks"] if x.get("rec_type") == "world_info"])
+
+    def test_global_budget_never_drop_and_acl_are_independent(self):
+        a = self.fx.adapter
+        self._insert_ledger_fact(
+            "secret-alice", "secret", "Alice knows the sealed archive location.", ["Alice"])
+        self._insert_ledger_fact(
+            "secret-bob", "secret", "Bob alone knows the hidden tunnel.", ["Bob"])
+        self._insert_ledger_fact(
+            "promise-alice", "promise", "Alice promised to return the key.", ["Alice"])
+        book = normalize_world_info({"tokenBudget": 5000, "entries": [{
+            "uid": 73, "constant": True, "content": "Low-priority World Info reference."
+        }]})
+        a.update_project_metadata("b1", {"world_info": book}, a.get_state_version("b1"))
+
+        ctx = a.build_context("b1", "Alice", ["Alice"], budget=1)
+        blocks = [x for x in ctx["blocks"]]
+        rendered = "\\n".join(str(block.get("now_value", "")) for block in blocks)
+        self.assertIn("Alice knows the sealed archive location.", rendered)
+        self.assertIn("Alice promised to return the key.", rendered)
+        self.assertNotIn("Bob alone knows the hidden tunnel.", rendered)
+        self.assertNotIn("Low-priority World Info reference.", rendered)
+        self.assertIn(("secret-bob", "pov_filtered"), ctx["dropped"])
+        self.assertTrue(any(reason == "budget_dropped" and "world_info" in str(uid)
+                            for uid, reason in ctx["dropped"]))
+
+
+
+class SharedWorldInfoActivationTests(unittest.TestCase):
+    def test_dry_run_and_selector_share_exact_activation_decisions(self):
+        from novelforge_adapter.world_info import (
+            dry_run_world_info, select_world_info_entries,
+        )
+        book = {
+            "scanDepth": 2,
+            "entries": [
+                {"uid": 8, "order": 20, "key": ["moon"], "content": "Moon lore."},
+                {"uid": 9, "order": 10, "constant": True, "content": "Always lore."},
+                {"uid": 10, "order": 30, "key": ["sun"], "content": "Sun lore.",
+                 "disable": True},
+                {"uid": 11, "order": 40, "key": ["absent"], "content": "No lore."},
+            ],
+        }
+        scan = ["old moon", "current sun"]
+        dry = dry_run_world_info(book, scan)
+        selected = select_world_info_entries(book, scan)
+        self.assertEqual([x["uid"] for x in selected], [9, 8])
+        self.assertEqual([x["uid"] for x in selected],
+                         [x["uid"] for x in dry if x["activated"]])
+        self.assertEqual([x["reason"] for x in dry],
+                         ["constant", "keyword_match", "disabled", "no_match"])
+        self.assertEqual(dry[2]["content"], "")
+        self.assertEqual(dry[3]["content"], "")
+
+    def test_context_builder_uses_shared_selector_for_constant_entries(self):
+        from novelforge_adapter.world_info import dry_run_world_info
+        fx = _Fixture()
+        try:
+            a = fx.adapter
+            book = normalize_world_info({"entries": [
+                {"uid": 21, "order": 2, "constant": True,
+                 "content": "Shared selector constant entry."},
+                {"uid": 22, "order": 1, "key": ["not-in-context"],
+                 "content": "Must not activate."},
+            ]})
+            a.update_project_metadata("b1", {"world_info": book},
+                                      a.get_state_version("b1"))
+            dry = dry_run_world_info(book, [])
+            ctx = a.build_context("b1", "Alice", ["Alice"], budget=5000)
+            actual = [x for x in ctx["blocks"] if x.get("rec_type") == "world_info"]
+            self.assertEqual(
+                [x["field_path"] for x in actual],
+                ["world_info:21"])
+            self.assertEqual(
+                [x["now_value"] for x in actual],
+                [x["content"] for x in dry if x["activated"]])
+        finally:
+            fx.close()
+
+    def test_dry_run_is_pure_and_handles_invalid_book(self):
+        from copy import deepcopy
+        from novelforge_adapter.world_info import dry_run_world_info
+        book = {"scanDepth": 1, "entries": [
+            {"uid": 1, "key": ["x"], "content": "X"},
+            "malformed",
+        ]}
+        before = deepcopy(book)
+        result = dry_run_world_info(book, ["x"])
+        self.assertEqual(book, before)
+        self.assertEqual([x["uid"] for x in result], [1])
+        self.assertEqual(dry_run_world_info({"entries": None}, ["x"]), [])
+
+
+class _Client:
+    provider_name = "mock-provider"
+
+    def __init__(self):
+        self.messages = None
+        self.diagnostics = None
+
+    def health(self):
+        return {"model": "mock"}
+
+    def chat(self, messages, model=None, profile=None, **kwargs):
+        self.messages = messages
+        return "Mock prose."
+
+
+class _Runtime:
+    def __init__(self):
+        self.client = _Client()
+        self.model = "mock-model"
+        self.profile_name = "custom"
+
+    def cancel_generation(self, request_uid):
+        return False
+
+
+class WorldInfoHttpTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+        self.runtime = _Runtime()
+        from novelforge_runtime.web import create_server
+        self.server = create_server(self.fx.adapter, self.runtime, port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever,
+                                       daemon=True)
+        self.thread.start()
+        self.base = "http://127.0.0.1:%d" % self.server.server_port
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.fx.close()
+
+    def _post(self, payload, path="/api/world-info", expect_error=False):
+        req = Request(self.base + path,
+                      data=json.dumps(payload).encode("utf-8"),
+                      headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except HTTPError as exc:
+            if expect_error:
+                return exc.code, json.loads(
+                    exc.read().decode("utf-8", errors="replace") or "{}")
+            raise
+
+    def _get(self, path):
+        with urlopen(self.base + path, timeout=5) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+
+    def test_preview_is_read_only(self):
+        before = self.fx.adapter.get_state_version("b1")
+        status, data = self._post({
+            "branch_uid": "b1", "action": "preview", "lorebook": LOREBOOK,
+            "source_name": "book.json"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["preview"]["entry_count"], 3)
+        self.assertEqual(self.fx.adapter.get_state_version("b1"), before)
+        self.assertIsNone(self.fx.adapter.resolve_world_info("b1"))
+
+    def test_confirm_stores_and_export_roundtrips(self):
+        before = self.fx.adapter.get_state_version("b1")
+        status, data = self._post({
+            "branch_uid": "b1", "action": "confirm", "lorebook": LOREBOOK,
+            "source_name": "book.json",
+            "expected_version": before, "reason": "author import"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["state_version"], before + 1)
+        self.assertEqual(len(data["world_info"]["entries"]), 3)
+        status, data = self._get("/api/world-info?branch_uid=b1")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["world_info"]["name"], "Test Book")
+        status, data = self._post({"branch_uid": "b1", "action": "export"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["entries"]["0"]["customField"], 42)
+        self.assertEqual(data["entries"]["0"]["content"],
+                         "Alice guards the gate.")
+
+    def test_confirm_requires_version_and_reason(self):
+        bad = [
+            {"branch_uid": "b1", "action": "confirm", "lorebook": LOREBOOK,
+             "reason": "x"},
+            {"branch_uid": "b1", "action": "confirm", "lorebook": LOREBOOK,
+             "expected_version": 0},
+            {"branch_uid": "b1", "action": "confirm", "lorebook": LOREBOOK,
+             "expected_version": True, "reason": "x"},
+            {"branch_uid": "b1", "action": "delete", "lorebook": LOREBOOK},
+            {"branch_uid": "b1", "action": "preview"},
+            {"action": "preview", "lorebook": LOREBOOK},
+        ]
+        for payload in bad:
+            status, _ = self._post(payload, expect_error=True)
+            self.assertEqual(status, 400, payload)
+
+    def test_export_without_stored_is_404(self):
+        status, _ = self._post({"branch_uid": "b1", "action": "export"},
+                               expect_error=True)
+        self.assertEqual(status, 404)
+
+    def test_author_note_http_save_and_clear(self):
+        scene_uid = self.fx.scene["scene_uid"]
+        version = self.fx.adapter.get_state_version("b1")
+        status, data = self._post({
+            "branch_uid": "b1", "target_type": "scene",
+            "target_uid": scene_uid, "expected_version": version,
+            "action": "author_note",
+            "author_note": {"text": "Never break POV.", "depth": 0,
+                            "role": "system"}}, path="/api/writing/save")
+        self.assertEqual(status, 200)
+        note = self.fx.adapter.resolve_author_note("b1", "scene", scene_uid)
+        self.assertEqual(note["text"], "Never break POV.")
+        version = self.fx.adapter.get_state_version("b1")
+        status, data = self._post({
+            "branch_uid": "b1", "target_type": "scene",
+            "target_uid": scene_uid, "expected_version": version,
+            "action": "author_note", "author_note": None},
+            path="/api/writing/save")
+        self.assertEqual(status, 200)
+        self.assertIsNone(
+            self.fx.adapter.resolve_author_note("b1", "scene", scene_uid))
+
+    def test_worldinfo_module_is_served(self):
+        with urlopen(self.base + "/modules/worldinfo.js", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            body = resp.read().decode("utf-8")
+        self.assertIn("createWorldInfoFeature", body)
+
+
+
+class RuntimeAuthorNoteTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_author_note_injected_as_last_message(self):
+        a = self.fx.adapter
+        scene_uid = self.fx.scene["scene_uid"]
+        version = a.get_state_version("b1")
+        a.save_author_note("b1", "scene", scene_uid,
+                           {"text": "Always past-tense.", "depth": 1,
+                            "role": "user"}, version)
+        from novelforge_runtime.runtime import NovelForgeRuntime
+        client = _Client()
+        core = {
+            "prompts": [
+                {"identifier": "base", "enabled": True, "content": "BASE"},
+                {"identifier": "mode_novel_pure", "enabled": True, "content": "NOVEL"},
+            ],
+            "prompt_order": [
+                {"identifier": "base", "enabled": True},
+                {"identifier": "mode_novel_pure", "enabled": True},
+            ],
+        }
+        runtime = NovelForgeRuntime(a, client, core, "mock-model",
+                                    auto_repair_retries=0)
+        try:
+            runtime.generate("b1", "Write the next beat.", mode="Novel",
+                             target_type="scene", target_uid=scene_uid,
+                             auto_repair_retries=0)
+        except Exception:
+            pass
+        self.assertIsNotNone(client.messages)
+        last = client.messages[-1]
+        self.assertEqual(last["role"], "user")
+        self.assertEqual(last["content"], "Always past-tense.")
+
+
+if __name__ == "__main__":
+    unittest.main()
+
