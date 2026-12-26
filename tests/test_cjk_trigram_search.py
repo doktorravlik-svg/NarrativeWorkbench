@@ -277,6 +277,44 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.assertTrue(any(row["source_uid"] == second["draft_uid"] for row in new_hits))
             self.adapter._verify_trigram_search_index()
 
+    def test_cross_source_identity_collision_isolated_on_update_and_delete(self):
+        """Equal UIDs in different canonical sources must not alias."""
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        draft = self._accept_scene("旅人は古い手紙を読んだ。")
+        note = self.adapter.add_scene_note(
+            "main", self.scene_uid, "continuity", "別の秘密の部屋。",
+            self.adapter.get_state_version("main"))
+        uid = draft["draft_uid"]
+        self.adapter.db.begin()
+        try:
+            self.adapter.db.exec(
+                "UPDATE writing_scene_notes SET note_uid=? WHERE branch_uid=? AND note_uid=?",
+                (uid, "main", note["note_uid"]))
+            rows = self.adapter.db.query(
+                "SELECT source_kind,body FROM fts_narrative_trigram "
+                "WHERE branch_uid=? AND source_uid=? ORDER BY source_kind",
+                ("main", uid))
+            self.assertEqual([(r["source_kind"], r["body"]) for r in rows],
+                             [("scene_draft", "旅人は古い手紙を読んだ。"),
+                              ("scene_note", "別の秘密の部屋。")])
+            self.adapter._verify_trigram_search_index()
+            self.adapter.db.exec(
+                "UPDATE writing_scene_notes SET content=? WHERE branch_uid=? AND note_uid=?",
+                ("更新された秘密の部屋。", "main", uid))
+            self.adapter.db.exec(
+                "DELETE FROM writing_scene_notes WHERE branch_uid=? AND note_uid=?",
+                ("main", uid))
+            rows = self.adapter.db.query(
+                "SELECT source_kind,body FROM fts_narrative_trigram "
+                "WHERE branch_uid=? AND source_uid=?", ("main", uid))
+            self.assertEqual([(r["source_kind"], r["body"]) for r in rows],
+                             [("scene_draft", "旅人は古い手紙を読んだ。")])
+            self.adapter._verify_trigram_search_index()
+        finally:
+            self.adapter.db.rollback()
+        self.adapter._verify_trigram_search_index()
+
     def test_scene_note_lifecycle_updates_the_trigram_index(self):
         self._accept_scene("開始した物語。")
         version = self.adapter.get_state_version("main")
