@@ -612,3 +612,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Reopened current branch fixtures: schema migration and writing hierarchy both assert head 0.2.2 and compare persisted markers with SCHEMA_VERSION. Historical 0.2.1 CJK downgrade/rollback fixtures remain intentionally pinned.
 - [x] Completed run 51859898276 is a historical failure at writing hierarchy, not a verification of the corrected current fixture. No new production change or test data invented in this checkpoint.
 - [ ] Run complete current branch workflow, including corrected hierarchy and remaining suites. Verify CJK ACL fixture independently before closing Package 4A.
+
+### PLAN3 — Authoring UI cascade, HTML structure and i18n (26.12.2026)
+- [x] Inspected current web/index.html, style.css and i18n.js; fixed duplicate global split override, missing field token, active pill foreground and settings footer cascade (adb9476).
+- [x] Removed actual extra section closing tag before Generate, retaining inspector closing order; corrected Canon aria-label and Find & Replace placeholder translation attributes (23f4073). Full HTML5 validator and browser DOM checks remain pending.
+- [x] Verified existing en/uk common.cancel translations; corrected Lore entity cancel binding (fb61c5c).
+- [ ] Run HTML5 validation, inspector containment/collapse E2E, responsive and theme visual checks. No UI closure or full CI claim.
+- [ ] Package 4A remains open: verify final CI, historical snapshots, FTS lifecycle and WAL recovery independently of UI fixes.
