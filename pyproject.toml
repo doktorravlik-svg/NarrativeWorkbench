@@ -54,6 +54,9 @@ known-first-party = ["novelforge_adapter", "novelforge_runtime"]
 #   - tests/ must not import pytest or versioned novelforge_adapter0_1_* modules
 #   - every tests/test_*.py must expose at least one unittest.TestCase subclass
 
+[tool.setuptools]
+py-modules = ["novelforge_maintenance"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["novelforge_adapter", "novelforge_runtime"]
