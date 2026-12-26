@@ -676,3 +676,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added subprocess termination immediately after real 0.2.2 migration deletes derived FTS rows (4da8a41). Existing CJK fixture checks pre-migration marker and derived row after reopen, integrity, automatic retry and idempotence.
 - [ ] Confirm crash regression on exact revision in Linux and Windows CI; child startup bypasses automatic migration solely to inject the explicit migration boundary.
 - [ ] Historical release database artifacts and production maintenance/restore integration remain open. No release publication or main merge claimed.
+
+### Package 4A — migration crash CI and atomic restore failure safety
+- [x] Exact crash-test revision `4da8a41`: push run 51922827677 passed Windows storage and Ubuntu full Adapter regression, including CJK migration.
+- [x] Fixed production restore with `keep_current=False`: do not unlink the target before atomic replacement (2cfff6e).
+- [x] Added injected PermissionError regression asserting original database bytes, branch content and temporary-file cleanup (2b7a776).
+- [ ] Confirm restore fix and regression on exact revision in CI. This change does not solve concurrent writers or power-loss durability; existing offline restore sidecar guard remains required.
+- [ ] Historical release database artifacts remain unverified. Keep Package 4A release gate open.
