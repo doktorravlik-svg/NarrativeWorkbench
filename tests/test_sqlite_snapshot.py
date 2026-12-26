@@ -23,6 +23,28 @@ class SQLiteSnapshotTests(unittest.TestCase):
                 self.assertEqual(restored.execute("SELECT value FROM sample").fetchall(), [("committed",)])
                 self.assertEqual(restored.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
+    def test_snapshot_excludes_uncommitted_wal_transaction(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            source, dest = root / "live.db", root / "backup.db"
+            writer = sqlite3.connect(source)
+            try:
+                self.assertEqual(writer.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower(), "wal")
+                writer.execute("CREATE TABLE sample(value TEXT)")
+                writer.execute("INSERT INTO sample VALUES ('stable')")
+                writer.commit()
+                writer.execute("BEGIN IMMEDIATE")
+                writer.execute("INSERT INTO sample VALUES ('uncommitted')")
+                create_verified_snapshot(source, dest, pages=1)
+                self.assertTrue(writer.in_transaction)
+                with sqlite3.connect(dest) as restored:
+                    self.assertEqual(restored.execute("SELECT value FROM sample").fetchall(), [("stable",)])
+                    self.assertEqual(restored.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+                writer.rollback()
+                self.assertEqual(writer.execute("SELECT value FROM sample").fetchall(), [("stable",)])
+            finally:
+                writer.close()
+
     def test_validation_failure_never_publishes(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
