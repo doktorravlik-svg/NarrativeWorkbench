@@ -948,3 +948,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added docs/OPTIONAL_MODULES.md with host-owned ACL boundary and explicit non-sandbox limitation.
 - [ ] Await exact CI; no local execution, plugin loader, context integration, database migration or main merge claimed.
 - [ ] Next: audit actual context builder and implement host-filtered snapshot integration only if needed.
+
+
+### PLAN3 — declared continuity module bridge (2026-12-26)
+
+- [x] Verified 74f2682 Adapter and UI workflows succeeded.
+- [x] Audited existing build_context ACL gates and review_declared_continuity implementation. Existing continuity already supports declared knowledge/presence; do not duplicate it.
+- [x] Added author-only sanitized wrapper with state-version fence and no raw evidence/source refs in returned findings.
+- [x] Added unit regressions for access denial, stale branch and sanitized output.
+- [ ] Await exact CI. Wrapper is not wired to public endpoints or LLM prompt context; no new POV ACL guarantee or local execution claimed.
+- [ ] Next: inspect context builder source identity and author endpoint authorization before exposing any module output.
