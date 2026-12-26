@@ -92,8 +92,8 @@ def restore_backup(database_path, backup_path, keep_current=True):
                 preserved = target.with_name(target.name + ".pre-restore.%d" % counter)
                 counter += 1
             os.replace(str(target), str(preserved))
-        elif target.exists():
-            os.unlink(target)
+        # Without preservation, replace the existing target atomically. Never
+        # unlink it first: a failed replace must leave the original intact.
         try:
             os.replace(temporary, target)
         except Exception:
