@@ -187,6 +187,38 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.db.rollback()
             raise
 
+    def test_unsupported_downgrade_removes_only_derived_trigram_objects(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        import sqlite3
+        from unittest.mock import patch
+        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        original_exec = self.adapter.db.exec
+
+        def without_trigram(sql, *args, **kwargs):
+            if "CREATE VIRTUAL TABLE temp.nf_fts5_trigram_probe" in sql:
+                raise sqlite3.OperationalError("no such tokenizer: trigram")
+            return original_exec(sql, *args, **kwargs)
+
+        with patch.object(self.adapter.db, "exec", side_effect=without_trigram):
+            self.adapter.db.begin()
+            try:
+                self.adapter._mig_022()
+                self.assertEqual(self.adapter.db.query(
+                    "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"],
+                    "unicode61_fallback")
+                self.assertFalse(self.adapter.db.query(
+                    "SELECT name FROM sqlite_master WHERE name='fts_narrative_trigram' "
+                    "OR name LIKE 'trg_fts_trigram_%'"))
+                self.assertTrue(self.adapter.db.query(
+                    "SELECT source_uid FROM fts_narrative WHERE source_uid=?",
+                    (draft["draft_uid"],)))
+            finally:
+                self.adapter.db.rollback()
+        self.adapter._verify_trigram_search_index()
+        self.assertEqual(self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"], "trigram")
+
     def test_forward_repair_reprobes_historical_fallback_marker(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
