@@ -312,6 +312,31 @@ class SummaryQueueTests(unittest.TestCase):
             self.adapter.complete_memory_task(task["task_uid"],task["lease_token"],result)
         self.assertEqual(self.adapter.get_summary_projection("b1","scene","sc1","detailed"),[])
 
+    def test_summary_input_rejects_rehashed_foreign_identity_and_content(self):
+        import hashlib
+        import json
+        draft = self.accepted_scene("Immutable source for envelope validation.")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc1", draft["draft_uid"],
+            self.adapter.get_state_version("b1"), summary_kind="detailed")
+        task = dict(self.adapter.db.query(
+            "SELECT * FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+        original = json.loads(task["input_payload"])
+        self.assertEqual(self.adapter._validated_queue_input(task), original)
+        for key, value in (("target_uid", "foreign-scene"),
+                           ("source_draft_uid", "foreign-draft"),
+                           ("source_content", "foreign content"),
+                           ("profile_version", "foreign-profile")):
+            with self.subTest(key=key):
+                payload = dict(original)
+                payload[key] = value
+                raw = self.adapter._memory_json_bytes(payload)
+                changed = dict(task, input_payload=raw.decode("utf-8"),
+                               input_hash=hashlib.sha256(raw).hexdigest())
+                with self.assertRaises(ValueError):
+                    self.adapter._validated_queue_input(changed)
+        self.assertEqual(self.adapter.get_summary_projection("b1", "scene", "sc1", "detailed"), [])
+
     def test_summary_projection_and_task_completion_roll_back_together(self):
         draft = self.accepted_scene("A scene whose summary transaction must roll back.")
         queued = self.adapter.enqueue_summary_generation("b1","scene","sc1",draft["draft_uid"],
