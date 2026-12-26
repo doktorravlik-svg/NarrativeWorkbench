@@ -94,7 +94,7 @@ class BackupTests(unittest.TestCase):
             self.assertEqual(db.read_bytes(), original)
             self.assertFalse(Path(str(db) + ".pre-restore").exists())
             self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                             ["novelforge.db", "snapshot.db"])
+                             ["novelforge.db", "novelforge.db.maintenance.lock", "snapshot.db", "snapshot.db.maintenance.lock"])
             adapter = Adapter(str(db), REGISTRY)
             try:
                 self.assertEqual(set(x["branch_uid"] for x in adapter.list_branches()),
@@ -126,7 +126,7 @@ class BackupTests(unittest.TestCase):
                     restore_backup(db, backup, keep_current=True)
             self.assertEqual(db.read_bytes(), original)
             self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                             ["novelforge.db", "snapshot.db"])
+                             ["novelforge.db", "novelforge.db.maintenance.lock", "snapshot.db", "snapshot.db.maintenance.lock"])
 
     def test_keep_current_success_preserves_original_bytes_and_name_collision(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -170,7 +170,7 @@ class BackupTests(unittest.TestCase):
                     self.assertEqual(db.read_bytes(), original)
                     self.assertTrue(os.path.samefile(db, alias))
                     self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                                     ["alias.db", "novelforge.db"])
+                                     ["alias.db", "novelforge.db", "novelforge.db.maintenance.lock"])
 
     def test_backup_destination_sidecars_are_never_replaced(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -216,7 +216,7 @@ class BackupTests(unittest.TestCase):
                 self.assertEqual(backup.read_bytes(), original)
                 self.assertEqual(sidecar.read_bytes(), b"late-sidecar")
                 self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                                 ["novelforge.db", "snapshot.db", "snapshot.db-wal"])
+                                 ["novelforge.db", "novelforge.db.maintenance.lock", "snapshot.db", "snapshot.db-wal", "snapshot.db.maintenance.lock"])
             finally:
                 sidecar.unlink(missing_ok=True)
 
@@ -247,7 +247,7 @@ class BackupTests(unittest.TestCase):
                 self.assertEqual(db.read_bytes(), original)
                 self.assertEqual(sidecar.read_bytes(), b"late-after-preservation")
                 self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                                 ["novelforge.db", "novelforge.db-journal", "snapshot.db"])
+                                 ["novelforge.db", "novelforge.db-journal", "novelforge.db.maintenance.lock", "snapshot.db", "snapshot.db.maintenance.lock"])
             finally:
                 sidecar.unlink(missing_ok=True)
 
@@ -278,7 +278,7 @@ class BackupTests(unittest.TestCase):
                 self.assertEqual(db.read_bytes(), original)
                 self.assertEqual(sidecar.read_bytes(), b"late-restore-sidecar")
                 self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
-                                 ["novelforge.db", "novelforge.db-journal", "snapshot.db"])
+                                 ["novelforge.db", "novelforge.db-journal", "novelforge.db.maintenance.lock", "snapshot.db", "snapshot.db.maintenance.lock"])
             finally:
                 sidecar.unlink(missing_ok=True)
 
