@@ -10,9 +10,9 @@ class BackupError(RuntimeError):
     pass
 
 
-def _open_existing_readonly(path):
+def _open_existing_readonly(path, *, immutable=False):
     """Open an existing database without permitting implicit creation or writes."""
-    uri = Path(path).resolve().as_uri() + "?mode=ro"
+    uri = Path(path).resolve().as_uri() + "?mode=ro" + ("&immutable=1" if immutable else "")
     connection = sqlite3.connect(uri, uri=True)
     try:
         connection.execute("PRAGMA query_only=ON")
@@ -22,8 +22,8 @@ def _open_existing_readonly(path):
         raise
 
 
-def _validate(path):
-    connection = _open_existing_readonly(path)
+def _validate(path, *, immutable=False):
+    connection = _open_existing_readonly(path, immutable=immutable)
     try:
         result = connection.execute("PRAGMA integrity_check").fetchone()
         if not result or result[0] != "ok":
@@ -61,8 +61,8 @@ def _sync_directory(path):
         os.close(fd)
 
 
-def _copy_database(source, destination):
-    src = _open_existing_readonly(source)
+def _copy_database(source, destination, *, immutable=False):
+    src = _open_existing_readonly(source, immutable=immutable)
     try:
         dst = sqlite3.connect(str(destination))
     except BaseException:
@@ -73,6 +73,14 @@ def _copy_database(source, destination):
     finally:
         dst.close()
         src.close()
+
+
+def _normalize_staging(path):
+    """Publish a self-contained rollback-journal snapshot, never a live WAL."""
+    with sqlite3.connect(str(path)) as db:
+        mode = db.execute("PRAGMA journal_mode=DELETE").fetchone()
+        if not mode or mode[0].lower() != "delete":
+            raise BackupError("cannot normalize staging journal mode")
 
 
 def _reject_same_file(source, destination, message):
@@ -112,6 +120,7 @@ def _create_backup_locked(database_path, destination_path):
     try:
         os.close(fd)
         _copy_database(source, temporary)
+        _normalize_staging(temporary)
         validation = _validate(temporary)
         _sync_file(temporary)
         _reject_hardlinked(destination)
@@ -137,15 +146,16 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
     _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
     _reject_hardlinked(target)
     _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
-    validation = _validate(source)
+    validation = _validate(source, immutable=True)
     target.parent.mkdir(parents=True, exist_ok=True)
     _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
     fd, temporary = tempfile.mkstemp(prefix=target.name + ".restore.", suffix=".tmp", dir=str(target.parent))
     try:
         os.close(fd)
         _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
-        _copy_database(source, temporary)
+        _copy_database(source, temporary, immutable=True)
         _reject_sidecars(source, "close all SQLite processes; snapshot sidecars prevent safe restore")
+        _normalize_staging(temporary)
         copied_validation = _validate(temporary)
         _sync_file(temporary)
         if copied_validation["schema_version"] != validation["schema_version"]:

@@ -848,3 +848,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Backup source copy and validation use SQLite URI mode=ro plus query_only; destination remains writable for online backup.
 - [x] Added missing-source/no implicit creation and URI special-character regression coverage; CI pending.
 - [ ] Full repository opener inventory and durable rollup debounce remain open.
+
+
+### Package 4A — WAL read-only restore CI regression
+- [x] CI for 2a83461 failed both Adapter runs in agent-report restore; Windows storage and UI passed.
+- [x] Restore snapshot uses immutable read only after sidecar rejection under cooperative lease; staging journal normalized to DELETE before validation/publication.
+- [x] Added closed WAL snapshot restore and source sidecar absence regression; CI pending. Non-cooperating writers remain outside the lease guarantee.

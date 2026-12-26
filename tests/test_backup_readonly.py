@@ -20,6 +20,27 @@ class BackupReadOnlySourceTests(unittest.TestCase):
             self.assertFalse(source.exists())
             self.assertFalse(destination.exists())
 
+    def test_restore_closed_wal_snapshot_without_creating_sidecars(self):
+        from novelforge_runtime.backup import restore_backup
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "snapshot.db"
+            target = Path(directory) / "target.db"
+            db = sqlite3.connect(source)
+            try:
+                self.assertEqual(db.execute("PRAGMA journal_mode=WAL").fetchone()[0], "wal")
+                db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
+                db.execute("CREATE TABLE branches(id TEXT)")
+                db.execute("INSERT INTO meta VALUES ('schema_version', 'test')")
+                db.commit()
+            finally:
+                db.close()
+            restore_backup(target, source, keep_current=False)
+            self.assertFalse(Path(str(source) + "-wal").exists())
+            self.assertFalse(Path(str(source) + "-shm").exists())
+            with sqlite3.connect(target) as restored:
+                self.assertEqual(restored.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+                self.assertEqual(restored.execute("SELECT value FROM meta").fetchone(), ("test",))
+
     def test_uri_special_characters_and_query_only(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "story #1?.db"
