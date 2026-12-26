@@ -153,7 +153,7 @@ def test_016_to_018_migration_and_idempotency():
         adapter = Adapter(path, REGISTRY)
         try:
             check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
-                  "0.1.6 database upgrades to current schema 0.1.28")
+                  "0.1.6 database upgrades to current schema")
             adapter._migrate()
             adapter._verify_structure()
             check(True, "migration chain is idempotent and structurally verified")
