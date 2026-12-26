@@ -938,3 +938,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] P1: implement read-only continuity lint prototype over verified existing data; return rule_id, severity, branch, evidence/source IDs, version and limitations. No automatic mutation or prose rejection.
 - [ ] P2: plot thread aging, character arc proposals, voice/pacing analysis, travel matrix, conlang lexicon and graph centrality remain backlog; promote only after measured author workflow need.
 - [ ] No code migration, new SQL table, external database or CI result is claimed by this audit. Exact current branch source audit only; validate implementation and tests separately.
+
+
+### PLAN3 — optional read-only module contract (2026-12-26)
+
+- [x] Verified ece3ea5 Adapter and UI workflows succeeded.
+- [x] Added standard-library read-only analysis protocol, revision-specific evidence and fail-closed result validation.
+- [x] Added unit regressions for unauthorized/stale evidence, empty evidence, duplicate identity and invalid state versions.
+- [x] Added docs/OPTIONAL_MODULES.md with host-owned ACL boundary and explicit non-sandbox limitation.
+- [ ] Await exact CI; no local execution, plugin loader, context integration, database migration or main merge claimed.
+- [ ] Next: audit actual context builder and implement host-filtered snapshot integration only if needed.
