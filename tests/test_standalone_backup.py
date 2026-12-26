@@ -220,6 +220,37 @@ class BackupTests(unittest.TestCase):
             finally:
                 sidecar.unlink(missing_ok=True)
 
+    def test_restore_rechecks_sidecars_after_copy_before_preservation(self):
+        from novelforge_runtime import backup as backup_module
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("later", "story-b", "local")
+            adapter.close()
+            original = db.read_bytes()
+            sidecar = Path(str(db) + "-journal")
+            copy_database = backup_module._copy_database
+
+            def copy_then_create_sidecar(source, destination):
+                copy_database(source, destination)
+                sidecar.write_bytes(b"late-restore-sidecar")
+
+            try:
+                with patch.object(backup_module, "_copy_database", side_effect=copy_then_create_sidecar):
+                    with self.assertRaisesRegex(BackupError, "sidecars prevent safe restore"):
+                        restore_backup(db, backup, keep_current=True)
+                self.assertEqual(db.read_bytes(), original)
+                self.assertEqual(sidecar.read_bytes(), b"late-restore-sidecar")
+                self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
+                                 ["novelforge.db", "novelforge.db-journal", "snapshot.db"])
+            finally:
+                sidecar.unlink(missing_ok=True)
+
     def test_restore_refuses_each_sqlite_sidecar_without_mutating_anything(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "novelforge.db"
