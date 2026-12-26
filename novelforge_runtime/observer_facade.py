@@ -11,6 +11,8 @@ import sqlite3
 import threading
 import zlib
 from pathlib import Path
+from contextlib import contextmanager, closing
+from novelforge_maintenance import MaintenanceLease
 
 META_OBSERVER_KEY = "observer_baseline"
 
@@ -54,6 +56,13 @@ class RuntimeObserverFacade:
         self._commit_ms = 0.0
         self.load_from_meta()
 
+    @contextmanager
+    def _connect(self):
+        with MaintenanceLease(self.db_path):
+            with closing(sqlite3.connect(str(self.db_path), timeout=2)) as conn:
+                with conn:
+                    yield conn
+
     def _emit(self, code):
         if self._sink is not None:
             try:
@@ -66,7 +75,7 @@ class RuntimeObserverFacade:
             try:
                 if not self.db_path.is_file():
                     return False
-                with sqlite3.connect(str(self.db_path), timeout=2) as conn:
+                with self._connect() as conn:
                     row = conn.execute("SELECT value FROM meta WHERE key=?", (META_OBSERVER_KEY,)).fetchone()
                 if not row:
                     return False
@@ -82,7 +91,7 @@ class RuntimeObserverFacade:
                 self._healthy = bundle["healthy"]
                 self._fallback = bundle["fallback"]
                 return True
-            except (sqlite3.Error, ValueError, TypeError):
+            except (sqlite3.Error, ValueError, TypeError, OSError):
                 self._emit("baseline_load_failed")
                 return False
 
