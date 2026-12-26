@@ -2200,3 +2200,16 @@ header.header-compact #providerTestStatus.bad{
   max-inline-size: 100%;
   box-sizing: border-box;
 }
+
+#inspectorPane #continuityEditor details > div {
+  inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+#inspectorPane #continuityEditor details > div :is(.stack,.split,.toolbar,input,select,textarea,button) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+#inspectorPane #continuityEditor details > div .split {
+  grid-template-columns: minmax(0, 1fr);
+}
