@@ -1,6 +1,8 @@
 """End-to-end contract checks for the deterministic Estaran reference project."""
 import json
 import sys
+import sqlite3
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -67,6 +69,45 @@ class ReferenceProjectFixtureTests(unittest.TestCase):
                          "Scene", "known_by", "reveal_condition", "POV", "Candidate",
                          "не является таким форматом", "нагруз"):
             self.assertIn(required, guide)
+
+    def test_reference_expectations_and_loader_check_only(self):
+        fixture = json.loads((ROOT / "examples" / "estaran_reference_project.json").read_text(encoding="utf-8"))
+        self.assertEqual(fixture["fixture_version"], "1.0.0")
+        self.assertEqual(fixture["scene"]["scene_uid"], fixture["scene"]["payload"]["scene_id"])
+        records = {row["record_uid"] for row in fixture["ledger"]}
+        events = {row["event_uid"] for row in fixture["events"]}
+        for row in fixture["ledger"]:
+            self.assertIn(row["ref_event_uid"], events)
+        for row in fixture["record_dependencies"]:
+            self.assertIn(row["parent_record_uid"], records)
+            self.assertIn(row["child_record_uid"], records)
+        for pov, expectation in fixture["expected"]["pov_visibility"].items():
+            self.assertTrue(set(expectation.get("must_include", [])) <= records)
+            self.assertTrue(set(expectation.get("must_exclude", [])) <= records)
+        self.adapter.close()
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tests" / "load_reference_project.py"),
+             "--db", str(self.db_path), "--check-only"],
+            cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Reference fixture verification: PASS", result.stdout)
+
+    def test_reference_backup_restore_roundtrip(self):
+        from novelforge_runtime.backup import create_backup, restore_backup
+        snapshot = self.db_path.parent / "estaran-snapshot.db"
+        self.adapter.close()
+        # Use a closed rollback-journal target so this test isolates reference data.
+        with sqlite3.connect(str(self.db_path)) as connection:
+            self.assertEqual(connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0], "delete")
+        backup = create_backup(self.db_path, snapshot)
+        self.assertEqual(backup["integrity"], "ok")
+        with sqlite3.connect(str(self.db_path)) as connection:
+            connection.execute("DELETE FROM record_deps")
+        restored = restore_backup(self.db_path, snapshot)
+        self.assertEqual(restored["integrity"], "ok")
+        self.adapter = Adapter(str(self.db_path), REGISTRY)
+        self.assertEqual(self.adapter.db.query("SELECT COUNT(*) AS n FROM record_deps")[0]["n"], 3)
+        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
 
     def test_fixture_has_stable_counts_and_foreign_keys(self):
         for table, expected in (("entities", 6), ("init_cards", 5), ("events", 3), ("ledger", 4)):
