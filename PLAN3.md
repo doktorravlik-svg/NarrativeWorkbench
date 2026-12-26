@@ -639,3 +639,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added long-label, textarea and expanded continuity containment checks at 390, 768 and 1280px in existing Playwright fixture (da34dc7; fixture URL correction 813ae7d).
 - [x] Adapter workflow 51917728868 passed both jobs for CSS revision 964cca2. This is not the visual workflow.
 - [ ] Confirm visual E2E on current PR revision; inspect failing geometry before further CSS changes.
+
+### Package 4A — unsupported runtime downgrade safety
+- [x] Remove obsolete derived trigram triggers/table when the actual tokenizer probe reports the known unsupported capability; retain canonical data and unicode61 (8f91175).
+- [x] Extend the existing CJK fixture with a transactional unsupported-capability simulation and rollback assertion (38a8813).
+- [ ] Verify this exact revision on Linux and Windows CI. The test simulates the probe failure on a supported runtime; it is not a substitute for a real older SQLite build.
+- [ ] Historical release publication and independent historical database snapshots remain unverified; do not mark the complete release gate closed on source inspection alone.
