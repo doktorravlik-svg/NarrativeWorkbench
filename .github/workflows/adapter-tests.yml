@@ -37,6 +37,14 @@ jobs:
           python -m pip install packaging
           python -m pip install --no-deps -e .
           python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; from packaging.version import Version; assert Version(version('novelforge')) == Version(ADAPTER_RELEASE); assert SCHEMA_VERSION == '0.2.2'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
+      - name: Verify wheel from outside source checkout
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$RUNNER_TEMP/nf-wheel" .
+          python -m venv --system-site-packages "$RUNNER_TEMP/nf-wheel-env"
+          "$RUNNER_TEMP/nf-wheel-env/bin/python" -m pip install --no-deps --force-reinstall "$RUNNER_TEMP"/nf-wheel/*.whl
+          cd "$RUNNER_TEMP"
+          env -u PYTHONPATH "$RUNNER_TEMP/nf-wheel-env/bin/python" -c "import novelforge_maintenance, novelforge_adapter, novelforge_runtime; print(novelforge_maintenance.__file__)"
       - name: Install optional JSON performance codecs
         run: python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
       - name: Smoke-test serializer benchmark
