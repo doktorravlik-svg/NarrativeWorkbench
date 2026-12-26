@@ -683,3 +683,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added injected PermissionError regression asserting original database bytes, branch content and temporary-file cleanup (2b7a776).
 - [ ] Confirm restore fix and regression on exact revision in CI. This change does not solve concurrent writers or power-loss durability; existing offline restore sidecar guard remains required.
 - [ ] Historical release database artifacts remain unverified. Keep Package 4A release gate open.
+
+### Package 4A — continuous restore target and cross-platform coverage
+- [x] Restore fix and failure regression from `2b7a776` verified by push run 51923552548: Ubuntu verified backup/restore and full regression; Windows storage job passed.
+- [x] Preserve current database using an atomic hard link before replacing the active path (a062b0c). A failed replacement leaves the original path continuously present; an unsupported hard-link filesystem fails closed. No fallback to destructive rename.
+- [x] Added deterministic tests for failure at replacement, preserved original bytes, existing preservation-name collision, and successful restore (3022217).
+- [x] Added standalone backup/restore suite to Windows storage workflow (d83f577).
+- [ ] Confirm exact new revision on Ubuntu and Windows CI before accepting. Hard-link availability is a deliberate new requirement for keep_current=True; concurrent writers, sidecar races and power-loss durability are not solved by this change.
+- [ ] Historical release database artifacts remain unverified; do not close Package 4A release gate or claim main merge.
