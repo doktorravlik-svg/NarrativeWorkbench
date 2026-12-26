@@ -598,3 +598,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Inspected completed runs 51856897949 and 51856932950: Windows passed; Ubuntu failed at schema migration because the executed test still asserted 0.2.0 against current 0.2.2.
 - [x] Current branch file tests/test_adapter_0123_memory_queue_schema.py already asserts 0.2.2 and compares persisted markers to SCHEMA_VERSION; the failing logs are not evidence for that newer file state.
 - [ ] Verify a workflow run triggered after the current schema fixture revision; do not treat the old run as green or as proof that later suites passed.
+
+### PLAN3 — Writing hierarchy current-marker gate
+- [x] Run 51859898276 on 7d34186: Windows passed; Ubuntu passed earlier schema migration gate and stopped in test_adapter_017_writing_hierarchy.py at stale 0.2.0 current-version assertion.
+- [x] Updated explicit current contract to 0.2.2 (cb1de30) and both persisted head marker checks to SCHEMA_VERSION (1d93d4e). Historical source fixture unchanged.
+- [ ] Confirm hierarchy and remaining CI on final head; no package closure until complete green.
