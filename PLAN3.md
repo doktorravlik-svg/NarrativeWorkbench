@@ -4,6 +4,13 @@
 
 Status: implementation in progress; no infrastructure freeze or main merge.
 
+### Combined continuation — UI grid and SQLite inventory (26.12.2026)
+- [x] Adapter #7232 passed on f628cd2; UI #2305 still failed 390/1280. Split columns shrank but outer Scene/Sequel stacks retained intrinsic 398px tracks.
+- [x] Explicit minmax(0,1fr) tracks and bounded grid width for all Scene/Sequel stacks; wrap headings and pills.
+- [x] Initial direct SQLite connection inventory documented separately; not exhaustive.
+- [ ] Confirm browser CI and complete repository-wide opener audit.
+- [ ] Rollup debounce remains open: deterministic reconciliation is synchronous, not a durable worker queue. No debounce behavior claimed.
+
 ### Scene/Sequel containment follow-up — 26.12.2026
 - [x] CI #7230 Adapter passed; UI #2304 failed 390/1280, passed 768. Browser diagnostics identified #sceneSequelPanel fields at 398px, outside prior #sceneDetailsFieldset selector.
 - [x] Constrained actual Scene/Sequel stacks, split grid tracks, labels and form controls; no schema change.

@@ -2254,3 +2254,31 @@ header.header-compact #providerTestStatus.bad{
   width: 100%;
   overflow-wrap: anywhere;
 }
+
+/* Explicit zero-min tracks prevent intrinsic 398px grid columns from escaping Inspector. */
+#inspectorPane #sceneSequelPanel,
+#inspectorPane #sceneSequelPanel .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+#inspectorPane #sceneSequelPanel .stack > div,
+#inspectorPane #sceneSequelPanel .split > div {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+#inspectorPane #sceneSequelPanel .topline {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+#inspectorPane #sceneSequelPanel :is(h3,h4,.pill,.muted,.status) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
