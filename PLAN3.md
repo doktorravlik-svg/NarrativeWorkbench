@@ -899,3 +899,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added expected-reference consistency and actual CLI --check-only regression; added isolated reference backup/restore round-trip checking restored dependency count and foreign keys.
 - [x] Documented actual parameter types, values, limitations, and safe invocation; no new fixture data or schema migration.
 - [ ] Await exact CI for 52c8af5 / subsequent documentation checkpoint. No local test execution. Full summary/rollup example, draft/canon lifecycle and archive/restore example remain open.
+
+
+### PLAN3 — Estaran extended negative invariants and comparative research
+- [x] Exact prior checkpoint 4a8264e: push Adapter 51983645861, PR Adapter 51983650889, UI 51983650903 all successful.
+- [x] Inspected actual extended test: two chapters, two scenes, two POVs, fork isolation, stale version and invalid metadata already exist. Avoided duplicating hierarchy fixture.
+- [x] Added negative cross-story write regression checking both branch versions and foreign keys remain unchanged.
+- [x] Added child stale-write regression checking parent and child scene snapshots and version remain unchanged.
+- [x] Updated Russian Estaran guide with acceptance scenarios for summaries, canon, archive, context budget and chronological/narrative ordering. Future scenarios are explicitly marked not implemented.
+- [ ] Await exact CI for a448258 / f0ad31f and documentation checkpoint. No local execution or main merge.
+- [ ] Continue with public API audit for existing candidate/proposal and summary/rollup coverage before adding duplicate integration tests; verify runtime context exclusion separately from static fixture data.
