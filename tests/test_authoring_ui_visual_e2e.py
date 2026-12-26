@@ -1626,7 +1626,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             with self.subTest(width=width):
                 page = self.browser.new_page(viewport={"width": width, "height": 844})
                 try:
-                    page.goto(self.base_url, wait_until="domcontentloaded")
+                    page.goto(self.base + "/", wait_until="networkidle")
                     page.wait_for_selector("#panelScene.active")
                     pane = page.locator("#inspectorPane")
                     if not pane.is_visible():
