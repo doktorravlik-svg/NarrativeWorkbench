@@ -699,3 +699,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added deterministic hard-link alias, destination sidecar and late-sidecar injection regressions; extended restore sidecar matrix to rollback journal (bdac852).
 - [ ] Confirm exact revision on Ubuntu and Windows. Hard-link alias test explicitly skips where filesystem cannot create hard links; inspect CI before accepting coverage.
 - [ ] Sidecar checks are not an interprocess maintenance lock: a writer can race after the final check. Historical release database artifacts and exclusive maintenance integration remain open.
+
+### Package 4A — source review: durable publication versus SQLite restore
+- [x] Reviewed supplied 2026 cross-platform atomic-write notes. Retain same-directory staging, explicit durability semantics and OS-specific failure handling as research references; do not transplant generic byte writers into SQLite database publication.
+- [x] SQLite official WAL and Online Backup documentation confirm that committed WAL is persistent database state and online backup is the correct live-copy primitive. Sidecar absence alone does not prove exclusive ownership.
+- [x] Evaluated durablewrite PyPI 1.0.0 as an optional reference, not a dependency: its documented API is atomic_write/write_bytes_atomic, not the durable_write symbol suggested in the supplied notes; it is a generic file writer and cannot coordinate SQLite clients. Project metadata reports one maintainer and no publishing provenance; no adoption without independent source and test review.
+- [x] Added restore late-sidecar fault injection after database copy and before preservation/publication (20abe55). Existing restore guard should leave target and late journal untouched.
+- [ ] Confirm exact new test on Ubuntu and Windows CI; inspect hard-link test skip status rather than inferring coverage from a green job.
+- [ ] Exclusive maintenance protocol across all application database openers remains a separate gate. Directory durability, Windows sharing behavior, and physical power-loss testing remain explicitly outside current evidence.
