@@ -32,6 +32,23 @@ def _validate(path):
         connection.close()
 
 
+def _sync_file(path):
+    """Flush the closed staging database before publishing it."""
+    with open(path, "rb") as handle:
+        os.fsync(handle.fileno())
+
+
+def _sync_directory(path):
+    """POSIX directory durability; Windows has no equivalent here."""
+    if os.name != "posix":
+        return
+    fd = os.open(str(path), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def _copy_database(source, destination):
     src = sqlite3.connect(str(source))
     dst = sqlite3.connect(str(destination))
@@ -73,8 +90,10 @@ def _create_backup_locked(database_path, destination_path):
         os.close(fd)
         _copy_database(source, temporary)
         validation = _validate(temporary)
+        _sync_file(temporary)
         _reject_sidecars(destination, "close all SQLite processes; destination sidecars prevent safe backup replacement")
         os.replace(temporary, destination)
+        _sync_directory(destination.parent)
         return {"path": str(destination), **validation}
     except Exception:
         try:
@@ -99,6 +118,7 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
         os.close(fd)
         _copy_database(source, temporary)
         copied_validation = _validate(temporary)
+        _sync_file(temporary)
         if copied_validation["schema_version"] != validation["schema_version"]:
             raise BackupError("restored copy schema version changed during copy")
         _reject_sidecars(target, "close all NovelForge processes; SQLite sidecars prevent safe restore")
@@ -130,6 +150,7 @@ def _restore_backup_locked(database_path, backup_path, keep_current=True):
                 except OSError:
                     pass  # Retaining an extra original copy is safer than masking the failure.
             raise
+        _sync_directory(target.parent)
         return {"path": str(target), "schema_version": copied_validation["schema_version"],
                 "integrity": "ok", "foreign_key_violations": 0,
                 "preserved_previous_database": str(preserved) if preserved else None}
@@ -156,9 +177,14 @@ def create_backup(database_path, destination_path):
 def restore_backup(database_path, backup_path, keep_current=True):
     """Exclusive lease covers validation, copy, preservation and publication."""
     target = Path(database_path).expanduser().resolve()
+    source = Path(backup_path).expanduser().resolve()
+    if not source.is_file():
+        raise BackupError("backup file does not exist: %s" % source)
+    _reject_same_file(source, target, "restore source must differ from the active database")
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with MaintenanceLease(target, exclusive=True):
-            return _restore_backup_locked(target, backup_path, keep_current)
+        # Nonblocking leases prevent deadlock and snapshot replacement while copying.
+        with MaintenanceLease(target, exclusive=True), MaintenanceLease(source):
+            return _restore_backup_locked(target, source, keep_current)
     except MaintenanceBusyError as exc:
         raise BackupError("close all NovelForge processes; maintenance lease unavailable: %s" % exc) from exc
