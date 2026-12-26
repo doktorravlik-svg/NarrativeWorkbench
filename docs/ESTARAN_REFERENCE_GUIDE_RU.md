@@ -222,3 +222,44 @@ JSON Estaran — разработческий fixture, а не файл импо
 ### Быстрые переходы из Help
 
 В Help → Reference project доступны действия Open manuscript tree, Open Lore, Open new Entity form, Find Lore audit и Find Canon Review. Они переключают существующую вкладку Navigator, прокручивают к реальному элементу интерфейса или открывают существующую форму. Эти действия не создают данные и не применяют предложения автоматически.
+
+
+## 11. Актуальность после изменений SQLite и границы примера
+
+Проверяемая ревизия архитектуры: Adapter с проверкой `PRAGMA foreign_keys`, явным закрытием соединений snapshot и read-only источниками backup. Учебный формат по-прежнему имеет версию `1.0.0`; это **версия JSON fixture, не версия схемы SQLite и не версия NovelForge Core**.
+
+### Что хранится и где
+
+| JSON-раздел | Назначение | Пример |
+|---|---|---|
+| `project` | Идентификаторы и описание проекта | `branch_uid: ref-main`, `language: en` |
+| `entities` | Идентичность персонажей, мест, фракций | `entity_uid: ent-lyra`, `entity_type: character` |
+| `lore_cards` | Исходные карточки INIT | `card_uid: card-lyra`, `payload.role: cartographer` |
+| `events` | Хронология и последствия | `event_uid: evt-001`, `when_clock: 08:10`, `offscreen: false` |
+| `ledger` | Утверждения, знания, происхождение | `record_uid: rec-chart`, `scope: mutable`, `certainty: confirmed` |
+| `record_dependencies` | Зависимости между утверждениями | `parent_record_uid: rec-chart`, `child_record_uid: rec-order` |
+| `scene` | Рабочее состояние одной сцены | `goal: Identify the missing register page`, `payload.pov: lyra` |
+| `expected` | Тестовые ожидания, не пользовательские настройки | 6 сущностей, 5 карточек, 3 события, 4 записи Ledger, 3 зависимости |
+
+В исходном примере `present`, `unfinished`, `intents`, `hooks`, `actors`, `known_by` и `links` — массивы. `priority` события — строка (`high` в примере), `offscreen` — boolean. `reveal_condition: null` означает отсутствие заданного условия в этой записи, а не разрешение всем персонажам знать факт.
+
+### Как проверить после изменений
+
+```bash
+python tests/test_reference_project_fixture.py
+python tests/test_estaran_extended_reference.py
+python tests/load_reference_project.py --db ./local_test_runs/estaran_reference.db --reset
+python tests/load_reference_project.py --db ./local_test_runs/estaran_reference.db --check-only
+```
+
+Основной тест дополнен проверкой CLI в режиме `--check-only` и round-trip Backup/Restore: восстановление должно вернуть три зависимости Ledger и пройти `foreign_key_check`. Restore выполняется только после закрытия Adapter; пример теста использует отдельную временную БД и rollback-journal для изоляции сценария. Не применять `--reset` к рабочей базе.
+
+### Чего пример пока не демонстрирует
+
+- `Scene Summary`, `Chapter Rollup`, их lineage и очередь Synopsis не представлены как данные этого JSON.
+- Иерархия Project/Book/Chapter/Scene создаётся в расширенном Python-тесте, а не загружается из основного JSON.
+- Draft, Accepted Canon, Archive/Restore сцен и конфликты очереди не являются полноценными сценариями этого fixture.
+- `--check-only` проверяет ограниченный набор инвариантов, а не побайтовое совпадение всей БД с JSON.
+- Загрузчик — внутренний тестовый инструмент с прямыми SQL-вставками, не production-импортёр. Не считать его атомарным импортом или примером API для записи канона.
+
+Не меняйте `fixture_version` только потому, что обновилась внутренняя схема SQLite. При изменении самого учебного контракта сначала синхронизируйте обе JSON-копии, загрузчик, ожидания и документацию; добавьте отдельные сценарии для новых возможностей, не выдавая их за уже проверенные.
