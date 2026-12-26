@@ -59,7 +59,10 @@ class RuntimeObserverFacade:
     @contextmanager
     def _connect(self):
         with MaintenanceLease(self.db_path):
-            with closing(sqlite3.connect(str(self.db_path), timeout=2)) as conn:
+            # The optional observer must never recreate a removed database. The
+            # caller may have checked is_file() before waiting for the lease.
+            uri = self.db_path.resolve().as_uri() + "?mode=rw"
+            with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
                 with conn:
                     yield conn
 
