@@ -731,6 +731,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
             db.execute("INSERT INTO writing_scenes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                        ("audit-scene", "audit-chapter", 1, 0, "Audit Scene", "planned",
                         "character-a", None, None, "{}", 1, 1))
+            db.execute("INSERT INTO writing_scene_placements VALUES(?,?,?,?,?,?)",
+                       ("audit-branch", "audit-scene", "audit-chapter", "a0", "active", 1))
             db.commit()
             adapter.save_author_note(
                 "audit-branch", "scene", "audit-scene",
