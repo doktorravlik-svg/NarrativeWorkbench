@@ -845,6 +845,26 @@ class MemoryQueueMixin:
         payload = json.loads(raw)
         if not isinstance(payload, dict) or self._memory_json_depth(payload) > self.MEMORY_JSON_MAX_DEPTH:
             raise ValueError("invalid input payload shape")
+        if task["task_type"] == "generate_summary":
+            # Hash integrity alone does not bind the worker's input to the
+            # independently stored immutable task identity. Validate both before
+            # dispatch, retry, or publication.
+            expected = {
+                "target_type": task["target_type"],
+                "target_uid": task["target_uid"],
+                "source_draft_uid": task["source_draft_uid"],
+                "source_content_hash": task["source_draft_hash"],
+                "profile_id": task["profile_id"],
+                "profile_version": task["profile_version"],
+            }
+            if any(payload.get(k) != v for k, v in expected.items()):
+                raise ValueError("Summary input identity mismatch")
+            if (task["source_content_hash"] != task["source_draft_hash"]
+                    or payload.get("summary_kind") not in ("one_line", "detailed")):
+                raise ValueError("Summary input source mismatch")
+            content = payload.get("source_content")
+            if not isinstance(content, str) or hashlib.sha256(content.encode("utf-8")).hexdigest() != task["source_draft_hash"]:
+                raise ValueError("Summary input content hash mismatch")
         return payload
 
     def _quarantine_invalid_leased_input(self, task, lease_token, now):
