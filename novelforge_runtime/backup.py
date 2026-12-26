@@ -34,7 +34,7 @@ def _validate(path):
 
 def _sync_file(path):
     """Flush the closed staging database before publishing it."""
-    with open(path, "rb") as handle:
+    with open(path, "r+b") as handle:
         os.fsync(handle.fileno())
 
 
