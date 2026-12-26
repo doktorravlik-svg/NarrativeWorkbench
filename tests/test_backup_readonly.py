@@ -1,14 +1,43 @@
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from novelforge_runtime.backup import (
-    _copy_database, _open_existing_readonly, _validate, create_backup,
+    BackupError, _copy_database, _normalize_staging, _open_existing_readonly, _validate, create_backup,
 )
 
 
 class BackupReadOnlySourceTests(unittest.TestCase):
+    def test_normalize_closes_connection_on_success_and_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for fail in (False, True):
+                db_path = Path(directory) / ("fail.db" if fail else "ok.db")
+                real = sqlite3.connect(db_path)
+                real.execute("PRAGMA journal_mode=WAL")
+                real.execute("CREATE TABLE sample(id INTEGER)")
+                real.commit()
+                if fail:
+                    real.execute("BEGIN")
+                    real.execute("INSERT INTO sample VALUES (1)")
+                with patch("novelforge_runtime.backup.sqlite3.connect", return_value=real):
+                    if fail:
+                        with self.assertRaises(sqlite3.OperationalError):
+                            _normalize_staging(db_path)
+                    else:
+                        _normalize_staging(db_path)
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    real.execute("SELECT 1")
+                reopened = sqlite3.connect(db_path)
+                try:
+                    self.assertEqual(reopened.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+                    self.assertEqual(reopened.execute("SELECT count(*) FROM sample").fetchone(), (0,))
+                    if not fail:
+                        self.assertEqual(reopened.execute("PRAGMA journal_mode").fetchone(), ("delete",))
+                finally:
+                    reopened.close()
+
     def test_missing_source_is_never_created_by_internal_openers(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "missing.db"
