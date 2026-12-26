@@ -645,3 +645,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Extend the existing CJK fixture with a transactional unsupported-capability simulation and rollback assertion (38a8813).
 - [ ] Verify this exact revision on Linux and Windows CI. The test simulates the probe failure on a supported runtime; it is not a substitute for a real older SQLite build.
 - [ ] Historical release publication and independent historical database snapshots remain unverified; do not mark the complete release gate closed on source inspection alone.
+
+### Package 4A — verified CI and process-kill recovery
+- [x] GitHub Actions 51918851510 completed successfully: Ubuntu adapter-tests and Windows cross-process storage. Schema migration, placement, CJK ACL, literal search, snapshot, full regression and compatibility steps passed on 38a8813. Linux Python 3.14.11.
+- [x] Added disk-backed WAL abrupt child-process termination regression, committed/uncommitted distinction, reopen integrity and verified online snapshot after recovery (d20b6b9). Uses existing snapshot fixture and standard library.
+- [ ] Verify new regression on its own exact revision in Linux CI. This tests process termination, not power loss or Windows execution of this specific new fixture.
+- [ ] Independent historical release artifacts and historical database snapshots remain unverified. Production maintenance/restore integration remains separate; do not claim release publication or main merge.
