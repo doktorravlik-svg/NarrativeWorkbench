@@ -842,3 +842,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Exact previous code checkpoint `5327a052786197677ad74689819b1e6a74ea425a`: push Adapter #7237 / run 51952598508, PR Adapter #7238 / run 51952604763, UI #2308 / run 51952604720 all completed successfully.
 - [x] Added real SQLite trigger fault injection for explicit two-kind reconciliation: detailed insert fails after one_line insert; assert no archive or lineage survives, retry creates both, repeat reuses both and foreign keys remain clean.
 - [ ] Await exact revision CI. This does not implement debounce or prove process-kill recovery for this particular operation.
+
+
+### Package 4A — Read-only backup source hardening
+- [x] Backup source copy and validation use SQLite URI mode=ro plus query_only; destination remains writable for online backup.
+- [x] Added missing-source/no implicit creation and URI special-character regression coverage; CI pending.
+- [ ] Full repository opener inventory and durable rollup debounce remain open.

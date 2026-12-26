@@ -10,8 +10,20 @@ class BackupError(RuntimeError):
     pass
 
 
+def _open_existing_readonly(path):
+    """Open an existing database without permitting implicit creation or writes."""
+    uri = Path(path).resolve().as_uri() + "?mode=ro"
+    connection = sqlite3.connect(uri, uri=True)
+    try:
+        connection.execute("PRAGMA query_only=ON")
+        return connection
+    except BaseException:
+        connection.close()
+        raise
+
+
 def _validate(path):
-    connection = sqlite3.connect(str(path))
+    connection = _open_existing_readonly(path)
     try:
         result = connection.execute("PRAGMA integrity_check").fetchone()
         if not result or result[0] != "ok":
@@ -50,8 +62,12 @@ def _sync_directory(path):
 
 
 def _copy_database(source, destination):
-    src = sqlite3.connect(str(source))
-    dst = sqlite3.connect(str(destination))
+    src = _open_existing_readonly(source)
+    try:
+        dst = sqlite3.connect(str(destination))
+    except BaseException:
+        src.close()
+        raise
     try:
         src.backup(dst)
     finally:
