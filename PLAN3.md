@@ -691,3 +691,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added standalone backup/restore suite to Windows storage workflow (d83f577).
 - [ ] Confirm exact new revision on Ubuntu and Windows CI before accepting. Hard-link availability is a deliberate new requirement for keep_current=True; concurrent writers, sidecar races and power-loss durability are not solved by this change.
 - [ ] Historical release database artifacts remain unverified; do not close Package 4A release gate or claim main merge.
+
+### Package 4A — physical path aliases and destination sidecars
+- [x] Run 51924401128 passed on Ubuntu and Windows, including standalone backup/restore and full regression for continuous target preservation.
+- [x] Reject hard-link aliases between source and destination in backup/restore (ea3954d). Existing destination identity is checked using samefile; inability to establish identity fails closed.
+- [x] Reject WAL, SHM and rollback-journal sidecars at replacement destinations; recheck immediately before publication (ea3954d). Live source backup remains supported.
+- [x] Added deterministic hard-link alias, destination sidecar and late-sidecar injection regressions; extended restore sidecar matrix to rollback journal (bdac852).
+- [ ] Confirm exact revision on Ubuntu and Windows. Hard-link alias test explicitly skips where filesystem cannot create hard links; inspect CI before accepting coverage.
+- [ ] Sidecar checks are not an interprocess maintenance lock: a writer can race after the final check. Historical release database artifacts and exclusive maintenance integration remain open.
