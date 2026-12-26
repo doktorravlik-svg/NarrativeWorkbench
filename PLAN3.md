@@ -723,3 +723,15 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Reviewed SQLite official WAL/corruption guidance: WAL is not for network filesystems; sidecar checks do not establish exclusive ownership.
 - [ ] Audit all production database openers before implementing a maintenance protocol. Require explicit shared contract, deterministic multi-process tests and failure behavior; no new external runtime dependency.
 - [ ] Keep historical migration artifacts and physical power-loss validation open; successful CI does not establish those guarantees.
+
+
+### Package 4A — production maintenance boundary audit (source evidence)
+
+- [x] Adapter constructor opens SQLiteStore directly and runs schema/startup recovery; close delegates to SQLiteStore. No shared maintenance lease is acquired at this entry point.
+- [x] CLI backup uses create_backup without constructing Adapter; CLI restore requires --confirm-restore and returns before the ordinary Adapter constructor. Ordinary CLI commands construct Adapter after these branches.
+- [x] Restore validates/copies before final sidecar check and atomic replacement; no cooperative lock spans database opener and restore. The CLI confirmation is operator intent, not exclusion.
+- [x] Existing WAL/SHM/journal checks are defense in depth only; do not add an isolated lock solely to restore and claim concurrency safety.
+- [ ] Inventory standalone server, observer and direct sqlite3 entry points using repository-wide search before designing shared/exclusive lifecycle; source snippets above are not a complete inventory.
+- [ ] Define shared lease lifetime (open through close), exclusive restore lease (before validation through publication), fail-closed behavior, memory DB handling, Windows semantics and crash-release tests. Require all cooperating openers to use same protocol.
+- [ ] Preserve existing online backup semantics; do not require exclusive restore lease for ordinary live backup. External SQLite clients remain outside cooperative guarantee.
+- [ ] Historical database artifacts and physical power-loss validation remain open. No implementation or new test claimed in this audit checkpoint.
