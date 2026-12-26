@@ -102,6 +102,55 @@ class BackupTests(unittest.TestCase):
             finally:
                 adapter.close()
 
+    def test_keep_current_failed_replace_never_removes_active_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("later", "story-b", "local")
+            adapter.close()
+            original = db.read_bytes()
+
+            def fail_replace(src, dst):
+                self.assertTrue(db.is_file())
+                self.assertEqual(db.read_bytes(), original)
+                self.assertEqual(Path(str(db) + ".pre-restore").read_bytes(), original)
+                raise PermissionError("injected replace failure")
+
+            with patch("novelforge_runtime.backup.os.replace", side_effect=fail_replace):
+                with self.assertRaisesRegex(PermissionError, "injected"):
+                    restore_backup(db, backup, keep_current=True)
+            self.assertEqual(db.read_bytes(), original)
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
+                             ["novelforge.db", "snapshot.db"])
+
+    def test_keep_current_success_preserves_original_bytes_and_name_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "novelforge.db"
+            backup = Path(directory) / "snapshot.db"
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("main", "story-a", "local")
+            adapter.close()
+            create_backup(db, backup)
+            adapter = Adapter(str(db), REGISTRY)
+            adapter.ensure_branch("later", "story-b", "local")
+            adapter.close()
+            original = db.read_bytes()
+            first = Path(str(db) + ".pre-restore")
+            first.write_bytes(b"existing preserved copy")
+            result = restore_backup(db, backup, keep_current=True)
+            self.assertEqual(first.read_bytes(), b"existing preserved copy")
+            self.assertEqual(Path(result["preserved_previous_database"]).read_bytes(), original)
+            adapter = Adapter(str(db), REGISTRY)
+            try:
+                self.assertEqual([x["branch_uid"] for x in adapter.list_branches()], ["main"])
+            finally:
+                adapter.close()
+
     def test_restore_refuses_each_sqlite_sidecar_without_mutating_anything(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "novelforge.db"
