@@ -44,3 +44,12 @@ def test_world_info_character_belief_requires_known_by_and_pov_match():
     entry = _entry(known_by=["other"])
     assert not authorize_world_info_entry(entry, FakeACL(), "pov")
     assert authorize_world_info_entry(entry, FakeACL(), "other")
+
+def test_world_info_preserves_numeric_host_uids():
+    entry = {"uid": 17, "content": "Numeric host identifier"}
+    entry["source_policy"] = {
+        "source_uid": 17, "source_hash": world_info_source_digest(entry),
+        "policy_revision": 1, "host_revision": "etag-17",
+        "visibility": "character", "epistemic_role": "world_fact", "known_by": [],
+    }
+    assert authorize_world_info_entry(entry, FakeACL(), "pov")

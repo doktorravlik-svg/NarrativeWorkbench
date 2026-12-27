@@ -124,7 +124,8 @@ def world_info_source_digest(entry):
     """Hash the host-owned identity and exact text covered by its ACL envelope."""
     uid = entry.get("uid")
     content = entry.get("content")
-    if not isinstance(uid, str) or not uid.strip() or not isinstance(content, str):
+    if (isinstance(uid, bool) or not isinstance(uid, (str, int))
+            or (isinstance(uid, str) and not uid.strip()) or not isinstance(content, str)):
         return None
     payload = json.dumps([uid, content], ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
