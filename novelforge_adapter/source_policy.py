@@ -125,7 +125,8 @@ class SourcePolicyMixin:
 
     def _authorized_writing_source(self, branch_uid, kind, uid, pov_char, participants=None):
         """Return canonical source only when current policy and POV ACL both pass."""
-        if kind not in SUPPORTED_SOURCE_KINDS:
+        if (kind not in SUPPORTED_SOURCE_KINDS
+                or not isinstance(pov_char, str) or not pov_char.strip()):
             return None
         row = self._canonical_policy_source(branch_uid, kind, uid)
         if row is None:
