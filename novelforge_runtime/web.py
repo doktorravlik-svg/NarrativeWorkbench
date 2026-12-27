@@ -2354,7 +2354,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         disposition = ("attachment; filename=\"" + ascii_name + "\"")
                         self._send(200, payload, "application/json; charset=utf-8",
                                    headers={"Content-Disposition": disposition})
-                    if action in ("classify", "unclassify"):
+                    elif action in ("classify", "unclassify"):
                         expected = data.get("expected_version")
                         expected_revision = data.get("expected_revision")
                         uid = data.get("uid")
@@ -2383,7 +2383,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                 branch_uid, uid, visibility=None, epistemic_role=None,
                                 known_by=[], expected_version=expected,
                                 expected_revision=expected_revision,
-                                expected_source_hash=source_hash)
+                                expected_source_hash=source_hash, reason=reason)
                         self._send(200, {"ok": True, **result})
                         return
                     else:
