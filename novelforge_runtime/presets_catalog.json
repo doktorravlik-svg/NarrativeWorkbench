@@ -1597,6 +1597,510 @@
       "content_overrides": {
         "style_naturalistic_dialogue": "Naturalistic Dialogue: Build quick, character-specific banter from competing objectives, timing, interruptions, and practical absurdity. Vary rhythm; leave room for silence and consequences. Do not give every speaker the same wit or turn serious moments into punchlines."
       }
+    },
+    {
+      "uid": "builtin_genre_gothic_horror",
+      "name": "Gothic Horror",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "gothic",
+        "horror"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_restrained_literary": true,
+        "tonal_literary": true,
+        "engine_world_core": true,
+        "engine_character_perception": true,
+        "engine_mystery_logic": true,
+        "tracker_secrets": true,
+        "tracker_clues": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_gothic_horror_instructions",
+          "name": "Gothic Horror Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_gothic_horror_instructions>\nBuild dread through setting and ambiguous evidence; preserve viewpoint uncertainty.\n</nf_genre_gothic_horror_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_psychological_horror",
+      "name": "Psychological Horror",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "psychological",
+        "horror"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_psychological_realism": true,
+        "tonal_intimate": true,
+        "engine_character_perception": true,
+        "engine_mystery_logic": true,
+        "engine_character_core": true,
+        "tracker_secrets": true,
+        "tracker_knowledge": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_psychological_horror_instructions",
+          "name": "Psychological Horror Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_psychological_horror_instructions>\nEscalate dread through perception and memory; distinguish observations from beliefs.\n</nf_genre_psychological_horror_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_cosmic_horror",
+      "name": "Cosmic Horror",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "cosmic",
+        "horror"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_philosophical_sf": true,
+        "tonal_technoir": true,
+        "engine_world_core": true,
+        "engine_character_perception": true,
+        "engine_mystery_logic": true,
+        "tracker_clues": true,
+        "tracker_secrets": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_cosmic_horror_instructions",
+          "name": "Cosmic Horror Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_cosmic_horror_instructions>\nSuggest incomprehensible scale through limited evidence and human consequences.\n</nf_genre_cosmic_horror_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_folk_horror",
+      "name": "Folk Horror",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "folk",
+        "horror"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_atmospheric_magic_realism": true,
+        "tonal_literary": true,
+        "engine_world_core": true,
+        "engine_character_perception": true,
+        "engine_mystery_logic": true,
+        "tracker_secrets": true,
+        "tracker_knowledge": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_folk_horror_instructions",
+          "name": "Folk Horror Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_folk_horror_instructions>\nGround dread in place and conflicting interpretations; distinguish fictional practices from established facts.\n</nf_genre_folk_horror_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_romance",
+      "name": "Romance",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "romance"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_psychological_realism": true,
+        "tonal_intimate": true,
+        "engine_character_core": true,
+        "engine_character_social": true,
+        "engine_dialogue_social": true,
+        "engine_character_arcs": true,
+        "tracker_relationship": true,
+        "tracker_promises": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_romance_instructions",
+          "name": "Romance Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_romance_instructions>\nDevelop attraction through reciprocal agency; respect established boundaries.\n</nf_genre_romance_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_dark_romance",
+      "name": "Dark Romance",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "dark",
+        "romance"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_psychological_realism": true,
+        "tonal_gritty": true,
+        "engine_character_core": true,
+        "engine_character_social": true,
+        "engine_character_perception": true,
+        "engine_character_arcs": true,
+        "tracker_relationship": true,
+        "tracker_secrets": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_dark_romance_instructions",
+          "name": "Dark Romance Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_dark_romance_instructions>\nTreat power imbalance and danger as narrative tensions; preserve agency and consequences.\n</nf_genre_dark_romance_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_romantic_fantasy",
+      "name": "Romantic Fantasy",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "romantic",
+        "fantasy"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_atmospheric_magic_realism": true,
+        "tonal_intimate": true,
+        "engine_world_core": true,
+        "engine_character_social": true,
+        "engine_character_arcs": true,
+        "engine_dialogue_social": true,
+        "tracker_relationship": true,
+        "tracker_promises": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_romantic_fantasy_instructions",
+          "name": "Romantic Fantasy Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_romantic_fantasy_instructions>\nInterweave relationship stakes and speculative rules; preserve agency and consequences.\n</nf_genre_romantic_fantasy_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_cozy_mystery",
+      "name": "Cozy Mystery",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "cozy",
+        "mystery"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_restrained_literary": true,
+        "tonal_literary": true,
+        "engine_mystery_logic": true,
+        "engine_knowledge": true,
+        "engine_character_social": true,
+        "tracker_clues": true,
+        "tracker_secrets": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_cozy_mystery_instructions",
+          "name": "Cozy Mystery Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_cozy_mystery_instructions>\nFavor community and fair-play clues; avoid undisclosed solutions.\n</nf_genre_cozy_mystery_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_space_opera",
+      "name": "Space Opera",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "space",
+        "opera"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_pulp_adventure": true,
+        "tonal_epic": true,
+        "engine_world_core": true,
+        "engine_factions": true,
+        "engine_causality": true,
+        "engine_character_arcs": true,
+        "tracker_factions": true,
+        "tracker_resources": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_space_opera_instructions",
+          "name": "Space Opera Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_space_opera_instructions>\nBalance large-scale stakes with personal choices; preserve world rules.\n</nf_genre_space_opera_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_urban_fantasy",
+      "name": "Urban Fantasy",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "urban",
+        "fantasy"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_atmospheric_magic_realism": true,
+        "tonal_gritty": true,
+        "engine_world_core": true,
+        "engine_factions": true,
+        "engine_mystery_logic": true,
+        "engine_character_social": true,
+        "tracker_secrets": true,
+        "tracker_clues": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_urban_fantasy_instructions",
+          "name": "Urban Fantasy Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_urban_fantasy_instructions>\nIntegrate supernatural elements into everyday institutions; preserve knowledge boundaries.\n</nf_genre_urban_fantasy_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_progression_fantasy",
+      "name": "Progression Fantasy",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "progression",
+        "fantasy"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_pulp_adventure": true,
+        "tonal_epic": true,
+        "engine_world_core": true,
+        "engine_character_arcs": true,
+        "engine_causality": true,
+        "engine_failure_resolution": true,
+        "tracker_resources": true,
+        "tracker_knowledge": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_progression_fantasy_instructions",
+          "name": "Progression Fantasy Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_progression_fantasy_instructions>\nMake advancement earned through practice, setbacks and meaningful choices.\n</nf_genre_progression_fantasy_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_slice_of_life",
+      "name": "Slice of Life",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "slice",
+        "of",
+        "life"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_naturalistic_dialogue": true,
+        "tonal_literary": true,
+        "engine_character_core": true,
+        "engine_character_social": true,
+        "engine_pacing": true,
+        "engine_scene_continuity": true,
+        "tracker_relationship": true,
+        "tracker_promises": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_slice_of_life_instructions",
+          "name": "Slice of Life Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_slice_of_life_instructions>\nFind movement in ordinary choices and relationships; avoid forced escalation.\n</nf_genre_slice_of_life_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_family_saga",
+      "name": "Family Saga",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "family",
+        "saga"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_restrained_literary": true,
+        "tonal_intimate": true,
+        "engine_character_core": true,
+        "engine_character_arcs": true,
+        "engine_timeline": true,
+        "engine_factions": true,
+        "tracker_relationship": true,
+        "tracker_promises": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_family_saga_instructions",
+          "name": "Family Saga Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_family_saga_instructions>\nConnect generations through choices and consequences; distinguish accounts from verified events.\n</nf_genre_family_saga_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_comedy_satire",
+      "name": "Comedy & Satire",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "comedy",
+        "satire"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_wry_sardonic": true,
+        "tonal_literary": true,
+        "engine_character_social": true,
+        "engine_dialogue_social": true,
+        "engine_causality": true,
+        "engine_theme_consistency": true,
+        "tracker_relationship": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_comedy_satire_instructions",
+          "name": "Comedy & Satire Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_comedy_satire_instructions>\nBuild humor from character-specific expectations and reversals; preserve world rules.\n</nf_genre_comedy_satire_instructions>"
+        }
+      ]
+    },
+    {
+      "uid": "builtin_genre_heist_caper",
+      "name": "Heist / Caper",
+      "category": "genre",
+      "featured": false,
+      "tags": [
+        "heist",
+        "caper"
+      ],
+      "settings_overrides": {
+        "temperature": 0.85,
+        "min_p": 0.05
+      },
+      "enabled_overrides": {
+        "mode_novel_pure": true,
+        "style_dynamic_thriller": true,
+        "tonal_gritty": true,
+        "engine_mystery_logic": true,
+        "engine_causality": true,
+        "engine_scene_continuity": true,
+        "engine_failure_resolution": true,
+        "tracker_items": true,
+        "tracker_secrets": true
+      },
+      "custom_prompts": [
+        {
+          "identifier": "nf_genre_heist_caper_instructions",
+          "name": "Heist / Caper Instructions",
+          "role": "system",
+          "enabled": true,
+          "content": "<nf_genre_heist_caper_instructions>\nEmphasize character goals, competing motives and consequences.\n</nf_genre_heist_caper_instructions>"
+        }
+      ]
     }
   ]
 }
