@@ -1,4 +1,4 @@
-# NovelForge Core 2.2.4 + Adapter 0.2.0.0-rc1 (Schema 0.2.0)
+# NovelForge Core 2.2.4 + Adapter 0.2.3.0-rc1 (Schema 0.2.3)
 
 > **Статус release candidate — 25.12.2026:** міграцію branch-local scene placement зареєстровано як послідовну Schema 0.2.0; старі БД 0.1.28 проходять безпечний backfill із відмовою за неоднозначної спільної історії. Перевірки попереднього інтеграційного зрізу: run #51804220553 — Adapter і Windows cross-process SUCCESS, зокрема backfill (19 тестів), migration (10 тестів), Summary/Compile/Export/Author Notes та nested fork. Для коміту активації 0.2.0 виконується окремий CI; до його підтвердження це release candidate. PR #3 відкритий і не об’єднаний; main не змінювалася. Поточний план: [PLAN3](PLAN3.md), специфікація міграції: [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md).
 
@@ -10,13 +10,9 @@ KoboldCpp підтримується безпосередньо в автоно�
 
 **Мови README:** [English](README.en.md) · [Українська](README.uk.md) · [Русский](README.md)
 
-## Поточний стан — 2026-12-23
+## Поточний стан — 2026-12-27
 
-Adapter 0.1.26.0-rc1 / Schema 0.1.26. Для точного кодового HEAD `9bb683684305e17d5f012c2c16c9570635176ad3` усі три workflow GitHub Actions завершилися успішно:
-
-- Adapter Push: `51359435524` — SUCCESS.
-- Adapter PR: `51359448451` — SUCCESS.
-- UI visual E2E: `51359448359` — SUCCESS.
+Schema 0.2.3 / Adapter 0.2.3.0-rc1 додає до Ledger окремі поля аудиторії та епістемічної ролі. Старі записи мігрують консервативно: `visibility=character`, `epistemic_role=unspecified`; міграція не виводить факти, переконання, чутки чи авторське знання зі старого тексту. Переконання персонажа й чутки вимагають явного `known_by`; авторське знання — парних `author_only` і `author_knowledge` та явного авторського підтвердження. Попередній ACL checkpoint #7447 пройшов CI; CI для цієї міграції ще очікується.
 
 Workflow Adapter включає міжпроцесне тестування SQLite у Windows, повну регресію, перевірку сумісності та Contract Smoke.
 

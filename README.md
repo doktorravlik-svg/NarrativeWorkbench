@@ -119,7 +119,11 @@ UI работает без SillyTavern и использует выбранны�
 - **Один `[TRACKER_UPDATE]` блок на ответ.** Записи разделяются нормативной строкой `---`.
   Повторный `type:` без `---` — ошибка парсинга.
 - **Поля:** `type,id,field,scope,ref,was,now,cause,when,certainty,status` (обязательны),
-  плюс `entity,links,source,reveal_condition,known_by`.
+  плюс `entity,links,source,reveal_condition,known_by,visibility,epistemic_role`.
+- **Эпистемическая роль:** `unspecified` (совместимость со старыми данными), `world_fact`,
+  `character_belief`, `rumor`, `author_knowledge`. Убеждение/слух требуют непустой `known_by`.
+  `author_knowledge` требует `visibility=author_only` и явного авторского подтверждения;
+  пара `visibility=character` + `epistemic_role=unspecified` сохраняет старое поведение.
 - **Массивы:** `links`, `known_by` — массивы id; `actors` в `[EVENT]` — список через запятую
   (адаптер парсит в массив).
 - **Секреты:** требуют `source`, `reveal_condition` и непустой `known_by`.
@@ -132,7 +136,7 @@ UI работает без SillyTavern и использует выбранны�
 
 ---
 
-## 5. Архитектура адаптера (Schema 0.1.26 / Adapter 0.1.26.0-rc1)
+## 5. Архитектура адаптера (Schema 0.2.3 / Adapter 0.2.3.0-rc1)
 
 ### 5.1. Хранилище (SQLite, WAL)
 Таблицы: `meta, branches, branch_snapshots, messages, message_revisions, entities, events, ledger,

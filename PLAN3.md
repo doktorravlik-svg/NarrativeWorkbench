@@ -996,8 +996,12 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] P0 ACL checkpoint: made limited-POV knowledge fail closed for missing POV and prevented participant presence from granting knowledge; added explicit author-only deny hook (including omniscient POV), malformed-record denial, and search metadata preserving certainty/assertion/known_by qualifiers in both morphology and literal modes; hidden author-only records also trigger conservative Summary suppression.
 - [x] Added focused regressions for missing POV, participant non-grant, explicit POV, author-only boundary, malformed ACL records and preservation of `certainty=disproved`.
 - [x] Removed the active feature branch from the workflow's push trigger; PR checks remain the single automatic run for this branch, while `main` and the legacy maintenance branch retain push checks.
-- [ ] Persisted author-only visibility is not yet representable in Schema 0.2.2; `scope` is mutability, not audience. A versioned schema/API contract is still required before claiming persisted author-only protection.
-- [ ] False-belief vs disproved world-claim role remains under-specified; certainty is preserved but not reinterpreted. Draft/accepted Canon, stale-source and fork matrix remain to be added.
+- [x] Schema 0.2.3 adds constrained Ledger `visibility` and `epistemic_role` fields with conservative legacy defaults; no inference/reclassification of old rows.
+- [x] Added strict-output and Adapter validation for `world_fact`, `character_belief`, `rumor`, and `author_knowledge`; author knowledge requires `user_correction=True` and paired `author_only` visibility.
+- [x] Persisted fields flow through Ledger UPSERT, staged read-back, WAL pre-image rollback, dynamic fork snapshot and cherry-pick row copying.
+- [x] Context and both search modes preserve epistemic role; author-only records are denied even in omniscient POV and force unqualified L5 Summary suppression in base and writing context.
+- [ ] Verify migration 0.2.2 → 0.2.3, full Adapter/strict-contract regression and Windows cross-process CI on the exact package commit; no local tests or UI checks claimed.
+- [ ] False-belief semantics remain descriptive, not a truth-resolution engine; automatic Canon promotion is not supported. Draft/accepted Canon, stale-source and fork matrix remain to be added.
 - [ ] Await exact CI for this checkpoint. No local tests, UI/browser checks, migration or main-branch change claimed.
 
 - [ ] P0: audit current context/ACL evaluator and add Estaran regressions for author-only fact, POV knowledge, false belief, missing POV, draft vs accepted Canon, stale source and branch isolation. No schema change until coverage gap is demonstrated.
@@ -1049,3 +1053,12 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added docs/GENRE_EXPANSION_2026-12-27.md.
 - [ ] Await exact CI; no local test execution or model benchmark claimed.
 - [ ] Next: host module-policy readiness enforcement, author style profiles, conflict inspector and token-budget tests.
+
+
+### PLAN3 — Ledger epistemic roles and author-only visibility (Schema 0.2.3, 27.12.2026)
+- [x] Added independent persisted `visibility` and `epistemic_role` dimensions; kept `scope`, `known_by`, `certainty` and free-form `reveal_condition` semantics unchanged.
+- [x] Migration defaults legacy rows to `character/unspecified`, preserving source text, hash, record version and provenance; no semantic backfill from legacy values.
+- [x] Added paired-role validation, explicit author-correction requirement, restricted belief/rumor known-by requirement and fail-closed ACL.
+- [x] Updated context, morphology/literal search, summary suppression, staged read-back and rollback coverage.
+- [x] Added migration, author correction, POV filtering, WAL rollback and fork propagation regressions.
+- [ ] Exact CI and migration regressions pending. UI authoring controls, reveal-condition grammar, fact-level summary redaction and temporal truth resolution remain separate work.
