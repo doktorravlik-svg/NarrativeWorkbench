@@ -1,6 +1,6 @@
 # SillyTavern 1.19.1 — NovelForge Integration Audit
 
-Audit target: official SillyTavern tag 1.19.1 (still the latest published release checked on 2026-12-05; see [official releases](https://github.com/SillyTavern/SillyTavern/releases)). This is a source-level audit plus a description of the repository bridge; it is not a claim that the extension has been runtime-verified in an installed SillyTavern instance.
+Historical audit target: official SillyTavern tag 1.19.1 (checked 2026-12-05; superseded by the 1.20.1 audit below). This is a source-level audit plus a description of the repository bridge; it is not a claim that the extension has been runtime-verified in an installed SillyTavern instance.
 
 ## Verified extension surfaces
 
