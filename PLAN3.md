@@ -1275,3 +1275,16 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Re-audited World Info production selection and host-owned revision fence in the current branch; imported policy envelopes remain quarantined and cannot self-authorize.
 - [ ] Remaining P0 boundary work is external SillyTavern authoritative revision integration and end-to-end host activation verification; this repository's local host-owned lifecycle is implemented. UI controls/localization/browser E2E remain deferred to the UI phase.
 - [ ] This checkpoint is a code-path audit, not a new code/test run. The latest verified backend CI remains the exact code commit `8f6dbef24418398a23505a06462b961cbdb7c88f` (push `52176004388`, PR `52176010441`); documentation-only changes do not change that code-CI result.
+
+
+## P0 — SillyTavern authoritative World Info snapshot primitive (27.12.2026)
+
+- [x] Added a server-plugin route that resolves the lorebook only from the authenticated `request.user.directories.worlds`; callers supply a book name, never a path.
+- [x] Added path traversal and symlink escape rejection, regular-file and 4 MiB bounds, JSON/entries-map validation, and concurrent-change detection around the read.
+- [x] Snapshot returns SHA-256 of exact host file bytes plus per-entry SHA-256 over canonical `[uid, content]`; no browser-provided revision is accepted.
+- [x] Added Node regression tests for content/revision changes, stable per-entry hashes, invalid names, missing/malformed books and symlink escape.
+- [x] CI green on exact code commit `2cde7da7826f9bbca3a816c649fefd6de12da08c`: push run `52179022157` and PR run `52179026851`; both Adapter and Windows cross-process jobs succeeded. The new authoritative snapshot test, World Info/L4 ACL test, full regression suite, compatibility checker and contract smoke all passed. UI/browser E2E was not run.
+- [ ] Snapshot primitive is not yet connected to Adapter policy synchronization/classification. A disk hash alone does not prove the browser's in-memory cache is current.
+- [ ] Native SillyTavern prompt injection remains outside Adapter ACL: ST 1.19.1's `WORLD_INFO_ACTIVATED` event is emitted after `checkWorldInfo()` has assembled activated prompt sections. A supported pre-injection veto or upstream hook is still required. Do not mark native host activation secure.
+- [ ] Runtime verification inside a live SillyTavern instance remains open.
+

@@ -98,3 +98,23 @@ The frontend extension now offers Freeform (default), existing Chapter and exist
 
 - SillyTavern 1.19.1 remains the latest published release checked for this audit. Its patch notes emphasize security and robustness fixes, including sanitization of `<style>` blocks in chat/creator notes and validation of user handles in backup/delete endpoints. No newer release-specific extension API migration was identified in the published release list.
 - The optional NovelForge bridge remains isolated from the primary writing workflow. The standalone Authoring Desk is the supported full authoring interface; the ST extension is an optional integration layer and still requires a live runtime test against the installed ST 1.19.1 instance.
+
+
+## World Info ACL integration boundary (27.12.2026)
+
+The server plugin now exposes `POST /api/plugins/novelforge/world-info/snapshot`.
+It reads the selected lorebook from the authenticated user's server-side
+`request.user.directories.worlds`, not from a browser-supplied path. It returns
+a SHA-256 revision for the exact file bytes and per-entry hashes for canonical
+`[uid, content]`. Path traversal, symlink escape, malformed files, files over
+4 MiB and files changed during the read are rejected. Automated Node tests and
+the full backend CI cover this snapshot primitive.
+
+This is only a trusted disk-read primitive. It is not a prompt-injection
+interceptor. In ST 1.19.1, `getWorldInfoPrompt()` calls
+`checkWorldInfo()`, receives the assembled prompt sections, and only then
+emits `WORLD_INFO_ACTIVATED`. That event is therefore too late to veto
+unauthorized content. The standalone Adapter selector protects only
+NovelForge-built context; it does not filter native ST lorebook injection.
+Production ACL parity requires a supported pre-injection hook or an upstream
+SillyTavern integration patch. No live ST runtime verification is claimed.
