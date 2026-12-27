@@ -162,6 +162,31 @@ def test_unclassified_draft_search_fails_closed_in_both_modes():
         close(adapter, path)
 
 
+def test_fts_candidate_never_emits_index_owned_ledger_text():
+    adapter, path = setup()
+    try:
+        insert_record(adapter, "canonical-search", "item", "Moonwell canonical inventory")
+        adapter.db.exec(
+            "DELETE FROM fts_narrative WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            ("parent", "ledger", "canonical-search"))
+        adapter.db.exec(
+            "INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body) VALUES(?,?,?,?,?,?)",
+            ("parent", "ledger", "canonical-search", "forged-parent", "forged-title",
+             "Moonwell forged index-only secret"))
+        adapter.db.conn.commit()
+        rows = adapter.search_narrative("parent", "Moonwell", pov_char="pov-a",
+            participants=["pov-a"], kinds=["ledger"], mode="morphology", limit=10)
+        hits = [row for row in rows if row["source_uid"] == "canonical-search"]
+        assert len(hits) == 1, rows
+        hit = hits[0]
+        assert hit["parent_uid"] == "item", hit
+        assert hit["title"] == "snapshot.test", hit
+        assert hit["snippet"] == "Moonwell canonical inventory", hit
+        assert "forged" not in repr(hit), hit
+    finally:
+        close(adapter, path)
+
+
 if __name__ == "__main__":
     import unittest
     suite = unittest.TestSuite(unittest.FunctionTestCase(fn) for fn in (
@@ -169,6 +194,7 @@ if __name__ == "__main__":
         test_writing_context_snapshot_covers_base_and_manuscript_reads,
         test_fts_ranking_and_ledger_acl_recheck_share_snapshot,
         test_unclassified_draft_search_fails_closed_in_both_modes,
+        test_fts_candidate_never_emits_index_owned_ledger_text,
     ))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
