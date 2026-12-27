@@ -15,16 +15,7 @@ from novelforge_runtime.retrieval_model_ranker import OfflineModelRanker, BLINK_
 from novelforge_runtime.retrieval_model_verify import verify_model
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("input", type=Path)
-    p.add_argument("--models", type=Path, default=Path("models"))
-    p.add_argument("--k", type=int, default=10)
-    p.add_argument("--output", type=Path)
-    args = p.parse_args()
-    if args.k <= 0:
-        p.error("--k must be positive")
-    data = json.loads(args.input.read_text(encoding="utf-8"))
+def validate_corpus(data):
     if data.get("synthetic") is not True:
         raise ValueError("experimental runner accepts synthetic corpus only")
     docs = data["documents"]
@@ -36,6 +27,20 @@ def main():
         if q["id"] in seen or not set(q["authorized"]) <= ids:
             raise ValueError("duplicate query or unknown authorized document")
         seen.add(q["id"])
+    return docs
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("input", type=Path)
+    p.add_argument("--models", type=Path, default=Path("models"))
+    p.add_argument("--k", type=int, default=10)
+    p.add_argument("--output", type=Path)
+    args = p.parse_args()
+    if args.k <= 0:
+        p.error("--k must be positive")
+    data = json.loads(args.input.read_text(encoding="utf-8"))
+    docs = validate_corpus(data)
     revisions = {name: verify_model(args.models / folder, repo)["revision"]
                  for name, folder, repo in (("blink", "blink-int8", BLINK_REPO),
                                             ("shimmer", "shimmer", SHIMMER_REPO))}
