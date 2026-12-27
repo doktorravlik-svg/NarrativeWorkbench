@@ -59,12 +59,22 @@ export async function readAuthoritativeWorldInfoSnapshot(worldsDirectory, worldN
     }
 
     const entries = [];
+    const seenUids = new Set();
     for (const [key, value] of Object.entries(book.entries)) {
         if (!value || typeof value !== 'object' || Array.isArray(value)
-                || typeof value.content !== 'string') continue;
+                || typeof value.content !== 'string') {
+            throw new Error(`World Info entry ${key} is malformed; refusing a partial snapshot`);
+        }
         const uid = value.uid;
         if ((typeof uid !== 'string' && !Number.isSafeInteger(uid))
-                || (typeof uid === 'string' && !uid.trim())) continue;
+                || (typeof uid === 'string' && !uid.trim())) {
+            throw new Error(`World Info entry ${key} has an invalid UID`);
+        }
+        const identity = JSON.stringify([typeof uid, uid]);
+        if (seenUids.has(identity)) {
+            throw new Error(`World Info contains duplicate entry UID ${String(uid)}`);
+        }
+        seenUids.add(identity);
         entries.push({ uid, source_hash: entryDigest(uid, value.content) });
     }
 
