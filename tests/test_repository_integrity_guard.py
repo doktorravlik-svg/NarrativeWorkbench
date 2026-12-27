@@ -44,7 +44,7 @@ class RepositoryIntegrityGuardTests(unittest.TestCase):
             if args[:3] == ("ls-tree", "-r", "-z"):
                 return b"README.md\0" if args[-1] == "target" else b"README.md\0PLAN2.md\0"
             if args[:2] == ("rev-parse", "HEAD"):
-                return b"target\\n"
+                return b"target\n"
             raise AssertionError(f"Unexpected git command: {args}")
 
         stderr = StringIO()
