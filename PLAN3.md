@@ -958,3 +958,14 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added unit regressions for access denial, stale branch and sanitized output.
 - [ ] Await exact CI. Wrapper is not wired to public endpoints or LLM prompt context; no new POV ACL guarantee or local execution claimed.
 - [ ] Next: inspect context builder source identity and author endpoint authorization before exposing any module output.
+
+
+### PLAN3 — author style module policy (2026-12-27)
+
+- [x] Verified 53b6363 Adapter and UI workflows succeeded.
+- [x] Audited existing sampling profiles; keep provider sampling separate from narrative style module policy.
+- [x] Added pure style policy resolver with required/recommended distinction, explicit author preferences and missing-required readiness gate.
+- [x] Added six proposed style policies and unit regressions for required override, missing modules, optional opt-in, RP and invalid input.
+- [x] Added docs/MODULE_STYLE_POLICY.md; no automatic installation or prompt injection.
+- [ ] Await exact CI; no local execution, UI integration or runtime generation enforcement claimed.
+- [ ] Next: audit actual prompt profile identifiers and map them explicitly; implement host readiness enforcement before generation.
