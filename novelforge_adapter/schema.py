@@ -57,6 +57,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 self._verify_structure()
                 self._verify_rollup_archive()
                 self._verify_source_policy_registry()
+                self._verify_summary_taint_schema()
                 self.db.rollback()
                 return False
             if prev is not None and self._ver_tuple(prev) > self._ver_tuple(SCHEMA_VERSION):
@@ -106,6 +107,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             self._verify_structure()
             self._verify_rollup_archive()
             self._verify_source_policy_registry()
+            self._verify_summary_taint_schema()
             # _ensure_schema owns version finalization; direct migration calls
             # retain the historical marker-ownership contract.
             if write_version:
