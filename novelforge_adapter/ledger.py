@@ -827,7 +827,7 @@ class LedgerMixin:
                                      (key, branch))
                     else:
                         defaults = {"visibility": "character", "epistemic_role": "unspecified"}
-                    vals = [prev.get(c, defaults.get(c)) for c in set_cols]
+                        vals = [prev.get(c, defaults.get(c)) for c in set_cols]
                         cur = self.db.exec(
                             "UPDATE ledger SET " + set_clause +
                             " WHERE idempotency_key=? AND branch_uid=?",
@@ -836,7 +836,7 @@ class LedgerMixin:
                             # Строка отсутствует (была удалена) — восстанавливаем INSERT.
                             self.db.exec(
                                 "INSERT INTO ledger (" + insert_cols + ") VALUES (" + insert_ph + ")",
-                                [prev.get(c) for c in cols])
+                                [prev.get(c, defaults.get(c)) for c in cols])
                 return
             except sqlite3.Error as e:
                 last_err = e
