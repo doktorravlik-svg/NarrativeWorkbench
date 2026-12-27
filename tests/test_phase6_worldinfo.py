@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from novelforge_adapter import Adapter
 from novelforge_adapter.common import VersionConflict
+from novelforge_adapter.world_info import world_info_source_digest
 from novelforge_runtime.worldinfo import (
     build_world_info_export, normalize_world_info, parse_world_info,
     preview_world_info)
@@ -52,6 +53,31 @@ class _Fixture:
             "b1", "chapter", "Chapter 1", parent_uid=self.book["book_uid"])
         self.scene = self.adapter.create_writing_object(
             "b1", "scene", "Scene 1", parent_uid=self.chapter["chapter_uid"])
+        # Simulate a host that has explicitly classified every fixture entry.
+        # Production host integrations must provide their own current envelope.
+        original_resolve = self.adapter.resolve_world_info
+        def resolve_with_fixture_policy(branch_uid):
+            result = original_resolve(branch_uid)
+            if not isinstance(result, dict) or not isinstance(result.get("entries"), list):
+                return result
+            resolved = dict(result)
+            resolved["entries"] = []
+            for raw in result["entries"]:
+                if not isinstance(raw, dict):
+                    continue
+                entry = dict(raw)
+                entry["source_policy"] = {
+                    "source_uid": entry.get("uid"),
+                    "source_hash": world_info_source_digest(entry),
+                    "policy_revision": 1,
+                    "host_revision": "fixture-revision-1",
+                    "visibility": "character",
+                    "epistemic_role": "world_fact",
+                    "known_by": [],
+                }
+                resolved["entries"].append(entry)
+            return resolved
+        self.adapter.resolve_world_info = resolve_with_fixture_policy
 
     def close(self):
         self.adapter.close()
