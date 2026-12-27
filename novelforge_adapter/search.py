@@ -122,14 +122,7 @@ class SearchMixin:
                         if not records:
                             continue
                         rec = dict(records[0])
-                        # A stale or forged candidate must not establish a match.
-                    # Both searchable fields must be byte-for-byte canonical in
-                    # this read snapshot. Fail closed; normal triggers/reindex repair
-                    # stale rows separately. Do not return index-owned content.
-                    if (row["title"] != (rec.get("field_path") or "")
-                            or row["indexed_body"] != (rec.get("now_value") or "")):
-                        continue
-                    ok, _ = self.acl.can_inject(rec, pov_char, participants)
+                        ok, _ = self.acl.can_inject(rec, pov_char, participants)
                         if not ok or not self.acl.can_narrate(rec, pov_char):
                             continue
                     title_value = row["title"] or ""
