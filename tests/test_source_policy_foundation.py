@@ -126,6 +126,27 @@ class SourcePolicyFoundationTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.adapter.db.exec("DELETE FROM writing_source_policy_audit")
 
+
+    def test_fork_does_not_inherit_parent_source_policy(self):
+        project = self.adapter.create_writing_object("main", "project", "Story")
+        book = self.adapter.create_writing_object("main", "book", "Book", project["project_uid"])
+        chapter = self.adapter.create_writing_object("main", "chapter", "Chapter", book["book_uid"])
+        scene = self.adapter.create_writing_object("main", "scene", "Scene", chapter["chapter_uid"])
+        note = self.adapter.add_scene_note(
+            "main", scene["scene_uid"], "continuity", "Parent-only classified note",
+            self.adapter.get_state_version("main"))
+        policy = self.adapter.inspect_source_policy("main", "scene_note", note["note_uid"])
+        self.adapter.set_source_policy(
+            "main", "scene_note", note["note_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["pov"], actor="author",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
+        self.adapter.ensure_branch("fork", "story", "chat-fork", parent="main")
+        fork_policy = self.adapter.inspect_source_policy("fork", "scene_note", note["note_uid"])
+        self.assertIsNotNone(fork_policy)
+        self.assertFalse(fork_policy["classified"])
+        self.assertFalse(self.adapter.can_read_writing_source(
+            "fork", "scene_note", note["note_uid"], "pov"))
+
     def test_schema_028_preserves_existing_registry_rows_and_extends_kinds(self):
         self.adapter.db.exec("DROP TABLE writing_source_policies")
         self.adapter.db.exec("""
