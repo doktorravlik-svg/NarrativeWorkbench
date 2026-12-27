@@ -1,6 +1,9 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Added synthetic Estaran acceptance v1: 10 documents, 12 queries, RU/UK/EN/JA/ZH, cross-language and branch/POV/revision decoys.
+- [x] Added scoped FTS acceptance regression, bounded relevance grades, nearest-rank p50/p95 and early ground-truth validation.
+- [ ] Await exact CI; run real model benchmark and production Context Builder ACL integration separately. No migration.
 - [x] Previous run #7368 / 52089747754 passed on documentation checkpoint 0304e95; no local model inference established.
 - [x] Added separate Blink and Shimmer query timing, zero dense-vector abstention, model revisions and corpus SHA-256 in report.
 - [x] Benchmark input rejects unknown authorized IDs, duplicate queries and non-synthetic input before model loading; added regression tests.
