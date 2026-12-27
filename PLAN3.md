@@ -1302,3 +1302,12 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [ ] Native SillyTavern pre-injection ACL remains P0 open. Need a supported hook/upstream integration and regression proving denied content never reaches the provider request.
 - [ ] Runtime parity for 1.20 World Info filters (one-of/required/excluded, persona/tag/character filters) remains open; snapshot primitive does not evaluate host activation rules.
 - UI/browser E2E remains deferred to the UI phase; no branch creation, main modification, or PR merge.
+
+
+## P0 — repair fail-closed snapshot regression (28.12.2026)
+
+- [x] Root cause recorded: first CI run after strict validation failed because the success-path fixture intentionally contained a malformed entry and still expected the malformed row to be silently skipped.
+- [x] Corrected the valid fixture to contain only valid entries; malformed and duplicate UID cases remain explicit negative tests and must reject the complete snapshot.
+- [x] Removed stale installation/runtime wording that described 1.19.1 as the active compatibility target.
+- [ ] Re-run exact push + PR CI after this correction; do not mark tests green until both runs complete.
+- [ ] Native prompt pre-injection ACL remains open; no unsupported extension-only monkeypatch is being represented as a secure hook.
