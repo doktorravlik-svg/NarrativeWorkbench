@@ -12,6 +12,10 @@ The materialization batch is all-or-empty for a stale branch scope; individual s
 
 ## Additional integration coverage
 
+A deterministic WAL snapshot test now opens a read snapshot, establishes its read view, commits both a Ledger revision change and branch state-version change through a second Adapter connection, and verifies that the in-flight snapshot continues to return its internally consistent pre-write value. After the snapshot closes, the same scope/reference pair is rejected. This documents the intended point-in-time contract rather than claiming that a snapshot sees commits made after it began.
+
+A swipe lifecycle test deactivates the source swipe, verifies that neither reference resolution nor materialization exposes the inactive projection, then selects the original swipe again and verifies that a fresh scope can resolve and materialize it. This is the supported restoration path for swipe-owned Ledger projections; it is not a general-purpose restore of deleted messages or archived writing objects.
+
 The Adapter regression suite now exercises a second independent Adapter connection against the same WAL database. A source revision changed by that connection invalidates the previously resolved candidate; a branch state-version change invalidates the whole previously scoped batch.
 
 The fork regression resolves the child Ledger row under the child's branch scope, proves that the parent identity cannot be materialized in the child, then tombstones the parent message. The parent projection becomes unavailable while the independently materialized child projection remains readable. This is fork isolation, not a general branch archive/restore API.
@@ -34,4 +38,4 @@ The Adapter workflow runs backend and strict-contract checks automatically. Expl
 1. Real Adapter ledger bridge tests.
 2. Existing boundary and SQLite fence tests.
 3. Exact final commit CI.
-4. Before activation: concurrent in-snapshot mutation semantics, complete archive/restore lifecycle, and source-specific scene/draft/summary integration against the canonical host.
+4. Before activation: general writing-object archive/restore lifecycle, deletion recovery policy, and source-specific scene/draft/summary integration against the canonical host.
