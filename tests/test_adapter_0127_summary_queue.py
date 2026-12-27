@@ -36,6 +36,25 @@ class SummaryQueueTests(unittest.TestCase):
         from novelforge_adapter.placement_backfill import initialize_branch_placements
         initialize_branch_placements(db, "b1")
         db.commit()
+        # Tests model an explicit host/author decision for each accepted source.
+        original_accept = self.adapter.accept_draft
+        def accept_with_policy(branch_uid, object_type, object_uid, draft_uid, expected_version, *args, **kwargs):
+            result = original_accept(branch_uid, object_type, object_uid, draft_uid,
+                                     expected_version, *args, **kwargs)
+            kind = "scene_draft" if object_type == "scene" else "chapter_draft"
+            policy = self.adapter.inspect_source_policy(branch_uid, kind, draft_uid)
+            self.adapter.set_source_policy(
+                branch_uid, kind, draft_uid, visibility="character",
+                epistemic_role="character_belief", known_by=["pov"], actor="test-fixture",
+                expected_revision=0, expected_source_hash=policy["source_hash"])
+            return result
+        self.adapter.accept_draft = accept_with_policy
+        original_getter = self.adapter.get_summary_projection
+        def get_projection_for_test(*args, **kwargs):
+            kwargs.setdefault("pov_char", "pov")
+            kwargs.setdefault("participants", ["pov"])
+            return original_getter(*args, **kwargs)
+        self.adapter.get_summary_projection = get_projection_for_test
 
     def tearDown(self):
         self.adapter.close()
