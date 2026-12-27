@@ -6,7 +6,7 @@ This folder is a server-side plugin for the NovelForge repository. It starts one
 
 1. Place the server-plugin directory (the folder containing `index.mjs` and `package.json`) at `plugins/novelforge` in SillyTavern, so `plugins/novelforge/index.mjs` exists. The ST plugin loader only scans one level deep (`plugins/<dir>/index.mjs` or `plugins/<dir>/package.json` `main`), so copying the whole repository into `plugins/novelforge` (which nests `index.mjs` under `sillytavern-server-plugin/`) will not load. Copy/symlink the contents of `sillytavern-server-plugin/` into `plugins/novelforge/` while testing on the isolated development branch.
 2. Ensure Python 3.10+ is available to the ST server process. On Windows, set NOVELFORGE_PYTHON if the executable is not named python.
-3. In SillyTavern config.yaml, enable `enableServerPlugins: true`. Server plugins are disabled by default in ST 1.19.1. Enabling server plugins permits trusted server-side code to execute inside the ST process; install only code you trust.
+3. In SillyTavern config.yaml, enable `enableServerPlugins: true`. Server plugins are disabled by default in SillyTavern unless enabled in the installed version's configuration. Enabling server plugins permits trusted server-side code to execute inside the ST process; install only code you trust.
 4. Restart SillyTavern. The plugin creates its SQLite database under DATA_ROOT/novelforge/novelforge.sqlite3 by default.
 
 Optional environment overrides:
@@ -36,7 +36,7 @@ The route is mounted by the ST server plugin loader after its login middleware. 
 
 ## Current limitation
 
-This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. Neither part has yet been runtime-tested inside a running ST 1.19.1 instance; the integration is not considered production-verified until the capture lifecycle acceptance tests in docs/SILLYTAVERN_1_19_1_INTEGRATION_AUDIT.md pass.
+This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. Neither part has yet been runtime-tested inside a running ST 1.20.1 instance; the integration is not considered production-verified until the capture lifecycle acceptance tests in docs/SILLYTAVERN_1_19_1_INTEGRATION_AUDIT.md pass.
 
 ## Memory extraction runner
 
@@ -58,7 +58,7 @@ is SHA-256 of the exact JSON bytes; each entry digest uses the Adapter's
 `[uid, content]` canonical payload.
 
 This is an authoritative **disk snapshot** primitive only. It is not yet a
-World Info prompt-injection veto: SillyTavern 1.19.1 emits
+World Info prompt-injection veto: SillyTavern 1.20.1 emits
 `WORLD_INFO_ACTIVATED` after building the activated prompt sections, so that
 notification cannot safely remove unauthorized entries from the prompt. The
 extension must not claim native World Info ACL enforcement until an upstream
