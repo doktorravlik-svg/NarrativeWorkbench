@@ -133,6 +133,45 @@ def test_upgrade_014_preserves_rows():
         cleanup(path)
 
 
+def test_upgrade_022_adds_epistemic_columns_without_reclassifying_legacy_rows():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        adapter.ensure_branch("b-legacy", "story-legacy", "chat-legacy")
+        adapter.db.exec(
+            "INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,"
+            "cause,certainty,assertion_status,lifecycle_state,known_by,links,source,reveal_condition,"
+            "record_version,source_revision,content_hash) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("rec-legacy", "b-legacy", "b-legacy|knowledge:chr_a|belief|E1|sw1",
+             "knowledge", "belief", "mutable", "legacy belief", "disproved", "active",
+             "active", '["chr_a"]', "", "legacy source", "", 1, 1, "legacy-hash"))
+        # Recreate the actual 0.2.2 layout. The new columns have no trigger/FK dependents.
+        adapter.db.exec("ALTER TABLE ledger DROP COLUMN visibility")
+        adapter.db.exec("ALTER TABLE ledger DROP COLUMN epistemic_role")
+        adapter.db.exec("UPDATE meta SET value='0.2.2' WHERE key='schema_version'")
+        adapter.db.commit()
+        adapter.close()
+        adapter = Adapter(path, REGISTRY)
+        try:
+            row = adapter.db.query(
+                "SELECT visibility,epistemic_role,certainty,known_by,record_version "
+                "FROM ledger WHERE record_uid='rec-legacy'")[0]
+            check(row["visibility"] == "character" and row["epistemic_role"] == "unspecified",
+                  "0.2.2 Ledger rows receive conservative character/unspecified defaults")
+            check(row["certainty"] == "disproved" and row["known_by"] == '["chr_a"]' and
+                  row["record_version"] == 1,
+                  "epistemic migration preserves legacy payload, certainty and record version")
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
+                  "0.2.2 database upgrades to current epistemic schema version")
+            check(not adapter.db.query("PRAGMA foreign_key_check"),
+                  "epistemic migration preserves foreign-key integrity")
+        finally:
+            adapter.close()
+    finally:
+        cleanup(path)
+
+
 def test_structure_fails_closed():
     path = temp_db()
     try:
@@ -246,6 +285,7 @@ def test_cherry_pick_ledger_audit_migration_and_immutability():
 if __name__ == "__main__":
     test_fresh_schema()
     test_upgrade_014_preserves_rows()
+    test_upgrade_022_adds_epistemic_columns_without_reclassifying_legacy_rows()
     test_structure_fails_closed()
     test_migration_failure_rolls_back_ddl_and_version()
     test_writing_audit_rebuilds_keep_foreign_keys_enabled()

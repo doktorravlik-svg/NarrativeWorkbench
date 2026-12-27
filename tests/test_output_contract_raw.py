@@ -11,6 +11,7 @@ REGISTRY = {
     "fields": {
         "item.owner": "mutable",
         "item.condition": "mutable",
+        "knowledge.belief": "mutable",
         "character.current_location": "mutable",
         "secret.known_by": "mutable",
         "character.history.injury_event": "immutable",
@@ -116,6 +117,51 @@ known_by: chr_01, chr_02
 [/TRACKER_UPDATE]"""
         result = self.validate(raw)
         self.assertTrue(any(x["code"] == "array" for x in result["diagnostics"]))
+
+    def test_character_belief_is_typed_and_requires_known_by(self):
+        raw = """[TRACKER_UPDATE]
+type: knowledge
+id: chr_01
+field: belief
+scope: mutable
+ref: E1
+was: unsure
+now: The king is immortal
+cause: heard a rumor
+when: Day 1, 10:01
+certainty: disproved
+status: active
+source: market witness
+known_by: ["chr_01"]
+visibility: character
+epistemic_role: character_belief
+[/TRACKER_UPDATE]"""
+        result = self.validate(raw, known_event_ids={"E1"})
+        self.assertEqual(result["status"], "valid", result["diagnostics"])
+        self.assertEqual(result["blocks"]["updates"][0]["epistemic_role"], "character_belief")
+
+    def test_author_knowledge_requires_author_correction(self):
+        raw = """[TRACKER_UPDATE]
+type: knowledge
+id: author
+field: belief
+scope: mutable
+ref: E1
+was: ""
+now: hidden author truth
+cause: author note
+when: Day 1, 10:01
+certainty: confirmed
+status: active
+source: author
+visibility: author_only
+epistemic_role: author_knowledge
+[/TRACKER_UPDATE]"""
+        rejected = self.validate(raw, known_event_ids={"E1"})
+        self.assertEqual(rejected["status"], "invalid")
+        self.assertTrue(any(x["code"] == "author_correction_required" for x in rejected["diagnostics"]))
+        accepted = self.validate(raw, known_event_ids={"E1"}, user_correction=True)
+        self.assertEqual(accepted["status"], "valid", accepted["diagnostics"])
 
     def test_rejects_malformed_control_tag(self):
         result = self.validate("[TRACKER_UPDATE ]oops[/TRACKER_UPDATE]")
