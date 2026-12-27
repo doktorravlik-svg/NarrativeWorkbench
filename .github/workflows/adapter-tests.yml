@@ -184,6 +184,8 @@ jobs:
         run: PYTHONPATH=. python tests/test_adapter_0127_summary_queue.py
       - name: Test durable memory queue runner lifecycle
         run: node --test tests/test_memory_runner.mjs
+      - name: Test Feature Registry lifecycle contract
+        run: node --test tests/test_feature_registry.mjs
       - name: Test schema migration
         run: |
           python tests/test_adapter_015_migration.py

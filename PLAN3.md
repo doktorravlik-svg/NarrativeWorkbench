@@ -1181,4 +1181,5 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Audit the existing registry and its startup integration; registry and regression suite were already present on the working branch.
 - [x] Fix cascade-disable preflight so a required dependent blocks the operation before any dependent is destroyed; preserve the all-or-nothing preflight invariant.
 - [x] Add a regression proving required dependents leave the entire active graph untouched.
+- [x] Wire the Node-only Feature Registry lifecycle suite into backend CI; this is not a browser/UI E2E test.
 - [ ] Verify the complete backend CI on the resulting working-branch HEAD. UI/browser checks remain deferred to the PLAN3 UI phase.
