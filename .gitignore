@@ -37,3 +37,7 @@ novelforge_runtime/NovelForge_v2.2.4.json
 провенр.txt
 *.mhtml
 варианти.txt
+
+# Optional retrieval model weights and local benchmark results
+models/
+benchmarks/retrieval/results/
