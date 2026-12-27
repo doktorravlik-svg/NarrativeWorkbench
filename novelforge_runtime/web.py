@@ -1056,7 +1056,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         raise ValueError("target_type must be freeform, scene or chapter")
                     mode = (query.get("mode") or ["Universal"])[0]
                     mode = {"novel": "Novel", "co_writer": "Co-writer",
-                            "universal": "Universal"}.get(mode, mode)
+                            "universal": "Universal", "rp": "RP"}.get(mode.lower(), mode)
+                    if mode not in ("Novel", "Co-writer", "Universal", "RP"):
+                        raise ValueError("mode must be Novel, Co-writer, Universal or RP")
                     budget = self._query_int(query, "budget", 6000, 1, 100000)
                     include_notes = (query.get("include_notes") or ["1"])[0] == "1"
                     include_beats = (query.get("include_beats") or ["0"])[0] == "1"
@@ -1076,7 +1078,6 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         "mode": mode, "budget": budget, "pov_char": pov_char,
                         "output_lang": output_lang_preview,
                         "estimated_tokens": context.get("est_tokens", 0),
-                        "messages": preview_messages,
                         "blocks": safe_blocks, "sources": context.get("source_map", context.get("sources", [])),
                         "dropped": context.get("dropped", []), "layers": context.get("layers", {})}})
                 elif parsed.path == "/api/context/preview":
@@ -1149,11 +1150,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if output_lang:
                         parts.append({"name": "Output Language Directive", "content": output_language_directive(output_lang)})
                     if author_note and author_note.get("text"):
-                        parts.append({"name": "Author's Note", "content": "[Author's Note]\n" + author_note["text"]})
+                        note_content = ("[Author's Note]\n" + author_note["text"]
+                                        if author_note["role"] == "system" else author_note["text"])
+                        parts.append({"name": "Author's Note (" + author_note["role"] + ")",
+                                      "content": note_content})
                     self._send(200, {"ok": True, "preview": {
                         "mode": mode, "budget": budget, "pov_char": pov_char,
                         "output_lang": output_lang,
                         "estimated_tokens": context.get("est_tokens", 0),
+                        "messages": preview_messages,
                         "muted_count": len(muted),
                         "parts": parts,
                         "full": full,
