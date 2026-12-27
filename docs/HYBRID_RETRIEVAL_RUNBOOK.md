@@ -29,3 +29,5 @@ No automatic model activation, SQLite migration, vector extension, prompt inject
 The committed `benchmarks/retrieval/estaran_smoke.json` is entirely synthetic. It includes Russian/English paraphrase labels, no-answer, foreign branch and secret-decoy cases. Its baseline is a manually specified ranking for harness verification only, not measured FTS or model output. CI validates the harness without network or optional model dependencies.
 
 Run `python -m unittest discover -s tests -p test_retrieval_benchmark.py`. A real benchmark must record model revisions and manifests, corpus snapshot, query split, scoped SQL, candidate K, hardware and latency. Leakage must be zero before promotion. The evaluator does not enforce ACL: authorization must be applied by each actual channel before its top-K and rechecked at materialization.
+
+Run the offline CLI from the repository root: `python -m scripts.evaluate_retrieval benchmarks/retrieval/estaran_smoke.json --k 10`. Add `--output benchmarks/retrieval/results/smoke.json` only for disposable local results. Exit status is nonzero if any returned ID is unauthorized.
