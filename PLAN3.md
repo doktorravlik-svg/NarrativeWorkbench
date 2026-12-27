@@ -1159,6 +1159,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Restored accidental mass-deletion commit by moving only the feature branch ref back to the intact parent; `main` remained unchanged and PR #3 stayed open.
 - [x] Add a pre-test CI integrity gate: require critical project files and a minimum repository tree size; reject unexpected mass deletions.
 - [x] Add unit tests for deletion-budget thresholds and critical-path/tree-floor detection.
+- [x] Fix a latent NameError in the guard's blocked-path diagnostic (`parent` → resolved `base`); add a regression that forces the blocked path and asserts diagnostics are emitted without crashing.
+- [ ] Verify the new blocked-path regression and full backend CI on the updated working-branch HEAD.
 - [x] Make the guard honor explicit commit/base SHAs: push checks compare the pushed commit with its parent; PR checks compare the complete PR head tree with the PR base tree (not merely the final commit).
 - [ ] Confirm the integrity gate on the restored branch with the complete backend CI. UI/browser tests remain deferred per PLAN3.
 - [ ] Enable the existing GitHub repository ruleset for branch deletion and non-fast-forward protection; the ruleset is currently Disabled and the connected GitHub integration is read-only for ruleset enforcement. Owner action required in repository Settings.
