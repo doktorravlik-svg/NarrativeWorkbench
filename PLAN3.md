@@ -1101,3 +1101,12 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Regression now rejects forged candidate and verifies exact canonical index content succeeds. Backend CI for this checkpoint is pending.
 - [ ] Add stale-index diagnostics/repair and trigger coverage for all indexed canonical fields; mismatch currently causes intentional false negatives until reindex.
 - [ ] Add revision-bound source policy API/resolver, non-Ledger context/search egress, summary deletion taint and worker fences. UI remains deferred.
+
+
+### PLAN3 — Literal/FTS import recovery (27.12.2026)
+
+- [x] Run 52127806129 on 4af192e: adapter import failed at search.py:133 (IndentationError), not a schema-version failure. Windows cross-process also failed with PermissionError and worker/count failures; do not attribute those solely to the syntax error.
+- [x] Removed accidentally duplicated FTS-only indexed_body check from literal path; literal canonical matching and ACL remain intact (00ddc6a).
+- [x] Added exact canonical indexed title/body check in ranked FTS path only (ab1c179). Nulls are compared without normalization.
+- [ ] Await combined CI on corrected HEAD; verify forged-index regression and Windows separately. No backend green claim yet.
+- [ ] Review canonical-field FTS trigger coverage and stale-index repair; source-policy API/resolver and summary taint remain open.
