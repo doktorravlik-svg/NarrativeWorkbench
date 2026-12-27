@@ -1,5 +1,7 @@
 """Benchmark harness tests; synthetic IDs only."""
 import unittest
+import json
+from pathlib import Path
 from novelforge_runtime.retrieval_benchmark import EvaluationQuery, evaluate
 
 
@@ -31,6 +33,17 @@ class RetrievalBenchmarkTests(unittest.TestCase):
         self.assertEqual(m.recall, 0.5)
         self.assertEqual(m.mrr, 0.5)
         self.assertLess(m.ndcg, 1)
+
+    def test_committed_smoke_fixture(self):
+        path = Path(__file__).resolve().parents[1] / "benchmarks/retrieval/estaran_smoke.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertTrue(data["synthetic"])
+        queries = [EvaluationQuery(q["id"], q["relevant"], frozenset(q["authorized"]))
+                   for q in data["queries"]]
+        result = evaluate(queries, data["rankings"]["baseline"])
+        self.assertEqual(result.queries, 5)
+        self.assertEqual(result.leakage, 0)
+        self.assertGreater(result.mrr, 0)
 
     def test_invalid_inputs(self):
         with self.assertRaises(ValueError):
