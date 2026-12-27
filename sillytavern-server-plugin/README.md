@@ -1,4 +1,4 @@
-# SillyTavern 1.19.1 server bridge
+# SillyTavern server bridge (compatibility target: 1.20.1)
 
 This folder is a server-side plugin for the NovelForge repository. It starts one persistent Python worker and exposes authenticated same-origin routes under /api/plugins/novelforge.
 
@@ -63,3 +63,27 @@ World Info prompt-injection veto: SillyTavern 1.19.1 emits
 notification cannot safely remove unauthorized entries from the prompt. The
 extension must not claim native World Info ACL enforcement until an upstream
 pre-injection hook or an equivalent supported host integration exists.
+
+
+## Compatibility baseline (28.12.2026)
+
+The current source-audit target is SillyTavern **1.20.1**, not 1.19.1.
+Version 1.20 changed World Info character/persona filter semantics and serialized
+filter data; do not assume a 1.19 lorebook can be round-tripped through a newer
+host and then downgraded. Keep a backup before changing ST versions.
+
+The current bridge only reads the authoritative server-side JSON snapshot.
+It does not patch SillyTavern core, does not intercept native prompt assembly,
+and does not claim native World Info ACL enforcement on 1.20.1. The
+`WORLD_INFO_ACTIVATED` event remains observational: `getWorldInfoPrompt()`
+calls `checkWorldInfo()` and receives its assembled sections before emitting
+the event. Native injection must remain marked unsupported for strict ACL
+until a supported pre-injection hook is available and tested against the
+target ST release.
+
+Other compatibility baselines tracked by the project (not proof of the user's
+installed versions): KoboldCpp 1.127.1; LM Studio 0.4.32 build 3; Python 3.14.11
+for the CI/runtime baseline. Python 3.15.3 is available, but this project has
+not yet validated it as a runtime target. SillyTavern 1.20.1 recommends a
+current Node.js 26 runtime; verify the exact installed Node version on the
+user's Windows machine before claiming live compatibility.
