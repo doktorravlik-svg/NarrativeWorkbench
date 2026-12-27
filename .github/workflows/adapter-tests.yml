@@ -29,7 +29,7 @@ jobs:
           REPOSITORY_GUARD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python tools/guard_repository_integrity.py
       - name: Test repository integrity guard
-        run: python tests/test_repository_integrity_guard.py
+        run: PYTHONPATH=. python tests/test_repository_integrity_guard.py
       - name: Report Python and SQLite runtime
         run: python -c "import sys, sqlite3; c=sqlite3.connect(':memory:'); print(sys.version); print('SQLite:', sqlite3.sqlite_version); print('source:', c.execute('select sqlite_source_id()').fetchone()[0]); print('trusted_schema:', c.execute('PRAGMA trusted_schema').fetchone()[0]); print('compile options:', c.execute('PRAGMA compile_options').fetchall()); c.execute('CREATE VIRTUAL TABLE temp.fts_probe USING fts5(body, tokenize=trigram)')"
       - name: Publish procedural test discovery inventory

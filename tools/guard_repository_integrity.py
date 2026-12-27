@@ -7,9 +7,9 @@ repository history does not cause false positives.
 """
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
+from pathlib import Path
 
 CRITICAL_PATHS = (
     "novelforge_adapter/__init__.py",
@@ -62,15 +62,13 @@ def nul_paths(data: bytes) -> set[str]:
 
 
 def main() -> int:
-    commit = os.environ.get("REPOSITORY_GUARD_COMMIT", "HEAD")
     try:
-        parent = git("rev-parse", f"{commit}^").decode().strip()
-        commit = git("rev-parse", commit).decode().strip()
+        parent = git("rev-parse", "HEAD^").decode().strip()
     except subprocess.CalledProcessError:
-        print("ERROR: target commit or its parent is unavailable; fetch full history.", file=sys.stderr)
+        print("ERROR: repository history is shallow or HEAD has no parent; fetch full history.", file=sys.stderr)
         return 2
 
-    current_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", commit))
+    current_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", "HEAD"))
     parent_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", parent))
     deleted = parent_paths - current_paths
     errors = evaluate_tree(current_paths, len(parent_paths), deleted)
