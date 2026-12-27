@@ -11,6 +11,16 @@ from .literal_search import literal_contains
 
 class SearchMixin:
     @staticmethod
+    def _unclassified_search_source(kind):
+        """Non-Ledger FTS entries have no persisted source ACL in Schema 0.2.3.
+
+        Ranking/index presence is not authorization. Keep this gate shared by
+        literal and FTS paths until a branch-scoped source-policy resolver exists.
+        Unknown kinds also fail closed.
+        """
+        return kind != "ledger"
+
+    @staticmethod
     def _fts_query(query, lang=None):
         """Build a safe FTS5 MATCH query (zero-dependency multilingual morphology).
 
@@ -88,6 +98,8 @@ class SearchMixin:
         for kind, table, uid, parent, title, body, predicate in sources:
             if kinds is not None and kind not in kinds:
                 continue
+            if self._unclassified_search_source(kind):
+                continue
             cursor = None
             while len(results) < limit:
                 sql = (f"SELECT branch_uid, {uid} AS source_uid, {parent} AS parent_uid, "
@@ -151,7 +163,7 @@ class SearchMixin:
 
         Morphology mode ranks by bm25 and returns a native FTS5 snippet.
         Literal mode scans canonical records in source/UID order and is unranked.
-        Ledger results are filtered through the ACL for the current POV character,
+        Unclassified non-Ledger sources are withheld in Schema 0.2.3.\n        Ledger results are filtered through the ACL for the current POV character,
         so secrets the POV does not know are dropped even when their text matched.
         All FTS, canonical-source and ACL reads share the caller snapshot.
         """
@@ -229,6 +241,8 @@ class SearchMixin:
                     placeholders + ")", (branch_uid, *batch))
                 ledger_by_uid.update((rec["record_uid"], dict(rec)) for rec in records)
             for row in rows:
+                if self._unclassified_search_source(row["source_kind"]):
+                    continue
                 if row["source_kind"] == "ledger":
                     rec = ledger_by_uid.get(row["source_uid"])
                     if rec is None:
