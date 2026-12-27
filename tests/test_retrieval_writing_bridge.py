@@ -52,6 +52,12 @@ def build_sources(adapter):
         "main", "chapter", "ch1", "Accepted chapter manuscript.", adapter.get_state_version("main"))
     adapter.accept_draft("main", "chapter", "ch1", chapter["draft_uid"],
                          adapter.get_state_version("main"))
+    for kind, draft in (("scene_draft", scene), ("chapter_draft", chapter)):
+        policy = adapter.inspect_source_policy("main", kind, draft["draft_uid"])
+        adapter.set_source_policy(
+            "main", kind, draft["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["pov"], actor="test",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
     scene_summary = adapter.put_summary_projection(
         "main", "scene", "sc1", "one_line", scene["draft_uid"], scene["content_hash"],
         adapter.get_state_version("main"), "Current scene synopsis", reconcile_rollup=False)

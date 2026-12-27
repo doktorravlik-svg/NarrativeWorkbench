@@ -498,9 +498,13 @@ class ContextMixin:
         # Character Arc is branch-local authoring guidance, never Canon.
         # Only the explicitly selected POV character is eligible for this pack.
         selected_pov_uid = (pov_char or (target.get("pov_uid") if object_type == "scene" else None))
+        policy_pov_uid = selected_pov_uid if isinstance(selected_pov_uid, str) else pov_char
         if isinstance(selected_pov_uid, str) and selected_pov_uid.strip():
             arc = self.get_character_arc(branch_uid, selected_pov_uid.strip())
-            if arc.get("version", 0) > 0 and any(arc.get(key) for key in ("ghost", "lie", "truth", "want", "need")):
+            arc_allowed = self._authorized_writing_source(
+                branch_uid, "character_arc", selected_pov_uid.strip(), policy_pov_uid, participants)
+            if (arc_allowed is not None and arc.get("version", 0) > 0
+                    and any(arc.get(key) for key in ("ghost", "lie", "truth", "want", "need"))):
                 add_writing_block(
                     "writing_character_arc", "ghost_lie_truth_want_need",
                     json.dumps({key: arc.get(key, "") for key in ("ghost", "lie", "truth", "want", "need")},
@@ -519,9 +523,13 @@ class ContextMixin:
             "chapter_title": chapter.get("title") if chapter else None
         }, ensure_ascii=False, sort_keys=True), "W0", 980, object_uid, "current_manuscript_target", True)
 
-        if state and state.get("outline_text","").strip():
+        if (state and state.get("outline_text","").strip()
+                and self._authorized_writing_source(
+                    branch_uid, object_type + "_outline", object_uid, policy_pov_uid, participants) is not None):
             add_writing_block("writing_outline", object_type+"_outline", state["outline_text"],
                               "W1", 930, object_uid+":outline", "target_outline")
+        elif state and state.get("outline_text","").strip():
+            dropped.append((object_uid + ":outline", "source_policy_denied_or_stale"))
 
         # Scene / Sequel + Value Shift are planning context, not Canon facts.
         # They are branch-scoped metadata and are included only for the active
@@ -529,7 +537,9 @@ class ContextMixin:
         if object_type == "scene" and state:
             state_metadata = self._metadata_dict(state.get("metadata"))
             scene_structure = state_metadata.get("scene_structure")
-            if isinstance(scene_structure, dict) and scene_structure:
+            if (isinstance(scene_structure, dict) and scene_structure
+                    and self._authorized_writing_source(
+                        branch_uid, "scene_structure", object_uid, policy_pov_uid, participants) is not None):
                 add_writing_block(
                     "writing_scene_structure", "scene_sequel_value_shift",
                     json.dumps(scene_structure, ensure_ascii=False, sort_keys=True),
@@ -540,9 +550,13 @@ class ContextMixin:
             chapter_state = self.db.query(
                 "SELECT outline_text FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' "
                 "AND object_uid=? AND lifecycle_state='active'", (branch_uid, chapter["chapter_uid"]))
-            if chapter_state and chapter_state[0]["outline_text"].strip():
+            if (chapter_state and chapter_state[0]["outline_text"].strip()
+                    and self._authorized_writing_source(
+                        branch_uid, "chapter_outline", chapter["chapter_uid"], policy_pov_uid, participants) is not None):
                 add_writing_block("writing_outline", "chapter_outline", chapter_state[0]["outline_text"],
                                   "W1", 950, chapter["chapter_uid"]+":outline", "parent_chapter_outline")
+            elif chapter_state and chapter_state[0]["outline_text"].strip():
+                dropped.append((chapter["chapter_uid"] + ":outline", "source_policy_denied_or_stale"))
 
             if include_notes:
                 note_rows = self.db.query(
@@ -561,6 +575,10 @@ class ContextMixin:
                     "AND lifecycle_state='active' AND status<>'skipped' ORDER BY beat_order,beat_uid",
                     (branch_uid, object_uid))
                 for row in beat_rows:
+                    if self._authorized_writing_source(
+                            branch_uid, "scene_beat", row["beat_uid"], policy_pov_uid, participants) is None:
+                        dropped.append((row["beat_uid"], "source_policy_denied_or_stale"))
+                        continue
                     add_writing_block("writing_beat", row["beat_type"], json.dumps({
                         "order": row["beat_order"], "content": row["content"],
                         "optional": bool(row["is_optional"]), "status": row["status"]
@@ -690,6 +708,13 @@ class ContextMixin:
                 if not selected:
                     return False
                 summary = selected[0]
+                source_kind = "scene_draft" if obj_type == "scene" else "chapter_draft"
+                if self._authorized_writing_source(
+                        branch_uid, source_kind, summary.get("source_draft_uid"),
+                        policy_pov_uid, participants) is None:
+                    dropped.append((summary.get("summary_uid", obj_uid + ":summary"),
+                                    "summary_source_policy_denied_or_stale"))
+                    return False
                 add_writing_block(
                     "%s_summary_projection" % obj_type, field_path,
                     summary["summary_text"], "W4", 510 if summary["summary_kind"] == "detailed" else 500,
@@ -721,6 +746,11 @@ class ContextMixin:
                     if (accepted is None or summary["draft_uid"] != accepted[0]
                             or summary["content_hash"] != accepted[2]):
                         dropped.append((obj_uid + ":summary", "stale_%s_summary" % obj_type))
+                        return
+                    source_kind = "scene_draft" if obj_type == "scene" else "chapter_draft"
+                    if self._authorized_writing_source(
+                            branch_uid, source_kind, accepted[0], policy_pov_uid, participants) is None:
+                        dropped.append((obj_uid + ":summary", "summary_source_policy_denied_or_stale"))
                         return
                     add_writing_block("%s_summary" % obj_type, field_path, summary["text"],
                                       "W4", 500, obj_uid + ":summary", "accepted_text_summary")

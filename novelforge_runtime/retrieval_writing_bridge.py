@@ -69,6 +69,12 @@ def _draft(adapter, scope, object_type, object_uid, draft_uid):
         return None
     if not _target_active(adapter, scope, object_type, object_uid, draft_uid):
         return None
+    source_kind = "scene_draft" if object_type == "scene" else "chapter_draft"
+    # The bridge is an egress boundary: accepted/current is necessary but
+    # never sufficient without a fresh explicit POV policy.
+    if adapter._authorized_writing_source(
+            scope.branch_uid, source_kind, draft_uid, scope.pov_uid, None) is None:
+        return None
     return row
 
 
