@@ -394,7 +394,7 @@ class AnalyticsMixin:
     def compile_branch(self, branch_uid, mode="accepted", chapter_uid=None,
                        document_uid=None, include_titles=True,
                        mark_missing=False, expand_mentions=False,
-                       scene_separator="\n\n***\n\n"):
+                       scene_separator="\n\n***\n\n", audience="narrative", pov_char=None):
         """Assemble an export-ready manuscript model for one branch (read-only).
 
         Mirrors ``export_branch_markdown()`` ordering/scope (branch ->
@@ -416,6 +416,10 @@ class AnalyticsMixin:
         - ``expand_mentions`` rewrites ``@uid`` tokens to display names via
           ``_compile_name_map()``; unknown ids stay untouched.
         """
+        if audience not in ("narrative", "editor"):
+            raise ValueError("audience must be narrative or editor")
+        if audience == "narrative" and (not isinstance(pov_char, str) or not pov_char.strip()):
+            raise ValueError("narrative export requires explicit pov_char")
         self._compile_validate(branch_uid, mode, chapter_uid, document_uid,
                                include_titles, mark_missing, expand_mentions,
                                scene_separator)
@@ -428,10 +432,15 @@ class AnalyticsMixin:
         provenance = {"scene": {}, "chapter": {}, "freeform": {}}
 
         def _text(target_type, target_uid):
+            target_provenance = {}
             draft, _prov = self._compile_draft_row(
-                branch_uid, target_type, target_uid, mode, provenance)
+                branch_uid, target_type, target_uid, mode, target_provenance)
             if draft is None:
                 return None
+            if audience == "narrative" and not self._authorized_writing_source(
+                    branch_uid, target_type + "_draft", draft["draft_uid"], pov_char):
+                return None
+            provenance[target_type].update(target_provenance.get(target_type, {}))
             content = draft.get("content") or ""
             return self._expand_mentions(content, names) if expand_mentions else content
 

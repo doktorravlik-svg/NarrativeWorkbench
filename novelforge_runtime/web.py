@@ -2115,7 +2115,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         include_titles=bool_fields["include_titles"],
                         mark_missing=bool_fields["mark_missing"],
                         expand_mentions=bool_fields["expand_mentions"],
-                        scene_separator=separator)
+                        scene_separator=separator, audience="narrative",
+                        pov_char=data.get("pov_char"))
                     payload, filename, content_type, meta = render_export(
                         model, export_format,
                         include_provenance=bool_fields["include_provenance"])

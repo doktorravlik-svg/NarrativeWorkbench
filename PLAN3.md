@@ -1206,3 +1206,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Unified backend CI passed on the current P0 code tree (run 7613, commit e21d1973e577fb0bffb1c1f578d170fe660d8bc1). Windows cross-process storage tests also passed. UI/browser E2E remains deferred to the PLAN3 UI phase.
 
 Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fixtures that had not yet supplied explicit source policies. Those were corrected. A Summary Projection getter regression was also found: no-POV reads must still perform stale-projection invalidation while withholding text; that fix is included in the passing tree.
+
+
+### P0 direct compile boundary (pending verification)
+- [~] Direct compile defaults to narrative audience with mandatory explicit POV and hash-bound draft policy; unauthorized drafts and their provenance are omitted. Loopback preview/download explicitly use narrative audience. Trusted Python editor callers must explicitly select editor audience.
+- [ ] Update authoring export UI and regression fixtures for explicit POV/editor scope; audit legacy export_branch_markdown, draft diff, author-note and voice-sample generation paths before declaring P0 complete.
+- [ ] Run full backend CI; UI E2E deferred. No test pass claimed for this checkpoint.
