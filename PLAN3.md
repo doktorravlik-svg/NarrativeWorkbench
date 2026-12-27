@@ -1131,3 +1131,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 
 - [x] Fixed migration sequencing: source-policy structural verification runs after 0.2.6 adds source_hash, not prematurely inside 0.2.4.
 - [x] Added explicit CI smoke coverage for schema, digest identity, fail-closed missing source and append-only audit. Full canonical source CAS integration remains pending.
+
+
+### Source policy / CJK CI correction (Schema 0.2.6)
+- [x] Repair CJK migration fault-injection and process-exit version expectations to current 0.2.6 without weakening rollback assertions (CI #7484).
+- [x] Bind policy digest to canonical source status/lifecycle; accepted drafts and active notes only, inactive sources fail closed.
+- [x] Add real scene-note CAS, stale content, branch isolation, restricted POV and archive regression coverage.
+- [x] Validate lowercase SHA-256 input and reject nested transaction ownership explicitly.
+- [ ] Verify combined backend CI at new HEAD; source-policy search/context egress and summary taint remain open.
