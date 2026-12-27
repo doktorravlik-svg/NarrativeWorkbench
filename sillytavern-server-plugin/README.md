@@ -87,3 +87,14 @@ for the CI/runtime baseline. Python 3.15.3 is available, but this project has
 not yet validated it as a runtime target. SillyTavern 1.20.1 recommends a
 current Node.js 26 runtime; verify the exact installed Node version on the
 user's Windows machine before claiming live compatibility.
+
+
+## Refreshed compatibility notes (28.12.2026)
+
+- SillyTavern source audit target: **1.20.1**. The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
+- SillyTavern 1.20.0 recommends **Node.js 26.15.1 or newer**. The package engine floor (`>=20`) is not a compatibility certification.
+- KoboldCpp release baseline: **1.127.1**.
+- LM Studio release baseline: **0.4.32 build 3**.
+- Python 3.15.3 is available, but CI remains on Python 3.14 until dependency and runtime validation is completed.
+
+These are release/source audit baselines, not evidence of the versions installed on the user's Windows machine. Native World Info ACL remains unsupported until SillyTavern exposes a tested pre-injection hook; the disk snapshot route does not provide that veto.

@@ -1,6 +1,6 @@
 # SillyTavern NovelForge frontend extension
 
-Install this folder as `public/scripts/extensions/third-party/novelforge` in SillyTavern 1.19.1. The local server bridge in `plugins/novelforge/sillytavern-server-plugin` must also be installed and enabled.
+Install this folder as `public/scripts/extensions/third-party/novelforge` in SillyTavern 1.20.1. The extension's current source audit target is 1.20.1; do not assume compatibility with older 1.19 lorebook serialization. The local server bridge in `plugins/novelforge/sillytavern-server-plugin` must also be installed and enabled.
 
 After restarting ST, open Extensions → NovelForge and enable “Capture writing generations as Candidates”. Choose Novel, Co-writer, Universal or RP. RP mode validates and persists allowed state changes through strict orchestration but deliberately creates no manuscript Candidates.
 
@@ -22,3 +22,11 @@ Capture fidelity is stored in Candidate metadata:
 The extension includes a basic target selector and Candidate list with explicit Review, Reject and Accept actions. It does not yet provide in-place Candidate editing or a Canon-proposal review UI. It creates a default Freeform document per chat, or writes to the selected existing Scene/Chapter. The Candidate list and Review/Reject/Accept actions work for all three target types.
 
 All API calls are same-origin to /api/plugins/novelforge and use ST request headers. No cloud service or extra model call is used.
+
+## Compatibility and security boundary
+
+The current source-audit target is SillyTavern 1.20.1. ST 1.20 changed World Info character/tag/persona filter serialization; a 1.19 installation cannot safely read that newer format after downgrade. Back up lorebooks before changing ST versions.
+
+This frontend extension does not intercept native World Info prompt assembly. `WORLD_INFO_ACTIVATED` is emitted after activated sections have been assembled, and the public extension manifest hooks are lifecycle hooks rather than a supported pre-injection veto. Do not enable or advertise native World Info ACL protection through this extension. NovelForge's Adapter ACL only protects context that NovelForge itself builds.
+
+SillyTavern 1.20.0 release notes recommend Node.js 26.15.1 or newer. The server package currently declares Node.js >=20, which is a package-engine floor, not a statement that every supported runtime has been tested. Live runtime verification remains required.

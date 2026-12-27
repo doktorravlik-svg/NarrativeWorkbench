@@ -152,3 +152,28 @@ Compatibility targets checked from release information on 28.12.2026:
 This is a source/release audit only. It does not prove the user's local
 installations are those versions, nor does it replace runtime tests against
 the installed SillyTavern, KoboldCpp, LM Studio and active model.
+
+
+## 1.20.1 source-level hook feasibility re-audit (28.12.2026)
+
+The exact `1.20.1` tag was inspected in the upstream SillyTavern repository:
+
+- `public/scripts/world-info.js`: `getWorldInfoPrompt()` awaits `checkWorldInfo()`, copies the already-built `worldInfoBefore` and `worldInfoAfter` strings, and then emits `WORLD_INFO_ACTIVATED`. The event is observational and cannot veto those prompt strings.
+- `public/scripts/extensions.js`: manifest hooks (`install`, `activate`, `enable`, `disable`, `update`, `clean`, `delete`) are extension lifecycle hooks. They do not expose a supported World Info pre-injection transform.
+- `public/scripts/events.js`: `WORLD_INFO_ACTIVATED` is the available World Info event; it does not establish a pre-injection hook.
+- `package.json`: ST 1.20.1 declares `engines.node >=20`; the 1.20.0 release notes separately recommend Node.js 26.15.1 or newer. A package engine floor must not be mistaken for a tested runtime target.
+
+**Decision:** do not monkey-patch `getWorldInfoPrompt()` from a third-party browser extension and do not label that approach production-secure. The current server plugin's disk snapshot and Adapter classification lifecycle do not control ST's in-memory activation cache or native prompt text.
+
+The required upstream contract is a first-class, awaited pre-format/pre-injection transformation point over the complete activation result. It must run before `worldInfoBefore`, `worldInfoAfter`, examples, depth entries, Author's Note injections and outlet entries are serialized into the generation prompt. The hook must expose stable entry UIDs and content hashes, allow filtering without changing ST's activation ordering/recursion/budget semantics, and fail closed when strict policy mode is enabled but policy state is unavailable or stale. A provider-boundary regression must assert that denied sentinel text is absent from the final request body for every injection channel.
+
+No such public extension hook was found in the inspected 1.20.1 source. Native host ACL remains P0 open; no production security claim is made.
+
+### Current external release baselines (not local installation facts)
+
+- SillyTavern 1.20.1; 1.20.0 release notes recommend Node.js 26.15.1 or newer.
+- KoboldCpp 1.127.1.
+- LM Studio 0.4.32 build 3.
+- Python 3.15.3 is released, but project CI/runtime remains pinned to Python 3.14 pending validation.
+
+The extension README is updated to stop advertising 1.19.1 as its current install target. Runtime compatibility with the user's actual Windows installations is still unverified.

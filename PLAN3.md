@@ -1311,3 +1311,21 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Removed stale installation/runtime wording that described 1.19.1 as the active compatibility target.
 - [ ] Re-run exact push + PR CI after this correction; do not mark tests green until both runs complete.
 - [ ] Native prompt pre-injection ACL remains open; no unsupported extension-only monkeypatch is being represented as a secure hook.
+
+
+## P0 — SillyTavern 1.20.1 pre-injection hook feasibility and refreshed runtime matrix (28.12.2026)
+
+- [x] Verified current working branch/PR before continuing: `work/novelforge-output-contract-e1-e8`, PR #3 open and unmerged, `main` unchanged at `42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1`.
+- [x] Confirmed the strict World Info snapshot repair commit is covered by successful Push CI `52180618140` and PR CI `52180620410` on HEAD `e809a04ee679f52002d34da3dba9caf4492e9e38`.
+- [x] Re-inspected exact SillyTavern 1.20.1 source: `getWorldInfoPrompt()` awaits `checkWorldInfo()`, copies assembled before/after strings, then emits `WORLD_INFO_ACTIVATED`; the event cannot veto native prompt text.
+- [x] Inspected `extensions.js` manifest hooks: they are lifecycle hooks, not a supported pre-injection transform. No public extension-only hook was found in the inspected 1.20.1 source.
+- [x] Recorded required upstream integration contract: awaited hook before prompt serialization; complete coverage of before/after/examples/depth/AN/outlet channels; stable UID/hash; preserve native activation order, recursion and budget; fail closed in strict mode; provider-request sentinel regression.
+- [x] Updated extension/server-plugin/audit documentation so 1.19.1 is historical and 1.20.1 is the current source-audit target.
+- [x] Corrected compatibility policy: ST 1.20.0 recommends Node.js 26.15.1+; ST package engine floor `>=20` is not a tested compatibility guarantee. KoboldCpp 1.127.1 and LM Studio 0.4.32 build 3 are release baselines. Python 3.15.3 exists but CI remains on 3.14 until validated.
+- [ ] Native ST pre-injection ACL remains P0 open. No supported public hook was found; do not use a fragile extension monkey-patch as a security boundary. Requires an upstream hook or equivalent maintained integration plus final provider-request regression.
+- [ ] Implement ST 1.20 World Info filter parity (character/tag/persona filter state, serialization, and activation semantics) and fixtures before claiming host/Adapter parity.
+- [ ] Verify installed Windows versions and active LM Studio/KoboldCpp model through live diagnostics; published releases are not local installation evidence.
+- [ ] Python 3.15 CI matrix evaluation remains open; do not change the main CI interpreter from 3.14 without dependency and Windows test coverage.
+- [ ] UI controls/localization/browser E2E remain deferred to the UI phase.
+
+This is a source and release audit plus documentation synchronization. It is not live-runtime verification and does not close the native World Info ACL P0.
