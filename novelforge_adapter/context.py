@@ -164,11 +164,14 @@ class ContextMixin:
             acl_record = {"rec_type": rec["rec_type"], "known_by": rec.get("known_by"),
                           "visibility": rec.get("visibility", "character"),
                           "epistemic_role": rec.get("epistemic_role", "unspecified")}
-            if not self.acl.can_inject(acl_record, pov_char, participants)[0]:
+            allowed, acl_reason = self.acl.can_inject(acl_record, pov_char, participants)
+            if not allowed:
                 dropped.append((rec["record_uid"], "pov_filtered"))
-                if restricted_visibility:
+                if restricted_visibility or acl_reason == "invalid_visibility_or_epistemic_role":
                     hidden_knowledge = True
-                if rec.get("visibility") == "author_only" or rec.get("epistemic_role") == "author_knowledge":
+                if (rec.get("visibility") == "author_only" or
+                        rec.get("epistemic_role") == "author_knowledge" or
+                        acl_reason == "invalid_visibility_or_epistemic_role"):
                     hidden_author_only = True
                 continue
             if not self.acl.can_narrate(acl_record, pov_char):
