@@ -1,5 +1,10 @@
 # Current continuation checkpoint — 2026-12-27
 
+Working branch: feature/summary-taint-p0-rc2. Schema 0.2.7 Summary taint package has dedicated regression tests in the backend workflow. First CI run confirmed migration 0.2.7 and the existing Summary Queue suite pass; it exposed one stale 0.2.6 assertion in the 0.2.0 placement migration test, corrected in this revision. Original protected work branch remains unchanged at 232c949; PR #3 open/unmerged; main unchanged. Safety ref safety/verified-2026-12-27-232c949 preserves the last green baseline.
+
+UI/browser tests remain deferred until PLAN3 UI phase. Full backend CI is pending.
+
+
 Working branch: feature/summary-taint-p0-validated (draft PR #7 for CI validation; draft PR #8 targets protected working branch). Schema 0.2.7 Summary taint implementation and regression tests are prepared. The original work/novelforge-output-contract-e1-e8 branch remains protected and unchanged at 232c949; PR #3 remains open/unmerged; main unchanged. Safety ref safety/verified-2026-12-27-232c949 preserves the last fully CI-green baseline.
 
 Repository integrity guard passed push and PR CI. Summary taint backend CI is pending. UI/browser tests remain deferred until PLAN3 UI phase.
