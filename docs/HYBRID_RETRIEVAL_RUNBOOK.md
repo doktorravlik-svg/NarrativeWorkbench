@@ -31,3 +31,9 @@ The committed `benchmarks/retrieval/estaran_smoke.json` is entirely synthetic. I
 Run `python -m unittest discover -s tests -p test_retrieval_benchmark.py`. A real benchmark must record model revisions and manifests, corpus snapshot, query split, scoped SQL, candidate K, hardware and latency. Leakage must be zero before promotion. The evaluator does not enforce ACL: authorization must be applied by each actual channel before its top-K and rechecked at materialization.
 
 Run the offline CLI from the repository root: `python -m scripts.evaluate_retrieval benchmarks/retrieval/estaran_smoke.json --k 10`. Add `--output benchmarks/retrieval/results/smoke.json` only for disposable local results. Exit status is nonzero if any returned ID is unauthorized.
+
+## Actual SQLite FTS5 smoke baseline
+
+Run `python -m scripts.benchmark_retrieval_fts benchmarks/retrieval/estaran_corpus_smoke.json --k 10`. This builds an isolated in-memory FTS5 table from synthetic text and applies the authorized UID relation in the SQL query before ORDER/LIMIT. It does not access the project database or production ACL. Query terms are quoted after Unicode tokenization; FTS syntax is not accepted from input. Record SQLite version, build time and query time from the output; a five-query fixture is not a latency benchmark. The smoke corpus is deliberately tiny; use separate train/development/test splits for actual retrieval experiments.
+
+`novelforge_runtime.retrieval_model_verify.verify_model(Path(...), expected_repo)` checks the local manifest inventory, SHA-256, revision shape, symlinks and required safetensors before model loading. It verifies consistency with the local manifest, not authenticity against a trusted external digest; retain the resolved Hub revision and trusted hashes separately for release use. The model weights are still optional and not part of CI.
