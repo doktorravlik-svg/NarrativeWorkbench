@@ -70,6 +70,11 @@ def test_character_arc_in_selected_pov_context_only():
     try:
         a.save_character_arc("parent","char-a",{"want":"Find the missing sister","need":"Accept help"},
                              a.get_state_version("parent"))
+        policy = a.inspect_source_policy("parent", "character_arc", "char-a")
+        a.set_source_policy(
+            "parent", "character_arc", "char-a", visibility="character",
+            epistemic_role="character_belief", known_by=["char-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
         pack=a.build_writing_context("parent",pov_char="char-a",object_type="scene",object_uid="sc1",
                                      budget=6000,mode="novel")
         arc=[b for b in pack.get("blocks",[]) if b.get("rec_type")=="writing_character_arc"]
