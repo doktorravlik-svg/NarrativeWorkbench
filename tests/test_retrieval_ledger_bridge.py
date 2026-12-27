@@ -84,11 +84,13 @@ class RetrievalLedgerBridgeTests(unittest.TestCase):
         self.a.db.exec("UPDATE ledger SET known_by=? WHERE record_uid=?", ('["other"]', ref.uid))
         self.assertEqual(materialize_ledger(self.a, s, [(ref, ("fts",))], ["mira"]), ())
 
-    def test_invalid_scope_rejected(self):
-        with self.assertRaises(TypeError):
-            resolve_ledger_ref(self.a, None, "x")
-        with self.assertRaises(TypeError):
-            materialize_ledger(self.a, None, ())
+    def test_invalid_scope_rejected_before_database_access(self):
+        for invalid in (None, object()):
+            with self.subTest(scope=type(invalid).__name__):
+                with self.assertRaises(TypeError):
+                    resolve_ledger_ref(self.a, invalid, "x")
+                with self.assertRaises(TypeError):
+                    materialize_ledger(self.a, invalid, ())
 
 
 if __name__ == "__main__":
