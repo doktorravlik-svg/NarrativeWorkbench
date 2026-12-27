@@ -368,7 +368,7 @@ class StorageActivationTests(unittest.TestCase):
         entry2 = cleared["world_info"]["entries"][0]
         self.assertEqual(entry2["host_revision"], 2)
         self.assertNotIn("source_policy", entry2)
-        self.assertFalse(authorize_world_info_entry(classified, a.acl, "Alice", ["Alice"]))
+        self.assertFalse(authorize_world_info_entry(entry2, a.acl, "Alice", ["Alice"]))
 
     def test_version_conflict_writes_nothing(self):
         a = self.fx.adapter
