@@ -84,6 +84,54 @@ class RetrievalLedgerBridgeTests(unittest.TestCase):
         self.a.db.exec("UPDATE ledger SET known_by=? WHERE record_uid=?", ('["other"]', ref.uid))
         self.assertEqual(materialize_ledger(self.a, s, [(ref, ("fts",))], ["mira"]), ())
 
+    def test_second_connection_revision_and_branch_fences(self):
+        other = Adapter(self.path, REGISTRY)
+        try:
+            scope = self.scope()
+            uid = self.rows["item"]["record_uid"]
+            ref = resolve_ledger_ref(self.a, scope, uid)
+            other.db.exec(
+                "UPDATE ledger SET record_version=record_version+1 WHERE branch_uid='main' AND record_uid=?",
+                (uid,))
+            self.assertEqual(materialize_ledger(self.a, scope, [(ref, ("fts",))]), ())
+
+            fresh_scope = self.scope()
+            fresh_ref = resolve_ledger_ref(self.a, fresh_scope, uid)
+            self.assertIsNotNone(fresh_ref)
+            other.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid='main'")
+            self.assertEqual(materialize_ledger(
+                self.a, fresh_scope, [(fresh_ref, ("fts",))]), ())
+        finally:
+            other.close()
+
+    def test_fork_ledger_identity_and_parent_tombstone_are_isolated(self):
+        parent_scope = self.scope()
+        parent_uid = self.rows["item"]["record_uid"]
+        parent_ref = resolve_ledger_ref(self.a, parent_scope, parent_uid)
+        self.assertIsNotNone(parent_ref)
+
+        self.a.ensure_branch("fork", "story", "chat-fork", parent="main")
+        fork_scope = RetrievalScope("fork", "mira", 0)
+        fork_rows = self.a.db.query(
+            "SELECT record_uid FROM ledger WHERE branch_uid='fork' AND rec_type='item'")
+        self.assertEqual(len(fork_rows), 1)
+        fork_uid = fork_rows[0]["record_uid"]
+        self.assertNotEqual(fork_uid, parent_uid)
+        fork_ref = resolve_ledger_ref(self.a, fork_scope, fork_uid)
+        self.assertIsNotNone(fork_ref)
+
+        # A parent message deletion tombstones only parent-owned projections.
+        self.a.on_delete("msg1")
+        self.assertEqual(materialize_ledger(
+            self.a, self.scope(), [(parent_ref, ("fts",))]), ())
+        self.assertEqual(materialize_ledger(
+            self.a, fork_scope, [(parent_ref, ("fts",))]), ())
+        fork_result = materialize_ledger(
+            self.a, fork_scope, [(fork_ref, ("fts",))])
+        self.assertEqual(len(fork_result), 1)
+        self.assertEqual(fork_result[0].text, "vault")
+
     def test_invalid_scope_rejected_before_database_access(self):
         for invalid in (None, object()):
             with self.subTest(scope=type(invalid).__name__):
