@@ -58,6 +58,9 @@ class CJKTrigramSearchTests(unittest.TestCase):
         identity = ("main", "scene_draft", draft["draft_uid"])
         self.adapter.db.exec(
             "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)
+        # Model the real 0.2.1 table layout before injecting a version-marker failure.
+        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN visibility")
+        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN epistemic_role")
         self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
         before = [(r["name"], r["sql"]) for r in self.adapter.db.query(
             "SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")]
