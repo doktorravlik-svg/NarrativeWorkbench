@@ -24,7 +24,7 @@ These are not aliases for existing fields:
 | `rumor` | Information heard/repeated, not established truth | Restricted knowledge; requires non-empty `known_by` |
 | `author_knowledge` | Author-only planning truth or withheld information | Requires `visibility=author_only`; never enters character context/search |
 
-A character belief with `certainty=disproved` remains a character belief. The Adapter does not convert it to a world fact or update Canon from it. A rumor remains a rumor even if its text sounds declarative.
+A character belief with `certainty=disproved` remains a character belief. The Adapter does not convert it to a world fact or update Canon from it. A rumor remains a rumor even if its text sounds declarative. The `world_fact` role is still a Ledger assertion class, not an Accepted Canon state; the Draft/Accepted Canon gate remains authoritative.
 
 ## Validation and write authority
 
@@ -49,5 +49,7 @@ Fork snapshots and Ledger cherry-picks copy the complete row dynamically, so bot
 - Existing limited-POV summary suppression remains conservative whenever hidden restricted knowledge exists, including manuscript Writing Context.
 
 ## Non-goals
+
+This policy applies only to typed Ledger rows. It does not retroactively classify prose in scene notes, accepted manuscript drafts, Freeform documents, World Info or provider-supplied prompt text; those sources need their own audience/POV contracts. Permanently deleting the last author-only row must be paired with a trusted rebuild/invalidation of affected summaries before unqualified summary injection is re-enabled.
 
 This migration does not define executable reveal conditions, valid-time semantics, a universal fact revision graph, automatic truth resolution, or per-fact summary redaction. It does not change the accepted Draft/Canon boundary or enable UI authoring controls. Those require separate contracts and tests.

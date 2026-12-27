@@ -1,6 +1,6 @@
 # NovelForge Core 2.2.4 + Adapter 0.2.3.0-rc1 (Schema 0.2.3)
 
-> **Статус release candidate — 25.12.2026:** міграцію branch-local scene placement зареєстровано як послідовну Schema 0.2.0; старі БД 0.1.28 проходять безпечний backfill із відмовою за неоднозначної спільної історії. Перевірки попереднього інтеграційного зрізу: run #51804220553 — Adapter і Windows cross-process SUCCESS, зокрема backfill (19 тестів), migration (10 тестів), Summary/Compile/Export/Author Notes та nested fork. Для коміту активації 0.2.0 виконується окремий CI; до його підтвердження це release candidate. PR #3 відкритий і не об’єднаний; main не змінювалася. Поточний план: [PLAN3](PLAN3.md), специфікація міграції: [MIGRATION_0.2.0_DESIGN.md](MIGRATION_0.2.0_DESIGN.md).
+> **Поточний статус — 27.12.2026:** Schema 0.2.3 додає до Ledger поля `visibility` та `epistemic_role` із консервативними значеннями для старих записів. Розділено `world_fact`, `character_belief`, `rumor` і `author_knowledge`; авторське знання приймається лише через явний `user_correction=True`. GitHub Actions [#7465](https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52110025444) — SUCCESS: повна регресія, міграції, compatibility checker, contract smoke та Windows cross-process storage. UI/browser E2E навмисно не запускався — UI-фаза PLAN3 ще не розпочата. PR #3 відкритий і не об’єднаний; `main` не змінювалася. Див. [PLAN3](PLAN3.md) та [контракт епістемічних ролей](docs/EPISTEMIC_KNOWLEDGE_CONTRACT_0.2.3.md).
 
 NovelForge — локальне робоче середовище для написання насамперед великої прози, романів, інтерактивних історій і рольових сценаріїв. Модель пропонує текст; Core визначає наративні правила; Adapter надає контекст, пам’ять, перевірку та зберігання. Автор зберігає контроль: Draft не є прийнятим каноном, а кандидат не потрапляє до прийнятого рукопису без явного підтвердження.
 
@@ -12,7 +12,7 @@ KoboldCpp підтримується безпосередньо в автоно�
 
 ## Поточний стан — 2026-12-27
 
-Schema 0.2.3 / Adapter 0.2.3.0-rc1 додає до Ledger окремі поля аудиторії та епістемічної ролі. Старі записи мігрують консервативно: `visibility=character`, `epistemic_role=unspecified`; міграція не виводить факти, переконання, чутки чи авторське знання зі старого тексту. Переконання персонажа й чутки вимагають явного `known_by`; авторське знання — парних `author_only` і `author_knowledge` та явного авторського підтвердження. Попередній ACL checkpoint #7447 пройшов CI; CI для цієї міграції ще очікується.
+Schema 0.2.3 / Adapter 0.2.3.0-rc1 додає до Ledger окремі поля аудиторії та епістемічної ролі. Старі записи мігрують консервативно: `visibility=character`, `epistemic_role=unspecified`; міграція не виводить факти, переконання, чутки чи авторське знання зі старого тексту. Переконання персонажа й чутки вимагають явного `known_by`; авторське знання — парних `author_only` і `author_knowledge` та явного авторського підтвердження. Точний CI для цієї міграції — run #7465 — пройшов успішно.
 
 Workflow Adapter включає міжпроцесне тестування SQLite у Windows, повну регресію, перевірку сумісності та Contract Smoke.
 

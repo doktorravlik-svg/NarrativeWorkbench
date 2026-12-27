@@ -4,7 +4,7 @@ NovelForge is a local-first authoring workspace for long-form fiction, novels, i
 
 ## Current status — 2026-12-27
 
-Schema 0.2.3 / Adapter 0.2.3.0-rc1 adds explicit Ledger audience and epistemic-role fields. The migration preserves legacy rows as `visibility=character` and `epistemic_role=unspecified`; it does not infer facts, beliefs, rumors or author knowledge from old text. Character beliefs and rumors require explicit `known_by`; author knowledge requires the paired `author_only` visibility and `author_knowledge` role, plus the explicit Adapter author-correction path. Exact CI for ACL checkpoint #7447 passed; CI for this schema package is pending.
+Schema 0.2.3 / Adapter 0.2.3.0-rc1 adds explicit Ledger audience and epistemic-role fields. The migration preserves legacy rows as `visibility=character` and `epistemic_role=unspecified`; it does not infer facts, beliefs, rumors or author knowledge from old text. Character beliefs and rumors require explicit `known_by`; author knowledge requires the paired `author_only` visibility and `author_knowledge` role, plus the explicit Adapter author-correction path. Exact GitHub Actions run [#7465](https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52110025444) passed: full regression suite, schema migrations, compatibility checker, contract smoke check and Windows cross-process storage. UI/browser E2E was intentionally skipped because the PLAN3 UI phase has not started. See the [epistemic contract](docs/EPISTEMIC_KNOWLEDGE_CONTRACT_0.2.3.md).
 
 The current working branch is work/novelforge-output-contract-e1-e8. PR #3 remains open and unmerged; main has not been modified. See [PLAN3](PLAN3.md) and [Schema 0.2.0 migration specification](MIGRATION_0.2.0_DESIGN.md).
 

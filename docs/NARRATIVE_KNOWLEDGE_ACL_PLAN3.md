@@ -25,4 +25,4 @@ The focused policy test covers missing POV, participant non-grant, explicit POV,
 
 ## Current follow-up
 
-Schema 0.2.3 persists `visibility` and `epistemic_role`; see the linked contract for migration, validation and runtime semantics. Exact migration/Adapter/Windows CI for the current 0.2.3 package is tracked in PLAN3. UI authoring controls and executable reveal-condition grammar remain deferred.
+Schema 0.2.3 persists `visibility` and `epistemic_role`; see the linked contract for migration, validation and runtime semantics. Exact migration/Adapter/Windows CI for the current 0.2.3 package passed in run #7465. UI authoring controls and executable reveal-condition grammar remain deferred.

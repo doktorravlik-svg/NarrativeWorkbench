@@ -1061,4 +1061,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added paired-role validation, explicit author-correction requirement, restricted belief/rumor known-by requirement and fail-closed ACL.
 - [x] Updated context, morphology/literal search, summary suppression, staged read-back and rollback coverage.
 - [x] Added migration, author correction, POV filtering, WAL rollback and fork propagation regressions.
-- [ ] Exact CI and migration regressions pending. UI authoring controls, reveal-condition grammar, fact-level summary redaction and temporal truth resolution remain separate work.
+- [x] Exact GitHub Actions run #7465 passed: Schema migration (including failure rollback), branch-local placement integration, explicit narrative knowledge ACL, CJK trigram/search, full regression suite, compatibility checker, contract smoke and Windows cross-process storage.
+- [ ] UI authoring controls and Help localization remain deferred until the PLAN3 UI phase.
+- [ ] Summary invalidation/rebuild after permanent deletion of the last author-only Ledger row; retained archived/tombstoned rows conservatively block summaries.
+- [ ] Typed ACL for prose stored outside Ledger (scene notes, accepted drafts, Freeform and World Info) remains a separate source-policy contract.
+- [ ] Executable reveal-condition grammar, fact-level summary redaction and temporal truth resolution remain separate work.
