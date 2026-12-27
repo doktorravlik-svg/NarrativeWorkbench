@@ -5,10 +5,10 @@
 - [x] Confirmed that treating all notes as author-only would be an unsupported inference; no broad default reclassification is authorized.
 - [x] Specified a branch-scoped source-policy registry, explicit unclassified legacy state, shared search/context/retrieval resolver, World Info envelope and provider-host boundary in [WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md](docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md).
 - [x] Audited Summary deletion boundary: current preflight detects retained archived/tombstoned author-only Ledger rows, but physical DELETE removes that evidence; both legacy summaries and writing memory_summaries need suppression after a durable branch taint.
-- [~] Search containment checkpoint (27.12.2026): Schema 0.2.3 now withholds all non-Ledger/unknown source kinds from literal and FTS search until explicit source ACL exists. Shared fail-closed gate and draft + Ledger regression added. This intentionally reduces search coverage; it is not the source-policy registry or authoring-context fix.
+- [~] Search containment checkpoint (27.12.2026): Current search containment withholds all non-Ledger/unknown source kinds from literal and FTS search until explicit source ACL exists. Shared fail-closed gate and draft + Ledger regression added. This intentionally reduces search coverage; it is not the source-policy registry or authoring-context fix.
 - [ ] Implement source-policy registry + API + shared resolver across search, context and retrieval; legacy rows remain unclassified and POV-sensitive search fails closed.
 - [ ] Implement transactional author-only DELETE taint, both-summary-store suppression, worker completion fencing and trusted idempotent rebuild/invalidation.
-- [ ] Add full migration, search paging, Context/WAL, branch/fork and worker-race regressions. No schema 0.2.4 until the whole backend package is ready.
+- [ ] Add full migration, search paging, Context/WAL, branch/fork and worker-race regressions. Schema 0.2.4 storage foundation exists; this full matrix remains open.
 - [ ] UI controls/help localization and browser E2E remain deferred until PLAN3 UI phase.
 
 ## Context and FTS search snapshot consistency (27.12.2026)
@@ -1083,11 +1083,21 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 ### PLAN3 — CI #7470 source/index contract correction
 
 - [x] Inspected exact failed run 52119066077: morphology and CJK fixtures expected unclassified draft/note egress; literal fixtures conflated canonical matching with POV authorization. Reworked those regressions to independently assert FTS candidate lifecycle and fail-closed public search; moved literal canonical/snapshot coverage to explicitly authorized Ledger fixtures.
-- [ ] Await CI for this combined regression correction. No local or Windows success claimed. Windows process-lock and snapshot failures from run 52119066077 remain separately open and must be reproduced before attribution.
-- [ ] Source policy registry, canonical FTS recheck, context/World Info ACL and durable Summary taint remain implementation work; no schema bump or UI closure in this checkpoint.
+- [ ] Await CI for this combined regression correction. Historical run 52119066077 failures remain recorded; do not attribute them to current HEAD without reproduction.
+- [ ] Source policy registry, context/World Info ACL and durable Summary taint remain open; Schema 0.2.4 foundation was added separately.
 
 ### PLAN3 — Schema 0.2.4 source policy foundation
 
 - [~] Add branch/kind/UID keyed policy storage with explicit visibility, epistemic role, known_by, revision and actor/timestamp. Absence is unclassified; no legacy backfill or automatic public classification.
-- [ ] Implement canonical identity validation, revision-fenced policy writes, shared resolver and transactional FTS canonical recheck before enabling non-Ledger search. Context, World Info and summary taint remain open.
-- [ ] CI for 0.2.4 foundation pending; previous HEAD 0185ce066d23e9c94bcbf24937dceebd459d8823 passed both backend jobs (run 52119908539).
+- [ ] Implement canonical identity validation, revision-fenced policy writes and shared resolver before enabling non-Ledger search. Context, World Info and summary taint remain open.
+- [ ] Previous HEAD 0185ce066d23e9c94bcbf24937dceebd459d8823 passed both backend jobs (run 52119908539); this does not validate later commits.
+
+
+### PLAN3 — Canonical FTS candidate fence and CI metadata (27.12.2026)
+
+- [x] Exact HEAD 5cc9555: Windows cross-process storage passed; Adapter job stopped at editable release metadata because workflow asserted Schema 0.2.3 instead of actual 0.2.4. Remaining adapter tests were skipped.
+- [x] Updated workflow schema assertion to 0.2.4; release version remains independently checked against ADAPTER_RELEASE.
+- [x] FTS candidate must match canonical Ledger field_path and now_value in the same snapshot before ACL-approved egress. Stale/forged candidate rows fail closed; index text is not returned.
+- [x] Regression now rejects forged candidate and verifies exact canonical index content succeeds. Backend CI for this checkpoint is pending.
+- [ ] Add stale-index diagnostics/repair and trigger coverage for all indexed canonical fields; mismatch currently causes intentional false negatives until reindex.
+- [ ] Add revision-bound source policy API/resolver, non-Ledger context/search egress, summary deletion taint and worker fences. UI remains deferred.
