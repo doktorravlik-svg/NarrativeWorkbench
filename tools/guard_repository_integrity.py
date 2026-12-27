@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Fail CI when a commit accidentally removes a substantial part of the repo.
+"""Fail CI when a commit or PR removes a substantial part of the repository.
 
 This is a guardrail, not a replacement for Git history/backups or branch rules.
-It inspects only the current commit and its first parent, so old intentional
-repository history does not cause false positives.
+For pull requests, the workflow supplies the PR base SHA so the complete PR
+tree is checked. For push events, the default comparison is against the first
+parent of the target commit.
 """
 from __future__ import annotations
 
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 CRITICAL_PATHS = (
     "novelforge_adapter/__init__.py",
@@ -46,7 +46,7 @@ def evaluate_tree(paths: set[str], parent_file_count: int, deleted_paths: set[st
     if len(deleted_paths) > limit:
         errors.append(
             f"commit deletes {len(deleted_paths)} files; budget is {limit} "
-            f"(parent tree: {parent_file_count})"
+            f"(base tree: {parent_file_count})"
         )
     critical_deleted = sorted(set(CRITICAL_PATHS) & deleted_paths)
     if critical_deleted:
@@ -59,34 +59,38 @@ def git(*args: str) -> bytes:
 
 
 def nul_paths(data: bytes) -> set[str]:
-    return {item.decode("utf-8", "surrogateescape") for item in data.split(b"\0") if item}
+    return {item.decode("utf-8", "surrogateescape") for item in data.split(b"\\0") if item}
 
 
 def main() -> int:
-    target = os.environ.get("REPOSITORY_GUARD_COMMIT", "HEAD")
-    base = os.environ.get("REPOSITORY_GUARD_BASE") or f"{target}^"
+    target_ref = os.environ.get("REPOSITORY_GUARD_COMMIT", "HEAD")
+    base_ref = os.environ.get("REPOSITORY_GUARD_BASE") or f"{target_ref}^"
     try:
-        target = git("rev-parse", "--verify", target).decode().strip()
-        base = git("rev-parse", "--verify", base).decode().strip()
+        target = git("rev-parse", "--verify", target_ref).decode().strip()
+        base = git("rev-parse", "--verify", base_ref).decode().strip()
     except subprocess.CalledProcessError:
-        print("ERROR: repository guard target/base is unavailable; fetch full history and verify workflow refs.", file=sys.stderr)
+        print(
+            "ERROR: repository guard target/base is unavailable; "
+            "fetch full history and verify workflow refs.",
+            file=sys.stderr,
+        )
         return 2
 
     current_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", target))
-    parent_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", base))
-    deleted = parent_paths - current_paths
-    errors = evaluate_tree(current_paths, len(parent_paths), deleted)
+    base_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", base))
+    deleted = base_paths - current_paths
+    errors = evaluate_tree(current_paths, len(base_paths), deleted)
     if errors:
         print("REPOSITORY INTEGRITY GUARD: BLOCKED", file=sys.stderr)
         for error in errors:
             print(f" - {error}", file=sys.stderr)
-        print(f"HEAD: {git('rev-parse', 'HEAD').decode().strip()}", file=sys.stderr)
-        print(f"parent: {parent}", file=sys.stderr)
+        print(f"target: {target}", file=sys.stderr)
+        print(f"base: {base}", file=sys.stderr)
         return 1
     print(
         "Repository integrity OK: "
         f"{len(current_paths)} tracked files; "
-        f"{len(deleted)} deletions (budget {deletion_limit(len(parent_paths))})."
+        f"{len(deleted)} deletions (budget {deletion_limit(len(base_paths))})."
     )
     return 0
 
