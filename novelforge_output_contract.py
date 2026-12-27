@@ -220,7 +220,7 @@ def _validate_update(rec: dict, registry: dict, issues: list, offset: int, user_
     if epistemic_role == "author_knowledge" and not user_correction:
         issues.append(_issue("author_correction_required", "TRACKER_UPDATE",
                              "author_knowledge requires explicit author correction", offset))
-    if epistemic_role in {"character_belief", "rumor"}:
+    if isinstance(epistemic_role, str) and epistemic_role in {"character_belief", "rumor"}:
         if rec_type not in {"secret", "knowledge", "clue"}:
             issues.append(_issue("epistemic_policy", "TRACKER_UPDATE",
                                  "character_belief/rumor requires secret, knowledge or clue type", offset))

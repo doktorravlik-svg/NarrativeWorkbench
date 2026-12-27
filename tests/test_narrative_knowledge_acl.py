@@ -113,6 +113,23 @@ class PersistedEpistemicContractTests(unittest.TestCase):
                                                 mode="literal")
         self.assertEqual(visible[0]["epistemic_role"], "character_belief")
         self.assertEqual(visible[0]["certainty"], "disproved")
+        # WAL pre-image rollback must restore the new typed fields too.
+        pre_image = dict(self.adapter.db.query("SELECT * FROM ledger WHERE branch_uid='b'")[0])
+        self.adapter.db.exec(
+            "UPDATE ledger SET visibility='author_only',epistemic_role='author_knowledge' "
+            "WHERE record_uid=?", (pre_image["record_uid"],))
+        self.adapter._rollback({pre_image["idempotency_key"]: pre_image})
+        restored = self.adapter.db.query(
+            "SELECT visibility,epistemic_role FROM ledger WHERE record_uid=?",
+            (pre_image["record_uid"],))[0]
+        self.assertEqual((restored["visibility"], restored["epistemic_role"]),
+                         ("character", "character_belief"))
+        # Fork copies the complete Ledger row, including the new dimensions.
+        self.adapter.ensure_branch("child", "story", "child-chat", parent="b")
+        child = self.adapter.db.query(
+            "SELECT visibility,epistemic_role,certainty FROM ledger WHERE branch_uid='child'")[0]
+        self.assertEqual((child["visibility"], child["epistemic_role"], child["certainty"]),
+                         ("character", "character_belief", "disproved"))
         hidden = self.adapter.search_narrative("b", "immortal", pov_char="chr-b", participants=["chr-b"],
                                                mode="literal")
         self.assertEqual(hidden, [])
