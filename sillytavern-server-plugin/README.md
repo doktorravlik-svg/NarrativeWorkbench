@@ -19,6 +19,7 @@ Optional environment overrides:
 ## API
 
 - GET /api/plugins/novelforge/health
+- POST /api/plugins/novelforge/world-info/snapshot with `{ name }` (reads the current authenticated user's server-side lorebook file; returns a file-content revision and per-entry UID/content digests)
 - POST /api/plugins/novelforge/rpc with { op, args }
 
 The route is mounted by the ST server plugin loader after its login middleware. Browser requests must use ST's same-origin request headers, including its CSRF token. Do not expose this route on a public interface or add CORS.
@@ -44,3 +45,21 @@ The runner is started by the server plugin and claims at most one task at a time
 The default provider file is `data/providers.json` under the repository root. Set `NOVELFORGE_PROVIDERS_PATH` when the SillyTavern installation stores provider configuration elsewhere. If no provider file exists, the shared provider loader falls back to the configured KoboldCPP environment defaults. Do not put API keys in command-line arguments or task payloads; use the provider config's `api_key_env` mechanism.
 
 This first runner is intentionally serial. It is an integration slice, not a production readiness claim: provider/model identity pinning across retries, operator enable/disable/status controls, live KoboldCPP abort verification and Windows SillyTavern runtime tests remain open.
+
+
+## World Info host snapshot boundary
+
+The `/world-info/snapshot` route reads the lorebook file from
+`request.user.directories.worlds` on the SillyTavern server. It does not trust
+a browser-provided revision, does not accept a filesystem path from the caller,
+and rejects traversal, symlinks outside the user's worlds directory, malformed
+books, oversized files and snapshots changed during the read. The file revision
+is SHA-256 of the exact JSON bytes; each entry digest uses the Adapter's
+`[uid, content]` canonical payload.
+
+This is an authoritative **disk snapshot** primitive only. It is not yet a
+World Info prompt-injection veto: SillyTavern 1.19.1 emits
+`WORLD_INFO_ACTIVATED` after building the activated prompt sections, so that
+notification cannot safely remove unauthorized entries from the prompt. The
+extension must not claim native World Info ACL enforcement until an upstream
+pre-injection hook or an equivalent supported host integration exists.

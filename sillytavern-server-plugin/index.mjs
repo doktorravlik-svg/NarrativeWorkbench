@@ -4,6 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MemoryQueueRunner } from './memory-runner.mjs';
+import { readAuthoritativeWorldInfoSnapshot } from './world-info-host.mjs';
 
 const pluginDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(process.env.NOVELFORGE_REPO_ROOT || path.join(pluginDir, '..'));
@@ -101,6 +102,22 @@ async function callWorker(op, args = {}) {
 
 export async function init(router) {
     await startWorker();
+    router.post('/world-info/snapshot', async (request, response) => {
+        try {
+            const worldsDirectory = request.user?.directories?.worlds;
+            if (typeof worldsDirectory !== 'string' || !worldsDirectory) {
+                response.status(403).json({ ok: false, error: 'Authenticated SillyTavern user directory is unavailable' });
+                return;
+            }
+            const snapshot = await readAuthoritativeWorldInfoSnapshot(
+                worldsDirectory, request.body?.name);
+            response.json({ ok: true, snapshot });
+        } catch (error) {
+            const status = error instanceof TypeError ? 400 :
+                /ENOENT/.test(error.code || '') ? 404 : 422;
+            response.status(status).json({ ok: false, error: error.message });
+        }
+    });
     router.get('/health', async (_request, response) => {
         try {
             const health = await callWorker('health');

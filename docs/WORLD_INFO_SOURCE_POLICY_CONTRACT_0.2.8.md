@@ -33,3 +33,24 @@ This contract is additive at the host boundary but intentionally fail-closed for
 - This is local Adapter host authority. A future external SillyTavern connector must map its own authoritative revision into this lifecycle; it must not claim that an arbitrary imported ETag is trusted.
 
 - The local classify/unclassify operation persists the required reason and actor with each issued envelope for review provenance; clearing classification removes the active envelope but advances the host revision.
+
+
+## SillyTavern authoritative disk snapshot (integration foundation)
+
+The server plugin now exposes `POST /api/plugins/novelforge/world-info/snapshot`
+with a lorebook name, not a path. It resolves the file only inside the
+authenticated user's `request.user.directories.worlds`, rejects symlink/path
+escape, invalid JSON, malformed entry maps, oversized files and a file that
+changes while being read. It returns SHA-256 of the exact file bytes plus
+per-entry SHA-256 over the same compact JSON `[uid, content]` payload used by
+the Adapter's source digest.
+
+This closes the question "what is on disk for this authenticated ST user at
+the time of this read?" It does **not** prove that a browser tab's in-memory
+World Info cache is current, nor does it filter ST's native prompt injection.
+In ST 1.19.1, `WORLD_INFO_ACTIVATED` is emitted from `getWorldInfoPrompt()`
+after `checkWorldInfo()` has already constructed the prompt sections; it is
+an observation event, not a pre-injection veto. Native ST generation therefore
+remains outside the Adapter ACL until a supported pre-injection hook or
+equivalent host-core integration is available. No production security claim
+is made for that path.

@@ -1,0 +1,77 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const MAX_WORLD_INFO_BYTES = 4 * 1024 * 1024;
+
+function digest(value) {
+    return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function entryDigest(uid, content) {
+    return digest(Buffer.from(JSON.stringify([uid, content]), 'utf8'));
+}
+
+/**
+ * Read one lorebook from SillyTavern's authenticated per-user worlds directory.
+ * The returned host_revision is a digest of the exact file bytes, not a client
+ * supplied ETag or a revision inferred from browser cache state.
+ */
+export async function readAuthoritativeWorldInfoSnapshot(worldsDirectory, worldName) {
+    if (typeof worldsDirectory !== 'string' || !worldsDirectory.trim()) {
+        throw new TypeError('World Info directory is unavailable for this user');
+    }
+    if (typeof worldName !== 'string' || !worldName.trim()
+            || worldName.length > 180
+            || !/^[A-Za-z0-9][A-Za-z0-9 _.-]*$/.test(worldName)
+            || worldName.endsWith('.') || worldName.endsWith(' ')
+            || worldName.includes('..')) {
+        throw new TypeError('Invalid World Info name');
+    }
+
+    const root = await fs.realpath(worldsDirectory);
+    const candidate = path.join(root, worldName + '.json');
+    const resolved = await fs.realpath(candidate);
+    if (path.dirname(resolved) !== root) {
+        throw new Error('World Info path escapes the authenticated worlds directory');
+    }
+
+    const before = await fs.stat(resolved);
+    if (!before.isFile() || before.size > MAX_WORLD_INFO_BYTES) {
+        throw new Error('World Info file is not a regular file or exceeds the size limit');
+    }
+    const bytes = await fs.readFile(resolved);
+    const after = await fs.stat(resolved);
+    if (before.size !== after.size || before.mtimeMs !== after.mtimeMs
+            || before.ino !== after.ino || bytes.length !== after.size) {
+        throw new Error('World Info changed while its authoritative snapshot was read');
+    }
+
+    let book;
+    try {
+        book = JSON.parse(bytes.toString('utf8'));
+    } catch {
+        throw new Error('World Info file is not valid JSON');
+    }
+    if (!book || typeof book !== 'object' || Array.isArray(book)
+            || !book.entries || typeof book.entries !== 'object' || Array.isArray(book.entries)) {
+        throw new Error('World Info file has an invalid entries map');
+    }
+
+    const entries = [];
+    for (const [key, value] of Object.entries(book.entries)) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)
+                || typeof value.content !== 'string') continue;
+        const uid = value.uid;
+        if ((typeof uid !== 'string' && !Number.isSafeInteger(uid))
+                || (typeof uid === 'string' && !uid.trim())) continue;
+        entries.push({ uid, source_hash: entryDigest(uid, value.content) });
+    }
+
+    return {
+        name: worldName,
+        host_revision: digest(bytes),
+        entry_count: entries.length,
+        entries,
+    };
+}
