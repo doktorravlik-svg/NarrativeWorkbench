@@ -1175,3 +1175,10 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Fork from a tainted parent excludes summary payloads and completed Summary worker results; child does not inherit parent taint.
 - [x] Add schema migration and append-only audit tests; add purge, worker lease cancellation, trusted-clear manifest, and fork isolation regression tests. Include the new suite in backend CI.
 - [ ] UI/browser controls remain deferred to PLAN3 UI phase.
+
+
+### Feature Registry lifecycle hardening (2026-12-27)
+- [x] Audit the existing registry and its startup integration; registry and regression suite were already present on the working branch.
+- [x] Fix cascade-disable preflight so a required dependent blocks the operation before any dependent is destroyed; preserve the all-or-nothing preflight invariant.
+- [x] Add a regression proving required dependents leave the entire active graph untouched.
+- [ ] Verify the complete backend CI on the resulting working-branch HEAD. UI/browser checks remain deferred to the PLAN3 UI phase.

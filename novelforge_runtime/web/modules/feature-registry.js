@@ -117,9 +117,12 @@ export function createFeatureRegistry() {
     }
     // Preflight the entire cascade before destroying anything; never leave a
     // partially disabled graph because a downstream feature lacks destroy().
-    const blocked = dependentNames.map(dep => entries.get(dep)).filter(dep => typeof dep.feature.destroy !== "function");
+    const blocked = dependentNames
+      .map(dep => entries.get(dep))
+      .filter(dep => dep.required || typeof dep.feature.destroy !== "function");
     if (blocked.length) {
-      throw new Error(`Cannot cascade-disable "${name}": dependent features lack destroy(): ${blocked.map(x => x.name).join(", ")}`);
+      const reasons = blocked.map(dep => `${dep.name}${dep.required ? " (required)" : " (no destroy())"}`);
+      throw new Error(`Cannot cascade-disable "${name}": dependent features cannot be safely disabled: ${reasons.join(", ")}`);
     }
     const depth = target => {
       let max = 0;

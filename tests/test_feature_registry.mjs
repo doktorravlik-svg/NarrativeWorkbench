@@ -49,6 +49,24 @@ test("cascade is preflighted and does not partially disable modules without dest
   assert.deepEqual(log, ["bind:base", "bind:child"]);
 });
 
+test("cascade preflight rejects required dependents without partially disabling the graph", () => {
+  const registry = createFeatureRegistry();
+  const log = [];
+  registry.register("base", feature(log, "base"));
+  registry.register("required-child", feature(log, "required-child"), ["base"], { required: true });
+  registry.register("leaf", feature(log, "leaf"), ["required-child"]);
+  registry.activate("base");
+  registry.activate("required-child");
+  registry.activate("leaf");
+
+  assert.throws(
+    () => registry.disable("base", { cascade: true }),
+    /required-child \\(required\\)/
+  );
+  assert.deepEqual(registry.snapshot().map(item => item.status), ["active", "active", "active"]);
+  assert.deepEqual(log, ["bind:base", "bind:required-child", "bind:leaf"]);
+});
+
 test("required modules cannot be disabled", () => {
   const registry = createFeatureRegistry();
   registry.register("core", feature([], "core"), [], { required: true, kind: "core" });
