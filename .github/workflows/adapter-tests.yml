@@ -2,7 +2,7 @@ name: Adapter + Strict Contract tests
 
 on:
   push:
-    branches: [main, work/adapter-0.1.5-p0-spec]
+    branches: [main, work/adapter-0.1.5-p0-spec, work/novelforge-output-contract-e1-e8]
   pull_request:
     branches: [main]
   workflow_dispatch:
