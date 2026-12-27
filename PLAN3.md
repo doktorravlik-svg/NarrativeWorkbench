@@ -1162,7 +1162,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Fix a latent NameError in the guard's blocked-path diagnostic (`parent` → resolved `base`); add a regression that forces the blocked path and asserts diagnostics are emitted without crashing.
 - [ ] Verify the new blocked-path regression and full backend CI on the updated working-branch HEAD.
 - [x] Make the guard honor explicit commit/base SHAs: push checks compare the pushed commit with its parent; PR checks compare the complete PR head tree with the PR base tree (not merely the final commit).
-- [ ] Confirm the integrity gate on the restored branch with the complete backend CI. UI/browser tests remain deferred per PLAN3.
+- [x] Confirmed the integrity gate and complete backend CI on working-branch commit `f9968db25858f279383f6c0a2b6a42dc660a1311` (run `52149558136`, Adapter + Windows jobs passed). UI/browser tests remain deferred per PLAN3.
 - [ ] Enable the existing GitHub repository ruleset for branch deletion and non-fast-forward protection; the ruleset is currently Disabled and the connected GitHub integration is read-only for ruleset enforcement. Owner action required in repository Settings.
 
 
@@ -1183,4 +1183,4 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Add a regression proving required dependents leave the entire active graph untouched.
 - [x] Wire the Node-only Feature Registry lifecycle suite into backend CI; this is not a browser/UI E2E test.
 - [x] Correct the existing non-unloadable-dependent assertion to preserve its established diagnostic contract; the first Node CI run exposed only this stale expectation.
-- [ ] Verify the complete backend CI on the resulting working-branch HEAD. UI/browser checks remain deferred to the PLAN3 UI phase.
+- [x] Verified complete backend CI on working-branch commit `f9968db25858f279383f6c0a2b6a42dc660a1311` (run `52149558136`; Adapter + Windows jobs passed). The Node-only Feature Registry lifecycle suite passed; UI/browser checks remain deferred to the PLAN3 UI phase.
