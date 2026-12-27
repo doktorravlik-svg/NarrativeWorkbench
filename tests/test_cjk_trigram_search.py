@@ -83,6 +83,9 @@ class CJKTrigramSearchTests(unittest.TestCase):
         identity = ("main", "scene_draft", draft["draft_uid"])
         self.adapter.db.exec(
             "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)
+        # Start from the true 0.2.1 Ledger layout so rollback must remove added columns.
+        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN visibility")
+        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN epistemic_role")
         self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
         self.adapter.db.exec(
             "CREATE TEMP TRIGGER fail_on_version_write BEFORE INSERT ON meta "
