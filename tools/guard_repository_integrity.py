@@ -81,7 +81,7 @@ def main() -> int:
         for error in errors:
             print(f" - {error}", file=sys.stderr)
         print(f"HEAD: {git('rev-parse', 'HEAD').decode().strip()}", file=sys.stderr)
-        print(f"parent: {parent}", file=sys.stderr)
+        print(f"parent: {base}", file=sys.stderr)
         return 1
     print(
         "Repository integrity OK: "
