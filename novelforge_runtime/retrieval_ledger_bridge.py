@@ -30,8 +30,6 @@ def resolve_ledger_ref(adapter, scope, uid, participants=()):
         raise TypeError("invalid scope")
     if not isinstance(uid, str) or not uid:
         raise ValueError("ledger UID required")
-    if not isinstance(scope, RetrievalScope):
-        raise TypeError("invalid scope")
     participants = tuple(participants)
     with adapter.db.read_snapshot():
         if not _current_scope(adapter, scope):
@@ -53,6 +51,8 @@ def materialize_ledger(adapter, scope, candidates, participants=()):
     This bridge only supports ledger now_value strings, not scenes, summaries,
     drafts, arbitrary payloads or production generation.
     """
+    if not isinstance(scope, RetrievalScope):
+        raise TypeError("invalid scope")
     participants = tuple(participants)
     with adapter.db.read_snapshot():
         if not _current_scope(adapter, scope):
