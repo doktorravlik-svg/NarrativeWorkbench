@@ -1,4 +1,9 @@
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
+from unittest.mock import patch
+
+import tools.guard_repository_integrity as guard
 
 from tools.guard_repository_integrity import (
     CRITICAL_PATHS,
@@ -30,6 +35,25 @@ class RepositoryIntegrityGuardTests(unittest.TestCase):
         paths = set(CRITICAL_PATHS) | {f"extra/{i}.txt" for i in range(120)}
         errors = evaluate_tree(paths, 500, {"old/one.py", "old/two.py"})
         self.assertEqual(errors, [])
+
+
+    def test_guard_reports_missing_base_without_crashing(self):
+        def fake_git(*args):
+            if args[:2] == ("rev-parse", "--verify"):
+                return b"target\\n" if args[2] == "HEAD" else b"base\\n"
+            if args[:3] == ("ls-tree", "-r", "-z"):
+                return b"README.md\\0" if args[-1] == "target" else b"README.md\\0PLAN2.md\\0"
+            if args[:2] == ("rev-parse", "HEAD"):
+                return b"target\\n"
+            raise AssertionError(f"Unexpected git command: {args}")
+
+        stderr = StringIO()
+        with patch.object(guard, "git", side_effect=fake_git), redirect_stderr(stderr):
+            result = guard.main()
+
+        self.assertEqual(result, 1)
+        self.assertIn("missing critical paths", stderr.getvalue())
+        self.assertIn("parent: base", stderr.getvalue())
 
 
 if __name__ == "__main__":
