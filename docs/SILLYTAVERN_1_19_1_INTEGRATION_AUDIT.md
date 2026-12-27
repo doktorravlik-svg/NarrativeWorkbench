@@ -118,3 +118,37 @@ unauthorized content. The standalone Adapter selector protects only
 NovelForge-built context; it does not filter native ST lorebook injection.
 Production ACL parity requires a supported pre-injection hook or an upstream
 SillyTavern integration patch. No live ST runtime verification is claimed.
+
+
+## Superseding compatibility audit — SillyTavern 1.20.1 (28.12.2026)
+
+This section supersedes the 1.19.1 version label above for current compatibility
+work; historical 1.19.1 observations remain historical evidence only.
+
+The official 1.20.1 source for `public/scripts/world-info.js` was inspected.
+Its `getWorldInfoPrompt()` awaits `checkWorldInfo()`, copies
+`worldInfoBefore/worldInfoAfter` from the returned activation result, and
+only afterwards emits `WORLD_INFO_ACTIVATED`. Thus the event is still too late
+to veto native injection in 1.20.1. No extension-only interception has been
+established by this audit. Do not describe the native ST lorebook path as ACL
+protected.
+
+Version 1.20 also introduces new character/tag/persona filter modes and a
+changed World Info filter serialization that 1.19 cannot read. The snapshot
+route hashes exact disk bytes for the whole book and keeps the Adapter's
+existing per-entry `[uid, content]` source digest contract. Snapshot parsing
+now rejects malformed entries and duplicate UIDs instead of silently returning
+a partial view. This is fail-closed input validation, not an injection veto.
+
+Compatibility targets checked from release information on 28.12.2026:
+- SillyTavern 1.20.1.
+- KoboldCpp 1.127.1 (release 21.12.2026).
+- LM Studio 0.4.32 build 3 (release notes dated 19.12.2026).
+- Python 3.14.11 is the conservative project runtime baseline; Python 3.15.3
+  exists but has not been adopted as a validated CI/runtime target.
+- SillyTavern 1.20 release information recommends Node.js 26.15.1 or newer;
+  actual Windows installation version still requires a live environment check.
+
+This is a source/release audit only. It does not prove the user's local
+installations are those versions, nor does it replace runtime tests against
+the installed SillyTavern, KoboldCpp, LM Studio and active model.
