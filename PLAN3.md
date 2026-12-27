@@ -1162,3 +1162,13 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Make the guard honor explicit commit/base SHAs: push checks compare the pushed commit with its parent; PR checks compare the complete PR head tree with the PR base tree (not merely the final commit).
 - [ ] Confirm the integrity gate on the restored branch with the complete backend CI. UI/browser tests remain deferred per PLAN3.
 - [ ] Enable the existing GitHub repository ruleset for branch deletion and non-fast-forward protection; the ruleset is currently Disabled and the connected GitHub integration is read-only for ruleset enforcement. Owner action required in repository Settings.
+
+
+### Repository integrity guard hardening — 2026-12-27
+- [x] Re-verified the guard and its workflow wiring on the protected working branch; PR checks compare the complete head tree against the PR base SHA, while push checks default to the first parent.
+- [x] Found and fixed a failure-path defect: the guard referenced an undefined `parent` variable after detecting a violation, masking the intended BLOCKED result with `NameError`.
+- [x] Changed diagnostics to report the resolved target and base SHAs and clarified base-tree deletion accounting.
+- [x] Added a regression that exercises the actual blocked CLI path and asserts it returns exit code 1 with both SHAs, rather than crashing.
+- [ ] Run the complete backend + strict-contract workflow on this exact package commit; UI/browser tests remain deferred.
+- [ ] Owner must enable repository ruleset protections for branch deletion and non-fast-forward updates; CI guardrails do not prevent ref deletion or force-pushes.
+- [ ] Summary Taint / Worker Publication Fence is not present in this protected branch snapshot; earlier PR #14 and its feature/safety refs are no longer discoverable. Do not mark that package complete until its source changes are recovered and reviewed.
