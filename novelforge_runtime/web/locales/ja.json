@@ -2609,7 +2609,22 @@
       "epistolary_lore": "書簡体・記録資料による物語",
       "voyage_micro_rp": "Voyage Micro RP",
       "reasoning_architect": "Reasoning Architect",
-      "dialogue_banter_spark": "Dialogue & Banter Spark"
+      "dialogue_banter_spark": "Dialogue & Banter Spark",
+      "genre_gothic_horror": "ゴシックホラー",
+      "genre_psychological_horror": "心理ホラー",
+      "genre_cosmic_horror": "コズミックホラー",
+      "genre_folk_horror": "民俗ホラー",
+      "genre_romance": "ロマンス",
+      "genre_dark_romance": "ダークロマンス",
+      "genre_romantic_fantasy": "ロマンティックファンタジー",
+      "genre_cozy_mystery": "コージーミステリー",
+      "genre_space_opera": "スペースオペラ",
+      "genre_urban_fantasy": "都市ファンタジー",
+      "genre_progression_fantasy": "成長型ファンタジー",
+      "genre_slice_of_life": "日常もの",
+      "genre_family_saga": "家族年代記",
+      "genre_comedy_satire": "コメディ・風刺",
+      "genre_heist_caper": "強盗ケイパー"
     },
     "button": "プリセット"
   },

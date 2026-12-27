@@ -1629,7 +1629,8 @@
           "enabled": true,
           "content": "<nf_genre_gothic_horror_instructions>\nBuild dread through setting and ambiguous evidence; preserve viewpoint uncertainty.\n</nf_genre_gothic_horror_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_gothic_horror"
     },
     {
       "uid": "builtin_genre_psychological_horror",
@@ -1662,7 +1663,8 @@
           "enabled": true,
           "content": "<nf_genre_psychological_horror_instructions>\nEscalate dread through perception and memory; distinguish observations from beliefs.\n</nf_genre_psychological_horror_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_psychological_horror"
     },
     {
       "uid": "builtin_genre_cosmic_horror",
@@ -1695,7 +1697,8 @@
           "enabled": true,
           "content": "<nf_genre_cosmic_horror_instructions>\nSuggest incomprehensible scale through limited evidence and human consequences.\n</nf_genre_cosmic_horror_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_cosmic_horror"
     },
     {
       "uid": "builtin_genre_folk_horror",
@@ -1728,7 +1731,8 @@
           "enabled": true,
           "content": "<nf_genre_folk_horror_instructions>\nGround dread in place and conflicting interpretations; distinguish fictional practices from established facts.\n</nf_genre_folk_horror_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_folk_horror"
     },
     {
       "uid": "builtin_genre_romance",
@@ -1761,7 +1765,8 @@
           "enabled": true,
           "content": "<nf_genre_romance_instructions>\nDevelop attraction through reciprocal agency; respect established boundaries.\n</nf_genre_romance_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_romance"
     },
     {
       "uid": "builtin_genre_dark_romance",
@@ -1795,7 +1800,8 @@
           "enabled": true,
           "content": "<nf_genre_dark_romance_instructions>\nTreat power imbalance and danger as narrative tensions; preserve agency and consequences.\n</nf_genre_dark_romance_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_dark_romance"
     },
     {
       "uid": "builtin_genre_romantic_fantasy",
@@ -1829,7 +1835,8 @@
           "enabled": true,
           "content": "<nf_genre_romantic_fantasy_instructions>\nInterweave relationship stakes and speculative rules; preserve agency and consequences.\n</nf_genre_romantic_fantasy_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_romantic_fantasy"
     },
     {
       "uid": "builtin_genre_cozy_mystery",
@@ -1862,7 +1869,8 @@
           "enabled": true,
           "content": "<nf_genre_cozy_mystery_instructions>\nFavor community and fair-play clues; avoid undisclosed solutions.\n</nf_genre_cozy_mystery_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_cozy_mystery"
     },
     {
       "uid": "builtin_genre_space_opera",
@@ -1896,7 +1904,8 @@
           "enabled": true,
           "content": "<nf_genre_space_opera_instructions>\nBalance large-scale stakes with personal choices; preserve world rules.\n</nf_genre_space_opera_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_space_opera"
     },
     {
       "uid": "builtin_genre_urban_fantasy",
@@ -1930,7 +1939,8 @@
           "enabled": true,
           "content": "<nf_genre_urban_fantasy_instructions>\nIntegrate supernatural elements into everyday institutions; preserve knowledge boundaries.\n</nf_genre_urban_fantasy_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_urban_fantasy"
     },
     {
       "uid": "builtin_genre_progression_fantasy",
@@ -1964,7 +1974,8 @@
           "enabled": true,
           "content": "<nf_genre_progression_fantasy_instructions>\nMake advancement earned through practice, setbacks and meaningful choices.\n</nf_genre_progression_fantasy_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_progression_fantasy"
     },
     {
       "uid": "builtin_genre_slice_of_life",
@@ -1999,7 +2010,8 @@
           "enabled": true,
           "content": "<nf_genre_slice_of_life_instructions>\nFind movement in ordinary choices and relationships; avoid forced escalation.\n</nf_genre_slice_of_life_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_slice_of_life"
     },
     {
       "uid": "builtin_genre_family_saga",
@@ -2033,7 +2045,8 @@
           "enabled": true,
           "content": "<nf_genre_family_saga_instructions>\nConnect generations through choices and consequences; distinguish accounts from verified events.\n</nf_genre_family_saga_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_family_saga"
     },
     {
       "uid": "builtin_genre_comedy_satire",
@@ -2066,7 +2079,8 @@
           "enabled": true,
           "content": "<nf_genre_comedy_satire_instructions>\nBuild humor from character-specific expectations and reversals; preserve world rules.\n</nf_genre_comedy_satire_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_comedy_satire"
     },
     {
       "uid": "builtin_genre_heist_caper",
@@ -2100,7 +2114,8 @@
           "enabled": true,
           "content": "<nf_genre_heist_caper_instructions>\nEmphasize character goals, competing motives and consequences.\n</nf_genre_heist_caper_instructions>"
         }
-      ]
+      ],
+      "i18n_key": "presets.catalog.genre_heist_caper"
     }
   ]
 }

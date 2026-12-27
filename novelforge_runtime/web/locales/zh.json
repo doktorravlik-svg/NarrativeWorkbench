@@ -2609,7 +2609,22 @@
       "epistolary_lore": "书信体与档案叙事",
       "voyage_micro_rp": "Voyage Micro RP",
       "reasoning_architect": "Reasoning Architect",
-      "dialogue_banter_spark": "Dialogue & Banter Spark"
+      "dialogue_banter_spark": "Dialogue & Banter Spark",
+      "genre_gothic_horror": "哥特恐怖",
+      "genre_psychological_horror": "心理恐怖",
+      "genre_cosmic_horror": "宇宙恐怖",
+      "genre_folk_horror": "民俗恐怖",
+      "genre_romance": "浪漫爱情",
+      "genre_dark_romance": "暗黑爱情",
+      "genre_romantic_fantasy": "浪漫奇幻",
+      "genre_cozy_mystery": "温馨推理",
+      "genre_space_opera": "太空歌剧",
+      "genre_urban_fantasy": "都市奇幻",
+      "genre_progression_fantasy": "成长型奇幻",
+      "genre_slice_of_life": "日常故事",
+      "genre_family_saga": "家族史诗",
+      "genre_comedy_satire": "喜剧与讽刺",
+      "genre_heist_caper": "劫案冒险"
     },
     "button": "预设"
   },

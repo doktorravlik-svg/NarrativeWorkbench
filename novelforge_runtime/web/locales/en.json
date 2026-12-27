@@ -2609,7 +2609,22 @@
       "epistolary_lore": "Epistolary & Archival Lore",
       "voyage_micro_rp": "Voyage Micro RP",
       "reasoning_architect": "Reasoning Architect",
-      "dialogue_banter_spark": "Dialogue & Banter Spark"
+      "dialogue_banter_spark": "Dialogue & Banter Spark",
+      "genre_gothic_horror": "Gothic Horror",
+      "genre_psychological_horror": "Psychological Horror",
+      "genre_cosmic_horror": "Cosmic Horror",
+      "genre_folk_horror": "Folk Horror",
+      "genre_romance": "Romance",
+      "genre_dark_romance": "Dark Romance",
+      "genre_romantic_fantasy": "Romantic Fantasy",
+      "genre_cozy_mystery": "Cozy Mystery",
+      "genre_space_opera": "Space Opera",
+      "genre_urban_fantasy": "Urban Fantasy",
+      "genre_progression_fantasy": "Progression Fantasy",
+      "genre_slice_of_life": "Slice of Life",
+      "genre_family_saga": "Family Saga",
+      "genre_comedy_satire": "Comedy & Satire",
+      "genre_heist_caper": "Heist / Caper"
     },
     "button": "Presets"
   },

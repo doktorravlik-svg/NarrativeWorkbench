@@ -2609,7 +2609,22 @@
       "epistolary_lore": "Эпистолярная проза и архивные материалы",
       "voyage_micro_rp": "Voyage Micro RP — компактный рольплей",
       "reasoning_architect": "Reasoning Architect — сюжетная логика",
-      "dialogue_banter_spark": "Dialogue & Banter Spark — остроумные диалоги"
+      "dialogue_banter_spark": "Dialogue & Banter Spark — остроумные диалоги",
+      "genre_gothic_horror": "Готический хоррор",
+      "genre_psychological_horror": "Психологический хоррор",
+      "genre_cosmic_horror": "Космический хоррор",
+      "genre_folk_horror": "Фольклорный хоррор",
+      "genre_romance": "Романтика",
+      "genre_dark_romance": "Тёмная романтика",
+      "genre_romantic_fantasy": "Романтическое фэнтези",
+      "genre_cozy_mystery": "Уютный детектив",
+      "genre_space_opera": "Космическая опера",
+      "genre_urban_fantasy": "Городское фэнтези",
+      "genre_progression_fantasy": "Фэнтези прогрессии",
+      "genre_slice_of_life": "Повседневная жизнь",
+      "genre_family_saga": "Семейная сага",
+      "genre_comedy_satire": "Комедия и сатира",
+      "genre_heist_caper": "Ограбление и авантюра"
     },
     "button": "Пресеты"
   },

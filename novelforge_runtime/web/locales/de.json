@@ -2609,7 +2609,22 @@
       "epistolary_lore": "Epistolarische und archivische Erzählweise",
       "voyage_micro_rp": "Voyage Micro RP",
       "reasoning_architect": "Reasoning Architect",
-      "dialogue_banter_spark": "Dialogue & Banter Spark"
+      "dialogue_banter_spark": "Dialogue & Banter Spark",
+      "genre_gothic_horror": "Gothic Horror",
+      "genre_psychological_horror": "Psychologischer Horror",
+      "genre_cosmic_horror": "Kosmischer Horror",
+      "genre_folk_horror": "Volkshorror",
+      "genre_romance": "Romantik",
+      "genre_dark_romance": "Dunkle Romantik",
+      "genre_romantic_fantasy": "Romantische Fantasy",
+      "genre_cozy_mystery": "Gemütlicher Krimi",
+      "genre_space_opera": "Weltraumoper",
+      "genre_urban_fantasy": "Urban Fantasy",
+      "genre_progression_fantasy": "Progressionsfantasy",
+      "genre_slice_of_life": "Alltagsgeschichte",
+      "genre_family_saga": "Familiensaga",
+      "genre_comedy_satire": "Komödie und Satire",
+      "genre_heist_caper": "Raubzug und Gaunerstück"
     },
     "button": "Voreinstellungen"
   },
