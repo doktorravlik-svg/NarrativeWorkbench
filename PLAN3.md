@@ -1192,3 +1192,17 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Add migration-preservation and CAS/POV resolver regressions for beats, scene outline and Character Arc.
 - [ ] Context egress, Summary Projection taint, Retrieval Bridge ACL and World Info host contract remain open; no protection claim for those paths.
 - [ ] Exact backend CI pending; UI/browser E2E remains deferred.
+
+
+### P0 continuation — enforce Source Policy at text egress (27.12.2026)
+
+- [~] Writing Context now applies the shared hash-bound resolver before inserting Character Arc, target/parent Outline, Scene Structure, and requested Scene Beats. Missing/stale/denied policy omits the block and records a drop reason. Remaining context/source surfaces still require an end-to-end audit.
+- [~] Summary Projection public reads now require an explicit POV and a current policy for the accepted source draft. Context passes its resolved POV; internal lineage validation uses the private freshness-only reader. Legacy summary injection also checks the accepted draft policy.
+- [~] Retrieval Writing Bridge now requires a current policy for the accepted scene/chapter draft. Summary retrieval inherits the same authorization through its accepted source draft; unclassified/stale sources fail closed.
+- [~] Source Policy resolver explicitly denies author-only/author-knowledge material even in omniscient mode and rejects malformed epistemic assignments.
+- [~] World Info host boundary implemented as a separate hash-bound per-entry envelope. Host retains identity/storage/activation; Adapter independently checks policy and POV before Context injection. Legacy entries without envelopes are withheld. Host UI/migration support remains deferred.
+- [~] Added regression coverage for Context source kinds, retrieval policy absence, World Info stale hash/unknown policy/author-only/known_by, and explicit policy fixtures for summary queue tests.
+- [ ] Complete source-egress matrix: direct prose/export/preview paths, fork isolation, WAL snapshot races, stale policy hashes across all new source kinds, and omniscient-vs-limited POV matrix.
+- [ ] Run and pass the unified backend CI on the final P0 package. UI/browser E2E remains deferred to the PLAN3 UI phase.
+
+Status note: the latest CI failure observed during this work was an obsolete hard-coded Schema 0.2.7 assertion in the 0.2.0 placement-upgrade regression. It has been updated to 0.2.8; the corrected CI run must confirm the full result before any P0 completion checkbox is changed.
