@@ -76,6 +76,24 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             "SELECT COUNT(*) AS n FROM writing_source_policy_audit WHERE branch_uid=? AND source_uid=?",
             ("main", uid))[0]["n"], 1)
 
+
+    def test_author_only_is_denied_even_in_omniscient_mode(self):
+        project = self.adapter.create_writing_object("main", "project", "Story")
+        book = self.adapter.create_writing_object("main", "book", "Book", project["project_uid"])
+        chapter = self.adapter.create_writing_object("main", "chapter", "Chapter", book["book_uid"])
+        scene = self.adapter.create_writing_object("main", "scene", "Scene", chapter["chapter_uid"])
+        note = self.adapter.add_scene_note(
+            "main", scene["scene_uid"], "author", "Author-only reveal",
+            self.adapter.get_state_version("main"))
+        policy = self.adapter.inspect_source_policy("main", "scene_note", note["note_uid"])
+        self.adapter.set_source_policy(
+            "main", "scene_note", note["note_uid"], visibility="author_only",
+            epistemic_role="author_knowledge", known_by=[], actor="author",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
+        self.adapter.acl.pov_mode = "omniscient"
+        self.assertFalse(self.adapter.can_read_writing_source(
+            "main", "scene_note", note["note_uid"], "pov"))
+
     def test_policy_gates_literal_and_ranked_search(self):
         project = self.adapter.create_writing_object("main", "project", "Story")
         book = self.adapter.create_writing_object("main", "book", "Book", project["project_uid"])

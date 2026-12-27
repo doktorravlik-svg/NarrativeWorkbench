@@ -139,6 +139,22 @@ def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed(
     finally: close(a,p)
 
 
+
+def test_summary_projection_getter_requires_explicit_pov_authorization():
+    a,p=setup()
+    try:
+        source = _put_context_summary_projection(
+            a, "scene", "sc1", "detailed", "POV-RESTRICTED SUMMARY")
+        assert a.get_summary_projection("parent", "scene", "sc1", "detailed") == []
+        authorized = a.get_summary_projection(
+            "parent", "scene", "sc1", "detailed", pov_char="pov-a", participants=["pov-a"])
+        assert len(authorized) == 1
+        assert authorized[0]["source_draft_uid"] == source["draft_uid"]
+        assert a.get_summary_projection(
+            "parent", "scene", "sc1", "detailed", pov_char="pov-b", participants=["pov-b"]) == []
+    finally:
+        close(a,p)
+
 def test_summary_projection_can_join_callers_atomic_transaction():
     a,p=setup()
     try:
