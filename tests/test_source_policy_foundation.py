@@ -141,11 +141,18 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             epistemic_role="character_belief", known_by=["pov"], actor="author",
             expected_revision=0, expected_source_hash=policy["source_hash"])
         self.adapter.ensure_branch("fork", "story", "chat-fork", parent="main")
-        fork_policy = self.adapter.inspect_source_policy("fork", "scene_note", note["note_uid"])
+        # Fork materialization remaps note identity. The new child-local source
+        # exists, but the parent's branch-scoped policy is intentionally absent.
+        fork_notes = self.adapter.db.query(
+            "SELECT note_uid FROM writing_scene_notes WHERE branch_uid='fork' AND content=?",
+            ("Parent-only classified note",))
+        self.assertEqual(len(fork_notes), 1)
+        fork_uid = fork_notes[0]["note_uid"]
+        fork_policy = self.adapter.inspect_source_policy("fork", "scene_note", fork_uid)
         self.assertIsNotNone(fork_policy)
         self.assertFalse(fork_policy["classified"])
         self.assertFalse(self.adapter.can_read_writing_source(
-            "fork", "scene_note", note["note_uid"], "pov"))
+            "fork", "scene_note", fork_uid, "pov"))
 
     def test_schema_028_preserves_existing_registry_rows_and_extends_kinds(self):
         self.adapter.db.exec("DROP TABLE writing_source_policies")
