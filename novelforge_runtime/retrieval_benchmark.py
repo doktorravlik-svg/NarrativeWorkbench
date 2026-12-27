@@ -23,7 +23,7 @@ class Metrics:
 
 def evaluate(queries: Sequence[EvaluationQuery],
              rankings: Mapping[str, Sequence[str]], *, k: int = 10) -> Metrics:
-    if k < 1 or not queries:
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1 or not queries:
         raise ValueError("positive k and nonempty queries required")
     ids = [q.uid for q in queries]
     if len(set(ids)) != len(ids) or set(rankings) != set(ids):
@@ -31,9 +31,9 @@ def evaluate(queries: Sequence[EvaluationQuery],
     recall = mrr = ndcg = 0.0
     leakage = 0
     for q in queries:
-        if any(not isinstance(g, int) or isinstance(g, bool) or g <= 0
+        if any(not isinstance(g, int) or isinstance(g, bool) or not 1 <= g <= 5
                for g in q.relevant.values()):
-            raise ValueError("relevance grades must be positive integers")
+            raise ValueError("relevance grades must be integers from 1 to 5")
         if not set(q.relevant) <= q.authorized:
             raise ValueError("ground truth must be authorized")
         seen = set()
