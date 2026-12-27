@@ -21,7 +21,11 @@ jobs:
         with:
           fetch-depth: 0
       - name: Guard repository tree and commit deletion budget
+        env:
+          REPOSITORY_GUARD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python tools/guard_repository_integrity.py
+      - name: Test repository integrity guard
+        run: python tests/test_repository_integrity_guard.py
       - name: Set up Python 3.14
         uses: actions/setup-python@v7
         with:
