@@ -176,6 +176,18 @@ def test_fts_candidate_never_emits_index_owned_ledger_text():
         adapter.db.conn.commit()
         rows = adapter.search_narrative("parent", "Moonwell", pov_char="pov-a",
             participants=["pov-a"], kinds=["ledger"], mode="morphology", limit=10)
+        # A matching forged index is not proof that canonical content matched.
+        assert not [row for row in rows if row["source_uid"] == "canonical-search"], rows
+        adapter.db.exec(
+            "DELETE FROM fts_narrative WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            ("parent", "ledger", "canonical-search"))
+        adapter.db.exec(
+            "INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body) VALUES(?,?,?,?,?,?)",
+            ("parent", "ledger", "canonical-search", "item", "snapshot.test",
+             "Moonwell canonical inventory"))
+        adapter.db.conn.commit()
+        rows = adapter.search_narrative("parent", "Moonwell", pov_char="pov-a",
+            participants=["pov-a"], kinds=["ledger"], mode="morphology", limit=10)
         hits = [row for row in rows if row["source_uid"] == "canonical-search"]
         assert len(hits) == 1, rows
         hit = hits[0]

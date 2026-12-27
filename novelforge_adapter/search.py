@@ -122,7 +122,14 @@ class SearchMixin:
                         if not records:
                             continue
                         rec = dict(records[0])
-                        ok, _ = self.acl.can_inject(rec, pov_char, participants)
+                        # A stale or forged candidate must not establish a match.
+                    # Both searchable fields must be byte-for-byte canonical in
+                    # this read snapshot. Fail closed; normal triggers/reindex repair
+                    # stale rows separately. Do not return index-owned content.
+                    if (row["title"] != (rec.get("field_path") or "")
+                            or row["indexed_body"] != (rec.get("now_value") or "")):
+                        continue
+                    ok, _ = self.acl.can_inject(rec, pov_char, participants)
                         if not ok or not self.acl.can_narrate(rec, pov_char):
                             continue
                     title_value = row["title"] or ""
@@ -218,7 +225,7 @@ class SearchMixin:
         page_size = max(40, limit * 4)
         sql = (
             "SELECT branch_uid, source_kind, source_uid, parent_uid, title, "
-            "snippet(" + fts_table + ", 5, '«', '»', '…', 24) AS snippet "
+            "body AS indexed_body "
             "FROM " + fts_table + " WHERE " + " AND ".join(clauses) +
             " ORDER BY bm25(" + fts_table + ", 0, 0, 0, 0, 2.0, 1.0), source_kind, source_uid LIMIT ? OFFSET ?"
         )
@@ -251,7 +258,7 @@ class SearchMixin:
                     ok, _ = self.acl.can_inject(rec, pov_char, participants)
                     if not ok or not self.acl.can_narrate(rec, pov_char):
                         continue
-                result = dict(row)
+                result = {key: row[key] for key in ("branch_uid", "source_kind", "source_uid")}
                 if row["source_kind"] == "ledger":
                     # FTS is a candidate index, not an authority for emitted text.
                     # Never expose its stored snippet or title: an old/corrupt index
