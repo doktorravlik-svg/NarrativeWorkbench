@@ -1251,4 +1251,4 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Add round-trip regressions for envelope preservation and legacy envelope absence.
 - [x] Centralize Author's Note resolution/messaging semantics for live generation and Context Preview; RP mode excludes the note in both paths, system notes merge into the leading system message, user notes remain a separate trailing user message.
 - [x] Preview response exposes role-ordered message structure rather than presenting every Author's Note as system text.
-- [ ] Await unified backend CI for this exact package. Host adapter that creates/updates current World Info policy envelopes, authoritative host-revision comparison, UI classification controls/localization and browser E2E remain open.
+- [x] Unified backend CI passed for code commit `ed700c3c461298e4149ac54ca67ff5158a846714`: push run `52172497404` and PR run `52172501713` both green; World Info resolver/L4 ACL, full regression suite, compatibility checker, contract smoke and Windows cross-process storage all passed. UI/browser E2E stayed deferred (no `run_ui=true`).
