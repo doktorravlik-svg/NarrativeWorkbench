@@ -9,7 +9,7 @@ class FakeACL:
         return (not known or pov in known), "test"
 
     def can_narrate(self, record, pov):
-        return record.get("visibility") != "author_only", "test"
+        return record.get("visibility") != "author_only"
 
 
 def _entry(visibility="character", role="character_belief", known_by=None):

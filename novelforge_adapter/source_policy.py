@@ -136,7 +136,13 @@ class SourcePolicyMixin:
         if not policies:
             return None
         policy = dict(policies[0])
-        if policy["source_hash"] != source_digest(row) or policy["epistemic_role"] not in ROLES:
+        if (policy["source_hash"] != source_digest(row)
+                or policy["epistemic_role"] not in ROLES
+                or policy["visibility"] not in ("character", "author_only")):
+            return None
+        # Author-only material is never eligible for generation context,
+        # even when the active narration mode is omniscient.
+        if policy["visibility"] == "author_only" or policy["epistemic_role"] == "author_knowledge":
             return None
         try:
             known = json.loads(policy["known_by"])
@@ -144,6 +150,8 @@ class SourcePolicyMixin:
             return None
         if (not isinstance(known, list) or any(not isinstance(x, str) or not x.strip() for x in known)
                 or len(set(known)) != len(known)):
+            return None
+        if policy["epistemic_role"] in ("character_belief", "rumor") and not known:
             return None
         rec = dict(policy, rec_type="writing_source")
         ok, _ = self.acl.can_inject(rec, pov_char, participants)
