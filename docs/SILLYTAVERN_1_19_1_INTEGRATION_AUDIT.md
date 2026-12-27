@@ -177,3 +177,8 @@ No such public extension hook was found in the inspected 1.20.1 source. Native h
 - Python 3.15.3 is released, but project CI/runtime remains pinned to Python 3.14 pending validation.
 
 The extension README is updated to stop advertising 1.19.1 as its current install target. Runtime compatibility with the user's actual Windows installations is still unverified.
+
+
+## Adapter-side 1.20 filter semantics
+
+The Adapter activation evaluator now supports the ST 1.20 character/tag/persona rule model: excluded matches deny; every required item must match; when oneOf items exist, at least one must match. Invalid non-empty filter structures fail closed. Filtering happens before Adapter activation returns entry content. Tests assert the denied sentinel is absent from the Adapter activation result. This does not affect SillyTavern's native prompt builder and is not a substitute for a supported pre-injection hook.

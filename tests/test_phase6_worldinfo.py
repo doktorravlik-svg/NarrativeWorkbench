@@ -89,6 +89,35 @@ class _Fixture:
                 pass
 
 
+class SillyTavern120FilterSemanticsTests(unittest.TestCase):
+    def test_one_of_required_excluded_and_persona(self):
+        from novelforge_adapter.world_info import evaluate_character_filter
+        rules = [
+            {"type": "character", "name": "Alice", "state": "oneOf"},
+            {"type": "character", "name": "Bob", "state": "oneOf"},
+            {"type": "tag", "name": "mages", "state": "required"},
+            {"type": "persona", "name": "avatar-1", "state": "required"},
+            {"type": "tag", "name": "spoilers", "state": "excluded"},
+        ]
+        self.assertTrue(evaluate_character_filter(rules, character="Alice", tags=["mages"], persona="avatar-1"))
+        self.assertFalse(evaluate_character_filter(rules, character="Carol", tags=["mages"], persona="avatar-1"))
+        self.assertFalse(evaluate_character_filter(rules, character="Alice", tags=["mages", "spoilers"], persona="avatar-1"))
+        self.assertFalse(evaluate_character_filter(rules, character="Alice", tags=["mages"], persona="avatar-2"))
+
+    def test_invalid_filter_fails_closed(self):
+        from novelforge_adapter.world_info import evaluate_character_filter
+        self.assertFalse(evaluate_character_filter([{"type": "future", "name": "x", "state": "oneOf"}]))
+        self.assertFalse(evaluate_character_filter([{"type": "tag", "name": "x", "state": "unknown"}]))
+        self.assertFalse(evaluate_character_filter({"names": ["Alice"]}))
+
+    def test_activation_does_not_return_filtered_content(self):
+        from novelforge_adapter.world_info import evaluate_world_info_activation
+        book = {"entries": [{"uid": 7, "constant": True, "content": "DENIED_SENTINEL",
+                 "characterFilter": [{"type": "persona", "name": "avatar-2", "state": "required"}]}]}
+        denied = evaluate_world_info_activation(book, [], state_snapshot={"persona": "avatar-1"})
+        self.assertEqual(denied[0]["reason"], "character_filter_mismatch")
+        self.assertEqual(denied[0]["content"], "")
+
 class LocationResolutionExactTests(unittest.TestCase):
     def test_no_partial_or_ambiguous_casefold_match(self):
         fx = _Fixture()

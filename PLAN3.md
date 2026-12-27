@@ -1329,3 +1329,14 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [ ] UI controls/localization/browser E2E remain deferred to the UI phase.
 
 This is a source and release audit plus documentation synchronization. It is not live-runtime verification and does not close the native World Info ACL P0.
+
+
+## P0 — SillyTavern 1.20 filter semantics (28.12.2026)
+
+- [x] Added Adapter-side evaluator for character/tag/persona filters: excluded vetoes, all required items must match, and oneOf group requires at least one match.
+- [x] Malformed non-empty filter data fails closed.
+- [x] Activation evaluation removes filtered entry content before returning Adapter decisions.
+- [x] Added tests for persona, tags, character, combined states, invalid structures and denied-sentinel suppression at Adapter activation output.
+- [ ] Native SillyTavern prompt injection still does not call the Adapter evaluator; this does not close native ACL P0.
+- [ ] Runtime must map current ST character filename, tag IDs and persona avatar ID into the Adapter state snapshot before end-to-end parity is claimed.
+- [ ] Upstream awaited pre-injection hook and provider-request sentinel test remain open.

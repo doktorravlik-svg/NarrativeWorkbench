@@ -19,6 +19,35 @@ def _valid_scan_depth(value, fallback):
     return max(0, min(value, 100))
 
 
+def evaluate_character_filter(character_filter, *, character="", tags=(), persona=""):
+    """Evaluate the SillyTavern 1.20 character/tag/persona filter contract."""
+    if character_filter is None or character_filter == []:
+        return True
+    if not isinstance(character_filter, list):
+        return False
+    active_tags = set(tags) if isinstance(tags, (list, tuple, set)) else set()
+    valid_types = {"character", "tag", "persona"}
+    valid_states = {"oneOf", "required", "excluded"}
+    for item in character_filter:
+        if (not isinstance(item, dict) or item.get("type") not in valid_types
+                or item.get("state") not in valid_states
+                or not isinstance(item.get("name"), str) or not item["name"]):
+            return False
+    def matches(item):
+        if item["type"] == "character":
+            return bool(character) and item["name"] == character
+        if item["type"] == "persona":
+            return bool(persona) and item["name"] == persona
+        return item["name"] in active_tags
+    excluded = [x for x in character_filter if x["state"] == "excluded"]
+    required = [x for x in character_filter if x["state"] == "required"]
+    one_of = [x for x in character_filter if x["state"] == "oneOf"]
+    if any(matches(x) for x in excluded):
+        return False
+    if not all(matches(x) for x in required):
+        return False
+    return not one_of or any(matches(x) for x in one_of)
+
 def _entry_matches(entry, book_scan_depth, scan_texts):
     def match(key):
         if not isinstance(key, str) or not key.strip():
@@ -84,7 +113,13 @@ def evaluate_world_info_activation(world_info, scan_texts, *, state_snapshot=Non
                 condition_ok = evaluate_state_condition(condition, {} if state_snapshot is None else state_snapshot, allowed_paths)["matched"]
             except (ConditionValidationError, TypeError, ValueError):
                 condition_ok = False
-        if entry.get("disable"):
+        if not evaluate_character_filter(
+                entry.get("characterFilter"),
+                character=state_snapshot.get("character", "") if isinstance(state_snapshot, dict) else "",
+                tags=state_snapshot.get("tags", ()) if isinstance(state_snapshot, dict) else (),
+                persona=state_snapshot.get("persona", "") if isinstance(state_snapshot, dict) else ""):
+            reason = "character_filter_mismatch"
+        elif entry.get("disable"):
             reason = "disabled"
         elif not isinstance(entry.get("content"), str) or not entry["content"].strip():
             reason = "empty_content"
