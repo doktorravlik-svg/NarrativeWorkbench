@@ -94,6 +94,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.2", self._mig_022),
                 ("0.2.3", self._mig_023),
                 ("0.2.4", self._mig_024),
+                ("0.2.5", self._mig_025),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -328,6 +329,29 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "((visibility='author_only') <> (epistemic_role='author_knowledge'))")
         if invalid and invalid[0]["n"]:
             raise StorageError("Ledger epistemic visibility/role invariant failed during 0.2.3 migration")
+
+    def _mig_025(self):
+        """Repair canonical Ledger unicode61 update coverage and stale rows."""
+        self.db.exec("DROP TRIGGER IF EXISTS trg_fts_ledger_update")
+        self.db.exec("""
+            CREATE TRIGGER trg_fts_ledger_update
+            AFTER UPDATE OF branch_uid,record_uid,rec_type,field_path,now_value,
+                            lifecycle_state,assertion_status ON ledger
+            BEGIN
+                DELETE FROM fts_narrative
+                WHERE branch_uid=OLD.branch_uid AND source_kind='ledger'
+                  AND source_uid=OLD.record_uid;
+                INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body)
+                SELECT NEW.branch_uid,'ledger',NEW.record_uid,NEW.rec_type,NEW.field_path,NEW.now_value
+                WHERE NEW.lifecycle_state='active' AND NEW.assertion_status='active';
+            END
+        """)
+        self.db.exec("DELETE FROM fts_narrative WHERE source_kind='ledger'")
+        self.db.exec("""
+            INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body)
+            SELECT branch_uid,'ledger',record_uid,rec_type,field_path,now_value
+            FROM ledger WHERE lifecycle_state='active' AND assertion_status='active'
+        """)
 
     def _mig_024(self):
         """Branch-scoped source policy; absent rows remain unclassified."""
