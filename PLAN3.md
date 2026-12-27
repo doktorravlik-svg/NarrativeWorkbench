@@ -1,5 +1,11 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
+## Hybrid Narrative Memory — writing source bridge (27.12.2026)
+- [x] Added read-only Adapter bridge for accepted scene/chapter drafts and current ready summaries; no schema, embeddings, FTS writes or generation wiring.
+- [x] Recheck exact branch version, accepted pointer, content hash, object lifecycle, story ownership and active branch-local scene placement inside one WAL snapshot at both resolve and materialize.
+- [x] Added regressions for candidate exclusion, accepted replacement, stale summary source, scene archive/restore, parent/fork reference isolation and concurrent second-connection writes during a snapshot.
+- [ ] Run the unified backend + strict-contract workflow on the final package commit; do not activate production Context Builder until all source classes have canonical ACL/lifecycle contracts.
+
 ## Hybrid Narrative Memory experiment (27.12.2026)
 - [x] Diagnosed failed checkpoint 20be15e: Ubuntu backend bridge test found missing type guard in `materialize_ledger`; Windows cross-process storage job passed. No UI tests were run.
 - [x] Added early `RetrievalScope` validation to both bridge entry points, removed duplicate validation and expanded invalid-input regression.
