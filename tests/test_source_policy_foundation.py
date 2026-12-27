@@ -148,9 +148,11 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             ("Parent-only classified note",))
         self.assertEqual(len(fork_notes), 1)
         fork_uid = fork_notes[0]["note_uid"]
-        fork_policy = self.adapter.inspect_source_policy("fork", "scene_note", fork_uid)
-        self.assertIsNotNone(fork_policy)
-        self.assertFalse(fork_policy["classified"])
+        policy_rows = self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM writing_source_policies "
+            "WHERE branch_uid='fork' AND source_kind='scene_note' AND source_uid=?",
+            (fork_uid,))
+        self.assertEqual(policy_rows[0]["n"], 0)
         self.assertFalse(self.adapter.can_read_writing_source(
             "fork", "scene_note", fork_uid, "pov"))
 
