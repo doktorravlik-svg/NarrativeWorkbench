@@ -126,3 +126,10 @@ Do not clear the marker merely because the last Ledger row is gone. Do not assum
 ## Release boundary
 
 No schema version bump, source-policy migration, UI control, provider prompt rewrite or production retrieval activation is included in this audit checkpoint. Schema 0.2.3 remains the current verified schema. Implement the registry, shared resolver, deletion taint and summary worker fencing together as one backend package; then run the full Adapter + strict-contract CI. UI/browser E2E remains deferred until the PLAN3 UI section.
+
+
+## Schema 0.2.8 registry extension — 2026-12-27
+
+The typed registry accepts scene_beat, scene_outline, chapter_outline, scene_structure, and character_arc. Migration 0.2.8 rebuilds only the policy table, copies every existing row including revision and source hash, preserves the branch foreign key, and runs PRAGMA foreign_key_check. Existing records remain unclassified unless an explicit policy row already exists.
+
+The canonical resolver supports hash-bound policy inspection, CAS writes and POV authorization for these source types. Consumer integration is still incomplete: Writing Context insertion, Summary Projection fact-level taint, Retrieval Bridge authorization, and the external World Info host contract remain open. Do not mark those surfaces complete until their call sites and regressions are implemented.
