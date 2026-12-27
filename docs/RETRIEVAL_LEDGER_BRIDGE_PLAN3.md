@@ -10,6 +10,14 @@ Both public bridge entry points validate the `RetrievalScope` type before openin
 
 The materialization batch is all-or-empty for a stale branch scope; individual stale, hidden or inactive records are dropped. The bridge is read-only and does not create embeddings, projections, queues or schema changes.
 
+## Additional integration coverage
+
+The Adapter regression suite now exercises a second independent Adapter connection against the same WAL database. A source revision changed by that connection invalidates the previously resolved candidate; a branch state-version change invalidates the whole previously scoped batch.
+
+The fork regression resolves the child Ledger row under the child's branch scope, proves that the parent identity cannot be materialized in the child, then tombstones the parent message. The parent projection becomes unavailable while the independently materialized child projection remains readable. This is fork isolation, not a general branch archive/restore API.
+
+The bridge snapshot is a point-in-time SQLite read transaction. A write committed by another connection after that snapshot has begun does not retroactively change the snapshot; callers must retain the returned scope/revision provenance and refresh before a later generation if the branch has advanced.
+
 ## Deferred
 
 - Scene, draft, note, summary and World Info sources need separate canonical lifecycle and visibility contracts.
@@ -26,4 +34,4 @@ The Adapter workflow runs backend and strict-contract checks automatically. Expl
 1. Real Adapter ledger bridge tests.
 2. Existing boundary and SQLite fence tests.
 3. Exact final commit CI.
-4. Before activation: multi-connection mutation, fork, archive/restore and stale-source integration against the canonical host.
+4. Before activation: concurrent in-snapshot mutation semantics, complete archive/restore lifecycle, and source-specific scene/draft/summary integration against the canonical host.
