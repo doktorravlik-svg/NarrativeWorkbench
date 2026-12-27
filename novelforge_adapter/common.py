@@ -50,6 +50,10 @@ def parse_known(text):
         return []
     if isinstance(text, (list, tuple)):
         return [str(x).strip() for x in text if str(x).strip()]
+    # Persisted known_by is text; malformed non-text values must not crash
+    # an ACL check or accidentally become a character identifier.
+    if not isinstance(text, str):
+        return []
     text = text.strip()
     if text.startswith("[") and text.endswith("]"):
         inner = text[1:-1].strip()
