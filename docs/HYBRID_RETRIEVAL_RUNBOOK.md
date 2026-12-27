@@ -37,3 +37,12 @@ Run the offline CLI from the repository root: `python -m scripts.evaluate_retrie
 Run `python -m scripts.benchmark_retrieval_fts benchmarks/retrieval/estaran_corpus_smoke.json --k 10`. This builds an isolated in-memory FTS5 table from synthetic text and applies the authorized UID relation in the SQL query before ORDER/LIMIT. It does not access the project database or production ACL. Query terms are quoted after Unicode tokenization; FTS syntax is not accepted from input. Record SQLite version, build time and query time from the output; a five-query fixture is not a latency benchmark. The smoke corpus is deliberately tiny; use separate train/development/test splits for actual retrieval experiments.
 
 `novelforge_runtime.retrieval_model_verify.verify_model(Path(...), expected_repo)` checks the local manifest inventory, SHA-256, revision shape, symlinks and required safetensors before model loading. It verifies consistency with the local manifest, not authenticity against a trusted external digest; retain the resolved Hub revision and trusted hashes separately for release use. The model weights are still optional and not part of CI.
+
+## Offline four-channel comparison
+
+```bash
+python -m scripts.download_retrieval_models --output models
+python -m scripts.benchmark_retrieval_models benchmarks/retrieval/estaran_corpus_smoke.json --models models --k 10 --output benchmarks/retrieval/results/estaran-smoke.json
+```
+
+The runner accepts synthetic corpora only, verifies both local manifests before loading, and compares scoped FTS, Blink cosine, Shimmer sparse dot product and RRF. Dense/sparse timing is joint. Zero sparse scores are excluded; dense ties are stable by UID. Model cards and upstream API: https://huggingface.co/minishlab/blink-multilingual-64M-int8 and https://huggingface.co/minishlab/shimmer-multilingual . Download uses a fresh destination; incomplete or stale directories must be moved aside and downloaded again. Checksums detect accidental changes, not malicious replacement of both manifest and weights. No production ACL or model-quality guarantee follows from this smoke test.
