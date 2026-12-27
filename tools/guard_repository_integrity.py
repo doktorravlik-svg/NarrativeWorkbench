@@ -7,6 +7,7 @@ repository history does not cause false positives.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -62,14 +63,17 @@ def nul_paths(data: bytes) -> set[str]:
 
 
 def main() -> int:
+    target = os.environ.get("REPOSITORY_GUARD_COMMIT", "HEAD")
+    base = os.environ.get("REPOSITORY_GUARD_BASE") or f"{target}^"
     try:
-        parent = git("rev-parse", "HEAD^").decode().strip()
+        target = git("rev-parse", "--verify", target).decode().strip()
+        base = git("rev-parse", "--verify", base).decode().strip()
     except subprocess.CalledProcessError:
-        print("ERROR: repository history is shallow or HEAD has no parent; fetch full history.", file=sys.stderr)
+        print("ERROR: repository guard target/base is unavailable; fetch full history and verify workflow refs.", file=sys.stderr)
         return 2
 
-    current_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", "HEAD"))
-    parent_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", parent))
+    current_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", target))
+    parent_paths = nul_paths(git("ls-tree", "-r", "-z", "--name-only", base))
     deleted = parent_paths - current_paths
     errors = evaluate_tree(current_paths, len(parent_paths), deleted)
     if errors:

@@ -27,6 +27,7 @@ jobs:
       - name: Guard repository tree and commit deletion budget
         env:
           REPOSITORY_GUARD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPOSITORY_GUARD_BASE: ${{ github.event.pull_request.base.sha || '' }}
         run: python tools/guard_repository_integrity.py
       - name: Test repository integrity guard
         run: PYTHONPATH=. python tests/test_repository_integrity_guard.py
