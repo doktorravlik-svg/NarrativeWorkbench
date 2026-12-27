@@ -52,7 +52,7 @@ def test_fresh_hierarchy_and_optional_levels():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.2.7", "adapter schema version is 0.2.7")
+            check(SCHEMA_VERSION == "0.2.8", "adapter schema version is 0.2.8")
             check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
                   "fresh database version marker is current")
             adapter._verify_structure()
