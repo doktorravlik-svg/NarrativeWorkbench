@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 from .common import StorageError, VersionConflict
 
 SOURCES = {
-    "scene_draft": ("writing_scene_drafts", "draft_uid", "scene_uid", "''", "content", "status", "accepted"),
+    "scene_draft": ("writing_scene_drafts", "draft_uid", "scene_uid", "''", "content", "status", ("accepted", "review", "candidate")),
     "chapter_draft": ("writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content", "status", "accepted"),
     "freeform_draft": ("writing_freeform_drafts", "draft_uid", "document_uid", "''", "content", "status", "accepted"),
-    "scene_note": ("writing_scene_notes", "note_uid", "scene_uid", "note_type", "content", "lifecycle_state", "active"),
+    "scene_note": ("writing_scene_notes", "note_uid", "scene_uid", "note_type", "content", "lifecycle_state", ("active",)),
 }
 ROLES = {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}
 
@@ -32,7 +32,7 @@ class SourcePolicyMixin:
             f"{parent} AS parent_uid, {title} AS title, {body} AS body, {state} AS source_state "
             f"FROM {table} WHERE branch_uid=? AND {key}=?",
             (kind, branch_uid, uid))
-        return dict(rows[0]) if rows and rows[0]["source_state"] == required else None
+        return dict(rows[0]) if rows and rows[0]["source_state"] in (required if isinstance(required, tuple) else (required,)) else None
 
     def inspect_source_policy(self, branch_uid, kind, uid):
         """Return revision and canonical digest only, never source text."""
