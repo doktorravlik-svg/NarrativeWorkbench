@@ -1226,3 +1226,9 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [ ] Author Note and Voice Sample are static author instructions currently injected by web preview; they have not been classified as POV-scoped narrative sources. Define trusted instruction versus narrative-data boundary before changing behavior.
 - [ ] World Info host activation still needs end-to-end verification. Adapter envelope validation alone does not secure host-side injection.
 - [ ] Exact current backend CI must be green before closing P0. UI/browser E2E deferred.
+
+### P0 continuation — Draft Diff snapshot boundary (2026-12-27)
+- [~] Public draft diff now defaults to narrative, requires explicit POV, and checks both draft policies inside the same read snapshot before sentence comparison. Trusted Python editor callers must explicitly opt in.
+- [~] Added regression coverage for missing policy/POV, one-sided denial, restricted POV, stale policy hash, author-only denial and explicit editor mode.
+- [ ] Await exact backend CI; audit all callers and HTTP exposure before marking complete.
+- [ ] Author Note/Voice Sample and host-side World Info remain open; no coverage claim for those surfaces.

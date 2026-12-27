@@ -452,8 +452,22 @@ class AnalyticsMixin:
         return self._compile_finish(model, provenance, model["books"],
                                     model["documents"])
 
-    def diff_drafts(self, branch_uid, object_type, object_uid, draft_a, draft_b):
-        """Sentence-level diff between two draft versions (difflib.SequenceMatcher)."""
+    def diff_drafts(self, branch_uid, object_type, object_uid, draft_a, draft_b,
+                    *, audience="narrative", pov_char=None):
+        """Diff two drafts; narrative requires authorization for both in one snapshot.
+
+        Editor is an explicit trusted caller boundary, not an HTTP privilege.
+        """
+        if audience not in ("narrative", "editor"):
+            raise ValueError("audience must be narrative or editor")
+        if audience == "narrative" and (not isinstance(pov_char, str) or not pov_char.strip()):
+            raise ValueError("narrative diff requires explicit pov_char")
+        with self.db.read_snapshot():
+            return self._diff_drafts_snapshot(branch_uid, object_type, object_uid,
+                                              draft_a, draft_b, audience, pov_char)
+
+    def _diff_drafts_snapshot(self, branch_uid, object_type, object_uid,
+                              draft_a, draft_b, audience, pov_char):
         if object_type == "freeform":
             table, col = "writing_freeform_drafts", "document_uid"
         else:
@@ -464,6 +478,11 @@ class AnalyticsMixin:
         content = {r["draft_uid"]: r["content"] for r in rows}
         if draft_a not in content or draft_b not in content:
             raise StorageError("one or both drafts do not belong to this branch and target")
+        if audience == "narrative":
+            kind = object_type + "_draft"
+            if any(not self._authorized_writing_source(branch_uid, kind, uid, pov_char)
+                   for uid in (draft_a, draft_b)):
+                raise StorageError("one or both drafts are unavailable for this audience")
         a = split_narrative_sentences(content[draft_a])
         b = split_narrative_sentences(content[draft_b])
         ops = difflib.SequenceMatcher(a=a, b=b).get_opcodes()

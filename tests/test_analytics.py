@@ -67,7 +67,7 @@ def test_diff_drafts_by_sentence():
         _hierarchy(a)
         d1 = a.create_draft("b1", "scene", "sc1", "Он шёл домой. Было темно.", a.get_state_version("b1"))
         d2 = a.create_draft("b1", "scene", "sc1", "Он шёл домой. Было светло.", a.get_state_version("b1"))
-        diff = a.diff_drafts("b1", "scene", "sc1", d1["draft_uid"], d2["draft_uid"])
+        diff = a.diff_drafts("b1", "scene", "sc1", d1["draft_uid"], d2["draft_uid"], audience="editor")
         assert diff["changes"], diff
         assert any(c["new"] == ["Было светло."] for c in diff["changes"])
     finally:
@@ -389,6 +389,47 @@ def test_sqlite_store_pins_manual_transaction_mode():
         a.db.commit()
         assert not a.db.conn.in_transaction
         assert a.db.query("SELECT value FROM meta WHERE key='transaction_probe'")[0]["value"] == "committed"
+    finally:
+        cleanup(a, p)
+
+
+def test_diff_narrative_requires_both_current_policies():
+    from novelforge_adapter.common import StorageError
+    from novelforge_adapter.source_policy import source_digest
+    a, p = new_adapter()
+    try:
+        _hierarchy(a)
+        d1 = a.create_draft("b1", "scene", "sc1", "Visible sentence.", a.get_state_version("b1"))
+        d2 = a.create_draft("b1", "scene", "sc1", "Private sentinel sentence.", a.get_state_version("b1"))
+        ids = [d1["draft_uid"], d2["draft_uid"]]
+        def classify(uid, visibility="character", role="fact", known=None, revision=0, digest=None):
+            source = a._canonical_policy_source("b1", "scene_draft", uid)
+            a.set_source_policy("b1", "scene_draft", uid, visibility=visibility,
+                epistemic_role=role, known_by=known or [], actor="test",
+                expected_revision=revision, expected_source_hash=digest or source_digest(source))
+        def denied(pov):
+            with unittest.TestCase().assertRaises(StorageError) as cm:
+                a.diff_drafts("b1", "scene", "sc1", *ids, pov_char=pov)
+            assert "sentinel" not in str(cm.exception)
+        with unittest.TestCase().assertRaises(ValueError):
+            a.diff_drafts("b1", "scene", "sc1", *ids)
+        denied("chr_a")
+        classify(ids[0])
+        denied("chr_a")
+        classify(ids[1], role="character_belief", known=["chr_a"])
+        denied("chr_b")
+        result = a.diff_drafts("b1", "scene", "sc1", *ids, pov_char="chr_a")
+        assert "Private sentinel" in str(result)
+        assert a.diff_drafts("b1", "scene", "sc1", *ids, audience="editor")["changes"]
+        with a.db.read_snapshot():
+            with unittest.TestCase().assertRaises(StorageError):
+                a._diff_drafts_snapshot("b1", "scene", "sc1", ids[0], "missing", "narrative", "chr_a")
+        a.db.exec("UPDATE writing_source_policies SET source_hash=? WHERE branch_uid=? AND source_uid=?",
+                  ("0"*64, "b1", ids[1]))
+        a.db.commit()
+        denied("chr_a")
+        classify(ids[1], visibility="author_only", role="author_knowledge", revision=1)
+        denied("omniscient")
     finally:
         cleanup(a, p)
 
