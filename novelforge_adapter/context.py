@@ -153,8 +153,15 @@ class ContextMixin:
         ledger_rows = self.db.query(
             "SELECT * FROM ledger WHERE branch_uid=? AND lifecycle_state='active'",
             (branch_uid,))
-        hidden_knowledge = False
-        hidden_author_only = False
+        # Summary projections have no per-fact ACL/provenance. Any retained
+        # author-only Ledger row (including archived/tombstoned audit rows) blocks
+        # unqualified summaries until a trusted rebuild removes the dependency.
+        author_only_rows = self.db.query(
+            "SELECT 1 FROM ledger WHERE branch_uid=? "
+            "AND (visibility='author_only' OR epistemic_role='author_knowledge') LIMIT 1",
+            (branch_uid,))
+        hidden_author_only = bool(author_only_rows)
+        hidden_knowledge = hidden_author_only
         pinned_keys = self._pinned_fact_keys(branch_uid)
         for row in ledger_rows:
             rec = dict(row)

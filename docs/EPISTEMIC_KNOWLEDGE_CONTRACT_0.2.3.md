@@ -45,7 +45,7 @@ Fork snapshots and Ledger cherry-picks copy the complete row dynamically, so bot
 - Limited POV sees a character belief/rumor only when its exact UID is in `known_by`; participants are not a knowledge grant.
 - Omniscient character POV may inspect character knowledge but never `author_only` material.
 - Literal and morphology search return `epistemic_role` and `certainty` qualifiers.
-- If author-only material is withheld, unqualified L5 summaries are suppressed even in omniscient mode because the summary format has no fact-level visibility metadata.
+- If author-only material exists in the branch, unqualified L5 summaries are suppressed even in omniscient mode because the summary format has no fact-level visibility metadata. Retained archived/tombstoned author-only rows also block summaries: their old content may still be embedded in an earlier projection.
 - Existing limited-POV summary suppression remains conservative whenever hidden restricted knowledge exists, including manuscript Writing Context.
 
 ## Non-goals

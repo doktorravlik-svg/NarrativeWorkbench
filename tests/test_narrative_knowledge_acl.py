@@ -150,6 +150,10 @@ class PersistedEpistemicContractTests(unittest.TestCase):
         self.adapter.acl.pov_mode = "omniscient"
         self.assertEqual(self.adapter.search_narrative("b", "immortal", pov_char=None, participants=[],
                                                        mode="literal"), [])
+        # Even an archived author-only row may still be represented in an
+        # older unqualified Summary, so it must continue to block Summary injection.
+        self.adapter.db.exec(
+            "UPDATE ledger SET lifecycle_state='archived' WHERE branch_uid='b'")
         context = self.adapter.build_context("b", None, [])
         self.assertTrue(context["hidden_knowledge"])
         self.assertTrue(context["hidden_author_only"])
