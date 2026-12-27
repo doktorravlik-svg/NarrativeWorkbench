@@ -120,9 +120,18 @@ class SearchMixin:
                         continue
                     # Do not return unrelated body text for a title-only hit.
                     snippet = (body_value if body_matches else title_value)[:240]
-                    results.append({"branch_uid": row["branch_uid"], "source_kind": kind,
-                                    "source_uid": row["source_uid"], "parent_uid": row["parent_uid"],
-                                    "title": title_value, "snippet": snippet})
+                    result = {"branch_uid": row["branch_uid"], "source_kind": kind,
+                              "source_uid": row["source_uid"], "parent_uid": row["parent_uid"],
+                              "title": title_value, "snippet": snippet}
+                    if kind == "ledger":
+                        result.update({
+                            "rec_type": rec["rec_type"],
+                            "certainty": rec["certainty"],
+                            "assertion_status": rec["assertion_status"],
+                            "known_by": rec.get("known_by"),
+                            "visibility": rec.get("visibility"),
+                        })
+                    results.append(result)
                     if len(results) >= limit:
                         return results
                 if len(rows) < 128:

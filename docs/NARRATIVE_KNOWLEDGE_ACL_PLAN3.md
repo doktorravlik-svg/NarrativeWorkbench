@@ -6,7 +6,8 @@
 - Missing POV fails closed for restricted records. Omniscient mode is an explicit host-selected exception for character knowledge.
 - A record explicitly carrying `visibility="author_only"` is denied by injection, narration and action gates even in omniscient character POV. This is a forward-compatible ACL hook, not yet a persisted Ledger feature.
 - Malformed ACL records fail closed rather than raising incidental key/type errors.
-- Narrative search now returns the Ledger epistemic qualifiers (`certainty`, `assertion_status`, `known_by`, `rec_type`) alongside its matching snippet. A disproved belief remains marked `disproved`; ACL does not promote it to Canon.
+- Both morphology and literal narrative search return Ledger epistemic qualifiers (`certainty`, `assertion_status`, `known_by`, `rec_type`) alongside the matching snippet. A disproved belief remains marked `disproved`; ACL does not promote it to Canon.
+- Hidden author-only records also trigger the conservative L5 Summary suppression path, preventing a summary from bypassing an explicit author-only gate when that metadata is supplied.
 
 ## Explicit limitations — do not overclaim
 
