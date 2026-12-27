@@ -25,7 +25,7 @@ class SourcePolicyFoundationTests(unittest.TestCase):
                 pass
 
     def test_schema_and_unclassified_fail_closed(self):
-        self.assertEqual(SCHEMA_VERSION, "0.2.7")
+        self.assertEqual(SCHEMA_VERSION, "0.2.8")
         cols = {r["name"] for r in self.adapter.db.query("PRAGMA table_info(writing_source_policies)")}
         self.assertIn("source_hash", cols)
         self.assertFalse(self.adapter.can_read_writing_source("main", "scene_note", "missing", "pov"))
@@ -107,6 +107,32 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             self.adapter.db.exec("UPDATE writing_source_policy_audit SET changed_by='other'")
         with self.assertRaises(sqlite3.IntegrityError):
             self.adapter.db.exec("DELETE FROM writing_source_policy_audit")
+
+    def test_schema_028_preserves_existing_registry_rows_and_extends_kinds(self):
+        self.adapter.db.exec("INSERT INTO writing_source_policies(branch_uid,source_kind,source_uid,visibility,epistemic_role,known_by,policy_revision,changed_by,changed_at,source_hash) VALUES('main','scene_note','legacy-note','character','world_fact','[]',1,'author','now',?)",("a"*64,))
+        self.adapter._mig_028()
+        row=self.adapter.db.query("SELECT source_kind,source_uid,policy_revision,source_hash FROM writing_source_policies WHERE branch_uid='main' AND source_uid='legacy-note'")
+        self.assertEqual(tuple(row[0]),("scene_note","legacy-note",1,"a"*64))
+        ddl=self.adapter.db.query("SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_source_policies'")[0]["sql"]
+        for kind in ("scene_beat","scene_outline","chapter_outline","scene_structure","character_arc"): self.assertIn("'"+kind+"'",ddl)
+        self.assertFalse(self.adapter.db.query("PRAGMA foreign_key_check"))
+
+    def test_extended_sources_share_hash_and_fail_closed_policy_resolver(self):
+        project=self.adapter.create_writing_object("main","project","Story")
+        book=self.adapter.create_writing_object("main","book","Book",project["project_uid"])
+        chapter=self.adapter.create_writing_object("main","chapter","Chapter",book["book_uid"])
+        scene=self.adapter.create_writing_object("main","scene","Scene",chapter["chapter_uid"])
+        self.adapter.save_writing_outline("main","scene",scene["scene_uid"],"Outline text",self.adapter.get_state_version("main"))
+        self.adapter.save_character_arc("main","pov",{"ghost":"fear","lie":"alone","truth":"trust","want":"safety","need":"belonging"},self.adapter.get_state_version("main"))
+        self.adapter.add_scene_beat("main",scene["scene_uid"],"turn","A private turning point",self.adapter.get_state_version("main"))
+        beat=self.adapter.db.query("SELECT beat_uid FROM writing_scene_beats WHERE branch_uid='main' AND scene_uid=?",(scene["scene_uid"],))[0]["beat_uid"]
+        for kind,uid in (("scene_outline",scene["scene_uid"]),("character_arc","pov"),("scene_beat",beat)):
+            inspected=self.adapter.inspect_source_policy("main",kind,uid)
+            self.assertIsNotNone(inspected,kind); self.assertFalse(inspected["classified"],kind)
+            self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"),kind)
+            self.adapter.set_source_policy("main",kind,uid,visibility="character",epistemic_role="character_belief",known_by=["pov"],actor="author",expected_revision=0,expected_source_hash=inspected["source_hash"])
+            self.assertTrue(self.adapter.can_read_writing_source("main",kind,uid,"pov"),kind)
+            self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"other"),kind)
 
 
 if __name__ == "__main__":

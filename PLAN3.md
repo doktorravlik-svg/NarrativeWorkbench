@@ -1184,3 +1184,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Wire the Node-only Feature Registry lifecycle suite into backend CI; this is not a browser/UI E2E test.
 - [x] Correct the existing non-unloadable-dependent assertion to preserve its established diagnostic contract; the first Node CI run exposed only this stale expectation.
 - [x] Verified complete backend CI on working-branch commit `f9968db25858f279383f6c0a2b6a42dc660a1311` (run `52149558136`; Adapter + Windows jobs passed). The Node-only Feature Registry lifecycle suite passed; UI/browser checks remain deferred to the PLAN3 UI phase.
+
+
+### P0 — Schema 0.2.8 typed Source Policy registry foundation (27.12.2026)
+- [x] Extend the registry CHECK for scene beats, scene/chapter outlines, scene structure and Character Arc; migration copies existing rows and hashes, then checks foreign keys.
+- [x] Add canonical identities and hash-bound resolver inputs for the new source kinds; missing/stale policies remain denied and legacy rows are not auto-classified.
+- [x] Add migration-preservation and CAS/POV resolver regressions for beats, scene outline and Character Arc.
+- [ ] Context egress, Summary Projection taint, Retrieval Bridge ACL and World Info host contract remain open; no protection claim for those paths.
+- [ ] Exact backend CI pending; UI/browser E2E remains deferred.

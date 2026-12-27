@@ -10,7 +10,9 @@ SOURCES = {
     "chapter_draft": ("writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content", "status", ("accepted", "review", "candidate")),
     "freeform_draft": ("writing_freeform_drafts", "draft_uid", "document_uid", "''", "content", "status", ("accepted", "review", "candidate")),
     "scene_note": ("writing_scene_notes", "note_uid", "scene_uid", "note_type", "content", "lifecycle_state", ("active",)),
+    "scene_beat": ("writing_scene_beats", "beat_uid", "scene_uid", "beat_type", "content", "lifecycle_state", ("active",)),
 }
+SUPPORTED_SOURCE_KINDS = frozenset(SOURCES) | frozenset({"scene_outline","chapter_outline","scene_structure","character_arc"})
 ROLES = {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}
 
 
@@ -23,10 +25,29 @@ def source_digest(row):
 
 class SourcePolicyMixin:
     def _canonical_policy_source(self, branch_uid, kind, uid):
-        spec = SOURCES.get(kind)
-        if spec is None:
+        if kind not in SUPPORTED_SOURCE_KINDS:
             raise ValueError("unsupported source kind")
-        table, key, parent, title, body, state, required = spec
+        if kind in ("scene_outline","chapter_outline","scene_structure"):
+            object_type = "chapter" if kind == "chapter_outline" else "scene"
+            rows = self.db.query("SELECT branch_uid,? AS source_kind,object_uid AS source_uid,object_uid AS parent_uid,'' AS title,outline_text,metadata,status,lifecycle_state,updated_at FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=? AND lifecycle_state='active'",(kind,branch_uid,object_type,uid))
+            if len(rows)!=1: return None
+            item=dict(rows[0])
+            if kind=="scene_structure":
+                try: structure=json.loads(item["metadata"] or "{}").get("scene_structure")
+                except (ValueError,TypeError,AttributeError): return None
+                if not isinstance(structure,dict) or not structure: return None
+                body=json.dumps(structure,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+            else: body=item["outline_text"]
+            if not isinstance(body,str) or not body.strip(): return None
+            return {"branch_uid":branch_uid,"source_kind":kind,"source_uid":uid,"parent_uid":uid,"title":"","body":body,"source_state":[item["status"],item["lifecycle_state"],item["updated_at"]]}
+        if kind=="character_arc":
+            rows=self.db.query("SELECT branch_uid,character_uid,ghost,lie,truth,want,need,provenance,version,lifecycle_state FROM writing_character_arcs WHERE branch_uid=? AND character_uid=? AND lifecycle_state='active' AND version>0",(branch_uid,uid))
+            if len(rows)!=1: return None
+            item=dict(rows[0]); body=json.dumps({k:item[k] for k in ("ghost","lie","truth","want","need")},ensure_ascii=False,sort_keys=True,separators=(",",":"))
+            return {"branch_uid":branch_uid,"source_kind":kind,"source_uid":uid,"parent_uid":uid,"title":"","body":body,"source_state":[item["provenance"],item["version"],item["lifecycle_state"]]}
+        spec=SOURCES.get(kind)
+        if spec is None: raise ValueError("unsupported source kind")
+        table,key,parent,title,body,state,required=spec
         rows = self.db.query(
             f"SELECT branch_uid, ? AS source_kind, {key} AS source_uid, "
             f"{parent} AS parent_uid, {title} AS title, {body} AS body, {state} AS source_state "
@@ -99,7 +120,7 @@ class SourcePolicyMixin:
 
     def _authorized_writing_source(self, branch_uid, kind, uid, pov_char, participants=None):
         """Return canonical source only when current policy and POV ACL both pass."""
-        if kind not in SOURCES:
+        if kind not in SUPPORTED_SOURCE_KINDS:
             return None
         row = self._canonical_policy_source(branch_uid, kind, uid)
         if row is None:

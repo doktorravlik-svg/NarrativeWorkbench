@@ -98,6 +98,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.5", self._mig_025),
                 ("0.2.6", self._mig_026),
                 ("0.2.7", self._mig_027),
+                ("0.2.8", self._mig_028),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -405,6 +406,37 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         """)
         # Final verification runs after all registered migrations.
 
+    def _mig_028(self):
+        """Expand typed writing-source registry without reclassifying or dropping rows."""
+        tables=self.db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        for table in tables:
+            for fk in self.db.query("PRAGMA foreign_key_list("+table["name"]+")"):
+                if fk["table"]=="writing_source_policies":
+                    raise StorageError("cannot rebuild source policy registry with inbound foreign keys")
+        self.db.exec("""
+            CREATE TABLE writing_source_policies_028 (
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid),
+                source_kind TEXT NOT NULL CHECK(source_kind IN
+                    ('scene_draft','chapter_draft','freeform_draft','scene_note','scene_beat',
+                     'scene_outline','chapter_outline','scene_structure','character_arc')),
+                source_uid TEXT NOT NULL CHECK(length(source_uid)>0),
+                visibility TEXT NOT NULL CHECK(visibility IN ('character','author_only')),
+                epistemic_role TEXT NOT NULL CHECK(epistemic_role IN
+                    ('unspecified','world_fact','character_belief','rumor','author_knowledge')),
+                known_by TEXT NOT NULL CHECK(json_valid(known_by) AND json_type(known_by)='array'),
+                policy_revision INTEGER NOT NULL CHECK(policy_revision>0),
+                changed_by TEXT NOT NULL CHECK(length(trim(changed_by))>0),
+                changed_at TEXT NOT NULL, source_hash TEXT,
+                PRIMARY KEY(branch_uid,source_kind,source_uid),
+                CHECK((visibility='author_only')=(epistemic_role='author_knowledge'))
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("INSERT INTO writing_source_policies_028 (branch_uid,source_kind,source_uid,visibility,epistemic_role,known_by,policy_revision,changed_by,changed_at,source_hash) SELECT branch_uid,source_kind,source_uid,visibility,epistemic_role,known_by,policy_revision,changed_by,changed_at,source_hash FROM writing_source_policies")
+        self.db.exec("DROP TABLE writing_source_policies")
+        self.db.exec("ALTER TABLE writing_source_policies_028 RENAME TO writing_source_policies")
+        if self.db.query("PRAGMA foreign_key_check"):
+            raise StorageError("foreign_key_check failed after source policy registry 0.2.8 rebuild")
+
     def _verify_source_policy_registry(self):
         rows = self.db.query("PRAGMA table_info(writing_source_policies)")
         expected = {'branch_uid','source_kind','source_uid','visibility','epistemic_role',
@@ -415,9 +447,12 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         if pk != {'branch_uid': 1, 'source_kind': 2, 'source_uid': 3}:
             raise StorageError("invalid 0.2.4 source policy identity")
         fk = self.db.query("PRAGMA foreign_key_list(writing_source_policies)")
-        if not any(r['table']=='branches' and r['from']=='branch_uid' and
-                   r['to']=='branch_uid' for r in fk):
+        if not any(r['table']=='branches' and r['from']=='branch_uid' and r['to']=='branch_uid' for r in fk):
             raise StorageError("missing source policy branch foreign key")
+        ddl=self.db.query("SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_source_policies'")
+        normalized="".join(str(ddl[0]["sql"] or "").lower().split()) if ddl else ""
+        for kind in ("scene_beat","scene_outline","chapter_outline","scene_structure","character_arc"):
+            if "'"+kind+"'" not in normalized: raise StorageError("source policy registry missing kind: "+kind)
 
     def _verify_trigram_search_index(self):
         rows = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
