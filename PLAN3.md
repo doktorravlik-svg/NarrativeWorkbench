@@ -5,6 +5,7 @@
 - [x] Confirmed that treating all notes as author-only would be an unsupported inference; no broad default reclassification is authorized.
 - [x] Specified a branch-scoped source-policy registry, explicit unclassified legacy state, shared search/context/retrieval resolver, World Info envelope and provider-host boundary in [WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md](docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md).
 - [x] Audited Summary deletion boundary: current preflight detects retained archived/tombstoned author-only Ledger rows, but physical DELETE removes that evidence; both legacy summaries and writing memory_summaries need suppression after a durable branch taint.
+- [~] Search containment checkpoint (27.12.2026): Schema 0.2.3 now withholds all non-Ledger/unknown source kinds from literal and FTS search until explicit source ACL exists. Shared fail-closed gate and draft + Ledger regression added. This intentionally reduces search coverage; it is not the source-policy registry or authoring-context fix.
 - [ ] Implement source-policy registry + API + shared resolver across search, context and retrieval; legacy rows remain unclassified and POV-sensitive search fails closed.
 - [ ] Implement transactional author-only DELETE taint, both-summary-store suppression, worker completion fencing and trusted idempotent rebuild/invalidation.
 - [ ] Add full migration, search paging, Context/WAL, branch/fork and worker-race regressions. No schema 0.2.4 until the whole backend package is ready.
