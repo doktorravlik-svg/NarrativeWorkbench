@@ -1,6 +1,6 @@
 """ContextMixin: extracted Adapter subsystem; behavior-preserving modularization."""
 from .common import *
-from .world_info import select_world_info_entries
+from .world_info import select_authorized_world_info_entries
 
 class ContextMixin:
     # Explicit public scene fields only; never expose arbitrary payload or ledger paths.
@@ -306,16 +306,10 @@ class ContextMixin:
                 ["scene." + field for field in self.WORLD_INFO_SCENE_FIELDS]
                 + list(self.WORLD_INFO_KNOWLEDGE_PATHS)
                 + ["canon." + field for field in self.WORLD_INFO_CANON_FIELDS])
-            # Host owns activation and persistence; Adapter independently
-            # validates the per-entry ACL envelope before generation egress.
-            from .world_info import authorize_world_info_entry
-            authorized_entries = [
-                entry for entry in world_info.get("entries", [])
-                if authorize_world_info_entry(entry, self.acl, pov_char, participants)
-            ]
-            world_info_for_pov = dict(world_info, entries=authorized_entries)
-            for decision in select_world_info_entries(
-                world_info_for_pov, scan_texts, state_snapshot=state_snapshot, allowed_paths=allowed_paths
+            # Production selector always authorizes before evaluating activation.
+            for decision in select_authorized_world_info_entries(
+                world_info, scan_texts, acl=self.acl, pov_uid=pov_char,
+                participants=participants, state_snapshot=state_snapshot, allowed_paths=allowed_paths
             ):
                 uid = decision["uid"]
                 entry_order = decision["order"]

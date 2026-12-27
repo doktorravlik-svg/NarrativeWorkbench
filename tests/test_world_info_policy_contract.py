@@ -53,3 +53,23 @@ def test_world_info_preserves_numeric_host_uids():
         "visibility": "character", "epistemic_role": "world_fact", "known_by": [],
     }
     assert authorize_world_info_entry(entry, FakeACL(), "pov")
+
+
+def test_production_selection_never_activates_unauthorized_constant_or_keyword():
+    from novelforge_adapter.world_info import select_authorized_world_info_entries
+    public = _entry("character", "world_fact", [])
+    public.update(constant=True, order=1)
+    private = _entry(known_by=["other"])
+    private["uid"] = "private"
+    private["source_policy"]["source_uid"] = "private"
+    private["source_policy"]["source_hash"] = world_info_source_digest(private)
+    private.update(constant=True, order=2, content="PRIVATE SENTINEL")
+    private["source_policy"]["source_hash"] = world_info_source_digest(private)
+    stale = _entry("character", "world_fact", [])
+    stale.update(uid="stale", key=["trigger"], content="STALE SENTINEL", order=3)
+    book = {"entries": [public, private, stale]}
+    result = select_authorized_world_info_entries(book, ["trigger"], acl=FakeACL(), pov_uid="pov")
+    assert [x["uid"] for x in result] == ["lore-1"]
+    assert "SENTINEL" not in str(result)
+    assert select_authorized_world_info_entries(book, ["trigger"], acl=FakeACL(), pov_uid=None) == []
+    assert len(book["entries"]) == 3

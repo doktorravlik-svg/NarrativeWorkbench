@@ -1237,3 +1237,9 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Previous Draft Diff commit fd424af passed backend CI 52169674329 (adapter and Windows cross-process jobs).
 - [~] Narrative diff now returns the same generic error for absent, wrong-target or policy-denied drafts; trusted editor retains diagnostic errors. Added equality regression.
 - [ ] Await exact CI for this correction; author instruction and host World Info boundaries remain open.
+
+### P0 continuation — World Info production selector (2026-12-27)
+- [x] Draft Diff existence-oracle commit 97d6381 passed backend CI 52170209828 (adapter and Windows cross-process jobs).
+- [~] Centralized Adapter production World Info selection behind mandatory ACL + explicit POV before activation. Context uses the secure selector; pure dry-run remains a diagnostic primitive, not an egress API.
+- [~] Added regression for unauthorized constant entries, stale keyword entries, missing POV and input immutability.
+- [ ] Host-side injection and author instruction contract remain open. Await exact CI for this package.

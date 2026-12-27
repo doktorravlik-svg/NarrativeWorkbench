@@ -156,3 +156,13 @@ def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
     record = dict(policy, rec_type="writing_source")
     allowed, _ = acl.can_inject(record, pov_uid, participants)
     return bool(allowed and acl.can_narrate(record, pov_uid))
+
+
+def select_authorized_world_info_entries(world_info, scan_texts, *, acl, pov_uid,
+                                         participants=None, **state):
+    """Production selection: authorize host entries before activation or content egress."""
+    if not isinstance(world_info, dict) or not isinstance(world_info.get("entries"), list):
+        return []
+    authorized = [entry for entry in world_info["entries"]
+                  if authorize_world_info_entry(entry, acl, pov_uid, participants)]
+    return select_world_info_entries(dict(world_info, entries=authorized), scan_texts, **state)
