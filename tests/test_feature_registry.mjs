@@ -61,7 +61,7 @@ test("cascade preflight rejects required dependents without partially disabling 
 
   assert.throws(
     () => registry.disable("base", { cascade: true }),
-    /required-child \\(required\\)/
+    /required-child \(required\)/
   );
   assert.deepEqual(registry.snapshot().map(item => item.status), ["active", "active", "active"]);
   assert.deepEqual(log, ["bind:base", "bind:required-child", "bind:leaf"]);
