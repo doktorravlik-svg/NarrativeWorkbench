@@ -1,0 +1,46 @@
+"""World Info host/Adapter ACL contract regressions."""
+
+from novelforge_adapter.world_info import authorize_world_info_entry, world_info_source_digest
+
+
+class FakeACL:
+    def can_inject(self, record, pov, participants):
+        known = record.get("known_by", [])
+        return (not known or pov in known), "test"
+
+    def can_narrate(self, record, pov):
+        return record.get("visibility") != "author_only", "test"
+
+
+def _entry(visibility="character", role="character_belief", known_by=None):
+    entry = {"uid": "lore-1", "content": "The courier knows the hidden route."}
+    entry["source_policy"] = {
+        "source_uid": "lore-1", "source_hash": world_info_source_digest(entry),
+        "policy_revision": 1, "host_revision": "etag-1",
+        "visibility": visibility, "epistemic_role": role,
+        "known_by": ["pov"] if known_by is None else known_by,
+    }
+    return entry
+
+
+def test_world_info_requires_current_hash_bound_host_envelope():
+    entry = _entry()
+    assert authorize_world_info_entry(entry, FakeACL(), "pov", ["pov"])
+    assert not authorize_world_info_entry({"uid": "legacy", "content": "unclassified"}, FakeACL(), "pov")
+    entry["content"] = "Changed without policy update"
+    assert not authorize_world_info_entry(entry, FakeACL(), "pov")
+
+
+def test_world_info_author_only_and_unknown_policy_fail_closed():
+    entry = _entry("author_only", "author_knowledge", [])
+    assert not authorize_world_info_entry(entry, FakeACL(), "pov")
+    entry = _entry()
+    entry["source_policy"]["epistemic_role"] = "future_unknown_role"
+    assert not authorize_world_info_entry(entry, FakeACL(), "pov")
+
+
+def test_world_info_character_belief_requires_known_by_and_pov_match():
+    assert not authorize_world_info_entry(_entry(known_by=[]), FakeACL(), "pov")
+    entry = _entry(known_by=["other"])
+    assert not authorize_world_info_entry(entry, FakeACL(), "pov")
+    assert authorize_world_info_entry(entry, FakeACL(), "other")

@@ -5,6 +5,9 @@ Callers must build scan text only from data already authorized for the active PO
 """
 from __future__ import annotations
 
+import hashlib
+import json
+
 from .state_conditions import ConditionValidationError, evaluate_state_condition
 
 
@@ -115,3 +118,40 @@ def select_world_info_entries(world_info, scan_texts, **state):
 def dry_run_world_info(world_info, scan_texts, **state):
     """Explain activation using the exact same evaluator as production selection."""
     return evaluate_world_info_activation(world_info, scan_texts, **state)
+
+
+def world_info_source_digest(entry):
+    """Hash the host-owned identity and exact text covered by its ACL envelope."""
+    uid = entry.get("uid")
+    content = entry.get("content")
+    if not isinstance(uid, str) or not uid.strip() or not isinstance(content, str):
+        return None
+    payload = json.dumps([uid, content], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
+    """Validate a host-supplied per-entry ACL envelope; never infer legacy access."""
+    if not isinstance(entry, dict) or acl is None or not isinstance(pov_uid, str) or not pov_uid.strip():
+        return False
+    policy = entry.get("source_policy")
+    if not isinstance(policy, dict):
+        return False
+    revision, host_revision = policy.get("policy_revision"), policy.get("host_revision")
+    known_by, visibility, role = policy.get("known_by"), policy.get("visibility"), policy.get("epistemic_role")
+    if (type(revision) is not int or revision < 1
+            or not isinstance(host_revision, str) or not host_revision.strip()
+            or policy.get("source_uid") != entry.get("uid")
+            or policy.get("source_hash") != world_info_source_digest(entry)
+            or visibility not in ("character", "author_only")
+            or role not in ("unspecified", "world_fact", "character_belief", "rumor", "author_knowledge")
+            or ((visibility == "author_only") != (role == "author_knowledge"))
+            or not isinstance(known_by, list)
+            or any(not isinstance(x, str) or not x.strip() for x in known_by)
+            or len(set(known_by)) != len(known_by)):
+        return False
+    if visibility == "author_only" or (role in ("character_belief", "rumor") and not known_by):
+        return False
+    record = dict(policy, rec_type="writing_source")
+    allowed, _ = acl.can_inject(record, pov_uid, participants)
+    return bool(allowed and acl.can_narrate(record, pov_uid))

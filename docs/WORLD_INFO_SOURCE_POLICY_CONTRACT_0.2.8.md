@@ -1,0 +1,18 @@
+# World Info source-policy boundary — Adapter 0.2.8
+
+## Ownership
+- The host (for example SillyTavern) owns entry identity, storage, activation settings, keyword scanning, ordering, enable/disable state, and host-side revisions.
+- The Adapter does not persist or mutate the host lorebook and does not reimplement host activation semantics.
+- The Adapter owns the generation-context trust boundary: it validates the host-supplied per-entry policy envelope, verifies the exact entry text hash, and applies POV/epistemic authorization before an activated entry can enter Context.
+- Host activation is necessary but not sufficient for injection. Adapter authorization is independently necessary.
+
+## Required entry envelope
+Each eligible entry carries `source_policy` with `source_uid` equal to `uid`, `source_hash` equal to SHA-256 of compact UTF-8 JSON `[uid, content]` (Unicode unescaped), positive integer `policy_revision`, non-empty `host_revision`, `visibility` (`character` or `author_only`), `epistemic_role` (`unspecified`, `world_fact`, `character_belief`, `rumor`, or `author_knowledge`), and unique non-empty character UIDs in `known_by`.
+
+The pair `author_only` / `author_knowledge` must match exactly. Character belief and rumor require non-empty `known_by`. Author-only content is never generation context, including omniscient mode.
+
+## Failure behavior
+Missing/unknown envelope, stale content hash, invalid host revision, malformed policy, or failed POV authorization means the entry is omitted. The Adapter never infers visibility from keywords, order, category, or legacy host metadata. The host may still display or edit such entries in its own UI; omission applies only to Adapter-built generation context.
+
+## Compatibility and rollout
+This contract is additive at the host boundary but intentionally fail-closed for legacy entries without policy metadata. Host UI controls, migration UX, localization, and browser E2E remain deferred to the PLAN3 UI phase. No host activation behavior is changed by this contract.

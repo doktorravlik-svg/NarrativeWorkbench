@@ -306,8 +306,16 @@ class ContextMixin:
                 ["scene." + field for field in self.WORLD_INFO_SCENE_FIELDS]
                 + list(self.WORLD_INFO_KNOWLEDGE_PATHS)
                 + ["canon." + field for field in self.WORLD_INFO_CANON_FIELDS])
+            # Host owns activation and persistence; Adapter independently
+            # validates the per-entry ACL envelope before generation egress.
+            from .world_info import authorize_world_info_entry
+            authorized_entries = [
+                entry for entry in world_info.get("entries", [])
+                if authorize_world_info_entry(entry, self.acl, pov_char, participants)
+            ]
+            world_info_for_pov = dict(world_info, entries=authorized_entries)
             for decision in select_world_info_entries(
-                world_info, scan_texts, state_snapshot=state_snapshot, allowed_paths=allowed_paths
+                world_info_for_pov, scan_texts, state_snapshot=state_snapshot, allowed_paths=allowed_paths
             ):
                 uid = decision["uid"]
                 entry_order = decision["order"]
