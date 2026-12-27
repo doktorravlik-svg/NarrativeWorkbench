@@ -175,3 +175,16 @@ if __name__ == "__main__":
     )
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
+
+
+def test_retrieval_bridge_fails_closed_without_current_source_policy():
+    adapter, path = make_adapter()
+    try:
+        scene, _, _, _ = build_sources(adapter)
+        scope = RetrievalScope("main", "pov", adapter.get_state_version("main"))
+        adapter.db.exec(
+            "DELETE FROM writing_source_policies WHERE branch_uid=? AND source_kind='scene_draft' AND source_uid=?",
+            ("main", scene["draft_uid"]))
+        assert resolve_writing_ref(adapter, scope, "scene_draft", scene["draft_uid"]) is None
+    finally:
+        cleanup(adapter, path)

@@ -61,6 +61,15 @@ def test_novel_context_selects_relevant_manuscript_data():
                 "value_shift": {"from_value": "Trust", "to_value": "Betrayal",
                                 "direction": "negative", "rationale": "The evidence is destroyed"}}
         a.save_scene_structure("parent", "sc1", plan, a.get_state_version("parent"))
+        # Every authoring source is explicitly classified; the context builder
+        # must not infer access merely because the source is attached to the target.
+        for kind, uid in (("scene_outline", "sc1"), ("chapter_outline", "ch1"),
+                          ("scene_structure", "sc1"), ("scene_beat", "b1")):
+            policy = a.inspect_source_policy("parent", kind, uid)
+            a.set_source_policy(
+                "parent", kind, uid, visibility="character",
+                epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+                expected_revision=0, expected_source_hash=policy["source_hash"])
         invalid_version = a.get_state_version("parent")
         try:
             a.save_scene_structure("parent", "sc1", {"pattern": "flashback"}, invalid_version)
@@ -99,6 +108,13 @@ def _put_context_summary_projection(adapter, target_type, target_uid, summary_ki
             "parent", target_type, target_uid, draft["draft_uid"],
             adapter.get_state_version("parent"), reason="accept context summary source")
         source = accepted["draft"]
+    policy_kind = "scene_draft" if target_type == "scene" else "chapter_draft"
+    policy = adapter.inspect_source_policy("parent", policy_kind, source["draft_uid"])
+    if policy and not policy["classified"]:
+        adapter.set_source_policy(
+            "parent", policy_kind, source["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
     adapter.put_summary_projection(
         "parent", target_type, target_uid, summary_kind, source["draft_uid"],
         source["content_hash"], adapter.get_state_version("parent"), summary_text)
