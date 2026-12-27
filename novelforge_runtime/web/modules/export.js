@@ -34,9 +34,13 @@ export function createExportFeature(deps) {
     const preset = $("exportPreset")?.value || "";
     const presetDefaults = EXPORT_PRESETS[preset] || {};
     const mode = $("exportMode")?.value || presetDefaults.mode || "accepted";
+    // The editor POV input is the existing authoritative user selection.
+    // Never fall back to a branch-wide or omniscient audience.
+    const pov = $("generatePov")?.value?.trim();
+    if (!pov) throw new Error(t("navigator.export.povRequired", "Select a narrative POV before exporting."));
     const payload = {
       branch_uid: state.branch,
-      pov_char: state.povChar || state.pov || "",
+      pov_char: pov,
       action,
       format: $("exportFormat")?.value || presetDefaults.format || "md",
       mode,
