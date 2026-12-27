@@ -226,7 +226,16 @@ class SearchMixin:
                     ok, _ = self.acl.can_inject(rec, pov_char, participants)
                     if not ok or not self.acl.can_narrate(rec, pov_char):
                         continue
-                results.append(dict(row))
+                result = dict(row)
+                if row["source_kind"] == "ledger":
+                    # Preserve epistemic qualifiers alongside the matching text:
+                    # a disproved/rumored belief must not be flattened into a fact.
+                    result["rec_type"] = rec["rec_type"]
+                    result["certainty"] = rec["certainty"]
+                    result["assertion_status"] = rec["assertion_status"]
+                    result["known_by"] = rec.get("known_by")
+                    result["visibility"] = rec.get("visibility")
+                results.append(result)
                 if len(results) >= limit:
                     break
             offset += len(rows)

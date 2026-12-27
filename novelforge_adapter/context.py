@@ -158,13 +158,15 @@ class ContextMixin:
         for row in ledger_rows:
             rec = dict(row)
             is_knowledge = rec["rec_type"] in ("secret", "knowledge", "clue")
-            if not self.acl.can_inject({"rec_type": rec["rec_type"], "known_by": rec["known_by"]},
+            if not self.acl.can_inject({"rec_type": rec["rec_type"], "known_by": rec["known_by"],
+                                         "visibility": rec.get("visibility")},
                                        pov_char, participants)[0]:
                 dropped.append((rec["record_uid"], "pov_filtered"))
                 if is_knowledge:
                     hidden_knowledge = True
                 continue
-            if not self.acl.can_narrate({"rec_type": rec["rec_type"], "known_by": rec["known_by"]}, pov_char):
+            if not self.acl.can_narrate({"rec_type": rec["rec_type"], "known_by": rec["known_by"],
+                                      "visibility": rec.get("visibility")}, pov_char):
                 dropped.append((rec["record_uid"], "pov_filtered"))
                 if is_knowledge:
                     hidden_knowledge = True
