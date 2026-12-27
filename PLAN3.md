@@ -1203,7 +1203,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [~] World Info host boundary implemented as a separate hash-bound per-entry envelope. Host retains identity/storage/activation; Adapter independently checks policy and POV before Context injection. Legacy entries without envelopes are withheld. Host UI/migration support remains deferred.
 - [~] Added regression coverage for Context source kinds, retrieval policy absence, World Info stale hash/unknown policy/author-only/known_by, and explicit policy fixtures for summary queue tests.
 - [~] Regression matrix now covers branch-local fork policy isolation, WAL snapshot stability plus stale outline hash denial, stale hashes for all five extended source kinds, limited POV mismatch, author-only denial in omniscient mode, and World Info unknown/stale policy. Remaining: direct prose/export/preview egress audit and host-side World Info integration.
-- [x] Unified backend CI passed on the current P0 code tree (run 7613, commit e21d1973e577fb0bffb1c1f578d170fe660d8bc1). Windows cross-process storage tests also passed. UI/browser E2E remains deferred to the PLAN3 UI phase.
+- [x] Historical backend CI passed on the earlier P0 code tree (run 7613, commit e21d1973e577fb0bffb1c1f578d170fe660d8bc1). Windows cross-process storage tests also passed. UI/browser E2E remains deferred to the PLAN3 UI phase.
 
 Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fixtures that had not yet supplied explicit source policies. Those were corrected. A Summary Projection getter regression was also found: no-POV reads must still perform stale-projection invalidation while withholding text; that fix is included in the passing tree.
 
@@ -1216,3 +1216,13 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 ### P0 compile CI correction
 - [~] Confirmed CI 52158701504 failed: five compile tests and four HTTP assertions lacked explicit POV. Updated fixture policies and POV; added real SQLite deny/stale/provenance test and UI payload forwarding. State property compatibility remains to verify against UI state wiring.
 - [ ] Re-run backend CI; do not mark complete until green. Snapshot consistency and legacy egress remain open.
+
+
+### P0 direct egress re-audit checkpoint
+
+- [~] Legacy Markdown now delegates to the narrative compile boundary with mandatory POV. Regression coverage checks authorized, wrong and missing POV, stale hash and real Markdown newlines. Full CI for this checkpoint remains pending.
+- [~] Placement ordering integration explicitly uses trusted editor compile because it tests structure, not narrative disclosure. Windows cross-process job passed in subsequent CI runs.
+- [ ] Draft Diff remains a separate editor/narrative boundary; no policy coverage claimed.
+- [ ] Author Note and Voice Sample are static author instructions currently injected by web preview; they have not been classified as POV-scoped narrative sources. Define trusted instruction versus narrative-data boundary before changing behavior.
+- [ ] World Info host activation still needs end-to-end verification. Adapter envelope validation alone does not secure host-side injection.
+- [ ] Exact current backend CI must be green before closing P0. UI/browser E2E deferred.
