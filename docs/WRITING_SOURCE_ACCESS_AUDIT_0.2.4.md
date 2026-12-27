@@ -133,3 +133,8 @@ No schema version bump, source-policy migration, UI control, provider prompt rew
 The typed registry accepts scene_beat, scene_outline, chapter_outline, scene_structure, and character_arc. Migration 0.2.8 rebuilds only the policy table, copies every existing row including revision and source hash, preserves the branch foreign key, and runs PRAGMA foreign_key_check. Existing records remain unclassified unless an explicit policy row already exists.
 
 The canonical resolver supports hash-bound policy inspection, CAS writes and POV authorization for these source types. Consumer integration is still incomplete: Writing Context insertion, Summary Projection fact-level taint, Retrieval Bridge authorization, and the external World Info host contract remain open. Do not mark those surfaces complete until their call sites and regressions are implemented.
+
+
+## Schema 0.2.8 implementation follow-up
+
+The host/Adapter World Info contract is specified separately in [WORLD_INFO_SOURCE_POLICY_CONTRACT_0.2.8.md](WORLD_INFO_SOURCE_POLICY_CONTRACT_0.2.8.md). Host activation remains authoritative for whether an entry matches; the Adapter independently validates the hash-bound per-entry policy before generation-context injection. The current Adapter implementation intentionally withholds legacy World Info entries that have no policy envelope.
