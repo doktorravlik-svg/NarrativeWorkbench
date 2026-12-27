@@ -35,3 +35,8 @@ SillyTavern 1.20.0 release notes recommend Node.js 26.15.1 or newer. The server 
 ### Native World Info runtime observation (P0 groundwork)
 
 The extension now observes `WORLD_INFO_ACTIVATED` and extracts the active ST 1.20.x context from the runtime API: `characterId` → `characters[id].name/avatar`, `tagMap[character.avatar]` → tag IDs, and the live `user_avatar` export from `personas.js`. It records only the activated entry UIDs and this context in transient memory; it does not persist lore text or claim authorization. Group chats are explicitly marked incomplete rather than guessing which member is the effective POV. Missing/malformed runtime state is also incomplete. This is an input-mapping primitive, not an ACL enforcement path: no NovelForge POV UID mapping or provider-boundary denial is implemented yet.
+
+
+### Prompt security boundary (SillyTavern 1.20.1)
+
+SillyTavern exposes awaited, mutable prompt-ready events for text and chat completion, but they run after native World Info assembly. They do not provide a stable generation identifier that safely links the earlier World Info activation event to a particular outgoing request. Parallel and quiet generations make a global “last activation” cache unsafe. This extension therefore does not claim native World Info ACL enforcement. Use NovelForge's own policy-filtered context path for protected narrative context; native World Info pre-injection protection remains a P0 integration task requiring a supported upstream hook and provider-request regression tests.

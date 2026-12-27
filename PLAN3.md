@@ -1362,3 +1362,17 @@ This is a source and release audit plus documentation synchronization. It is not
 - [ ] Map the ST character avatar/name to an explicit NovelForge POV character UID; do not infer this mapping from display names.
 - [ ] Bind authoritative disk snapshot + host policy revision/hash to activated UIDs, then enforce at the final provider request boundary for all text/chat channels.
 - [ ] Native recursive World Info scanning can still activate denied entries before the final guard; an upstream pre-scan hook or a verified final-request scrubber is still required.
+
+
+### P0 — SillyTavern 1.20.1 prompt-event boundary and concurrency audit (28.12.2026)
+
+- [x] Re-checked the exact 1.20.1 source for `CHAT_COMPLETION_PROMPT_READY` and `GENERATE_AFTER_COMBINE_PROMPTS`: both receive mutable event-data objects and are awaited before SillyTavern proceeds with the assembled prompt.
+- [x] Confirmed the text-completion event carries `{ prompt, dryRun }` and the chat-completion event carries `{ chat, dryRun }`; these are post-assembly prompt transforms, not pre-World-Info activation hooks.
+- [x] Recorded that `WORLD_INFO_ACTIVATED` is still too late to veto native World Info activation or recursive scans.
+- [x] Recorded the correlation limitation: prompt-ready events do not expose a stable generation ID shared with the activation event. Parallel/quiet generations can interleave; a process-global “last activation” variable cannot safely bind activated UIDs to a particular outgoing request.
+- [ ] Do not implement native ACL enforcement by relying on `lastNativeWorldInfoActivation`, display-name matching, or a fragile extension monkey-patch.
+- [ ] Require an upstream-supported pre-scan/pre-injection hook that carries generation identity and exact source provenance, or a maintained host integration that can prove equivalent guarantees.
+- [ ] Provider-boundary regression must cover Chat Completion and Text Completion, overlapping/quiet generations, recursive activation, all prompt channels, fail-closed behavior, and denied-sentinel absence in the actual provider request.
+- [ ] Until those conditions are met, native SillyTavern World Info ACL remains an explicit P0 blocker. Adapter-side ACL continues to protect only NovelForge-built context.
+
+This is a source-level compatibility and threat-boundary audit, not live-runtime verification and not a claim that native World Info is secured.

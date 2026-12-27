@@ -192,3 +192,12 @@ The exact upstream `public/scripts/world-info-character-filter.js` migration was
 ### ST runtime context mapping primitive
 
 SillyTavern 1.20.1 `getContext()` exposes `characterId`, `characters`, `tagMap` and `groupId`; `user_avatar` is exported from `personas.js`. The extension now reads the active character's display name and avatar filename, tag IDs from `tagMap[avatar]`, and the active persona avatar. Group chats are marked incomplete until an explicit effective-member/POV mapping exists. This closes only the runtime input extraction subtask. It does not provide a NovelForge POV UID, authorize host policies, stop recursive activation, or protect provider egress.
+
+
+### SillyTavern 1.20.1 prompt-ready event audit
+
+The exact 1.20.1 source confirms that `CHAT_COMPLETION_PROMPT_READY` receives a mutable `{ chat, dryRun }` object and is awaited before the chat-completion prompt is returned for dispatch. The text-completion path similarly awaits `GENERATE_AFTER_COMBINE_PROMPTS` with `{ prompt, dryRun }`, then continues toward provider dispatch. These events are technically mutable final-prompt hooks, but they execute after native World Info assembly; they are not pre-injection or pre-recursion hooks.
+
+There is also a request-correlation limitation. The prompt-ready event payloads do not provide a stable generation ID that can be joined to the earlier `WORLD_INFO_ACTIVATED` event. Multiple or quiet generations may overlap. Therefore a global “most recently activated UIDs” cache is not a safe way to identify which lore entries contributed to a particular outgoing request. An extension must not claim provider-boundary ACL from that pattern.
+
+A secure implementation needs a supported host hook that runs before World Info activation/recursive scanning and carries an unambiguous generation context, or an equivalent maintained upstream integration. The final provider-request test must exercise both text and chat completion, overlapping/quiet generation, recursive activation, all prompt channels, and a denied sentinel. Until then, native ST World Info remains outside the NovelForge ACL boundary.
