@@ -1149,3 +1149,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Verify complete backend CI; summaries, beats, external World Info and summary taint remain separate policy boundaries.
 
 - [x] Re-enable push-triggered backend CI for the active implementation branch; include a Writing Context POV regression for scene notes.
+
+
+### Repository integrity guard (2026-12-27)
+- [x] Restored accidental mass-deletion commit by moving only the feature branch ref back to the intact parent; `main` remained unchanged and PR #3 stayed open.
+- [x] Add a pre-test CI integrity gate: require critical project files and a minimum repository tree size; inspect the exact HEAD commit against its first parent and reject unexpected mass deletions.
+- [x] Add unit tests for deletion-budget thresholds and critical-path/tree-floor detection.
+- [ ] Enable the existing GitHub repository ruleset for branch deletion and non-fast-forward protection; the connected GitHub integration can read the ruleset but cannot change its enforcement state. Owner action required in repository Settings.
+- [ ] Confirm the integrity gate on the restored branch with the complete backend CI. UI/browser tests remain deferred per PLAN3.
