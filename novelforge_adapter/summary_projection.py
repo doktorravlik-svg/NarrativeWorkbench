@@ -94,7 +94,7 @@ class SummaryProjectionMixin:
                 self.db.rollback()
             raise
 
-    def get_summary_projection(self, branch_uid, target_type, target_uid, summary_kind):
+    def _get_summary_projection_rows(self, branch_uid, target_type, target_uid, summary_kind):
         if self._summary_taint_blocks(branch_uid):
             return []
         if target_type not in ("scene", "chapter") or summary_kind not in ("one_line", "detailed"):
@@ -136,6 +136,21 @@ class SummaryProjectionMixin:
                 ready.append(item)
         return ready
 
+
+    def get_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
+                               pov_char=None, participants=None):
+        """Return projection text only when its accepted source has a current POV policy."""
+        if not isinstance(pov_char, str) or not pov_char.strip():
+            return []
+        rows = self._get_summary_projection_rows(branch_uid, target_type, target_uid, summary_kind)
+        source_kind = "scene_draft" if target_type == "scene" else "chapter_draft"
+        ready = []
+        for item in rows:
+            if self._authorized_writing_source(
+                    branch_uid, source_kind, item.get("source_draft_uid"), pov_char, participants) is not None:
+                ready.append(item)
+        return ready
+
     def link_summary_lineage(self, parent_summary_uid, child_summary_uid, now=None):
         now = now_ts() if now is None else int(now)
         self.db.begin()
@@ -149,8 +164,8 @@ class SummaryProjectionMixin:
             for item in ((parent_summary_uid, "chapter"), (child_summary_uid, "scene")):
                 identity = self.db.query(
                     "SELECT target_uid,summary_kind FROM memory_summaries WHERE summary_uid=?", (item[0],))[0]
-                fresh = self.get_summary_projection(parent[0]["branch_uid"], item[1],
-                                                    identity["target_uid"], identity["summary_kind"])
+                fresh = self._get_summary_projection_rows(parent[0]["branch_uid"], item[1],
+                                                          identity["target_uid"], identity["summary_kind"])
                 if not any(row["summary_uid"] == item[0] for row in fresh):
                     raise VersionConflict("summary lineage requires current accepted sources")
             details = self.db.query(

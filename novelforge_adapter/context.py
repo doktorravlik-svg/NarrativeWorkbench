@@ -705,7 +705,8 @@ class ContextMixin:
                 selected = []
                 try:
                     for summary_kind in ("detailed", "one_line"):
-                        candidates = getter(branch_uid, obj_type, obj_uid, summary_kind)
+                        candidates = getter(branch_uid, obj_type, obj_uid, summary_kind,
+                                            pov_char=policy_pov_uid, participants=participants)
                         if candidates:
                             selected = candidates
                             break

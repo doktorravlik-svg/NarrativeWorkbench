@@ -132,7 +132,7 @@ def test_summary_projection_is_injected_into_novel_context_and_prefers_detailed(
         chapters=[x for x in pack["blocks"] if x["rec_type"]=="chapter_summary_projection"]
         assert len(summaries)==1 and summaries[0]["now_value"]=="DETAILED SCENE SUMMARY"
         assert len(chapters)==1 and chapters[0]["now_value"]=="CHAPTER ONE-LINE SUMMARY"
-        scene_projection = a.get_summary_projection("parent", "scene", "sc1", "detailed")
+        scene_projection = a.get_summary_projection("parent", "scene", "sc1", "detailed", pov_char="pov-a", participants=["pov-a"])
         assert len(scene_projection) == 1
         assert any(x["reason"]=="accepted_text_summary_projection"
                    and x["source_id"]==scene_projection[0]["summary_uid"] for x in pack["source_map"])
@@ -152,7 +152,7 @@ def test_summary_projection_can_join_callers_atomic_transaction():
         assert a.db.conn.in_transaction, "summary helper unexpectedly committed caller transaction"
         assert result["status"] == "ready"
         a.db.rollback()
-        visible = a.get_summary_projection("parent", "scene", "sc1", "one_line")
+        visible = a.get_summary_projection("parent", "scene", "sc1", "one_line", pov_char="pov-a", participants=["pov-a"])
         assert len(visible) == 1 and visible[0]["summary_text"] == "INITIAL SUMMARY"
     finally: close(a,p)
 
@@ -191,7 +191,7 @@ def test_stale_summary_projection_is_not_injected_into_novel_context():
             a.get_state_version("parent"), reason="replace accepted summary source")
         pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
         assert not any("STALE SUMMARY MUST NOT APPEAR" in x.get("now_value","") for x in pack["blocks"])
-        stale=a.get_summary_projection("parent","scene","sc1","detailed")
+        stale=a.get_summary_projection("parent","scene","sc1","detailed",pov_char="pov-a",participants=["pov-a"])
         assert stale==[]
     finally: close(a,p)
 
