@@ -32,3 +32,17 @@ class ModelRankerTests(unittest.TestCase):
             rank_scores({"a": float("nan")}, {"a"}, limit=1)
         with self.assertRaises(ValueError):
             rank_scores({}, set(), limit=True)
+
+
+    def test_timed_results_and_zero_dense_query(self):
+        ranker = OfflineModelRanker({"a": "key", "b": "rain"}, Dense(), Sparse())
+        result, times = ranker.search_timed("key", {"a", "b"}, limit=2)
+        self.assertEqual(result, ranker.search("key", {"a", "b"}, limit=2))
+        self.assertEqual(set(times), {"blink", "shimmer"})
+        self.assertTrue(all(v >= 0 for v in times.values()))
+        class ZeroDense(Dense):
+            def encode(self, texts):
+                return np.zeros((len(texts), 2), dtype=np.float32)
+        zero = OfflineModelRanker({"a": "key"}, ZeroDense(), Sparse())
+        self.assertEqual(zero.search("key", {"a"}, limit=1)["blink"], [])
+        self.assertEqual(zero.search("key", {"a"}, limit=1)["shimmer"], ["a"])
