@@ -83,7 +83,7 @@ class CJKTrigramSearchTests(unittest.TestCase):
         self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
         self.adapter.db.exec(
             "CREATE TEMP TRIGGER fail_on_version_write BEFORE INSERT ON meta "
-            "WHEN NEW.key='schema_version' AND NEW.value='0.2.2' "
+            "WHEN NEW.key='schema_version' AND NEW.value='0.2.3' "
             "BEGIN SELECT RAISE(ABORT,'injected_version_write_failure'); END")
         try:
             with self.assertRaisesRegex(Exception, "injected_version_write_failure"):
@@ -94,6 +94,9 @@ class CJKTrigramSearchTests(unittest.TestCase):
             "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.1")
         self.assertEqual(self.adapter.db.query(
             "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
+        ledger_columns = {row["name"] for row in self.adapter.db.query("PRAGMA table_info(ledger)")}
+        self.assertNotIn("visibility", ledger_columns)
+        self.assertNotIn("epistemic_role", ledger_columns)
         self.assertTrue(self.adapter._migrate(write_version=True))
         self.adapter._verify_trigram_search_index()
 
@@ -472,7 +475,7 @@ os._exit(74)
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
         self.adapter = Adapter(self.path, REGISTRY)
         self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.2")
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.3")
         self.adapter._verify_trigram_search_index()
         self.assertFalse(self.adapter._migrate(write_version=True))
 
