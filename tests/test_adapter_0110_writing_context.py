@@ -61,10 +61,15 @@ def test_novel_context_selects_relevant_manuscript_data():
                 "value_shift": {"from_value": "Trust", "to_value": "Betrayal",
                                 "direction": "negative", "rationale": "The evidence is destroyed"}}
         a.save_scene_structure("parent", "sc1", plan, a.get_state_version("parent"))
+        a.save_character_arc("parent", "pov-a", {
+            "ghost": "fear", "lie": "I must work alone", "truth": "Trust is possible",
+            "want": "Safety", "need": "Belonging"
+        }, a.get_state_version("parent"))
         # Every authoring source is explicitly classified; the context builder
         # must not infer access merely because the source is attached to the target.
         for kind, uid in (("scene_outline", "sc1"), ("chapter_outline", "ch1"),
-                          ("scene_structure", "sc1"), ("scene_beat", "b1")):
+                          ("scene_structure", "sc1"), ("scene_beat", "b1"),
+                          ("character_arc", "pov-a")):
             policy = a.inspect_source_policy("parent", kind, uid)
             a.set_source_policy(
                 "parent", kind, uid, visibility="character",
@@ -88,6 +93,8 @@ def test_novel_context_selects_relevant_manuscript_data():
         assert "Recover the ledger" in scene_structure_block["now_value"], "Scene / Sequel plan must be available to the writer as planning context"
         assert '"pattern": "sequel"' in scene_structure_block["now_value"], "Scene/Sequel pattern must be included in generation context"
         assert not any("The courier refuses the offer." in x for x in values), "beats are opt-in"
+        arc_block = next(x for x in pack["blocks"] if x["rec_type"] == "writing_character_arc")
+        assert "I must work alone" in arc_block["now_value"]
         assert any(x["reason"]=="bounded_previous_current_next_scene_index" for x in pack["source_map"])
         assert pack["writing_context"] is True and pack["writing"]["scene_uid"]=="sc1"
         target_block=next(x for x in pack["blocks"] if x["rec_type"]=="writing_target")
@@ -98,6 +105,31 @@ def test_novel_context_selects_relevant_manuscript_data():
                                            budget=3000,include_beats=True)
         assert any("The courier refuses the offer." in x.get("now_value","") for x in pack_beats["blocks"])
     finally: close(a,p)
+
+
+def test_context_drops_unclassified_outline_structure_arc_and_beats():
+    a,p=setup()
+    try:
+        a.save_writing_outline("parent", "scene", "sc1", "Unclassified outline",
+                               a.get_state_version("parent"))
+        a.save_scene_structure("parent", "sc1", {
+            "pattern": "sequel", "scene": {"goal": "Unclassified structure"}
+        }, a.get_state_version("parent"))
+        a.save_character_arc("parent", "pov-a", {
+            "ghost": "Unclassified arc", "lie": "", "truth": "", "want": "", "need": ""
+        }, a.get_state_version("parent"))
+        beat = a.add_scene_beat(
+            "parent", "sc1", "turn", "Unclassified beat", a.get_state_version("parent"))
+        pack = a.build_writing_context(
+            "parent", "pov-a", ["pov-a"], object_type="scene", object_uid="sc1",
+            budget=3000, include_beats=True)
+        values = [item.get("now_value", "") for item in pack["blocks"]]
+        for hidden in ("Unclassified outline", "Unclassified structure",
+                       "Unclassified arc", "Unclassified beat"):
+            assert not any(hidden in value for value in values), hidden
+        assert (beat["beat_uid"], "source_policy_denied_or_stale") in pack["dropped"]
+    finally:
+        close(a,p)
 
 def _put_context_summary_projection(adapter, target_type, target_uid, summary_kind, summary_text, source=None):
     if source is None:
