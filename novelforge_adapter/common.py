@@ -371,27 +371,47 @@ class KnowledgeAccessController:
     def __init__(self, pov_mode="limited"):
         self.pov_mode = pov_mode
 
+    @staticmethod
+    def _author_only(rec):
+        # Forward-compatible policy hook. Current Ledger schema has no persisted
+        # visibility column yet; callers must never infer this flag from free text.
+        return isinstance(rec, dict) and rec.get("visibility") == "author_only"
+
     def can_inject(self, rec, pov_char, participants):
+        if not isinstance(rec, dict) or not isinstance(rec.get("rec_type"), str):
+            return False, "invalid_record"
+        # Author-only material is not made narratable by omniscient character POV.
+        if self._author_only(rec):
+            return False, "author_only"
         if rec["rec_type"] not in ("secret","knowledge","clue"):
             return True, ""
         known = parse_known(rec.get("known_by"))
-        if pov_char in known:
+        if isinstance(pov_char, str) and pov_char in known:
             return True, ""
         if self.pov_mode == "omniscient":
             return True, "omniscient pov"
+        # Participants are not an information grant.
         return False, "pov_filtered"
 
     def can_act_on(self, rec, character_uid):
+        if not isinstance(rec, dict) or not isinstance(rec.get("rec_type"), str):
+            return False
+        if self._author_only(rec):
+            return False
         if rec["rec_type"] not in ("secret","knowledge","clue"):
             return True
-        return character_uid in parse_known(rec.get("known_by"))
+        return isinstance(character_uid, str) and character_uid in parse_known(rec.get("known_by"))
 
     def can_narrate(self, rec, pov_char):
+        if not isinstance(rec, dict) or not isinstance(rec.get("rec_type"), str):
+            return False
+        if self._author_only(rec):
+            return False
         if rec["rec_type"] not in ("secret","knowledge","clue"):
             return True
         if self.pov_mode == "omniscient":
             return True
-        return pov_char in parse_known(rec.get("known_by"))
+        return isinstance(pov_char, str) and pov_char in parse_known(rec.get("known_by"))
 
 # ---------- хранилище ----------
 class SQLiteStore:
