@@ -59,6 +59,7 @@ class SourcePolicyFoundationTests(unittest.TestCase):
         result = self.adapter.set_source_policy("main", "scene_note", uid, **args)
         self.assertEqual(result["policy_revision"], 1)
         self.assertTrue(self.adapter.can_read_writing_source("main", "scene_note", uid, "pov"))
+        self.assertFalse(self.adapter.can_read_writing_source("main", "scene_note", uid, None))
         self.assertFalse(self.adapter.can_read_writing_source("main", "scene_note", uid, "other"))
         self.assertFalse(self.adapter.can_read_writing_source("sibling", "scene_note", uid, "pov"))
         with self.assertRaises(VersionConflict):
