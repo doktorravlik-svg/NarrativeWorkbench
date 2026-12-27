@@ -21,3 +21,11 @@ The host must derive the allowed branch, lifecycle, revision and POV before per-
 ## Production gate
 
 No automatic model activation, SQLite migration, vector extension, prompt injection or replacement of FTS5 in this package. Promote only after measured improvement, zero ACL leakage, deterministic fallback and CI. Optional FP32 is an accuracy reference, not the default.
+
+## Offline benchmark API (PLAN3)
+
+`novelforge_runtime.retrieval_benchmark.evaluate` accepts query relevance grades, explicit authorized IDs and rankings keyed by query ID. It computes macro Recall@K, MRR@K, nDCG@K and counts distinct unauthorized IDs across each complete returned ranking, including beyond K. Duplicate IDs are ignored after their first occurrence. No-answer queries score zero and remain in the denominator; report them separately in future production experiments. Relevance labels outside the authorized scope and mismatched query IDs are rejected.
+
+The committed `benchmarks/retrieval/estaran_smoke.json` is entirely synthetic. It includes Russian/English paraphrase labels, no-answer, foreign branch and secret-decoy cases. Its baseline is a manually specified ranking for harness verification only, not measured FTS or model output. CI validates the harness without network or optional model dependencies.
+
+Run `python -m unittest discover -s tests -p test_retrieval_benchmark.py`. A real benchmark must record model revisions and manifests, corpus snapshot, query split, scoped SQL, candidate K, hardware and latency. Leakage must be zero before promotion. The evaluator does not enforce ACL: authorization must be applied by each actual channel before its top-K and rechecked at materialization.
