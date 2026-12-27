@@ -122,7 +122,7 @@ export function createFeatureRegistry() {
       .filter(dep => dep.required || typeof dep.feature.destroy !== "function");
     if (blocked.length) {
       const reasons = blocked.map(dep => `${dep.name}${dep.required ? " (required)" : " (no destroy())"}`);
-      throw new Error(`Cannot cascade-disable "${name}": dependent features cannot be safely disabled: ${reasons.join(", ")}`);
+      throw new Error(`Cannot cascade-disable "${name}": dependent features lack destroy() or are required: ${reasons.join(", ")}`);
     }
     const depth = target => {
       let max = 0;
