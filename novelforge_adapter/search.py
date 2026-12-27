@@ -126,8 +126,8 @@ class SearchMixin:
                     if kind == "ledger":
                         result.update({
                             "rec_type": rec["rec_type"],
-                            "certainty": rec["certainty"],
-                            "assertion_status": rec["assertion_status"],
+                            "certainty": rec.get("certainty"),
+                            "assertion_status": rec.get("assertion_status"),
                             "known_by": rec.get("known_by"),
                             "visibility": rec.get("visibility"),
                         })
@@ -240,8 +240,8 @@ class SearchMixin:
                     # Preserve epistemic qualifiers alongside the matching text:
                     # a disproved/rumored belief must not be flattened into a fact.
                     result["rec_type"] = rec["rec_type"]
-                    result["certainty"] = rec["certainty"]
-                    result["assertion_status"] = rec["assertion_status"]
+                    result["certainty"] = rec.get("certainty")
+                    result["assertion_status"] = rec.get("assertion_status")
                     result["known_by"] = rec.get("known_by")
                     result["visibility"] = rec.get("visibility")
                 results.append(result)
