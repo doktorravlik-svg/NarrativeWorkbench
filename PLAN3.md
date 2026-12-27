@@ -1,6 +1,11 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Previous baseline/verifier CI #7356 passed (01023398).
+- [x] Added offline scoped Blink/Shimmer adapter, stable tie ordering, finite score checks and synthetic regressions.
+- [x] Added four-channel FTS/Blink/Shimmer/RRF benchmark runner; dense/sparse latency is measured jointly, not separately.
+- [x] Downloader refuses stale nonempty destinations and verifies checksums after download.
+- [ ] Run exact new CI; actual weights/inference blocked by execution environment DNS. Run explicit download and benchmark on network-enabled host; no production integration or migration.
 - [x] Benchmark harness package CI #7342 passed (cda641b).
 - [x] Added isolated scoped SQLite FTS5 baseline, synthetic corpus runner and regression tests.
 - [x] Added offline model artifact inventory/checksum verifier and regression tests.
