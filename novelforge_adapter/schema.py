@@ -95,6 +95,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.3", self._mig_023),
                 ("0.2.4", self._mig_024),
                 ("0.2.5", self._mig_025),
+                ("0.2.6", self._mig_026),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -330,6 +331,33 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         if invalid and invalid[0]["n"]:
             raise StorageError("Ledger epistemic visibility/role invariant failed during 0.2.3 migration")
 
+    def _mig_026(self):
+        """Bind explicit source policies to canonical content; legacy stays unclassified."""
+        cols = {r["name"] for r in self.db.query("PRAGMA table_info(writing_source_policies)")}
+        if "source_hash" not in cols:
+            self.db.exec("ALTER TABLE writing_source_policies ADD COLUMN source_hash TEXT")
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS writing_source_policy_audit (
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid),
+                source_kind TEXT NOT NULL,
+                source_uid TEXT NOT NULL,
+                policy_revision INTEGER NOT NULL,
+                source_hash TEXT NOT NULL CHECK(length(source_hash)=64),
+                visibility TEXT NOT NULL,
+                epistemic_role TEXT NOT NULL,
+                known_by TEXT NOT NULL CHECK(json_valid(known_by) AND json_type(known_by)='array'),
+                changed_by TEXT NOT NULL,
+                changed_at TEXT NOT NULL,
+                PRIMARY KEY(branch_uid,source_kind,source_uid,policy_revision)
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_source_policy_audit_no_update
+            BEFORE UPDATE ON writing_source_policy_audit BEGIN
+            SELECT RAISE(ABORT,'source policy audit is append-only'); END""")
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_source_policy_audit_no_delete
+            BEFORE DELETE ON writing_source_policy_audit BEGIN
+            SELECT RAISE(ABORT,'source policy audit is append-only'); END""")
+
     def _mig_025(self):
         """Repair canonical Ledger unicode61 update coverage and stale rows."""
         self.db.exec("DROP TRIGGER IF EXISTS trg_fts_ledger_update")
@@ -377,7 +405,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
     def _verify_source_policy_registry(self):
         rows = self.db.query("PRAGMA table_info(writing_source_policies)")
         expected = {'branch_uid','source_kind','source_uid','visibility','epistemic_role',
-                    'known_by','policy_revision','changed_by','changed_at'}
+                    'known_by','policy_revision','changed_by','changed_at'} | ({'source_hash'} if self._ver_tuple(SCHEMA_VERSION) >= (0,2,6) else set())
         if {r['name'] for r in rows} != expected:
             raise StorageError("invalid 0.2.4 source policy registry columns")
         pk = {r['name']: r['pk'] for r in rows if r['pk']}

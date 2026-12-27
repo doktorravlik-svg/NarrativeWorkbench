@@ -1119,3 +1119,12 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Updated runtime, workflow and historical schema test gate to 0.2.5. Adapter release unchanged.
 - [x] Added independent index-only body regression and field_path reindex regression. No local execution or exact package CI result claimed.
 - [ ] Verify migration rollback, trigram and unicode61 paths and exact CI; source policy resolver and summary taint remain open. UI deferred.
+
+
+### PLAN3 — Schema 0.2.6 source policy foundation
+
+- [x] Corrected populated 0.1.28 placement upgrade test current-version expectation after exact CI failure at test_adapter_020_placements.py:211.
+- [x] Added canonical-content hash binding and append-only policy audit table. Existing policies without hashes remain unclassified.
+- [x] Added explicit source policy inspect/write/read API with branch-scoped canonical identity, CAS revision, content hash fence, explicit role/visibility validation and fail-closed read.
+- [ ] API is not yet wired to search, Writing Context, World Info or summary workers; no egress expansion claimed. Add integration and race tests before enabling.
+- [ ] Await exact CI; no local execution claimed. UI deferred.
