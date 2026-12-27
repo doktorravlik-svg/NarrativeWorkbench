@@ -1110,3 +1110,12 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added exact canonical indexed title/body check in ranked FTS path only (ab1c179). Nulls are compared without normalization.
 - [ ] Await combined CI on corrected HEAD; verify forged-index regression and Windows separately. No backend green claim yet.
 - [ ] Review canonical-field FTS trigger coverage and stale-index repair; source-policy API/resolver and summary taint remain open.
+
+
+### PLAN3 — Schema 0.2.5 canonical Ledger FTS trigger repair
+
+- [x] Run 52129167805 on d78a624: Windows cross-process passed; Adapter failed at tests/test_adapter_0123_memory_queue_schema.py:116, stale hard-coded 0.2.3 assertion. Migration tests before that point passed; later tests did not run.
+- [x] Forward migration 0.2.5 replaces unicode61 Ledger update trigger with complete canonical field coverage and OLD branch/UID cleanup, and rebuilds Ledger FTS rows from active canonical records.
+- [x] Updated runtime, workflow and historical schema test gate to 0.2.5. Adapter release unchanged.
+- [x] Added independent index-only body regression and field_path reindex regression. No local execution or exact package CI result claimed.
+- [ ] Verify migration rollback, trigram and unicode61 paths and exact CI; source policy resolver and summary taint remain open. UI deferred.

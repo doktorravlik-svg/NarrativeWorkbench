@@ -178,6 +178,18 @@ def test_fts_candidate_never_emits_index_owned_ledger_text():
             participants=["pov-a"], kinds=["ledger"], mode="morphology", limit=10)
         # A matching forged index is not proof that canonical content matched.
         assert not [row for row in rows if row["source_uid"] == "canonical-search"], rows
+        # Correct title alone must not authorize an index-only body match.
+        adapter.db.exec(
+            "DELETE FROM fts_narrative WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            ("parent", "ledger", "canonical-search"))
+        adapter.db.exec(
+            "INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body) VALUES(?,?,?,?,?,?)",
+            ("parent", "ledger", "canonical-search", "item", "snapshot.test",
+             "IndexOnlySecretToken"))
+        adapter.db.conn.commit()
+        rows = adapter.search_narrative("parent", "IndexOnlySecretToken", pov_char="pov-a",
+            participants=["pov-a"], kinds=["ledger"], mode="morphology", limit=10)
+        assert not [row for row in rows if row["source_uid"] == "canonical-search"], rows
         adapter.db.exec(
             "DELETE FROM fts_narrative WHERE branch_uid=? AND source_kind=? AND source_uid=?",
             ("parent", "ledger", "canonical-search"))
@@ -199,6 +211,23 @@ def test_fts_candidate_never_emits_index_owned_ledger_text():
         close(adapter, path)
 
 
+def test_ledger_fts_reindexes_field_path_and_lifecycle():
+    adapter, path = setup()
+    try:
+        insert_record(adapter, "trigger-search", "item", "Moonwell canonical inventory")
+        adapter.db.exec("UPDATE ledger SET field_path=? WHERE record_uid=?",
+                        ("snapshot.renamed", "trigger-search"))
+        rows = adapter.db.query(
+            "SELECT parent_uid,title,body FROM fts_narrative "
+            "WHERE branch_uid=? AND source_kind='ledger' AND source_uid=?",
+            ("parent", "trigger-search"))
+        assert len(rows) == 1, rows
+        assert rows[0]["title"] == "snapshot.renamed", rows
+        assert rows[0]["body"] == "Moonwell canonical inventory", rows
+    finally:
+        close(adapter, path)
+
+
 if __name__ == "__main__":
     import unittest
     suite = unittest.TestSuite(unittest.FunctionTestCase(fn) for fn in (
@@ -207,6 +236,7 @@ if __name__ == "__main__":
         test_fts_ranking_and_ledger_acl_recheck_share_snapshot,
         test_unclassified_draft_search_fails_closed_in_both_modes,
         test_fts_candidate_never_emits_index_owned_ledger_text,
+        test_ledger_fts_reindexes_field_path_and_lifecycle,
     ))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
