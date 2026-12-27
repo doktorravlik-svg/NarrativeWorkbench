@@ -2,7 +2,7 @@
 
 Date: 2026-12-27  
 Baseline: Schema 0.2.3 / Adapter 0.2.3.0-rc1  
-Status: original 0.2.4 audit baseline; source-policy search/context integration shipped in Schema 0.2.6. Summary taint and worker fencing are implemented in Schema 0.2.7 on a separate feature branch; final CI is pending.
+Status (rechecked 2026-12-27 against working branch `work/novelforge-output-contract-e1-e8`): source-policy foundation and partial search/context integration are present in Schema 0.2.6/0.2.7; exact supported kinds and uncovered egress paths are listed below. Summary taint and worker fencing are implemented for physical author-only Ledger purge in Schema 0.2.7; CI run `52149558136` passed on code commit `f9968db25858f279383f6c0a2b6a42dc660a1311`. This does NOT mean full source ACL coverage is complete.
 
 ## Executive finding
 
@@ -31,6 +31,18 @@ This audit does not conclude that every Scene Note, Draft or Freeform document i
 | Legacy L5 summaries | summaries | Base Context | No per-fact visibility/provenance; existing suppression is conservative only while hidden Ledger knowledge is detectable |
 | Writing Summary Projections | memory_summaries + memory_summary_lineage | Writing Context | Bound to accepted Draft source identity/hash, but no fact-level audience metadata |
 | Provider-supplied prompt text | Runtime/provider boundary | May be included by host integration | Adapter cannot authorize opaque text it did not resolve from a canonical source |
+
+## Rechecked implementation matrix — working branch 2026-12-27
+
+This section supersedes any broad reading of the historical audit statements above.
+
+| Surface | Verified current behavior | Remaining gap |
+|---|---|---|
+| Literal + morphology search | Current policy, source hash and canonical FTS parity are checked for scene/chapter/Freeform Drafts and active Scene Notes; Ledger uses its own ACL. | Only four non-Ledger source kinds are registered; no Beat/Outline/Arc/Projection search kinds. |
+| Writing Context | Active Scene Notes and explicitly selected revision Drafts use the source-policy resolver. Summary taint suppresses both legacy and projection summaries after Ledger purge. | Beats, object outlines, scene-structure metadata and Character Arc are inserted directly without source-policy authorization. Summary taint is not per-fact POV ACL. |
+| Retrieval bridge | Read-only branch/revision/lifecycle fencing exists for accepted scene/chapter Drafts and current summaries. | The bridge does not invoke the source-policy resolver; it is experimental and not connected to generation. |
+| World Info / provider prompt | External host resolution remains outside canonical Adapter source policy. | Needs a stable per-entry envelope and host/runtime enforcement; not implemented. |
+| Physical author-only Ledger purge | Schema 0.2.7 raises branch taint transactionally, invalidates both summary stores, fences workers/rollups and requires trusted manifest clear. | This is specifically Ledger purge protection; it does not solve ACL for every writing source or auto-regenerate summaries. |
 
 ## Access-policy contract proposed for the next implementation package
 

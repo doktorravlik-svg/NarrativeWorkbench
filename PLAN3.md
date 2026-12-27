@@ -5,17 +5,17 @@
 - [x] Confirmed that treating all notes as author-only would be an unsupported inference; no broad default reclassification is authorized.
 - [x] Specified a branch-scoped source-policy registry, explicit unclassified legacy state, shared search/context/retrieval resolver, World Info envelope and provider-host boundary in [WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md](docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md).
 - [x] Audited Summary deletion boundary: current preflight detects retained archived/tombstoned author-only Ledger rows, but physical DELETE removes that evidence; both legacy summaries and writing memory_summaries need suppression after a durable branch taint.
-- [~] Search containment checkpoint (27.12.2026): Current search containment withholds all non-Ledger/unknown source kinds from literal and FTS search until explicit source ACL exists. Shared fail-closed gate and draft + Ledger regression added. This intentionally reduces search coverage; it is not the source-policy registry or authoring-context fix.
-- [ ] Implement source-policy registry + API + shared resolver across search, context and retrieval; legacy rows remain unclassified and POV-sensitive search fails closed.
-- [ ] Implement transactional author-only DELETE taint, both-summary-store suppression, worker completion fencing and trusted idempotent rebuild/invalidation.
-- [ ] Add full migration, search paging, Context/WAL, branch/fork and worker-race regressions. Schema 0.2.4 storage foundation exists; this full matrix remains open.
+- [~] Search/source-policy integration is partial, not a blanket non-Ledger block: `search_narrative` enforces current policy + canonical FTS parity for `scene_draft`, `chapter_draft`, `freeform_draft`, and `scene_note`; Ledger retains its separate epistemic ACL. Unknown kinds fail closed. This is verified in `novelforge_adapter/search.py` and `source_policy.py`.
+- [~] Source-policy registry/API and shared resolver exist, but the registry CHECK and `SOURCES` map cover only those four writing kinds. Context applies it to active Scene Notes and explicitly selected revision drafts; it does NOT yet gate Beats, Outline, Scene Structure metadata, Character Arc, Summary Projections, or every accepted-prose path. The experimental retrieval bridge does not call this resolver. World Info remains a host boundary.
+- [x] Implemented Schema 0.2.7 transactional physical purge of author-only Ledger records, branch taint, suppression/invalidation of both legacy `summaries` and `memory_summaries`, cancellation/fencing of Summary workers and chapter rollups, plus trusted branch/version-bound rebuild-manifest acknowledgement. This is Ledger-delete safety, not general source ACL coverage; clear does not regenerate summaries.
+- [~] Regression coverage exists for policy CAS/hash/lifecycle, literal + FTS filtering, context note selection, summary invalidation, worker fencing, trusted clear, and tainted fork isolation. The full all-source migration/search-paging/Context-WAL/retrieval/World-Info matrix is NOT complete.
 - [ ] UI controls/help localization and browser E2E remain deferred until PLAN3 UI phase.
 
 ## Context and FTS search snapshot consistency (27.12.2026)
 - [x] Wrapped complete `build_context`, `build_writing_context` and `search_narrative` multi-query reads in one borrowed-or-owned SQLite read snapshot; nested calls do not start/finish a caller-owned transaction.
 - [x] Added real two-Adapter/WAL regressions for Ledger mutation during base context assembly, manuscript outline mutation during writing context assembly, and secret `known_by` mutation between FTS ranking and ACL recheck.
 - [x] Verified contract: in-flight response remains internally consistent; next request observes the committed state. This does not promise freshness or replace explicit branch-version fencing.
-- [ ] Run one unified backend + strict-contract CI for this complete package. UI workflows remain deferred.
+- [x] Unified backend workflow passed on code commit `f9968db25858f279383f6c0a2b6a42dc660a1311` (run `52149558136`; Adapter full regression + contract smoke + Windows storage jobs green). UI workflows remain deferred. This validates the snapshot tests present in that commit, not the still-open source-class ACL work below.
 - [ ] Reveal-condition execution, author-only ACL semantics and fact-level summary ACL remain separate contracts; do not infer them from snapshot consistency.
 
 # PLAN3 — План доставки фич и миграции 0.2.0
