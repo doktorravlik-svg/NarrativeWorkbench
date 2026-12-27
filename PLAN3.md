@@ -1340,3 +1340,5 @@ This is a source and release audit plus documentation synchronization. It is not
 - [ ] Native SillyTavern prompt injection still does not call the Adapter evaluator; this does not close native ACL P0.
 - [ ] Runtime must map current ST character filename, tag IDs and persona avatar ID into the Adapter state snapshot before end-to-end parity is claimed.
 - [ ] Upstream awaited pre-injection hook and provider-request sentinel test remain open.
+
+- [x] Added strict ST 1.20 characterFilter normalization and round-trip export; invalid type/state/shape is rejected rather than silently dropped.

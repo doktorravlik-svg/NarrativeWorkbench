@@ -37,7 +37,7 @@ ENTRY_DEFAULTS = {
     "depth": 4, "group": "", "groupOverride": False, "useGroupScoring": False,
     "scanDepth": None, "caseSensitive": False, "matchWholeWords": False,
     "automationId": "", "role": 0, "sticky": 0, "cooldown": 0, "delay": 0,
-    "vectorized": False,
+    "vectorized": False, "characterFilter": [],
 }
 KNOWN_ENTRY_FIELDS = frozenset(ENTRY_DEFAULTS) | {"uid", "extensions", "state_condition", "source_policy", "host_revision"}
 _BOOL_FIELDS = (
@@ -178,6 +178,22 @@ def _normalize_entry(raw, dict_key, fallback_uid, warnings):
         except (ConditionValidationError, TypeError, ValueError) as exc:
             raise ValueError("%s: invalid state condition" % label) from exc
         entry["state_condition"] = condition
+    character_filter = raw.get("characterFilter", [])
+    if character_filter is None:
+        character_filter = []
+    if not isinstance(character_filter, list) or len(character_filter) > 500:
+        raise ValueError("%s characterFilter: expected an array of at most 500 items" % label)
+    normalized_filter = []
+    for item in character_filter:
+        if not isinstance(item, dict):
+            raise ValueError("%s characterFilter: item must be an object" % label)
+        kind, name, state = item.get("type"), item.get("name"), item.get("state", "oneOf")
+        if kind not in ("character", "tag", "persona") or not isinstance(name, str) or not name.strip():
+            raise ValueError("%s characterFilter: invalid type or name" % label)
+        if state not in ("oneOf", "required", "excluded"):
+            raise ValueError("%s characterFilter: invalid state" % label)
+        normalized_filter.append({"type": kind, "name": name, "state": state})
+    entry["characterFilter"] = normalized_filter
     entry["key"] = _as_str_list(raw.get("key"), warnings, label + " key")
     entry["keysecondary"] = _as_str_list(
         raw.get("keysecondary"), warnings, label + " keysecondary")

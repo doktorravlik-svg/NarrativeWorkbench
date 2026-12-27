@@ -118,6 +118,19 @@ class SillyTavern120FilterSemanticsTests(unittest.TestCase):
         self.assertEqual(denied[0]["reason"], "character_filter_mismatch")
         self.assertEqual(denied[0]["content"], "")
 
+class SillyTavern120FilterRoundTripTests(unittest.TestCase):
+    def test_character_filter_round_trip_and_validation(self):
+        raw = {"entries": [{"uid": 91, "content": "persona lore", "characterFilter": [
+            {"type": "persona", "name": "avatar-1", "state": "required"},
+            {"type": "tag", "name": "spoilers", "state": "excluded"}]}]}
+        normalized = normalize_world_info(raw)
+        exported = build_world_info_export(normalized)
+        self.assertEqual(exported["entries"]["91"]["characterFilter"], raw["entries"][0]["characterFilter"])
+        for bad in ([{"type": "persona", "name": "avatar-1", "state": "mandatory"}],
+                    [{"type": "unknown", "name": "x", "state": "oneOf"}], "not-an-array"):
+            with self.assertRaises(ValueError):
+                normalize_world_info({"entries": [{"uid": 92, "content": "x", "characterFilter": bad}]})
+
 class LocationResolutionExactTests(unittest.TestCase):
     def test_no_partial_or_ambiguous_casefold_match(self):
         fx = _Fixture()
