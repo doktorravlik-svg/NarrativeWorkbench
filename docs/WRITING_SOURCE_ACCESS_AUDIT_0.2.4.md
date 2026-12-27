@@ -1,0 +1,116 @@
+# Writing-source access audit and 0.2.4 design gate
+
+Date: 2026-12-27  
+Baseline: Schema 0.2.3 / Adapter 0.2.3.0-rc1  
+Status: audit confirmed; implementation and migration are not yet shipped.
+
+## Executive finding
+
+Schema 0.2.3 closes the typed Ledger visibility gap, but that policy does not cover every text source that can reach a POV-sensitive operation. The current code has a concrete P0 gap in narrative search:
+
+- The FTS index and literal search cover accepted scene/chapter/Freeform Drafts, active Scene Notes and Ledger rows.
+- search_narrative() applies KnowledgeAccessController only to source_kind='ledger'.
+- For accepted Drafts and Scene Notes, both morphology and literal modes can return a matching snippet without a source-level audience/POV check.
+- The FTS index is a derived ranking structure; it is not an authorization boundary.
+
+The manuscript Context Builder also assembles several authoring sources that do not have a shared typed access policy: outlines, Scene Notes, Beats, scene-structure metadata, Character Arc guidance, accepted prose, Freeform prose and Summary Projections. World Info is resolved from an external SillyTavern-compatible source and currently has no per-entry ACL contract in the Adapter. Provider-supplied prompt text is outside the Adapter's canonical source model.
+
+This audit does not conclude that every Scene Note, Draft or Freeform document is author-only. That would be an unsafe inference and would break legitimate authoring workflows.
+
+## Confirmed source inventory
+
+| Source | Current storage / resolver | Current use | Access-policy gap |
+|---|---|---|---|
+| Ledger facts | ledger.visibility, ledger.epistemic_role, known_by | Base Context, FTS/literal search | Schema 0.2.3 policy exists; retained author-only rows suppress unqualified base summaries |
+| Accepted scene/chapter Drafts | writing_scene_drafts, writing_chapter_drafts | Writing Context, FTS/literal search, Summary source | No persisted audience/epistemic policy; search currently does not apply Ledger ACL to them |
+| Accepted Freeform Drafts | writing_freeform_drafts | Writing Context, FTS/literal search, retrieval | No persisted audience/epistemic policy |
+| Scene Notes | writing_scene_notes | Writing Context, FTS/literal search | No persisted audience/epistemic policy; note type is not an ACL |
+| Scene Beats / outlines / scene structure | Beats table and writing_object_state metadata | Optional Writing Context | No common typed policy; metadata keys and free text must not be guessed as public/private |
+| Character Arc guidance | Character Arc state | Writing Context for selected POV character | Existing selection is POV-specific, but this is not a general source ACL contract |
+| World Info | Host resolve_world_info(branch_uid) result | Base Context L6 | External entry identity/audience/known-by policy is not enforced by the Adapter |
+| Legacy L5 summaries | summaries | Base Context | No per-fact visibility/provenance; existing suppression is conservative only while hidden Ledger knowledge is detectable |
+| Writing Summary Projections | memory_summaries + memory_summary_lineage | Writing Context | Bound to accepted Draft source identity/hash, but no fact-level audience metadata |
+| Provider-supplied prompt text | Runtime/provider boundary | May be included by host integration | Adapter cannot authorize opaque text it did not resolve from a canonical source |
+
+## Access-policy contract proposed for the next implementation package
+
+### 1. One branch-scoped source-policy registry
+
+Use a single canonical policy resolver for source kinds rather than adding slightly different visibility columns to every content table. The registry identity must include:
+
+- branch_uid;
+- a closed source_kind enum;
+- the exact canonical source_uid;
+- visibility/audience state;
+- epistemic role;
+- explicit known_by identifiers;
+- policy revision and audit metadata.
+
+The registry must not use title, prose, note type, source message, prompt wording or reveal_condition as an implicit ACL grant. A source UID must resolve to exactly one row of the expected kind in the same branch before its content can be materialized.
+
+### 2. No inferred classification for legacy prose
+
+Legacy sources migrate to an explicit unclassified policy state. Do not silently mark every note as author-only, and do not silently promote all old prose to a world fact.
+
+For POV-sensitive search/retrieval, unclassified must fail closed: it may be ranked internally by FTS, but its body/snippet must not leave the Adapter. Authoring-only workflows may display the source as unclassified with provenance; this is not permission to treat it as character knowledge.
+
+New writes must either supply a policy explicitly or remain unclassified. UI controls and localization are deferred to the PLAN3 UI phase; backend APIs and tests must exist first.
+
+### 3. Shared semantics
+
+- character visibility is not equivalent to author_only; a character-visible source can still be a restricted belief or rumor.
+- character_belief and rumor require non-empty explicit known_by; participant lists are not a grant.
+- author_only is never made visible by omniscient character POV.
+- world_fact is a typed assertion, not Accepted Canon.
+- Invalid, missing, cross-branch or mismatched policy references fail closed.
+- Source policy is rechecked in the same SQLite read snapshot as canonical content materialization.
+
+### 4. Apply policy at every egress
+
+The implementation must use the same resolver in:
+1. morphology and literal search_narrative paths, before returning snippets;
+2. Writing Context source selection (including notes, beats, outlines, accepted prose, Freeform and Summary Projections);
+3. base Context World Info selection, using stable entry IDs and host-provided policy metadata;
+4. the retrieval bridge before returning source text to a caller.
+
+FTS remains a candidate-ranking mechanism only. Filtering after a snippet has already been returned is too late. Search must continue paging through ranked candidates after denied sources are removed so public results are not starved by hidden matches.
+
+### 5. World Info and external prompt boundary
+
+World Info needs stable per-entry identity plus an explicit policy envelope from its host resolver. Missing or malformed policy must not become a visibility grant. SillyTavern activation rules (constant, keyword, selective logic and state conditions) remain separate from authorization.
+
+Opaque provider-supplied prompt text cannot be made safe by an Adapter-side heuristic. The runtime/host must submit structured source envelopes and only append text after source authorization. Raw provider text is untrusted input, not canonical memory and not an ACL authority. This phase must not claim control over third-party prompt assembly that bypasses the Adapter.
+
+## Summary invalidation after physical deletion
+
+The current author-only preflight scans retained Ledger rows, including archived and tombstoned rows. That is conservative while the row remains stored. A physical DELETE removes the evidence that the preflight currently relies on.
+
+A safe implementation therefore needs a durable branch-scoped taint/invalidation signal created transactionally when an author-only Ledger row is physically deleted. Context must check that signal and suppress both legacy summaries and writing memory_summaries, including chapter ancestors reached through memory_summary_lineage. Summary workers must not be able to publish an old in-flight result after the taint is raised.
+
+The taint may only be cleared through an explicit trusted rebuild/invalidation operation that:
+- is branch- and version-fenced;
+- verifies no author-only Ledger rows remain;
+- invalidates or removes every affected summary projection and dependent ancestor;
+- cancels pending/retry/leased summary work and rejects stale completion;
+- records actor, reason, source state and the rebuild/invalidation result;
+- is atomic and idempotent.
+
+Do not clear the marker merely because the last Ledger row is gone. Do not assume that rebuilding a scene summary automatically rebuilds every chapter/legacy summary. If complete dependency coverage cannot be proven, keep the branch tainted and summaries suppressed.
+
+## Required regression matrix before Schema 0.2.4 is accepted
+
+- Legacy migration marks existing prose sources unclassified without changing content hashes, Draft acceptance or branch identity.
+- Explicit public source, restricted belief/rumor, author-only and unclassified cases for every supported source kind.
+- Limited POV, missing POV, omniscient POV, participant non-grant, malformed policy and cross-branch UID collision.
+- Morphology and literal search both suppress denied snippets and continue paging to fill the visible result limit.
+- Context assembly and search share one WAL snapshot; second-connection policy/content mutations cannot mix revisions.
+- Scene Notes, Beats, outlines, accepted Drafts, Freeform and World Info are checked independently; no source class inherits policy from its parent by accident.
+- Physical author-only Ledger DELETE raises durable taint; transaction rollback does not.
+- Taint suppresses both summary stores and all dependent chapter ancestors.
+- Pending, leased and concurrently completing workers cannot republish stale summaries after taint.
+- Trusted invalidation is idempotent, branch-isolated and rejects stale expected versions or incomplete rebuild claims.
+- Forks do not inherit parent taint or clear a child's taint through parent operations; policy rows and source UIDs are remapped consistently.
+
+## Release boundary
+
+No schema version bump, source-policy migration, UI control, provider prompt rewrite or production retrieval activation is included in this audit checkpoint. Schema 0.2.3 remains the current verified schema. Implement the registry, shared resolver, deletion taint and summary worker fencing together as one backend package; then run the full Adapter + strict-contract CI. UI/browser E2E remains deferred until the PLAN3 UI section.

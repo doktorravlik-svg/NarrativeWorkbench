@@ -1,3 +1,11 @@
+# Current continuation checkpoint — 2026-12-27
+
+Working branch: work/novelforge-output-contract-e1-e8; verified baseline before this documentation checkpoint: e6a506ee57e3e4ed3e9ed3f23642754d73ff40c8. Schema 0.2.3 / Adapter 0.2.3.0-rc1 code CI #7465 passed; documentation-only exact-HEAD CI #7466 passed. PR #3 remains open/unmerged; main untouched.
+
+The next P0 package is source-level ACL for non-Ledger text and durable Summary invalidation after physical deletion of author-only Ledger data. The audit found that morphology/literal narrative search currently applies POV ACL only to Ledger; accepted Draft and Scene Note snippets are not checked by the same policy. Writing Context, World Info and external prompt sources also need explicit source contracts. See [WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md](docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md) and [PLAN3](PLAN3.md). No Schema 0.2.4 migration or UI work is claimed yet.
+
+---
+
 # Актуальная точка контроля — 2026-12-24
 
 Проверенный HEAD `5237d69f6abea4306305bf316a90a4ab3d18fdfe`: Adapter push 51645150669 PASS, Adapter PR 51645158156 PASS, UI PR 51645158234 PASS, Windows storage PASS. Исторические записи ниже не заменяют текущую матрицу [PLAN2](PLAN2.md).

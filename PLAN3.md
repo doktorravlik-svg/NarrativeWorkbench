@@ -1,3 +1,15 @@
+## P0 continuation — writing-source ACL and summary deletion safety (27.12.2026)
+
+- [x] Audited actual source egress paths: search_narrative indexes accepted scene/chapter/Freeform Drafts, Scene Notes and Ledger, but applies POV ACL only to Ledger. Draft/Note snippets are therefore not protected by the Schema 0.2.3 Ledger policy.
+- [x] Audited Writing Context source assembly: notes, beats, outlines, scene structure, Character Arc, accepted prose, Freeform and Summary Projections do not share a typed audience/epistemic policy. World Info is host-resolved and has no Adapter per-entry ACL envelope.
+- [x] Confirmed that treating all notes as author-only would be an unsupported inference; no broad default reclassification is authorized.
+- [x] Specified a branch-scoped source-policy registry, explicit unclassified legacy state, shared search/context/retrieval resolver, World Info envelope and provider-host boundary in [WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md](docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md).
+- [x] Audited Summary deletion boundary: current preflight detects retained archived/tombstoned author-only Ledger rows, but physical DELETE removes that evidence; both legacy summaries and writing memory_summaries need suppression after a durable branch taint.
+- [ ] Implement source-policy registry + API + shared resolver across search, context and retrieval; legacy rows remain unclassified and POV-sensitive search fails closed.
+- [ ] Implement transactional author-only DELETE taint, both-summary-store suppression, worker completion fencing and trusted idempotent rebuild/invalidation.
+- [ ] Add full migration, search paging, Context/WAL, branch/fork and worker-race regressions. No schema 0.2.4 until the whole backend package is ready.
+- [ ] UI controls/help localization and browser E2E remain deferred until PLAN3 UI phase.
+
 ## Context and FTS search snapshot consistency (27.12.2026)
 - [x] Wrapped complete `build_context`, `build_writing_context` and `search_narrative` multi-query reads in one borrowed-or-owned SQLite read snapshot; nested calls do not start/finish a caller-owned transaction.
 - [x] Added real two-Adapter/WAL regressions for Ledger mutation during base context assembly, manuscript outline mutation during writing context assembly, and secret `known_by` mutation between FTS ranking and ACL recheck.
