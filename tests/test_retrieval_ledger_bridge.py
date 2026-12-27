@@ -132,6 +132,58 @@ class RetrievalLedgerBridgeTests(unittest.TestCase):
         self.assertEqual(len(fork_result), 1)
         self.assertEqual(fork_result[0].text, "vault")
 
+    def test_open_snapshot_is_stable_during_second_connection_write(self):
+        other = Adapter(self.path, REGISTRY)
+        try:
+            scope = self.scope()
+            uid = self.rows["item"]["record_uid"]
+            ref = resolve_ledger_ref(self.a, scope, uid)
+            self.assertIsNotNone(ref)
+
+            # Establish the read snapshot before the independent writer commits.
+            with self.a.db.read_snapshot():
+                self.a.db.query(
+                    "SELECT state_version FROM branches WHERE branch_uid='main'")
+                other.db.exec(
+                    "UPDATE ledger SET record_version=record_version+1 "
+                    "WHERE branch_uid='main' AND record_uid=?", (uid,))
+                other.db.exec(
+                    "UPDATE branches SET state_version=state_version+1 "
+                    "WHERE branch_uid='main'")
+                # Nested read_snapshot borrows the caller's established snapshot.
+                inside = materialize_ledger(
+                    self.a, scope, [(ref, ("fts",))])
+                self.assertEqual(len(inside), 1)
+                self.assertEqual(inside[0].text, "vault")
+
+            # Once the snapshot ends, the exact same scope/ref pair is stale.
+            self.assertEqual(
+                materialize_ledger(self.a, scope, [(ref, ("fts",))]), ())
+        finally:
+            other.close()
+
+    def test_swipe_deactivation_and_restore_recheck_visibility(self):
+        uid = self.rows["item"]["record_uid"]
+        first_scope = self.scope()
+        first_ref = resolve_ledger_ref(self.a, first_scope, uid)
+        self.assertIsNotNone(first_ref)
+
+        self.a.on_swipe("msg1", "sw-other")
+        inactive_scope = self.scope()
+        self.assertIsNone(resolve_ledger_ref(self.a, inactive_scope, uid))
+        self.assertEqual(
+            materialize_ledger(self.a, first_scope, [(first_ref, ("fts",))]), ())
+
+        # Selecting the original swipe restores only projections owned by it.
+        self.a.on_swipe("msg1", "sw1")
+        restored_scope = self.scope()
+        restored_ref = resolve_ledger_ref(self.a, restored_scope, uid)
+        self.assertIsNotNone(restored_ref)
+        restored = materialize_ledger(
+            self.a, restored_scope, [(restored_ref, ("fts",))])
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0].text, "vault")
+
     def test_invalid_scope_rejected_before_database_access(self):
         for invalid in (None, object()):
             with self.subTest(scope=type(invalid).__name__):
