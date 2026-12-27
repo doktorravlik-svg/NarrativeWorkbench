@@ -48,6 +48,14 @@ test('snapshot rejects traversal, invalid names, missing files and malformed boo
         await assert.rejects(readAuthoritativeWorldInfoSnapshot(fx.root, 'Broken'), /invalid entries map/);
         await fs.writeFile(path.join(fx.root, 'Broken.json'), '{');
         await assert.rejects(readAuthoritativeWorldInfoSnapshot(fx.root, 'Broken'), /not valid JSON/);
+        await fs.writeFile(path.join(fx.root, 'Broken.json'), JSON.stringify({
+            entries: { '1': { uid: 1, content: 'valid' }, '2': { uid: 2, content: null } },
+        }));
+        await assert.rejects(readAuthoritativeWorldInfoSnapshot(fx.root, 'Broken'), /entry 2 is malformed/);
+        await fs.writeFile(path.join(fx.root, 'Broken.json'), JSON.stringify({
+            entries: { '1': { uid: 1, content: 'first' }, '2': { uid: 1, content: 'duplicate' } },
+        }));
+        await assert.rejects(readAuthoritativeWorldInfoSnapshot(fx.root, 'Broken'), /duplicate entry UID/);
     } finally {
         await fx.close();
     }
