@@ -109,6 +109,7 @@ def test_writing_context_snapshot_covers_base_and_manuscript_reads():
             "parent", "chapter_outline", "ch1", visibility="character",
             epistemic_role="character_belief", known_by=["pov-a"], actor="snapshot-test",
             expected_revision=1, expected_source_hash=updated_policy["source_hash"])
+        assert adapter.can_read_writing_source("parent", "chapter_outline", "ch1", "pov-a")
         fresh = adapter.build_writing_context(
             "parent", "pov-a", ["pov-a"], object_type="scene", object_uid="sc1", budget=3000)
         assert any("NEW CHAPTER OUTLINE" in x.get("now_value", "") for x in fresh["blocks"])
