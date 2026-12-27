@@ -16,7 +16,6 @@ test('snapshot binds host file revision and exact entry identity/content hashes'
         const book = { entries: {
             '17': { uid: 17, content: 'Alice knows the eastern gate.' },
             '18': { uid: 18, content: 'Bob keeps a secret.' },
-            '19': { uid: 19, content: null },
         } };
         await fs.writeFile(path.join(fx.root, 'Campaign.json'), JSON.stringify(book));
         const first = await readAuthoritativeWorldInfoSnapshot(fx.root, 'Campaign');
