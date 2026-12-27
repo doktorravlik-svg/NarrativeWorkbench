@@ -32,19 +32,19 @@ class RepositoryIntegrityGuardTests(unittest.TestCase):
 
     def test_blocked_guard_reports_comparison_base_without_secondary_error(self):
         parent_paths = set(CRITICAL_PATHS) | {f"extra/{i}.txt" for i in range(120)}
-        encoded_parent = b"\\0".join(path.encode() for path in sorted(parent_paths)) + b"\\0"
+        encoded_parent = b"\0".join(path.encode() for path in sorted(parent_paths)) + b"\0"
 
         def fake_git(*args):
             if args == ("rev-parse", "--verify", "target"):
-                return b"targetsha\\n"
+                return b"targetsha\n"
             if args == ("rev-parse", "--verify", "base"):
-                return b"basesha\\n"
+                return b"basesha\n"
             if args == ("ls-tree", "-r", "-z", "--name-only", "targetsha"):
                 return b""
             if args == ("ls-tree", "-r", "-z", "--name-only", "basesha"):
                 return encoded_parent
             if args == ("rev-parse", "HEAD"):
-                return b"targetsha\\n"
+                return b"targetsha\n"
             raise AssertionError(f"unexpected git invocation: {args!r}")
 
         stderr = io.StringIO()
