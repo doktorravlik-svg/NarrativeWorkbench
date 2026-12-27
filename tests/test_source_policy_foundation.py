@@ -202,6 +202,17 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             if kind=="scene_beat":
                 self.adapter.db.exec("UPDATE writing_scene_beats SET status='skipped' WHERE beat_uid=?",(uid,))
                 self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
+            elif kind=="scene_outline":
+                self.adapter.save_writing_outline(
+                    "main", "scene", scene["scene_uid"], "Changed outline",
+                    self.adapter.get_state_version("main"))
+                self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
+            elif kind=="character_arc":
+                self.adapter.save_character_arc("main","pov",{
+                    "ghost":"changed fear","lie":"changed lie","truth":"truth",
+                    "want":"want","need":"need"
+                },self.adapter.get_state_version("main"))
+                self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
 
 
 if __name__ == "__main__":
