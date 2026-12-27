@@ -1,6 +1,9 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Diagnosed failed checkpoint 20be15e: Ubuntu backend bridge test found missing type guard in `materialize_ledger`; Windows cross-process storage job passed. No UI tests were run.
+- [x] Added early `RetrievalScope` validation to both bridge entry points, removed duplicate validation and expanded invalid-input regression.
+- [ ] Verify corrected backend checkpoint CI; keep UI/browser checks deferred until the PLAN3 UI phase.
 - [x] Previous backend checkpoint CI #7402 passed (18645c7).
 - [x] Added ledger-only real Adapter bridge: branch state_version, record_version, lifecycle/assertion and existing ACL checked inside one read snapshot.
 - [x] Added real Adapter regression tests and explicit backend CI step. No generation activation, no DDL.
