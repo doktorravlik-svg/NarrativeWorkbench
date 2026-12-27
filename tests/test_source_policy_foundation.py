@@ -189,10 +189,17 @@ class SourcePolicyFoundationTests(unittest.TestCase):
         chapter=self.adapter.create_writing_object("main","chapter","Chapter",book["book_uid"])
         scene=self.adapter.create_writing_object("main","scene","Scene",chapter["chapter_uid"])
         self.adapter.save_writing_outline("main","scene",scene["scene_uid"],"Outline text",self.adapter.get_state_version("main"))
+        self.adapter.save_writing_outline("main","chapter",chapter["chapter_uid"],"Chapter outline text",self.adapter.get_state_version("main"))
+        self.adapter.save_scene_structure("main",scene["scene_uid"],{
+            "pattern":"sequel",
+            "scene":{"goal":"Goal","conflict":"Conflict","disaster":"Disaster"},
+            "sequel":{"reaction":"Reaction","dilemma":"Dilemma","decision":"Decision"},
+            "value_shift":{"from_value":"Trust","to_value":"Doubt","direction":"negative","rationale":"Evidence"}
+        },self.adapter.get_state_version("main"))
         self.adapter.save_character_arc("main","pov",{"ghost":"fear","lie":"alone","truth":"trust","want":"safety","need":"belonging"},self.adapter.get_state_version("main"))
         self.adapter.add_scene_beat("main",scene["scene_uid"],"turn","A private turning point",self.adapter.get_state_version("main"))
         beat=self.adapter.db.query("SELECT beat_uid FROM writing_scene_beats WHERE branch_uid='main' AND scene_uid=?",(scene["scene_uid"],))[0]["beat_uid"]
-        for kind,uid in (("scene_outline",scene["scene_uid"]),("character_arc","pov"),("scene_beat",beat)):
+        for kind,uid in (("scene_outline",scene["scene_uid"]),("chapter_outline",chapter["chapter_uid"]),("scene_structure",scene["scene_uid"]),("character_arc","pov"),("scene_beat",beat)):
             inspected=self.adapter.inspect_source_policy("main",kind,uid)
             self.assertIsNotNone(inspected,kind); self.assertFalse(inspected["classified"],kind)
             self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"),kind)
@@ -206,6 +213,19 @@ class SourcePolicyFoundationTests(unittest.TestCase):
                 self.adapter.save_writing_outline(
                     "main", "scene", scene["scene_uid"], "Changed outline",
                     self.adapter.get_state_version("main"))
+                self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
+            elif kind=="chapter_outline":
+                self.adapter.save_writing_outline(
+                    "main", "chapter", chapter["chapter_uid"], "Changed chapter outline",
+                    self.adapter.get_state_version("main"))
+                self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
+            elif kind=="scene_structure":
+                self.adapter.save_scene_structure("main",scene["scene_uid"],{
+                    "pattern":"sequel",
+                    "scene":{"goal":"Changed","conflict":"Conflict","disaster":"Disaster"},
+                    "sequel":{"reaction":"Reaction","dilemma":"Dilemma","decision":"Decision"},
+                    "value_shift":{"from_value":"Trust","to_value":"Doubt","direction":"negative","rationale":"Evidence"}
+                },self.adapter.get_state_version("main"))
                 self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
             elif kind=="character_arc":
                 self.adapter.save_character_arc("main","pov",{
