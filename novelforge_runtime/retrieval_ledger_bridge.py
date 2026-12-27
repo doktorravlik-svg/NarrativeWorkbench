@@ -1,5 +1,5 @@
 """Experimental ledger-only host bridge. Not connected to generation."""
-from .retrieval_boundary import AuthorizedSource, SourceRef, materialize_authorized
+from .retrieval_boundary import AuthorizedSource, RetrievalScope, SourceRef, materialize_authorized
 
 
 def _current_scope(adapter, scope):
@@ -26,8 +26,12 @@ def _row(adapter, scope, ref, participants):
 
 def resolve_ledger_ref(adapter, scope, uid, participants=()):
     """Return only a visible active ledger identity in one read snapshot."""
+    if not isinstance(scope, RetrievalScope):
+        raise TypeError("invalid scope")
     if not isinstance(uid, str) or not uid:
         raise ValueError("ledger UID required")
+    if not isinstance(scope, RetrievalScope):
+        raise TypeError("invalid scope")
     participants = tuple(participants)
     with adapter.db.read_snapshot():
         if not _current_scope(adapter, scope):
