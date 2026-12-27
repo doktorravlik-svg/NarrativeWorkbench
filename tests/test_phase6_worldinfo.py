@@ -122,6 +122,25 @@ class MapperTests(unittest.TestCase):
         self.assertEqual(exported["scanDepth"], 2)
         self.assertEqual(exported["tokenBudget"], 300)
 
+    def test_source_policy_roundtrip_is_first_class(self):
+        envelope = {"source_uid": 7, "source_hash": "a" * 64,
+                    "policy_revision": 3, "host_revision": "host-r9",
+                    "visibility": "character", "epistemic_role": "world_fact",
+                    "known_by": []}
+        normalized = normalize_world_info({"entries": [
+            {"uid": 7, "content": "Public fact.", "source_policy": envelope}]})
+        self.assertEqual(normalized["entries"][0]["source_policy"], envelope)
+        self.assertNotIn("_novelforge_unknown", normalized["entries"][0]["extensions"])
+        exported = build_world_info_export(normalized)
+        self.assertEqual(exported["entries"]["7"]["source_policy"], envelope)
+
+    def test_legacy_world_info_remains_unclassified(self):
+        normalized = normalize_world_info({"entries": [
+            {"uid": 8, "content": "Legacy lore."}]})
+        self.assertNotIn("source_policy", normalized["entries"][0])
+        exported = build_world_info_export(normalized)
+        self.assertNotIn("source_policy", exported["entries"]["8"])
+
     def test_duplicate_uid_renumbered(self):
         book = {"entries": [{"uid": 0, "content": "One."},
                             {"uid": 0, "content": "Two."}]}
@@ -763,6 +782,22 @@ class RuntimeAuthorNoteTests(unittest.TestCase):
 
     def tearDown(self):
         self.fx.close()
+
+    def test_author_note_shared_composer_preserves_roles_and_rp_exclusion(self):
+        from novelforge_runtime.runtime import (
+            apply_author_note, resolve_author_note_for_generation)
+        messages = [{"role": "system", "content": "CORE"},
+                    {"role": "user", "content": "PROMPT"}]
+        apply_author_note(messages, {"text": "Keep POV.", "role": "system"})
+        self.assertEqual(messages[0]["content"], "CORE\n\n[Author's Note]\nKeep POV.")
+        self.assertEqual(len(messages), 2)
+        user_messages = [{"role": "system", "content": "CORE"},
+                         {"role": "user", "content": "PROMPT"}]
+        apply_author_note(user_messages, {"text": "Use past tense.", "role": "user"})
+        self.assertEqual(user_messages[-1],
+                         {"role": "user", "content": "Use past tense."})
+        self.assertIsNone(resolve_author_note_for_generation(
+            self.fx.adapter, "b1", "scene", self.fx.scene["scene_uid"], "RP"))
 
     def test_author_note_injected_as_last_message(self):
         a = self.fx.adapter

@@ -16,3 +16,9 @@ Missing/unknown envelope, stale content hash, invalid host revision, malformed p
 
 ## Compatibility and rollout
 This contract is additive at the host boundary but intentionally fail-closed for legacy entries without policy metadata. Host UI controls, migration UX, localization, and browser E2E remain deferred to the PLAN3 UI phase. No host activation behavior is changed by this contract.
+
+
+## Import/export preservation
+- The SillyTavern mapper preserves a supplied `source_policy` envelope as a first-class entry field through normalize/store/export round-trips. It does not mint, repair, or upgrade policy values.
+- An absent envelope remains absent. Imported legacy lorebook entries therefore remain unclassified and are omitted by the Adapter production selector until an explicit host-side classification supplies a valid current envelope.
+- Malformed envelope values are preserved for author-side repair but remain rejected by Adapter authorization. A successful JSON round-trip is not an authorization decision.

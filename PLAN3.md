@@ -1243,3 +1243,12 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [~] Centralized Adapter production World Info selection behind mandatory ACL + explicit POV before activation. Context uses the secure selector; pure dry-run remains a diagnostic primitive, not an egress API.
 - [~] Added regression for unauthorized constant entries, stale keyword entries, missing POV and input immutability.
 - [ ] Host-side injection and author instruction contract remain open. Await exact CI for this package.
+
+
+## P0 continuation — World Info envelope round-trip and author-instruction parity (27.12.2026)
+- [x] Verified predecessor CI for `baecf3a`: run `52171649205` completed successfully (Adapter + Strict Contract tests).
+- [x] Preserve host-supplied World Info `source_policy` as a first-class field across SillyTavern normalize/store/export. No policy is synthesized; legacy entries remain unclassified and fail closed.
+- [x] Add round-trip regressions for envelope preservation and legacy envelope absence.
+- [x] Centralize Author's Note resolution/messaging semantics for live generation and Context Preview; RP mode excludes the note in both paths, system notes merge into the leading system message, user notes remain a separate trailing user message.
+- [x] Preview response exposes role-ordered message structure rather than presenting every Author's Note as system text.
+- [ ] Await unified backend CI for this exact package. Host adapter that creates/updates current World Info policy envelopes, authoritative host-revision comparison, UI classification controls/localization and browser E2E remain open.

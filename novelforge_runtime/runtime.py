@@ -155,6 +155,44 @@ def resolve_author_voice_sample(adapter, branch_uid):
     return _validate_author_voice_sample(metadata.get("author_voice_sample"))
 
 
+
+def apply_author_note(messages, author_note):
+    """Apply a resolved standing note with identical preview/live role semantics."""
+    if not isinstance(messages, list) or not messages or not isinstance(author_note, dict):
+        return messages
+    text = author_note.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return messages
+    role = author_note.get("role") or "system"
+    if role == "system":
+        if isinstance(messages[0], dict) and messages[0].get("role") == "system":
+            messages[0]["content"] = (messages[0].get("content", "")
+                                      + "\n\n[Author's Note]\n" + text.strip())
+    elif role == "user":
+        messages.append({"role": "user", "content": text.strip()})
+    return messages
+
+
+def resolve_author_note_for_generation(adapter, branch_uid, target_type, target_uid, mode):
+    """Resolve an active scene/chapter note under the generation-mode contract."""
+    if mode == "RP" or target_type not in ("scene", "chapter") or not target_uid:
+        return None
+    resolver = getattr(adapter, "resolve_author_note", None)
+    if resolver is None:
+        return None
+    try:
+        note = resolver(branch_uid, target_type, target_uid)
+    except Exception:
+        return None
+    if not isinstance(note, dict):
+        return None
+    text = note.get("text")
+    role = note.get("role") or "system"
+    if not isinstance(text, str) or not text.strip() or role not in ("system", "user"):
+        return None
+    return {"text": text.strip(), "role": role, "depth": note.get("depth", 4)}
+
+
 def resolve_bound_preset(adapter, branch_uid, explicit=None, role_id=None):
     """§6.2 three-level preset binding, resolved against project metadata.
 
@@ -706,19 +744,9 @@ class NovelForgeRuntime:
         # single leading system block; templates that forbid a system message
         # after the user turn (Gemma 3/4, Mistral, etc.) would otherwise
         # fail to render. Non-system roles (if ever set) are appended as-is.
-        author_note = None
-        resolve_note = getattr(self.adapter, "resolve_author_note", None)
-        if resolve_note is not None and mode != "RP" and target_type in ("scene", "chapter") and target_uid:
-            try:
-                author_note = resolve_note(branch_uid, target_type, target_uid)
-            except Exception:
-                author_note = None
-        if author_note and author_note.get("text"):
-            note_role = author_note.get("role") or "system"
-            if note_role == "system":
-                messages[0]["content"] = messages[0]["content"] + "\n\n[Author's Note]\n" + author_note["text"]
-            else:
-                messages.append({"role": note_role, "content": author_note["text"]})
+        author_note = resolve_author_note_for_generation(
+            self.adapter, branch_uid, target_type, target_uid, mode)
+        apply_author_note(messages, author_note)
 
         swipe_uid = request_uid + ":swipe:1"
         chat_options = {"stream": stream, "on_update": on_update}

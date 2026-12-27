@@ -31,7 +31,9 @@ from .providers import (ProviderConfigError, ProviderError, create_direct_provid
     save_active_provider, save_provider_model,
     save_provider_entry, delete_provider_entry)
 from .profiles import (ProfileError, load_profiles, save_profile, delete_profile)
-from .runtime import GenerationInProgress, resolve_output_lang, output_language_directive, resolve_author_voice_sample
+from .runtime import (GenerationInProgress, resolve_output_lang, output_language_directive,
+                       resolve_author_voice_sample, resolve_author_note_for_generation,
+                       apply_author_note)
 from .core_prompt import build_core_prompt
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
@@ -1074,6 +1076,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         "mode": mode, "budget": budget, "pov_char": pov_char,
                         "output_lang": output_lang_preview,
                         "estimated_tokens": context.get("est_tokens", 0),
+                        "messages": preview_messages,
                         "blocks": safe_blocks, "sources": context.get("source_map", context.get("sources", [])),
                         "dropped": context.get("dropped", []), "layers": context.get("layers", {})}})
                 elif parsed.path == "/api/context/preview":
@@ -1127,17 +1130,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         system_parts.append(context_text)
                     if output_lang:
                         system_parts.append(output_language_directive(output_lang))
-                    # Author's note (standing instruction) if present.
-                    author_note = None
-                    resolve_note = getattr(adapter, "resolve_author_note", None)
-                    if resolve_note is not None and object_type in ("scene", "chapter") and target_uid:
-                        try:
-                            author_note = resolve_note(branch_uid, object_type, target_uid)
-                        except Exception:
-                            author_note = None
-                    if author_note and author_note.get("text"):
-                        system_parts.append("[Author's Note]\n" + author_note["text"])
-                    full = "\n\n".join(system_parts)
+                    # Use the same note resolver and role placement as live generation.
+                    author_note = resolve_author_note_for_generation(
+                        adapter, branch_uid, object_type, target_uid, mode)
+                    preview_messages = [
+                        {"role": "system", "content": "\n\n".join(system_parts)},
+                        {"role": "user", "content": "[Generation prompt preview]"},
+                    ]
+                    apply_author_note(preview_messages, author_note)
+                    full = preview_messages[0]["content"]
                     safe_blocks = [{k: v for k, v in b.items() if not k.startswith("_")}
                                    for b in kept]
                     parts = [{"name": "Core System Prompt", "content": system_parts[0] if system_parts else ""}]

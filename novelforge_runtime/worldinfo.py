@@ -39,7 +39,7 @@ ENTRY_DEFAULTS = {
     "automationId": "", "role": 0, "sticky": 0, "cooldown": 0, "delay": 0,
     "vectorized": False,
 }
-KNOWN_ENTRY_FIELDS = frozenset(ENTRY_DEFAULTS) | {"uid", "extensions", "state_condition"}
+KNOWN_ENTRY_FIELDS = frozenset(ENTRY_DEFAULTS) | {"uid", "extensions", "state_condition", "source_policy"}
 _BOOL_FIELDS = (
     "constant", "selective", "disable", "excludeRecursion",
     "preventRecursion", "delayUntilRecursion", "useProbability",
@@ -144,6 +144,10 @@ def _normalize_entry(raw, dict_key, fallback_uid, warnings):
         raise ValueError("%s: content exceeds %d characters"
                          % (label, MAX_WORLD_INFO_CONTENT_CHARS))
     entry = {"uid": uid, "content": content}
+    # Preserve host-owned policy without minting or trusting it. Adapter authorization
+    # validates the envelope at the generation boundary; missing legacy policy fails closed.
+    if "source_policy" in raw:
+        entry["source_policy"] = raw["source_policy"]
     if "state_condition" in raw:
         condition = raw["state_condition"]
         # Derive candidate paths only for structural validation. Runtime authorization
@@ -364,6 +368,8 @@ def build_world_info_export(normalized):
                     exported[key] = value
         if "state_condition" in entry:
             exported["state_condition"] = entry["state_condition"]
+        if "source_policy" in entry:
+            exported["source_policy"] = entry["source_policy"]
         exported = {"uid": uid, **exported, "extensions": ext}
         entries[str(uid)] = exported
     top_ext = normalized.get("extensions")
