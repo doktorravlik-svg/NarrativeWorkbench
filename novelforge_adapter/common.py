@@ -6,8 +6,8 @@ SCHEMA_VERSION / ADAPTER_RELEASE ниже. Тесты: python -m unittest discov
 import re, os, json, hashlib, sqlite3, time, uuid, threading, importlib.util
 from novelforge_maintenance import MaintenanceLease
 
-SCHEMA_VERSION = "0.2.2"
-ADAPTER_RELEASE = "0.2.2.0-rc1"
+SCHEMA_VERSION = "0.2.3"
+ADAPTER_RELEASE = "0.2.3.0-rc1"
 CORE_COMPAT = ">=2.2.4,<2.3"
 ROLLBACK_MAX_RETRIES = 3
 
@@ -26,6 +26,9 @@ except ImportError:
 SCOPE = {"immutable", "mutable", "transient"}
 CERTAINTY = {"confirmed", "inferred", "rumor", "unknown", "disputed", "disproved"}
 ASSERTION = {"active", "superseded", "retracted"}
+VISIBILITY = {"character", "author_only"}
+EPISTEMIC_ROLES = {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}
+RESTRICTED_KNOWLEDGE_TYPES = {"secret", "knowledge", "clue"}
 LIFECYCLE = {"active", "inactive", "tombstoned", "invalidated"}
 RETRIEVAL = {"loaded", "not_loaded"}
 RETRIEVAL_REASON = {"pov_filtered", "budget_dropped", "irrelevant", "branch_excluded", "not_active"}
@@ -337,7 +340,8 @@ class Validator:
         missing = [f for f in REQUIRED_UPDATE if f not in rec or not rec[f]]
         if missing:
             return "reject", "missing fields: " + ",".join(missing)
-        known = set(REQUIRED_UPDATE) | {"entity","links","source","reveal_condition","known_by"}
+        known = set(REQUIRED_UPDATE) | {"entity","links","source","reveal_condition","known_by",
+                                        "visibility","epistemic_role"}
         unknown = set(rec.keys()) - known
         if unknown:
             return "quarantine", "unknown fields: " + ",".join(sorted(unknown))
@@ -368,6 +372,21 @@ class Validator:
                 return "reject", "secret requires reveal_condition"
             if not parse_known(rec.get("known_by")):
                 return "reject", "secret requires non-empty known_by"
+        visibility = rec.get("visibility", "character")
+        epistemic_role = rec.get("epistemic_role", "unspecified")
+        if visibility not in VISIBILITY:
+            return "reject", "bad visibility"
+        if epistemic_role not in EPISTEMIC_ROLES:
+            return "reject", "bad epistemic_role"
+        if (visibility == "author_only") != (epistemic_role == "author_knowledge"):
+            return "reject", "author_only visibility and author_knowledge role must be paired"
+        if epistemic_role == "author_knowledge" and not user_correction:
+            return "reject", "author_knowledge requires explicit author correction"
+        if epistemic_role in ("character_belief", "rumor"):
+            if rec["type"] not in RESTRICTED_KNOWLEDGE_TYPES:
+                return "reject", "character_belief/rumor requires secret, knowledge or clue type"
+            if not parse_known(rec.get("known_by")):
+                return "reject", "character_belief/rumor requires non-empty known_by"
         return "accept", norm
 
 # ---------- трёхосевой ACL ----------
@@ -376,42 +395,53 @@ class KnowledgeAccessController:
         self.pov_mode = pov_mode
 
     @staticmethod
+    def _policy_valid(rec):
+        visibility = rec.get("visibility", "character")
+        role = rec.get("epistemic_role", "unspecified")
+        if visibility not in VISIBILITY or role not in EPISTEMIC_ROLES:
+            return False
+        return (visibility == "author_only") == (role == "author_knowledge")
+
+    @staticmethod
     def _author_only(rec):
-        # Forward-compatible policy hook. Current Ledger schema has no persisted
-        # visibility column yet; callers must never infer this flag from free text.
-        return isinstance(rec, dict) and rec.get("visibility") == "author_only"
+        return rec.get("visibility", "character") == "author_only"
+
+    @staticmethod
+    def _restricted_knowledge(rec):
+        return (rec.get("rec_type") in RESTRICTED_KNOWLEDGE_TYPES or
+                rec.get("epistemic_role") in ("character_belief", "rumor"))
 
     def can_inject(self, rec, pov_char, participants):
         if not isinstance(rec, dict) or not isinstance(rec.get("rec_type"), str):
             return False, "invalid_record"
-        # Author-only material is not made narratable by omniscient character POV.
+        if not self._policy_valid(rec):
+            return False, "invalid_visibility_or_epistemic_role"
         if self._author_only(rec):
             return False, "author_only"
-        if rec["rec_type"] not in ("secret","knowledge","clue"):
+        if not self._restricted_knowledge(rec):
             return True, ""
         known = parse_known(rec.get("known_by"))
         if isinstance(pov_char, str) and pov_char in known:
             return True, ""
         if self.pov_mode == "omniscient":
             return True, "omniscient pov"
-        # Participants are not an information grant.
         return False, "pov_filtered"
 
     def can_act_on(self, rec, character_uid):
         if not isinstance(rec, dict) or not isinstance(rec.get("rec_type"), str):
             return False
-        if self._author_only(rec):
+        if not self._policy_valid(rec) or self._author_only(rec):
             return False
-        if rec["rec_type"] not in ("secret","knowledge","clue"):
+        if not self._restricted_knowledge(rec):
             return True
         return isinstance(character_uid, str) and character_uid in parse_known(rec.get("known_by"))
 
     def can_narrate(self, rec, pov_char):
         if not isinstance(rec, dict) or not isinstance(rec.get("rec_type"), str):
             return False
-        if self._author_only(rec):
+        if not self._policy_valid(rec) or self._author_only(rec):
             return False
-        if rec["rec_type"] not in ("secret","knowledge","clue"):
+        if not self._restricted_knowledge(rec):
             return True
         if self.pov_mode == "omniscient":
             return True

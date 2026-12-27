@@ -94,6 +94,9 @@ CREATE TABLE IF NOT EXISTS ledger (
     assertion_status TEXT NOT NULL DEFAULT 'active',
     lifecycle_state TEXT NOT NULL DEFAULT 'active',
     known_by TEXT, links TEXT, source TEXT, reveal_condition TEXT,
+    visibility TEXT NOT NULL DEFAULT 'character' CHECK(visibility IN ('character','author_only')),
+    epistemic_role TEXT NOT NULL DEFAULT 'unspecified'
+        CHECK(epistemic_role IN ('unspecified','world_fact','character_belief','rumor','author_knowledge')),
     record_version INTEGER NOT NULL DEFAULT 1,
     source_message_uid TEXT REFERENCES messages(message_uid),
     source_swipe_uid TEXT,

@@ -91,6 +91,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.0", self._mig_020),
                 ("0.2.1", self._mig_021),
                 ("0.2.2", self._mig_022),
+                ("0.2.3", self._mig_023),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -301,6 +302,29 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         self.db.exec(
             "INSERT INTO meta(key,value) VALUES('search_trigram_mode','trigram') "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+
+    def _mig_023(self):
+        """Add explicit audience and epistemic-role fields to Ledger (0.2.3).
+
+        Legacy rows keep their prior ACL behavior through conservative defaults;
+        no old record is reclassified from free text or certainty.
+        """
+        columns = {row["name"] for row in self.db.query("PRAGMA table_info(ledger)")}
+        if "visibility" not in columns:
+            self.db.exec(
+                "ALTER TABLE ledger ADD COLUMN visibility TEXT NOT NULL DEFAULT 'character' "
+                "CHECK(visibility IN ('character','author_only'))")
+        if "epistemic_role" not in columns:
+            self.db.exec(
+                "ALTER TABLE ledger ADD COLUMN epistemic_role TEXT NOT NULL DEFAULT 'unspecified' "
+                "CHECK(epistemic_role IN ('unspecified','world_fact','character_belief','rumor','author_knowledge'))")
+        invalid = self.db.query(
+            "SELECT COUNT(*) AS n FROM ledger WHERE "
+            "visibility NOT IN ('character','author_only') OR "
+            "epistemic_role NOT IN ('unspecified','world_fact','character_belief','rumor','author_knowledge') OR "
+            "((visibility='author_only') <> (epistemic_role='author_knowledge'))")
+        if invalid and invalid[0]["n"]:
+            raise StorageError("Ledger epistemic visibility/role invariant failed during 0.2.3 migration")
 
     def _verify_trigram_search_index(self):
         rows = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
@@ -1057,7 +1081,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "events": {"event_uid","branch_uid","seq","actors","priority","content_hash",
                        "source_message_uid","source_swipe_uid","source_revision","source_state_version"},
             "ledger": {"record_uid","branch_uid","idempotency_key","rec_type","field_path",
-                       "scope","known_by","links","content_hash","record_version","source_message_uid",
+                       "scope","known_by","links","visibility","epistemic_role","content_hash","record_version","source_message_uid",
                        "source_swipe_uid","source_revision","source_state_version"},
             "record_deps": {"parent_record_uid","child_record_uid"},
             "record_dep_audit": {"audit_uid","branch_uid","parent_record_uid","child_record_uid","action","expected_version","resulting_version","reason","created_at"},
@@ -1093,6 +1117,14 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             miss = need - have
             if miss:
                 raise StorageError("table %s missing cols: %s" % (table, ",".join(sorted(miss))))
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,3):
+            invalid_policy = self.db.query(
+                "SELECT COUNT(*) AS n FROM ledger WHERE "
+                "visibility NOT IN ('character','author_only') OR "
+                "epistemic_role NOT IN ('unspecified','world_fact','character_belief','rumor','author_knowledge') OR "
+                "((visibility='author_only') <> (epistemic_role='author_knowledge'))")
+            if invalid_policy and invalid_policy[0]["n"]:
+                raise StorageError("invalid Ledger visibility/epistemic_role pairing")
         required_indexes = {"idx_cherry_pick_ledger_audit_target","idx_message_revisions_branch","idx_events_source","idx_ledger_source",
                             "idx_init_source","idx_summaries_source","idx_scene_source","idx_branch_snapshots_parent",
                              "idx_writing_series_project_order","idx_writing_books_series_order",
