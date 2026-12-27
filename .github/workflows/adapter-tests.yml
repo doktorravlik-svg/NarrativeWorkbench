@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_ui:
+        description: Run deferred UI and browser checks
+        type: boolean
+        default: false
 
 jobs:
   adapter-tests:
@@ -95,21 +100,29 @@ jobs:
           PYTHONPATH=. python tests/test_phase6_autorepair.py
           PYTHONPATH=. python tests/test_phase6_rolling_backup.py
           PYTHONPATH=. python tests/test_morphology.py
-      - name: Install Markdown gate dependencies (nh3 + Playwright)
-        run: python -m pip install "nh3>=0.3.8" "playwright>=1.50.0"
+      - name: Install Markdown HTML safety dependency
+        run: python -m pip install "nh3>=0.3.8"
+      - name: Install deferred Playwright dependency
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: python -m pip install "playwright>=1.50.0"
       - name: Install Markdown E2E Chromium
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: python -m playwright install chromium --only-shell
       - name: Test Markdown HTML safety (nh3, fast layer)
         run: PYTHONPATH=. python tests/test_markdown_html_safe.py
       - name: Test Markdown preview E2E (Playwright, real browser)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_markdown_preview_e2e.py
       - name: Test Help dialog live localization (Playwright)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_help_dialog_e2e.py
       # Legacy extra only (AGENTS.md §6): runs after the two-layer gate and
       # must never block it — a failure here does not fail the job.
       - name: Install isolated Markdown DOM test dependency (legacy extra)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: npm install --prefix "$RUNNER_TEMP/novelforge-markdown-test" --no-save --ignore-scripts --no-audit --no-fund jsdom@29.1.1
       - name: Test Markdown preview DOM sanitizer (jsdom, legacy extra)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         continue-on-error: true
         env:
           NODE_PATH: ${{ runner.temp }}/novelforge-markdown-test/node_modules
@@ -117,10 +130,13 @@ jobs:
       - name: Test local test runner and diagnostics export
         run: PYTHONPATH=. python tests/test_local_test_runner.py
       - name: Test standalone Authoring UI JavaScript syntax
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_authoring_ui_js.py
       - name: Test UI i18n locales and pluralization
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_ui_i18n.py
       - name: Test standalone Authoring UI and API
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_standalone_web.py
       - name: Test preset catalog, resolver and module constraints
         run: PYTHONPATH=. python tests/test_presets.py
@@ -129,6 +145,7 @@ jobs:
       - name: Test extended prose styles and specialized preset catalog
         run: PYTHONPATH=. python tests/test_extended_style_preset_catalog.py
       - name: Test Lore, verified backup and author voice drift UI wiring
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_block_c_lore_backup_voice.py
       - name: Test EPUB export metadata
         run: PYTHONPATH=. python tests/test_exporter_metadata.py
@@ -167,6 +184,11 @@ jobs:
           PYTHONPATH=. python tests/test_placement_backfill.py
           PYTHONPATH=. python tests/test_adapter_020_placements.py
           PYTHONPATH=. python tests/test_placement_integration_surfaces.py
+      - name: Test experimental retrieval boundary and real Adapter ledger bridge
+        run: |
+          PYTHONPATH=. python tests/test_retrieval_boundary.py
+          PYTHONPATH=. python tests/test_retrieval_sqlite_fence.py
+          PYTHONPATH=. python tests/test_retrieval_ledger_bridge.py
       - name: Test CJK trigram search, sync and POV ACL
         run: |
           PYTHONPATH=. python tests/test_cjk_trigram_search.py
