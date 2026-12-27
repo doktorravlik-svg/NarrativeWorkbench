@@ -2178,38 +2178,6 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                             raise ValueError("PNG card exceeds 2 MB limit")
                         return raw_png
 
-                    if action in ("classify", "unclassify"):
-                        expected = data.get("expected_version")
-                        expected_revision = data.get("expected_revision")
-                        uid = data.get("uid")
-                        source_hash = data.get("expected_source_hash")
-                        if isinstance(expected, bool) or not isinstance(expected, int):
-                            raise ValueError("expected_version must be an integer")
-                        if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
-                            raise ValueError("expected_revision must be an integer")
-                        if isinstance(uid, bool) or not isinstance(uid, (str, int)):
-                            raise ValueError("uid must be a string or integer")
-                        if not isinstance(source_hash, str):
-                            raise ValueError("expected_source_hash is required")
-                        reason = data.get("reason", "")
-                        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1000:
-                            raise ValueError("reason is required (maximum 1000 characters)")
-                        if action == "classify":
-                            result = adapter.set_world_info_entry_policy(
-                                branch_uid, uid, visibility=data.get("visibility"),
-                                epistemic_role=data.get("epistemic_role"),
-                                known_by=data.get("known_by", []),
-                                expected_version=expected,
-                                expected_revision=expected_revision,
-                                expected_source_hash=source_hash)
-                        else:
-                            result = adapter.set_world_info_entry_policy(
-                                branch_uid, uid, visibility=None, epistemic_role=None,
-                                known_by=[], expected_version=expected,
-                                expected_revision=expected_revision,
-                                expected_source_hash=source_hash)
-                        self._send(200, {"ok": True, **result})
-                        return
                     if action == "export":
                         uid = data.get("uid")
                         if not isinstance(uid, str) or not uid.strip():
@@ -2386,6 +2354,38 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         disposition = ("attachment; filename=\"" + ascii_name + "\"")
                         self._send(200, payload, "application/json; charset=utf-8",
                                    headers={"Content-Disposition": disposition})
+                    if action in ("classify", "unclassify"):
+                        expected = data.get("expected_version")
+                        expected_revision = data.get("expected_revision")
+                        uid = data.get("uid")
+                        source_hash = data.get("expected_source_hash")
+                        if isinstance(expected, bool) or not isinstance(expected, int):
+                            raise ValueError("expected_version must be an integer")
+                        if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
+                            raise ValueError("expected_revision must be an integer")
+                        if isinstance(uid, bool) or not isinstance(uid, (str, int)):
+                            raise ValueError("uid must be a string or integer")
+                        if not isinstance(source_hash, str):
+                            raise ValueError("expected_source_hash is required")
+                        reason = data.get("reason", "")
+                        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1000:
+                            raise ValueError("reason is required (maximum 1000 characters)")
+                        if action == "classify":
+                            result = adapter.set_world_info_entry_policy(
+                                branch_uid, uid, visibility=data.get("visibility"),
+                                epistemic_role=data.get("epistemic_role"),
+                                known_by=data.get("known_by", []),
+                                expected_version=expected,
+                                expected_revision=expected_revision,
+                                expected_source_hash=source_hash, reason=reason)
+                        else:
+                            result = adapter.set_world_info_entry_policy(
+                                branch_uid, uid, visibility=None, epistemic_role=None,
+                                known_by=[], expected_version=expected,
+                                expected_revision=expected_revision,
+                                expected_source_hash=source_hash)
+                        self._send(200, {"ok": True, **result})
+                        return
                     else:
                         lorebook = data.get("lorebook")
                         if lorebook is None or (isinstance(lorebook, str)

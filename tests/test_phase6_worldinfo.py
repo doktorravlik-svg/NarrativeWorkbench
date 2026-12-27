@@ -329,7 +329,7 @@ class StorageActivationTests(unittest.TestCase):
         result = a.set_world_info_entry_policy(
             "b1", 51, visibility="character", epistemic_role="world_fact",
             known_by=[], expected_version=version, expected_revision=0,
-            expected_source_hash=digest)
+            expected_source_hash=digest, reason="Author reviewed this public fact")
         classified = result["world_info"]["entries"][0]
         self.assertEqual(classified["host_revision"], 1)
         self.assertTrue(authorize_world_info_entry(classified, a.acl, "Alice", ["Alice"]))
@@ -339,10 +339,12 @@ class StorageActivationTests(unittest.TestCase):
             a.set_world_info_entry_policy(
                 "b1", 51, visibility="character", epistemic_role="world_fact",
                 known_by=[], expected_version=result["state_version"],
-                expected_revision=0, expected_source_hash=digest)
+                expected_revision=0, expected_source_hash=digest,
+                reason="Reject stale classification")
         cleared = a.set_world_info_entry_policy(
             "b1", 51, expected_version=result["state_version"],
-            expected_revision=1, expected_source_hash=digest)
+            expected_revision=1, expected_source_hash=digest,
+            reason="Remove classification pending review")
         entry2 = cleared["world_info"]["entries"][0]
         self.assertEqual(entry2["host_revision"], 2)
         self.assertNotIn("source_policy", entry2)

@@ -31,3 +31,5 @@ This contract is additive at the host boundary but intentionally fail-closed for
 - The envelope's string `host_revision` must exactly equal the entry's host-owned integer revision. A stale, copied, or mismatched envelope is denied before activation. Entry identity and content remain hash-bound.
 - HTTP actions `classify` and `unclassify` expose the same compare-and-swap contract. They require an explicit reason; imports alone never grant narrative visibility.
 - This is local Adapter host authority. A future external SillyTavern connector must map its own authoritative revision into this lifecycle; it must not claim that an arbitrary imported ETag is trusted.
+
+- The local classify/unclassify operation persists the required reason and actor with each issued envelope for review provenance; clearing classification removes the active envelope but advances the host revision.

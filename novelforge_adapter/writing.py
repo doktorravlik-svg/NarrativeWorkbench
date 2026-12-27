@@ -527,7 +527,8 @@ class WritingMixin:
     def set_world_info_entry_policy(self, branch_uid, entry_uid, *,
                                     visibility=None, epistemic_role=None,
                                     known_by=None, expected_version,
-                                    expected_revision, expected_source_hash):
+                                    expected_revision, expected_source_hash,
+                                    reason, actor="standalone_ui"):
         """Classify/unclassify one lorebook entry under branch + source CAS.
 
         Only this host-owned operation can mint a production policy envelope.
@@ -540,6 +541,9 @@ class WritingMixin:
         if (type(expected_version) is not int or expected_version < 0
                 or type(expected_revision) is not int or expected_revision < 0):
             raise ValueError("invalid expected version or policy revision")
+        if (not isinstance(reason, str) or not reason.strip() or len(reason) > 1000
+                or not isinstance(actor, str) or not actor.strip()):
+            raise ValueError("classification reason and actor are required")
         if (not isinstance(expected_source_hash, str) or len(expected_source_hash) != 64
                 or any(c not in "0123456789abcdef" for c in expected_source_hash)):
             raise ValueError("expected source hash required")
@@ -612,6 +616,8 @@ class WritingMixin:
                     "visibility": visibility,
                     "epistemic_role": epistemic_role,
                     "known_by": list(known_by),
+                    "classified_by": actor,
+                    "classification_reason": reason.strip(),
                 }
             entries[index] = entry
             updated_book = dict(book, entries=entries)
