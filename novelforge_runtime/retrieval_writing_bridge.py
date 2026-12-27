@@ -129,7 +129,7 @@ def resolve_writing_ref(adapter, scope, source_kind, uid):
     """Resolve an accepted scene/chapter draft or current scene/chapter summary."""
     if not isinstance(scope, RetrievalScope):
         raise TypeError("invalid scope")
-    if source_kind not in _KINDS and source_kind not in _SUMMARY_KINDS:
+    if not isinstance(source_kind, str) or (source_kind not in _KINDS and source_kind not in _SUMMARY_KINDS):
         raise ValueError("unsupported writing source kind")
     if not isinstance(uid, str) or not uid:
         raise ValueError("writing source UID required")
