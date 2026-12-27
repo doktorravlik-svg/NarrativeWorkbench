@@ -46,3 +46,7 @@ python -m scripts.benchmark_retrieval_models benchmarks/retrieval/estaran_corpus
 ```
 
 The runner accepts synthetic corpora only, verifies both local manifests before loading, and compares scoped FTS, Blink cosine, Shimmer sparse dot product and RRF. Dense/sparse timing is joint. Zero sparse scores are excluded; dense ties are stable by UID. Model cards and upstream API: https://huggingface.co/minishlab/blink-multilingual-64M-int8 and https://huggingface.co/minishlab/shimmer-multilingual . Download uses a fresh destination; incomplete or stale directories must be moved aside and downloaded again. Checksums detect accidental changes, not malicious replacement of both manifest and weights. No production ACL or model-quality guarantee follows from this smoke test.
+
+### Measurement provenance and scope
+
+The benchmark now records Blink and Shimmer query timings separately, alongside FTS and RRF, and includes verified model revision IDs and the SHA-256 of the input corpus file. Build time for the two models remains combined. Timing is warm in-process per query after construction; use repeated runs and external RSS measurement before making performance decisions. The runner rejects unknown authorized document IDs and duplicate query IDs before loading weights. A zero dense query vector produces no dense candidates rather than arbitrary zero-score matches. Synthetic scope validation is not a substitute for production authorization or revision revalidation.
