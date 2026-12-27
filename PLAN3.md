@@ -1,6 +1,10 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Model preparation package CI #7326 passed (5edee68).
+- [x] Added offline Recall@K, MRR@K, nDCG@K and full-return ACL leakage evaluator, synthetic Estaran smoke fixture and CLI; fixed genre audit multiline regex.
+- [ ] Verify combined benchmark package CI and execute CLI against synthetic fixture; this is not model-quality evidence.
+- [ ] Download optional models outside Git and run actual FTS/Blink/Shimmer rankings on authorized corpus; record revisions and hardware.
 - [x] Added dependency-free scoped RRF and regression tests.
 - [x] Documented Blink INT8 + Shimmer + FTS5 evaluation and security gates.
 - [x] Previous hybrid retrieval push Adapter + Strict Contract run 52081869036 passed.
