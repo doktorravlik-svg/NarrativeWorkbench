@@ -109,7 +109,25 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             self.adapter.db.exec("DELETE FROM writing_source_policy_audit")
 
     def test_schema_028_preserves_existing_registry_rows_and_extends_kinds(self):
-        self.adapter.db.exec("INSERT INTO writing_source_policies(branch_uid,source_kind,source_uid,visibility,epistemic_role,known_by,policy_revision,changed_by,changed_at,source_hash) VALUES('main','scene_note','legacy-note','character','world_fact','[]',1,'author','now',?)",("a"*64,))
+        self.adapter.db.exec("DROP TABLE writing_source_policies")
+        self.adapter.db.exec("""
+            CREATE TABLE writing_source_policies (
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid),
+                source_kind TEXT NOT NULL CHECK(source_kind IN
+                    ('scene_draft','chapter_draft','freeform_draft','scene_note')),
+                source_uid TEXT NOT NULL CHECK(length(source_uid)>0),
+                visibility TEXT NOT NULL CHECK(visibility IN ('character','author_only')),
+                epistemic_role TEXT NOT NULL CHECK(epistemic_role IN
+                    ('unspecified','world_fact','character_belief','rumor','author_knowledge')),
+                known_by TEXT NOT NULL CHECK(json_valid(known_by) AND json_type(known_by)='array'),
+                policy_revision INTEGER NOT NULL CHECK(policy_revision>0),
+                changed_by TEXT NOT NULL CHECK(length(trim(changed_by))>0),
+                changed_at TEXT NOT NULL, source_hash TEXT,
+                PRIMARY KEY(branch_uid,source_kind,source_uid),
+                CHECK((visibility='author_only')=(epistemic_role='author_knowledge'))
+            ) WITHOUT ROWID
+        """)
+        self.adapter.db.exec("INSERT INTO writing_source_policies VALUES('main','scene_note','legacy-note','character','world_fact','[]',1,'author','now',?)",("a"*64,))
         self.adapter._mig_028()
         row=self.adapter.db.query("SELECT source_kind,source_uid,policy_revision,source_hash FROM writing_source_policies WHERE branch_uid='main' AND source_uid='legacy-note'")
         self.assertEqual(tuple(row[0]),("scene_note","legacy-note",1,"a"*64))
@@ -133,6 +151,9 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             self.adapter.set_source_policy("main",kind,uid,visibility="character",epistemic_role="character_belief",known_by=["pov"],actor="author",expected_revision=0,expected_source_hash=inspected["source_hash"])
             self.assertTrue(self.adapter.can_read_writing_source("main",kind,uid,"pov"),kind)
             self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"other"),kind)
+            if kind=="scene_beat":
+                self.adapter.db.exec("UPDATE writing_scene_beats SET status='skipped' WHERE beat_uid=?",(uid,))
+                self.assertFalse(self.adapter.can_read_writing_source("main",kind,uid,"pov"))
 
 
 if __name__ == "__main__":

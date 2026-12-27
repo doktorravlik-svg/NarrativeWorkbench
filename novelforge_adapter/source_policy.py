@@ -45,6 +45,11 @@ class SourcePolicyMixin:
             if len(rows)!=1: return None
             item=dict(rows[0]); body=json.dumps({k:item[k] for k in ("ghost","lie","truth","want","need")},ensure_ascii=False,sort_keys=True,separators=(",",":"))
             return {"branch_uid":branch_uid,"source_kind":kind,"source_uid":uid,"parent_uid":uid,"title":"","body":body,"source_state":[item["provenance"],item["version"],item["lifecycle_state"]]}
+        if kind=="scene_beat":
+            rows=self.db.query("SELECT branch_uid,? AS source_kind,beat_uid AS source_uid,scene_uid AS parent_uid,beat_type AS title,content AS body,status,lifecycle_state,beat_order,is_optional FROM writing_scene_beats WHERE branch_uid=? AND beat_uid=? AND lifecycle_state='active' AND status<>'skipped'",(kind,branch_uid,uid))
+            if len(rows)!=1: return None
+            item=dict(rows[0]); item["source_state"]=[item["status"],item["lifecycle_state"],item["beat_order"],item["is_optional"]]
+            return {k:item[k] for k in ("branch_uid","source_kind","source_uid","parent_uid","title","body","source_state")}
         spec=SOURCES.get(kind)
         if spec is None: raise ValueError("unsupported source kind")
         table,key,parent,title,body,state,required=spec
