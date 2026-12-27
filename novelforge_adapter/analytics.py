@@ -476,13 +476,15 @@ class AnalyticsMixin:
             "SELECT draft_uid,content FROM %s WHERE branch_uid=? AND %s=? AND draft_uid IN (?,?)"
             % (table, col), (branch_uid, object_uid, draft_a, draft_b))
         content = {r["draft_uid"]: r["content"] for r in rows}
-        if draft_a not in content or draft_b not in content:
-            raise StorageError("one or both drafts do not belong to this branch and target")
+        missing = draft_a not in content or draft_b not in content
         if audience == "narrative":
             kind = object_type + "_draft"
-            if any(not self._authorized_writing_source(branch_uid, kind, uid, pov_char)
-                   for uid in (draft_a, draft_b)):
+            if missing or any(not self._authorized_writing_source(branch_uid, kind, uid, pov_char)
+                              for uid in (draft_a, draft_b)):
+                # Do not reveal whether a hidden draft exists.
                 raise StorageError("one or both drafts are unavailable for this audience")
+        elif missing:
+            raise StorageError("one or both drafts do not belong to this branch and target")
         a = split_narrative_sentences(content[draft_a])
         b = split_narrative_sentences(content[draft_b])
         ops = difflib.SequenceMatcher(a=a, b=b).get_opcodes()

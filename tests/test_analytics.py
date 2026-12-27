@@ -422,8 +422,14 @@ def test_diff_narrative_requires_both_current_policies():
         assert "Private sentinel" in str(result)
         assert a.diff_drafts("b1", "scene", "sc1", *ids, audience="editor")["changes"]
         with a.db.read_snapshot():
-            with unittest.TestCase().assertRaises(StorageError):
+            with unittest.TestCase().assertRaises(StorageError) as missing_error:
                 a._diff_drafts_snapshot("b1", "scene", "sc1", ids[0], "missing", "narrative", "chr_a")
+            with unittest.TestCase().assertRaises(StorageError) as hidden_error:
+                a._diff_drafts_snapshot("b1", "scene", "sc1", ids[0], ids[1], "narrative", "chr_b")
+            assert str(missing_error.exception) == str(hidden_error.exception)
+            with unittest.TestCase().assertRaises(StorageError) as editor_error:
+                a._diff_drafts_snapshot("b1", "scene", "sc1", ids[0], "missing", "editor", None)
+            assert str(editor_error.exception) != str(missing_error.exception)
         a.db.exec("UPDATE writing_source_policies SET source_hash=? WHERE branch_uid=? AND source_uid=?",
                   ("0"*64, "b1", ids[1]))
         a.db.commit()

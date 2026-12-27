@@ -1232,3 +1232,8 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [~] Added regression coverage for missing policy/POV, one-sided denial, restricted POV, stale policy hash, author-only denial and explicit editor mode.
 - [ ] Await exact backend CI; audit all callers and HTTP exposure before marking complete.
 - [ ] Author Note/Voice Sample and host-side World Info remain open; no coverage claim for those surfaces.
+
+### P0 continuation — Draft Diff existence oracle (2026-12-27)
+- [x] Previous Draft Diff commit fd424af passed backend CI 52169674329 (adapter and Windows cross-process jobs).
+- [~] Narrative diff now returns the same generic error for absent, wrong-target or policy-denied drafts; trusted editor retains diagnostic errors. Added equality regression.
+- [ ] Await exact CI for this correction; author instruction and host World Info boundaries remain open.
