@@ -161,7 +161,7 @@ class SearchMixin:
                          kinds=None, limit=20, lang=None, mode="morphology"):
         """Search accepted drafts, active notes and active Canon facts in one branch.
 
-        Morphology mode ranks by bm25 and returns a native FTS5 snippet.
+        Morphology mode ranks by bm25; emitted text is read from canonical storage.
         Literal mode scans canonical records in source/UID order and is unranked.
         Unclassified non-Ledger sources are withheld in Schema 0.2.3.\n        Ledger results are filtered through the ACL for the current POV character,
         so secrets the POV does not know are dropped even when their text matched.
@@ -245,13 +245,20 @@ class SearchMixin:
                     continue
                 if row["source_kind"] == "ledger":
                     rec = ledger_by_uid.get(row["source_uid"])
-                    if rec is None:
+                    if (rec is None or rec.get("lifecycle_state") != "active"
+                            or rec.get("assertion_status") != "active"):
                         continue
                     ok, _ = self.acl.can_inject(rec, pov_char, participants)
                     if not ok or not self.acl.can_narrate(rec, pov_char):
                         continue
                 result = dict(row)
                 if row["source_kind"] == "ledger":
+                    # FTS is a candidate index, not an authority for emitted text.
+                    # Never expose its stored snippet or title: an old/corrupt index
+                    # can contain text from a prior or otherwise unrelated revision.
+                    result["parent_uid"] = rec["rec_type"]
+                    result["title"] = rec.get("field_path") or ""
+                    result["snippet"] = (rec.get("now_value") or "")[:240]
                     # Preserve epistemic qualifiers alongside the matching text:
                     # a disproved/rumored belief must not be flattened into a fact.
                     result["rec_type"] = rec["rec_type"]
