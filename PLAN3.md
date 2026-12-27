@@ -3,7 +3,10 @@
 ## Hybrid Narrative Memory experiment (27.12.2026)
 - [x] Added dependency-free scoped RRF and regression tests.
 - [x] Documented Blink INT8 + Shimmer + FTS5 evaluation and security gates.
-- [ ] Run final CI; benchmark Estaran multilingual retrieval and ACL decoys.
+- [x] Previous hybrid retrieval push Adapter + Strict Contract run 52081869036 passed.
+- [x] Added explicit model downloader with resolved revision and SHA-256 manifest, optional requirements and runbook.
+- [ ] Verify final package CI; download models locally and run Estaran benchmark including ACL decoys.
+- [ ] Implement scoped channel adapters and host revalidation before generation; no model activation claimed.
 - [ ] Audit existing projection schema before any DDL; no runtime integration or model download yet.
 
 ## Architecture audit disposition — M0/F1–F9 (26.12.2026)
