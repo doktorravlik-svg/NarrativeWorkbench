@@ -1260,4 +1260,6 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Added atomic host-owned classify/unclassify operation with branch version CAS, source-content hash CAS, policy revision CAS and monotonic per-entry host revision.
 - [x] Production authorization now requires exact equality between envelope `host_revision` and host-owned entry revision; stale/mismatched envelopes fail closed.
 - [x] Added regressions for forged import, revision mismatch, classify, stale CAS and unclassify fencing.
-- [ ] Await unified backend CI for this exact package. UI classification controls, external SillyTavern authoritative revision adapter, localization and browser E2E remain open.
+- [x] Unified backend CI passed for final code commit `8f6dbef24418398a23505a06462b961cbdb7c88f`: push run `52176004388` and PR run `52176010441` both green. The World Info/L4 ACL step, full regression suite, compatibility checker, contract smoke and Windows cross-process storage jobs passed.
+- [x] Project metadata and World Info policy writes increment `state_version` for every branch sharing the story-level `writing_projects.metadata`, preventing sibling branches from retaining stale scopes.
+- [ ] UI classification controls, external SillyTavern authoritative revision adapter, localization and browser E2E remain open.
