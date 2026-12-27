@@ -182,3 +182,8 @@ The extension README is updated to stop advertising 1.19.1 as its current instal
 ## Adapter-side 1.20 filter semantics
 
 The Adapter activation evaluator now supports the ST 1.20 character/tag/persona rule model: excluded matches deny; every required item must match; when oneOf items exist, at least one must match. Invalid non-empty filter structures fail closed. Filtering happens before Adapter activation returns entry content. Tests assert the denied sentinel is absent from the Adapter activation result. This does not affect SillyTavern's native prompt builder and is not a substitute for a supported pre-injection hook.
+
+
+### ST 1.20.1 character-filter migration parity
+
+The exact upstream `public/scripts/world-info-character-filter.js` migration was checked. ST migrates legacy `{isExclude,names,tags}` objects as follows: excluded legacy objects convert every item to excluded; include objects with both names and tags convert names to oneOf and tags to required; a single populated group becomes oneOf. The intermediate array form maps boolean `exclude` to excluded/oneOf. Adapter import now preserves these semantics while validating shapes more strictly, and export writes the canonical array form. The evaluator's oneOf/required/excluded logic matches upstream. This is file-format and Adapter-side parity only: the Adapter still does not receive authoritative active ST character/tag/persona state in production, and native ST prompt injection is not protected by Adapter ACL.

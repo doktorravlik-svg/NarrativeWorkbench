@@ -25,7 +25,9 @@ def evaluate_character_filter(character_filter, *, character="", tags=(), person
         return True
     if not isinstance(character_filter, list):
         return False
-    active_tags = set(tags) if isinstance(tags, (list, tuple, set)) else set()
+    if not isinstance(tags, (list, tuple, set)) or any(not isinstance(tag, str) for tag in tags):
+        return False
+    active_tags = set(tags)
     valid_types = {"character", "tag", "persona"}
     valid_states = {"oneOf", "required", "excluded"}
     for item in character_filter:

@@ -181,17 +181,50 @@ def _normalize_entry(raw, dict_key, fallback_uid, warnings):
     character_filter = raw.get("characterFilter", [])
     if character_filter is None:
         character_filter = []
+    # SillyTavern 1.20 migrates the legacy {isExclude, names, tags} object
+    # and the intermediate array items with boolean "exclude" into the
+    # canonical {type, name, state} array. Preserve those semantics on import.
+    if isinstance(character_filter, dict):
+        if set(character_filter) - {"isExclude", "names", "tags"}:
+            raise ValueError("%s characterFilter: unsupported legacy object fields" % label)
+        is_exclude = character_filter.get("isExclude", False)
+        if not isinstance(is_exclude, bool):
+            raise ValueError("%s characterFilter: legacy isExclude must be boolean" % label)
+        names = character_filter.get("names", [])
+        tags = character_filter.get("tags", [])
+        for field_name, values in (("names", names), ("tags", tags)):
+            if (not isinstance(values, list)
+                    or any(not isinstance(value, str) or not value.strip() for value in values)):
+                raise ValueError("%s characterFilter: legacy %s must be a string array" % (label, field_name))
+        migrated = []
+        if is_exclude:
+            migrated.extend({"type": "character", "name": name, "state": "excluded"} for name in names)
+            migrated.extend({"type": "tag", "name": tag, "state": "excluded"} for tag in tags)
+        elif names and tags:
+            migrated.extend({"type": "character", "name": name, "state": "oneOf"} for name in names)
+            migrated.extend({"type": "tag", "name": tag, "state": "required"} for tag in tags)
+        else:
+            migrated.extend({"type": "character", "name": name, "state": "oneOf"} for name in names)
+            migrated.extend({"type": "tag", "name": tag, "state": "oneOf"} for tag in tags)
+        character_filter = migrated
     if not isinstance(character_filter, list) or len(character_filter) > 500:
         raise ValueError("%s characterFilter: expected an array of at most 500 items" % label)
     normalized_filter = []
     for item in character_filter:
         if not isinstance(item, dict):
             raise ValueError("%s characterFilter: item must be an object" % label)
-        kind, name, state = item.get("type"), item.get("name"), item.get("state", "oneOf")
+        kind, name = item.get("type"), item.get("name")
+        state = item.get("state")
+        if state not in ("oneOf", "required", "excluded"):
+            # ST 1.20 migrates its intermediate boolean-exclude array format.
+            if "state" in item and item.get("state") not in (None, ""):
+                raise ValueError("%s characterFilter: invalid state" % label)
+            exclude = item.get("exclude", False)
+            if not isinstance(exclude, bool):
+                raise ValueError("%s characterFilter: legacy exclude must be boolean" % label)
+            state = "excluded" if exclude else "oneOf"
         if kind not in ("character", "tag", "persona") or not isinstance(name, str) or not name.strip():
             raise ValueError("%s characterFilter: invalid type or name" % label)
-        if state not in ("oneOf", "required", "excluded"):
-            raise ValueError("%s characterFilter: invalid state" % label)
         normalized_filter.append({"type": kind, "name": name, "state": state})
     entry["characterFilter"] = normalized_filter
     entry["key"] = _as_str_list(raw.get("key"), warnings, label + " key")

@@ -118,7 +118,48 @@ class SillyTavern120FilterSemanticsTests(unittest.TestCase):
         self.assertEqual(denied[0]["reason"], "character_filter_mismatch")
         self.assertEqual(denied[0]["content"], "")
 
+    def test_malformed_active_tag_state_fails_closed_without_exception(self):
+        from novelforge_adapter.world_info import evaluate_character_filter
+        rule = [{"type": "tag", "name": "mages", "state": "required"}]
+        self.assertFalse(evaluate_character_filter(rule, tags=[{"not": "a tag id"}]))
+        self.assertFalse(evaluate_character_filter(rule, tags="mages"))
+
 class SillyTavern120FilterRoundTripTests(unittest.TestCase):
+    def test_legacy_filter_object_and_intermediate_array_migrate_like_st_120(self):
+        legacy = {"entries": [
+            {"uid": 101, "content": "include lore", "characterFilter": {
+                "isExclude": False, "names": ["Alice", "Bob"], "tags": ["mages"]}},
+            {"uid": 102, "content": "exclude lore", "characterFilter": {
+                "isExclude": True, "names": ["Carol"], "tags": ["spoilers"]}},
+            {"uid": 103, "content": "intermediate lore", "characterFilter": [
+                {"type": "tag", "name": "secret", "exclude": True}]},
+        ]}
+        normalized = normalize_world_info(legacy)
+        self.assertEqual(normalized["entries"][0]["characterFilter"], [
+            {"type": "character", "name": "Alice", "state": "oneOf"},
+            {"type": "character", "name": "Bob", "state": "oneOf"},
+            {"type": "tag", "name": "mages", "state": "required"}])
+        self.assertEqual(normalized["entries"][1]["characterFilter"], [
+            {"type": "character", "name": "Carol", "state": "excluded"},
+            {"type": "tag", "name": "spoilers", "state": "excluded"}])
+        self.assertEqual(normalized["entries"][2]["characterFilter"], [
+            {"type": "tag", "name": "secret", "state": "excluded"}])
+        exported = build_world_info_export(normalized)
+        self.assertEqual(exported["entries"]["101"]["characterFilter"],
+                         normalized["entries"][0]["characterFilter"])
+
+    def test_invalid_legacy_filter_shapes_are_rejected(self):
+        bad = [
+            {"isExclude": "yes", "names": ["Alice"], "tags": []},
+            {"isExclude": False, "names": "Alice", "tags": []},
+            {"isExclude": False, "names": ["Alice"], "tags": [None]},
+            {"unexpected": True},
+        ]
+        for value in bad:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                normalize_world_info({"entries": [{"uid": 104, "content": "x",
+                                                   "characterFilter": value}]})
+
     def test_character_filter_round_trip_and_validation(self):
         raw = {"entries": [{"uid": 91, "content": "persona lore", "characterFilter": [
             {"type": "persona", "name": "avatar-1", "state": "required"},

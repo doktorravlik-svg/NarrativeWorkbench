@@ -1342,3 +1342,12 @@ This is a source and release audit plus documentation synchronization. It is not
 - [ ] Upstream awaited pre-injection hook and provider-request sentinel test remain open.
 
 - [x] Added strict ST 1.20 characterFilter normalization and round-trip export; invalid type/state/shape is rejected rather than silently dropped.
+
+
+### P0 continuation — SillyTavern 1.20 filter import compatibility (28.12.2026)
+
+- [x] Compared the implementation with the exact 1.20.1 `world-info-character-filter.js` migration/evaluator: canonical state semantics match (excluded veto, every required item, at least one oneOf item).
+- [x] Import now migrates the legacy `{isExclude,names,tags}` object and intermediate boolean-`exclude` array using ST's grouping rules, then exports only the canonical array.
+- [x] Added strict validation for malformed legacy payloads and fail-closed handling of malformed active tag state; regression tests cover migration, round-trip and invalid input.
+- [ ] Active ST character filename, tag IDs and persona avatar ID are not yet passed into the Adapter production context; filtered entries remain withheld when this state is absent.
+- [ ] Native ST prompt injection remains outside Adapter ACL; awaited upstream pre-injection hook and provider-request sentinel remain P0 open.
