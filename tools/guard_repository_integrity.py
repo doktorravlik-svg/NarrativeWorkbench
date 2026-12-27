@@ -59,7 +59,7 @@ def git(*args: str) -> bytes:
 
 
 def nul_paths(data: bytes) -> set[str]:
-    return {item.decode("utf-8", "surrogateescape") for item in data.split(b"\\0") if item}
+    return {item.decode("utf-8", "surrogateescape") for item in data.split(b"\0") if item}
 
 
 def main() -> int:
