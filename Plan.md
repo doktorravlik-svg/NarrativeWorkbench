@@ -1,3 +1,15 @@
+# Current continuation checkpoint — 2026-12-27 (verified integration state)
+
+- Protected working branch `work/novelforge-output-contract-e1-e8` remains at `232c949e870e411703b79233f51e41d815586de8`; do not force-update it. PR #3 remains open/unmerged; `main` is unchanged.
+- P0 Summary Taint / Worker Fence Schema 0.2.7 is preserved on `integration/summary-taint-p0-0.2.7` and proposed to the protected working branch in draft PR #18. It is not yet part of the working branch. Exact candidate CI run #52144985082 passed Adapter and Windows jobs.
+- Corrected the repository-integrity guard's blocked-path diagnostic and added a regression so the guard itself cannot crash with an undefined variable. Backend CI is wired to run on this integration branch.
+- Source Policy is only partially complete: registered Draft/Scene Note search and Writing Context gates exist; beats, outlines, summary projections, retrieval and external World Info remain separate tasks.
+- UI/browser E2E remain deferred until the PLAN3 UI phase. GitHub ruleset enforcement still requires repository-owner action.
+
+**Next step:** finish the backend source-policy coverage package (beats + summary projections + retrieval resolver), then separately define the external World Info/provider-host envelope. Do not mark the whole ACL boundary complete until those tests pass.
+
+---
+
 # Current continuation checkpoint — 2026-12-27
 
 Working branch: feature/summary-taint-p0-rc2. Schema 0.2.7 Summary taint package has dedicated regression tests in the backend workflow. First CI run confirmed migration 0.2.7 and the existing Summary Queue suite pass; it exposed one stale 0.2.6 assertion in the 0.2.0 placement migration test, corrected in this revision. Original protected work branch remains unchanged at 232c949; PR #3 open/unmerged; main unchanged. Safety ref safety/verified-2026-12-27-232c949 preserves the last green baseline.

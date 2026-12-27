@@ -10,7 +10,6 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 CRITICAL_PATHS = (
     "novelforge_adapter/__init__.py",
@@ -81,7 +80,7 @@ def main() -> int:
         for error in errors:
             print(f" - {error}", file=sys.stderr)
         print(f"HEAD: {git('rev-parse', 'HEAD').decode().strip()}", file=sys.stderr)
-        print(f"parent: {parent}", file=sys.stderr)
+        print(f"comparison base: {base}", file=sys.stderr)
         return 1
     print(
         "Repository integrity OK: "

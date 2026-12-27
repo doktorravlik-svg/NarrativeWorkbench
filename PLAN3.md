@@ -5,10 +5,10 @@
 - [x] Confirmed that treating all notes as author-only would be an unsupported inference; no broad default reclassification is authorized.
 - [x] Specified a branch-scoped source-policy registry, explicit unclassified legacy state, shared search/context/retrieval resolver, World Info envelope and provider-host boundary in [WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md](docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md).
 - [x] Audited Summary deletion boundary: current preflight detects retained archived/tombstoned author-only Ledger rows, but physical DELETE removes that evidence; both legacy summaries and writing memory_summaries need suppression after a durable branch taint.
-- [~] Search containment checkpoint (27.12.2026): Current search containment withholds all non-Ledger/unknown source kinds from literal and FTS search until explicit source ACL exists. Shared fail-closed gate and draft + Ledger regression added. This intentionally reduces search coverage; it is not the source-policy registry or authoring-context fix.
-- [ ] Implement source-policy registry + API + shared resolver across search, context and retrieval; legacy rows remain unclassified and POV-sensitive search fails closed.
-- [ ] Implement transactional author-only DELETE taint, both-summary-store suppression, worker completion fencing and trusted idempotent rebuild/invalidation.
-- [ ] Add full migration, search paging, Context/WAL, branch/fork and worker-race regressions. Schema 0.2.4 storage foundation exists; this full matrix remains open.
+- [x] Search/context egress checkpoint (27.12.2026): literal + ranked FTS search require current policy, canonical content and branch/POV ACL for registered Scene/Chapter/Freeform Drafts and Scene Notes; Writing Context gates scene notes and explicitly selected revision drafts. Unknown/unclassified sources fail closed.
+- [~] Source-policy registry/API and shared canonical resolver are implemented for registered Draft/Scene Note sources in search and Writing Context. Retrieval bridge, beats, outline/scene structure, summary projections and external World Info are NOT yet covered; legacy rows remain unclassified.
+- [x] Implement transactional author-only Ledger DELETE taint, legacy + writing summary suppression, worker/rollup publication fencing, and branch/version-bound trusted rebuild manifest (Schema 0.2.7).
+- [~] Added Schema 0.2.7 migration, taint/worker regression, existing search/context/WAL/fork coverage and exact-HEAD backend CI. Remaining: full search paging matrix, all source-kind ACL coverage, provider/World Info boundary and expanded worker race matrix.
 - [ ] UI controls/help localization and browser E2E remain deferred until PLAN3 UI phase.
 
 ## Context and FTS search snapshot consistency (27.12.2026)
@@ -1084,7 +1084,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 
 - [x] Inspected exact failed run 52119066077: morphology and CJK fixtures expected unclassified draft/note egress; literal fixtures conflated canonical matching with POV authorization. Reworked those regressions to independently assert FTS candidate lifecycle and fail-closed public search; moved literal canonical/snapshot coverage to explicitly authorized Ledger fixtures.
 - [ ] Await CI for this combined regression correction. Historical run 52119066077 failures remain recorded; do not attribute them to current HEAD without reproduction.
-- [ ] Source policy registry, context/World Info ACL and durable Summary taint remain open; Schema 0.2.4 foundation was added separately.
+- [~] Source-policy egress remains partial: registered Draft/Scene Note sources are gated in search/context; beats, outlines, summary projections and external World Info still need explicit contracts. Durable Ledger Summary taint is implemented in Schema 0.2.7.
 
 ### PLAN3 — Schema 0.2.4 source policy foundation
 
@@ -1150,7 +1150,7 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Correct the legacy Writing Context fixtures to classify scene notes and explicitly selected revision drafts; unclassified sources remain withheld.
 - [x] Extend the canonical source-state allowlist to candidate/review drafts for Scene, Chapter and Freeform. Search remains accepted-only; non-accepted drafts enter context only by explicit selection plus current POV policy.
 - [x] Audit the full legacy Writing Context fixture file for explicit selected drafts and scene notes; classify every fixture that asserts an authorized source is present.
-- [ ] Verify complete backend CI after all context fixtures use the explicit source-policy contract.
+- [x] Verify complete backend CI after context fixtures use the explicit source-policy contract; exact Schema 0.2.7 head passed Adapter + Windows jobs in run #52144985082.
 
 - [x] Re-enable push-triggered backend CI for the active implementation branch; include a Writing Context POV regression for scene notes.
 
@@ -1160,8 +1160,8 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Add a pre-test CI integrity gate: require critical project files and a minimum repository tree size; reject unexpected mass deletions.
 - [x] Add unit tests for deletion-budget thresholds and critical-path/tree-floor detection.
 - [x] Make the guard honor explicit commit/base SHAs: push checks compare the pushed commit with its parent; PR checks compare the complete PR head tree with the PR base tree (not merely the final commit).
-- [ ] Confirm the integrity gate on the restored branch with the complete backend CI. UI/browser tests remain deferred per PLAN3.
-- [ ] Enable the existing GitHub repository ruleset for branch deletion and non-fast-forward protection; the ruleset is currently Disabled and the connected GitHub integration is read-only for ruleset enforcement. Owner action required in repository Settings.
+- [x] Confirm the integrity gate with the complete backend CI on the Schema 0.2.7 integration head; Adapter + Windows jobs passed in run #52144985082. UI/browser tests remain deferred per PLAN3.
+- [ ] Enable the GitHub repository ruleset for branch deletion and non-fast-forward protection; it remains Disabled and requires repository-owner action in Settings. CI guard is defense-in-depth, not a substitute for server-side branch rules.
 
 
 ### P0 — Summary taint and worker publication fence (Schema 0.2.7)
