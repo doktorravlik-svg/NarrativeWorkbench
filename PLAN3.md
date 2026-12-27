@@ -1223,7 +1223,7 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [~] Legacy Markdown now delegates to the narrative compile boundary with mandatory POV. Regression coverage checks authorized, wrong and missing POV, stale hash and real Markdown newlines. Full CI for this checkpoint remains pending.
 - [~] Placement ordering integration explicitly uses trusted editor compile because it tests structure, not narrative disclosure. Windows cross-process job passed in subsequent CI runs.
 - [ ] Draft Diff remains a separate editor/narrative boundary; no policy coverage claimed.
-- [ ] Author Note and Voice Sample are static author instructions currently injected by web preview; they have not been classified as POV-scoped narrative sources. Define trusted instruction versus narrative-data boundary before changing behavior.
+- [x] Author Note and Voice Sample are explicitly treated as trusted author instructions, not narrative-source records; they are not incorrectly subjected to POV source ACL. Live generation and `/api/context/preview` use the same note resolver and role placement; RP excludes Author's Note in both paths. Voice Sample placement and invalid/oversized-value omission are consistent.
 - [ ] World Info host activation still needs end-to-end verification. Adapter envelope validation alone does not secure host-side injection.
 - [ ] Exact current backend CI must be green before closing P0. UI/browser E2E deferred.
 
@@ -1263,3 +1263,15 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Unified backend CI passed for final code commit `8f6dbef24418398a23505a06462b961cbdb7c88f`: push run `52176004388` and PR run `52176010441` both green. The World Info/L4 ACL step, full regression suite, compatibility checker, contract smoke and Windows cross-process storage jobs passed.
 - [x] Project metadata and World Info policy writes increment `state_version` for every branch sharing the story-level `writing_projects.metadata`, preventing sibling branches from retaining stale scopes.
 - [ ] UI classification controls, external SillyTavern authoritative revision adapter, localization and browser E2E remain open.
+
+
+## P0 continuation — Author instruction and final export egress audit (27.12.2026)
+
+- [x] Re-read the exact working-branch implementations of `NovelForgeRuntime.generate()`, `resolve_author_note_for_generation()`, `apply_author_note()`, `resolve_author_voice_sample()`, and `/api/context/preview`.
+- [x] Confirmed the trust boundary: Author's Note and Author Voice Sample are author-controlled instructions/style anchors, not story facts or character-knowledge sources. Source Policy POV filtering must not silently suppress them; their storage and target scope remain separate from narrative source policy.
+- [x] Confirmed preview/live Author's Note parity: RP mode suppresses the note; Novel/Co-writer/Universal target resolution is shared; system notes merge into the leading system message; user notes are appended as a separate trailing user message. Preview returns the ordered `messages` array and no longer represents every note as system content.
+- [x] Confirmed Voice Sample ordering: immediately after Core prompt and before dynamic context in both preview and live generation. Missing, malformed metadata is fail-soft; oversized samples are omitted rather than truncated (live path emits a diagnostic).
+- [x] Re-audited narrative export egress: `/api/export` requires explicit non-empty POV and calls `compile_branch(... audience="narrative", pov_char=...)`; the pure `render_export()` renderer receives only the already-authorized model. Legacy Markdown export delegates to the same narrative compile boundary. Draft Diff remains independently guarded by its two-source snapshot authorization.
+- [x] Re-audited World Info production selection and host-owned revision fence in the current branch; imported policy envelopes remain quarantined and cannot self-authorize.
+- [ ] Remaining P0 boundary work is external SillyTavern authoritative revision integration and end-to-end host activation verification; this repository's local host-owned lifecycle is implemented. UI controls/localization/browser E2E remain deferred to the UI phase.
+- [ ] This checkpoint is a code-path audit, not a new code/test run. The latest verified backend CI remains the exact code commit `8f6dbef24418398a23505a06462b961cbdb7c88f` (push `52176004388`, PR `52176010441`); documentation-only changes do not change that code-CI result.
