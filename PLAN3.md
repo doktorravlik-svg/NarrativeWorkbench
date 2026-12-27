@@ -1,5 +1,11 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
+## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Added dependency-free scoped RRF and regression tests.
+- [x] Documented Blink INT8 + Shimmer + FTS5 evaluation and security gates.
+- [ ] Run final CI; benchmark Estaran multilingual retrieval and ACL decoys.
+- [ ] Audit existing projection schema before any DDL; no runtime integration or model download yet.
+
 ## Architecture audit disposition — M0/F1–F9 (26.12.2026)
 
 Status: implementation in progress; no infrastructure freeze or main merge.
