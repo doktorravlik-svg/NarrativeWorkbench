@@ -293,6 +293,11 @@ def test_budget_fail_closed_for_required_revision_and_branch_scope():
     a,p=setup()
     try:
         d=a.create_draft("parent","scene","sc1","A"*1200,0)
+        source_policy = a.inspect_source_policy("parent", "scene_draft", d["draft_uid"])
+        a.set_source_policy(
+            "parent", "scene_draft", d["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=source_policy["source_hash"])
         pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",
                                      task="revision",selected_draft_uid=d["draft_uid"],budget=40)
         assert pack["fail_closed"] and "token budget" in pack["reason"]
@@ -316,6 +321,11 @@ def test_kv_cache_deterministic_block_order():
                   ("parent","scene","sc1","drafting","Scene goal: confront the courier.",2))
         c.execute("INSERT INTO writing_scene_notes VALUES(?,?,?,?,?,?,?,?,?)",
                   ("n1","parent","sc1","continuity","The courier has a broken left hand.",0,"active",2,2))
+        note_policy = a.inspect_source_policy("parent", "scene_note", "n1")
+        a.set_source_policy(
+            "parent", "scene_note", "n1", visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=note_policy["source_hash"])
         c.execute("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                   ("b1","parent","sc1",0,"turn","The courier refuses the offer.",0,"planned","active",2,2))
         c.commit()
