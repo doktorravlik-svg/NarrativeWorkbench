@@ -122,46 +122,21 @@ class AnalyticsMixin:
         row = self._accepted_draft_row(branch_uid, object_type, object_uid)
         return row["content"] if row else None
 
-    def export_branch_markdown(self, branch_uid):
-        """Render Book -> Arc -> Chapter -> Scene with accepted drafts as Markdown."""
-        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
-            raise StorageError("unknown branch " + branch_uid)
+    def export_branch_markdown(self, branch_uid, *, pov_char=None):
+        """Legacy Markdown entry point; uses the same narrative POV boundary."""
+        model = self.compile_branch(branch_uid, mode="accepted", pov_char=pov_char)
         out = []
-        books = self.db.query(
-            "SELECT b.book_uid,b.title FROM writing_books b "
-            "JOIN writing_projects p ON p.project_uid=b.project_uid "
-            "JOIN branches br ON br.story_uid=p.story_uid "
-            "WHERE br.branch_uid=? ORDER BY b.order_index,b.book_uid", (branch_uid,))
-        for book in books:
+        for book in model["books"]:
             out.append("# " + (book["title"] or "Book"))
-            chapters = self.db.query(
-                "SELECT chapter_uid,title FROM writing_chapters WHERE book_uid=? "
-                "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc WHERE tc.branch_uid=? "
-                "AND tc.object_type='chapter' AND tc.object_uid=writing_chapters.chapter_uid "
-                "AND tc.lifecycle_state='tombstoned') "
-                "ORDER BY order_index,chapter_number,chapter_uid", (book["book_uid"], branch_uid))
-            for chapter in chapters:
+            for chapter in book["chapters"]:
                 out.append("## " + (chapter["title"] or "Chapter"))
-                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
-                    scenes = self.db.query(
-                        "SELECT s.scene_uid,s.title FROM writing_scene_placements pl "
-                        "JOIN writing_scenes s ON s.scene_uid=pl.scene_uid "
-                        "WHERE pl.branch_uid=? AND pl.chapter_uid=? AND pl.visibility_state<>'tombstoned' "
-                        "ORDER BY pl.sort_key COLLATE BINARY,s.scene_uid",
-                        (branch_uid,chapter["chapter_uid"]))
-                else:
-                    scenes = self.db.query(
-                        "SELECT scene_uid,title FROM writing_scenes WHERE chapter_uid=? "
-                        "AND NOT EXISTS (SELECT 1 FROM writing_object_state ts WHERE ts.branch_uid=? "
-                        "AND ts.object_type='scene' AND ts.object_uid=writing_scenes.scene_uid "
-                        "AND ts.lifecycle_state='tombstoned') "
-                        "ORDER BY order_index,scene_uid", (chapter["chapter_uid"], branch_uid))
-                for scene in scenes:
+                for scene in chapter["scenes"]:
                     out.append("### " + (scene["title"] or "Scene"))
-                    content = self._accepted_draft(branch_uid, "scene", scene["scene_uid"])
-                    if content:
-                        out.append(content)
-        return "\n\n".join(out)
+                    if scene.get("content"):
+                        out.append(scene["content"])
+                if chapter.get("content"):
+                    out.append(chapter["content"])
+        return "\\n\\n".join(out)
 
     def _compile_name_map(self, branch_uid):
         """Best display name per entity id for ``@uid`` expansion at compile.

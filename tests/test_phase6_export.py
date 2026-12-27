@@ -234,7 +234,7 @@ class CompileBranchTests(unittest.TestCase):
         self.fx.classify("scene_draft", self.fx.generation_draft_uid)
         row = a.db.query("SELECT policy_revision FROM writing_source_policies WHERE branch_uid=? AND source_kind=? AND source_uid=?", ("b1", "scene_draft", self.fx.generation_draft_uid))[0]
         self.assertEqual(row["policy_revision"], 2)
-        a.db.exec("UPDATE writing_scene_drafts SET content=? WHERE draft_uid=?", ("changed secret", self.fx.generation_draft_uid))
+        a.db.exec("UPDATE writing_source_policies SET source_hash=? WHERE branch_uid=? AND source_kind=? AND source_uid=?", ("0" * 64, "b1", "scene_draft", self.fx.generation_draft_uid))
         self.assertEqual(content("chr_a"), (None, {}))
         with self.assertRaises(ValueError):
             a.compile_branch("b1")
