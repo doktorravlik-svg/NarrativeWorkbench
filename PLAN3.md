@@ -3,12 +3,13 @@
 ## Hybrid Narrative Memory experiment (27.12.2026)
 - [x] Diagnosed failed checkpoint 20be15e: Ubuntu backend bridge test found missing type guard in `materialize_ledger`; Windows cross-process storage job passed. No UI tests were run.
 - [x] Added early `RetrievalScope` validation to both bridge entry points, removed duplicate validation and expanded invalid-input regression.
-- [ ] Verify corrected backend checkpoint CI; keep UI/browser checks deferred until the PLAN3 UI phase.
+- [x] Corrected backend checkpoint CI #7419 passed on dbff61f; separate pre-existing UI visual E2E #2391 also ran automatically for the PR and passed (not manually dispatched). Keep explicit UI/browser checks deferred until the PLAN3 UI phase.
 - [x] Previous backend checkpoint CI #7402 passed (18645c7).
 - [x] Added ledger-only real Adapter bridge: branch state_version, record_version, lifecycle/assertion and existing ACL checked inside one read snapshot.
 - [x] Added real Adapter regression tests and explicit backend CI step. No generation activation, no DDL.
 - [x] Deferred explicit UI/browser checks behind manual workflow_dispatch run_ui=true until the PLAN3 UI section; backend and strict-contract checks remain automatic.
-- [ ] Await exact final CI. Add canonical multi-connection mutation/fork/archive integration before activation; scene/draft/summary resolvers remain open.
+- [x] Added second-Adapter-connection source-revision and branch-version fencing tests; added real fork identity isolation and parent tombstone/child preservation test. CI for this exact package pending.
+- [ ] Still required before activation: deterministic mutation during an open read snapshot, full archive/restore lifecycle coverage, and scene/draft/summary resolvers.
 - [x] Acceptance fixture checkpoint CI #7393 passed (af845cd).
 - [x] Added fail-closed RetrievalScope, SourceRef, explicit authorization and revision-fenced materialization contract; pure regression and real synthetic SQLite fence tests added.
 - [x] Documented existing Context/Search host behavior and persistent projection migration matrix; no DDL.
