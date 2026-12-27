@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from novelforge_runtime.retrieval_model_verify import verify_model
 
 MODELS = {
     "blink-int8": "minishlab/blink-multilingual-64M-int8",
@@ -35,6 +36,14 @@ def main():
         if not revision:
             raise RuntimeError(f"Cannot resolve revision for {repo}")
         destination = args.output / name
+        if destination.exists() and any(destination.iterdir()):
+            manifest_path = destination / "manifest.json"
+            if manifest_path.is_file():
+                existing = verify_model(destination, repo)
+                if existing["revision"] == revision:
+                    print(f"{repo}@{revision}: already verified")
+                    continue
+            raise RuntimeError(f"Nonempty destination {destination}; use a fresh output directory")
         path = Path(snapshot_download(
             repo_id=repo, revision=revision, local_dir=destination,
             allow_patterns=["*.json", "*.safetensors", "*.txt", "*.md", "*.model"],
@@ -52,6 +61,7 @@ def main():
         (path / "manifest.json").write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
+        verify_model(path, repo)
         print(f"{repo}@{revision}: {len(hashes)} files")
 
 
