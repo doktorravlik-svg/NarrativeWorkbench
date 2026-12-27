@@ -76,6 +76,8 @@ jobs:
           node --check sillytavern-server-plugin/memory-runner.mjs
           node --check tests/test_memory_runner.mjs
           node --check sillytavern-extension/index.js
+          node --check sillytavern-extension/world-info-context.mjs
+          node --check tests/test_sillytavern_world_info_context.mjs
       - name: Test Windows double-click launcher files
         run: PYTHONPATH=. python tests/test_windows_launcher.py
       - name: Test immutable Agent Report persistence
@@ -180,6 +182,8 @@ jobs:
         run: PYTHONPATH=. python tests/test_output_contract_adapter.py
       - name: Test authoritative SillyTavern World Info disk snapshot
         run: node --test tests/test_world_info_host_snapshot.mjs
+      - name: Test SillyTavern active World Info context extraction
+        run: node --test tests/test_sillytavern_world_info_context.mjs
       - name: Test persistent SillyTavern worker bridge
         run: PYTHONPATH=. python tests/test_sillytavern_worker.py
       - name: Test provider-neutral memory inference

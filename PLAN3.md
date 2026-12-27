@@ -1351,3 +1351,14 @@ This is a source and release audit plus documentation synchronization. It is not
 - [x] Added strict validation for malformed legacy payloads and fail-closed handling of malformed active tag state; regression tests cover migration, round-trip and invalid input.
 - [ ] Active ST character filename, tag IDs and persona avatar ID are not yet passed into the Adapter production context; filtered entries remain withheld when this state is absent.
 - [ ] Native ST prompt injection remains outside Adapter ACL; awaited upstream pre-injection hook and provider-request sentinel remain P0 open.
+
+
+### P0 — SillyTavern live context extraction (28.12.2026)
+
+- [x] Added a pure ST 1.20.x runtime-context extractor for active character name/avatar, character tag IDs and persona avatar ID.
+- [x] Extension observes `WORLD_INFO_ACTIVATED` and retains only activated UIDs plus the extracted context in transient memory; no lore content is persisted.
+- [x] Group chats and incomplete/malformed state are explicitly marked incomplete; no active member or tag identity is guessed.
+- [x] Added Node regression tests and CI syntax/test steps.
+- [ ] Map the ST character avatar/name to an explicit NovelForge POV character UID; do not infer this mapping from display names.
+- [ ] Bind authoritative disk snapshot + host policy revision/hash to activated UIDs, then enforce at the final provider request boundary for all text/chat channels.
+- [ ] Native recursive World Info scanning can still activate denied entries before the final guard; an upstream pre-scan hook or a verified final-request scrubber is still required.

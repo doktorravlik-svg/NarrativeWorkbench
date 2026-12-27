@@ -1,5 +1,7 @@
 import { getContext, extension_settings, saveSettingsDebounced } from '../../../extensions.js';
 import { eventSource, event_types, getRequestHeaders } from '../../../../script.js';
+import { user_avatar } from '../../../../scripts/personas.js';
+import { extractSillyTavernWorldInfoContext } from './world-info-context.mjs';
 
 const DEFAULTS = { enabled: false, mode: 'Novel' };
 const streamSnapshots = new Map();
@@ -9,6 +11,7 @@ let formatterHookInstalled = false;
 let branchPromise = null;
 let documentPromise = null;
 let storageChatId = null;
+let lastNativeWorldInfoActivation = null;
 
 function uuid(prefix) {
     return `${prefix}-${crypto.randomUUID()}`;
@@ -402,6 +405,7 @@ async function onMessagesDeleted() {
 async function onChatChanged() {
     streamSnapshots.clear();
     preRegexSnapshots.clear();
+    lastNativeWorldInfoActivation = null;
     knownMessageUids = new Set((getContext().chat || []).map(message => message?.extra?.novelforge?.message_uid).filter(Boolean));
     branchPromise = null;
     documentPromise = null;
@@ -507,6 +511,20 @@ export async function init() {
     settings();
     installCaptureHooks();
     await renderSettings();
+    eventSource.on(event_types.WORLD_INFO_ACTIVATED, (entries) => {
+        const runtimeContext = extractSillyTavernWorldInfoContext(getContext(), user_avatar);
+        const activated = Array.isArray(entries) ? entries : [];
+        lastNativeWorldInfoActivation = {
+            context: runtimeContext,
+            entryUids: activated.map(entry => entry?.uid).filter(uid => typeof uid === 'string' || Number.isSafeInteger(uid)),
+        };
+        // Diagnostics only: this snapshot is not an ACL decision and is never persisted.
+        console.debug('[NovelForge] Native World Info activation observed', {
+            contextComplete: runtimeContext.complete,
+            contextReason: runtimeContext.reason,
+            activatedEntries: lastNativeWorldInfoActivation.entryUids.length,
+        });
+    });
     eventSource.on(event_types.CHAT_CHANGED, () => { void onChatChanged().catch(error => console.warn('[NovelForge] Chat-change handler failed:', error)); });
     eventSource.on(event_types.MESSAGE_RECEIVED, (messageId, type) => { void onMessageReceived(messageId, type).catch(error => console.warn('[NovelForge] Message capture failed:', error)); });
     eventSource.on(event_types.MESSAGE_UPDATED, (messageId) => { void onMessageUpdated(messageId).catch(error => console.warn('[NovelForge] Message-update handler failed:', error)); });

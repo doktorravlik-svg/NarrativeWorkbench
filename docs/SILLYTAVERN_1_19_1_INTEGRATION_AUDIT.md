@@ -187,3 +187,8 @@ The Adapter activation evaluator now supports the ST 1.20 character/tag/persona 
 ### ST 1.20.1 character-filter migration parity
 
 The exact upstream `public/scripts/world-info-character-filter.js` migration was checked. ST migrates legacy `{isExclude,names,tags}` objects as follows: excluded legacy objects convert every item to excluded; include objects with both names and tags convert names to oneOf and tags to required; a single populated group becomes oneOf. The intermediate array form maps boolean `exclude` to excluded/oneOf. Adapter import now preserves these semantics while validating shapes more strictly, and export writes the canonical array form. The evaluator's oneOf/required/excluded logic matches upstream. This is file-format and Adapter-side parity only: the Adapter still does not receive authoritative active ST character/tag/persona state in production, and native ST prompt injection is not protected by Adapter ACL.
+
+
+### ST runtime context mapping primitive
+
+SillyTavern 1.20.1 `getContext()` exposes `characterId`, `characters`, `tagMap` and `groupId`; `user_avatar` is exported from `personas.js`. The extension now reads the active character's display name and avatar filename, tag IDs from `tagMap[avatar]`, and the active persona avatar. Group chats are marked incomplete until an explicit effective-member/POV mapping exists. This closes only the runtime input extraction subtask. It does not provide a NovelForge POV UID, authorize host policies, stop recursive activation, or protect provider egress.

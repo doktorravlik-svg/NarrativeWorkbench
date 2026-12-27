@@ -30,3 +30,8 @@ The current source-audit target is SillyTavern 1.20.1. ST 1.20 changed World Inf
 This frontend extension does not intercept native World Info prompt assembly. `WORLD_INFO_ACTIVATED` is emitted after activated sections have been assembled, and the public extension manifest hooks are lifecycle hooks rather than a supported pre-injection veto. Do not enable or advertise native World Info ACL protection through this extension. NovelForge's Adapter ACL only protects context that NovelForge itself builds.
 
 SillyTavern 1.20.0 release notes recommend Node.js 26.15.1 or newer. The server package currently declares Node.js >=20, which is a package-engine floor, not a statement that every supported runtime has been tested. Live runtime verification remains required.
+
+
+### Native World Info runtime observation (P0 groundwork)
+
+The extension now observes `WORLD_INFO_ACTIVATED` and extracts the active ST 1.20.x context from the runtime API: `characterId` → `characters[id].name/avatar`, `tagMap[character.avatar]` → tag IDs, and the live `user_avatar` export from `personas.js`. It records only the activated entry UIDs and this context in transient memory; it does not persist lore text or claim authorization. Group chats are explicitly marked incomplete rather than guessing which member is the effective POV. Missing/malformed runtime state is also incomplete. This is an input-mapping primitive, not an ACL enforcement path: no NovelForge POV UID mapping or provider-boundary denial is implemented yet.
