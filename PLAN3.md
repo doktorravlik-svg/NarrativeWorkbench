@@ -1,6 +1,10 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Acceptance fixture checkpoint CI #7393 passed (af845cd).
+- [x] Added fail-closed RetrievalScope, SourceRef, explicit authorization and revision-fenced materialization contract; pure regression and real synthetic SQLite fence tests added.
+- [x] Documented existing Context/Search host behavior and persistent projection migration matrix; no DDL.
+- [ ] Await exact final CI; wire canonical Adapter ACL/lifecycle/revision snapshot only after integration tests. Real model benchmark remains blocked on model download.
 - [x] Added synthetic Estaran acceptance v1: 10 documents, 12 queries, RU/UK/EN/JA/ZH, cross-language and branch/POV/revision decoys.
 - [x] Added scoped FTS acceptance regression, bounded relevance grades, nearest-rank p50/p95 and early ground-truth validation.
 - [ ] Await exact CI; run real model benchmark and production Context Builder ACL integration separately. No migration.
