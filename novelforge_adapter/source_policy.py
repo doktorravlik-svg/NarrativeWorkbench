@@ -104,7 +104,10 @@ class SourcePolicyMixin:
                 (branch_uid, kind, uid))
             if (current[0]["policy_revision"] if current else 0) != expected_revision:
                 raise VersionConflict("source policy revision changed")
-            revision = expected_revision + 1
+            history = self.db.query(
+                "SELECT MAX(policy_revision) AS max_revision FROM writing_source_policy_audit WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+                (branch_uid, kind, uid))
+            revision = max(expected_revision, history[0]["max_revision"] or 0) + 1
             known = json.dumps(known_by, ensure_ascii=False, separators=(",", ":"))
             now = datetime.now(timezone.utc).isoformat()
             values = (visibility, epistemic_role, known, revision, actor, now, digest)

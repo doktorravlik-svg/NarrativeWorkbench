@@ -391,7 +391,12 @@ class AnalyticsMixin:
         model["documents"] = documents_out
         return model
 
-    def compile_branch(self, branch_uid, mode="accepted", chapter_uid=None,
+    def compile_branch(self, branch_uid, *args, **kwargs):
+        """Compile all content and authorization checks from one SQLite snapshot."""
+        with self.db.read_snapshot():
+            return self._compile_branch_snapshot(branch_uid, *args, **kwargs)
+
+    def _compile_branch_snapshot(self, branch_uid, mode="accepted", chapter_uid=None,
                        document_uid=None, include_titles=True,
                        mark_missing=False, expand_mentions=False,
                        scene_separator="\n\n***\n\n", audience="narrative", pov_char=None):
