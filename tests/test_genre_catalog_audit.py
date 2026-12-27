@@ -29,7 +29,7 @@ class GenreCatalogAudit(unittest.TestCase):
                 self.assertRegex(tag, r"^[A-Za-z][A-Za-z0-9_]*$")
                 self.assertEqual(prompt["role"], "system")
                 self.assertTrue(prompt["content"].strip())
-                self.assertTrue(re.search(r"<" + re.escape(tag) + r">[\\s\\S]*?</" + re.escape(tag) + r">", prompt["content"]), uid)
+                self.assertTrue(re.search(r"<" + re.escape(tag) + r">.*?</" + re.escape(tag) + r">", prompt["content"], re.DOTALL), uid)
 
     def test_existing_locale_catalog_labels_are_nonempty(self):
         catalog = load(ROOT / "novelforge_runtime" / "presets_catalog.json")
