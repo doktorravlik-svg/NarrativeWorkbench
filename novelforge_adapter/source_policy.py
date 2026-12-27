@@ -97,29 +97,33 @@ class SourcePolicyMixin:
             self.db.rollback()
             raise
 
+    def _authorized_writing_source(self, branch_uid, kind, uid, pov_char, participants=None):
+        """Return canonical source only when current policy and POV ACL both pass."""
+        row = self._canonical_policy_source(branch_uid, kind, uid)
+        if row is None:
+            return None
+        policies = self.db.query(
+                "SELECT visibility,epistemic_role,known_by,source_hash FROM writing_source_policies "
+                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", (branch_uid, kind, uid))
+        if not policies:
+            return None
+        policy = dict(policies[0])
+        if policy["source_hash"] != source_digest(row) or policy["epistemic_role"] not in ROLES:
+            return None
+        try:
+            known = json.loads(policy["known_by"])
+        except (ValueError, TypeError):
+            return None
+        if (not isinstance(known, list) or any(not isinstance(x, str) or not x.strip() for x in known)
+                or len(set(known)) != len(known)):
+            return None
+        rec = dict(policy, rec_type="writing_source")
+        ok, _ = self.acl.can_inject(rec, pov_char, participants)
+        if not ok or not self.acl.can_narrate(rec, pov_char):
+            return None
+        return row
+
     def can_read_writing_source(self, branch_uid, kind, uid, pov_char, participants=None):
         """Fail closed for missing, stale or invalid policy; never infer from prose."""
         with self.db.read_snapshot():
-            row = self._canonical_policy_source(branch_uid, kind, uid)
-            if row is None:
-                return False
-            policies = self.db.query(
-                "SELECT visibility,epistemic_role,known_by,source_hash FROM writing_source_policies "
-                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", (branch_uid, kind, uid))
-            if not policies:
-                return False
-            policy = dict(policies[0])
-            if policy["source_hash"] != source_digest(row):
-                return False
-            if policy["epistemic_role"] not in ROLES:
-                return False
-            if policy["epistemic_role"] in ("character_belief", "rumor"):
-                try:
-                    known = json.loads(policy["known_by"])
-                except (ValueError, TypeError):
-                    return False
-                if not isinstance(known, list) or not known or any(not isinstance(x, str) for x in known):
-                    return False
-            rec = dict(policy, rec_type="writing_source")
-            ok, _ = self.acl.can_inject(rec, pov_char, participants)
-            return bool(ok and self.acl.can_narrate(rec, pov_char))
+            return self._authorized_writing_source(branch_uid, kind, uid, pov_char, participants) is not None

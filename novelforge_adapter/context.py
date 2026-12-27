@@ -549,8 +549,10 @@ class ContextMixin:
                     "AND lifecycle_state='active' ORDER BY order_index,note_uid",
                     (branch_uid, object_uid))
                 for row in note_rows:
+                    if self._authorized_writing_source(branch_uid, "scene_note", row["note_uid"], pov_char, participants) is None:
+                        continue
                     add_writing_block("writing_note", row["note_type"], row["content"], "W2", 850,
-                                      row["note_uid"], "active_note_for_target_scene")
+                                      row["note_uid"], "active_policy_approved_note_for_target_scene")
 
             if include_beats:
                 beat_rows = self.db.query(
@@ -743,6 +745,12 @@ class ContextMixin:
                         "dropped": dropped, "est_tokens": 0, "layers": {}, "sources": [],
                         "source_map": [], "mode": mode, "writing_context": True}
             draft = dict(draft_rows[0])
+            source_kind = {"scene": "scene_draft", "chapter": "chapter_draft", "freeform": "freeform_draft"}[object_type]
+            if self._authorized_writing_source(branch_uid, source_kind, selected_draft_uid, pov_char, participants) is None:
+                return {"blocks": [], "fail_closed": True,
+                        "reason": "selected draft has no current POV-authorized source policy",
+                        "dropped": dropped, "est_tokens": 0, "layers": {}, "sources": [],
+                        "source_map": [], "mode": mode, "writing_context": True}
             actual_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
             if actual_hash != draft["content_hash"]:
                 return {"blocks": [], "fail_closed": True, "reason": "selected draft content hash mismatch",

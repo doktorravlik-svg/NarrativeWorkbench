@@ -76,13 +76,30 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             "SELECT COUNT(*) AS n FROM writing_source_policy_audit WHERE branch_uid=? AND source_uid=?",
             ("main", uid))[0]["n"], 1)
 
+    def test_policy_gates_literal_and_ranked_search(self):
+        project = self.adapter.create_writing_object("main", "project", "Story")
+        book = self.adapter.create_writing_object("main", "book", "Book", project["project_uid"])
+        chapter = self.adapter.create_writing_object("main", "chapter", "Chapter", book["book_uid"])
+        scene = self.adapter.create_writing_object("main", "scene", "Scene", chapter["chapter_uid"])
+        note = self.adapter.add_scene_note("main", scene["scene_uid"], "continuity", "Moonwell note only for pov", self.adapter.get_state_version("main"))
+        uid = note["note_uid"]
+        self.assertFalse(self.adapter.search_narrative("main", "Moonwell", kinds=["scene_note"]))
+        initial = self.adapter.inspect_source_policy("main", "scene_note", uid)
+        self.adapter.set_source_policy("main", "scene_note", uid, visibility="character", epistemic_role="character_belief", known_by=["pov"], actor="author", expected_revision=0, expected_source_hash=initial["source_hash"])
+        for mode in ("literal", "morphology"):
+            self.assertTrue(any(x["source_uid"] == uid for x in self.adapter.search_narrative("main", "Moonwell", pov_char="pov", kinds=["scene_note"], mode=mode)))
+            self.assertFalse(any(x["source_uid"] == uid for x in self.adapter.search_narrative("main", "Moonwell", pov_char="other", kinds=["scene_note"], mode=mode)))
+        self.adapter.db.exec("UPDATE writing_scene_notes SET content=? WHERE branch_uid=? AND note_uid=?", ("Moonwell edited after policy", "main", uid))
+        for mode in ("literal", "morphology"):
+            self.assertFalse(any(x["source_uid"] == uid for x in self.adapter.search_narrative("main", "Moonwell", pov_char="pov", kinds=["scene_note"], mode=mode)))
+
     def test_audit_is_append_only(self):
         self.adapter.db.exec(
             "INSERT INTO writing_source_policy_audit VALUES(?,?,?,?,?,?,?,?,?,?)",
             ("main", "scene_note", "n", 1, "a"*64, "character", "world_fact", "[]", "author", "now"))
         with self.assertRaises(sqlite3.IntegrityError):
             self.adapter.db.exec("UPDATE writing_source_policy_audit SET changed_by='other'")
-        with self.assertRaises(Exception):
+        with self.assertRaises(sqlite3.IntegrityError):
             self.adapter.db.exec("DELETE FROM writing_source_policy_audit")
 
 

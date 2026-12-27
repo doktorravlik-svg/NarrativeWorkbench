@@ -98,8 +98,6 @@ class SearchMixin:
         for kind, table, uid, parent, title, body, predicate in sources:
             if kinds is not None and kind not in kinds:
                 continue
-            if self._unclassified_search_source(kind):
-                continue
             cursor = None
             while len(results) < limit:
                 sql = (f"SELECT branch_uid, {uid} AS source_uid, {parent} AS parent_uid, "
@@ -115,6 +113,11 @@ class SearchMixin:
                     break
                 cursor = rows[-1]["source_uid"]
                 for row in rows:
+                    if kind != "ledger":
+                        canonical = self._authorized_writing_source(branch_uid, kind, row["source_uid"], pov_char, participants)
+                        if canonical is None:
+                            continue
+                        row = canonical
                     if kind == "ledger":
                         records = self.db.query(
                             "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?",
@@ -163,7 +166,7 @@ class SearchMixin:
 
         Morphology mode ranks by bm25; emitted text is read from canonical storage.
         Literal mode scans canonical records in source/UID order and is unranked.
-        Unclassified non-Ledger sources are withheld in Schema 0.2.3.\n        Ledger results are filtered through the ACL for the current POV character,
+        Non-Ledger sources require a current branch-scoped policy and canonical FTS parity.\n        Ledger results are filtered through the ACL for the current POV character,
         so secrets the POV does not know are dropped even when their text matched.
         All FTS, canonical-source and ACL reads share the caller snapshot.
         """
@@ -241,7 +244,15 @@ class SearchMixin:
                     placeholders + ")", (branch_uid, *batch))
                 ledger_by_uid.update((rec["record_uid"], dict(rec)) for rec in records)
             for row in rows:
-                if self._unclassified_search_source(row["source_kind"]):
+                if row["source_kind"] != "ledger":
+                    canonical = self._authorized_writing_source(branch_uid, row["source_kind"], row["source_uid"], pov_char, participants)
+                    if (canonical is None or row["title"] != canonical["title"] or row["indexed_body"] != canonical["body"] or row["parent_uid"] != canonical["parent_uid"]):
+                        continue
+                    results.append({"branch_uid": branch_uid, "source_kind": row["source_kind"],
+                                    "source_uid": row["source_uid"], "parent_uid": canonical["parent_uid"],
+                                    "title": canonical["title"] or "", "snippet": (canonical["body"] or "")[:240]})
+                    if len(results) >= limit:
+                        break
                     continue
                 if row["source_kind"] == "ledger":
                     rec = ledger_by_uid.get(row["source_uid"])

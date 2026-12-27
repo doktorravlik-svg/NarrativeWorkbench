@@ -1139,3 +1139,11 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Add real scene-note CAS, stale content, branch isolation, restricted POV and archive regression coverage.
 - [x] Validate lowercase SHA-256 input and reject nested transaction ownership explicitly.
 - [ ] Verify combined backend CI at new HEAD; source-policy search/context egress and summary taint remain open.
+
+
+### Source Policy search/context egress integration
+- [x] Ranked FTS and literal search require current explicit source policy, matching canonical content and branch/POV ACL.
+- [x] Writing Context scene notes and explicitly selected revision drafts fail closed without a current policy.
+- [x] Add scene-note search regression for unclassified, authorized, unauthorized POV and stale content.
+- [x] Correct remaining Schema 0.2.3 assertion in hierarchy test.
+- [ ] Verify complete backend CI; summaries, beats, external World Info and summary taint remain separate policy boundaries.
