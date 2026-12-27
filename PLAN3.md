@@ -1,6 +1,12 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Benchmark harness package CI #7342 passed (cda641b).
+- [x] Added isolated scoped SQLite FTS5 baseline, synthetic corpus runner and regression tests.
+- [x] Added offline model artifact inventory/checksum verifier and regression tests.
+- [ ] Execute FTS smoke CLI and verify CI for baseline package; record actual measurements, not estimates.
+- [ ] Download Blink INT8/Shimmer outside Git, verify manifests and execute local inference; no model quality or activation claim.
+- [ ] Implement actual model ranking adapters and compare FTS, Blink, Shimmer and RRF on authorized held-out queries.
 - [x] Model preparation package CI #7326 passed (5edee68).
 - [x] Added offline Recall@K, MRR@K, nDCG@K and full-return ACL leakage evaluator, synthetic Estaran smoke fixture and CLI; fixed genre audit multiline regex.
 - [ ] Verify combined benchmark package CI and execute CLI against synthetic fixture; this is not model-quality evidence.
