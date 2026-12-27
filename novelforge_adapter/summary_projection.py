@@ -140,9 +140,11 @@ class SummaryProjectionMixin:
     def get_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
                                pov_char=None, participants=None):
         """Return projection text only when its accepted source has a current POV policy."""
+        # Always run freshness/invalidation checks even for an unscoped caller;
+        # only text delivery is denied when the caller has no explicit POV.
+        rows = self._get_summary_projection_rows(branch_uid, target_type, target_uid, summary_kind)
         if not isinstance(pov_char, str) or not pov_char.strip():
             return []
-        rows = self._get_summary_projection_rows(branch_uid, target_type, target_uid, summary_kind)
         source_kind = "scene_draft" if target_type == "scene" else "chapter_draft"
         ready = []
         for item in rows:
