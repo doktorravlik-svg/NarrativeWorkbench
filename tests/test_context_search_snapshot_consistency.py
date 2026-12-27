@@ -99,6 +99,16 @@ def test_writing_context_snapshot_covers_base_and_manuscript_reads():
         assert fired[0] and any("OLD CHAPTER OUTLINE" in x for x in values)
         assert not any("NEW CHAPTER OUTLINE" in x for x in values)
         adapter.db.query = original
+        stale = adapter.build_writing_context(
+            "parent", "pov-a", ["pov-a"], object_type="scene", object_uid="sc1", budget=3000)
+        assert not any("NEW CHAPTER OUTLINE" in x.get("now_value", "") for x in stale["blocks"])
+        # A changed outline hash remains blocked until the author explicitly
+        # reclassifies the new canonical revision.
+        updated_policy = adapter.inspect_source_policy("parent", "chapter_outline", "ch1")
+        adapter.set_source_policy(
+            "parent", "chapter_outline", "ch1", visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="snapshot-test",
+            expected_revision=1, expected_source_hash=updated_policy["source_hash"])
         fresh = adapter.build_writing_context(
             "parent", "pov-a", ["pov-a"], object_type="scene", object_uid="sc1", budget=3000)
         assert any("NEW CHAPTER OUTLINE" in x.get("now_value", "") for x in fresh["blocks"])
