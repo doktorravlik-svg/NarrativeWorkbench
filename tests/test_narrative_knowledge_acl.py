@@ -133,6 +133,7 @@ class PersistedEpistemicContractTests(unittest.TestCase):
                                                        mode="literal"), [])
         context = self.adapter.build_context("b", None, [])
         self.assertTrue(context["hidden_knowledge"])
+        self.assertTrue(context["hidden_author_only"])
 
 
 if __name__ == "__main__":

@@ -210,9 +210,9 @@ def _validate_update(rec: dict, registry: dict, issues: list, offset: int, user_
             issues.append(_issue("required_field", "TRACKER_UPDATE", "secret requires non-empty known_by", offset))
     visibility = rec.get("visibility", "character")
     epistemic_role = rec.get("epistemic_role", "unspecified")
-    if visibility not in {"character", "author_only"}:
+    if not isinstance(visibility, str) or visibility not in {"character", "author_only"}:
         issues.append(_issue("enum", "TRACKER_UPDATE", "invalid visibility", offset))
-    if epistemic_role not in {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}:
+    if not isinstance(epistemic_role, str) or epistemic_role not in {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}:
         issues.append(_issue("enum", "TRACKER_UPDATE", "invalid epistemic_role", offset))
     if (visibility == "author_only") != (epistemic_role == "author_knowledge"):
         issues.append(_issue("epistemic_policy", "TRACKER_UPDATE",

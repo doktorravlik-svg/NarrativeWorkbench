@@ -352,7 +352,7 @@ class ContextMixin:
             sources.append({"layer": layer, "source_id": rec.get("_source_id") or rec.get("record_uid")})
         return {"blocks": kept, "fail_closed": False, "dropped": dropped,
                 "est_tokens": used, "layers": layer_counts, "sources": sources,
-                "hidden_knowledge": hidden_knowledge}
+                "hidden_knowledge": hidden_knowledge, "hidden_author_only": hidden_author_only}
 
     def _token_cost(self, rec, tokenizer):
         payload = json.dumps({k: rec.get(k) for k in ("rec_type","field_path","was_value","now_value","cause")}, ensure_ascii=False)
@@ -652,7 +652,8 @@ class ContextMixin:
             # Summary text has no per-fact known_by metadata. If L4 contains
             # knowledge hidden from this POV, neither new nor legacy summaries
             # may be injected: they could paraphrase a filtered secret.
-            summary_context_blocked = bool(base.get("hidden_knowledge")) and self.acl.pov_mode != "omniscient"
+            summary_context_blocked = bool(base.get("hidden_author_only")) or (
+                bool(base.get("hidden_knowledge")) and self.acl.pov_mode != "omniscient")
             if summary_context_blocked:
                 dropped.append((object_uid + ":summary", "pov_filtered_summary"))
 

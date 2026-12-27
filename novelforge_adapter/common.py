@@ -374,9 +374,9 @@ class Validator:
                 return "reject", "secret requires non-empty known_by"
         visibility = rec.get("visibility", "character")
         epistemic_role = rec.get("epistemic_role", "unspecified")
-        if visibility not in VISIBILITY:
+        if not isinstance(visibility, str) or visibility not in VISIBILITY:
             return "reject", "bad visibility"
-        if epistemic_role not in EPISTEMIC_ROLES:
+        if not isinstance(epistemic_role, str) or epistemic_role not in EPISTEMIC_ROLES:
             return "reject", "bad epistemic_role"
         if (visibility == "author_only") != (epistemic_role == "author_knowledge"):
             return "reject", "author_only visibility and author_knowledge role must be paired"
@@ -398,7 +398,8 @@ class KnowledgeAccessController:
     def _policy_valid(rec):
         visibility = rec.get("visibility", "character")
         role = rec.get("epistemic_role", "unspecified")
-        if visibility not in VISIBILITY or role not in EPISTEMIC_ROLES:
+        if (not isinstance(visibility, str) or visibility not in VISIBILITY or
+                not isinstance(role, str) or role not in EPISTEMIC_ROLES):
             return False
         return (visibility == "author_only") == (role == "author_knowledge")
 
