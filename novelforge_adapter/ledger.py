@@ -1006,3 +1006,53 @@ class LedgerMixin:
                 raise
 
     # ---------- lifecycle (transactional across every source projection) ----------
+
+
+    def purge_author_only_ledger_record(self, branch_uid, record_uid, expected_version,
+                                        expected_record_version, actor, reason, now=None):
+        """Physically purge one author-only Ledger row and taint every branch Summary atomically."""
+        if type(expected_version) is not int or expected_version < 0:
+            raise StorageError("expected_version must be a nonnegative integer")
+        if type(expected_record_version) is not int or expected_record_version < 1:
+            raise StorageError("expected_record_version must be a positive integer")
+        actor, reason = str(actor or "").strip(), str(reason or "").strip()
+        if not actor or not reason:
+            raise StorageError("purge actor and reason are required")
+        if not isinstance(branch_uid,str) or not branch_uid.strip() or not isinstance(record_uid,str) or not record_uid.strip():
+            raise StorageError("branch_uid and record_uid are required")
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed before author-only purge")
+            rows = self.db.query("SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?",
+                                 (branch_uid,record_uid))
+            if len(rows) != 1:
+                raise StorageError("author-only Ledger record not found in branch")
+            record = dict(rows[0])
+            if record["visibility"] != "author_only" and record["epistemic_role"] != "author_knowledge":
+                raise StorageError("physical purge is restricted to author-only Ledger records")
+            if int(record["record_version"]) != expected_record_version:
+                raise VersionConflict("Ledger record version changed before purge")
+            deps = self.db.query(
+                "SELECT 1 FROM record_deps WHERE parent_record_uid=? OR child_record_uid=? LIMIT 1",
+                (record_uid,record_uid))
+            audits = self.db.query(
+                "SELECT 1 FROM record_dep_audit WHERE parent_record_uid=? OR child_record_uid=? LIMIT 1",
+                (record_uid,record_uid))
+            if deps or audits:
+                raise StorageError("Ledger record has dependency history; physical purge is blocked")
+            cur = self.db.exec(
+                "DELETE FROM ledger WHERE branch_uid=? AND record_uid=? AND record_version=?",
+                (branch_uid,record_uid,expected_record_version))
+            if cur.rowcount != 1:
+                raise VersionConflict("Ledger record changed during physical purge")
+            taint = self._record_summary_taint_in_transaction(
+                branch_uid,expected_version,record_uid,str(record.get("content_hash") or ""),
+                actor,reason,now)
+            self.db.commit()
+            return {"deleted":True,"record_uid":record_uid,"branch_uid":branch_uid,
+                    "summary_taint":taint,"state_version":taint["taint_state_version"]}
+        except Exception:
+            self.db.rollback()
+            raise

@@ -160,7 +160,8 @@ class ContextMixin:
             "SELECT 1 FROM ledger WHERE branch_uid=? "
             "AND (visibility='author_only' OR epistemic_role='author_knowledge') LIMIT 1",
             (branch_uid,))
-        hidden_author_only = bool(author_only_rows)
+        summary_taint = self._summary_taint_state(branch_uid)
+        hidden_author_only = bool(author_only_rows) or bool(summary_taint["active"])
         hidden_knowledge = hidden_author_only
         pinned_keys = self._pinned_fact_keys(branch_uid)
         for row in ledger_rows:

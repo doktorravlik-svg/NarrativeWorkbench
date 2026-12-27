@@ -30,6 +30,8 @@ class SummaryProjectionMixin:
         try:
             if self.get_state_version(branch_uid) != int(expected_version):
                 raise VersionConflict("branch state changed before summary persistence")
+            if self._summary_taint_blocks(branch_uid, int(expected_version)):
+                raise StorageError("Summary publication is blocked by branch Summary taint")
             table, owner = (("writing_scene_drafts", "scene_uid") if target_type == "scene"
                             else ("writing_chapter_drafts", "chapter_uid"))
             rows = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner),
@@ -93,6 +95,8 @@ class SummaryProjectionMixin:
             raise
 
     def get_summary_projection(self, branch_uid, target_type, target_uid, summary_kind):
+        if self._summary_taint_blocks(branch_uid):
+            return []
         if target_type not in ("scene", "chapter") or summary_kind not in ("one_line", "detailed"):
             raise StorageError("invalid summary lookup identity")
         rows = self.db.query("SELECT * FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? ORDER BY updated_at DESC,summary_uid DESC",
@@ -181,6 +185,161 @@ class SummaryProjectionMixin:
                          (parent_summary_uid,child_summary_uid,now))
             self.db.commit()
             return {"linked":True}
+        except Exception:
+            self.db.rollback()
+            raise
+
+
+    def _summary_taint_state(self, branch_uid):
+        rows = self.db.query("SELECT * FROM branch_summary_taint WHERE branch_uid=?", (branch_uid,))
+        if not rows:
+            return {"branch_uid":branch_uid,"generation":0,"active":False,
+                    "taint_state_version":0,"tainted_at":None,"cleared_at":None}
+        state = dict(rows[0])
+        state["active"] = bool(state["active"])
+        return state
+
+    def _summary_taint_blocks(self, branch_uid, source_state_version=None):
+        state = self._summary_taint_state(branch_uid)
+        if state["active"]:
+            return True
+        if source_state_version is not None:
+            try:
+                return int(source_state_version) < int(state["taint_state_version"])
+            except (TypeError, ValueError):
+                return True
+        return False
+
+    def _record_summary_taint_in_transaction(self, branch_uid, expected_version,
+                                             source_record_uid, source_content_hash,
+                                             actor, reason, now):
+        branch = self.db.query("SELECT state_version FROM branches WHERE branch_uid=?", (branch_uid,))
+        if not branch or int(branch[0]["state_version"]) != int(expected_version):
+            raise VersionConflict("branch version changed before Summary taint")
+        resulting_version = int(expected_version) + 1
+        cur = self.db.exec(
+            "UPDATE branches SET state_version=? WHERE branch_uid=? AND state_version=?",
+            (resulting_version, branch_uid, expected_version))
+        if cur.rowcount != 1:
+            raise VersionConflict("branch version changed while raising Summary taint")
+        previous = self._summary_taint_state(branch_uid)
+        generation = int(previous["generation"]) + 1
+        self.db.exec(
+            "INSERT INTO branch_summary_taint(branch_uid,generation,active,taint_state_version,tainted_at,cleared_at,cleared_by,clear_reason,updated_at) "
+            "VALUES(?,?,1,?,?,NULL,'','',?) ON CONFLICT(branch_uid) DO UPDATE SET "
+            "generation=excluded.generation,active=1,taint_state_version=excluded.taint_state_version,"
+            "tainted_at=excluded.tainted_at,cleared_at=NULL,cleared_by='',clear_reason='',updated_at=excluded.updated_at",
+            (branch_uid,generation,resulting_version,now,now))
+        self.db.exec(
+            "INSERT INTO branch_summary_taint_audit(audit_uid,branch_uid,generation,action,source_record_uid,source_content_hash,actor,reason,expected_state_version,resulting_state_version,created_at) "
+            "VALUES(?,?,?,'author_only_purge',?,?,?,?,?,?,?)",
+            ("smt-audit-"+uuid.uuid4().hex,branch_uid,generation,source_record_uid,
+             source_content_hash,actor,reason,expected_version,resulting_version,now))
+        self.db.exec("UPDATE memory_summaries SET status='stale',updated_at=? WHERE branch_uid=? AND status='ready'",
+                     (now,branch_uid))
+        self.db.exec("UPDATE summaries SET lifecycle_state='tombstoned' WHERE branch_uid=? AND lifecycle_state='active'",
+                     (branch_uid,))
+        self.db.exec(
+            "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,"
+            "cancelled_at=?,last_error='branch Summary taint raised after author-only Ledger purge',updated_at=? "
+            "WHERE branch_uid=? AND task_type IN ('generate_summary','generate_chapter_summary_rollup') "
+            "AND status IN ('pending','retry_wait','leased')",
+            (now,now,branch_uid))
+        return {"generation":generation,"active":True,"taint_state_version":resulting_version}
+
+    def _summary_rebuild_manifest_in_transaction(self, branch_uid, expected_version):
+        if self.get_state_version(branch_uid) != int(expected_version):
+            raise VersionConflict("branch changed before trusted Summary rebuild")
+        state = self._summary_taint_state(branch_uid)
+        if not state["active"]:
+            raise StorageError("branch has no active Summary taint")
+        author_only = self.db.query(
+            "SELECT 1 FROM ledger WHERE branch_uid=? AND "
+            "(visibility='author_only' OR epistemic_role='author_knowledge') LIMIT 1",
+            (branch_uid,))
+        if author_only:
+            raise StorageError("author-only Ledger rows remain; Summary taint cannot be cleared")
+        ready = self.db.query(
+            "SELECT 1 FROM memory_summaries WHERE branch_uid=? AND status='ready' LIMIT 1",
+            (branch_uid,))
+        legacy = self.db.query(
+            "SELECT 1 FROM summaries WHERE branch_uid=? AND lifecycle_state='active' LIMIT 1",
+            (branch_uid,))
+        tasks = self.db.query(
+            "SELECT 1 FROM memory_outbox WHERE branch_uid=? AND task_type IN "
+            "('generate_summary','generate_chapter_summary_rollup') AND status IN "
+            "('pending','retry_wait','leased') LIMIT 1", (branch_uid,))
+        if ready or legacy or tasks:
+            raise StorageError("trusted rebuild requires every old Summary and worker task to be invalidated")
+        sources = []
+        for object_type, table, owner in (
+            ("scene","writing_scene_drafts","scene_uid"),
+            ("chapter","writing_chapter_drafts","chapter_uid")):
+            states = self.db.query(
+                "SELECT object_uid,accepted_draft_uid FROM writing_object_state "
+                "WHERE branch_uid=? AND object_type=? AND lifecycle_state='active' "
+                "AND accepted_draft_uid IS NOT NULL ORDER BY object_uid",
+                (branch_uid,object_type))
+            for item in states:
+                rows = self.db.query(
+                    "SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table,owner),
+                    (branch_uid,item["object_uid"],item["accepted_draft_uid"]))
+                if len(rows) != 1 or rows[0]["status"] != "accepted":
+                    raise StorageError("accepted Summary source is missing during trusted rebuild")
+                digest = hashlib.sha256(rows[0]["content"].encode("utf-8")).hexdigest()
+                if digest != rows[0]["content_hash"]:
+                    raise StorageError("accepted Summary source hash mismatch during trusted rebuild")
+                sources.append({"target_type":object_type,"target_uid":item["object_uid"],
+                                "draft_uid":item["accepted_draft_uid"],"content_hash":digest})
+        manifest = {"schema_version":1,"branch_uid":branch_uid,
+                    "state_version":int(expected_version),"taint_generation":int(state["generation"]),
+                    "sources":sources}
+        return manifest, sha256(manifest)
+
+    def build_summary_rebuild_manifest(self, branch_uid, expected_version):
+        with self.db.read_snapshot():
+            manifest, digest = self._summary_rebuild_manifest_in_transaction(branch_uid, expected_version)
+            return {"manifest":manifest,"manifest_hash":digest}
+
+    def clear_summary_taint_after_rebuild(self, branch_uid, expected_version,
+                                          expected_manifest_hash, actor, reason, now=None):
+        if type(expected_version) is not int or expected_version < 0:
+            raise StorageError("expected_version must be a nonnegative integer")
+        actor, reason = str(actor or "").strip(), str(reason or "").strip()
+        if not actor or not reason:
+            raise StorageError("trusted rebuild actor and reason are required")
+        if not isinstance(expected_manifest_hash,str) or len(expected_manifest_hash)!=64:
+            raise StorageError("trusted rebuild manifest hash must be SHA-256")
+        now = now_ts() if now is None else int(now)
+        self.db.begin()
+        try:
+            state = self._summary_taint_state(branch_uid)
+            if not state["active"]:
+                if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+                    raise StorageError("unknown branch " + str(branch_uid))
+                self.db.commit()
+                return {"status":"already_clear","generation":int(state["generation"])}
+            manifest, actual_hash = self._summary_rebuild_manifest_in_transaction(branch_uid, expected_version)
+            if actual_hash != expected_manifest_hash:
+                raise VersionConflict("trusted Summary rebuild manifest changed")
+            resulting = expected_version + 1
+            cur = self.db.exec(
+                "UPDATE branches SET state_version=? WHERE branch_uid=? AND state_version=?",
+                (resulting,branch_uid,expected_version))
+            if cur.rowcount != 1:
+                raise VersionConflict("branch changed while clearing Summary taint")
+            self.db.exec(
+                "UPDATE branch_summary_taint SET active=0,cleared_at=?,cleared_by=?,clear_reason=?,updated_at=? "
+                "WHERE branch_uid=? AND generation=? AND active=1",
+                (now,actor,reason,now,branch_uid,state["generation"]))
+            self.db.exec(
+                "INSERT INTO branch_summary_taint_audit(audit_uid,branch_uid,generation,action,source_record_uid,source_content_hash,actor,reason,expected_state_version,resulting_state_version,created_at) "
+                "VALUES(?,?,?,'trusted_rebuild','','',?,?,?,?,?)",
+                ("smt-audit-"+uuid.uuid4().hex,branch_uid,state["generation"],actor,reason,
+                 expected_version,resulting,now))
+            self.db.commit()
+            return {"status":"cleared","generation":int(state["generation"]),
+                    "state_version":resulting,"manifest_hash":actual_hash}
         except Exception:
             self.db.rollback()
             raise

@@ -2,7 +2,7 @@
 
 Date: 2026-12-27  
 Baseline: Schema 0.2.3 / Adapter 0.2.3.0-rc1  
-Status: audit confirmed; implementation and migration are not yet shipped.
+Status: original 0.2.4 audit baseline; source-policy search/context integration shipped in Schema 0.2.6. Summary taint and worker fencing are implemented in Schema 0.2.7 on a separate feature branch; final CI is pending.
 
 ## Executive finding
 

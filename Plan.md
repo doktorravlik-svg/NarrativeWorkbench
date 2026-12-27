@@ -1,4 +1,9 @@
-# Current continuation checkpoint — 2026-12-27 18:54 +02:00
+# Current continuation checkpoint — 2026-12-27
+
+Working branch: feature/summary-taint-p0-complete (prepared from protected PR #3 baseline). Schema 0.2.7 adds durable branch Summary taint. The original work/novelforge-output-contract-e1-e8 branch remains protected and unchanged at 232c949; PR #3 remains open/unmerged; main unchanged. A separate safety ref safety/verified-2026-12-27-232c949 preserves the last fully CI-green baseline.
+
+Repository integrity guard passed push and PR CI. Summary taint implementation is assembled on the new feature branch; full backend CI is required before considering it complete. UI/browser tests remain deferred until PLAN3 UI phase.
+
 
 Working branch: work/novelforge-output-contract-e1-e8; current HEAD before this batch: 8256c95fd7cdda42130571d89ad66ed24b52c8df. Schema 0.2.6 / Adapter 0.2.3.0-rc1. Repository integrity guard and Windows cross-process tests pass. Adapter CI confirmed source-policy integration tests pass, then exposed additional legacy Writing Context fixtures that expect unclassified selected drafts/notes to be injected. This batch classifies all positive-presence fixtures explicitly; ACL remains fail-closed. PR #3 remains open/unmerged; main untouched.
 

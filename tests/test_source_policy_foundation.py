@@ -25,7 +25,7 @@ class SourcePolicyFoundationTests(unittest.TestCase):
                 pass
 
     def test_schema_and_unclassified_fail_closed(self):
-        self.assertEqual(SCHEMA_VERSION, "0.2.6")
+        self.assertEqual(SCHEMA_VERSION, "0.2.7")
         cols = {r["name"] for r in self.adapter.db.query("PRAGMA table_info(writing_source_policies)")}
         self.assertIn("source_hash", cols)
         self.assertFalse(self.adapter.can_read_writing_source("main", "scene_note", "missing", "pov"))

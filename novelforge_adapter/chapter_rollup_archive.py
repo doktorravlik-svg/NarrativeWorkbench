@@ -177,6 +177,9 @@ class ChapterRollupArchiveMixin:
                     raise ValueError("noncanonical manifest")
                 if archived_version > live["source_state_version"]:
                     continue
+                taint_state = self._summary_taint_state(live["branch_uid"])
+                if archived_version < int(taint_state["taint_state_version"]):
+                    continue
                 if {k: v for k, v in archived.items() if k != "source_state_version"} != live_identity:
                     continue
                 historical = dict(snapshot)

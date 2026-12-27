@@ -120,6 +120,16 @@ class BranchMixin:
             "ON p.summary_uid=l.parent_summary_uid JOIN memory_summaries c "
             "ON c.summary_uid=l.child_summary_uid WHERE p.branch_uid=? AND c.branch_uid=? "
             "ORDER BY l.parent_summary_uid,l.child_summary_uid", (branch_uid,branch_uid))]
+        # A tainted parent cannot seed a clean fork with stale summary text or
+        # completed worker payloads. The child does not inherit the parent's taint.
+        if self._summary_taint_state(branch_uid)["active"]:
+            tables["summaries"] = []
+            tables["memory_summaries"] = []
+            tables["memory_summary_lineage"] = []
+            if "memory_outbox" in tables:
+                tables["memory_outbox"] = [
+                    row for row in tables["memory_outbox"]
+                    if row.get("task_type") not in ("generate_summary", "generate_chapter_summary_rollup")]
         deps = self.db.query(
             "SELECT d.* FROM record_deps d JOIN ledger p ON p.record_uid=d.parent_record_uid "
             "JOIN ledger c ON c.record_uid=d.child_record_uid WHERE p.branch_uid=? AND c.branch_uid=? "

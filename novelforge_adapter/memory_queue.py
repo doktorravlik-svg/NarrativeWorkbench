@@ -221,6 +221,9 @@ class MemoryQueueMixin:
             "SELECT state_version FROM branches WHERE branch_uid=?", (task["branch_uid"],))
         if not branch:
             return False
+        if task["task_type"] in (self.MEMORY_TASK_CHAPTER_SYNOPSIS, "generate_summary"):
+            if self._summary_taint_blocks(task["branch_uid"], task.get("source_state_version")):
+                return False
         # Summary work is fenced by its immutable accepted Draft or complete
         # chapter source manifest, not by unrelated edits elsewhere on the branch.
         if task["task_type"] == self.MEMORY_TASK_CHAPTER_SYNOPSIS:
@@ -486,6 +489,8 @@ class MemoryQueueMixin:
         """
         if expected_version is None or self.get_state_version(branch_uid) != int(expected_version):
             raise VersionConflict("branch state changed before Chapter Summary rollup")
+        if self._summary_taint_blocks(branch_uid, int(expected_version)):
+            raise StorageError("Chapter Summary rollup is blocked by branch Summary taint")
         if summary_kind not in ("one_line", "detailed"):
             raise StorageError("summary_kind must be one_line or detailed")
         if not self._writing_object_belongs(branch_uid, "chapter", chapter_uid):
@@ -682,6 +687,8 @@ class MemoryQueueMixin:
         try:
             if self.get_state_version(branch_uid) != int(expected_version):
                 raise VersionConflict("branch state changed before Summary enqueue")
+            if self._summary_taint_blocks(branch_uid, int(expected_version)):
+                raise StorageError("Summary enqueue is blocked by branch Summary taint")
             table, owner = (("writing_scene_drafts", "scene_uid") if target_type == "scene" else ("writing_chapter_drafts", "chapter_uid"))
             drafts = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner), (branch_uid, target_uid, draft_uid))
             state = self.db.query("SELECT accepted_draft_uid,lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?", (branch_uid, target_type, target_uid))

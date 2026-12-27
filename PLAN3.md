@@ -1162,3 +1162,14 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Make the guard honor explicit commit/base SHAs: push checks compare the pushed commit with its parent; PR checks compare the complete PR head tree with the PR base tree (not merely the final commit).
 - [ ] Confirm the integrity gate on the restored branch with the complete backend CI. UI/browser tests remain deferred per PLAN3.
 - [ ] Enable the existing GitHub repository ruleset for branch deletion and non-fast-forward protection; the ruleset is currently Disabled and the connected GitHub integration is read-only for ruleset enforcement. Owner action required in repository Settings.
+
+
+### P0 — Summary taint and worker publication fence (Schema 0.2.7)
+- [x] Add a branch-scoped monotonic Summary taint generation and append-only audit.
+- [x] Physical author-only Ledger purge is an explicit CAS operation; records with dependency history cannot be purged.
+- [x] Taint atomically invalidates legacy and writing summaries, cancels pending/retry/leased Summary work, and increments branch state.
+- [x] Summary enqueue, direct projection publication, worker completion and chapter rollup creation/reuse are fenced by taint generation/state version.
+- [x] Trusted clear requires a branch/version-bound accepted-source manifest, no remaining author-only Ledger rows, no ready/active legacy summaries, and no active Summary workers.
+- [x] Fork from a tainted parent excludes summary payloads and completed Summary worker results; child does not inherit parent taint.
+- [ ] Add full migration, purge/rollback, concurrent worker, fork isolation and trusted-clear regression matrix; verify full backend CI.
+- [ ] UI/browser controls remain deferred to PLAN3 UI phase.
