@@ -40,9 +40,9 @@ class RepositoryIntegrityGuardTests(unittest.TestCase):
     def test_guard_reports_missing_base_without_crashing(self):
         def fake_git(*args):
             if args[:2] == ("rev-parse", "--verify"):
-                return b"target\\n" if args[2] == "HEAD" else b"base\\n"
+                return b"target\n" if args[2] == "HEAD" else b"base\n"
             if args[:3] == ("ls-tree", "-r", "-z"):
-                return b"README.md\\0" if args[-1] == "target" else b"README.md\\0PLAN2.md\\0"
+                return b"README.md\0" if args[-1] == "target" else b"README.md\0PLAN2.md\0"
             if args[:2] == ("rev-parse", "HEAD"):
                 return b"target\\n"
             raise AssertionError(f"Unexpected git command: {args}")
