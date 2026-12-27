@@ -248,6 +248,11 @@ class SearchMixin:
                     if (rec is None or rec.get("lifecycle_state") != "active"
                             or rec.get("assertion_status") != "active"):
                         continue
+                    # FTS is derived state: stale or forged text cannot prove
+                    # a canonical match. Compare both indexed fields in this snapshot.
+                    if (row["title"] != rec.get("field_path")
+                            or row["indexed_body"] != rec.get("now_value")):
+                        continue
                     ok, _ = self.acl.can_inject(rec, pov_char, participants)
                     if not ok or not self.acl.can_narrate(rec, pov_char):
                         continue
