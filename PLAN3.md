@@ -1288,3 +1288,17 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [ ] Native SillyTavern prompt injection remains outside Adapter ACL: ST 1.19.1's `WORLD_INFO_ACTIVATED` event is emitted after `checkWorldInfo()` has assembled activated prompt sections. A supported pre-injection veto or upstream hook is still required. Do not mark native host activation secure.
 - [ ] Runtime verification inside a live SillyTavern instance remains open.
 
+
+
+## P0 — refreshed external-runtime compatibility audit (28.12.2026)
+
+- [x] Rebased the current SillyTavern source audit from the obsolete 1.19.1 target to 1.20.1.
+- [x] Inspected 1.20.1 `public/scripts/world-info.js`: `WORLD_INFO_ACTIVATED` is still emitted only after `checkWorldInfo()` has returned assembled prompt sections; it is not a pre-injection veto.
+- [x] Updated server-plugin documentation to state 1.20.1 as the current source-audit target and to prohibit a native World Info ACL security claim.
+- [x] Hardened authoritative disk snapshot parsing: malformed entries and duplicate UIDs now reject the complete snapshot instead of being silently skipped; regression tests added.
+- [x] Recorded current release baselines: KoboldCpp 1.127.1, LM Studio 0.4.32 build 3, Python 3.14.11; Python 3.15.3 remains unvalidated.
+- [ ] Exact CI for this code package pending. Do not mark code tests green until push + PR runs pass.
+- [ ] Verify installed Windows versions (SillyTavern, Node.js, KoboldCpp, LM Studio, Python) and active model through live diagnostics; release targets are not evidence of local installation.
+- [ ] Native SillyTavern pre-injection ACL remains P0 open. Need a supported hook/upstream integration and regression proving denied content never reaches the provider request.
+- [ ] Runtime parity for 1.20 World Info filters (one-of/required/excluded, persona/tag/character filters) remains open; snapshot primitive does not evaluate host activation rules.
+- UI/browser E2E remains deferred to the UI phase; no branch creation, main modification, or PR merge.
