@@ -1147,7 +1147,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Add scene-note search regression for unclassified, authorized, unauthorized POV and stale content.
 - [x] Correct remaining Schema 0.2.3 assertion in hierarchy test.
 - [ ] Verify complete backend CI; summaries, beats, external World Info and summary taint remain separate policy boundaries.
-- [x] Correct the legacy Writing Context fixture to classify its scene note explicitly; unclassified notes are intentionally withheld by the new source-policy gate.
+- [x] Correct the legacy Writing Context fixtures to classify scene notes and explicitly selected revision drafts; unclassified sources remain withheld.
+- [x] Extend the canonical source-state allowlist to candidate/review drafts for Scene, Chapter and Freeform. Search remains accepted-only; non-accepted drafts enter context only by explicit selection plus current POV policy.
+- [ ] Verify complete backend CI after all context fixtures use the explicit source-policy contract.
 
 - [x] Re-enable push-triggered backend CI for the active implementation branch; include a Writing Context POV regression for scene notes.
 

@@ -201,6 +201,11 @@ def test_revision_injects_only_explicit_selected_draft():
     a,p=setup()
     try:
         d=a.create_draft("parent","scene","sc1","Full scene text that must be revised.",0)
+        source_policy = a.inspect_source_policy("parent", "scene_draft", d["draft_uid"])
+        a.set_source_policy(
+            "parent", "scene_draft", d["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=source_policy["source_hash"])
         normal=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000)
         assert not any("Full scene text" in x.get("now_value","") for x in normal["blocks"])
         revision=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",
@@ -221,6 +226,11 @@ def test_freeform_revision_injects_only_explicit_same_branch_draft():
         version=a.get_state_version("parent")
         draft=a.create_freeform_draft("parent",document["document_uid"],
             "The original Freeform manuscript text.",version)
+        source_policy = a.inspect_source_policy("parent", "freeform_draft", draft["draft_uid"])
+        a.set_source_policy(
+            "parent", "freeform_draft", draft["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=source_policy["source_hash"])
         normal=a.build_writing_context("parent","pov-a",["pov-a"],
             object_type="freeform",object_uid=document["document_uid"],budget=3000)
         assert not normal["fail_closed"]

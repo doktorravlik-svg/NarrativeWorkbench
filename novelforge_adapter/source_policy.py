@@ -7,8 +7,8 @@ from .common import StorageError, VersionConflict
 
 SOURCES = {
     "scene_draft": ("writing_scene_drafts", "draft_uid", "scene_uid", "''", "content", "status", ("accepted", "review", "candidate")),
-    "chapter_draft": ("writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content", "status", "accepted"),
-    "freeform_draft": ("writing_freeform_drafts", "draft_uid", "document_uid", "''", "content", "status", "accepted"),
+    "chapter_draft": ("writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content", "status", ("accepted", "review", "candidate")),
+    "freeform_draft": ("writing_freeform_drafts", "draft_uid", "document_uid", "''", "content", "status", ("accepted", "review", "candidate")),
     "scene_note": ("writing_scene_notes", "note_uid", "scene_uid", "note_type", "content", "lifecycle_state", ("active",)),
 }
 ROLES = {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}

@@ -1,4 +1,9 @@
-# Current continuation checkpoint — 2026-12-27 18:42 +02:00
+# Current continuation checkpoint — 2026-12-27 18:50 +02:00
+
+Working branch: work/novelforge-output-contract-e1-e8; current HEAD before this batch: 44dd203f1d74347b010b41ef8f738f64aa8c3e89. Schema 0.2.6 / Adapter 0.2.3.0-rc1. Repository integrity guard and Windows cross-process tests pass. Adapter CI progressed through the main backend suite and exposed a second legacy Writing Context fixture that explicitly selects an unclassified candidate draft; the contract is being corrected consistently for Scene/Chapter/Freeform drafts, without broadening automatic search. PR #3 remains open/unmerged; main untouched.
+
+Next P0 after this CI correction: durable Summary taint + worker completion fence, then complete policy coverage for beats, summaries/rollups and external World Info boundary. UI/browser tests remain deferred until PLAN3 UI phase. GitHub ruleset is Disabled and requires owner action in repository Settings.
+
 
 Working branch: work/novelforge-output-contract-e1-e8; current verified starting HEAD: 1bac577289c1641403583198340ea9289fff5a58. Schema 0.2.6 / Adapter 0.2.3.0-rc1. The repository-integrity guard is installed in backend CI; the guard unit test and Windows cross-process job pass on HEAD 1bac577289c1641403583198340ea9289fff5a58. Adapter CI currently fails at the legacy Writing Context fixture because its scene note is unclassified; this batch explicitly classifies the fixture rather than weakening the ACL. PR #3 remains open/unmerged; main untouched.
 
