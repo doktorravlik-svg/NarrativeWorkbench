@@ -780,7 +780,7 @@ class LedgerMixin:
                  rec["ref_event_uid"], rec["was_value"], rec["now_value"], rec["cause"],
                  rec.get("when_day"), rec.get("when_clock"), rec["certainty"],
                  rec["assertion_status"], rec["known_by"], rec.get("links") or "", rec["source"], rec["reveal_condition"],
-                 rec["visibility"], rec["epistemic_role"], rec["source_message_uid"], rec["source_swipe_uid"], rec["source_revision"],
+                 rec.get("visibility", "character"), rec.get("epistemic_role", "unspecified"), rec["source_message_uid"], rec["source_swipe_uid"], rec["source_revision"],
                  rec.get("source_state_version"), rec["content_hash"]))
 
     def _verify_staged(self, branch_uid, staged):
@@ -797,7 +797,9 @@ class LedgerMixin:
                 return False
             for field in ("source_message_uid","source_swipe_uid","source_revision","source_state_version",
                           "visibility","epistemic_role"):
-                if rows[0][field] != rec.get(field):
+                default = "character" if field == "visibility" else (
+                    "unspecified" if field == "epistemic_role" else None)
+                if rows[0][field] != rec.get(field, default):
                     return False
         return True
 
@@ -824,7 +826,8 @@ class LedgerMixin:
                         self.db.exec("DELETE FROM ledger WHERE idempotency_key=? AND branch_uid=?",
                                      (key, branch))
                     else:
-                        vals = [prev.get(c) for c in set_cols]
+                        defaults = {"visibility": "character", "epistemic_role": "unspecified"}
+                    vals = [prev.get(c, defaults.get(c)) for c in set_cols]
                         cur = self.db.exec(
                             "UPDATE ledger SET " + set_clause +
                             " WHERE idempotency_key=? AND branch_uid=?",
