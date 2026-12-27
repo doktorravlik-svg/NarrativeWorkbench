@@ -239,6 +239,18 @@ class CompileBranchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.compile_branch("b1")
 
+    def test_legacy_markdown_enforces_pov_and_real_newlines(self):
+        a = self.fx.adapter
+        with self.assertRaises(ValueError):
+            a.export_branch_markdown("b1")
+        visible = a.export_branch_markdown("b1", pov_char="chr_a")
+        self.assertIn("Accepted body", visible)
+        self.assertIn("\\n\\n", visible)
+        self.assertNotIn("\\\\n", visible)
+        self.assertNotIn("Accepted body", a.export_branch_markdown("b1", pov_char="other"))
+        a.db.exec("UPDATE writing_source_policies SET source_hash=? WHERE branch_uid=? AND source_kind=? AND source_uid=?", ("0" * 64, "b1", "scene_draft", self.fx.generation_draft_uid))
+        self.assertNotIn("Accepted body", a.export_branch_markdown("b1", pov_char="chr_a"))
+
     def test_validation_rejects_bad_inputs(self):
         a = self.fx.adapter
         for kwargs in ({"mode": "bogus"},

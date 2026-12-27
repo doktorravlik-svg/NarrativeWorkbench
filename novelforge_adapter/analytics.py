@@ -134,9 +134,7 @@ class AnalyticsMixin:
                     out.append("### " + (scene["title"] or "Scene"))
                     if scene.get("content"):
                         out.append(scene["content"])
-                if chapter.get("content"):
-                    out.append(chapter["content"])
-        return "\\n\\n".join(out)
+        return "\n\n".join(out)
 
     def _compile_name_map(self, branch_uid):
         """Best display name per entity id for ``@uid`` expansion at compile.

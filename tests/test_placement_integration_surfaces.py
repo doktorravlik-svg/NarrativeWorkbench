@@ -281,7 +281,7 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
         self.assertEqual(manifest_order("fork"), [first, second])
 
         def compile_order(branch_uid):
-            model = self.adapter.compile_branch(branch_uid, mode="accepted")
+            model = self.adapter.compile_branch(branch_uid, mode="accepted", audience="editor")
             scenes = model["books"][0]["chapters"][0]["scenes"]
             return model, [item["scene_uid"] for item in scenes]
 
