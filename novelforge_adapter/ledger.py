@@ -640,6 +640,8 @@ class LedgerMixin:
                 "known_by": dump_known(parse_known(rec.get("known_by"))) if rec["type"] in ("secret","knowledge","clue") else (rec.get("known_by") or ""),
                 "links": dump_known(parse_known(rec.get("links"))),
                 "source": rec.get("source",""), "reveal_condition": rec.get("reveal_condition",""),
+                "visibility": rec.get("visibility", "character"),
+                "epistemic_role": rec.get("epistemic_role", "unspecified"),
                 "source_message_uid": message_uid, "source_swipe_uid": swipe_uid,
                 "source_revision": source_revision, "source_state_version": source_state_version,
                 "content_hash": h,
@@ -761,16 +763,16 @@ class LedgerMixin:
             self.db.exec(
                 "INSERT INTO ledger (record_uid, branch_uid, idempotency_key, rec_type, field_path, scope, "
                 "ref_event_uid, was_value, now_value, cause, when_day, when_clock, certainty, assertion_status, lifecycle_state, "
-                "known_by, links, source, reveal_condition, record_version, source_message_uid, source_swipe_uid, "
+                "known_by, links, source, reveal_condition, visibility, epistemic_role, record_version, source_message_uid, source_swipe_uid, "
                 "source_revision, source_state_version, content_hash) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', ?,?,?,?,1,?,?,?,?,?) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', ?,?,?,?,?,?,1,?,?,?,?,?) "
                 "ON CONFLICT(branch_uid, idempotency_key) DO UPDATE SET "
                 "rec_type=excluded.rec_type, field_path=excluded.field_path, scope=excluded.scope, "
                 "ref_event_uid=excluded.ref_event_uid, was_value=excluded.was_value, now_value=excluded.now_value, "
                 "cause=excluded.cause, when_day=excluded.when_day, when_clock=excluded.when_clock, "
                 "certainty=excluded.certainty, assertion_status=excluded.assertion_status, "
                 "lifecycle_state='active', known_by=excluded.known_by, links=excluded.links, source=excluded.source, "
-                "reveal_condition=excluded.reveal_condition, record_version=ledger.record_version+1, "
+                "reveal_condition=excluded.reveal_condition, visibility=excluded.visibility, epistemic_role=excluded.epistemic_role, record_version=ledger.record_version+1, "
                 "source_message_uid=excluded.source_message_uid, source_swipe_uid=excluded.source_swipe_uid, "
                 "source_revision=excluded.source_revision, source_state_version=excluded.source_state_version, "
                 "content_hash=excluded.content_hash",
@@ -778,13 +780,13 @@ class LedgerMixin:
                  rec["ref_event_uid"], rec["was_value"], rec["now_value"], rec["cause"],
                  rec.get("when_day"), rec.get("when_clock"), rec["certainty"],
                  rec["assertion_status"], rec["known_by"], rec.get("links") or "", rec["source"], rec["reveal_condition"],
-                 rec["source_message_uid"], rec["source_swipe_uid"], rec["source_revision"],
+                 rec["visibility"], rec["epistemic_role"], rec["source_message_uid"], rec["source_swipe_uid"], rec["source_revision"],
                  rec.get("source_state_version"), rec["content_hash"]))
 
     def _verify_staged(self, branch_uid, staged):
         for key, rec in staged.items():
             rows = self.db.query("SELECT record_uid, content_hash, source_message_uid, source_swipe_uid, "
-                                 "source_revision, source_state_version FROM ledger "
+                                 "source_revision, source_state_version, visibility, epistemic_role FROM ledger "
                                  "WHERE branch_uid=? AND idempotency_key=?",
                                  (branch_uid, key))
             if len(rows) != 1:
@@ -793,7 +795,8 @@ class LedgerMixin:
                 return False
             if rows[0]["record_uid"] != rec["record_uid"]:
                 return False
-            for field in ("source_message_uid","source_swipe_uid","source_revision","source_state_version"):
+            for field in ("source_message_uid","source_swipe_uid","source_revision","source_state_version",
+                          "visibility","epistemic_role"):
                 if rows[0][field] != rec.get(field):
                     return False
         return True
@@ -805,7 +808,7 @@ class LedgerMixin:
         cols = ["record_uid","branch_uid","entity_uid","idempotency_key","rec_type","field_path",
                 "scope","ref_event_uid","was_value","now_value","cause","when_day","when_clock",
                 "certainty","assertion_status","lifecycle_state","known_by","links","source",
-                "reveal_condition","record_version","source_message_uid","source_swipe_uid",
+                "reveal_condition","visibility","epistemic_role","record_version","source_message_uid","source_swipe_uid",
                 "source_revision","source_state_version","content_hash"]
         set_cols = [c for c in cols if c != "idempotency_key"]
         set_clause = ", ".join("%s=?" % c for c in set_cols)

@@ -130,6 +130,7 @@ class SearchMixin:
                             "assertion_status": rec.get("assertion_status"),
                             "known_by": rec.get("known_by"),
                             "visibility": rec.get("visibility"),
+                            "epistemic_role": rec.get("epistemic_role", "unspecified"),
                         })
                     results.append(result)
                     if len(results) >= limit:
@@ -244,6 +245,7 @@ class SearchMixin:
                     result["assertion_status"] = rec.get("assertion_status")
                     result["known_by"] = rec.get("known_by")
                     result["visibility"] = rec.get("visibility")
+                    result["epistemic_role"] = rec.get("epistemic_role", "unspecified")
                 results.append(result)
                 if len(results) >= limit:
                     break

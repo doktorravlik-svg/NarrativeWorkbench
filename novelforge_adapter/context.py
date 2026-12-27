@@ -154,23 +154,29 @@ class ContextMixin:
             "SELECT * FROM ledger WHERE branch_uid=? AND lifecycle_state='active'",
             (branch_uid,))
         hidden_knowledge = False
+        hidden_author_only = False
         pinned_keys = self._pinned_fact_keys(branch_uid)
         for row in ledger_rows:
             rec = dict(row)
-            is_knowledge = rec["rec_type"] in ("secret", "knowledge", "clue")
+            is_knowledge = (rec["rec_type"] in ("secret", "knowledge", "clue") or
+                            rec.get("epistemic_role") in ("character_belief", "rumor"))
             restricted_visibility = is_knowledge or rec.get("visibility") == "author_only"
-            if not self.acl.can_inject({"rec_type": rec["rec_type"], "known_by": rec["known_by"],
-                                         "visibility": rec.get("visibility")},
-                                       pov_char, participants)[0]:
+            acl_record = {"rec_type": rec["rec_type"], "known_by": rec.get("known_by"),
+                          "visibility": rec.get("visibility", "character"),
+                          "epistemic_role": rec.get("epistemic_role", "unspecified")}
+            if not self.acl.can_inject(acl_record, pov_char, participants)[0]:
                 dropped.append((rec["record_uid"], "pov_filtered"))
                 if restricted_visibility:
                     hidden_knowledge = True
+                if rec.get("visibility") == "author_only" or rec.get("epistemic_role") == "author_knowledge":
+                    hidden_author_only = True
                 continue
-            if not self.acl.can_narrate({"rec_type": rec["rec_type"], "known_by": rec["known_by"],
-                                      "visibility": rec.get("visibility")}, pov_char):
+            if not self.acl.can_narrate(acl_record, pov_char):
                 dropped.append((rec["record_uid"], "pov_filtered"))
-                if is_knowledge:
+                if restricted_visibility:
                     hidden_knowledge = True
+                if rec.get("visibility") == "author_only" or rec.get("epistemic_role") == "author_knowledge":
+                    hidden_author_only = True
                 continue
             layer = "L4" if is_knowledge else "L3"
             pinned = self._ledger_fact_key(rec) in pinned_keys
@@ -191,7 +197,7 @@ class ContextMixin:
         # L5 — summaries are lower precedence than events/canon. They do not
         # enter a limited-POV pack when hidden knowledge exists: the summary
         # grammar has no per-fact known_by metadata, so safe redaction is impossible.
-        if hidden_knowledge and self.acl.pov_mode != "omniscient":
+        if hidden_author_only or (hidden_knowledge and self.acl.pov_mode != "omniscient"):
             for row in self.db.query(
                 "SELECT summary_uid FROM summaries WHERE branch_uid=? AND lifecycle_state='active'",
                 (branch_uid,)):
