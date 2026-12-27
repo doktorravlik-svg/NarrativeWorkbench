@@ -74,6 +74,11 @@ def test_writing_context_snapshot_covers_base_and_manuscript_reads():
             "INSERT INTO writing_object_state(branch_uid,object_type,object_uid,outline_text,updated_at) "
             "VALUES(?,?,?,?,?)", ("parent", "chapter", "ch1", "OLD CHAPTER OUTLINE", 1))
         adapter.db.conn.commit()
+        outline_policy = adapter.inspect_source_policy("parent", "chapter_outline", "ch1")
+        adapter.set_source_policy(
+            "parent", "chapter_outline", "ch1", visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="snapshot-test",
+            expected_revision=0, expected_source_hash=outline_policy["source_hash"])
         original = adapter.db.query
         fired = [False]
 
