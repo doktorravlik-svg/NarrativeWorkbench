@@ -1,3 +1,10 @@
+## Context and FTS search snapshot consistency (27.12.2026)
+- [x] Wrapped complete `build_context`, `build_writing_context` and `search_narrative` multi-query reads in one borrowed-or-owned SQLite read snapshot; nested calls do not start/finish a caller-owned transaction.
+- [x] Added real two-Adapter/WAL regressions for Ledger mutation during base context assembly, manuscript outline mutation during writing context assembly, and secret `known_by` mutation between FTS ranking and ACL recheck.
+- [x] Verified contract: in-flight response remains internally consistent; next request observes the committed state. This does not promise freshness or replace explicit branch-version fencing.
+- [ ] Run one unified backend + strict-contract CI for this complete package. UI workflows remain deferred.
+- [ ] Reveal-condition execution, author-only ACL semantics and fact-level summary ACL remain separate contracts; do not infer them from snapshot consistency.
+
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory — writing source bridge (27.12.2026)

@@ -131,12 +131,19 @@ class SearchMixin:
 
     def search_narrative(self, branch_uid, query, pov_char=None, participants=None,
                          kinds=None, limit=20, lang=None, mode="morphology"):
+        """Search and apply all source ACL checks inside one SQLite read snapshot."""
+        with self.db.read_snapshot():
+            return self._search_narrative_in_snapshot(branch_uid, query, pov_char, participants, kinds, limit, lang, mode)
+
+    def _search_narrative_in_snapshot(self, branch_uid, query, pov_char=None, participants=None,
+                         kinds=None, limit=20, lang=None, mode="morphology"):
         """Search accepted drafts, active notes and active Canon facts in one branch.
 
         Morphology mode ranks by bm25 and returns a native FTS5 snippet.
         Literal mode scans canonical records in source/UID order and is unranked.
         Ledger results are filtered through the ACL for the current POV character,
         so secrets the POV does not know are dropped even when their text matched.
+        All FTS, canonical-source and ACL reads share the caller snapshot.
         """
         if not isinstance(branch_uid, str) or not branch_uid.strip():
             raise StorageError("branch_uid is required")

@@ -39,6 +39,11 @@ class ContextMixin:
             return set()
 
     def build_context(self, branch_uid, pov_char, participants, budget=2650, tokenizer=None):
+        """Build context from one stable SQLite read snapshot."""
+        with self.db.read_snapshot():
+            return self._build_context_in_snapshot(branch_uid, pov_char, participants, budget=budget, tokenizer=tokenizer)
+
+    def _build_context_in_snapshot(self, branch_uid, pov_char, participants, budget=2650, tokenizer=None):
         """Build an ACL-aware L1-L5 context pack without dumping the full branch history."""
         if branch_uid is None:
             return {"blocks": [], "fail_closed": True, "dropped": [], "est_tokens": 0,
@@ -349,6 +354,15 @@ class ContextMixin:
 
     # ---------- Writing Context Builder (P1.7-D / Adapter 0.1.10) ----------
     def build_writing_context(self, branch_uid, pov_char=None, participants=None,
+                              object_type=None, object_uid=None, budget=6000, tokenizer=None,
+                              mode="novel", task="draft", selected_draft_uid=None,
+                              include_notes=True, include_beats=False, scene_window=1,
+                              search_query=None, search_limit=5, search_lang=None):
+        """Build the complete manuscript context from one stable SQLite snapshot."""
+        with self.db.read_snapshot():
+            return self._build_writing_context_in_snapshot(branch_uid, pov_char, participants, object_type, object_uid, budget, tokenizer, mode, task, selected_draft_uid, include_notes, include_beats, scene_window, search_query, search_limit, search_lang)
+
+    def _build_writing_context_in_snapshot(self, branch_uid, pov_char=None, participants=None,
                               object_type=None, object_uid=None, budget=6000, tokenizer=None,
                               mode="novel", task="draft", selected_draft_uid=None,
                               include_notes=True, include_beats=False, scene_window=1,
