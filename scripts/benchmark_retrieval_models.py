@@ -6,6 +6,7 @@ import platform
 import sqlite3
 import time
 from dataclasses import asdict
+from math import ceil, isfinite
 from pathlib import Path
 
 from novelforge_runtime.hybrid_retrieval import reciprocal_rank_fusion
@@ -22,12 +23,27 @@ def validate_corpus(data):
     ids = set(docs)
     if not ids or not data["queries"]:
         raise ValueError("empty corpus or query set")
+    if any(not isinstance(uid, str) or not uid or not isinstance(body, str) for uid, body in docs.items()):
+        raise ValueError("invalid document identity or body")
     seen = set()
     for q in data["queries"]:
-        if q["id"] in seen or not set(q["authorized"]) <= ids:
+        if (not isinstance(q["id"], str) or not q["id"] or not isinstance(q["text"], str)
+                or not isinstance(q["authorized"], list) or len(set(q["authorized"])) != len(q["authorized"])
+                or q["id"] in seen or not set(q["authorized"]) <= ids):
             raise ValueError("duplicate query or unknown authorized document")
+        if (not isinstance(q["relevant"], dict) or not set(q["relevant"]) <= set(q["authorized"])
+                or any(type(g) is not int or not 1 <= g <= 5 for g in q["relevant"].values())):
+            raise ValueError("invalid relevance or unauthorized ground truth")
         seen.add(q["id"])
     return docs
+
+
+def latency_summary(samples):
+    if not samples or any(not isfinite(v) or v < 0 for v in samples):
+        raise ValueError("finite nonnegative latency samples required")
+    ordered = sorted(samples)
+    return {"samples": len(ordered), "p50_ms": ordered[ceil(.50 * len(ordered)) - 1],
+            "p95_ms": ordered[ceil(.95 * len(ordered)) - 1]}
 
 
 def main():
@@ -77,6 +93,7 @@ def main():
               "corpus_sha256": hashlib.sha256(args.input.read_bytes()).hexdigest(),
               "build_ms": {"fts": fts_build_ms, "models_combined": model_build_ms},
               "latency_ms": timings,
+              "latency_summary": {c: latency_summary(values) for c, values in timings.items()},
               "metrics": {c: asdict(evaluate(queries, rankings[c], k=args.k)) for c in channels}}
     text = json.dumps(output, indent=2, sort_keys=True) + "\n"
     if args.output:
