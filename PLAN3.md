@@ -1,6 +1,11 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Previous backend checkpoint CI #7402 passed (18645c7).
+- [x] Added ledger-only real Adapter bridge: branch state_version, record_version, lifecycle/assertion and existing ACL checked inside one read snapshot.
+- [x] Added real Adapter regression tests and explicit backend CI step. No generation activation, no DDL.
+- [x] Deferred explicit UI/browser checks behind manual workflow_dispatch run_ui=true until the PLAN3 UI section; backend and strict-contract checks remain automatic.
+- [ ] Await exact final CI. Add canonical multi-connection mutation/fork/archive integration before activation; scene/draft/summary resolvers remain open.
 - [x] Acceptance fixture checkpoint CI #7393 passed (af845cd).
 - [x] Added fail-closed RetrievalScope, SourceRef, explicit authorization and revision-fenced materialization contract; pure regression and real synthetic SQLite fence tests added.
 - [x] Documented existing Context/Search host behavior and persistent projection migration matrix; no DDL.
