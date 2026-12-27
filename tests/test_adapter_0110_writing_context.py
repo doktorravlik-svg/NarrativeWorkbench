@@ -113,7 +113,11 @@ def test_context_drops_unclassified_outline_structure_arc_and_beats():
         a.save_writing_outline("parent", "scene", "sc1", "Unclassified outline",
                                a.get_state_version("parent"))
         a.save_scene_structure("parent", "sc1", {
-            "pattern": "sequel", "scene": {"goal": "Unclassified structure"}
+            "pattern": "sequel",
+            "scene": {"goal": "Unclassified structure", "conflict": "Conflict", "disaster": "Disaster"},
+            "sequel": {"reaction": "Reaction", "dilemma": "Dilemma", "decision": "Decision"},
+            "value_shift": {"from_value": "Trust", "to_value": "Doubt",
+                            "direction": "negative", "rationale": "Evidence"}
         }, a.get_state_version("parent"))
         a.save_character_arc("parent", "pov-a", {
             "ghost": "Unclassified arc", "lie": "", "truth": "", "want": "", "need": ""
