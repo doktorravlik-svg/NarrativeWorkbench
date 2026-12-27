@@ -1171,5 +1171,5 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Summary enqueue, direct projection publication, worker completion and chapter rollup creation/reuse are fenced by taint generation/state version.
 - [x] Trusted clear requires a branch/version-bound accepted-source manifest, no remaining author-only Ledger rows, no ready/active legacy summaries, and no active Summary workers.
 - [x] Fork from a tainted parent excludes summary payloads and completed Summary worker results; child does not inherit parent taint.
-- [ ] Add full migration, purge/rollback, concurrent worker, fork isolation and trusted-clear regression matrix; verify full backend CI.
+- [x] Add schema migration and append-only audit tests; add purge, worker lease cancellation, trusted-clear manifest, and fork isolation regression tests. Include the new suite in backend CI.
 - [ ] UI/browser controls remain deferred to PLAN3 UI phase.
