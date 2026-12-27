@@ -36,6 +36,8 @@ class KnowledgeAccessPolicyTests(unittest.TestCase):
         self.assertFalse(self.limited.can_act_on({"rec_type": None}, "pov-a"))
         self.assertFalse(self.limited.can_inject(
             {"rec_type": "secret", "known_by": 123}, "pov-a", [])[0])
+        self.assertFalse(self.limited.can_inject(
+            {"rec_type": "item", "visibility": ["character"]}, "pov-a", [])[0])
 
     def test_disproved_belief_is_not_rewritten_by_access_policy(self):
         rec = {"rec_type": "knowledge", "known_by": '["pov-a"]',

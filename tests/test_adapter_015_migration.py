@@ -172,6 +172,34 @@ def test_upgrade_022_adds_epistemic_columns_without_reclassifying_legacy_rows():
         cleanup(path)
 
 
+def test_epistemic_migration_failure_rolls_back_ddl_and_version():
+    path = temp_db()
+    try:
+        adapter = Adapter(path, REGISTRY)
+        adapter.db.exec("ALTER TABLE ledger DROP COLUMN visibility")
+        adapter.db.exec("ALTER TABLE ledger DROP COLUMN epistemic_role")
+        adapter.db.exec("UPDATE meta SET value='0.2.2' WHERE key='schema_version'")
+        adapter.db.commit()
+
+        def fail_verify():
+            raise StorageError("injected 0.2.3 verification failure")
+
+        adapter._verify_structure = fail_verify
+        failed = False
+        try:
+            adapter._migrate(write_version=True)
+        except StorageError as exc:
+            failed = "injected 0.2.3 verification failure" in str(exc)
+        columns = {row["name"] for row in adapter.db.query("PRAGMA table_info(ledger)")}
+        version = adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
+        check(failed and "visibility" not in columns and "epistemic_role" not in columns,
+              "failed 0.2.3 migration rolls back both Ledger columns")
+        check(version == "0.2.2", "failed 0.2.3 migration preserves prior schema marker")
+        adapter.close()
+    finally:
+        cleanup(path)
+
+
 def test_structure_fails_closed():
     path = temp_db()
     try:
@@ -286,6 +314,7 @@ if __name__ == "__main__":
     test_fresh_schema()
     test_upgrade_014_preserves_rows()
     test_upgrade_022_adds_epistemic_columns_without_reclassifying_legacy_rows()
+    test_epistemic_migration_failure_rolls_back_ddl_and_version()
     test_structure_fails_closed()
     test_migration_failure_rolls_back_ddl_and_version()
     test_writing_audit_rebuilds_keep_foreign_keys_enabled()
