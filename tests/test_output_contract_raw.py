@@ -147,7 +147,7 @@ id: author
 field: belief
 scope: mutable
 ref: E1
-was: ""
+was: unknown
 now: hidden author truth
 cause: author note
 when: Day 1, 10:01

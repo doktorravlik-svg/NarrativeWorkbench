@@ -51,7 +51,7 @@ class KnowledgeAccessPolicyTests(unittest.TestCase):
             "resolve": lambda self, rec_type, field: ("mutable", rec_type + "." + field)
         })())
         base = {"type": "knowledge", "id": "chr-a", "field": "belief",
-                "scope": "mutable", "ref": "E1", "was": "", "now": "The king is immortal",
+                "scope": "mutable", "ref": "E1", "was": "unknown", "now": "The king is immortal",
                 "cause": "heard a rumor", "when": "Day 1, 10:00", "certainty": "disproved",
                 "status": "active", "source": "market rumor",
                 "epistemic_role": "character_belief"}
@@ -66,7 +66,7 @@ class KnowledgeAccessPolicyTests(unittest.TestCase):
             "resolve": lambda self, rec_type, field: ("mutable", rec_type + "." + field)
         })())
         rec = {"type": "knowledge", "id": "author", "field": "belief",
-               "scope": "mutable", "ref": "E1", "was": "", "now": "Hidden author truth",
+               "scope": "mutable", "ref": "E1", "was": "unknown", "now": "Hidden author truth",
                "cause": "author note", "when": "Day 1, 10:00", "certainty": "confirmed",
                "status": "active", "source": "author", "visibility": "author_only",
                "epistemic_role": "author_knowledge"}
@@ -99,7 +99,7 @@ class PersistedEpistemicContractTests(unittest.TestCase):
 
     def _record(self, role="character_belief", visibility="character"):
         return {"type": "knowledge", "id": "chr-a", "field": "belief", "scope": "mutable",
-                "ref": "E1", "was": "", "now": "The king is immortal",
+                "ref": "E1", "was": "unknown", "now": "The king is immortal",
                 "cause": "heard a market rumor", "when": "Day 1, 10:01",
                 "certainty": "disproved", "status": "active", "source": "market witness",
                 "known_by": ["chr-a"], "visibility": visibility, "epistemic_role": role}
