@@ -1,6 +1,10 @@
 # PLAN3 — План доставки фич и миграции 0.2.0
 
 ## Hybrid Narrative Memory experiment (27.12.2026)
+- [x] Previous run #7368 / 52089747754 passed on documentation checkpoint 0304e95; no local model inference established.
+- [x] Added separate Blink and Shimmer query timing, zero dense-vector abstention, model revisions and corpus SHA-256 in report.
+- [x] Benchmark input rejects unknown authorized IDs, duplicate queries and non-synthetic input before model loading; added regression tests.
+- [ ] Await exact final CI and run actual model smoke on network-enabled host; DNS unavailable in current execution environment. No migration or production activation.
 - [x] Previous baseline/verifier CI #7356 passed (01023398).
 - [x] Added offline scoped Blink/Shimmer adapter, stable tie ordering, finite score checks and synthetic regressions.
 - [x] Added four-channel FTS/Blink/Shimmer/RRF benchmark runner; dense/sparse latency is measured jointly, not separately.
