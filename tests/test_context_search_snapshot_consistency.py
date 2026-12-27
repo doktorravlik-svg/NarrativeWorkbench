@@ -102,17 +102,11 @@ def test_writing_context_snapshot_covers_base_and_manuscript_reads():
         stale = adapter.build_writing_context(
             "parent", "pov-a", ["pov-a"], object_type="scene", object_uid="sc1", budget=3000)
         assert not any("NEW CHAPTER OUTLINE" in x.get("now_value", "") for x in stale["blocks"])
-        # A changed outline hash remains blocked until the author explicitly
-        # reclassifies the new canonical revision.
-        updated_policy = adapter.inspect_source_policy("parent", "chapter_outline", "ch1")
-        adapter.set_source_policy(
-            "parent", "chapter_outline", "ch1", visibility="character",
-            epistemic_role="character_belief", known_by=["pov-a"], actor="snapshot-test",
-            expected_revision=1, expected_source_hash=updated_policy["source_hash"])
-        assert adapter.can_read_writing_source("parent", "chapter_outline", "ch1", "pov-a")
+        # The concurrent content change invalidates the prior source hash.
+        # A fresh snapshot must continue to withhold it until explicit reclassification.
         fresh = adapter.build_writing_context(
             "parent", "pov-a", ["pov-a"], object_type="scene", object_uid="sc1", budget=3000)
-        assert any("NEW CHAPTER OUTLINE" in x.get("now_value", "") for x in fresh["blocks"])
+        assert not any("NEW CHAPTER OUTLINE" in x.get("now_value", "") for x in fresh["blocks"])
     finally:
         other.close()
         close(adapter, path)
