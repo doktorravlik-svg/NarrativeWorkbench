@@ -1128,3 +1128,6 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added explicit source policy inspect/write/read API with branch-scoped canonical identity, CAS revision, content hash fence, explicit role/visibility validation and fail-closed read.
 - [ ] API is not yet wired to search, Writing Context, World Info or summary workers; no egress expansion claimed. Add integration and race tests before enabling.
 - [ ] Await exact CI; no local execution claimed. UI deferred.
+
+- [x] Fixed migration sequencing: source-policy structural verification runs after 0.2.6 adds source_hash, not prematurely inside 0.2.4.
+- [x] Added explicit CI smoke coverage for schema, digest identity, fail-closed missing source and append-only audit. Full canonical source CAS integration remains pending.

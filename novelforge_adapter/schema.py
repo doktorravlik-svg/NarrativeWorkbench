@@ -400,7 +400,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 CHECK((visibility='author_only')=(epistemic_role='author_knowledge'))
             ) WITHOUT ROWID
         """)
-        self._verify_source_policy_registry()
+        # Final verification runs after all registered migrations.
 
     def _verify_source_policy_registry(self):
         rows = self.db.query("PRAGMA table_info(writing_source_policies)")
