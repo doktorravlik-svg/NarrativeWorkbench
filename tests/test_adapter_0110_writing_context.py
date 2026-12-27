@@ -393,6 +393,12 @@ def test_kv_cache_deterministic_block_order():
         c.execute("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                   ("b1","parent","sc1",0,"turn","The courier refuses the offer.",0,"planned","active",2,2))
         c.commit()
+        for kind, uid in (("scene_outline", "sc1"), ("scene_beat", "b1")):
+            source_policy = a.inspect_source_policy("parent", kind, uid)
+            a.set_source_policy(
+                "parent", kind, uid, visibility="character",
+                epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+                expected_revision=0, expected_source_hash=source_policy["source_hash"])
         pack=a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000,include_beats=True,include_notes=True)
         assert not pack["fail_closed"]
         order=[(x["rec_type"], x.get("field_path")) for x in pack["blocks"]]
