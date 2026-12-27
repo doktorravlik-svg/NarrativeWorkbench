@@ -97,6 +97,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.4", self._mig_024),
                 ("0.2.5", self._mig_025),
                 ("0.2.6", self._mig_026),
+                ("0.2.7", self._mig_027),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -2124,3 +2125,61 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         fk_errors = self.db.query("PRAGMA foreign_key_check")
         if fk_errors:
             raise StorageError("foreign_key_check failed after memory outbox 0.1.27 rebuild: %d violation(s)" % len(fk_errors))
+
+    def _mig_027(self):
+        """Durable branch-level Summary taint after author-only Ledger purge."""
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS branch_summary_taint (
+                branch_uid TEXT PRIMARY KEY REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                generation INTEGER NOT NULL CHECK(generation>=1),
+                active INTEGER NOT NULL CHECK(active IN (0,1)),
+                taint_state_version INTEGER NOT NULL CHECK(taint_state_version>=0),
+                tainted_at INTEGER NOT NULL,
+                cleared_at INTEGER,
+                cleared_by TEXT NOT NULL DEFAULT '',
+                clear_reason TEXT NOT NULL DEFAULT '',
+                updated_at INTEGER NOT NULL,
+                CHECK((active=1 AND cleared_at IS NULL AND cleared_by='' AND clear_reason='') OR
+                      (active=0 AND cleared_at IS NOT NULL AND length(trim(cleared_by))>0 AND length(trim(clear_reason))>0))
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS branch_summary_taint_audit (
+                audit_uid TEXT PRIMARY KEY,
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                generation INTEGER NOT NULL CHECK(generation>=1),
+                action TEXT NOT NULL CHECK(action IN ('author_only_purge','trusted_rebuild')),
+                source_record_uid TEXT NOT NULL DEFAULT '',
+                source_content_hash TEXT NOT NULL DEFAULT '',
+                actor TEXT NOT NULL CHECK(length(trim(actor))>0),
+                reason TEXT NOT NULL CHECK(length(trim(reason))>0),
+                expected_state_version INTEGER NOT NULL CHECK(expected_state_version>=0),
+                resulting_state_version INTEGER NOT NULL CHECK(resulting_state_version=expected_state_version+1),
+                created_at INTEGER NOT NULL,
+                CHECK(source_content_hash='' OR length(source_content_hash)=64)
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_summary_taint_audit_no_update
+            BEFORE UPDATE ON branch_summary_taint_audit BEGIN
+            SELECT RAISE(ABORT,'Summary taint audit is append-only'); END""")
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_summary_taint_audit_no_delete
+            BEFORE DELETE ON branch_summary_taint_audit BEGIN
+            SELECT RAISE(ABORT,'Summary taint audit is append-only'); END""")
+
+    def _verify_summary_taint_schema(self):
+        expected_state = {"branch_uid","generation","active","taint_state_version","tainted_at",
+                          "cleared_at","cleared_by","clear_reason","updated_at"}
+        expected_audit = {"audit_uid","branch_uid","generation","action","source_record_uid",
+                          "source_content_hash","actor","reason","expected_state_version",
+                          "resulting_state_version","created_at"}
+        for table, expected in (("branch_summary_taint", expected_state),
+                                ("branch_summary_taint_audit", expected_audit)):
+            actual = {r["name"] for r in self.db.query("PRAGMA table_info("+table+")")}
+            if actual != expected:
+                raise StorageError("invalid Summary taint schema: "+table)
+        pk = {r["name"]:r["pk"] for r in self.db.query("PRAGMA table_info(branch_summary_taint)") if r["pk"]}
+        if pk != {"branch_uid":1}:
+            raise StorageError("invalid Summary taint branch identity")
+        triggers = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='trigger'")}
+        if not {"trg_summary_taint_audit_no_update","trg_summary_taint_audit_no_delete"}.issubset(triggers):
+            raise StorageError("missing append-only Summary taint audit triggers")
