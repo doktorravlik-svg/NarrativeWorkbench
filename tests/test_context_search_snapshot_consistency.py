@@ -133,12 +133,42 @@ def test_fts_ranking_and_ledger_acl_recheck_share_snapshot():
         close(adapter, path)
 
 
+def test_unclassified_draft_search_fails_closed_in_both_modes():
+    adapter, path = setup()
+    try:
+        draft = adapter.create_draft(
+            "parent", "scene", "sc1", "Moonwell classified manuscript fragment",
+            adapter.get_state_version("parent"), source_type="manual")
+        adapter.accept_draft(
+            "parent", "scene", "sc1", draft["draft_uid"],
+            adapter.get_state_version("parent"))
+        insert_record(adapter, "visible-moonwell", "item", "Moonwell public inventory")
+        insert_record(adapter, "hidden-moonwell", "secret", "Moonwell hidden inventory", ["pov-b"])
+        for mode in ("literal", "morphology"):
+            for pov in ("pov-a", None, "omniscient"):
+                rows = adapter.search_narrative(
+                    "parent", "Moonwell", pov_char=pov, participants=["pov-a"],
+                    kinds=["scene_draft", "ledger"], mode=mode, limit=1)
+                assert len(rows) == 1, (mode, pov, rows)
+                assert rows[0]["source_uid"] == "visible-moonwell", (mode, pov, rows)
+            rows = adapter.search_narrative(
+                "parent", "Moonwell", pov_char="pov-a",
+                kinds=["scene_draft"], mode=mode)
+            assert rows == [], (mode, rows)
+        for kind in ("scene_draft", "chapter_draft", "freeform_draft", "scene_note", "unknown"):
+            assert adapter._unclassified_search_source(kind)
+        assert not adapter._unclassified_search_source("ledger")
+    finally:
+        close(adapter, path)
+
+
 if __name__ == "__main__":
     import unittest
     suite = unittest.TestSuite(unittest.FunctionTestCase(fn) for fn in (
         test_build_context_snapshot_is_stable_across_second_connection_write,
         test_writing_context_snapshot_covers_base_and_manuscript_reads,
         test_fts_ranking_and_ledger_acl_recheck_share_snapshot,
+        test_unclassified_draft_search_fails_closed_in_both_modes,
     ))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
