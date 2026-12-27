@@ -9,6 +9,9 @@
 - [x] Added real Adapter regression tests and explicit backend CI step. No generation activation, no DDL.
 - [x] Deferred explicit UI/browser checks behind manual workflow_dispatch run_ui=true until the PLAN3 UI section; backend and strict-contract checks remain automatic.
 - [x] Added second-Adapter-connection source-revision and branch-version fencing tests; added real fork identity isolation and parent tombstone/child preservation test. CI for this exact package pending.
+- [x] Added deterministic WAL snapshot semantics test: a second connection commits during an established read snapshot; the in-flight snapshot stays internally consistent and the old scope is rejected after snapshot close.
+- [x] Added Ledger swipe deactivation/restoration regression: inactive source projections are hidden; selecting the original swipe reactivates them only under a fresh branch scope.
+- [ ] General writing-object archive/restore and delete-recovery remain separate lifecycle work; swipe restoration must not be represented as universal restore.
 - [ ] Still required before activation: deterministic mutation during an open read snapshot, full archive/restore lifecycle coverage, and scene/draft/summary resolvers.
 - [x] Deferred the separate UI visual E2E workflow to manual dispatch only; no visual UI workflow is intentionally scheduled during backend phases.
 - [x] Acceptance fixture checkpoint CI #7393 passed (af845cd).
