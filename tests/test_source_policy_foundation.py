@@ -91,10 +91,10 @@ class SourcePolicyFoundationTests(unittest.TestCase):
             self.assertFalse(any(x["source_uid"] == uid for x in self.adapter.search_narrative("main", "Moonwell", pov_char="other", kinds=["scene_note"], mode=mode)))
         pack = self.adapter.build_writing_context("main", "pov", ["pov"],
             object_type="scene", object_uid=scene["scene_uid"], budget=3000)
-        self.assertTrue(any(x.get("_source_id") == uid for x in pack["blocks"]))
+        self.assertTrue(any(x.get("source_id") == uid for x in pack["sources"]))
         other_pack = self.adapter.build_writing_context("main", "other", ["other"],
             object_type="scene", object_uid=scene["scene_uid"], budget=3000)
-        self.assertFalse(any(x.get("_source_id") == uid for x in other_pack["blocks"]))
+        self.assertFalse(any(x.get("source_id") == uid for x in other_pack["sources"]))
         self.adapter.db.exec("UPDATE writing_scene_notes SET content=? WHERE branch_uid=? AND note_uid=?", ("Moonwell edited after policy", "main", uid))
         for mode in ("literal", "morphology"):
             self.assertFalse(any(x["source_uid"] == uid for x in self.adapter.search_narrative("main", "Moonwell", pov_char="pov", kinds=["scene_note"], mode=mode)))
