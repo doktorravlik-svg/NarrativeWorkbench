@@ -88,8 +88,8 @@ class LiteralSearchTests(unittest.TestCase):
         db.executescript("""
             CREATE TABLE branches(branch_uid TEXT);
             INSERT INTO branches VALUES ('b');
-            CREATE TABLE writing_scene_notes(branch_uid TEXT,note_uid TEXT,scene_uid TEXT,note_type TEXT,content TEXT,lifecycle_state TEXT);
-            INSERT INTO writing_scene_notes VALUES ('b','n','s','Київ','unrelated body','active');
+            CREATE TABLE ledger(branch_uid TEXT,record_uid TEXT,rec_type TEXT,field_path TEXT,now_value TEXT,lifecycle_state TEXT,assertion_status TEXT);
+            INSERT INTO ledger VALUES ('b','n','fact','Київ','unrelated body','active','active');
         """)
         class DB:
             def read_snapshot(self):
@@ -100,7 +100,11 @@ class LiteralSearchTests(unittest.TestCase):
             pass
         search = Search()
         search.db = DB()
-        rows = search.search_narrative("b", "київ", kinds=["scene_note"], mode="literal")
+        class ACL:
+            def can_inject(self, rec, pov, participants): return True, None
+            def can_narrate(self, rec, pov): return True
+        search.acl = ACL()
+        rows = search.search_narrative("b", "київ", kinds=["ledger"], mode="literal")
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["snippet"], "Київ")
         self.assertNotIn("unrelated body", str(rows))
@@ -118,36 +122,40 @@ class LiteralSearchTests(unittest.TestCase):
             store.script("""
                 CREATE TABLE branches(branch_uid TEXT);
                 INSERT INTO branches VALUES ('b');
-                CREATE TABLE writing_scene_notes(branch_uid TEXT,note_uid TEXT,scene_uid TEXT,note_type TEXT,content TEXT,lifecycle_state TEXT);
+                CREATE TABLE ledger(branch_uid TEXT,record_uid TEXT,rec_type TEXT,field_path TEXT,now_value TEXT,lifecycle_state TEXT,assertion_status TEXT);
             """)
             store.conn.executemany(
-                "INSERT INTO writing_scene_notes VALUES ('b',?,?, '',?, 'active')",
-                [(f"{i:03}", "s", "filler") for i in range(128)] +
-                [("128", "s", "target old")])
+                "INSERT INTO ledger VALUES ('b',?, 'fact','field',?, 'active','active')",
+                [(f"{i:03}", "filler") for i in range(128)] +
+                [("128", "target old")])
             writer = sqlite3.connect(path)
             class Search(SearchMixin):
                 pass
             search = Search()
             search.db = store
+            class ACL:
+                def can_inject(self, rec, pov, participants): return True, None
+                def can_narrate(self, rec, pov): return True
+            search.acl = ACL()
             original = store.query
             changed = False
             def query(sql, params=()):
                 nonlocal changed
                 rows = original(sql, params)
-                if not changed and "FROM writing_scene_notes" in sql:
-                    writer.execute("UPDATE writing_scene_notes SET content='new' WHERE note_uid='128'")
+                if not changed and "FROM ledger" in sql:
+                    writer.execute("UPDATE ledger SET now_value='new' WHERE record_uid='128'")
                     writer.commit()
                     changed = True
                 return rows
             store.query = query
             try:
-                rows = search.search_narrative("b", "target", kinds=["scene_note"], mode="literal")
+                rows = search.search_narrative("b", "target", kinds=["ledger"], mode="literal")
                 self.assertTrue(changed)
                 self.assertEqual([r["source_uid"] for r in rows], ["128"])
                 self.assertFalse(store.conn.in_transaction)
                 store.query = original
                 store.begin()
-                search.search_narrative("b", "new", kinds=["scene_note"], mode="literal")
+                search.search_narrative("b", "new", kinds=["ledger"], mode="literal")
                 self.assertTrue(store.conn.in_transaction)
                 store.rollback()
                 self.assertFalse(store.conn.in_transaction)

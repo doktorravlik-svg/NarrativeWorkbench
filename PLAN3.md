@@ -1079,3 +1079,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [ ] Summary invalidation/rebuild after permanent deletion of the last author-only Ledger row; retained archived/tombstoned rows conservatively block summaries.
 - [ ] Typed ACL for prose stored outside Ledger (scene notes, accepted drafts, Freeform and World Info) remains a separate source-policy contract.
 - [ ] Executable reveal-condition grammar, fact-level summary redaction and temporal truth resolution remain separate work.
+
+### PLAN3 — CI #7470 source/index contract correction
+
+- [x] Inspected exact failed run 52119066077: morphology and CJK fixtures expected unclassified draft/note egress; literal fixtures conflated canonical matching with POV authorization. Reworked those regressions to independently assert FTS candidate lifecycle and fail-closed public search; moved literal canonical/snapshot coverage to explicitly authorized Ledger fixtures.
+- [ ] Await CI for this combined regression correction. No local or Windows success claimed. Windows process-lock and snapshot failures from run 52119066077 remain separately open and must be reproduced before attribution.
+- [ ] Source policy registry, canonical FTS recheck, context/World Info ACL and durable Summary taint remain implementation work; no schema bump or UI closure in this checkpoint.

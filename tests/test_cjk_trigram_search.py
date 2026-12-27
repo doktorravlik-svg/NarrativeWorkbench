@@ -262,16 +262,24 @@ class CJKTrigramSearchTests(unittest.TestCase):
                 "SELECT 1 FROM sqlite_master WHERE type='table' "
                 "AND name='fts_narrative_trigram'"))
 
+    def _indexed_candidate(self, branch, query, kind, uid):
+        rows = self.adapter.db.query(
+            "SELECT source_uid FROM fts_narrative_trigram "
+            "WHERE fts_narrative_trigram MATCH ? AND branch_uid=? AND source_kind=?",
+            ('"' + query.replace('"', '""') + '"', branch, kind))
+        return uid in {row["source_uid"] for row in rows}
+
     def test_internal_cjk_substring_search_and_branch_isolation(self):
         draft = self._accept_scene(
             "旅人は山奥で古い手紙を見つけ、秘密の場所へ向かった。")
         self.adapter.ensure_branch("sibling", "story-cjk", "chat-sibling")
         if self.mode == "trigram":
-            hits = self.adapter.search_narrative("main", "古い手紙")
-            self.assertTrue(any(row["source_uid"] == draft["draft_uid"] for row in hits), hits)
+            self.assertTrue(self._indexed_candidate("main", "古い手紙", "scene_draft", draft["draft_uid"]))
+            self.assertFalse(self._indexed_candidate("sibling", "古い手紙", "scene_draft", draft["draft_uid"]))
+            self.assertFalse(self.adapter.search_narrative("main", "古い手紙"))
             self.assertFalse(self.adapter.search_narrative("sibling", "古い手紙"))
         else:
-            self.assertTrue(self.adapter.search_narrative("main", "旅人"))
+            self.assertFalse(self.adapter.search_narrative("main", "旅人"))
 
     def test_accepted_revision_update_removes_old_trigram_match(self):
         first = self._accept_scene("旅人は古い手紙を読み、山へ向かった。")
@@ -285,8 +293,10 @@ class CJKTrigramSearchTests(unittest.TestCase):
         if self.mode == "trigram":
             old_hits = self.adapter.search_narrative("main", "古い手紙")
             new_hits = self.adapter.search_narrative("main", "青い宝石")
-            self.assertFalse(any(row["source_uid"] == first["draft_uid"] for row in old_hits))
-            self.assertTrue(any(row["source_uid"] == second["draft_uid"] for row in new_hits))
+            self.assertFalse(old_hits)
+            self.assertFalse(new_hits)
+            self.assertFalse(self._indexed_candidate("main", "古い手紙", "scene_draft", first["draft_uid"]))
+            self.assertTrue(self._indexed_candidate("main", "青い宝石", "scene_draft", second["draft_uid"]))
             self.adapter._verify_trigram_search_index()
 
     def test_cross_source_identity_collision_isolated_on_update_and_delete(self):
@@ -334,15 +344,13 @@ class CJKTrigramSearchTests(unittest.TestCase):
             "main", self.scene_uid, "continuity", "壁の奥に秘密の部屋がある。", version)
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        self.assertTrue(any(
-            row["source_uid"] == note["note_uid"]
-            for row in self.adapter.search_narrative("main", "秘密の部屋")))
+        self.assertTrue(self._indexed_candidate("main", "秘密の部屋", "scene_note", note["note_uid"]))
+        self.assertFalse(self.adapter.search_narrative("main", "秘密の部屋"))
         version = self.adapter.get_state_version("main")
         self.adapter.archive_scene_item(
             "main", self.scene_uid, "note", note["note_uid"], version)
-        self.assertFalse(any(
-            row["source_uid"] == note["note_uid"]
-            for row in self.adapter.search_narrative("main", "秘密の部屋")))
+        self.assertFalse(self._indexed_candidate("main", "秘密の部屋", "scene_note", note["note_uid"]))
+        self.assertFalse(self.adapter.search_narrative("main", "秘密の部屋"))
         self.adapter._verify_trigram_search_index()
 
     def test_cjk_secret_search_still_obeys_pov_acl(self):
@@ -395,8 +403,8 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.assertIn("new.content", by_name["trg_fts_trigram_scene_note_" + suffix])
             self.assertIn("new.now_value", by_name["trg_fts_trigram_ledger_" + suffix])
         draft = self._accept_scene("古い手紙を見つけた旅人。")
-        hits = self.adapter.search_narrative("main", "古い手紙")
-        self.assertTrue(any(row["source_uid"] == draft["draft_uid"] for row in hits), hits)
+        self.assertTrue(self._indexed_candidate("main", "古い手紙", "scene_draft", draft["draft_uid"]))
+        self.assertFalse(self.adapter.search_narrative("main", "古い手紙"))
         self.adapter._verify_trigram_search_index()
 
     def test_reopened_triggers_preserve_all_five_source_identities(self):

@@ -82,9 +82,14 @@ def test_search_matches_inflected_form_without_lang():
             a.create_freeform_draft("b1", doc["document_uid"], "мечом рассекает тьму",
                                     a.get_state_version("b1"))["draft_uid"],
             a.get_state_version("b1"))
-        # No lang -> zero-dep stemmer: "меча" -> "меч"* matches "мечом".
-        hits = a.search_narrative("b1", "меча")
-        assert any(h["source_uid"] for h in hits), hits
+        # Candidate generation is independent from source authorization.
+        safe = a._fts_query("меча")
+        candidates = a.db.query(
+            "SELECT source_uid FROM fts_narrative WHERE fts_narrative MATCH ? "
+            "AND branch_uid=? AND source_kind='freeform_draft'", (safe, "b1"))
+        assert candidates, candidates
+        # Schema 0.2.3 has no non-Ledger source policy; do not leak it.
+        assert a.search_narrative("b1", "меча") == []
     finally:
         cleanup(a, p)
 
