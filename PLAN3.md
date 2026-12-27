@@ -969,3 +969,15 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Added docs/MODULE_STYLE_POLICY.md; no automatic installation or prompt injection.
 - [ ] Await exact CI; no local execution, UI integration or runtime generation enforcement claimed.
 - [ ] Next: audit actual prompt profile identifiers and map them explicitly; implement host readiness enforcement before generation.
+
+
+### PLAN3 — genre catalog expansion (2026-12-27)
+
+- [x] Previous 014775c Adapter + Strict Contract and UI Visual E2E succeeded.
+- [x] Audited 43 existing presets, 15 mixer styles, 8 flavors and 5 model profiles.
+- [x] Added 15 genre presets using existing Core identifiers, one style each and preset-local system instructions.
+- [x] Added EN/RU/UK/DE/FR/JA/KO/ZH labels.
+- [x] Added extended catalog regression for references, style exclusivity, prompt identity, uniqueness and locale coverage.
+- [x] Added docs/GENRE_EXPANSION_2026-12-27.md.
+- [ ] Await exact CI; no local test execution or model benchmark claimed.
+- [ ] Next: host module-policy readiness enforcement, author style profiles, conflict inspector and token-budget tests.

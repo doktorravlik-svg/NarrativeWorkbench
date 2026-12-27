@@ -111,5 +111,26 @@ class ExtendedStylePresetCatalogTests(unittest.TestCase):
             self.assertTrue(all(str(catalog[key]).strip() for key in LOCALE_KEYS))
 
 
+
+    def test_genre_expansion_contract_and_localization(self):
+        slugs = ["gothic_horror","psychological_horror","cosmic_horror","folk_horror","romance","dark_romance","romantic_fantasy","cozy_mystery","space_opera","urban_fantasy","progression_fantasy","slice_of_life","family_saga","comedy_satire","heist_caper"]
+        for slug in slugs:
+            uid = "builtin_genre_" + slug
+            preset = self.presets[uid]
+            self.assertEqual(preset["category"], "genre")
+            self.assertFalse(set(preset["enabled_overrides"]) - set(self.prompts))
+            self.assertEqual(sum(v is True for k, v in preset["enabled_overrides"].items()
+                                 if k.startswith("style_")), 1, uid)
+            prompt = preset["custom_prompts"][0]
+            self.assertEqual(prompt["identifier"], "nf_genre_" + slug + "_instructions")
+            self.assertEqual(prompt["role"], "system")
+            self.assertTrue(prompt["enabled"])
+            self.assertTrue(prompt["content"].strip())
+            for code in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+                labels = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))["presets"]["catalog"]
+                self.assertTrue(labels["genre_" + slug].strip(), (code, slug))
+        ids = [p["uid"] for p in self.catalog["presets"]]
+        self.assertEqual(len(ids), len(set(ids)))
+
 if __name__ == "__main__":
     unittest.main()
