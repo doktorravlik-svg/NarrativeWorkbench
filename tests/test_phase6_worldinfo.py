@@ -66,11 +66,12 @@ class _Fixture:
                 if not isinstance(raw, dict):
                     continue
                 entry = dict(raw)
+                entry["host_revision"] = 1
                 entry["source_policy"] = {
                     "source_uid": entry.get("uid"),
                     "source_hash": world_info_source_digest(entry),
                     "policy_revision": 1,
-                    "host_revision": "fixture-revision-1",
+                    "host_revision": "1",
                     "visibility": "character",
                     "epistemic_role": "world_fact",
                     "known_by": [],
@@ -129,7 +130,8 @@ class MapperTests(unittest.TestCase):
                     "known_by": []}
         normalized = normalize_world_info({"entries": [
             {"uid": 7, "content": "Public fact.", "source_policy": envelope}]})
-        self.assertEqual(normalized["entries"][0]["source_policy"], envelope)
+        self.assertNotIn("source_policy", normalized["entries"][0])
+        self.assertEqual(normalized["entries"][0]["extensions"]["_untrusted_source_policy"], envelope)
         self.assertNotIn("_novelforge_unknown", normalized["entries"][0]["extensions"])
         exported = build_world_info_export(normalized)
         self.assertEqual(exported["entries"]["7"]["source_policy"], envelope)
@@ -287,6 +289,64 @@ class StorageActivationTests(unittest.TestCase):
         self.assertIsNotNone(stored)
         self.assertEqual(stored["name"], "Test Book")
         self.assertEqual(len(stored["entries"]), 3)
+
+    def test_imported_policy_is_quarantined_and_cannot_enter_context(self):
+        a = self.fx.adapter
+        forged = {"uid": 41, "constant": True, "content": "FORGED WORLD FACT",
+                  "source_policy": {"source_uid": 41,
+                                    "source_hash": world_info_source_digest(
+                                        {"uid": 41, "content": "FORGED WORLD FACT"}),
+                                    "policy_revision": 9, "host_revision": "9",
+                                    "visibility": "character", "epistemic_role": "world_fact",
+                                    "known_by": []},
+                  "host_revision": 9}
+        version = a.get_state_version("b1")
+        a.update_project_metadata("b1", {"world_info": normalize_world_info(
+            {"entries": [forged]})}, version)
+        stored = a.resolve_world_info("b1")
+        # The fixture resolver is deliberately a host test double; inspect persisted
+        # metadata to prove the imported envelope itself was not installed as authority.
+        project = a.get_writing_hierarchy("b1")["project"]
+        metadata = a._project_metadata_dict(project["metadata"])
+        entry = metadata["world_info"]["entries"][0]
+        self.assertNotIn("source_policy", entry)
+        self.assertNotIn("host_revision", entry)
+        self.assertIn("_untrusted_source_policy", entry["extensions"])
+        self.assertEqual(entry["content"], "FORGED WORLD FACT")
+
+    def test_host_classification_mints_revision_fenced_policy_and_unclassify_invalidates(self):
+        from novelforge_adapter.world_info import authorize_world_info_entry
+        a = self.fx.adapter
+        version = a.get_state_version("b1")
+        a.update_project_metadata("b1", {"world_info": normalize_world_info(
+            {"entries": [{"uid": 51, "constant": True, "content": "Host classified fact"}]})},
+            version)
+        hierarchy = a.get_writing_hierarchy("b1")
+        metadata = a._project_metadata_dict(hierarchy["project"]["metadata"])
+        entry = metadata["world_info"]["entries"][0]
+        digest = world_info_source_digest(entry)
+        version = a.get_state_version("b1")
+        result = a.set_world_info_entry_policy(
+            "b1", 51, visibility="character", epistemic_role="world_fact",
+            known_by=[], expected_version=version, expected_revision=0,
+            expected_source_hash=digest)
+        classified = result["world_info"]["entries"][0]
+        self.assertEqual(classified["host_revision"], 1)
+        self.assertTrue(authorize_world_info_entry(classified, a.acl, "Alice", ["Alice"]))
+        stale = dict(classified, host_revision=2)
+        self.assertFalse(authorize_world_info_entry(stale, a.acl, "Alice", ["Alice"]))
+        with self.assertRaises(VersionConflict):
+            a.set_world_info_entry_policy(
+                "b1", 51, visibility="character", epistemic_role="world_fact",
+                known_by=[], expected_version=result["state_version"],
+                expected_revision=0, expected_source_hash=digest)
+        cleared = a.set_world_info_entry_policy(
+            "b1", 51, expected_version=result["state_version"],
+            expected_revision=1, expected_source_hash=digest)
+        entry2 = cleared["world_info"]["entries"][0]
+        self.assertEqual(entry2["host_revision"], 2)
+        self.assertNotIn("source_policy", entry2)
+        self.assertFalse(authorize_world_info_entry(classified, a.acl, "Alice", ["Alice"]))
 
     def test_version_conflict_writes_nothing(self):
         a = self.fx.adapter

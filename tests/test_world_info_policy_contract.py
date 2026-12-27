@@ -14,9 +14,10 @@ class FakeACL:
 
 def _entry(visibility="character", role="character_belief", known_by=None):
     entry = {"uid": "lore-1", "content": "The courier knows the hidden route."}
+    entry["host_revision"] = 1
     entry["source_policy"] = {
         "source_uid": "lore-1", "source_hash": world_info_source_digest(entry),
-        "policy_revision": 1, "host_revision": "etag-1",
+        "policy_revision": 1, "host_revision": "1",
         "visibility": visibility, "epistemic_role": role,
         "known_by": ["pov"] if known_by is None else known_by,
     }
@@ -28,6 +29,15 @@ def test_world_info_requires_current_hash_bound_host_envelope():
     assert authorize_world_info_entry(entry, FakeACL(), "pov", ["pov"])
     assert not authorize_world_info_entry({"uid": "legacy", "content": "unclassified"}, FakeACL(), "pov")
     entry["content"] = "Changed without policy update"
+    assert not authorize_world_info_entry(entry, FakeACL(), "pov")
+
+
+def test_world_info_rejects_host_revision_mismatch():
+    entry = _entry("character", "world_fact", [])
+    entry["host_revision"] = 2
+    assert not authorize_world_info_entry(entry, FakeACL(), "pov")
+    entry["host_revision"] = 1
+    entry["source_policy"]["host_revision"] = "2"
     assert not authorize_world_info_entry(entry, FakeACL(), "pov")
 
 

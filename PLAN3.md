@@ -1252,3 +1252,12 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [x] Centralize Author's Note resolution/messaging semantics for live generation and Context Preview; RP mode excludes the note in both paths, system notes merge into the leading system message, user notes remain a separate trailing user message.
 - [x] Preview response exposes role-ordered message structure rather than presenting every Author's Note as system text.
 - [x] Unified backend CI passed for code commit `ed700c3c461298e4149ac54ca67ff5158a846714`: push run `52172497404` and PR run `52172501713` both green; World Info resolver/L4 ACL, full regression suite, compatibility checker, contract smoke and Windows cross-process storage all passed. UI/browser E2E stayed deferred (no `run_ui=true`).
+
+
+## P0 — World Info host policy lifecycle (27.12.2026)
+- [x] Closed imported-envelope trust: `source_policy` / `host_revision` from lorebook JSON are quarantined as exchange metadata, not active authorization.
+- [x] Closed generic Adapter metadata bypass: every `update_project_metadata(world_info=...)` write quarantines externally supplied policy claims, even when the HTTP mapper is bypassed.
+- [x] Added atomic host-owned classify/unclassify operation with branch version CAS, source-content hash CAS, policy revision CAS and monotonic per-entry host revision.
+- [x] Production authorization now requires exact equality between envelope `host_revision` and host-owned entry revision; stale/mismatched envelopes fail closed.
+- [x] Added regressions for forged import, revision mismatch, classify, stale CAS and unclassify fencing.
+- [ ] Await unified backend CI for this exact package. UI classification controls, external SillyTavern authoritative revision adapter, localization and browser E2E remain open.

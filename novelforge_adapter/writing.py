@@ -498,6 +498,139 @@ class WritingMixin:
             return {}
         return parsed if isinstance(parsed, dict) else {}
 
+    @staticmethod
+    def _quarantine_world_info_policy(world_info):
+        """Strip imported claims of host authority before generic metadata storage."""
+        if not isinstance(world_info, dict):
+            return world_info
+        book = dict(world_info)
+        entries = book.get("entries")
+        if not isinstance(entries, list):
+            return book
+        clean = []
+        for raw in entries:
+            if not isinstance(raw, dict):
+                clean.append(raw)
+                continue
+            entry = dict(raw)
+            extensions = entry.get("extensions")
+            extensions = dict(extensions) if isinstance(extensions, dict) else {}
+            if "source_policy" in entry:
+                extensions["_untrusted_source_policy"] = entry.pop("source_policy")
+            if "host_revision" in entry:
+                extensions["_untrusted_host_revision"] = entry.pop("host_revision")
+            entry["extensions"] = extensions
+            clean.append(entry)
+        book["entries"] = clean
+        return book
+
+    def set_world_info_entry_policy(self, branch_uid, entry_uid, *,
+                                    visibility=None, epistemic_role=None,
+                                    known_by=None, expected_version,
+                                    expected_revision, expected_source_hash):
+        """Classify/unclassify one lorebook entry under branch + source CAS.
+
+        Only this host-owned operation can mint a production policy envelope.
+        Every classification change advances the entry host_revision. Clearing
+        classification also advances it, fencing any previously issued envelope.
+        """
+        from .world_info import world_info_source_digest
+        from .common import VersionConflict
+
+        if (type(expected_version) is not int or expected_version < 0
+                or type(expected_revision) is not int or expected_revision < 0):
+            raise ValueError("invalid expected version or policy revision")
+        if (not isinstance(expected_source_hash, str) or len(expected_source_hash) != 64
+                or any(c not in "0123456789abcdef" for c in expected_source_hash)):
+            raise ValueError("expected source hash required")
+        if visibility is None and epistemic_role is None:
+            known_by = []
+        else:
+            if (visibility not in ("character", "author_only")
+                    or epistemic_role not in ("unspecified", "world_fact",
+                                              "character_belief", "rumor",
+                                              "author_knowledge")):
+                raise ValueError("invalid visibility or epistemic role")
+            if ((visibility == "author_only") != (epistemic_role == "author_knowledge")):
+                raise ValueError("author_only visibility requires author_knowledge and vice versa")
+            if (not isinstance(known_by, list)
+                    or any(not isinstance(x, str) or not x.strip() for x in known_by)
+                    or len(set(known_by)) != len(known_by)):
+                raise ValueError("known_by must be a unique string list")
+            if epistemic_role in ("character_belief", "rumor") and not known_by:
+                raise ValueError("character belief and rumor require known_by")
+        if self.db.conn.in_transaction:
+            raise StorageError("World Info policy write requires transaction ownership")
+        branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
+        if not branches:
+            raise StorageError("unknown branch")
+        story_uid = branches[0]["story_uid"]
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            projects = self.db.query(
+                "SELECT project_uid,metadata FROM writing_projects WHERE story_uid=?",
+                (story_uid,))
+            if not projects:
+                raise StorageError("this story has no writing project yet")
+            metadata = self._project_metadata_dict(projects[0]["metadata"])
+            book = metadata.get("world_info")
+            if not isinstance(book, dict) or not isinstance(book.get("entries"), list):
+                raise StorageError("no World Info lorebook is stored")
+            entries = [dict(x) if isinstance(x, dict) else x for x in book["entries"]]
+            matches = [i for i, entry in enumerate(entries)
+                       if isinstance(entry, dict) and type(entry.get("uid")) is type(entry_uid)
+                       and entry.get("uid") == entry_uid]
+            if len(matches) != 1:
+                raise StorageError("World Info entry is missing or ambiguous")
+            index = matches[0]
+            entry = entries[index]
+            digest = world_info_source_digest(entry)
+            if digest != expected_source_hash:
+                raise VersionConflict("World Info entry content changed")
+            current_policy = entry.get("source_policy")
+            current_revision = (current_policy.get("policy_revision", 0)
+                                if isinstance(current_policy, dict) else 0)
+            if type(current_revision) is not int or current_revision < 0:
+                current_revision = 0
+            if current_revision != expected_revision:
+                raise VersionConflict("World Info policy revision changed")
+            current_host_revision = entry.get("host_revision", 0)
+            if type(current_host_revision) is not int or current_host_revision < 0:
+                current_host_revision = 0
+            next_revision = max(current_host_revision, current_revision) + 1
+            entry["host_revision"] = next_revision
+            if visibility is None and epistemic_role is None:
+                entry.pop("source_policy", None)
+            else:
+                entry["source_policy"] = {
+                    "source_uid": entry_uid,
+                    "source_hash": digest,
+                    "policy_revision": next_revision,
+                    "host_revision": str(next_revision),
+                    "visibility": visibility,
+                    "epistemic_role": epistemic_role,
+                    "known_by": list(known_by),
+                }
+            entries[index] = entry
+            updated_book = dict(book, entries=entries)
+            metadata["world_info"] = updated_book
+            self.db.exec("UPDATE writing_projects SET metadata=?,updated_at=? WHERE project_uid=?",
+                         (json.dumps(metadata, ensure_ascii=False), now_ts(),
+                          projects[0]["project_uid"]))
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                            "WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed while saving World Info policy")
+            self.db.commit()
+            return {"world_info": updated_book, "host_revision": next_revision,
+                    "policy_revision": next_revision,
+                    "state_version": self.get_state_version(branch_uid)}
+        except BaseException:
+            self.db.rollback()
+            raise
+
     def update_project_metadata(self, branch_uid, fields, expected_version):
         """Merge whitelisted keys into writing_projects.metadata (story-shared).
 
@@ -557,6 +690,8 @@ class WritingMixin:
                 raise StorageError("this story has no writing project yet")
             metadata = self._project_metadata_dict(projects[0]["metadata"])
             for key, value in fields.items():
+                if key == "world_info" and value is not None:
+                    value = self._quarantine_world_info_policy(value)
                 if value is None:
                     metadata.pop(key, None)
                 elif isinstance(value, str) and not value.strip():

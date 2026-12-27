@@ -139,9 +139,12 @@ def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
     if not isinstance(policy, dict):
         return False
     revision, host_revision = policy.get("policy_revision"), policy.get("host_revision")
+    entry_host_revision = entry.get("host_revision")
     known_by, visibility, role = policy.get("known_by"), policy.get("visibility"), policy.get("epistemic_role")
     if (type(revision) is not int or revision < 1
             or not isinstance(host_revision, str) or not host_revision.strip()
+            or type(entry_host_revision) is not int or entry_host_revision < 1
+            or host_revision != str(entry_host_revision)
             or policy.get("source_uid") != entry.get("uid")
             or policy.get("source_hash") != world_info_source_digest(entry)
             or visibility not in ("character", "author_only")

@@ -22,3 +22,12 @@ This contract is additive at the host boundary but intentionally fail-closed for
 - The SillyTavern mapper preserves a supplied `source_policy` envelope as a first-class entry field through normalize/store/export round-trips. It does not mint, repair, or upgrade policy values.
 - An absent envelope remains absent. Imported legacy lorebook entries therefore remain unclassified and are omitted by the Adapter production selector until an explicit host-side classification supplies a valid current envelope.
 - Malformed envelope values are preserved for author-side repair but remain rejected by Adapter authorization. A successful JSON round-trip is not an authorization decision.
+
+
+## Local host revision lifecycle (P0)
+- Imported `source_policy` and `host_revision` are untrusted exchange metadata. The mapper preserves them only under `extensions._untrusted_*`; export can round-trip them, but the Adapter production selector never treats them as active policy.
+- Generic `update_project_metadata(world_info=...)` also quarantines top-level policy claims, including callers that bypass the HTTP mapper.
+- Only `set_world_info_entry_policy` mints a local production envelope. It requires branch `expected_version`, entry `expected_source_hash`, and `expected_revision`; classification and unclassification each advance the per-entry integer `host_revision`.
+- The envelope's string `host_revision` must exactly equal the entry's host-owned integer revision. A stale, copied, or mismatched envelope is denied before activation. Entry identity and content remain hash-bound.
+- HTTP actions `classify` and `unclassify` expose the same compare-and-swap contract. They require an explicit reason; imports alone never grant narrative visibility.
+- This is local Adapter host authority. A future external SillyTavern connector must map its own authoritative revision into this lifecycle; it must not claim that an arbitrary imported ETag is trusted.
