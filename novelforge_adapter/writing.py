@@ -625,10 +625,13 @@ class WritingMixin:
             self.db.exec("UPDATE writing_projects SET metadata=?,updated_at=? WHERE project_uid=?",
                          (json.dumps(metadata, ensure_ascii=False), now_ts(),
                           projects[0]["project_uid"]))
-            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
-                            "WHERE branch_uid=? AND state_version=?",
-                            (branch_uid, expected_version)).rowcount != 1:
-                raise VersionConflict("branch state changed while saving World Info policy")
+            # Project metadata is story-shared. Fence every branch that can
+            # resolve this lorebook, not only the branch used for the CAS request.
+            changed = self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE story_uid=?",
+                (story_uid,)).rowcount
+            if changed < 1:
+                raise VersionConflict("story branches changed while saving World Info policy")
             self.db.commit()
             return {"world_info": updated_book, "host_revision": next_revision,
                     "policy_revision": next_revision,
@@ -707,10 +710,13 @@ class WritingMixin:
             self.db.exec("UPDATE writing_projects SET metadata=?,updated_at=? WHERE project_uid=?",
                          (json.dumps(metadata, ensure_ascii=False), now_ts(),
                           projects[0]["project_uid"]))
-            if self.db.exec("UPDATE branches SET state_version=state_version+1 "
-                            "WHERE branch_uid=? AND state_version=?",
-                            (branch_uid, expected_version)).rowcount != 1:
-                raise VersionConflict("branch state changed while saving project metadata")
+            # writing_projects.metadata is shared by every branch in the story.
+            # A successful project metadata mutation must invalidate every branch scope.
+            changed = self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE story_uid=?",
+                (story_uid,)).rowcount
+            if changed < 1:
+                raise VersionConflict("story branches changed while saving project metadata")
             result = self.get_writing_hierarchy(branch_uid)
             self.db.commit()
             return result

@@ -314,6 +314,26 @@ class StorageActivationTests(unittest.TestCase):
         self.assertIn("_untrusted_source_policy", entry["extensions"])
         self.assertEqual(entry["content"], "FORGED WORLD FACT")
 
+    def test_shared_world_info_policy_write_fences_every_story_branch(self):
+        a = self.fx.adapter
+        a.ensure_branch("b2", "story-1", "chat-2")
+        before_a, before_b = a.get_state_version("b1"), a.get_state_version("b2")
+        a.update_project_metadata("b1", {"world_info": normalize_world_info(
+            {"entries": [{"uid": 61, "constant": True, "content": "Shared fact"}]})},
+            before_a)
+        self.assertEqual(a.get_state_version("b1"), before_a + 1)
+        self.assertEqual(a.get_state_version("b2"), before_b + 1)
+        entry = a._project_metadata_dict(
+            a.get_writing_hierarchy("b1")["project"]["metadata"])["world_info"]["entries"][0]
+        before_a, before_b = a.get_state_version("b1"), a.get_state_version("b2")
+        a.set_world_info_entry_policy(
+            "b1", 61, visibility="character", epistemic_role="world_fact",
+            known_by=[], expected_version=before_a, expected_revision=0,
+            expected_source_hash=world_info_source_digest(entry),
+            reason="Classify shared lore for narrative use")
+        self.assertEqual(a.get_state_version("b1"), before_a + 1)
+        self.assertEqual(a.get_state_version("b2"), before_b + 1)
+
     def test_host_classification_mints_revision_fenced_policy_and_unclassify_invalidates(self):
         from novelforge_adapter.world_info import authorize_world_info_entry
         a = self.fx.adapter
