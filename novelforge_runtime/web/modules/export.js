@@ -36,6 +36,7 @@ export function createExportFeature(deps) {
     const mode = $("exportMode")?.value || presetDefaults.mode || "accepted";
     const payload = {
       branch_uid: state.branch,
+      pov_char: state.povChar || state.pov || "",
       action,
       format: $("exportFormat")?.value || presetDefaults.format || "md",
       mode,

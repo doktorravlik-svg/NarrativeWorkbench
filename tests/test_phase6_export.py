@@ -69,6 +69,8 @@ class _Fixture:
                             parent_draft_uid=d1["draft_uid"])
         self.generation_draft_uid = d1["draft_uid"]
         self.latest_draft_uid = d2["draft_uid"]
+        self.classify("scene_draft", d1["draft_uid"])
+        self.classify("scene_draft", d2["draft_uid"])
         # Ledger name for @chr_a expansion (id in idempotency key like
         # story_aliases()): rec_type character, field_path name.
         c.execute(
@@ -80,6 +82,12 @@ class _Fixture:
              "b1|character:chr_a|name:1", 1, "active", "active", "mutable",
              "intro", "confirmed", "test-hash"))
         c.commit()
+
+    def classify(self, kind, uid):
+        p = self.adapter.inspect_source_policy("b1", kind, uid)
+        self.adapter.set_source_policy("b1", kind, uid, visibility="character",
+            epistemic_role="character_belief", known_by=["chr_a"], actor="author",
+            expected_revision=0, expected_source_hash=p["source_hash"])
 
     def close(self):
         self.adapter.close()
@@ -132,7 +140,7 @@ class CompileBranchTests(unittest.TestCase):
         c.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?,?,?)",
                   ("bk2", "p2", None, "OtherBook", 0, "planned", "{}", 1, 1))
         c.commit()
-        model = a.compile_branch("b1", mode="accepted")
+        model = a.compile_branch("b1", pov_char="chr_a", mode="accepted")
         self.assertEqual(model["story_uid"], "story-1")
         self.assertEqual([b["title"] for b in model["books"]], ["Book"])
         scene = model["books"][0]["chapters"][0]["scenes"][0]
@@ -145,7 +153,7 @@ class CompileBranchTests(unittest.TestCase):
         self.assertEqual({m["uid"] for m in model["missing"]}, {"sc2"})
 
     def test_latest_mode_uses_newest_candidate_and_mixed_provenance(self):
-        model = self.fx.adapter.compile_branch("b1", mode="latest")
+        model = self.fx.adapter.compile_branch("b1", pov_char="chr_a", mode="latest")
         scene = model["books"][0]["chapters"][0]["scenes"][0]
         self.assertEqual(scene["content"], "Latest body mentions @chr_a.")
         prov = model["provenance"]["scene"]["sc1"]
@@ -155,11 +163,10 @@ class CompileBranchTests(unittest.TestCase):
         self.assertIn(self.fx.generation_draft_uid, prov["chain_draft_uids"])
 
     def test_expand_mentions_uses_ledger_name(self):
-        model = self.fx.adapter.compile_branch(
-            "b1", mode="accepted", expand_mentions=True)
+        model = self.fx.adapter.compile_branch("b1", pov_char="chr_a", mode="accepted", expand_mentions=True)
         scene = model["books"][0]["chapters"][0]["scenes"][0]
         self.assertEqual(scene["content"], "Accepted body mentions @Артём.")
-        plain = self.fx.adapter.compile_branch("b1", mode="accepted")
+        plain = self.fx.adapter.compile_branch("b1", pov_char="chr_a", mode="accepted")
         first = plain["books"][0]["chapters"][0]["scenes"][0]["content"]
         self.assertIn("@chr_a.", first)
 
@@ -169,7 +176,8 @@ class CompileBranchTests(unittest.TestCase):
                            a.get_state_version("b1"), source_type="manual")
         a.accept_draft("b1", "chapter", "ch1", d["draft_uid"],
                        a.get_state_version("b1"))
-        model = a.compile_branch("b1", mode="accepted", chapter_uid="ch1")
+        self.fx.classify("chapter_draft", d["draft_uid"])
+        model = a.compile_branch("b1", pov_char="chr_a", mode="accepted", chapter_uid="ch1")
         chapters = model["books"][0]["chapters"]
         self.assertEqual(len(chapters), 1)
         self.assertIsNone(chapters[0]["content"])
@@ -185,7 +193,8 @@ class CompileBranchTests(unittest.TestCase):
                             a.get_state_version("b1"), source_type="manual")
         a.accept_draft("b1", "chapter", "ch2", d2["draft_uid"],
                        a.get_state_version("b1"))
-        model2 = a.compile_branch("b1", mode="accepted")
+        self.fx.classify("chapter_draft", d2["draft_uid"])
+        model2 = a.compile_branch("b1", pov_char="chr_a", mode="accepted")
         ch2 = [ch for b in model2["books"] for ch in b["chapters"]
                if ch["chapter_uid"] == "ch2"][0]
         self.assertEqual(ch2["content"], "Second chapter body.")
@@ -200,17 +209,33 @@ class CompileBranchTests(unittest.TestCase):
             a.get_state_version("b1"), source_type="manual")
         a.accept_freeform_draft("b1", doc["document_uid"], draft["draft_uid"],
                                 a.get_state_version("b1"))
-        model = a.compile_branch("b1", mode="freeform")
+        self.fx.classify("freeform_draft", draft["draft_uid"])
+        model = a.compile_branch("b1", pov_char="chr_a", mode="freeform")
         self.assertEqual(model["books"], [])
         self.assertEqual(len(model["documents"]), 1)
         self.assertEqual(model["documents"][0]["content"], "Freeform body.")
-        scoped = a.compile_branch("b1", mode="freeform",
+        scoped = a.compile_branch("b1", pov_char="chr_a", mode="freeform",
                                   document_uid=doc["document_uid"])
         self.assertEqual(len(scoped["documents"]), 1)
-        manuscript = a.compile_branch("b1", mode="accepted")
+        manuscript = a.compile_branch("b1", pov_char="chr_a", mode="accepted")
         self.assertEqual(manuscript["documents"], [])
         self.assertNotIn("Freeform body.",
                          json.dumps(manuscript, ensure_ascii=False))
+
+    def test_policy_denies_unclassified_stale_and_wrong_pov(self):
+        a = self.fx.adapter
+        def content(pov):
+            m = a.compile_branch("b1", pov_char=pov)
+            return m["books"][0]["chapters"][0]["scenes"][0]["content"], m["provenance"]["scene"]
+        self.assertIsNotNone(content("chr_a")[0])
+        self.assertEqual(content("other"), (None, {}))
+        a.db.exec("DELETE FROM writing_source_policies WHERE branch_uid=? AND source_kind=? AND source_uid=?", ("b1", "scene_draft", self.fx.generation_draft_uid))
+        self.assertEqual(content("chr_a"), (None, {}))
+        self.fx.classify("scene_draft", self.fx.generation_draft_uid)
+        a.db.exec("UPDATE writing_scene_drafts SET content=? WHERE draft_uid=?", ("changed secret", self.fx.generation_draft_uid))
+        self.assertEqual(content("chr_a"), (None, {}))
+        with self.assertRaises(ValueError):
+            a.compile_branch("b1")
 
     def test_validation_rejects_bad_inputs(self):
         a = self.fx.adapter
@@ -222,13 +247,13 @@ class CompileBranchTests(unittest.TestCase):
                        {"expand_mentions": 1},
                        {"scene_separator": "x" * 65}):
             with self.assertRaises(Exception, msg=str(kwargs)):
-                a.compile_branch("b1", **kwargs)
+                a.compile_branch("b1", pov_char="chr_a", **kwargs)
         with self.assertRaises(Exception):
             a.compile_branch("no-such-branch")
         with self.assertRaises(Exception):
-            a.compile_branch("b1", chapter_uid="no-such-chapter")
+            a.compile_branch("b1", pov_char="chr_a", chapter_uid="no-such-chapter")
         with self.assertRaises(Exception):
-            a.compile_branch("b1", mode="freeform",
+            a.compile_branch("b1", pov_char="chr_a", mode="freeform",
                              document_uid="no-such-document")
 
 
@@ -416,6 +441,8 @@ class ExportHttpTests(unittest.TestCase):
         self.fx.close()
 
     def _post(self, payload, expect_error=False):
+        payload = dict(payload)
+        payload.setdefault("pov_char", "chr_a")
         req = Request(self.base + "/api/export",
                       data=json.dumps(payload).encode("utf-8"),
                       headers={"Content-Type": "application/json"})

@@ -2109,6 +2109,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if not isinstance(separator, str) or len(separator) > 64:
                         raise ValueError(
                             "scene_separator must be text of at most 64 characters")
+                    pov_char = data.get("pov_char")
+                    if not isinstance(pov_char, str) or not pov_char.strip():
+                        raise ValueError("pov_char is required for narrative export")
                     model = adapter.compile_branch(
                         branch_uid, mode=mode, chapter_uid=chapter_uid,
                         document_uid=document_uid,
@@ -2116,7 +2119,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         mark_missing=bool_fields["mark_missing"],
                         expand_mentions=bool_fields["expand_mentions"],
                         scene_separator=separator, audience="narrative",
-                        pov_char=data.get("pov_char"))
+                        pov_char=pov_char)
                     payload, filename, content_type, meta = render_export(
                         model, export_format,
                         include_provenance=bool_fields["include_provenance"])

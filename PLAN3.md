@@ -1212,3 +1212,7 @@ Status note: earlier CI runs exposed stale Schema 0.2.7 expectations and test fi
 - [~] Direct compile defaults to narrative audience with mandatory explicit POV and hash-bound draft policy; unauthorized drafts and their provenance are omitted. Loopback preview/download explicitly use narrative audience. Trusted Python editor callers must explicitly select editor audience.
 - [ ] Update authoring export UI and regression fixtures for explicit POV/editor scope; audit legacy export_branch_markdown, draft diff, author-note and voice-sample generation paths before declaring P0 complete.
 - [ ] Run full backend CI; UI E2E deferred. No test pass claimed for this checkpoint.
+
+### P0 compile CI correction
+- [~] Confirmed CI 52158701504 failed: five compile tests and four HTTP assertions lacked explicit POV. Updated fixture policies and POV; added real SQLite deny/stale/provenance test and UI payload forwarding. State property compatibility remains to verify against UI state wiring.
+- [ ] Re-run backend CI; do not mark complete until green. Snapshot consistency and legacy egress remain open.
