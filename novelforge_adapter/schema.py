@@ -56,6 +56,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             if prev == SCHEMA_VERSION:
                 self._verify_structure()
                 self._verify_rollup_archive()
+                self._verify_source_policy_registry()
                 self.db.rollback()
                 return False
             if prev is not None and self._ver_tuple(prev) > self._ver_tuple(SCHEMA_VERSION):
@@ -92,6 +93,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.1", self._mig_021),
                 ("0.2.2", self._mig_022),
                 ("0.2.3", self._mig_023),
+                ("0.2.4", self._mig_024),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -101,6 +103,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 raise StorageError("migration failed: ledger.links missing")
             self._verify_structure()
             self._verify_rollup_archive()
+            self._verify_source_policy_registry()
             # _ensure_schema owns version finalization; direct migration calls
             # retain the historical marker-ownership contract.
             if write_version:
@@ -325,6 +328,41 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             "((visibility='author_only') <> (epistemic_role='author_knowledge'))")
         if invalid and invalid[0]["n"]:
             raise StorageError("Ledger epistemic visibility/role invariant failed during 0.2.3 migration")
+
+    def _mig_024(self):
+        """Branch-scoped source policy; absent rows remain unclassified."""
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS writing_source_policies (
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid),
+                source_kind TEXT NOT NULL CHECK(source_kind IN
+                    ('scene_draft','chapter_draft','freeform_draft','scene_note')),
+                source_uid TEXT NOT NULL CHECK(length(source_uid)>0),
+                visibility TEXT NOT NULL CHECK(visibility IN ('character','author_only')),
+                epistemic_role TEXT NOT NULL CHECK(epistemic_role IN
+                    ('unspecified','world_fact','character_belief','rumor','author_knowledge')),
+                known_by TEXT NOT NULL CHECK(json_valid(known_by) AND json_type(known_by)='array'),
+                policy_revision INTEGER NOT NULL CHECK(policy_revision>0),
+                changed_by TEXT NOT NULL CHECK(length(trim(changed_by))>0),
+                changed_at TEXT NOT NULL,
+                PRIMARY KEY(branch_uid,source_kind,source_uid),
+                CHECK((visibility='author_only')=(epistemic_role='author_knowledge'))
+            ) WITHOUT ROWID
+        """)
+        self._verify_source_policy_registry()
+
+    def _verify_source_policy_registry(self):
+        rows = self.db.query("PRAGMA table_info(writing_source_policies)")
+        expected = {'branch_uid','source_kind','source_uid','visibility','epistemic_role',
+                    'known_by','policy_revision','changed_by','changed_at'}
+        if {r['name'] for r in rows} != expected:
+            raise StorageError("invalid 0.2.4 source policy registry columns")
+        pk = {r['name']: r['pk'] for r in rows if r['pk']}
+        if pk != {'branch_uid': 1, 'source_kind': 2, 'source_uid': 3}:
+            raise StorageError("invalid 0.2.4 source policy identity")
+        fk = self.db.query("PRAGMA foreign_key_list(writing_source_policies)")
+        if not any(r['table']=='branches' and r['from']=='branch_uid' and
+                   r['to']=='branch_uid' for r in fk):
+            raise StorageError("missing source policy branch foreign key")
 
     def _verify_trigram_search_index(self):
         rows = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")

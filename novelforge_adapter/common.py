@@ -6,7 +6,7 @@ SCHEMA_VERSION / ADAPTER_RELEASE ниже. Тесты: python -m unittest discov
 import re, os, json, hashlib, sqlite3, time, uuid, threading, importlib.util
 from novelforge_maintenance import MaintenanceLease
 
-SCHEMA_VERSION = "0.2.3"
+SCHEMA_VERSION = "0.2.4"
 ADAPTER_RELEASE = "0.2.3.0-rc1"
 CORE_COMPAT = ">=2.2.4,<2.3"
 ROLLBACK_MAX_RETRIES = 3

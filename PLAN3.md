@@ -1085,3 +1085,9 @@ Dynamic SQL placement assertion (10c3b47), complete test restart cleanup (8a7e9b
 - [x] Inspected exact failed run 52119066077: morphology and CJK fixtures expected unclassified draft/note egress; literal fixtures conflated canonical matching with POV authorization. Reworked those regressions to independently assert FTS candidate lifecycle and fail-closed public search; moved literal canonical/snapshot coverage to explicitly authorized Ledger fixtures.
 - [ ] Await CI for this combined regression correction. No local or Windows success claimed. Windows process-lock and snapshot failures from run 52119066077 remain separately open and must be reproduced before attribution.
 - [ ] Source policy registry, canonical FTS recheck, context/World Info ACL and durable Summary taint remain implementation work; no schema bump or UI closure in this checkpoint.
+
+### PLAN3 — Schema 0.2.4 source policy foundation
+
+- [~] Add branch/kind/UID keyed policy storage with explicit visibility, epistemic role, known_by, revision and actor/timestamp. Absence is unclassified; no legacy backfill or automatic public classification.
+- [ ] Implement canonical identity validation, revision-fenced policy writes, shared resolver and transactional FTS canonical recheck before enabling non-Ledger search. Context, World Info and summary taint remain open.
+- [ ] CI for 0.2.4 foundation pending; previous HEAD 0185ce066d23e9c94bcbf24937dceebd459d8823 passed both backend jobs (run 52119908539).
