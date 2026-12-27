@@ -46,6 +46,7 @@ SCENE_FIELDS = {
 UPDATE_FIELDS = {
     "type", "id", "entity", "field", "scope", "ref", "was", "now", "cause",
     "when", "certainty", "status", "links", "source", "reveal_condition", "known_by",
+    "visibility", "epistemic_role",
 }
 SUMMARY_ARITY = {"CHAPTER": 7, "ARC": 5, "GLOBAL": 4}
 
@@ -207,6 +208,25 @@ def _validate_update(rec: dict, registry: dict, issues: list, offset: int, user_
             issues.append(_issue("required_field", "TRACKER_UPDATE", "secret requires reveal_condition", offset))
         if not rec.get("known_by"):
             issues.append(_issue("required_field", "TRACKER_UPDATE", "secret requires non-empty known_by", offset))
+    visibility = rec.get("visibility", "character")
+    epistemic_role = rec.get("epistemic_role", "unspecified")
+    if visibility not in {"character", "author_only"}:
+        issues.append(_issue("enum", "TRACKER_UPDATE", "invalid visibility", offset))
+    if epistemic_role not in {"unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"}:
+        issues.append(_issue("enum", "TRACKER_UPDATE", "invalid epistemic_role", offset))
+    if (visibility == "author_only") != (epistemic_role == "author_knowledge"):
+        issues.append(_issue("epistemic_policy", "TRACKER_UPDATE",
+                             "author_only visibility and author_knowledge role must be paired", offset))
+    if epistemic_role == "author_knowledge" and not user_correction:
+        issues.append(_issue("author_correction_required", "TRACKER_UPDATE",
+                             "author_knowledge requires explicit author correction", offset))
+    if epistemic_role in {"character_belief", "rumor"}:
+        if rec_type not in {"secret", "knowledge", "clue"}:
+            issues.append(_issue("epistemic_policy", "TRACKER_UPDATE",
+                                 "character_belief/rumor requires secret, knowledge or clue type", offset))
+        if not rec.get("known_by"):
+            issues.append(_issue("required_field", "TRACKER_UPDATE",
+                                 "character_belief/rumor requires non-empty known_by", offset))
     field_path = rec.get("field", "")
     if rec_type and field_path:
         fields = registry.get("fields", {})
