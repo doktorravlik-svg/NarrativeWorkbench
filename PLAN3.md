@@ -6,7 +6,7 @@
 - [x] Confirmed EventEmitter catches listener exceptions and continues. A listener throwing is not a reliable veto; strict enforcement needs an explicit deny-by-default decision in event data.
 - [x] Added `docs/SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md` with source findings, exact host boundary, patch requirements, local runtime matrix and non-claims.
 - [ ] Implement the version-pinned upstream pre-injection hook patch and a trusted extension consumer that filters every World Info output channel. The patch must not rely on listener exceptions and must preserve ordinary ST behavior when strict enforcement is not enabled.
-- [ ] Coordinate SQLite POV mapping writers and all relevant policy writers with the same exclusive authorization protocol. The current final mapping re-read narrows races but does not provide cross-store atomicity.
+- [~] Added a trusted server-to-worker POV mapping mutation path that acquires the same `<registry>.lock` as policy writes/dispatch before the SQLite CAS transaction. Direct Adapter callers and native SillyTavern file writers do not automatically participate; universal cross-store serialization is still open.
 - [ ] Bring native SillyTavern World Info writes under an explicit writer protocol or keep native ACL marked unsupported. Do not claim the plugin's filesystem fence covers non-cooperating host writers.
 - [ ] Verify Chat Completion and Text Completion by capturing the exact outbound HTTP request bodies after authorization; test denial, unavailable Core, malformed response, listener failure and concurrent generations.
 - [ ] Implement owner identity, process-liveness verification, exclusive recovery coordination and process-kill tests before automatic stale-lock recovery. Existing lock inspection remains read-only/operator-only.
@@ -23,6 +23,14 @@ A mechanical scan of the current PLAN3.md found **382 unchecked checklist entrie
 - stale historical CI reminders that should be reconciled against exact commit/workflow evidence.
 
 No broad checkbox cleanup is authorized until each item is checked against code and the relevant exact-head test evidence. Do not mark a historical item complete merely because a later implementation appears related.
+
+## P0 shared SQLite POV mapping writer fence — 28.12.2026
+
+- [x] Added a Python exclusive lock primitive using the exact `NOVELFORGE_REGISTRY_PATH + '.lock'` path used by the Node policy writer/dispatch fence; lock acquisition is fail-fast and stale locks are never reclaimed.
+- [x] Added a private worker operation for mapping CAS/revocation and a trusted server-side entry point; it is deliberately absent from the public HTTP RPC allowlist.
+- [x] Added lock regressions for overlapping writers and unknown pre-existing locks; test execution is pending.
+- [ ] This fences only mutations routed through the trusted server entry point. Direct Adapter method callers and native ST lorebook writes remain non-cooperating until they are routed through the same protocol.
+- [ ] Run the new Python lock tests and full backend/Node regression on the exact final commit.
 
 ## P0 consolidated pass — follow-up corrections (28.12.2026)
 - [x] Corrected the policy-lock route source formatting; route now contains real JavaScript line breaks (479f42b).
