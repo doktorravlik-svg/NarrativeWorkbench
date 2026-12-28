@@ -1,3 +1,15 @@
+## P0 continuation — canonical World Info registry path (28.12.2026)
+
+- [x] Reject explicitly configured relative, empty or invalid World Info registry paths at plugin startup.
+- [x] Canonicalize the nearest existing ancestor using native realpath; support first boot when registry directories/file do not exist.
+- [x] Compare canonical identities in trusted dispatcher and use the worker's canonical path for preparation and dispatch fence, avoiding lexical alias lock namespaces.
+- [~] Added Node regression tests for relative/missing input, first boot, directory alias and invalid intermediate file (commit 0693da1).
+- [x] Wired tests into Adapter CI (commit 6a7ffd3).
+- [~] Implementation commit 2c24bf8; test and CI workflow commits 0693da1 / 6a7ffd3. Execution not yet confirmed for this exact revision.
+- [ ] Windows junction regression and full CI evidence on final head.
+- [ ] Missing environment variable still selects the legacy default; separately launched processes with different absolute paths cannot yet be detected globally. Production shared-path provisioning remains open.
+- [ ] Real browser → SQLite ACL → provider acceptance and live Windows install/rollback remain open.
+
 ## Current P0 acceptance state — 28.12.2026
 
 This current-state block supersedes older unchecked P0 bullets below when they describe work completed by later sections. Historical plan notes are retained for traceability.
