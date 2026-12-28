@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
+import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence, inspectWorldInfoPolicyLock } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
 import { dispatchAuthorizedWorldInfo as dispatchRaw } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
 const stableState=async g=>({mapping:{branch_uid:g.branchUid,character_avatar:g.characterAvatar,pov_uid:'p',revision:1},
     snapshots:g.books.map(b=>({name:b.name,host_revision:'a'.repeat(64)}))});
@@ -284,4 +284,21 @@ test('writer retains primary CAS error and both lock cleanup failures', async t 
     await fs.unlink(file+'.lock');
     const revision=(await createWorldInfoPolicyLoader(file)('b')).revision;
     await createWorldInfoPolicyWriter(file)(revision,[policy]);
+});
+
+test('operator lock inspection is read-only and never claims stale ownership', async t => {
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-inspect-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    const lock=file+'.lock';
+    assert.deepEqual(await inspectWorldInfoPolicyLock(file),{state:'absent',recoverable:false});
+    await fs.writeFile(lock,'unknown legacy owner');
+    const before=await fs.readFile(lock,'utf8');
+    const state=await inspectWorldInfoPolicyLock(file);
+    assert.equal(state.state,'held_or_stale_unknown');
+    assert.equal(state.recoverable,false);
+    assert.equal(await fs.readFile(lock,'utf8'),before);
+    await fs.unlink(lock);
+    await fs.mkdir(lock);
+    assert.deepEqual(await inspectWorldInfoPolicyLock(file),{state:'unsafe_type',recoverable:false});
 });
