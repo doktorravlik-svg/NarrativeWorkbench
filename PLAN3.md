@@ -20,7 +20,7 @@ This is an implementation checkpoint, not provider-wire acceptance.
 - [x] Exact pinned-host patch application/syntax check and native ST runtime smoke passed in Actions run 52365205178 (run 8217) on code commit bbc75b22c0b2b075d452bfa9a71a798713429211; the full Adapter and Windows jobs were still running at the time of this note.
 - [x] Captured actual outbound request bodies at a local mock Chat Completion and Text Completion provider in the running pinned ST server; exercised streaming and non-streaming allow/deny paths.
 - [ ] Confirm the browser extension's envelope reaches the backend on both paths in a real browser-driven generation, and replace the synthetic worker authorization result with a real Adapter/SQLite ACL decision.
-- No live provider-wire capture or end-to-end authorization success is claimed by the unit tests.
+- The runtime harness proves the provider-wire boundary with a synthetic test authorization decision; it does not prove browser-driven extension propagation or production SQLite ACL authorization.
 
 ## P0 — pinned SillyTavern runtime-loader smoke (28.12.2026)
 
