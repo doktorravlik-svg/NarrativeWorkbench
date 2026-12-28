@@ -113,3 +113,10 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 - Narrative Style / Genre code and focused test wiring are included in commit chain ending at `93b442b4d953587c4abfe0de56564a7085fc7ebc`; Adapter CI run `52390962716` was observed IN_PROGRESS (adapter-tests, pinned ST 1.20.1 smoke and Windows cross-process jobs). Do not mark PASS until all jobs finish.
 - Documentation synchronization commits: PLAN3 `29658ec8ae6ec9ec46ff3cb96fc15ddd94651551`, README RU/EN/UK and Plan.md updates through `e7088e39f9fa78f5049ed2cd2d32e72826123d05`.
 - Exact final documentation HEAD and any later CI rerun still require checking. Windows local BAT, browser visual, mobile, live KoboldCPP and real disposable ST operator checks are NOT RUN here.
+
+
+## CI failure triage — 28.12.2026
+
+- Adapter CI run 52390962716 found one focused unit-test assertion mismatch: composer correctly emitted `pacing intensity: 35/100`, while the test expected `pacing: 35/100`.
+- Corrected the test expectation in commit 411a6a7109c348e9c61e713ddb3f2525c9916af3; implementation behavior was not weakened or changed.
+- Rerun exact-HEAD CI is pending. Earlier run remains FAIL and must not be represented as PASS.
