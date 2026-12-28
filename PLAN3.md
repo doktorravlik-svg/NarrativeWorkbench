@@ -1,3 +1,11 @@
+## P0 — provider-wire fixture continuation (28.12.2026)
+
+- [x] Added isolated CI-only synthetic authorization fixture plugin; not a production authorization implementation.
+- [x] Added real local HTTP mock-provider capture for Chat/Text Completion and streaming/non-streaming allow/deny scenarios in the runtime harness.
+- [x] Hardened fixture lorebook provisioning with atomic replacement and added raw-wire JSON/envelope/stream relay assertions.
+- [ ] CI run 52366407789 on code SHA f3047732a3c2231c87fbadc0765a64ce429b5a42: queued when recorded; do not mark wire acceptance passed until the runtime job succeeds.
+- [ ] Real browser extension → production Python authorization → provider wire remains separate acceptance gate. Synthetic fixture cannot close it.
+
 ## P0 — live pinned SillyTavern provider-wire capture (28.12.2026)
 
 - [x] Runtime harness now installs a temporary CI-only plugin fixture alongside NovelForge. The fixture writes a test World Info book under the isolated ST user's worlds directory, uses the production authorization route and provider guard with a synthetic worker decision, and arms one-shot receipts.
