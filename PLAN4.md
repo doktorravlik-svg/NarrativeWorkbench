@@ -121,4 +121,6 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 - Corrected the test expectation in commit 411a6a7109c348e9c61e713ddb3f2525c9916af3; implementation behavior was not weakened or changed.
 - Rerun exact-HEAD CI is pending. Earlier run remains FAIL and must not be represented as PASS.
 
-- Corrected-test CI run `52391207409` (run #8402) was created for commit `411a6a7109c348e9c61e713ddb3f2525c9916af3`; latest observed status: QUEUED. Await all three jobs before promotion.
+- Corrected-test CI run `52391207409` (run #8402) for `411a6a7109c348e9c61e713ddb3f2525c9916af3` completed: pinned SillyTavern 1.20.1 native plugin-loader smoke PASS; Windows cross-process storage PASS; Adapter job FAIL at `tests/test_local_test_runner.py::test_st_kobold_batch_routes_and_unattended_safety`. The focused style tests and prior Adapter steps passed; later Adapter steps were skipped.
+- Root cause: the test used double-escaped regex tokens (`\\s`, `\\bgoto`) in raw Python strings, so it failed to recognize valid batch labels/routes. Corrected only the test regex in commit `f1713fe48faee911fafb356aabd80b9b018128c4`; production BAT behavior was not changed.
+- Exact-HEAD CI for `f1713fe48faee911fafb356aabd80b9b018128c4`: NOT RUN / awaiting workflow creation and completion. Do not mark Adapter regression PASS until it finishes.
