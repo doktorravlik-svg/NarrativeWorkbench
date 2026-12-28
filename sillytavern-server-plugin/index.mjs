@@ -165,7 +165,13 @@ export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistry
         readSnapshots:names=>readAuthoritativeWorldInfoSnapshots(worldsDirectory,names),
     });
     const withPolicyFence=createWorldInfoPolicyFence(policyRegistryPath);
-    return generation=>dispatchAuthorizedWorldInfo({prepare,generation,buildRequest,provider,readDispatchState,withPolicyFence});
+    const dispatch = generation => dispatchAuthorizedWorldInfo({
+        prepare, generation, buildRequest, provider, readDispatchState, withPolicyFence,
+    });
+    // Trusted host integrations get a mutation method guarded by the exact same
+    // registry lock used by dispatch and policy updates. Keep it off HTTP RPC.
+    dispatch.updatePovMapping = updateTrustedWorldInfoPovMapping;
+    return dispatch;
 }
 
 export async function init(router) {
