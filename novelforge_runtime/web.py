@@ -2545,6 +2545,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if narrative_settings is not None:
                         if not isinstance(narrative_settings, dict):
                             raise ValueError("narrative_settings must be an object")
+                        allowed_narrative_keys = {
+                            "enabled", "style_id", "genre_id", "tone_id", "intensity",
+                            "dimensions", "custom_instruction",
+                        }
+                        if set(narrative_settings) - allowed_narrative_keys:
+                            raise ValueError("narrative_settings contains unsupported keys")
                         # Validate before provider work and before any draft mutation.
                         compose_narrative_guidance(**narrative_settings)
                     profile_override = data.get("profile_override")
