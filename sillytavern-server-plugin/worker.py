@@ -20,6 +20,9 @@ def _required(args, key):
 
 def _dispatch(adapter, op, args):
     # Private server-to-worker operation: intentionally absent from public RPC allowlist.
+    if op == "resolve_world_info_pov_mapping_internal":
+        return adapter.resolve_world_info_pov_mapping(
+            _required(args, "branch_uid"), _required(args, "character_avatar"))
     if op == "authorize_host_world_info_internal":
         from novelforge_adapter.world_info import authorize_native_world_info_batch
         from novelforge_adapter.common import KnowledgeAccessController

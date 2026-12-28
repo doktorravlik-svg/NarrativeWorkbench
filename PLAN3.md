@@ -85,3 +85,12 @@ test('registry CAS serializes writers, rejects stale and nonmonotonic updates',a
 - [x] Worker authorization requires exact boolean true, generation identity and books array on both reads.
 - [x] Added real filesystem concurrency and provider error/cleanup regression tests.
 - [ ] CI pending for this commit. Native ST interception, host snapshot write synchronization, external writers, stale lock recovery, mapping synchronization and actual provider integration remain open. Fence is conservative and holds through provider completion; all policy writers must use the same path and protocol. Provider exceptions after invocation remain uncertain and propagate.
+
+### P0 — Dispatch revision vector and final revalidation (28.12.2026)
+
+- [x] Added server-owned dispatch state reader and strict mapping/host snapshot revision vector.
+- [x] Dispatch captures mapping and host revisions before authorization and rechecks after request construction, immediately before provider invocation.
+- [x] Added private worker mapping resolver; public RPC allowlist remains unchanged.
+- [x] Added trusted server-side dispatcher factory wiring policy fence, worker mapping and authoritative host snapshots.
+- [x] Added tests for mapping changes, host revision changes, missing mapping, malformed snapshots and final reader failures; provider must remain uncalled.
+- [ ] Exact CI pending. This is optimistic revalidation, not atomic synchronization with SQLite mapping writers or SillyTavern world-file writers. External edits may occur after final read. Native ST generation and production provider routing are not enabled by this factory. No schema migration.

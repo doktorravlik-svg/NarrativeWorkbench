@@ -5,7 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
 import { dispatchAuthorizedWorldInfo as dispatchRaw } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
-const dispatchAuthorizedWorldInfo = args => dispatchRaw({withPolicyFence:async cb=>cb(),...args});
+const stableState=async g=>({mapping:{branch_uid:g.branchUid,character_avatar:g.characterAvatar,pov_uid:'p',revision:1},
+    snapshots:g.books.map(b=>({name:b.name,host_revision:'a'.repeat(64)}))});
+const dispatchAuthorizedWorldInfo = args => dispatchRaw({withPolicyFence:async cb=>cb(),readDispatchState:stableState,...args});
+const generationInput=(books=[])=>({generationId:'g',branchUid:'b',characterAvatar:'a',books});
 const policy = {branch_uid:'b',book:'lore',source_uid:1,source_hash:'a'.repeat(64),
     host_revision:1,policy_revision:1,visibility:'character',epistemic_role:'world_fact',known_by:[]};
 test('registry scopes by branch and detects duplicate identities',async t=>{
@@ -20,7 +23,7 @@ test('registry scopes by branch and detects duplicate identities',async t=>{
     await fs.writeFile(file,'{}');await assert.rejects(load('b'));
 });
 test('provider receives only authorized books and never original sentinel',async()=>{
-    const generation={generationId:'g',books:[{entries:[{content:'SECRET SENTINEL'}]}]};
+    const generation={...generation([{name:'lore',entries:[{content:'SECRET SENTINEL'}]}])};
     let called=0;
     const provider=async request=>{called++;assert.equal(JSON.stringify(request).includes('SECRET'),false);return 'ok';};
     const buildRequest=async ({books})=>({messages:books.flatMap(b=>b.entries)});
@@ -34,7 +37,7 @@ test('provider receives only authorized books and never original sentinel',async
 });
 
 test('provider is not called on malformed authorization, preparation or request failure',async()=>{
-    const generation={generationId:'g'};let calls=0;
+    const generation=generationInput();let calls=0;
     const provider=async()=>{calls++;};
     const buildRequest=async()=>({messages:[]});
     for(const prepare of [async()=>{throw Error('SECRET');},async()=>({allowed:true,generation_id:'g'}),
@@ -46,7 +49,7 @@ test('provider is not called on malformed authorization, preparation or request 
     assert.equal(calls,0);
     const result=await dispatchAuthorizedWorldInfo({prepare:async()=>({allowed:true,generation_id:'g',books:[]}),
         generation:{},buildRequest,provider});
-    assert.equal(result.reason,'invalid_generation_id');assert.equal(calls,0);
+    assert.equal(result.reason,'invalid_generation_input');assert.equal(calls,0);
 });
 
 test('registry CAS serializes writers, rejects stale and nonmonotonic updates',async t=>{
@@ -115,12 +118,12 @@ test('real shared fence blocks policy revocation until provider completes',async
     const load=createWorldInfoPolicyLoader(file),write=createWorldInfoPolicyWriter(file),fence=createWorldInfoPolicyFence(file);
     const revision=(await load('b')).revision;let release,entered;
     const ready=new Promise(r=>entered=r),gate=new Promise(r=>release=r);let calls=0;
-    const dispatch=dispatchRaw({withPolicyFence:fence,generation:{generationId:'g'},
+    const dispatch=dispatchRaw({withPolicyFence:fence,readDispatchState:stableState,generation:generationInput(),
         prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({messages:[]}),
         provider:async()=>{calls++;entered();await gate;return 'ok';}});
     await ready;
     await assert.rejects(write(revision,[]));
-    const blocked=await dispatchRaw({withPolicyFence:fence,generation:{generationId:'g'},
+    const blocked=await dispatchRaw({withPolicyFence:fence,readDispatchState:stableState,generation:generationInput(),
         prepare:async()=>{throw Error('must not run');},buildRequest:async()=>({}),provider:async()=>{calls++;}});
     assert.equal(blocked.reason,'policy_fence_unavailable');assert.equal(calls,1);
     release();assert.equal((await dispatch).dispatched,true);
@@ -130,9 +133,44 @@ test('provider error propagates as uncertain and fence is released',async t=>{
     const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-error-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
     const file=path.join(dir,'registry.json');await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
     const fence=createWorldInfoPolicyFence(file);let calls=0;
-    await assert.rejects(dispatchRaw({withPolicyFence:fence,generation:{generationId:'g'},
+    await assert.rejects(dispatchRaw({withPolicyFence:fence,readDispatchState:stableState,generation:generationInput(),
         prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({}),
         provider:async()=>{calls++;throw Error('provider failed');}}),/provider failed/);
     assert.equal(calls,1);await fence(async()=>{});
     assert.deepEqual(await fs.readdir(dir),['registry.json']);
+});
+
+test('final revision vector rejects mapping and host changes during request build',async()=>{
+    for(const field of ['mapping','snapshots']){
+        let reads=0,calls=0;
+        const readDispatchState=async g=>{
+            const s=await stableState(g);reads++;
+            if(reads===2){if(field==='mapping')s.mapping.revision=2;else s.snapshots[0].host_revision='b'.repeat(64);}
+            return s;
+        };
+        const result=await dispatchAuthorizedWorldInfo({generation:generationInput([{name:'lore'}]),readDispatchState,
+            prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({messages:[]}),
+            provider:async()=>{calls++;}});
+        assert.equal(result.reason,'dispatch_state_changed');assert.equal(calls,0);assert.equal(reads,2);
+    }
+});
+test('missing mapping, malformed snapshot and reader failures deny before provider',async()=>{
+    let calls=0;
+    for(const reader of [async()=>null,async()=>{throw Error('secret');},
+        async g=>({...await stableState(g),mapping:null}),
+        async g=>({...await stableState(g),snapshots:[{name:'wrong',host_revision:'a'.repeat(64)}]})]){
+        const result=await dispatchAuthorizedWorldInfo({generation:generationInput([{name:'lore'}]),readDispatchState:reader,
+            prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({}),
+            provider:async()=>{calls++;}});
+        assert.equal(result.reason,'dispatch_state_unavailable');assert.equal(JSON.stringify(result).includes('secret'),false);
+    }
+    assert.equal(calls,0);
+});
+test('final state reader failure after building request still blocks provider',async()=>{
+    let reads=0,calls=0;
+    const result=await dispatchAuthorizedWorldInfo({generation:generationInput(),readDispatchState:async g=>{
+        if(++reads===2)throw Error('unavailable');return stableState(g);
+    },prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({}),
+    provider:async()=>{calls++;}});
+    assert.equal(result.reason,'dispatch_state_unavailable');assert.equal(calls,0);
 });

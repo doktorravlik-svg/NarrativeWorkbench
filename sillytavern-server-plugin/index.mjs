@@ -3,8 +3,9 @@ import { createInterface } from 'node:readline';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createWorldInfoPolicyLoader } from './world-info-policy-registry.mjs';
+import { createWorldInfoPolicyLoader, createWorldInfoPolicyFence } from './world-info-policy-registry.mjs';
 import { dispatchAuthorizedWorldInfo } from './world-info-dispatch.mjs';
+import { createDispatchStateReader } from './world-info-dispatch-state.mjs';
 import { prepareWorldInfoForHost } from './world-info-bridge.mjs';
 import { MemoryQueueRunner } from './memory-runner.mjs';
 import { readAuthoritativeWorldInfoSnapshot, readAuthoritativeWorldInfoSnapshots } from './world-info-host.mjs';
@@ -109,6 +110,18 @@ export function createTrustedWorldInfoPreparer(worldsDirectory, registryPath) {
     const loadPolicies = createWorldInfoPolicyLoader(registryPath);
     return input => prepareWorldInfoForHost({ ...input, loadPolicies, workerCall: callWorker,
         readSnapshots: names => readAuthoritativeWorldInfoSnapshots(worldsDirectory, names) });
+}
+
+/** Server-owned adapter dispatch factory. Not a native ST hook or public endpoint. */
+export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistryPath, buildRequest, provider) {
+    const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
+    const readDispatchState=createDispatchStateReader({
+        readMapping:(branchUid,characterAvatar)=>callWorker('resolve_world_info_pov_mapping_internal',
+            {branch_uid:branchUid,character_avatar:characterAvatar}),
+        readSnapshots:names=>readAuthoritativeWorldInfoSnapshots(worldsDirectory,names),
+    });
+    const withPolicyFence=createWorldInfoPolicyFence(policyRegistryPath);
+    return generation=>dispatchAuthorizedWorldInfo({prepare,generation,buildRequest,provider,readDispatchState,withPolicyFence});
 }
 
 export async function init(router) {
