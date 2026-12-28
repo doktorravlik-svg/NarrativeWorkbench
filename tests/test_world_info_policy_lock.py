@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from novelforge_adapter.world_info_policy_lock import world_info_policy_writer_lock
 
@@ -14,6 +15,25 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
                 with self.assertRaises(FileExistsError):
                     with world_info_policy_writer_lock(registry):
                         self.fail("overlapping writer entered")
+            self.assertFalse(Path(registry + ".lock").exists())
+
+    def test_owner_record_handles_partial_os_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            registry = str(Path(directory) / "registry.json")
+            real_write = os.write
+            calls = []
+
+            def partial_write(fd, payload):
+                calls.append(bytes(payload))
+                if len(payload) > 1:
+                    return real_write(fd, payload[:1])
+                return real_write(fd, payload)
+
+            with patch("novelforge_adapter.world_info_policy_lock.os.write", side_effect=partial_write):
+                with world_info_policy_writer_lock(registry):
+                    lock = Path(registry + ".lock")
+                    self.assertEqual(lock.read_text(encoding="ascii"), f"pid={os.getpid()}\\n")
+            self.assertGreater(len(calls), 1)
             self.assertFalse(Path(registry + ".lock").exists())
 
     def test_unknown_existing_lock_is_never_reclaimed(self):
