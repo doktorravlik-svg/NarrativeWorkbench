@@ -26,14 +26,28 @@ def world_info_policy_writer_lock(registry_path: str):
         os.write(fd, payload)
         os.fsync(fd)
         yield
-    finally:
-        if fd is not None:
-            try:
-                os.close(fd)
-            finally:
-                try:
-                    current = lock_path.stat()
-                    if identity == (current.st_dev, current.st_ino):
-                        lock_path.unlink()
-                except FileNotFoundError:
-                    pass
+    except BaseException as error:
+        primary = error
+    else:
+        primary = None
+    cleanup = []
+    if fd is not None:
+        try:
+            os.close(fd)
+        except OSError as error:
+            cleanup.append(error)
+        try:
+            current = lock_path.stat()
+            if identity == (current.st_dev, current.st_ino):
+                lock_path.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError as error:
+            cleanup.append(error)
+    if primary is not None:
+        for error in cleanup:
+            if hasattr(primary, "add_note"):
+                primary.add_note(f"World Info lock cleanup failed: {error}")
+        raise primary
+    if cleanup:
+        raise OSError("World Info policy lock cleanup failed: " + "; ".join(str(e) for e in cleanup)) from cleanup[0]
