@@ -37,7 +37,7 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 @@ -4975,1 +4976,1 @@
 -export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData) {
 +export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData, generationId = null) {
-@@ -5429,4 +5430,37 @@
+@@ -5429,4 +5430,39 @@
          token_budget_overflowed = args.budget.overflowed;
      }
 +    let worldInfoAuthorization = null;
@@ -75,19 +75,24 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 +    }
  
      console.debug('[WI] --- BUILDING PROMPT ---');
-@@ -5524,1 +5558,1 @@
+@@ -5524,1 +5560,1 @@
 -    return { worldInfoBefore, worldInfoAfter, EMEntries, WIDepthEntries, ANBeforeEntries: ANTopEntries, ANAfterEntries: ANBottomEntries, outletEntries: WIOutletEntries, allActivatedEntries: new Set(allActivatedEntries.values()) };
 +    return { worldInfoBefore, worldInfoAfter, EMEntries, WIDepthEntries, ANBeforeEntries: ANTopEntries, ANAfterEntries: ANBottomEntries, outletEntries: WIOutletEntries, allActivatedEntries: new Set(allActivatedEntries.values()), worldInfoAuthorization };
 diff --git a/public/script.js b/public/script.js
 --- a/public/script.js
 +++ b/public/script.js
-@@ -4828,1 +4828,2 @@
+@@ -4828,1 +4828,3 @@
      const chatForWI = coreChat.map(x => world_info_include_names ? `${x.name}: ${x.mes}` : x.mes).reverse();
 +    const worldInfoGenerationId = !dryRun ? uuidv4() : null;
-@@ -4839,1 +4840,1 @@
++    const worldInfoContext = getContext();
+@@ -4830,1 +4832,3 @@
+     const globalScanData = {
++        novelforgeChatId: String(worldInfoContext.chatId || worldInfoContext.getCurrentChatId?.() || ''),
++        novelforgeCharacterAvatar: worldInfoContext.characters?.[worldInfoContext.characterId]?.avatar || '',
+@@ -4839,1 +4841,1 @@
 -    const { worldInfoString, worldInfoBefore, worldInfoAfter, worldInfoExamples, worldInfoDepth, outletEntries } = await getWorldInfoPrompt(chatForWI, this_max_context, dryRun, globalScanData);
 +    const { worldInfoString, worldInfoBefore, worldInfoAfter, worldInfoExamples, worldInfoDepth, outletEntries, worldInfoAuthorization } = await getWorldInfoPrompt(chatForWI, this_max_context, dryRun, globalScanData, worldInfoGenerationId);
-@@ -5522,1 +5523,8 @@
+@@ -5522,1 +5524,8 @@
 -    await eventSource.emit(event_types.GENERATE_AFTER_DATA, generate_data, dryRun);
 +    await eventSource.emit(event_types.GENERATE_AFTER_DATA, generate_data, dryRun);
 +    if (worldInfoAuthorization) {
@@ -97,10 +102,10 @@ diff --git a/public/script.js b/public/script.js
 +        }
 +        generate_data.novelforge_world_info = worldInfoAuthorization;
 +    }
-@@ -6356,1 +6364,1 @@
+@@ -6356,1 +6365,1 @@
 -        return await sendOpenAIRequest(type, data.prompt, abortController.signal, options);
 +        return await sendOpenAIRequest(type, data.prompt, abortController.signal, { ...options, worldInfoAuthorization: data.novelforge_world_info ?? null });
-@@ -6392,1 +6400,1 @@
+@@ -6392,1 +6401,1 @@
 -            return await sendOpenAIRequest(type, data.prompt, streamingProcessor.abortController.signal, options);
 +            return await sendOpenAIRequest(type, data.prompt, streamingProcessor.abortController.signal, { ...options, worldInfoAuthorization: data.novelforge_world_info ?? null });
 diff --git a/public/scripts/openai.js b/public/scripts/openai.js
