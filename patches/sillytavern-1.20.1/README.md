@@ -72,13 +72,16 @@ the receipt to the chat ID and character avatar; the extension rechecks chat and
 branch identity after asynchronous setup and book loading. The server plugin
 revalidates the authorization, POV mapping revision, policy-registry digest and
 host snapshots under the shared policy fence. It scans the incoming body and,
-after SillyTavern prompt transformations, the post-processed Chat Completion
-body and final serialized Text Completion payload for denied entry content.
+after SillyTavern prompt transformations, the final serialized Chat Completion
+provider body and final serialized Text Completion payload for denied entry content.
 The internal receipt is removed before provider forwarding, and the fence is
 held through the Express response `finish` or `close` event (including streaming).
 
-Strict World Info enforcement is intentionally limited to Chat Completion
-and Text Completion. If authorized World Info is present while another
+Strict World Info enforcement is intentionally limited to Text Completion
+and the common Chat Completion dispatch sources OPENAI, OPENROUTER and CUSTOM.
+Other Chat Completion provider branches are rejected at the backend boundary
+because they use separate transport helpers and do not share the final common
+payload-validation point. If authorized World Info is present while another
 generation API is selected, the patched host aborts the generation rather
 than silently bypassing the provider guard. The receipt is one-use and
 process-local; a server restart, missing receipt, changed mapping, changed
@@ -86,12 +89,18 @@ policy, changed host snapshot, malformed request, or lock contention denies
 the request. The content scan is deliberately conservative and can reject a
 request if identical denied text was independently included elsewhere.
 
-This remains a pinned source patch, not proof of a live installed runtime.
-CI checks the provider guard, applies the patch to the exact pinned source,
-syntax-checks the patched host files and reverses the patch in a disposable
-checkout. It does not capture a live provider wire request. A real SillyTavern
-1.20.1 launch with the plugin loader and an actual provider connection is still
-required before claiming production readiness. Every separate Adapter process
+A dedicated CI runtime test now boots the exact pinned SillyTavern 1.20.1
+source through its native plugin loader, starts the real NovelForge server
+plugin and worker, and sends Chat Completion and Text Completion requests to a
+local mock HTTP provider. It captures the actual outbound request bodies for
+streaming and non-streaming paths and verifies that allowed text reaches the
+provider, denied sentinel content does not, and the internal authorization
+envelope is removed. The test uses an isolated CI-only plugin fixture with a
+synthetic worker authorization result: it validates the real host backend
+routes, provider guard, final serialization and wire boundary, but it does not
+prove browser extension propagation or real Adapter/SQLite ACL decisions.
+Those end-to-end authorization gates and a real user installation remain
+required before production readiness. Every separate Adapter process
 that can mutate POV mappings must set the same absolute
 `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH`; the public Adapter mutation method
 now fails closed when that path is absent.
