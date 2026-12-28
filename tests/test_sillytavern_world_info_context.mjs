@@ -70,7 +70,7 @@ test('pre-injection decision admits only server-authorized activated entry keys'
     };
     const result = {
         allowed: true, generation_id: 'gen-1',
-        books: [{ name: 'Lore', entries: [{ uid: 1 }] }],
+        books: [{ name: 'Lore', entries: [{ uid: 1 }] }, { name: 'Other', entries: [] }],
     };
     assert.equal(applyWorldInfoAuthorizationDecision(decision, result), true);
     assert.equal(decision.authorized, true);
