@@ -44,7 +44,7 @@ Exact-head CI run `52355859038` passed on commit `7e2fb375440607db2ef8de941f3163
 - Run the same wire capture against the user's actual local KoboldCPP build and the configured local Chat Completion provider; current CI uses a deterministic local mock HTTP provider and Text Completion `generic` route.
 - The patch rollback was exercised in CI on the exact pinned checkout with `git apply -R --check`, `git apply -R`, and a clean `git diff`. The local install/backup/restore procedure still needs a user-environment run.
 - Require the same absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` in every separately launched Adapter or SillyTavern process allowed to mutate POV mappings or native World Info files. The public Adapter POV mutation method now fails closed when the variable is absent. A process configured with a different absolute path would still create a separate lock namespace; direct SQLite or private unfenced writes are outside the supported API.
-- Design safe crash recovery for a held lock using verified owner identity and exclusive recovery coordination. Age/PID-only stale-lock deletion remains prohibited.
+- [x] Explicit operator recovery for a verifiably abandoned local policy lock is implemented; automatic age/PID reclamation remains prohibited. If the recovery CLI itself is interrupted and leaves its separate `.recovery` coordination file, manual investigation is still required.
 
 ## Security boundary
 
@@ -94,3 +94,11 @@ Text Completion validation remains immediately before its outbound fetch, after 
 ## Extension pre-injection listener isolation (28.12.2026)
 
 The awaited browser listener is now isolated in `sillytavern-extension/world-info-preinjection.mjs`. Its dependencies are explicit, while `index.js` registers the listener before asynchronous settings rendering. The new Node tests exercise the listener's request envelope, exact branch/avatar binding, authorized entry-key application, chat changes during branch setup and book loading, incomplete character identity, malformed/partial responses and network failures. The targeted suite passed 13/13 tests in Actions run `52366594783` (run 8243); the static extension contract test also passed after following the extracted module. This improves deterministic coverage of the extension logic but does not simulate a real browser or prove a real browser-driven generation through the installed extension. That remains an acceptance gate.
+
+## Verified operator-only stale-lock recovery (28.12.2026)
+
+The Node policy writer/fence, Python Adapter writer and pinned ST native World Info writer now persist the same versioned JSON owner record and fsync it before the protected operation: PID, host, 32-hex random nonce and creation timestamp. The read-only policy-lock diagnostic validates the record and reports owner liveness plus the lock device/inode. Unknown or legacy records remain non-recoverable through the tool.
+
+`tools/recover_world_info_policy_lock.mjs` is an explicit operator action, not a startup/dispatch behavior. It requires an absolute local registry path and the exact device, inode and nonce shown by inspection; obtains a separate exclusive `.recovery` file; reopens and rechecks the lock; requires matching host and a definitively absent owner PID; and unlinks only the confirmed file identity. It refuses live/unknown PIDs, malformed records, wrong nonces, replaced lock paths and concurrent recovery. The tool never edits registry contents and never auto-reclaims a stale `.recovery` file. Stop all ST/Adapter processes before invoking it; network-shared registry paths are not supported for this recovery procedure.
+
+The Node registry/dispatch suite passed 45/45 in Actions run `52369138410` (run 8293), and the Windows recovery-specific tests passed 3/3 in the same run. The full Adapter + Strict Contract, Windows storage and pinned ST runtime/provider-wire CI jobs all passed. This validates the explicit recovery logic on Linux and Windows CI, but does not authorize automatic stale-lock cleanup.
