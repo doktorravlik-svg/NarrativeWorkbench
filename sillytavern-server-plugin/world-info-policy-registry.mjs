@@ -134,9 +134,15 @@ export function createWorldInfoPolicyLoader(registryPath) {
 }
 
 async function preserveErrors(primary, cleanup) {
-    if (primary && cleanup.length) throw new AggregateError([primary,...cleanup], 'Operation and cleanup failed', {cause:primary});
+    const describe = errors => errors.map(error =>
+        error instanceof Error ? error.message : String(error)).join('; ');
+    if (primary && cleanup.length) {
+        throw new AggregateError([primary,...cleanup],
+            `Operation failed: ${describe([primary])}; cleanup failed: ${describe(cleanup)}`,
+            {cause:primary});
+    }
     if (primary) throw primary;
-    if (cleanup.length) throw new AggregateError(cleanup, 'Cleanup failed');
+    if (cleanup.length) throw new AggregateError(cleanup, `Cleanup failed: ${describe(cleanup)}`);
 }
 
 /** Cooperative dispatch fence sharing the writer's exclusive lock. No stale-lock takeover. */
