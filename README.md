@@ -511,3 +511,8 @@ Test discovery inventory is published by Adapter CI as `test-discovery-report`. 
 ### Chapter Summary lifecycle
 
 Scene summaries are tied to the accepted draft. One-line and detailed rollups are independent: an aggregate is published only after every current scene source for that kind is ready. Use reconciliation to inspect `waiting_for_sources`; the strict current getter may raise when sources are incomplete. Historical rollups remain immutable. Public scene archive/restore is not yet verified; see `PLAN2.md` for exact CI status.
+
+
+### Narrative Style и Genre
+
+В Generate добавлены авторские настройки литературного стиля, жанра, тона, интенсивности и 11 параметров подачи текста. Они сохраняются локально в браузере и передаются в обычную, вариантную и продолженную генерацию. Эти настройки влияют только на форму прозы и не могут переопределять Canon, POV, ACL или формат вывода. Ограничения первой фазы и команды тестирования: [Narrative Style / Genre phase 1](docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md). Проверенный реестр оставшихся задач: [PLAN4.md](PLAN4.md). Hybrid Memory retrieval остаётся экспериментальным и пока не подключён к финальной сборке контекста генерации.
