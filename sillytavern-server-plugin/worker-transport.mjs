@@ -11,7 +11,7 @@ export function writeWorkerRequest(stream, message) {
             return;
         }
         let settled = false;
-        const cleanup = () => stream.removeListener('error', onError);
+        const cleanup = () => stream.removeListener?.('error', onError);
         const finish = error => {
             if (settled) return;
             settled = true;
@@ -19,7 +19,7 @@ export function writeWorkerRequest(stream, message) {
             if (error) reject(error); else resolve();
         };
         const onError = error => finish(error);
-        stream.on('error', onError);
+        if (typeof stream.on === 'function') stream.on('error', onError);
         try { stream.write(payload, finish); }
         catch (error) { finish(error); }
     });
