@@ -25,10 +25,10 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 index 0000000..0000000 100644
 --- a/public/scripts/world-info.js
 +++ b/public/scripts/world-info.js
-@@ -5429,8 +5429,31 @@
+@@ -5429,7 +5429,30 @@
          token_budget_overflowed = args.budget.overflowed;
      }
-
+ 
 -    console.debug('[WI] --- BUILDING PROMPT ---');
 +    // Strict ACL is opt-in. If enabled but the trusted consumer is missing,
 +    // throws (the event emitter catches listener errors), or returns malformed
