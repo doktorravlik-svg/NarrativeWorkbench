@@ -67,10 +67,12 @@ export function createWorldInfoPolicyWriter(registryPath, io = fs) {
     return async (expectedRevision, policies) => {
         if (!/^[a-f0-9]{64}$/.test(expectedRevision) || !Array.isArray(policies)) throw new TypeError('Invalid registry update');
         const lockPath = registryPath + '.lock';
-        let lock, temp, stage, primary, result;
+        let lock, lockIdentity, temp, stage, primary, result;
         const cleanup = [];
         try {
             lock = await io.open(lockPath, 'wx', 0o600);
+            const lockStat = await lock.stat();
+            lockIdentity = { dev: lockStat.dev, ino: lockStat.ino };
             const current = await readRegistry(registryPath);
             if (current.revision !== expectedRevision) throw new Error('Registry revision conflict');
             // Validate caller policies before deriving history; never accept caller tombstones.
@@ -113,7 +115,21 @@ export function createWorldInfoPolicyWriter(registryPath, io = fs) {
         }
         if (lock) {
             try { await lock.close(); } catch (error) { cleanup.push(error); }
-            try { await io.unlink(lockPath); } catch (error) { cleanup.push(error); }
+            if (!lockIdentity) {
+                cleanup.push(new Error('World Info writer lock identity unavailable; refusing to unlink'));
+            } else {
+                try {
+                    const current = await io.lstat(lockPath);
+                    if (current.isFile() && current.dev === lockIdentity.dev && current.ino === lockIdentity.ino) {
+                        await io.unlink(lockPath);
+                    } else {
+                        cleanup.push(new Error('World Info writer lock identity changed; refusing to unlink'));
+                    }
+                } catch (error) {
+                    if (error.code !== 'ENOENT') cleanup.push(error);
+                    else cleanup.push(new Error('World Info writer lock disappeared before cleanup'));
+                }
+            }
         }
         await preserveErrors(primary, cleanup);
         return result;
