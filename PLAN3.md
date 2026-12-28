@@ -1645,7 +1645,7 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] Added route tests for success, malformed input, host file change during revalidation, busy lock and missing authenticated user directory; added helper tests for mismatched/malformed authorization.
 - [x] Added a structural regression test for the pinned host patch's revision marker, fail-closed hook, native writer wrappers and unified-diff hunk counts.
 - [x] Matched every host-patch hunk against the exact upstream source files at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc`, including shifted line offsets after helper insertion. This is source-context verification, not an executed `git apply --check` or live host test.
-- [x] Moved shared lock ownership into the public Adapter POV mapping method; the worker no longer wraps it a second time. Configured direct Adapter calls now cooperate when the absolute `NOVELFORGE_REGISTRY_PATH` is present.
+- [x] Moved shared lock ownership into the public Adapter POV mapping method; the worker no longer wraps it a second time. Configured direct Adapter calls now cooperate when the absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is present.
 - [x] Added Python tests for direct Adapter lock ownership, replaced-lock preservation and rejection of relative registry paths.
 - [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`; verify patch hunks against source and restore procedure.
 - [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
