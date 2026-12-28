@@ -36,6 +36,15 @@ export function canonicalWorldInfoRegistryPath(value) {
             return path.join(canonical, ...suffix);
         } catch (error) {
             if (error.code !== 'ENOENT') throw error;
+            // ENOENT also means a dangling symlink. Never treat an existing
+            // unresolved entry as a future path: it could later redirect the lock.
+            try {
+                fs.lstatSync(ancestor);
+                throw error;
+            } catch (entryError) {
+                if (entryError !== error && entryError.code !== 'ENOENT') throw entryError;
+                if (entryError === error) throw error;
+            }
             const parent = path.dirname(ancestor);
             if (parent === ancestor) throw error;
             suffix.unshift(path.basename(ancestor));
