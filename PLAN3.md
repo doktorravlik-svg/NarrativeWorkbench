@@ -1376,3 +1376,15 @@ This is a source and release audit plus documentation synchronization. It is not
 - [ ] Until those conditions are met, native SillyTavern World Info ACL remains an explicit P0 blocker. Adapter-side ACL continues to protect only NovelForge-built context.
 
 This is a source-level compatibility and threat-boundary audit, not live-runtime verification and not a claim that native World Info is secured.
+
+
+### P0 — Native World Info pre-scan authorization reference contract (28.12.2026)
+
+- [x] Implemented a pure reference batch authorizer: explicit branch/avatar → POV UID mapping; no display-name inference; missing or ambiguous mapping fails closed.
+- [x] Bound each candidate entry to an exact trusted host snapshot by book name, typed UID and content digest; reject duplicates, missing entries, changed content and partial multi-book snapshots.
+- [x] Apply existing host-owned per-entry ACL before returning any entries for activation; denied content never reaches the reference scan input.
+- [x] Added regression coverage for denied sentinel, typed UID collision, missing/ambiguous mapping, changed source, atomic multi-book failure and independent generation IDs.
+- [ ] No production caller or persisted mapping is added in this package. Host snapshot authenticity and upstream generation correlation remain integration responsibilities.
+- [ ] Native ST pre-scan hook, actual provider-request tests and recursive activation integration remain open. Reference-contract tests alone do not secure native ST.
+
+The host snapshot is trusted only when obtained directly by the host integration. A caller-supplied snapshot cannot establish authenticity. No schema migration or UI work was introduced.

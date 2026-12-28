@@ -997,6 +997,91 @@ class RuntimeAuthorNoteTests(unittest.TestCase):
         self.assertEqual(last["content"], "Always past-tense.")
 
 
+
+
+class NativeWorldInfoBatchContractTests(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        from novelforge_adapter.world_info import world_info_source_digest
+        self.hashlib = hashlib
+        self.digest = world_info_source_digest
+        class ACL:
+            def can_inject(self, record, pov, participants):
+                return (not record["known_by"] or pov in record["known_by"]), None
+            def can_narrate(self, record, pov):
+                return not record["known_by"] or pov in record["known_by"]
+        self.acl = ACL()
+        self.mapping = [{"branch_uid": "b1", "character_avatar": "alice.png", "pov_uid": "alice"}]
+
+    def entry(self, uid, content, known):
+        entry = {"uid": uid, "content": content, "host_revision": 1}
+        entry["source_policy"] = {"source_uid": uid, "source_hash": self.digest(entry),
+            "policy_revision": 1, "host_revision": "1", "visibility": "character",
+            "epistemic_role": "world_fact", "known_by": known}
+        return entry
+
+    def snapshot(self, name, entries):
+        return {"name": name, "host_revision": self.hashlib.sha256(name.encode()).hexdigest(),
+                "entry_count": len(entries),
+                "entries": [{"uid": e["uid"], "source_hash": self.digest(e)} for e in entries]}
+
+    def call(self, books, snapshots, **kw):
+        from novelforge_adapter.world_info import authorize_native_world_info_batch
+        return authorize_native_world_info_batch(generation_id=kw.get("generation_id", "g1"),
+            branch_uid="b1", character_avatar=kw.get("avatar", "alice.png"),
+            mappings=kw.get("mappings", self.mapping), books=books, host_snapshots=snapshots,
+            acl=self.acl)
+
+    def test_prefilter_suppresses_denied_sentinel_before_scan(self):
+        from novelforge_adapter.world_info import select_world_info_entries
+        entries = [self.entry(1, "allowed", ["alice"]), self.entry("1", "DENIED_SENTINEL", ["bob"])]
+        entries[0]["constant"] = entries[1]["constant"] = True
+        result = self.call([{"name": "book", "entries": entries}], [self.snapshot("book", entries)])
+        self.assertTrue(result["allowed"])
+        self.assertEqual(result["pov_uid"], "alice")
+        self.assertNotIn("DENIED_SENTINEL", repr(result))
+        selected = select_world_info_entries(result["books"][0], ["DENIED_SENTINEL"])
+        self.assertEqual([e["uid"] for e in selected], [1])
+
+    def test_missing_or_ambiguous_mapping_denies_whole_batch(self):
+        e = self.entry(1, "DENIED_SENTINEL", ["alice"])
+        book, snap = [{"name": "book", "entries": [e]}], [self.snapshot("book", [e])]
+        for mapping in ([], self.mapping * 2, [{"branch_uid": "b1", "character_avatar": "Alice", "pov_uid": "alice"}]):
+            result = self.call(book, snap, mappings=mapping)
+            self.assertFalse(result["allowed"])
+            self.assertEqual(result["books"], [])
+            self.assertNotIn("DENIED_SENTINEL", repr(result))
+
+    def test_changed_content_missing_entry_and_duplicate_uid_deny_atomically(self):
+        e = self.entry(1, "DENIED_SENTINEL", ["alice"])
+        snap = self.snapshot("book", [e])
+        changed = dict(e, content="changed")
+        for entries in ([changed], [], [e, e]):
+            result = self.call([{"name": "book", "entries": entries}], [snap])
+            self.assertFalse(result["allowed"])
+            self.assertEqual(result["books"], [])
+
+    def test_one_bad_book_denies_otherwise_valid_book(self):
+        e = self.entry(1, "DENIED_SENTINEL", ["alice"])
+        good = {"name": "good", "entries": [e]}
+        bad = {"name": "bad", "entries": [dict(e, content="tampered")]}
+        result = self.call([good, bad], [self.snapshot("good", [e]), self.snapshot("bad", [e])])
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["books"], [])
+        self.assertNotIn("DENIED_SENTINEL", repr(result))
+
+    def test_generation_identity_required_and_not_global(self):
+        e = self.entry(1, "allowed", ["alice"])
+        book, snap = [{"name": "book", "entries": [e]}], [self.snapshot("book", [e])]
+        self.assertFalse(self.call(book, snap, generation_id="")["allowed"])
+        a = self.call(book, snap, generation_id="g1")
+        b = self.call(book, snap, generation_id="g2", avatar="bob.png")
+        self.assertTrue(a["allowed"])
+        self.assertFalse(b["allowed"])
+        self.assertEqual(a["generation_id"], "g1")
+        self.assertEqual(b["generation_id"], "g2")
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -206,3 +206,95 @@ def select_authorized_world_info_entries(world_info, scan_texts, *, acl, pov_uid
     authorized = [entry for entry in world_info["entries"]
                   if authorize_world_info_entry(entry, acl, pov_uid, participants)]
     return select_world_info_entries(dict(world_info, entries=authorized), scan_texts, **state)
+
+
+def resolve_native_world_info_pov(*, branch_uid, character_avatar, mappings):
+    """Resolve only an explicit branch/avatar binding; never use display names."""
+    if (not isinstance(branch_uid, str) or not branch_uid.strip()
+            or not isinstance(character_avatar, str) or not character_avatar.strip()
+            or not isinstance(mappings, (list, tuple))):
+        return None
+    matches = [item for item in mappings if isinstance(item, dict)
+               and item.get("branch_uid") == branch_uid
+               and item.get("character_avatar") == character_avatar]
+    if len(matches) != 1:
+        return None
+    pov = matches[0].get("pov_uid")
+    return pov if isinstance(pov, str) and pov.strip() else None
+
+
+def authorize_native_world_info_batch(*, generation_id, branch_uid, character_avatar,
+                                      mappings, books, host_snapshots, acl, participants=None):
+    """Reference pre-scan contract; returns authorized entries only, not a provider guard.
+
+    Each book is paired by exact name with a trusted host snapshot. All books are
+    validated before any content is returned. UID types are preserved (1 != "1").
+    Caller must supply snapshots directly from the trusted host, not browser input.
+    """
+    def deny(reason):
+        return {"generation_id": generation_id, "allowed": False,
+                "reason": reason, "books": []}
+
+    if not isinstance(generation_id, str) or not generation_id.strip():
+        return deny("generation_identity_missing")
+    pov = resolve_native_world_info_pov(branch_uid=branch_uid,
+                                       character_avatar=character_avatar,
+                                       mappings=mappings)
+    if pov is None or acl is None:
+        return deny("explicit_pov_mapping_missing")
+    if not isinstance(books, list) or not isinstance(host_snapshots, list):
+        return deny("host_snapshot_invalid")
+    snapshots = {}
+    for snapshot in host_snapshots:
+        if not isinstance(snapshot, dict):
+            return deny("host_snapshot_invalid")
+        name, revision, entries = snapshot.get("name"), snapshot.get("host_revision"), snapshot.get("entries")
+        if (not isinstance(name, str) or not name.strip() or name in snapshots
+                or not isinstance(revision, str) or len(revision) != 64
+                or any(c not in "0123456789abcdef" for c in revision)
+                or not isinstance(entries, list)
+                or type(snapshot.get("entry_count")) is not int
+                or snapshot["entry_count"] != len(entries)):
+            return deny("host_snapshot_invalid")
+        index = {}
+        for item in entries:
+            if not isinstance(item, dict):
+                return deny("host_snapshot_invalid")
+            uid, digest = item.get("uid"), item.get("source_hash")
+            if (type(uid) not in (str, int) or (isinstance(uid, str) and not uid.strip())
+                    or not isinstance(digest, str) or len(digest) != 64
+                    or any(c not in "0123456789abcdef" for c in digest)):
+                return deny("host_snapshot_invalid")
+            key = (type(uid), uid)
+            if key in index:
+                return deny("host_snapshot_invalid")
+            index[key] = digest
+        snapshots[name] = (revision, index)
+    selected = []
+    seen_books = set()
+    for book in books:
+        if not isinstance(book, dict):
+            return deny("book_invalid")
+        name, entries = book.get("name"), book.get("entries")
+        if not isinstance(name, str) or name not in snapshots or name in seen_books or not isinstance(entries, list):
+            return deny("book_snapshot_mismatch")
+        seen_books.add(name)
+        revision, index = snapshots[name]
+        if len(entries) != len(index):
+            return deny("book_snapshot_mismatch")
+        approved, seen = [], set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                return deny("book_snapshot_mismatch")
+            uid = entry.get("uid")
+            if type(uid) not in (str, int):
+                return deny("book_snapshot_mismatch")
+            key = (type(uid), uid)
+            if key in seen or key not in index or world_info_source_digest(entry) != index[key]:
+                return deny("book_snapshot_mismatch")
+            seen.add(key)
+            if authorize_world_info_entry(entry, acl, pov, participants):
+                approved.append(dict(entry))
+        selected.append({"name": name, "host_revision": revision, "entries": approved})
+    return {"generation_id": generation_id, "allowed": True, "reason": None,
+            "pov_uid": pov, "books": selected}
