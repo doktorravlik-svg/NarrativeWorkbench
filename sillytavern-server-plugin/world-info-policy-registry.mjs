@@ -135,6 +135,12 @@ export function createWorldInfoPolicyLoader(registryPath) {
     };
 }
 
+async function preserveErrors(primary, cleanup) {
+    if (primary && cleanup.length) throw new AggregateError([primary,...cleanup], 'Operation and cleanup failed', {cause:primary});
+    if (primary) throw primary;
+    if (cleanup.length) throw new AggregateError(cleanup, 'Cleanup failed');
+}
+
 /** Cooperative dispatch fence sharing the writer's exclusive lock. No stale-lock takeover. */
 export function createWorldInfoPolicyFence(registryPath, io = fs) {
     if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
@@ -142,14 +148,15 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
     return async callback => {
         if (typeof callback !== 'function') throw new TypeError('Fence callback required');
         const lock = await io.open(lockPath, 'wx', 0o600);
+        let primary, result;
+        const cleanup = [];
         try {
             await readRegistry(registryPath);
-            return await callback();
-        } finally {
-            // Even a close failure must not prevent an unlink attempt.
-            // This is ordinary error-path cleanup, not stale-lock recovery.
-            try { await lock.close(); }
-            finally { await io.unlink(lockPath); }
-        }
+            result = await callback();
+        } catch (error) { primary = error; }
+        try { await lock.close(); } catch (error) { cleanup.push(error); }
+        try { await io.unlink(lockPath); } catch (error) { cleanup.push(error); }
+        await preserveErrors(primary, cleanup);
+        return result;
     };
 }
