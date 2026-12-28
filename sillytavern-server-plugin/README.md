@@ -123,7 +123,7 @@ An abandoned lock remains operator-only; no age/PID takeover is attempted.
 
 This section describes the pre-host-patch state. The pinned 1.20.1 patch now
 wraps native World Info edit/import/delete routes, and the public Adapter POV
-mapping method also acquires the shared lock whenever NOVELFORGE_REGISTRY_PATH
+mapping method also acquires the shared lock whenever NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH
 is configured. Separate Adapter processes without that environment variable
 still bypass the lock.
 
