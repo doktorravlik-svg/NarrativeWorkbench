@@ -37,10 +37,9 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 @@ -4975,1 +4976,1 @@
 -export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData) {
 +export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData, generationId = null) {
-@@ -5429,5 +5430,38 @@
+@@ -5429,4 +5430,37 @@
          token_budget_overflowed = args.budget.overflowed;
      }
- 
 +    let worldInfoAuthorization = null;
 +    // Strict ACL is opt-in. If enabled but the trusted consumer is missing,
 +    // throws (the event emitter catches listener errors), or returns malformed
