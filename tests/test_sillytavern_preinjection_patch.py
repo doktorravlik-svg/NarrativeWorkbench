@@ -30,7 +30,7 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
             expected_new = int(match.group(4) or 1)
             old_count = new_count = 0
             i += 1
-            while i < len(lines) and old_count < expected_old or i < len(lines) and new_count < expected_new:
+            while i < len(lines) and (old_count < expected_old or new_count < expected_new):
                 line = lines[i]
                 if line.startswith("diff --git ") or line.startswith("@@ "):
                     break
