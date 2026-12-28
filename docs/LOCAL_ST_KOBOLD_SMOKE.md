@@ -26,3 +26,16 @@ if ($LASTEXITCODE -ne 0) { throw 'KoboldCPP smoke failed' }
 ```
 
 This performs a model-presence query and one short non-streaming generation. It writes a timestamped JSON report with statuses and durations, no generated text, credentials or model name. Do not use a public endpoint. A successful Kobold smoke does not prove ST integration, streaming, production ACL, or provider-wire enforcement. Do not run concurrent tests against the same GPU without considering model resource usage.
+
+## Windows batch entry point
+
+Double-click `local_test_runner.bat` and select **7**, then choose registry, KoboldCPP, isolated ST, or registry + KoboldCPP. Direct commands from repository root:
+
+```bat
+local_test_runner.bat --st-kobold registry
+local_test_runner.bat --st-kobold kobold
+local_test_runner.bat --st-kobold both
+local_test_runner.bat --st-kobold st "C:\path\to\disposable\SillyTavern"
+```
+
+The dedicated launcher is `tools\run_local_st_kobold_smoke.bat`. Direct modes return nonzero on failure. The `both` mode stops if registry fails. Live ST mode always asks for confirmation, including direct invocation. Console logs for registry/ST are overwritten on rerun; Kobold JSON logs are timestamped. No actual Windows execution has been recorded for this launcher.
