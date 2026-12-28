@@ -49,8 +49,8 @@ disabled in the UI unless the patched host event is detected. Apply the
 version-pinned host patch first; do not enable this setting on an unpatched
 SillyTavern installation. With strict mode enabled, unsupported group-chat
 identity, missing POV mapping, unavailable Core, malformed responses, changed
-host snapshots, or lock contention deny all activated World Info for that
-generation.
+host snapshots, an empty/unprovisioned policy registry, or lock contention
+deny all activated World Info for that generation.
 
 The server authorization route holds the shared policy/POV/native-writer fence
 while it revalidates the full disk snapshot and performs the Adapter ACL check.
