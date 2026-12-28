@@ -1,3 +1,13 @@
+## P0/P1/P2 implementation and UI audit correction — 28.12.2026
+
+- [x] Audited partial implementation, prototype promotion gates and UI acceptance boundaries: docs/PLAN3_IMPLEMENTATION_PROTOTYPE_UI_AUDIT_2026-12-28.md.
+- [x] Source inspection found previous unattended ST launcher safety checkbox did not match actual batch: noninteractive mode still invoked CHOICE and had no explicit confirmation gate.
+- [x] Added NF_CONFIRM_DISPOSABLE_ST=YES requirement for noninteractive ST smoke; interactive CHOICE remains; commit 4321f74.
+- [~] Existing static regression in tests/test_local_test_runner.py checks the exact confirmation variable and interactive label. Final CI and real Windows CMD execution remain required.
+- [~] UI Navigator lifecycle source exists; real browser lifecycle, responsive inspector and impact-preview acceptance remain open. Manual UI visual workflow is not backend CI.
+- [ ] Reconcile stale historical smoke/CI checkboxes below against exact final SHA; no retroactive green claim.
+- [ ] Execute P1 dispatcher/Safe Runner, WAL kill matrix, cross-branch placement and P2 benchmark gates separately; prototypes remain isolated.
+
 ## P0 implementation/prototype audit — 28.12.2026
 
 - [x] Prior full CI run 52378285105 completed successfully on SHA 5fac040f7a089a455a486ce54b03aed0330dc902.
