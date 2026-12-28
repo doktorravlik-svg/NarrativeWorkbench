@@ -9,6 +9,7 @@ from contextlib import nullcontext
 from .koboldcpp_client import GenerationCancelled, ProviderTimeout, ProviderUnavailable
 
 from .core_prompt import build_core_prompt
+from .narrative_style import compose_narrative_guidance
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
     GenerationInProgress, load_provider_config, provider_server_fingerprint)
 
@@ -636,7 +637,7 @@ class NovelForgeRuntime:
                  on_update=None, request_uid=None, capture_fidelity=None,
                  selected_draft_uid=None, parent_draft_uid=None,
                  include_notes=True, include_beats=False, scene_window=1, cancel_event=None, agent_role=None, profile_override=None, output_lang=None, auto_repair_retries=None, regex_post_rules=None, core_source=None, preset_uid=None, preset_profile=None,
-                 continue_from_draft_uid=None, continue_prefix=None, steering_note=None):
+                 continue_from_draft_uid=None, continue_prefix=None, steering_note=None, narrative_settings=None):
         if mode not in ("Novel", "Co-writer", "Universal", "RP"):
             raise ValueError("mode must be Novel, Co-writer, Universal or RP")
         if not isinstance(prompt, str) or not prompt.strip():
@@ -716,6 +717,15 @@ class NovelForgeRuntime:
         # §6.2: a per-call preset core (core_source) replaces the runtime
         # default; None keeps the pre-preset behaviour byte-for-byte.
         system_parts = [build_core_prompt(core_source if core_source is not None else self.core_source, mode=mode)]
+        # Narrative style/genre controls affect prose presentation only. The
+        # composer explicitly subordinates them to Canon, POV, ACL and output
+        # contract rules; provider sampling remains a separate profile.
+        if narrative_settings is not None:
+            if not isinstance(narrative_settings, dict):
+                raise ValueError("narrative_settings must be an object")
+            narrative_guidance = compose_narrative_guidance(**narrative_settings)
+            if narrative_guidance:
+                system_parts.append(narrative_guidance)
         # Author Voice Sample (Phase 4 backlog): static style anchor stored in
         # project metadata, placed right after the Core prompt (before dynamic
         # context blocks) so it does not invalidate the KV cache across scenes.
