@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { createWorldInfoAuthorizationHandler } from '../novelforge/world-info-authorization-route.mjs';
 import { createWorldInfoProviderRequestGuard } from '../novelforge/world-info-provider-guard.mjs';
 
@@ -56,8 +57,22 @@ export async function init(router) {
                 entries[String(entry.uid)] = { uid: entry.uid, content: entry.content };
             }
             await fs.mkdir(worlds, { recursive: true });
-            await fs.writeFile(path.join(worlds, 'NovelForgeProviderWire.json'),
-                JSON.stringify({ entries }), 'utf8');
+            const target = path.join(worlds, 'NovelForgeProviderWire.json');
+            const serialized = JSON.stringify({ entries });
+            let existing;
+            try { existing = await fs.readFile(target, 'utf8'); }
+            catch (error) { if (error.code !== 'ENOENT') throw error; }
+            if (existing !== serialized) {
+                // Never expose a partially written lorebook to the authoritative
+                // snapshot reader. Use a unique sibling and atomic rename.
+                const temporary = target + '.' + process.pid + '.' + crypto.randomUUID() + '.tmp';
+                try {
+                    await fs.writeFile(temporary, serialized, { encoding: 'utf8', flag: 'wx' });
+                    await fs.rename(temporary, target);
+                } finally {
+                    await fs.rm(temporary, { force: true });
+                }
+            }
             globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__ =
                 (providerRequest, providerResponse) => guard.acquire(providerRequest, providerResponse);
             await authorize(request, response);
