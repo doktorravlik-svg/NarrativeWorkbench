@@ -218,3 +218,40 @@ test('overlapping generation identities cannot cross the real fence or reach pro
     assert.deepEqual(delivered,['first','second']);
     assert.deepEqual(await fs.readdir(dir),['registry.json']);
 });
+
+
+test('dispatch fence attempts unlink after actual handle close reports failure',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-close-fault-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    let unlinks=0, callbacks=0;
+    const io={
+        open:async (...args)=>{
+            const handle=await fs.open(...args);
+            return {close:async()=>{await handle.close();throw Error('injected close failure');}};
+        },
+        unlink:async p=>{unlinks++;return fs.unlink(p);}
+    };
+    const fence=createWorldInfoPolicyFence(file,io);
+    await assert.rejects(fence(async()=>{callbacks++;return 'completed';}),/injected close failure/);
+    assert.equal(callbacks,1);assert.equal(unlinks,1);
+    assert.deepEqual(await fs.readdir(dir),['registry.json']);
+    await createWorldInfoPolicyFence(file)(async()=>{});
+});
+test('unlink failure is visible and retained lock denies subsequent dispatch',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-unlink-fault-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const io={open:(...args)=>fs.open(...args),unlink:async()=>{throw Error('injected unlink failure');}};
+    await assert.rejects(createWorldInfoPolicyFence(file,io)(async()=>{}),/injected unlink failure/);
+    let calls=0;
+    const result=await dispatchRaw({withPolicyFence:createWorldInfoPolicyFence(file),
+        readDispatchState:stableState,generation:generationInput(),
+        prepare:async()=>({allowed:true,generation_id:'g',books:[]}),
+        buildRequest:async()=>({}),provider:async()=>{calls++;}});
+    assert.equal(result.reason,'policy_fence_unavailable');assert.equal(calls,0);
+    await fs.unlink(file+'.lock');
+    await createWorldInfoPolicyFence(file)(async()=>{});
+});
