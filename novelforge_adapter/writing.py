@@ -552,7 +552,7 @@ class WritingMixin:
                                    expected_version, expected_revision, reason, actor):
         """CAS update/revoke under the configured shared World Info writer fence."""
         import os
-        registry_path = os.environ.get("NOVELFORGE_REGISTRY_PATH")
+        registry_path = os.environ.get("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH")
         if registry_path:
             from .world_info_policy_lock import world_info_policy_writer_lock
             with world_info_policy_writer_lock(registry_path):
