@@ -7,6 +7,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -286,9 +287,17 @@ class StateConditionACLIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.fx = _Fixture()
         self.a = self.fx.adapter
+        self.policy_directory = tempfile.TemporaryDirectory()
+        self.policy_registry_path = str(Path(self.policy_directory.name) / "world-info-policy-registry.json")
+        self._policy_env = patch.dict(os.environ, {
+            "NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH": self.policy_registry_path,
+        })
+        self._policy_env.start()
 
     def tearDown(self):
         self.fx.close()
+        self._policy_env.stop()
+        self.policy_directory.cleanup()
 
     def install(self, entries):
         raw = {"entries": entries}
