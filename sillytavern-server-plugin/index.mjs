@@ -124,6 +124,8 @@ function startWorker() {
 
 async function callWorker(op, args = {}) {
     await startWorker();
+    // Shutdown may begin while an existing startup-health promise is awaited.
+    if (shuttingDown) throw new Error('NovelForge plugin is shutting down');
     if (!worker || worker.exitCode !== null) throw new Error('NovelForge worker is not running');
     if (pending.size >= MAX_PENDING_WORKER_REQUESTS) throw new Error('NovelForge worker request limit reached');
     const id = nextRequestId++;
