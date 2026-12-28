@@ -212,6 +212,43 @@ export async function init(router) {
             response.status(status).json({ ok: false, error: 'Authoritative World Info snapshot set unavailable' });
         }
     });
+
+    // Called only by the patched ST pre-injection extension consumer. The request
+    // contains candidate books, but authorization uses server-owned snapshots,
+    // policy registry and SQLite mapping; no client policy or revision is trusted.
+    router.post('/world-info/authorize', async (request, response) => {
+        const worldsDirectory = request.user?.directories?.worlds;
+        if (typeof worldsDirectory !== 'string' || !worldsDirectory) {
+            response.status(403).json({ ok: false, error: 'Authenticated SillyTavern user directory is unavailable' });
+            return;
+        }
+        const body = request.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            typeof body.generation_id !== 'string' || !body.generation_id.trim() ||
+            typeof body.branch_uid !== 'string' || !body.branch_uid.trim() ||
+            typeof body.character_avatar !== 'string' || !body.character_avatar.trim() ||
+            !Array.isArray(body.books) || body.books.length > 64 ||
+            body.books.some(book => !book || typeof book !== 'object' ||
+                typeof book.name !== 'string' || !Array.isArray(book.entries)) ||
+            body.books.reduce((total, book) => total + book.entries.length, 0) > 20000) {
+            response.status(400).json({ ok: false, error: 'Invalid World Info authorization request' });
+            return;
+        }
+        try {
+            const result = await prepareWorldInfoForHost({
+                generationId: body.generation_id,
+                branchUid: body.branch_uid,
+                characterAvatar: body.character_avatar,
+                books: body.books,
+                readSnapshots: names => readAuthoritativeWorldInfoSnapshots(worldsDirectory, names),
+                loadPolicies: createWorldInfoPolicyLoader(registryPath),
+                workerCall: callWorker,
+            });
+            response.json({ ok: true, result });
+        } catch {
+            response.status(503).json({ ok: false, error: 'World Info authorization service unavailable' });
+        }
+    });
     // Read-only operator visibility. A lock's age never authorizes takeover.
     router.get('/world-info/policy-lock', async (_request, response) => {
         try {
