@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence, inspectWorldInfoPolicyLock } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
+import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence, inspectWorldInfoPolicyLock, recoverWorldInfoPolicyLock } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
+import { createWorldInfoLockOwnerRecord, writeWorldInfoLockOwner } from '../sillytavern-server-plugin/world-info-lock-owner.mjs';
 import { dispatchAuthorizedWorldInfo as dispatchRaw } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
 const stableState=async g=>({mapping:{branch_uid:g.branchUid,character_avatar:g.characterAvatar,pov_uid:'p',revision:1},
     snapshots:g.books.map(b=>({name:b.name,host_revision:'a'.repeat(64)}))});
@@ -323,6 +324,80 @@ test('operator lock inspection is read-only and never claims stale ownership', a
     assert.deepEqual(await inspectWorldInfoPolicyLock(file),{state:'unsafe_type',recoverable:false});
 });
 
+
+test('explicit recovery removes only a dead-owner lock matching device inode and nonce', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-recover-stale-'));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'registry.json');
+    const lock = file + '.lock';
+    const handle = await fs.open(lock, 'wx', 0o600);
+    const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
+    await writeWorldInfoLockOwner(handle, owner);
+    const identity = await handle.stat();
+    await handle.close();
+
+    const options = { host: os.hostname(), isProcessAlive: () => 'dead' };
+    const inspection = await inspectWorldInfoPolicyLock(file, options);
+    assert.equal(inspection.state, 'stale_candidate');
+    assert.equal(inspection.recoverable, true);
+    assert.equal(inspection.owner.nonce, owner.nonce);
+    await assert.rejects(recoverWorldInfoPolicyLock(file, {
+        dev: identity.dev, ino: identity.ino, nonce: '0'.repeat(32),
+    }, options), /owner identity is unknown|does not match/i);
+    assert.equal((await fs.stat(lock)).isFile(), true);
+
+    const recovered = await recoverWorldInfoPolicyLock(file, {
+        dev: identity.dev, ino: identity.ino, nonce: owner.nonce,
+    }, options);
+    assert.equal(recovered.recovered, true);
+    assert.equal(recovered.owner.nonce, owner.nonce);
+    await assert.rejects(fs.stat(lock), { code: 'ENOENT' });
+    await assert.rejects(fs.stat(lock + '.recovery'), { code: 'ENOENT' });
+});
+
+test('explicit recovery refuses live, unknown-host, malformed and replaced lock owners', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-recover-refuse-'));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'registry.json');
+    const lock = file + '.lock';
+    const handle = await fs.open(lock, 'wx', 0o600);
+    const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
+    await writeWorldInfoLockOwner(handle, owner);
+    const identity = await handle.stat();
+    await handle.close();
+    const expected = { dev: identity.dev, ino: identity.ino, nonce: owner.nonce };
+    await assert.rejects(recoverWorldInfoPolicyLock(file, expected, {
+        host: os.hostname(), isProcessAlive: () => 'alive',
+    }), /alive or its state is unknown/);
+    await assert.rejects(recoverWorldInfoPolicyLock(file, expected, {
+        host: 'different-host', isProcessAlive: () => 'dead',
+    }), /owner identity is unknown/);
+    assert.equal((await fs.stat(lock)).isFile(), true);
+
+    await fs.unlink(lock);
+    await fs.writeFile(lock, 'legacy owner without verifiable identity');
+    await assert.rejects(recoverWorldInfoPolicyLock(file, expected, {
+        host: os.hostname(), isProcessAlive: () => 'dead',
+    }), /owner identity is unknown/);
+    assert.equal(await fs.readFile(lock, 'utf8'), 'legacy owner without verifiable identity');
+});
+
+test('recovery lock contention refuses concurrent recovery without touching policy lock', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-recover-busy-'));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'registry.json');
+    const lock = file + '.lock';
+    const handle = await fs.open(lock, 'wx', 0o600);
+    const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
+    await writeWorldInfoLockOwner(handle, owner);
+    const identity = await handle.stat();
+    await handle.close();
+    await fs.writeFile(lock + '.recovery', 'recovery in progress');
+    await assert.rejects(recoverWorldInfoPolicyLock(file, {
+        dev: identity.dev, ino: identity.ino, nonce: owner.nonce,
+    }, { host: os.hostname(), isProcessAlive: () => 'dead' }), { code: 'EEXIST' });
+    assert.equal((await fs.stat(lock)).isFile(), true);
+});
 
 test('dispatch fence never unlinks a replaced lock path',async t=>{
     const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-lock-replace-'));
