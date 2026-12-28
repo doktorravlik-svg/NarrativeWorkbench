@@ -146,3 +146,24 @@ test('provider guard rejects a changed POV mapping revision before dispatch', as
     await assert.rejects(() => fx.guard.acquire(providerRequest(fx), new EventEmitter()));
     await waitForNoLock(fx.registry);
 });
+
+test('provider guard validates the final serialized Text Completion payload', async t => {
+    const fx = await fixture(t);
+    await authorize(fx);
+    const request = providerRequest(fx);
+    const response = new EventEmitter();
+    await fx.guard.acquire(request, response);
+    assert.throws(() => request.novelforgeWorldInfoValidate(JSON.stringify({
+        prompt: 'DENIED_SENTINEL_7f92 must never reach provider.',
+    })), /final provider payload/);
+    response.emit('finish');
+    await waitForNoLock(fx.registry);
+});
+
+test('provider guard rejects a changed policy-registry revision before dispatch', async t => {
+    const fx = await fixture(t);
+    await authorize(fx);
+    await fs.writeFile(fx.registry, JSON.stringify({ version: 1, policies: [], retired: [] }));
+    await assert.rejects(() => fx.guard.acquire(providerRequest(fx), new EventEmitter()));
+    await waitForNoLock(fx.registry);
+});
