@@ -1,3 +1,16 @@
+## P0 — final provider payload boundary hardening (28.12.2026)
+
+This is an implementation checkpoint, not provider-wire acceptance.
+
+- [x] Chat Completion host patch now fails closed for provider branches that do not share the final common dispatch path; strict mode permits only OPENAI, OPENROUTER and CUSTOM sources.
+- [x] Chat Completion validator runs again on the final serialized config.body immediately before the common outbound fetch, after prompt and additional body transformations.
+- [x] Text Completion validator remains on the final serialized args.body immediately before outbound fetch, after API-specific body filtering; applies before streaming and non-streaming branches.
+- [x] Added regression coverage for a denied sentinel in the serialized final Chat Completion body.
+- [ ] Exact pinned-host patch application/syntax check and full Node + Adapter + Windows CI on the new commit.
+- [ ] Capture actual outbound request bodies at a local mock Chat Completion and Text Completion provider in the running pinned ST server; exercise streaming and non-streaming allow/deny paths.
+- [ ] Confirm the browser extension's envelope reaches the backend on both paths in a real browser-driven generation. This is not yet tested.
+- No live provider-wire capture or end-to-end authorization success is claimed by the unit tests.
+
 ## P0 — pinned SillyTavern runtime-loader smoke (28.12.2026)
 
 This section supersedes the older top-level P0 checklist where it conflicts with the later exact-head provider-dispatch audit.
