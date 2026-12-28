@@ -99,7 +99,10 @@ function startWorker() {
     attachWorkerLifecycle({
         child: spawnedWorker,
         isCurrent: () => worker === spawnedWorker,
-        onError: error => failPending(error),
+        onError: error => {
+            workerInputFailed = true;
+            failPending(error);
+        },
         onExit: (code, signal) => {
             const error = new Error(`NovelForge worker exited (code=${code}, signal=${signal})`);
             failPending(error);
@@ -257,9 +260,19 @@ export async function exit() {
     lineReader = null;
     try { current.stdin.end(); } catch { /* worker may already have exited */ }
     await new Promise((resolve) => {
+        let settled = false;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(forceKill);
+            resolve();
+        };
         if (current.exitCode !== null) return resolve();
-        const forceKill = setTimeout(() => current.kill(), 3000);
-        current.once('exit', () => { clearTimeout(forceKill); resolve(); });
+        const forceKill = setTimeout(() => {
+            try { current.kill(); } catch { /* process may already be gone */ }
+        }, 3000);
+        current.once('exit', finish);
+        current.once('close', finish);
     });
     failPending(new Error('NovelForge plugin is shutting down'));
 }
