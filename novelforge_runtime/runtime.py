@@ -901,7 +901,7 @@ class NovelForgeRuntime:
                             "selected_draft_uid":selected_draft_uid, "agent_role":agent_role,
                             "pov_char":pov_char, "output_lang":output_lang,
                             "system_prompt_lang":self.system_prompt_lang,
-                            "preset_uid":preset_uid},
+                            "preset_uid":preset_uid, "narrative_settings":narrative_settings},
                         regex_post_rules=regex_post_rules)
             except Exception as exc:
                 diagnostic("runtime_generation_failed", stage="candidate_persistence", error_type=type(exc).__name__)
@@ -991,7 +991,7 @@ class NovelForgeRuntime:
                                 "selected_draft_uid": selected_draft_uid, "agent_role": agent_role,
                                 "pov_char": pov_char, "output_lang": output_lang,
                                 "system_prompt_lang": self.system_prompt_lang,
-                                "preset_uid": preset_uid,
+                                "preset_uid": preset_uid, "narrative_settings":narrative_settings,
                                 "auto_repair_attempt": attempt},
                             # Preserved prose was already passed through regex post-processing
                             # during the initial validation; do not apply it a second time.
