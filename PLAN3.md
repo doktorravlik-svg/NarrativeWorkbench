@@ -1503,3 +1503,11 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] No pending request is automatically replayed after an ambiguous write/provider outcome.
 - [ ] Verify combined Linux/Windows CI for the transport and lifecycle changes; no pass is claimed yet.
 - [ ] Explicit worker startup/shutdown ownership and host reload lifecycle tests remain open.
+
+
+### P0 — Worker child identity fencing during exit/restart (28.12.2026)
+
+- [x] Bind stdout reader and lifecycle callbacks to the exact spawned child instance.
+- [x] Ignore late `error`/ `exit` events from a retired child for current pending RPC state; retired stdout reader is closed without touching replacement resources.
+- [x] Clear the shared reader reference only when it still points to the exiting child's reader.
+- [ ] Add deterministic supervisor-level race tests with controlled old/new child event ordering and verify CI. This code change is not marked fully verified until that coverage passes.
