@@ -3,9 +3,9 @@ setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0.." || exit /b 2
 set "MODE=%~1"
 set "STROOT=%~2"
-if not defined PYTHON_EXE if exist "runtime_py\\python.exe" set "PYTHON_EXE=%CD%\\runtime_py\\python.exe"
+if not defined PYTHON_EXE if exist "runtime_py\python.exe" set "PYTHON_EXE=%CD%\runtime_py\python.exe"
 if exist "novelforge.local.bat" call "novelforge.local.bat"
-if not defined PYTHON_EXE if exist ".venv\\Scripts\\python.exe" set "PYTHON_EXE=%CD%\\.venv\\Scripts\\python.exe"
+if not defined PYTHON_EXE if exist ".venv\Scripts\python.exe" set "PYTHON_EXE=%CD%\.venv\Scripts\python.exe"
 if not defined PYTHON_EXE set "PYTHON_EXE=python"
 if not defined MODE set "MODE=full"
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss-fff"') do set "STAMP=%%I"
@@ -28,17 +28,17 @@ echo Usage: %~nx0 [quick^|full^|live^|st] [disposable-ST-path]
 exit /b 2
 
 :offline_quick
-python tools\local_test_runner.py --suite quick > "%RUNLOG%\console.log" 2>&1
+"%PYTHON_EXE%" tools\local_test_runner.py --suite quick > "%RUNLOG%\console.log" 2>&1
 set "RC=%errorlevel%"
 goto finish
 
 :offline_full
-python tools\local_test_runner.py --suite full > "%RUNLOG%\console.log" 2>&1
+"%PYTHON_EXE%" tools\local_test_runner.py --suite full > "%RUNLOG%\console.log" 2>&1
 set "RC=%errorlevel%"
 goto finish
 
 :live
-python tools\local_test_runner.py --suite full --live-generation > "%RUNLOG%\console.log" 2>&1
+"%PYTHON_EXE%" tools\local_test_runner.py --suite full --live-generation > "%RUNLOG%\console.log" 2>&1
 set "RC=%errorlevel%"
 goto finish
 
