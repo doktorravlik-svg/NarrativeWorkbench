@@ -32,6 +32,6 @@ export function writeWorkerRequest(stream, message) {
             stream.on('close', cleanupOnClose);
         }
         try { stream.write(payload, finish); }
-        catch (error) { finish(error); }
+        catch (error) { cleanup(); finish(error); }
     });
 }
