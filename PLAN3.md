@@ -1512,4 +1512,6 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Clear the shared reader reference only when it still points to the exiting child's reader.
 - [x] Fence plugin shutdown before awaiting runner stop; reject new worker startup during teardown and release pending requests when no child remains.
 - [x] Recheck shutdown admission after awaiting an in-flight worker startup promise, closing the startup/teardown race.
-- [ ] Add deterministic supervisor-level race tests with controlled old/new child event ordering and verify CI. This code change is not marked fully verified until that coverage passes.
+- [x] Extracted child identity-fenced lifecycle callbacks into `worker-lifecycle.mjs`; tests cover retired-child late error/exit, current-child delivery and invalid input.
+- [x] Added lifecycle module syntax check and both transport/lifecycle Node suites to backend CI.
+- [ ] Verify exact CI for the combined supervisor/lifecycle package. This code change is not marked fully verified until that coverage passes.
