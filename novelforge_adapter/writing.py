@@ -550,20 +550,17 @@ class WritingMixin:
 
     def set_world_info_pov_mapping(self, branch_uid, character_avatar, pov_uid, *,
                                    expected_version, expected_revision, reason, actor):
-        """CAS update/revoke under the configured shared World Info writer fence."""
+        """CAS update/revoke; the shared policy-registry lock is mandatory in every process."""
         import os
         registry_path = os.environ.get("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH")
-        if registry_path:
-            from .world_info_policy_lock import world_info_policy_writer_lock
-            with world_info_policy_writer_lock(registry_path):
-                return self._set_world_info_pov_mapping_unfenced(
-                    branch_uid, character_avatar, pov_uid,
-                    expected_version=expected_version, expected_revision=expected_revision,
-                    reason=reason, actor=actor)
-        return self._set_world_info_pov_mapping_unfenced(
-            branch_uid, character_avatar, pov_uid,
-            expected_version=expected_version, expected_revision=expected_revision,
-            reason=reason, actor=actor)
+        if not registry_path:
+            raise StorageError("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH is required for World Info POV mutations")
+        from .world_info_policy_lock import world_info_policy_writer_lock
+        with world_info_policy_writer_lock(registry_path):
+            return self._set_world_info_pov_mapping_unfenced(
+                branch_uid, character_avatar, pov_uid,
+                expected_version=expected_version, expected_revision=expected_revision,
+                reason=reason, actor=actor)
 
     def _set_world_info_pov_mapping_unfenced(self, branch_uid, character_avatar, pov_uid, *,
                                              expected_version, expected_revision, reason, actor):
