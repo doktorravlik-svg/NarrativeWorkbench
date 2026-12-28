@@ -120,10 +120,11 @@ operation is not exposed through the public `/rpc` allowlist or an HTTP route.
 Lock acquisition fails closed if another dispatch or policy writer owns it.
 An abandoned lock remains operator-only; no age/PID takeover is attempted.
 
-This coordinates only callers using that trusted server-side entry point.
-Direct Adapter callers and native SillyTavern World Info file writes are not
-automatically serialized by it. Native World Info ACL remains unsupported
-until the pinned host pre-injection integration and provider-request tests pass.
+This section describes the pre-host-patch state. The pinned 1.20.1 patch now
+wraps native World Info edit/import/delete routes, and the public Adapter POV
+mapping method also acquires the shared lock whenever NOVELFORGE_REGISTRY_PATH
+is configured. Separate Adapter processes without that environment variable
+still bypass the lock.
 
 
 ## Patched native World Info authorization
