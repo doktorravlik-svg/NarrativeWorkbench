@@ -35,6 +35,7 @@ from .runtime import (GenerationInProgress, resolve_output_lang, output_language
                        resolve_author_voice_sample, resolve_author_note_for_generation,
                        apply_author_note)
 from .core_prompt import build_core_prompt
+from .narrative_style import compose_narrative_guidance
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -2540,6 +2541,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         value = data.get(field)
                         if value is not None and not isinstance(value, str):
                             raise ValueError(field + " must be text")
+                    narrative_settings = data.get("narrative_settings")
+                    if narrative_settings is not None:
+                        if not isinstance(narrative_settings, dict):
+                            raise ValueError("narrative_settings must be an object")
+                        # Validate before provider work and before any draft mutation.
+                        compose_narrative_guidance(**narrative_settings)
                     profile_override = data.get("profile_override")
                     if profile_override is not None and not isinstance(profile_override, dict):
                         raise ValueError("profile_override must be an object")
@@ -2984,7 +2991,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         core_source=_preset_core, preset_uid=_preset_uid,
                         preset_profile=_preset_profile,
                         continue_from_draft_uid=continue_from_draft_uid,
-                        continue_prefix=continue_prefix, steering_note=steering_note)
+                        continue_prefix=continue_prefix, steering_note=steering_note,
+                        narrative_settings=narrative_settings)
                     self._send(200, {"ok": True, "generation": result, "preset_reason": _preset_reason})
                 elif self.path == "/api/drafts/manual":
                     branch_uid = data.get("branch_uid")
