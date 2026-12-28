@@ -19,7 +19,8 @@ const workerPath = path.join(pluginDir, 'worker.py');
 const pythonCommand = process.env.NOVELFORGE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const dataRoot = globalThis.DATA_ROOT || process.cwd();
 const databasePath = process.env.NOVELFORGE_DB_PATH || path.join(dataRoot, 'novelforge', 'novelforge.sqlite3');
-const registryPath = path.resolve(process.env.NOVELFORGE_REGISTRY_PATH || path.join(repoRoot, 'novelforge_fields.registry.json'));
+const fieldRegistryPath = path.resolve(process.env.NOVELFORGE_REGISTRY_PATH || path.join(repoRoot, 'novelforge_fields.registry.json'));
+const worldInfoPolicyRegistryPath = path.resolve(process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH || path.join(dataRoot, 'novelforge', 'world-info-policy-registry.json'));
 const allowedOperations = new Set([
     'health', 'ensure_branch', 'get_state_version', 'validate_output_contract', 'orchestrate_strict',
     'list_writing_targets', 'list_drafts', 'review_draft', 'reject_draft', 'accept_draft',
@@ -66,7 +67,7 @@ function startWorker() {
     worker = spawn(pythonCommand, [workerPath], {
         cwd: repoRoot,
         stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, NOVELFORGE_DB_PATH: databasePath, NOVELFORGE_REGISTRY_PATH: registryPath },
+        env: { ...process.env, NOVELFORGE_DB_PATH: databasePath, NOVELFORGE_REGISTRY_PATH: fieldRegistryPath, NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: worldInfoPolicyRegistryPath },
         windowsHide: true,
     });
     const spawnedWorker = worker;
@@ -143,8 +144,8 @@ async function callWorker(op, args = {}) {
 
 // Trusted host integration may call this only with a server-owned policy loader.
 // Deliberately not registered as an HTTP endpoint until host provenance exists.
-export function createTrustedWorldInfoPreparer(worldsDirectory, registryPath) {
-    const loadPolicies = createWorldInfoPolicyLoader(registryPath);
+export function createTrustedWorldInfoPreparer(worldsDirectory, policyRegistryPath = worldInfoPolicyRegistryPath) {
+    const loadPolicies = createWorldInfoPolicyLoader(policyRegistryPath);
     return input => prepareWorldInfoForHost({ ...input, loadPolicies, workerCall: callWorker,
         readSnapshots: names => readAuthoritativeWorldInfoSnapshots(worldsDirectory, names) });
 }
@@ -159,10 +160,10 @@ export async function updateTrustedWorldInfoPovMapping(input) {
 }
 
 export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistryPath, buildRequest, provider) {
-    // The worker's SQLite mapping writer is locked against registryPath from
-    // NOVELFORGE_REGISTRY_PATH. Reject a second path that would split the fence.
-    if (path.resolve(policyRegistryPath) !== path.resolve(registryPath)) {
-        throw new Error('World Info policy registry must match NOVELFORGE_REGISTRY_PATH');
+    // The worker's SQLite mapping writer and patched ST native writers share
+    // this dedicated policy registry lock, not the Adapter field-registry path.
+    if (path.resolve(policyRegistryPath) !== path.resolve(worldInfoPolicyRegistryPath)) {
+        throw new Error('World Info policy registry must match NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH');
     }
     const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
     const readDispatchState=createDispatchStateReader({
@@ -182,9 +183,17 @@ export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistry
 
 export async function init(router) {
     shuttingDown = false;
-    // The pinned ST core writer patch reads this process-wide path so native
-    // lorebook edits/imports/deletes use the exact same lock as policy and POV writes.
-    process.env.NOVELFORGE_REGISTRY_PATH = registryPath;
+    // The patched ST core writer and Python Adapter use this dedicated path;
+    // NOVELFORGE_REGISTRY_PATH remains reserved for the Adapter field registry.
+    process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH = worldInfoPolicyRegistryPath;
+    fs.mkdirSync(path.dirname(worldInfoPolicyRegistryPath), { recursive: true });
+    try {
+        fs.writeFileSync(worldInfoPolicyRegistryPath,
+            JSON.stringify({ version: 1, policies: [] }, null, 2),
+            { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+    }
     await startWorker();
     router.post('/world-info/snapshot', async (request, response) => {
         try {
@@ -219,12 +228,12 @@ export async function init(router) {
 
     // Authenticated route used by the patched ST pre-injection consumer.
     router.post('/world-info/authorize', createWorldInfoAuthorizationHandler({
-        registryPath, workerCall: callWorker,
+        registryPath: worldInfoPolicyRegistryPath, workerCall: callWorker,
     }));
     // Read-only operator visibility. A lock's age never authorizes takeover.
     router.get('/world-info/policy-lock', async (_request, response) => {
         try {
-            const lock = await inspectWorldInfoPolicyLock(registryPath);
+            const lock = await inspectWorldInfoPolicyLock(worldInfoPolicyRegistryPath);
             response.json({ ok: true, lock, recovery: 'operator_only' });
         } catch (error) {
             response.status(503).json({ ok: false, error: 'World Info policy lock state unavailable' });
