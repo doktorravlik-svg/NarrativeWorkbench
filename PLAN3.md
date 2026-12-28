@@ -1511,4 +1511,5 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Ignore late `error`/ `exit` events from a retired child for current pending RPC state; retired stdout reader is closed without touching replacement resources.
 - [x] Clear the shared reader reference only when it still points to the exiting child's reader.
 - [x] Fence plugin shutdown before awaiting runner stop; reject new worker startup during teardown and release pending requests when no child remains.
+- [x] Recheck shutdown admission after awaiting an in-flight worker startup promise, closing the startup/teardown race.
 - [ ] Add deterministic supervisor-level race tests with controlled old/new child event ordering and verify CI. This code change is not marked fully verified until that coverage passes.
