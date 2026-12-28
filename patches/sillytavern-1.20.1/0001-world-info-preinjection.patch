@@ -58,9 +58,10 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 --- a/src/endpoints/worldinfo.js
 +++ b/src/endpoints/worldinfo.js
-@@ -8,1 +8,34 @@
+@@ -7,3 +7,36 @@
+ import { sync as writeFileAtomicSync } from 'write-file-atomic';
  import { tryParse } from '../util.js';
-+
+ 
 +/**
 + * Cooperate with NovelForge's policy/POV writer fence. If the plugin has not
 + * initialized, preserve stock ST behavior. Once configured, lock contention
@@ -93,6 +94,7 @@ diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 +    if (cleanup.length) throw new AggregateError(cleanup, 'World Info lock cleanup failed');
 +    return result;
 +}
++
 @@ -94,1 +127,1 @@
 -    fs.unlinkSync(pathToWorldInfo);
 +    withNovelForgeWorldInfoWriterFence(() => fs.unlinkSync(pathToWorldInfo));
