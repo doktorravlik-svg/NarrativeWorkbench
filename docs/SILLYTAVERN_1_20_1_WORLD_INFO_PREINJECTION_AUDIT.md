@@ -76,7 +76,9 @@ to an empty version-1 registry without replacing an existing file.
 
 Added tests cover authorization decision mapping, route validation, changed
 host files during revalidation, lock contention and structural patch hunk
-counts. These tests have not yet been executed in a local checkout. The patch
-has not yet been applied to a running SillyTavern installation. Direct Adapter
-writers and generation-lifetime serialization through provider HTTP dispatch
-remain blockers.
+counts. The automated CI suite passed these tests, applied the patch to a
+disposable checkout of the exact pinned source, and syntax-checked the patched
+host files. The patch has not yet been applied to or exercised in a running
+SillyTavern installation. Direct Adapter processes without the policy path
+and generation-lifetime serialization through provider HTTP dispatch remain
+blockers.
