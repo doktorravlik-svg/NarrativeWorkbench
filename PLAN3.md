@@ -1643,6 +1643,7 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] Added extension consumer that loads the complete ST World Info books, sends active branch/character context to the route, and admits only the returned authorized `world.uid` keys.
 - [x] Added shared-fence wrappers in the pinned host patch for native World Info edit/import/delete routes. Plugin init publishes the exact resolved registry path to the ST process.
 - [x] Added route tests for success, malformed input, host file change during revalidation, busy lock and missing authenticated user directory; added helper tests for mismatched/malformed authorization.
+- [x] Added a structural regression test for the pinned host patch's revision marker, fail-closed hook, native writer wrappers and unified-diff hunk counts.
 - [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1eb`; verify patch hunks against source and restore procedure.
 - [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
 - [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
