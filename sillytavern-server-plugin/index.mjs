@@ -149,6 +149,14 @@ export function createTrustedWorldInfoPreparer(worldsDirectory, registryPath) {
 }
 
 /** Server-owned adapter dispatch factory. Not a native ST hook or public endpoint. */
+/** Trusted server-to-server POV mapping mutation. Never exposed through /rpc or HTTP. */
+export async function updateTrustedWorldInfoPovMapping(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw new TypeError('POV mapping input required');
+    }
+    return callWorker('set_world_info_pov_mapping_internal', input);
+}
+
 export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistryPath, buildRequest, provider) {
     const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
     const readDispatchState=createDispatchStateReader({
