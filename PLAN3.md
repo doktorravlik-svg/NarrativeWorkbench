@@ -1,3 +1,12 @@
+## P0 lock diagnostics and writer fault coverage — 28.12.2026
+- [x] Writer supports injectable filesystem operations for deterministic fault testing; default production filesystem unchanged (fb5b120).
+- [~] Added real filesystem writer test preserving CAS primary error, close error and unlink error simultaneously; execution pending (a8ff9ca).
+- [x] Added read-only lock inspection: inode/device consistency, safe file type and fail-closed unknown ownership (ced8a29). No stale takeover.
+- [~] Added diagnostics regression for absent, legacy/unknown and directory lock states; execution pending (666d1bc).
+- [ ] Add ownership records and process-kill tests before any automated recovery; existing empty/legacy locks remain operator-only.
+- [ ] Coordinate mapping/native writers under shared authorization fence; real ST pre-scan and both provider HTTP formats remain unverified.
+- [ ] Run all backend tests after implementation package; current test additions are not a passing CI result.
+
 ## P0 unified continuation — error preservation and recovery boundary (28.12.2026)
 - [x] Dispatch fence preserves primary and independent close/unlink failures using AggregateError with primary cause (ab3b1dd).
 - [x] Writer preserves primary and independently attempts stage close, temporary file removal, lock close and lock unlink (9ba10ab).
