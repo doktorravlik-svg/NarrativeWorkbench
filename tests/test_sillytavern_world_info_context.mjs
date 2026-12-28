@@ -87,6 +87,8 @@ test('pre-injection decision stays denied for mismatched, malformed or incomplet
         { allowed: false, generation_id: 'gen-2', books: [] },
         { allowed: true, generation_id: 'gen-2', books: [{ name: 'Lore', entries: [{ uid: {} }] }] },
         { allowed: true, generation_id: 'gen-2', books: [] },
+        { allowed: true, generation_id: 'gen-2', books: [{ name: 'Lore', entries: [] }, { name: 'Lore', entries: [] }] },
+        { allowed: true, generation_id: 'gen-2', books: [{ name: 'Lore', entries: [{ uid: 1 }, { uid: 1 }] }] },
     ]) {
         const decision = base();
         assert.equal(applyWorldInfoAuthorizationDecision(decision, result), false);
