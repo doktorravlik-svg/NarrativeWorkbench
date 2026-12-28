@@ -21,8 +21,8 @@ are not reclaimed.
 3. From the SillyTavern repository root, verify and apply:
 
    ```bash
-   git apply --check /path/to/NarrativeWorkbench/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch
-   git apply /path/to/NarrativeWorkbench/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch
+   git apply --check --unidiff-zero /path/to/NarrativeWorkbench/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch
+   git apply --unidiff-zero /path/to/NarrativeWorkbench/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch
    ```
 
 4. Install the NarrativeWorkbench server plugin and frontend extension using
