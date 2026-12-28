@@ -158,3 +158,28 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
         return result;
     };
 }
+
+/** Read-only diagnostic for explicit operator recovery. Never authorizes deletion. */
+export async function inspectWorldInfoPolicyLock(registryPath) {
+    if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
+    const lockPath = registryPath + '.lock';
+    try {
+        const before = await fs.lstat(lockPath);
+        if (!before.isFile()) return {state:'unsafe_type',recoverable:false};
+        const handle = await fs.open(lockPath,'r');
+        try {
+            const opened = await handle.stat();
+            if (opened.dev !== before.dev || opened.ino !== before.ino)
+                return {state:'changed',recoverable:false};
+            const after = await fs.lstat(lockPath);
+            if (after.dev !== opened.dev || after.ino !== opened.ino ||
+                after.size !== opened.size || after.mtimeMs !== opened.mtimeMs)
+                return {state:'changed',recoverable:false};
+            return {state:'held_or_stale_unknown',recoverable:false,
+                size:opened.size,modifiedAt:new Date(opened.mtimeMs).toISOString()};
+        } finally { await handle.close(); }
+    } catch(error) {
+        if (error.code === 'ENOENT') return {state:'absent',recoverable:false};
+        throw error;
+    }
+}
