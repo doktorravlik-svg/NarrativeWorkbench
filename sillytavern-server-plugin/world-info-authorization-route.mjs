@@ -17,9 +17,9 @@ export function createWorldInfoAuthorizationHandler({ registryPath, workerCall }
         }
         const body = request.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            typeof body.generation_id !== 'string' || !body.generation_id.trim() ||
-            typeof body.branch_uid !== 'string' || !body.branch_uid.trim() ||
-            typeof body.character_avatar !== 'string' || !body.character_avatar.trim() ||
+            typeof body.generation_id !== 'string' || !body.generation_id.trim() || body.generation_id.length > 128 ||
+            typeof body.branch_uid !== 'string' || !body.branch_uid.trim() || body.branch_uid.length > 200 ||
+            typeof body.character_avatar !== 'string' || !body.character_avatar.trim() || body.character_avatar.length > 512 ||
             !Array.isArray(body.books) || body.books.length < 1 || body.books.length > 64 ||
             body.books.some(book => !book || typeof book !== 'object' ||
                 typeof book.name !== 'string' || !Array.isArray(book.entries)) ||
