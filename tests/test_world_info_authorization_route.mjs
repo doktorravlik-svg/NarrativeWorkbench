@@ -81,7 +81,7 @@ test('authorization route denies when host World Info changes during revalidatio
                 }));
             }
             return { generation_id: args.generation_id, allowed: true, reason: null,
-                pov_uid: 'pov-1', books: args.books };
+                pov_uid: 'pov-1', _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 }, books: args.books };
         },
     });
     const res = response();
