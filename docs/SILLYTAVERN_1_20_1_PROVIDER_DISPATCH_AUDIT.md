@@ -20,8 +20,8 @@ The working branch now contains a generation-local authorization path from nativ
 ## Supported generation paths
 
 Strict native World Info ACL is supported only for:
-- Chat Completion (`main_api === 'openai'`), streaming and non-streaming.
-- Text Completion (`main_api === 'textgenerationwebui'`), streaming and non-streaming, including quiet generation through the non-streaming request path.
+- Chat Completion (`main_api === 'openai'`) for the common `OPENAI`, `OPENROUTER` and `CUSTOM` dispatch sources, streaming and non-streaming. Other Chat Completion sources use separate transport helpers and are explicitly rejected while a strict World Info envelope is present.
+- Text Completion (`main_api === 'textgenerationwebui'`), streaming and non-streaming, including quiet generation through the non-streaming request path. The current live wire fixture exercises the `generic` Text Completion route; real KoboldCPP remains a local acceptance item.
 
 If an authorized World Info envelope exists while another generation API is selected, the patched host aborts rather than silently bypassing the provider guard. Group-chat context remains fail-closed because the extension does not yet resolve a member-specific POV identity.
 
@@ -29,7 +29,8 @@ If an authorized World Info envelope exists while another generation API is sele
 
 - One-shot authorization receipt and replay rejection.
 - Revalidation of host snapshots, POV mapping revision and policy-registry digest.
-- Denied sentinel rejection in nested Chat Completion request data and final serialized Text Completion payloads.
+- Denied sentinel rejection in nested Chat Completion request data, final serialized Chat Completion provider body and final serialized Text Completion payloads.
+- Pinned SillyTavern 1.20.1 runtime launch through the native server-plugin loader, including the actual Chat/Text Completion backend routes and captured HTTP request bodies at a local mock provider for streaming and non-streaming paths; denied requests are confirmed absent from provider captures.
 - Lock held until response finish/close; release on request abort and pre-dispatch failure.
 - Patch application against the exact pinned upstream commit.
 - Syntax checks for patched host generation, Chat/Text Completion and World Info files.
@@ -39,8 +40,8 @@ Exact-head CI run `52355859038` passed on commit `7e2fb375440607db2ef8de941f3163
 
 ## Remaining acceptance gates
 
-- Launch the exact pinned SillyTavern 1.20.1 source with the real plugin loader on supported Node.js 20+ and exercise a real local Chat Completion and Text Completion provider. CI source application and injected unit tests do not prove live runtime behavior.
-- Capture and inspect the actual provider-bound HTTP bodies for each supported backend in a live runtime, including custom Chat Completion providers and streaming.
+- Drive the actual browser extension through a browser-based generation so the generation envelope is proven to survive the browser hooks and reach both patched backend routes. The provider-wire fixture uses a synthetic worker authorization result and does not prove browser-to-Adapter/SQLite ACL decisions.
+- Run the same wire capture against the user's actual local KoboldCPP build and the configured local Chat Completion provider; current CI uses a deterministic local mock HTTP provider and Text Completion `generic` route.
 - The patch rollback was exercised in CI on the exact pinned checkout with `git apply -R --check`, `git apply -R`, and a clean `git diff`. The local install/backup/restore procedure still needs a user-environment run.
 - Require the same absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` in every separately launched Adapter or SillyTavern process allowed to mutate POV mappings or native World Info files. The public Adapter POV mutation method now fails closed when the variable is absent. A process configured with a different absolute path would still create a separate lock namespace; direct SQLite or private unfenced writes are outside the supported API.
 - Design safe crash recovery for a held lock using verified owner identity and exclusive recovery coordination. Age/PID-only stale-lock deletion remains prohibited.
@@ -65,16 +66,24 @@ The smoke uses Node.js 22 (within the pinned package's declared `>=20` engine
 range) and Python 3.14. It runs against disposable config/data directories and
 does not touch a user's SillyTavern installation.
 
-This native server-plugin loader and worker startup smoke passed in Actions run
-`52361485144` (run 8195) on code commit
-`4e569c97e2e45c49893a2537f8ec897335c55de5`. The log confirms SillyTavern
-1.20.1, Node 22.24.0, plugin initialization, one registered server plugin,
-Adapter `0.2.3.0-rc1`, schema `0.2.8`, and successful policy-lock route probing.
-This closes the CI native server-plugin loader and worker startup gate only. It does **not** load the browser extension,
-configure a real completion provider, send Chat/Text Completion requests, or
-capture provider-bound HTTP bodies. Streaming/non-streaming provider-wire
-acceptance, user Windows installation/rollback, cross-process registry-path
-consistency and safe stale-lock recovery remain separate gates.
+The initial loader-only smoke passed in Actions run `52361485144` (run 8195)
+on code commit `4e569c97e2e45c49893a2537f8ec897335c55de5`.
+
+The expanded runtime test then passed its native loader and provider-wire
+exercise in Actions run `52365205178` (run 8217) on code commit
+`bbc75b22c0b2b075d452bfa9a71a798713429211`. It boots pinned SillyTavern
+1.20.1 on Node 22.24.0, loads both NovelForge and an ephemeral CI-only wire
+fixture plugin, starts Adapter `0.2.3.0-rc1` / schema `0.2.8`, and probes the
+policy-lock route. The fixture creates a synthetic authorized receipt, then
+sends real HTTP requests through the patched ST Chat Completion and Text
+Completion backend routes to a local mock provider. It captures four allowed
+provider requests (Chat/Text × streaming/non-streaming), confirms the
+authorization envelope is stripped, and confirms denied-sentinel requests
+never reach the mock provider. This validates the actual patched backend
+transport and provider-bound bodies, but not browser extension propagation or
+the real SQLite ACL authorization decision. The full Adapter and Windows CI
+jobs for that commit were still running at the time of this documentation
+update; see the exact-head Actions result before treating the overall matrix as green.
 
 ## Final provider-body validation correction (28.12.2026)
 
