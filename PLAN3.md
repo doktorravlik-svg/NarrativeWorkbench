@@ -1650,7 +1650,7 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`; verify patch hunks against source and restore procedure.
 - [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
 - [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
-- [ ] Require the same absolute NOVELFORGE_REGISTRY_PATH in every separately launched runtime allowed to mutate World Info POV mappings; a process with no configured path still bypasses the shared lock protocol.
+- [ ] Require the same absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH in every separately launched runtime allowed to mutate World Info POV mappings; a process with no configured path still bypasses the shared lock protocol.
 - [ ] Capture exact outbound Chat Completion and Text Completion HTTP bodies and prove no denied sentinel reaches any provider channel.
 - [ ] Run isolated SillyTavern 1.20.1 with the patched host, real plugin loader and supported Node runtime; source patch and tests alone are not runtime verification.
 
