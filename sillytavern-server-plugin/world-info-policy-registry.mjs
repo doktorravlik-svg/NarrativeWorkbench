@@ -123,3 +123,20 @@ export function createWorldInfoPolicyLoader(registryPath) {
         return { revision:digest(bytes), policies };
     };
 }
+
+/** Cooperative dispatch fence sharing the writer's exclusive lock. No stale-lock takeover. */
+export function createWorldInfoPolicyFence(registryPath) {
+    if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
+    const lockPath = registryPath + '.lock';
+    return async callback => {
+        if (typeof callback !== 'function') throw new TypeError('Fence callback required');
+        const lock = await fs.open(lockPath, 'wx', 0o600);
+        try {
+            await readRegistry(registryPath);
+            return await callback();
+        } finally {
+            await lock.close();
+            await fs.unlink(lockPath);
+        }
+    };
+}

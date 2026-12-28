@@ -37,7 +37,7 @@ export async function prepareWorldInfoForHost({ generationId, branchUid, charact
         const args = { generation_id: generationId, branch_uid: branchUid,
             character_avatar: characterAvatar, books: firstBooks, host_snapshots: firstSnapshots };
         const first = await workerCall('authorize_host_world_info_internal', args);
-        if (!first?.allowed) return deny(first?.reason || 'authorization_denied');
+        if (first?.allowed !== true || first.generation_id !== generationId || !Array.isArray(first.books)) return deny('authorization_denied');
         const secondSnapshots = await readSnapshots(names);
         const secondPolicies = await loadPolicies(branchUid);
         if (!isDeepStrictEqual(firstSnapshots, secondSnapshots)) return deny('host_snapshot_changed');
@@ -45,7 +45,7 @@ export async function prepareWorldInfoForHost({ generationId, branchUid, charact
         const second = await workerCall('authorize_host_world_info_internal', {
             ...args, books: bind(secondPolicies.policies), host_snapshots: secondSnapshots,
         });
-        if (!isDeepStrictEqual(first, second)) return deny('authorization_changed');
+        if (second?.allowed !== true || second.generation_id !== generationId || !Array.isArray(second.books) || !isDeepStrictEqual(first, second)) return deny('authorization_changed');
         return { generation_id: generationId, allowed: true, reason: null, books: second.books };
     } catch {
         return deny('trusted_bridge_unavailable');

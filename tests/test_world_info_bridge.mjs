@@ -8,7 +8,7 @@ const base = () => ({ generationId:'g', branchUid:'b', characterAvatar:'a',
     readSnapshots:async()=>[{name:'lore',host_revision:'x'}],
     loadPolicies:async()=>({revision:'a'.repeat(64),policies:[{book:'lore',source_uid:1,host_revision:'1',visibility:'character'},
         {book:'lore',source_uid:2,host_revision:'1',visibility:'author_only'}]}) });
-const worker = async (_, args) => ({allowed:true,_mapping:{revision:1},books:args.books.map(b=>({
+const worker = async (_, args) => ({allowed:true,generation_id:args.generation_id,_mapping:{revision:1},books:args.books.map(b=>({
     ...b,entries:b.entries.filter(e=>e.source_policy?.visibility==='character')}))});
 test('server policy replaces caller policy; denied sentinel never returned', async()=>{
     const result=await prepareWorldInfoForHost({...base(),workerCall:worker});
@@ -30,4 +30,12 @@ test('mapping change and worker failure deny',async()=>{
     }});
     assert.equal(result.allowed,false);
     assert.equal((await prepareWorldInfoForHost({...base(),workerCall:async()=>{throw Error('SECRET');}})).allowed,false);
+});
+
+test('worker must explicitly authorize the exact generation with a books array',async()=>{
+    for(const response of [{allowed:1,generation_id:'g',books:[]},{allowed:true,generation_id:'wrong',books:[]},
+        {allowed:true,generation_id:'g'},{allowed:true,books:[]}]){
+        const result=await prepareWorldInfoForHost({...base(),workerCall:async()=>response});
+        assert.equal(result.allowed,false);assert.deepEqual(result.books,[]);
+    }
 });

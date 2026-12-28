@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
-import { dispatchAuthorizedWorldInfo } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
+import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
+import { dispatchAuthorizedWorldInfo as dispatchRaw } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
+const dispatchAuthorizedWorldInfo = args => dispatchRaw({withPolicyFence:async cb=>cb(),...args});
 const policy = {branch_uid:'b',book:'lore',source_uid:1,source_hash:'a'.repeat(64),
     host_revision:1,policy_revision:1,visibility:'character',epistemic_role:'world_fact',known_by:[]};
 test('registry scopes by branch and detects duplicate identities',async t=>{
@@ -106,4 +107,32 @@ test('malformed or conflicting persisted tombstones fail closed',async t=>{
         {version:1,policies:[],retired:{}}]){
         await fs.writeFile(file,JSON.stringify(doc));await assert.rejects(load('b'));
     }
+});
+
+test('real shared fence blocks policy revocation until provider completes',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-fence-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const load=createWorldInfoPolicyLoader(file),write=createWorldInfoPolicyWriter(file),fence=createWorldInfoPolicyFence(file);
+    const revision=(await load('b')).revision;let release,entered;
+    const ready=new Promise(r=>entered=r),gate=new Promise(r=>release=r);let calls=0;
+    const dispatch=dispatchRaw({withPolicyFence:fence,generation:{generationId:'g'},
+        prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({messages:[]}),
+        provider:async()=>{calls++;entered();await gate;return 'ok';}});
+    await ready;
+    await assert.rejects(write(revision,[]));
+    const blocked=await dispatchRaw({withPolicyFence:fence,generation:{generationId:'g'},
+        prepare:async()=>{throw Error('must not run');},buildRequest:async()=>({}),provider:async()=>{calls++;}});
+    assert.equal(blocked.reason,'policy_fence_unavailable');assert.equal(calls,1);
+    release();assert.equal((await dispatch).dispatched,true);
+    await write(revision,[]);assert.equal((await load('b')).policies.length,0);
+});
+test('provider error propagates as uncertain and fence is released',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-error-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const fence=createWorldInfoPolicyFence(file);let calls=0;
+    await assert.rejects(dispatchRaw({withPolicyFence:fence,generation:{generationId:'g'},
+        prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({}),
+        provider:async()=>{calls++;throw Error('provider failed');}}),/provider failed/);
+    assert.equal(calls,1);await fence(async()=>{});
+    assert.deepEqual(await fs.readdir(dir),['registry.json']);
 });

@@ -76,3 +76,12 @@ test('registry CAS serializes writers, rejects stale and nonmonotonic updates',a
 - [ ] No automatic tombstone compaction, external-writer protection, stale-lock recovery, native interception or real provider capture is claimed. All writers must cooperate; registry replacement/rollback outside the writer can bypass history. Exact CI pending.
 
 - [x] Corrected CI-discovered test assembly error: restored executable Node test source from parent and retained new retirement regressions.
+
+### P0 — Cooperative World Info dispatch fence (28.12.2026)
+
+- [x] Added shared exclusive policy fence using the same lock as the cooperative CAS writer.
+- [x] Dispatch requires a fence; lock acquisition failure denies before preparation/provider invocation.
+- [x] Fence spans preparation, request construction and provider completion; concurrent cooperative writes fail while held.
+- [x] Worker authorization requires exact boolean true, generation identity and books array on both reads.
+- [x] Added real filesystem concurrency and provider error/cleanup regression tests.
+- [ ] CI pending for this commit. Native ST interception, host snapshot write synchronization, external writers, stale lock recovery, mapping synchronization and actual provider integration remain open. Fence is conservative and holds through provider completion; all policy writers must use the same path and protocol. Provider exceptions after invocation remain uncertain and propagate.
