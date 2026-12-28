@@ -69,7 +69,10 @@ export function createWorldInfoProviderRequestGuard({
         const requestedNames = new Set(names);
         const returnedNames = new Set();
         for (const book of result.books) {
-            if (!book || !nonblank(book.name) || !requestedNames.has(book.name) || returnedNames.has(book.name) || !Array.isArray(book.entries)) throw new TypeError('Invalid authorized book result');
+            if (!book || !nonblank(book.name) || !requestedNames.has(book.name) || returnedNames.has(book.name) ||
+                !/^[a-f0-9]{64}$/.test(book.host_revision || '') || !Array.isArray(book.entries)) {
+                throw new TypeError('Invalid authorized book result');
+            }
             returnedNames.add(book.name);
             for (const entry of book.entries) {
                 if (!entry || (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid))) {
