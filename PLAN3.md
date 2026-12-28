@@ -1,3 +1,15 @@
+## P0 implementation/prototype audit — 28.12.2026
+
+- [x] Prior full CI run 52378285105 completed successfully on SHA 5fac040f7a089a455a486ce54b03aed0330dc902.
+- [x] Corrected Windows smoke launcher direct registry/kobold routing (previous targets had no labels); commit 48d4852.
+- [x] Noninteractive isolated ST smoke requires an explicit disposable checkout path and NF_CONFIRM_DISPOSABLE_ST=YES; interactive confirmation retained.
+- [x] Added static regression coverage for goto label resolution and direct mode routing; commit 36341df.
+- [ ] Full CI on latest HEAD and actual Windows CMD execution remain unverified.
+- [~] KoboldCPP local smoke: implementation plus loopback mock regression fixture; live user's model not verified.
+- [~] ST native loader/provider dispatch: pinned runtime and synthetic worker decision verified historically; browser-driven production SQLite ACL remains unverified.
+- [~] Canonical shared registry path: implementation and tests exist; cross-process production provisioning and Windows junction acceptance remain open.
+- [ ] Windows installation/backup/rollback on disposable real checkout remains open.
+
 ## P0 continuation — local smoke regression gate (28.12.2026)
 
 - [x] Added isolated loopback HTTP fixture tests for the opt-in KoboldCPP smoke: success, model endpoint HTTP failure, empty generation, loopback URL restrictions and redacted report.
