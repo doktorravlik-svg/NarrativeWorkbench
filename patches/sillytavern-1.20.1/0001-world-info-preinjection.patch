@@ -1,0 +1,55 @@
+From 591f1eb Mon Sep 17 00:00:00 2001
+Subject: [PATCH] SillyTavern 1.20.1: fail-closed World Info pre-injection hook
+
+Pinned upstream: SillyTavern/SillyTavern@591f1eb (1.20.1)
+
+Strict mode is opt-in via extension_settings.novelforge.strictWorldInfoAcl.
+When disabled, stock World Info behavior is unchanged. When enabled, the
+authorization event defaults to deny; swallowed listener exceptions therefore
+cannot turn a failed authorization into an allow. Filtering happens before
+all prompt channels are built from allActivatedEntries.
+
+diff --git a/public/scripts/events.js b/public/scripts/events.js
+index 0000000..0000000 100644
+--- a/public/scripts/events.js
++++ b/public/scripts/events.js
+@@ -1,0 +1,0 @@
+@@
+     WORLD_INFO_ACTIVATED: 'world_info_activated',
++    WORLD_INFO_PRE_INJECTION: 'world_info_pre_injection',
+     TEXT_COMPLETION_SETTINGS_READY: 'text_completion_settings_ready',
+diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
+index 0000000..0000000 100644
+--- a/public/scripts/world-info.js
++++ b/public/scripts/world-info.js
+@@
+-    console.debug('[WI] --- BUILDING PROMPT ---');
++    // Strict ACL is opt-in. If enabled but the trusted consumer is missing,
++    // throws (the event emitter catches listener errors), or returns malformed
++    // data, no native World Info entry may reach any prompt output channel.
++    if (!isDryRun && extension_settings.novelforge?.strictWorldInfoAcl === true) {
++        const decision = {
++            required: true,
++            authorized: false,
++            generationId: uuidv4(),
++            entries: Array.from(allActivatedEntries.values()),
++            allowedEntryKeys: [],
++        };
++        await eventSource.emit(event_types.WORLD_INFO_PRE_INJECTION, decision);
++        if (decision.authorized !== true || !Array.isArray(decision.allowedEntryKeys) ||
++            decision.allowedEntryKeys.some(key => typeof key !== 'string')) {
++            allActivatedEntries.clear();
++        } else {
++            const allowed = new Set(decision.allowedEntryKeys);
++            for (const [key] of allActivatedEntries) {
++                if (!allowed.has(key)) allActivatedEntries.delete(key);
++            }
++        }
++    }
++
++    console.debug('[WI] --- BUILDING PROMPT ---');
+ 
+     // Forward-sorted list of entries for joining
+     const WIBeforeEntries = [];
+-- 
+2.45.0
