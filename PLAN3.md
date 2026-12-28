@@ -1681,3 +1681,26 @@ No native World Info production-security or full P0-complete claim until all unc
 - [ ] Hold the fence through Express response `finish` / `close`, with exactly-once cleanup, including stream abort and early route failure.
 - [ ] Capture the exact provider-bound Chat Completion and Text Completion bodies and assert denied-sentinel absence across every channel, overlapping and quiet generations, malformed/missing envelopes and source/policy changes.
 - [ ] Run exact-head CI and isolated SillyTavern 1.20.1 runtime tests on Node 20+ with the real plugin loader. This audit is source-level only; no provider interception or native World Info production-enforcement claim is made.
+
+
+## P0 — Generation-local World Info receipt and provider response fence (28.12.2026)
+
+Implementation added on the working branch; exact-head CI and live SillyTavern verification remain separate acceptance gates.
+
+- [x] The pinned host patch now allocates one generation ID in the generation-local Generate() call and threads it through getWorldInfoPrompt() into checkWorldInfo().
+- [x] The awaited pre-injection decision returns a non-prompt authorization envelope containing generation ID, branch UID and active character avatar.
+- [x] The extension fills branch/character identity only after the authenticated server authorization response succeeds.
+- [x] The authorization route creates a one-shot, process-local provider receipt only after an allow decision. Duplicate generation IDs are rejected.
+- [x] Added world-info-provider-guard.mjs: final provider dispatch re-runs server-owned host snapshot, policy and SQLite POV authorization under the shared policy lock; browser-supplied allow flags/revisions are not trusted.
+- [x] The provider guard holds the exclusive policy fence until Express response finish or close, and releases exactly once on response close, request abort or pre-dispatch failure. It does not perform automatic stale-lock recovery.
+- [x] The guard scans the initial provider request and the final serialized Text Completion payload / post-processed Chat Completion body for denied World Info entry content; the internal envelope is removed before provider forwarding.
+- [x] The pinned host patch carries the envelope through non-streaming and streaming Text Completion and Chat Completion paths. Unsupported generation APIs abort when an authorized World Info envelope exists rather than bypassing the guard.
+- [x] Added provider-guard regressions for response-finish/close lifecycle, one-shot receipt replay, denied sentinel rejection, host snapshot changes and pre-dispatch request abort.
+- [x] Extended the CI workflow to syntax-check the patched Chat/Text backend files and run the provider-guard Node tests; extended static patch assertions and the patch README.
+- [ ] Run the updated workflow against the exact latest branch HEAD after the final guard/abort-test edits. Earlier run 52352305624 failed at a malformed literal-newline insertion in the authorization route; corrected afterward. Run 52352744571 failed at the same insertion pattern in the extension; corrected afterward. These are recorded as failed CI runs, not passing evidence.
+- [ ] Confirm the current queued/in-progress run 52352916292 and then obtain an exact-HEAD run for the final guard/abort-test commits. Do not transfer a pass from an older SHA.
+- [ ] Add a real SillyTavern 1.20.1 runtime test with the actual plugin loader and a local Chat Completion and Text Completion provider; source patch application and injected unit tests do not prove live runtime behavior.
+- [ ] Test patch rollback (git apply -R) and backup/restore procedure in a disposable exact-version checkout.
+- [ ] Require the same absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH in every separately launched Adapter process allowed to mutate POV mapping; unconfigured external processes remain outside the shared lock protocol.
+- [ ] Validate that every supported external Adapter mutation path is lock-fenced; current guard only coordinates writers that use the shared filesystem lock.
+- Scope: working branch and PR #3 only. No schema migration, no main modification, no merge and no production-security completion claim.
