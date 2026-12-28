@@ -1862,3 +1862,13 @@ Implementation added on the working branch; exact-head CI and live SillyTavern v
 - [ ] Static launcher test and exact-HEAD CI are NOT RUN in this commit sequence; Windows CMD execution is NOT RUN.
 - [ ] Live KoboldCPP and isolated SillyTavern smoke remain operator-run checks. No claim of live model, browser ACL or ST production acceptance.
 - [ ] PLAN4 intentionally classifies Hybrid Memory and Style/Genre as PARTIAL/NOT DONE pending source-level end-to-end verification; docs and preset catalog do not prove runtime/UI wiring.
+
+
+## Narrative Style / Genre phase 1 and Hybrid Memory source audit — 28.12.2026
+
+- [x] Implemented bounded narrative prose guidance and generation API wiring; see docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md and PLAN4.md.
+- [x] Added Generate-panel style/genre/tone/intensity/dimension controls, local-device persistence, reset, and forwarding for standard, variant and continue generation.
+- [x] Added focused unit/UI contract tests and CI workflow step. Exact-head CI and Windows/browser visual checks remain NOT RUN.
+- [~] Style/Genre remains PARTIAL: no project/branch/scene scope synchronization, custom-profile CRUD/versioning, complete genre preset engine activation, conflict inspector, token comparison or full locale coverage.
+- [x] Audited Hybrid Memory source files: RRF, fail-closed boundary, ledger/writing bridges and offline retrieval experiments exist.
+- [ ] Hybrid Memory production generation integration remains NOT DONE: Runtime._build_context does not call the experimental retrieval bridges; source map, complete L1-L5 and multi-source ACL/revision gates remain open.
