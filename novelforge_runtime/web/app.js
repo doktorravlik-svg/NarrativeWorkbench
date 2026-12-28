@@ -841,7 +841,8 @@ async function runOneVariant(prompt, context, requestUid, temperature, index) {
       ? ($("generatePov")?.value.trim() || $("metaPov")?.value.trim() || null) : null,
     output_lang: $("generateOutputLang")?.value.trim() || projectOutputLangDefault() || null,
     preset_uid: effectiveValues.presetUid || null, preset_role: effectiveValues.presetRole || null,
-    scene_tags: effectiveValues.sceneTags, selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,\n    narrative_settings: getNarrativeStyleSettings(),
+    scene_tags: effectiveValues.sceneTags, selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,
+    narrative_settings: getNarrativeStyleSettings(),
   });
   return d;
 }
