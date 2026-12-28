@@ -150,7 +150,7 @@ diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends
 +            request.novelforgeWorldInfoValidate(request.body);
 +        }
 +        switch (request.body.chat_completion_source) {
-@@ -2748,3 +2759,4 @@
+@@ -2748,3 +2769,4 @@
          console.debug('Chat Completion request:', redactCustomKey(customAuth, requestBody));
  
 +        if (typeof request.novelforgeWorldInfoValidate === 'function') request.novelforgeWorldInfoValidate(config.body);
