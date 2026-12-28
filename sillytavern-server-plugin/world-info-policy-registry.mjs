@@ -1,4 +1,5 @@
 import os from 'node:os';
+import path from 'node:path';
 import { writeWorldInfoLockOwner, parseWorldInfoLockOwner, inspectProcessLiveness } from './world-info-lock-owner.mjs';
 import fs from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
@@ -209,6 +210,90 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
         await preserveErrors(primary, cleanup);
         return result;
     };
+}
+
+/**
+ * Explicit operator recovery for a lock whose owner PID is definitively absent
+ * on this same host. Requires the exact device/inode/nonce from inspection.
+ * Never runs automatically from dispatch or plugin startup.
+ */
+export async function recoverWorldInfoPolicyLock(registryPath, expected) {
+    if (!nonblank(registryPath) || !path.isAbsolute(registryPath) ||
+        !expected || !Number.isSafeInteger(expected.dev) || !Number.isSafeInteger(expected.ino) ||
+        !/^[a-f0-9]{32}$/.test(expected.nonce || '')) {
+        throw new TypeError('Absolute registry path and exact lock identity are required');
+    }
+    const lockPath = registryPath + '.lock';
+    const recoveryPath = lockPath + '.recovery';
+    let recoveryHandle, recoveryIdentity, primary, result;
+    const cleanup = [];
+    try {
+        recoveryHandle = await fs.open(recoveryPath, 'wx', 0o600);
+        const recoveryStat = await recoveryHandle.stat();
+        recoveryIdentity = { dev: recoveryStat.dev, ino: recoveryStat.ino };
+        await writeWorldInfoLockOwner(recoveryHandle);
+
+        const before = await fs.lstat(lockPath);
+        if (!before.isFile() || before.dev !== expected.dev || before.ino !== expected.ino) {
+            throw new Error('Policy lock identity does not match operator confirmation');
+        }
+        const handle = await fs.open(lockPath, 'r');
+        let ownerBytes, opened;
+        try {
+            opened = await handle.stat();
+            if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino) {
+                throw new Error('Policy lock changed while opening for recovery');
+            }
+            ownerBytes = await handle.readFile();
+        } finally {
+            await handle.close();
+        }
+        const afterRead = await fs.lstat(lockPath);
+        if (afterRead.dev !== opened.dev || afterRead.ino !== opened.ino ||
+            afterRead.size !== opened.size || afterRead.mtimeMs !== opened.mtimeMs) {
+            throw new Error('Policy lock changed while reading owner identity');
+        }
+        const owner = parseWorldInfoLockOwner(ownerBytes);
+        if (!owner || owner.nonce !== expected.nonce || owner.host !== os.hostname()) {
+            throw new Error('Policy lock owner identity is unknown or does not match this host');
+        }
+        if (inspectProcessLiveness(owner.pid) !== 'dead') {
+            throw new Error('Policy lock owner process is alive or its state is unknown');
+        }
+        const current = await fs.lstat(lockPath);
+        if (!current.isFile() || current.dev !== expected.dev || current.ino !== expected.ino ||
+            current.size !== opened.size || current.mtimeMs !== opened.mtimeMs) {
+            throw new Error('Policy lock changed before recovery unlink');
+        }
+        await fs.unlink(lockPath);
+        result = {
+            recovered: true,
+            owner: { pid: owner.pid, host: owner.host, nonce: owner.nonce, created_at: owner.created_at },
+            identity: { dev: current.dev, ino: current.ino },
+        };
+    } catch (error) {
+        primary = error;
+    }
+
+    if (recoveryHandle) {
+        try { await recoveryHandle.close(); } catch (error) { cleanup.push(error); }
+        if (!recoveryIdentity) {
+            cleanup.push(new Error('Recovery lock identity unavailable; refusing to unlink'));
+        } else {
+            try {
+                const current = await fs.lstat(recoveryPath);
+                if (current.isFile() && current.dev === recoveryIdentity.dev && current.ino === recoveryIdentity.ino) {
+                    await fs.unlink(recoveryPath);
+                } else {
+                    cleanup.push(new Error('Recovery lock identity changed; refusing to unlink'));
+                }
+            } catch (error) {
+                if (error.code !== 'ENOENT') cleanup.push(error);
+            }
+        }
+    }
+    await preserveErrors(primary, cleanup);
+    return result;
 }
 
 /** Read-only diagnostic for explicit operator recovery. Never authorizes deletion. */
