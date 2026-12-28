@@ -10,8 +10,17 @@ export function writeWorkerRequest(stream, message) {
             reject(new Error('NovelForge worker input unavailable'));
             return;
         }
-        try {
-            stream.write(payload, error => error ? reject(error) : resolve());
-        } catch (error) { reject(error); }
+        let settled = false;
+        const cleanup = () => stream.removeListener('error', onError);
+        const finish = error => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            if (error) reject(error); else resolve();
+        };
+        const onError = error => finish(error);
+        stream.on('error', onError);
+        try { stream.write(payload, finish); }
+        catch (error) { finish(error); }
     });
 }

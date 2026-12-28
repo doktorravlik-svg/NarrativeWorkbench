@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Writable } from 'node:stream';
+import { Writable, EventEmitter } from 'node:stream';
 import { writeWorkerRequest } from '../sillytavern-server-plugin/worker-transport.mjs';
 
 test('false write return remains accepted and is delivered exactly once', async () => {
@@ -25,4 +25,19 @@ test('write callback failure and unavailable stream reject without retry',async(
     const cyclic={};cyclic.self=cyclic;
     await assert.rejects(writeWorkerRequest(stream,cyclic));
     assert.equal(calls,1);
+});
+
+test('asynchronous stream error rejects once without uncaught error', async () => {
+    const stream = new EventEmitter();
+    stream.writable = true;
+    stream.destroyed = false;
+    let calls = 0;
+    stream.write = (payload, callback) => {
+        calls++;
+        setImmediate(() => { stream.emit('error', new Error('broken')); callback(new Error('broken')); });
+        return false;
+    };
+    await assert.rejects(writeWorkerRequest(stream, {id:3}), /broken/);
+    assert.equal(calls, 1);
+    assert.equal(stream.listenerCount('error'), 0);
 });
