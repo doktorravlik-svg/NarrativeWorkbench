@@ -42,7 +42,7 @@ test('authorization route binds client candidate to server snapshot and shared w
             calls++;
             assert.equal(op, 'authorize_host_world_info_internal');
             return { generation_id: args.generation_id, allowed: true, reason: null,
-                pov_uid: 'pov-1', _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 }, books: args.books };
+                pov_uid: 'pov-1', _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 }, books: args.books.map(book => ({ ...book, host_revision: args.host_snapshots.find(snapshot => snapshot.name === book.name)?.host_revision })) };
         },
     });
     const res = response();
@@ -129,7 +129,7 @@ test('authorization route registers a one-shot provider receipt only after allow
         registryPath: fx.registry,
         workerCall: async (op, args) => ({
             generation_id: args.generation_id, allowed: true, reason: null,
-            pov_uid: 'pov-1', _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 }, books: args.books,
+            pov_uid: 'pov-1', _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 }, books: args.books.map(book => ({ ...book, host_revision: args.host_snapshots.find(snapshot => snapshot.name === book.name)?.host_revision })),
         }),
         onAuthorized: async receipt => { receipts.push(receipt); },
     });
