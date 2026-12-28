@@ -1,3 +1,13 @@
+## P0 unified continuation — error preservation and recovery boundary (28.12.2026)
+- [x] Dispatch fence preserves primary and independent close/unlink failures using AggregateError with primary cause (ab3b1dd).
+- [x] Writer preserves primary and independently attempts stage close, temporary file removal, lock close and lock unlink (9ba10ab).
+- [ ] Execute fault-injection regressions against AggregateError semantics; add simultaneous primary + cleanup assertions and writer-specific injection.
+- [ ] Design stale-lock recovery with verified owner identity, process liveness, exclusive recovery coordination and revalidation; never reclaim based on age alone. No automatic unlink of an unknown lock. Require explicit operator recovery until implemented.
+- [ ] Synchronize SQLite POV mapping with dispatch authorization; coordinate native World Info writers and final authorization.
+- [ ] Implement and verify real SillyTavern pre-scan interception and Chat/Text Completion HTTP requests, including concurrent generation identities.
+- [ ] Run unified backend regression on exact final commit. No production readiness or CI success claim until verified.
+- Scope: working branch only; no schema bump in this error-handling patch; no main merge.
+
 ## Dispatch fence deterministic cleanup faults — 28.12.2026
 - [x] Added narrow injectable lock open/unlink operations to dispatch fence (1d5f12d); registry reads remain production filesystem operations.
 - [~] Added actual-filesystem close failure regression: close real handle, inject error, verify unlink attempt and reacquisition (7613461). Added unlink failure regression: verify retained lock, fail-closed dispatch and explicit test cleanup. Execution pending.
