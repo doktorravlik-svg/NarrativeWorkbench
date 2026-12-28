@@ -22,8 +22,12 @@ def world_info_policy_writer_lock(registry_path: str):
         fd = os.open(lock_path, flags, 0o600)
         stat = os.fstat(fd)
         identity = (stat.st_dev, stat.st_ino)
-        payload = f"pid={os.getpid()}\n".encode("ascii")
-        os.write(fd, payload)
+        payload = memoryview(f"pid={os.getpid()}\n".encode("ascii"))
+        while payload:
+            written = os.write(fd, payload)
+            if written <= 0:
+                raise OSError("short write while recording World Info lock owner")
+            payload = payload[written:]
         os.fsync(fd)
         yield
     except BaseException as error:
