@@ -32,6 +32,13 @@ are not reclaimed.
 5. Restart ST and enable **Enforce native World Info ACL** in the NovelForge
    extension only after the host patch is applied.
 
+The plugin stores the server-owned policy registry at
+`DATA_ROOT/novelforge/world-info-policy-registry.json` by default (override with
+`NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH`). If absent, startup creates an
+empty version-1 registry without overwriting an existing file. Empty means
+deny-all: provision explicit branch/book/source policies before enabling strict
+mode.
+
 When strict mode is off, stock World Info behavior is unchanged. When strict
 mode is on, the hook defaults to deny. Missing extension consumer, missing
 active character context, unsupported group context, unavailable Core,
