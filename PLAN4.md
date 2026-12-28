@@ -1,0 +1,89 @@
+# PLAN4 — verified implementation register and local acceptance
+
+This register separates implementation evidence from verification. It supplements PLAN3/PLAN2 history; it does not replace historical entries. A design or test file alone never makes an item complete.
+
+## Status vocabulary
+- DONE / no recheck: code and required checks passed on recorded exact SHA; no operator gate remains.
+- DONE / recheck on HEAD: passed on an earlier SHA; rerun after relevant changes.
+- PARTIAL: some implementation exists, but production paths or acceptance gates remain.
+- NOT DONE: no implementation evidence; design/spec only.
+- PROTOTYPE: isolated experiment; production behavior remains unchanged.
+- BLOCKED: contract, dependency or approval is unresolved.
+
+Always record source paths, test paths, exact SHA/run, and remaining gate. If a test did not run, say NOT RUN.
+
+## P0 — security, provider and SillyTavern
+
+| Item | Status | Evidence | Remaining gate |
+|---|---|---|---|
+| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | PLAN3 current-state evidence and pinned runtime harness | Exact-HEAD CI and disposable ST runtime |
+| Browser pre-injection authorization | PARTIAL | sillytavern-extension/world-info-preinjection.mjs and unit tests | Real browser + production Adapter/SQLite ACL |
+| World Info canonical registry path | PARTIAL | server-plugin/index.mjs and tests/test_world_info_registry_path.mjs | Windows junction and identical absolute path across processes |
+| Policy lock recovery | DONE / recheck on HEAD | recovery CLI and lock regressions in PLAN3 | Exact-HEAD CI; recovery remains explicit/manual |
+| KoboldCPP local smoke | PARTIAL | tools/test_local_koboldcpp.mjs and loopback fixture | Live local model and Windows CMD |
+| Isolated ST runtime smoke | PARTIAL | tools/run_local_st_kobold_smoke.bat | Disposable Windows checkout only |
+| Source Policy egress coverage | PARTIAL | typed registry/resolver and selected context/retrieval integrations | Audit prose/export/preview/legacy diff egress |
+| Permanent scene delete | BLOCKED | PLAN2 contract proposal; preview-only boundary | Explicit authorization, migration/rollback and dependency proof |
+| Repository deletion guard | DONE / recheck on HEAD | guard and CI tests | Exact-HEAD CI and destructive workflow audit |
+
+## P1 — lifecycle, queue and execution
+
+| Item | Status | Evidence | Remaining gate |
+|---|---|---|---|
+| Archive/restore | PARTIAL | Adapter/API and Navigator source | Browser lifecycle, stale preview and rollback |
+| Summary rollup/lineage | DONE / recheck on HEAD | PLAN2 implementation and SQLite regressions | Exact-head CI and production dispatcher |
+| Synopsis worker/dispatcher/Safe Runner | PARTIAL | durable queue and lease fencing | Production dispatcher, provider pin and cancellation/retry matrix |
+| Cross-branch placement | PARTIAL | branch visibility and placement foundation | Contract, migration and rollback matrix |
+| WAL process-kill recovery | NOT DONE | snapshot/recovery tests only | Disk-backed kill/reopen/replay/contention matrix |
+| Impact Preview | PARTIAL | inventory and read-only UI surfaces | Complete inventory and stale digest/version rejection |
+| Queue cancellation matrix | PARTIAL | lease-token fencing and selected retry tests | Pending/retry/leased/cancel/restart races |
+| Packaging | DONE / recheck on HEAD for CI; PARTIAL for live Windows | wheel checks in workflow | Disposable Windows install/backup/rollback |
+
+## Hybrid Memory — required product track
+
+| Subsystem | Status | Acceptance gate |
+|---|---|---|
+| Structured memory + FTS5 | PARTIAL | Deterministic retrieval with branch/POV/ACL/lifecycle/revision fences |
+| L1-L5 memory map | PARTIAL | Level-specific tests and provenance |
+| Semantic/vector retrieval | PROTOTYPE | Candidate-only; canonical facts remain authoritative |
+| Hybrid ranking/fallback | NOT DONE until end-to-end verified | Structured+FTS fallback without embeddings; explicit degraded status |
+| Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
+| User controls | NOT DONE until verified | Off/Structured/Lexical/Semantic/Hybrid/Auto, strict POV, budgets, limits, thresholds and dry-run |
+| Generation integration | PARTIAL | Prove final prompt contains only authorized, fresh, budgeted sources |
+
+## Narrative Style and Genre — required product track
+
+| Subsystem | Status | Acceptance gate |
+|---|---|---|
+| Core style presets | PARTIAL | Unique IDs, compatibility and actual generation binding |
+| Genre catalog | PARTIAL | Deduplicate IDs; every preset resolves to valid Core style |
+| Style Policy | PARTIAL | Readiness and precedence wired into generation |
+| Custom author styles | NOT DONE until verified | CRUD, scope, import/export, versioning and validation |
+| Genre/tone composition | NOT DONE until verified | Primary/secondary genre, tone/intensity and conflict resolution |
+| UI selectors/settings | NOT DONE until verified | Master toggle, presets/custom, scene override, persistence/localization |
+| Conflict inspector/token budget | NOT DONE | Explain precedence/conflicts and compare token cost |
+| Literary style dimensions | NOT DONE until verified | POV distance, description/dialogue density, rhythm, pacing, sensory detail, internal thought, metaphor, formality, restraint, show/tell |
+
+Style policy must not override Canon/security. Sampling profiles are separate. Distinguish UI Theme, Editor Style, Narrative Style, Genre, Tone, Model Profile and Writing Profile.
+
+## Local acceptance — single source of truth
+All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.bat. Outputs go to logs/local-acceptance/<timestamp>/; the Python runner keeps structured report, step logs, sanitized diagnostics and ZIP under data/local_test_runs/.
+- Default mode is offline; no model request and no story DB mutation.
+- Live KoboldCPP is opt-in and uses a temporary DB.
+- ST mode requires an explicitly disposable checkout; unattended mode requires NF_CONFIRM_DISPOSABLE_ST=YES.
+- Logs must not contain prompts, prose, credentials, API keys, full endpoint paths or story databases.
+- CI launcher tests do not prove Windows CMD, live model, browser or installed ST behavior.
+
+## Evidence ledger
+| Date | Branch | SHA | Check | Result | Limitation |
+|---|---|---|---|---|---|
+| 2026-12-28 | work/novelforge-output-contract-e1-e8 | historical SHAs in PLAN3 | Adapter CI | PASS on those SHAs only | Not proof for later commits |
+| 2026-12-28 | same | current SHA to be recorded after commit | Local Acceptance | NOT RUN in this change | Requires user's Windows environment |
+
+## Change-control rules
+1. Work only in work/novelforge-output-contract-e1-e8. No new branch, merge, rebase or main push without explicit request.
+2. Keep historical entries; append dated current-state blocks.
+3. Batch implementation, docs, tests and launcher; run combined suite after the batch.
+4. Every status update names files, tests, SHA and CI run.
+5. Mark unrun checks NOT RUN; synthetic fixtures remain labeled synthetic.
+6. UI source is not UI acceptance; mock provider is not live KoboldCPP acceptance.
