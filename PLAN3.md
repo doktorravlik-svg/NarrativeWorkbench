@@ -1527,3 +1527,20 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Previous lifecycle checkpoint `b36789ff2567c5c88e2712d5581641616989ce64`: backend Adapter suite and Windows cross-process storage jobs both passed (push run `52296128701`; PR run `52296138039`). This validates the previous checkpoint, not this new follow-up.
 - [ ] Run and verify both backend jobs for the current follow-up commit.
 - [ ] Native SillyTavern pre-scan authorization, production provider interception, host file writer synchronization, SQLite mapping-writer synchronization and stale policy-lock recovery remain open P0 items. No native World Info security guarantee is claimed.
+
+## Native SillyTavern World Info enforcement — P0 continuation (28.12.2026)
+
+Status: **OPEN — audit findings only; no production enforcement claim.**
+
+- [x] Re-read the current branch implementation at `110aa2b05eb37f83df352d35b949ee2b13db9075`: policy registry writer and dispatch share a cooperative `.lock` file; dispatch snapshots mapping and World Info before and after request construction.
+- [x] Confirmed the policy fence does not serialize SQLite POV-mapping writers. The mapping is resolved through a worker RPC, while the lock protects only the JSON policy registry. Revision re-read detects some intervening changes but is not a writer fence.
+- [x] Confirmed World Info host snapshots are read from the authenticated user's worlds directory and revalidated before provider invocation. Native ST file writes do not participate in the registry lock; a final hash check is detection, not atomic coordination with ST's save path.
+- [x] Confirmed a process crash while holding the exclusive `.lock` leaves a stale lock. Current behavior is fail-closed (subsequent dispatch/writes fail); automatic stale-lock deletion is intentionally absent because PID/age-based unlinking without a cross-process recovery protocol can delete a live owner's lock.
+- [x] Rechecked the SillyTavern 1.20.1 integration audit: `WORLD_INFO_ACTIVATED` is after activation/assembly. `CHAT_COMPLETION_PROMPT_READY` and `GENERATE_AFTER_COMBINE_PROMPTS` are awaited final-prompt events, but occur after native World Info assembly and do not provide a reliable shared generation correlation key for joining activated UIDs to concurrent requests. They are not a pre-scan hook.
+- [x] Confirmed current dispatch tests exercise an injected provider callback and a synthetic revision vector. They do not capture actual SillyTavern Chat Completion and Text Completion provider request bodies or concurrent native generations.
+- [ ] Add a transaction/lease shared by every POV-mapping writer and the dispatch read boundary; prove lock ordering and crash rollback with two independent worker processes. Do not count optimistic revision rechecks as mutual exclusion.
+- [ ] Coordinate World Info save operations with a host-owned generation/lease, or implement and maintain a pinned upstream ST patch. A read-hash-re-read sequence alone cannot close the race with non-cooperating file writers.
+- [ ] Define explicit operator recovery for an abandoned policy lock or replace the lock with a crash-releasing OS/SQLite primitive. No unsafe age/PID stale-lock takeover.
+- [ ] Implement a genuine pre-activation/pre-recursion ST hook carrying a per-generation identity. Verify activation ordering, recursion, budget, depth, Author's Note and every World Info prompt channel against the exact supported ST revision.
+- [ ] Capture final outgoing request bodies for both Chat Completion and Text Completion through the real ST request path; assert forbidden sentinel absence, including overlapping generations and quiet-generation paths. Mock-only dispatcher tests are insufficient.
+- [ ] Keep native ST World Info ACL marked **not enforced** until the preceding integration and end-to-end regressions pass on the supported ST runtime.
