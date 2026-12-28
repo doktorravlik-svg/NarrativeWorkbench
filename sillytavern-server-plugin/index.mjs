@@ -65,13 +65,16 @@ function startWorker() {
         env: { ...process.env, NOVELFORGE_DB_PATH: databasePath, NOVELFORGE_REGISTRY_PATH: registryPath },
         windowsHide: true,
     });
+    const spawnedWorker = worker;
     // Keep a lifecycle-level listener: stdin can fail between writes, when no per-write listener exists.
-    worker.stdin.on('error', (error) => {
+    spawnedWorker.stdin.on('error', (error) => {
+        // A late stdio event from an exited child must never affect its replacement.
+        if (worker !== spawnedWorker) return;
         workerInputFailed = true;
         failPending(error);
         // A worker with a broken input pipe cannot serve later RPCs; terminate it
         // so the next request can start a fresh process (never replay this request).
-        if (worker && worker.exitCode === null) worker.kill();
+        if (spawnedWorker.exitCode === null) spawnedWorker.kill();
     });
     lineReader = createInterface({ input: worker.stdout });
     lineReader.on('line', (line) => {
