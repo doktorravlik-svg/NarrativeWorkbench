@@ -50,10 +50,26 @@ entries from the generation.
 This is a source patch artifact, not evidence that it has been applied to a
 running ST installation. Run `git apply --check`, the host's test suite and
 the NarrativeWorkbench integration tests on the exact pinned source before
-using strict mode. The shared lock protects authorization revalidation and
-native file mutations while the authorization request is running. A remaining
-generation-lifetime race between authorization response and provider HTTP
-dispatch must be closed by the provider-boundary integration before claiming
-complete revocation serialization or production readiness. Direct Adapter
-callers that bypass the trusted worker operation also remain outside this
-filesystem lock protocol.
+using strict mode. The pre-injection authorization returns a one-shot, process-local
+receipt. The pinned host patch carries its generation ID to the final Chat
+Completion or Text Completion backend route. The server plugin revalidates
+the exact authorization under the shared policy fence, rejects a denied
+entry's content if it appears anywhere in the provider request body, removes
+the internal receipt field before forwarding, and holds the fence through
+the Express response `finish` or `close` event (including streaming).
+
+Strict World Info enforcement is intentionally limited to Chat Completion
+and Text Completion. If authorized World Info is present while another
+generation API is selected, the patched host aborts the generation rather
+than silently bypassing the provider guard. The receipt is one-use and
+process-local; a server restart, missing receipt, changed mapping, changed
+policy, changed host snapshot, malformed request, or lock contention denies
+the request. The content scan is deliberately conservative and can reject a
+request if identical denied text was independently included elsewhere.
+
+This remains a pinned source patch, not proof of a live installed runtime.
+The exact provider-body checks and host syntax checks are part of CI, but a
+real SillyTavern 1.20.1 launch with the plugin loader and an actual provider
+connection is still required before claiming production readiness. Direct
+Adapter processes that omit the shared absolute policy-registry path remain
+outside this filesystem lock protocol.
