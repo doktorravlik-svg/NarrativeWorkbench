@@ -48,3 +48,26 @@ Exact-head CI run `52355859038` passed on commit `7e2fb375440607db2ef8de941f3163
 ## Security boundary
 
 This is not a production-readiness claim. The receipt and provider guard coordinate only requests routed through the patched SillyTavern backend and writers that cooperate with the shared lock. Do not enable strict mode on an unpatched host, an unsupported generation API, or an installation whose live runtime has not been verified.
+
+## Native server-plugin runtime smoke (28.12.2026)
+
+The repository now includes `tools/test_sillytavern_runtime.mjs` and a dedicated
+CI job for the pinned upstream SHA above. The job installs SillyTavern's
+production dependencies, applies the host patch, places the server-plugin
+contents at the exact `plugins/novelforge` directory shape expected by the
+native loader, starts the real ST server, and probes:
+- `/api/plugins/novelforge/health` for persistent Python worker readiness and
+  Adapter/schema metadata;
+- `/api/plugins/novelforge/world-info/policy-lock` for route mounting and
+  read-only operator-only recovery status.
+
+The smoke uses Node.js 22 (within the pinned package's declared `>=20` engine
+range) and Python 3.14. It runs against disposable config/data directories and
+does not touch a user's SillyTavern installation.
+
+This closes only native server-plugin loader and worker startup verification
+when the new Actions job passes. It does **not** load the browser extension,
+configure a real completion provider, send Chat/Text Completion requests, or
+capture provider-bound HTTP bodies. Streaming/non-streaming provider-wire
+acceptance, user Windows installation/rollback, cross-process registry-path
+consistency and safe stale-lock recovery remain separate gates.
