@@ -92,6 +92,8 @@ jobs:
         run: PYTHONPATH=. python tests/test_windows_launcher.py
       - name: Test local acceptance launcher contract
         run: PYTHONPATH=. python tests/test_local_acceptance_launcher.py
+      - name: Test narrative style composition and UI generation contract
+        run: PYTHONPATH=. python -m unittest tests.test_narrative_style tests.test_narrative_style_ui_contract
       - name: Test immutable Agent Report persistence
         run: PYTHONPATH=. python tests/test_agent_reports.py
       - name: Test Canon Proposal workflow
