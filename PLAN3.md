@@ -1,3 +1,11 @@
+## P0 consolidated pass — follow-up corrections (28.12.2026)
+- [x] Corrected the policy-lock route source formatting; route now contains real JavaScript line breaks (479f42b).
+- [x] Aggregate cleanup errors retain the primary failure as `cause` and include nested cleanup messages in the aggregate message. This preserves actionable diagnostics and existing message-based assertions (e22cb64).
+- [x] Registry reads now preserve the primary read/validation failure when handle close also fails, instead of allowing `finally` to mask it (8ad41c4).
+- [ ] Run the consolidated Node test suite and route-level tests. No tests are marked passed until CI or a local execution result is available.
+- [ ] This package cannot be declared complete while the SQLite POV-mapping writer is not coordinated with the filesystem policy fence, and while SillyTavern 1.20.1 has no supported awaited pre-injection extension hook. Native ST prompt injection remains outside the plugin's enforcement boundary. The required next implementation must be an upstream ST hook/patch plus a shared cross-store writer protocol; do not emulate either with a browser monkey-patch.
+- [ ] Real Chat Completion and Text Completion transport verification and installed-ST runtime regression remain open; source-level compatibility inspection is not runtime proof.
+
 ## P0 operator visibility continuation — 28.12.2026
 - [x] Exposed authenticated server-plugin GET `/world-info/policy-lock` using the read-only inode/type/race diagnostic; it cannot unlink, replace or reclaim a lock (eb83eb4).
 - [x] Documented the route and the operator-only recovery boundary in the server-plugin README (2ee0bf2).
