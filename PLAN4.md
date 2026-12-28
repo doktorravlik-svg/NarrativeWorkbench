@@ -79,6 +79,8 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 |---|---|---|---|---|---|
 | 2026-12-28 | work/novelforge-output-contract-e1-e8 | historical SHAs in PLAN3 | Adapter CI | PASS on those SHAs only | Not proof for later commits |
 | 2026-12-28 | same | latest local acceptance harness commit; see branch history | Local Acceptance | NOT RUN in this change | Requires user's Windows environment |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | 997af36c273fb4e10889bb935af6473df8aec66a | Adapter CI run 52406265223 | PASS: adapter-tests (95/95 steps incl. preset HTTP / Markdown nh3 + Chromium E2E), ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for 997af36c only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | f906a98c / b96a612b / 997af36c | Local gates (Windows, Python 3.14.11, PYTHONPATH=.) | PASS: test_presets_http 9/9, test_standalone_web 78/78, test_agent_roles 20/20, narrative style 6/6 + 3/3, presets 14/14 + 6/6, lint_gate OK (148 files), complete suite, markdown 9/9 + 6/6 (Chromium), integrity guard OK per commit | Mock provider; live KoboldCPP and installed ST not run locally |
 
 ## Change-control rules
 1. Work only in work/novelforge-output-contract-e1-e8. No new branch, merge, rebase or main push without explicit request.

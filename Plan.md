@@ -2,6 +2,13 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Exact-HEAD CI run 52406265223 на `997af36c` (Этап 0, батч 1): PASS
+
+- [x] **`adapter-tests` run `52406265223`** (push на `997af36c273fb4e10889bb935af6473df8aec66a`): все 3 джобы `success` — `adapter-tests` (95/95 шагов, включая ранее красный шаг «Test preset HTTP dry-run, automatic journal and undo», Markdown HTML safety `nh3`, Markdown preview E2E Chromium, Help dialog localization, полный regression / compatibility checker / contract smoke), `Pinned SillyTavern 1.20.1 native plugin-loader smoke`, `Windows cross-process storage tests`. Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52406265223
+- [x] **Коммиты в run:** `f906a98c` (fix narrative_settings + поведенческая регрессия + tearDown lease + lint-мосты + `icons.svg` eol), `b96a612b` (untrack 23 файла + `node_modules/` в `.gitignore`), `997af36c` (untrack 26 файлов). Integrity guard зелёный на каждом коммите (557 → 534 → 508 файлов; удаления 0 / 23 ≤ 27 / 26 ≤ 26).
+- [ ] **GitHub ruleset** для ветки остаётся Disabled — единственный незакрытый пункт Этапа 0, требует действия владельца в Settings → Rules.
+- **Next step:** Этап 1 — Source Policy HTTP-маршруты (`inspect`/`set`), Summary taint/clear и author-only purge HTTP, закрытие оставшихся каналов чтения (analytics, summary enqueue, L1 `scene_state`) по консолидированному плану.
+
 ## 2026-12-29 — Этап 0, батч 1: зелёный CI и гигиена чистого checkout
 
 Локально воспроизведён красный шаг `adapter-tests` «Test preset HTTP dry-run, automatic journal and undo» на `858ce2a` и устранены обе причины:
