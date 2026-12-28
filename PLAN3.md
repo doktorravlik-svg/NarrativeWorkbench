@@ -27,7 +27,7 @@ No broad checkbox cleanup is authorized until each item is checked against code 
 ## P0 shared SQLite POV mapping writer fence — 28.12.2026
 
 - [x] Added a Python exclusive lock primitive using the exact `NOVELFORGE_REGISTRY_PATH + '.lock'` path used by the Node policy writer/dispatch fence; lock acquisition is fail-fast and stale locks are never reclaimed.
-- [x] Added a private worker operation for mapping CAS/revocation and a trusted server-side entry point; it is deliberately absent from the public HTTP RPC allowlist.
+- [x] Added a private worker operation for mapping CAS/revocation and exposed it as `updatePovMapping(input)` on the trusted dispatcher returned by `createTrustedWorldInfoDispatcher`; it remains absent from the public HTTP RPC allowlist.
 - [x] Added lock regressions for overlapping writers and unknown pre-existing locks; test execution is pending.
 - [ ] This fences only mutations routed through the trusted server entry point. Direct Adapter method callers and native ST lorebook writes remain non-cooperating until they are routed through the same protocol.
 - [ ] Run the new Python lock tests and full backend/Node regression on the exact final commit.
