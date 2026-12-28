@@ -18,7 +18,7 @@ class NarrativeStyleTests(unittest.TestCase):
         self.assertIn("gothic horror", first)
         self.assertIn("Tone: ominous", first)
         self.assertIn("sensory detail: 90/100", first)
-        self.assertIn("pacing: 35/100", first)
+        self.assertIn("pacing intensity: 35/100", first)
 
     def test_canon_acl_and_output_contract_are_explicitly_higher_priority(self):
         text = compose_narrative_guidance(style_id="style_wry_sardonic")
