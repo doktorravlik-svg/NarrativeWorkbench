@@ -26,6 +26,7 @@ async function fixture(t) {
         assert.equal(op, 'authorize_host_world_info_internal');
         return {
             generation_id: args.generation_id, allowed: true, reason: null, pov_uid: 'pov-1',
+            _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 },
             books: args.books.map(book => ({
                 name: book.name,
                 host_revision: args.host_snapshots.find(snapshot => snapshot.name === book.name)?.host_revision,
