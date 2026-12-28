@@ -1,3 +1,14 @@
+## P0 — pinned SillyTavern runtime-loader smoke (28.12.2026)
+
+This section supersedes the older top-level P0 checklist where it conflicts with the later exact-head provider-dispatch audit.
+
+- [x] Added `tools/test_sillytavern_runtime.mjs`: creates disposable ST data/config, installs the repository server-plugin directory at the actual `plugins/novelforge` loader location, starts pinned ST, and probes the mounted plugin health and read-only policy-lock routes.
+- [x] Added a dedicated CI job that checks out exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`, installs its production npm dependencies, applies the audited host patch, and boots ST through its native `src/plugin-loader.js` on Node 22 with Python 3.14 worker.
+- [ ] Exact-head CI runtime-loader job result pending. Do not report the runtime smoke as passed until its Actions job is green.
+- [ ] Actual Chat Completion and Text Completion provider-wire capture (streaming and non-streaming) remains open. This smoke does not send model requests and does not inspect provider-bound HTTP bodies.
+- [ ] Browser extension load, live Windows install/rollback, exact shared absolute registry path across separately launched processes, and safe crash recovery remain open.
+- Acceptance scope: native server-plugin discovery/initialization, Python worker health, route mounting and graceful server shutdown only. This is not production readiness or native World Info ACL acceptance.
+
 ## P0 consolidated pass — SillyTavern 1.20.1 host boundary audit (28.12.2026)
 
 - [x] Audited upstream source at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (package 1.20.1), including World Info activation, event emitter, generation prompt assembly, Chat Completion and Text Completion transport call sites.
