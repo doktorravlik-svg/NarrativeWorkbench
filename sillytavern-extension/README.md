@@ -39,7 +39,7 @@ The extension now observes `WORLD_INFO_ACTIVATED` and extracts the active ST 1.2
 
 ### Prompt security boundary (SillyTavern 1.20.1)
 
-SillyTavern exposes awaited, mutable prompt-ready events for text and chat completion, but they run after native World Info assembly. They do not provide a stable generation identifier that safely links the earlier World Info activation event to a particular outgoing request. Parallel and quiet generations make a global “last activation” cache unsafe. This extension therefore does not claim native World Info ACL enforcement. Use NovelForge's own policy-filtered context path for protected narrative context; native World Info pre-injection protection remains a P0 integration task requiring a supported upstream hook and provider-request regression tests.
+SillyTavern exposes awaited, mutable prompt-ready events for text and chat completion, but they run after native World Info assembly. They do not provide a stable generation identifier that safely links the earlier World Info activation event to a particular outgoing request. Parallel and quiet generations make a global “last activation” cache unsafe, so the implementation does not use a “last activation” cache for authorization. Native World Info filtering instead uses the pinned host pre-injection event and the current generation's activated-entry set. It is available only after applying the patch and enabling the strict setting; provider-boundary and generation-lifetime verification remain P0 acceptance gates.
 
 
 ### Strict native World Info ACL (patched 1.20.1 only)
