@@ -1482,6 +1482,7 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Callback-only Writable-compatible streams are supported; the transport does not assume every accepted stream exposes EventEmitter methods.
 - [x] For EventEmitter streams, retain the error listener after a failed write callback until the subsequent `error` or `close` event, preventing Node Writable's deferred error event from becoming uncaught.
 - [x] Synchronous write throws clean up listeners; false backpressure remains an accepted write and is never retried.
+- [x] A stream closing before its write callback rejects the pending transport promise rather than leaving an RPC indefinitely pending.
 - [x] Added regression for callback-only stream doubles and a real Node Writable callback-error/event ordering.
 - [ ] Exact CI for this follow-up is running; no pass is claimed yet.
 - [ ] Worker process restart policy, request timeout semantics and real SillyTavern lifecycle validation remain separate work.
