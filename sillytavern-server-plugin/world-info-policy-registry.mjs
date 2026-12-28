@@ -136,12 +136,12 @@ export function createWorldInfoPolicyLoader(registryPath) {
 }
 
 /** Cooperative dispatch fence sharing the writer's exclusive lock. No stale-lock takeover. */
-export function createWorldInfoPolicyFence(registryPath) {
+export function createWorldInfoPolicyFence(registryPath, io = fs) {
     if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
     const lockPath = registryPath + '.lock';
     return async callback => {
         if (typeof callback !== 'function') throw new TypeError('Fence callback required');
-        const lock = await fs.open(lockPath, 'wx', 0o600);
+        const lock = await io.open(lockPath, 'wx', 0o600);
         try {
             await readRegistry(registryPath);
             return await callback();
@@ -149,7 +149,7 @@ export function createWorldInfoPolicyFence(registryPath) {
             // Even a close failure must not prevent an unlink attempt.
             // This is ordinary error-path cleanup, not stale-lock recovery.
             try { await lock.close(); }
-            finally { await fs.unlink(lockPath); }
+            finally { await io.unlink(lockPath); }
         }
     };
 }
