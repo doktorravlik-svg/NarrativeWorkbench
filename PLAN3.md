@@ -1,3 +1,12 @@
+## P0 — isolated browser pre-injection authorization logic (28.12.2026)
+
+- [x] Extracted the awaited extension listener into sillytavern-extension/world-info-preinjection.mjs with explicit dependencies for ST context, chat branch, World Info loading, request headers and fetch.
+- [x] Extension index registers the extracted listener before asynchronous settings rendering; the World Info activated event remains diagnostics-only.
+- [x] Added seven focused tests covering exact envelope fields and allowed-entry mapping, chat switch during branch setup, chat switch during World Info loading, incomplete character identity, non-OK/partial authorization, fetch failure and malformed events.
+- [x] Targeted Node test output: 13/13 tests passed (six existing context/decision tests plus seven new handler tests); static patch/extension contract tests passed after updating them to follow the extracted module.
+- [x] Full CI run 52366594783 (run 8243) passed on code SHA 829d41ef719c29a5943945e636b3debfe0c2de56: Adapter + Strict Contract, Windows cross-process storage and pinned ST runtime/provider-wire smoke all green.
+- [ ] This is unit-level extension logic coverage, not a real browser-driven SillyTavern extension load/generation. Browser integration and a real Adapter/SQLite ACL decision remain open.
+
 ## P0 — provider-wire fixture continuation (28.12.2026)
 
 - [x] Added isolated CI-only synthetic authorization fixture plugin; not a production authorization implementation.
