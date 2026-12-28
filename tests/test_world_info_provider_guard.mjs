@@ -22,11 +22,12 @@ async function fixture(t) {
             '2': books[0].entries[1],
         },
     }));
+    let mappingRevision = 1;
     const workerCall = async (op, args) => {
         assert.equal(op, 'authorize_host_world_info_internal');
         return {
             generation_id: args.generation_id, allowed: true, reason: null, pov_uid: 'pov-1',
-            _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: 1 },
+            _mapping: { branch_uid: 'branch-1', character_avatar: 'alice.png', pov_uid: 'pov-1', revision: mappingRevision },
             books: args.books.map(book => ({
                 name: book.name,
                 host_revision: args.host_snapshots.find(snapshot => snapshot.name === book.name)?.host_revision,
@@ -36,7 +37,7 @@ async function fixture(t) {
     };
     const guard = createWorldInfoProviderRequestGuard({ registryPath: registry, workerCall });
     t.after(() => fs.rm(root, { recursive: true, force: true }));
-    return { root, worlds, registry, books, guard, workerCall };
+    return { root, worlds, registry, books, guard, workerCall, setMappingRevision: value => { mappingRevision = value; } };
 }
 
 function generation(id = 'gen-1') {
@@ -135,5 +136,13 @@ test('provider guard releases fence when request is already aborted', async t =>
     const request = providerRequest(fx);
     request.aborted = true;
     await assert.rejects(() => fx.guard.acquire(request, new EventEmitter()), /disconnected before dispatch/);
+    await waitForNoLock(fx.registry);
+});
+
+test('provider guard rejects a changed POV mapping revision before dispatch', async t => {
+    const fx = await fixture(t);
+    await authorize(fx);
+    fx.setMappingRevision(2);
+    await assert.rejects(() => fx.guard.acquire(providerRequest(fx), new EventEmitter()));
     await waitForNoLock(fx.registry);
 });
