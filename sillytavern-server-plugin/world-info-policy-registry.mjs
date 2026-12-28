@@ -146,8 +146,10 @@ export function createWorldInfoPolicyFence(registryPath) {
             await readRegistry(registryPath);
             return await callback();
         } finally {
-            await lock.close();
-            await fs.unlink(lockPath);
+            // Even a close failure must not prevent an unlink attempt.
+            // This is ordinary error-path cleanup, not stale-lock recovery.
+            try { await lock.close(); }
+            finally { await fs.unlink(lockPath); }
         }
     };
 }
