@@ -1475,3 +1475,20 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Restored historical PLAN3 baseline from c525c683; recovered subsequent P0 entries from commit-specific file revisions, excluding JavaScript contamination.
 - [x] Corrected EventEmitter import in transport regression after CI 52286841019 reported a module import failure.
 - [ ] Verify exact CI for recovery commit. Native interception, crash recovery and production provider capture remain open.
+
+
+### P0 — Worker Writable callback/error ordering follow-up (28.12.2026)
+
+- [x] Callback-only Writable-compatible streams are supported; the transport does not assume every accepted stream exposes EventEmitter methods.
+- [x] For EventEmitter streams, retain the error listener after a failed write callback until the subsequent `error` or `close` event, preventing Node Writable's deferred error event from becoming uncaught.
+- [x] Synchronous write throws clean up listeners; false backpressure remains an accepted write and is never retried.
+- [x] Added regression for callback-only stream doubles and a real Node Writable callback-error/event ordering.
+- [ ] Exact CI for this follow-up is running; no pass is claimed yet.
+- [ ] Worker process restart policy, request timeout semantics and real SillyTavern lifecycle validation remain separate work.
+
+### P0 — World Info dispatch input snapshot immutability (28.12.2026)
+
+- [x] Dispatch clones and freezes the validated generation before crossing asynchronous boundaries; baseline state is also snapshotted before later reads.
+- [x] Added regressions for caller mutation during the first asynchronous state read and for mutable shared baseline state.
+- [ ] CI for the immutable-snapshot change must be verified independently; the immediately following worker-transport CI failure was in a separate test and does not establish this change's result.
+- [ ] This is defensive in-process snapshotting, not atomic coordination with external SillyTavern file writers or SQLite mapping writers.
