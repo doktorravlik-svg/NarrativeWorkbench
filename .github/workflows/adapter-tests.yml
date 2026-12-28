@@ -191,7 +191,7 @@ jobs:
       - name: Test adapter branch-aware output validation
         run: PYTHONPATH=. python tests/test_output_contract_adapter.py
       - name: Test authoritative SillyTavern World Info disk snapshot
-        run: node --test tests/test_world_info_host_snapshot.mjs
+        run: node --test tests/test_world_info_host_snapshot.mjs tests/test_world_info_registry_path.mjs
       - name: Test trusted World Info bridge, registry, authorization route and provider dispatch
         run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs tests/test_world_info_authorization_route.mjs tests/test_world_info_provider_guard.mjs
       - name: Test SillyTavern active World Info context and pre-injection decisions
