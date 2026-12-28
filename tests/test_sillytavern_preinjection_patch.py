@@ -16,6 +16,11 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("pathToNewFile", patch)
         self.assertIn("pathToFile", patch)
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", patch)
+        self.assertIn("novelforge_world_info", patch)
+        self.assertIn("__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__", patch)
+        self.assertIn("worldInfoGenerationId", patch)
+        self.assertIn("worldInfoAuthorization", patch)
+        self.assertIn("Strict World Info ACL currently supports Chat Completion and Text Completion only.", patch)
 
     def test_field_and_world_info_policy_registries_use_distinct_paths(self):
         root = Path(__file__).resolve().parents[1]
