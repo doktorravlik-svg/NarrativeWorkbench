@@ -67,6 +67,13 @@ authenticated server route. That route checks the authenticated user's
 on-disk snapshots, server-owned policy registry and SQLite POV mapping under
 the shared writer fence. Group chats and incomplete identity deny all entries.
 
+The Adapter Field Registry and World Info Policy Registry are separate files.
+`NOVELFORGE_REGISTRY_PATH` remains the field-schema input consumed by the
+Adapter. `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is the dedicated absolute
+policy path used by the Node registry loader, Python mapping writer and patched
+SillyTavern native file writers. The plugin initializes a missing policy file
+to an empty version-1 registry without replacing an existing file.
+
 Added tests cover authorization decision mapping, route validation, changed
 host files during revalidation, lock contention and structural patch hunk
 counts. These tests have not yet been executed in a local checkout. The patch
