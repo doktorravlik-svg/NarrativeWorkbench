@@ -1,3 +1,11 @@
+## P0 — server-owned World Info policy CAS (28.12.2026)
+
+- [x] Added cooperative exclusive writer lock, expected complete-file SHA-256, atomic staged replacement and cleanup.
+- [x] Added monotonic existing-policy revision enforcement and conflict rejection; full replacement remains internal and requires trusted caller.
+- [x] Loader reads an opened file and verifies path identity before and after reading.
+- [x] Added concurrent writer, stale revision, unchanged-revision mutation, rollback and cleanup regressions.
+- [ ] Await package CI. No public policy mutation route, immutable deletion history, stale-lock recovery or universal filesystem lock. Directory fsync and non-cooperating writers remain outside this contract.
+
 ## P0 — trusted World Info CI coverage and dispatch failure fencing (28.12.2026)
 
 - [x] Corrected bridge regression fixture to use the versioned registry envelope.

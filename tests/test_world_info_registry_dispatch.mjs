@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createWorldInfoPolicyLoader } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
+import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
 import { dispatchAuthorizedWorldInfo } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
 const policy = {branch_uid:'b',book:'lore',source_uid:1,source_hash:'a'.repeat(64),
     host_revision:1,policy_revision:1,visibility:'character',epistemic_role:'world_fact',known_by:[]};
@@ -46,4 +46,21 @@ test('provider is not called on malformed authorization, preparation or request 
     const result=await dispatchAuthorizedWorldInfo({prepare:async()=>({allowed:true,generation_id:'g',books:[]}),
         generation:{},buildRequest,provider});
     assert.equal(result.reason,'invalid_generation_id');assert.equal(calls,0);
+});
+
+test('registry CAS serializes writers, rejects stale and nonmonotonic updates',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-cas-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const load=createWorldInfoPolicyLoader(file), write=createWorldInfoPolicyWriter(file);
+    const initial=(await load('b')).revision;
+    const updated={...policy,policy_revision:2,known_by:['a']};
+    const outcomes=await Promise.allSettled([write(initial,[updated]),write(initial,[updated])]);
+    assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+    const next=(await load('b')).revision;assert.notEqual(next,initial);
+    await assert.rejects(write(initial,[policy]));
+    await assert.rejects(write(next,[{...updated,known_by:['b']}]));
+    await assert.rejects(write(next,[policy]));
+    assert.equal((await load('b')).revision,next);
+    assert.deepEqual((await fs.readdir(dir)).sort(),['registry.json']);
 });
