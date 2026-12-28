@@ -42,7 +42,7 @@ CI run `52353733315` passed the adapter job and Windows cross-process storage jo
 - Launch the exact pinned SillyTavern 1.20.1 source with the real plugin loader on supported Node.js 20+ and exercise a real local Chat Completion and Text Completion provider. CI source application and injected unit tests do not prove live runtime behavior.
 - Capture and inspect the actual provider-bound HTTP bodies for each supported backend in a live runtime, including custom Chat Completion providers and streaming.
 - Test patch rollback with `git apply -R` and the documented backup/restore procedure in a disposable exact-version checkout.
-- Require the same absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` in every separately launched Adapter process allowed to mutate POV mappings. An external process that omits it can still bypass the cooperative filesystem lock.
+- Require the same absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` in every separately launched Adapter or SillyTavern process allowed to mutate POV mappings or native World Info files. The public Adapter POV mutation method now fails closed when the variable is absent. A process configured with a different absolute path would still create a separate lock namespace; direct SQLite or private unfenced writes are outside the supported API.
 - Design safe crash recovery for a held lock using verified owner identity and exclusive recovery coordination. Age/PID-only stale-lock deletion remains prohibited.
 
 ## Security boundary
