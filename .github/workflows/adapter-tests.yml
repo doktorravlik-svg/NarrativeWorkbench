@@ -75,6 +75,9 @@ jobs:
           node --check sillytavern-server-plugin/world-info-host.mjs
           node --check sillytavern-server-plugin/world-info-authorization-route.mjs
           node --check sillytavern-server-plugin/world-info-provider-guard.mjs
+          node --check sillytavern-server-plugin/world-info-lock-owner.mjs
+          node --check tools/recover_world_info_policy_lock.mjs
+          node --check tests/test_world_info_registry_dispatch.mjs
           node --check tests/test_world_info_provider_guard.mjs
           node --check tests/test_world_info_host_snapshot.mjs
           node --check sillytavern-server-plugin/memory-runner.mjs
