@@ -14,7 +14,7 @@ Optional environment overrides:
 - NOVELFORGE_PYTHON: Python executable
 - NOVELFORGE_DB_PATH: SQLite database path
 - NOVELFORGE_REGISTRY_PATH: Adapter Field Registry JSON path
-- NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: separate server-owned World Info policy registry (defaults to DATA_ROOT/novelforge/world-info-policy-registry.json; initialized as an empty version-1 policy registry if absent)
+- NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: separate server-owned World Info policy registry (defaults to DATA_ROOT/novelforge/world-info-policy-registry.json; initialized as an empty version-1 policy registry if absent; an empty registry authorizes no entries, so explicit per-branch policies must be provisioned before enabling strict mode)
 - NOVELFORGE_PROVIDERS_PATH: provider configuration JSON path (defaults to repository data/providers.json; if absent, the built-in KoboldCPP environment configuration is used)
 
 ## API
