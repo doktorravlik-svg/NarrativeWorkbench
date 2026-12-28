@@ -1,3 +1,20 @@
+## Current P0 acceptance state — 28.12.2026
+
+This current-state block supersedes older unchecked P0 bullets below when they describe work completed by later sections. Historical plan notes are retained for traceability.
+
+- [x] Pinned SillyTavern 1.20.1 native server-plugin loader and persistent Adapter worker launch verified.
+- [x] Actual patched Chat/Text Completion backend routes exercised against a local mock provider; streaming and non-streaming bodies captured; denied sentinels never reached provider; internal authorization envelope stripped. The fixture's worker authorization is synthetic, not production SQLite ACL.
+- [x] Browser extension pre-injection listener extracted and unit-tested (13/13 tests); real browser-driven extension load/generation remains open.
+- [x] Shared lock owner metadata standardized across Node server plugin, Python Adapter and pinned native ST writer: version, PID, host, random nonce and creation timestamp; owner record is fsynced before the protected operation.
+- [x] Read-only lock diagnostics now expose exact device/inode and owner state. Added explicit operator CLI tools/recover_world_info_policy_lock.mjs; it requires the exact device/inode/nonce, same host, definitely absent owner PID and an exclusive .recovery lock. No automatic age/PID reclamation.
+- [x] Recovery tests cover dead owner, live/unknown owner, malformed legacy record, wrong nonce, replaced inode and recovery-lock contention. Node registry/dispatch suite passed 45/45; Windows recovery-specific Node tests passed 3/3.
+- [x] Full CI run 52369138410 (run 8293) passed on code SHA 966f06ed26508e5ba6100a5e6c1b4336f9c89d47: Adapter + Strict Contract, Windows cross-process storage including lock recovery, and pinned ST runtime/provider-wire jobs all green.
+- [ ] Real browser-driven extension generation with production Adapter/SQLite ACL decisions; test fixture currently uses synthetic authorization.
+- [ ] Run provider capture against the user's configured Chat Completion provider and actual KoboldCPP instance; CI uses a local mock provider and Text Completion generic route.
+- [ ] Verify one identical absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH across every separately launched ST/Adapter process; missing path fails closed for public Adapter POV mutation, but a different absolute path still creates a separate lock namespace.
+- [ ] Live Windows install/backup/rollback of the pinned ST host patch. CI validates patch application and reverse application on a disposable checkout.
+- [ ] If the recovery CLI itself is interrupted, its .recovery coordination file is deliberately not auto-reclaimed; inspect and resolve it manually after verifying the process is gone. Recovery tooling is intended for local filesystems, not shared network paths.
+
 ## P0 — isolated browser pre-injection authorization logic (28.12.2026)
 
 - [x] Extracted the awaited extension listener into sillytavern-extension/world-info-preinjection.mjs with explicit dependencies for ST context, chat branch, World Info loading, request headers and fetch.
@@ -48,7 +65,7 @@ This section supersedes the older top-level P0 checklist where it conflicts with
 - [x] Exact-head runtime-loader job passed in Actions run `52361485144` (run 8195) on code commit `4e569c97e2e45c49893a2537f8ec897335c55de5`: pinned ST 1.20.1 started on Node 22.24.0, the native loader initialized `plugins/novelforge/index.mjs`, one server plugin was registered, the persistent Python worker reported Adapter `0.2.3.0-rc1` / schema `0.2.8`, and the read-only policy-lock route returned the expected operator-only status.
 - [x] Full exact-head CI passed in Actions run `52361705759` (run 8199) on HEAD `4fcd6c9e4db3aa6cf711a26cb206804268e8c8dc`: Adapter + Strict Contract, Windows cross-process storage, and pinned SillyTavern runtime-loader jobs all green. The only changes after tested code SHA `4e569c97e2e45c49893a2537f8ec897335c55de5` were `PLAN3.md` and the provider-dispatch audit document.
 - [x] Expanded pinned ST runtime smoke captures actual outbound HTTP bodies at a local mock provider for Chat Completion and Text Completion, streaming and non-streaming; four allowed requests reach the provider, denied sentinel requests do not, and the internal envelope is absent from captured bodies. This uses a CI-only synthetic authorization worker result, not the production SQLite ACL decision.
-- [ ] Browser extension load, live Windows install/rollback, exact shared absolute registry path across separately launched processes, and safe crash recovery remain open.
+- [ ] Browser extension load, live Windows install/rollback and exact shared absolute registry path across separately launched processes remain open. Verified operator-only stale-lock recovery is implemented in the current-state section above; automatic recovery remains disabled.
 - Acceptance scope: native server-plugin discovery/initialization, Python worker health, route mounting and graceful server shutdown only. This is not production readiness or native World Info ACL acceptance.
 
 ## P0 consolidated pass — SillyTavern 1.20.1 host boundary audit (28.12.2026)
@@ -64,7 +81,7 @@ This section supersedes the older top-level P0 checklist where it conflicts with
 - [~] Added host-patch wrappers for native World Info edit/import/delete and publishes the resolved registry path from plugin init so native writes use the same lock as policy/POV writers. Direct Adapter calls made in a process with NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH configured now acquire the same lock inside the public Adapter method; separately launched Adapter processes that omit this environment path still bypass it.
 - [ ] Hold authorization serialization through the generation's final provider HTTP request; current fence ends when the authorization route returns, leaving a generation-lifetime race.
 - [ ] Verify Chat Completion and Text Completion by capturing the exact outbound HTTP request bodies after authorization; test denial, unavailable Core, malformed response, listener failure and concurrent generations.
-- [ ] Implement owner identity, process-liveness verification, exclusive recovery coordination and process-kill tests before automatic stale-lock recovery. Existing lock inspection remains read-only/operator-only.
+- [x] Implemented versioned owner identity, conservative process-liveness inspection, exclusive operator recovery coordination and stale-lock tests. Automatic stale-lock recovery remains disabled; see current-state section.
 - [ ] Add route-level tests and execute the consolidated Node suite plus backend regression on the exact final commit. No test is considered passed from source inspection alone.
 - [ ] Run isolated SillyTavern 1.20.1 local runtime tests with the actual plugin loader and supported Node version. The user's Windows installation has not been inspected or launched from this environment.
 
@@ -120,7 +137,7 @@ No broad checkbox cleanup is authorized until each item is checked against code 
 - [x] Dispatch fence preserves primary and independent close/unlink failures using AggregateError with primary cause (ab3b1dd).
 - [x] Writer preserves primary and independently attempts stage close, temporary file removal, lock close and lock unlink (9ba10ab).
 - [ ] Execute fault-injection regressions against AggregateError semantics; add simultaneous primary + cleanup assertions and writer-specific injection.
-- [ ] Design stale-lock recovery with verified owner identity, process liveness, exclusive recovery coordination and revalidation; never reclaim based on age alone. No automatic unlink of an unknown lock. Require explicit operator recovery until implemented.
+- [x] Verified operator recovery implemented with exact file identity and owner nonce, same-host dead-PID check and exclusive recovery lock; no automatic unlink of unknown or legacy locks.
 - [ ] Synchronize SQLite POV mapping with dispatch authorization; coordinate native World Info writers and final authorization.
 - [ ] Implement and verify real SillyTavern pre-scan interception and Chat/Text Completion HTTP requests, including concurrent generation identities.
 - [ ] Run unified backend regression on exact final commit. No production readiness or CI success claim until verified.
