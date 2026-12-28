@@ -1704,3 +1704,20 @@ Implementation added on the working branch; exact-head CI and live SillyTavern v
 - [ ] Require the same absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH in every separately launched Adapter process allowed to mutate POV mapping; unconfigured external processes remain outside the shared lock protocol.
 - [ ] Validate that every supported external Adapter mutation path is lock-fenced; current guard only coordinates writers that use the shared filesystem lock.
 - Scope: working branch and PR #3 only. No schema migration, no main modification, no merge and no production-security completion claim.
+
+
+## P0 — World Info generation/provider fence hardening follow-up (28.12.2026)
+
+- [x] Bind the authorization decision to a generation-local SillyTavern chat ID and character-avatar snapshot. The extension rechecks that snapshot after branch setup and after asynchronous book loading; a chat switch or branch change aborts authorization.
+- [x] Return and store the server-owned POV UID, POV mapping revision, full policy-registry digest and per-book host revision in the authorization receipt.
+- [x] Require the provider receipt's returned book set to exactly match the requested active book set; require every book to carry a valid host revision.
+- [x] Revalidate those mapping, policy and host revisions under the final provider lock before dispatch.
+- [x] Make the public Adapter POV mapping mutation fail closed when NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH is absent. A separately launched Adapter process can no longer silently use the unfenced public mutation path.
+- [x] Add regression coverage for missing Adapter lock configuration, mapping revision changes, policy-registry revision changes and final serialized Text Completion payload scanning.
+- [x] Add CI rollback verification: in a disposable checkout of the exact pinned SillyTavern SHA, apply the patch, syntax-check patched files, reverse it with git apply -R, and require a clean git diff. Run 52355172473 passed this patch-apply-and-rollback step.
+- [ ] Exact latest-head CI run 52355448404 must pass. Run 52355172473 failed later in the legacy Phase 6 World Info tests because that test fixture did not set the now-required shared lock path; the fixture was updated to create and configure a temporary absolute registry path in commit 4296a030dddac678c74d4a64ef64d77f00da19a5. Do not count 52355172473 as a full pass.
+- [ ] Live SillyTavern 1.20.1 launch with the actual plugin loader and real local Chat Completion and Text Completion provider remains unverified.
+- [ ] Capture actual provider-wire bodies in that live runtime. Current CI verifies the final Text Completion serialized body and post-processed Chat Completion body before forwarding, not a real network capture.
+- [ ] Ensure every separate SillyTavern/Adapter process uses the exact same absolute policy-registry path. Missing path now fails closed for public Adapter mutations; a different but valid absolute path would still create a separate lock namespace.
+- [ ] Design crash-safe lock recovery with verified ownership and exclusive recovery coordination. Automatic age/PID-only stale-lock reclamation remains prohibited.
+- No changes to main, no merge, no schema migration. PR #3 remains the working integration boundary.
