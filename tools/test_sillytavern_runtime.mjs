@@ -65,8 +65,8 @@ try {
         response.setHeader('Cache-Control', 'no-cache');
         if (body?.stream) {
             response.writeHead(200);
-            response.write('data: {"id":"wire-test","choices":[{"index":0,"delta":{"content":"ok"}}]}\\n\\n');
-            response.end('data: [DONE]\\n\\n');
+            response.write('data: {"id":"wire-test","choices":[{"index":0,"delta":{"content":"ok"}}]}\n\n');
+            response.end('data: [DONE]\n\n');
         } else if (String(request.url).includes('/chat/completions')) {
             response.writeHead(200);
             response.end(JSON.stringify({ id: 'wire-test', choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }] }));
