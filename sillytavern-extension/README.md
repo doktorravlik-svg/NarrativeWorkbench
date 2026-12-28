@@ -27,7 +27,7 @@ All API calls are same-origin to /api/plugins/novelforge and use ST request head
 
 The current source-audit target is SillyTavern 1.20.1. ST 1.20 changed World Info character/tag/persona filter serialization; a 1.19 installation cannot safely read that newer format after downgrade. Back up lorebooks before changing ST versions.
 
-This frontend extension does not intercept native World Info prompt assembly. `WORLD_INFO_ACTIVATED` is emitted after activated sections have been assembled, and the public extension manifest hooks are lifecycle hooks rather than a supported pre-injection veto. Do not enable or advertise native World Info ACL protection through this extension. NovelForge's Adapter ACL only protects context that NovelForge itself builds.
+Native World Info ACL is available only when the exact pinned SillyTavern 1.20.1 host patch in `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch` has been applied. The patch adds an awaited `WORLD_INFO_PRE_INJECTION` event before the host builds any output channel from activated entries. This extension's consumer loads the complete active books, sends them to the authenticated server authorization route, and sets the mutable decision to allow only when the server returns a matching successful authorization. The host patch defaults to deny and removes all activated entries if the consumer is absent or fails.
 
 SillyTavern 1.20.0 release notes recommend Node.js 26.15.1 or newer. The server package currently declares Node.js >=20, which is a package-engine floor, not a statement that every supported runtime has been tested. Live runtime verification remains required.
 
@@ -40,3 +40,23 @@ The extension now observes `WORLD_INFO_ACTIVATED` and extracts the active ST 1.2
 ### Prompt security boundary (SillyTavern 1.20.1)
 
 SillyTavern exposes awaited, mutable prompt-ready events for text and chat completion, but they run after native World Info assembly. They do not provide a stable generation identifier that safely links the earlier World Info activation event to a particular outgoing request. Parallel and quiet generations make a global “last activation” cache unsafe. This extension therefore does not claim native World Info ACL enforcement. Use NovelForge's own policy-filtered context path for protected narrative context; native World Info pre-injection protection remains a P0 integration task requiring a supported upstream hook and provider-request regression tests.
+
+
+### Strict native World Info ACL (patched 1.20.1 only)
+
+The **Enforce native World Info ACL** setting is off by default. Apply the
+version-pinned host patch first; do not enable this setting on an unpatched
+SillyTavern installation. With strict mode enabled, unsupported group-chat
+identity, missing POV mapping, unavailable Core, malformed responses, changed
+host snapshots, or lock contention deny all activated World Info for that
+generation.
+
+The server authorization route holds the shared policy/POV/native-writer fence
+while it revalidates the full disk snapshot and performs the Adapter ACL check.
+The host patch also fences native World Info edit/import/delete routes with
+that same lock. This closes concurrent writes during authorization, but it
+does not yet hold the fence through the provider's final outbound HTTP request.
+Direct Adapter callers that bypass the trusted worker entry point also remain
+outside this protocol. Treat strict mode as an integration/testing feature,
+not a production security guarantee, until the provider-boundary and
+generation-lifetime acceptance tests pass.
