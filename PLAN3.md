@@ -1422,3 +1422,12 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Added storage regression tests for CAS, revocation, rebinding, sibling isolation and audit.
 - [ ] Metadata audit is application-maintained, not DB-trigger immutable. Character UID existence, trusted host caller, API integration and provider enforcement remain open.
 - [ ] Exact push and PR CI for this package pending.
+
+
+### P0 — Trusted host-to-worker preparation bridge (28.12.2026)
+
+- [x] Added private worker authorization operation using persisted branch/avatar mapping and limited KnowledgeAccessController; excluded from public RPC allowlist.
+- [x] Added server-only bridge factory with authoritative disk snapshot reader and injected server-owned policy registry loader. Caller-provided policy/revision is discarded.
+- [x] Two-pass snapshot, policy, mapping and ACL result comparison; failures return no books. Added Node regressions for forged policy, sentinel, source/policy changes and worker failures.
+- [ ] No native hook, policy registry implementation, provider dispatch fence or live provider test is added. Bridge is deliberately not exposed as an HTTP authorization endpoint; production integration remains P0 open.
+- [ ] Exact push/PR CI pending.

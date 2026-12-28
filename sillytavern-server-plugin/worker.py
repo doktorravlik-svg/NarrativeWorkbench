@@ -19,6 +19,21 @@ def _required(args, key):
 
 
 def _dispatch(adapter, op, args):
+    # Private server-to-worker operation: intentionally absent from public RPC allowlist.
+    if op == "authorize_host_world_info_internal":
+        from novelforge_adapter.world_info import authorize_native_world_info_batch
+        from novelforge_adapter.common import KnowledgeAccessController
+        branch_uid = _required(args, "branch_uid")
+        avatar = _required(args, "character_avatar")
+        mapping = adapter.resolve_world_info_pov_mapping(branch_uid, avatar)
+        result = authorize_native_world_info_batch(
+            generation_id=_required(args, "generation_id"), branch_uid=branch_uid,
+            character_avatar=avatar, mappings=[mapping] if mapping else [],
+            books=_required(args, "books"), host_snapshots=_required(args, "host_snapshots"),
+            acl=KnowledgeAccessController("limited"))
+        if result.get("allowed"):
+            result["_mapping"] = mapping
+        return result
     if op == "health":
         rows = adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")
         return {"schema_version": rows[0]["value"], "adapter_release": ADAPTER_RELEASE, "code_schema_version": SCHEMA_VERSION}

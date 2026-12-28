@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { prepareWorldInfoForHost } from './world-info-bridge.mjs';
 import { MemoryQueueRunner } from './memory-runner.mjs';
 import { readAuthoritativeWorldInfoSnapshot, readAuthoritativeWorldInfoSnapshots } from './world-info-host.mjs';
 
@@ -98,6 +99,13 @@ async function callWorker(op, args = {}) {
             reject(new Error('NovelForge worker input buffer is full'));
         }
     });
+}
+
+// Trusted host integration may call this only with a server-owned policy loader.
+// Deliberately not registered as an HTTP endpoint until host provenance exists.
+export function createTrustedWorldInfoPreparer(worldsDirectory, loadPolicies) {
+    return input => prepareWorldInfoForHost({ ...input, loadPolicies, workerCall: callWorker,
+        readSnapshots: names => readAuthoritativeWorldInfoSnapshots(worldsDirectory, names) });
 }
 
 export async function init(router) {

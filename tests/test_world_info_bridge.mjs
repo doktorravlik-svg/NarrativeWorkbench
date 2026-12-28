@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { prepareWorldInfoForHost } from '../sillytavern-server-plugin/world-info-bridge.mjs';
+
+const base = () => ({ generationId:'g', branchUid:'b', characterAvatar:'a',
+    books:[{name:'lore',entries:[{uid:1,content:'PUBLIC'}, {uid:2,content:'SECRET',
+        source_policy:{visibility:'character',known_by:[]}}]}],
+    readSnapshots:async()=>[{name:'lore',host_revision:'x'}],
+    loadPolicies:async()=>[{book:'lore',source_uid:1,host_revision:'1',visibility:'character'},
+        {book:'lore',source_uid:2,host_revision:'1',visibility:'author_only'}] });
+const worker = async (_, args) => ({allowed:true,_mapping:{revision:1},books:args.books.map(b=>({
+    ...b,entries:b.entries.filter(e=>e.source_policy?.visibility==='character')}))});
+test('server policy replaces caller policy; denied sentinel never returned', async()=>{
+    const result=await prepareWorldInfoForHost({...base(),workerCall:worker});
+    assert.equal(result.allowed,true);
+    assert.equal(JSON.stringify(result).includes('SECRET'),false);
+});
+test('changed policy or host snapshot denies complete batch', async()=>{
+    for(const field of ['loadPolicies','readSnapshots']){
+        const input=base(), original=input[field]; let n=0;
+        input[field]=async(...args)=> ++n===1 ? original(...args) : [];
+        const result=await prepareWorldInfoForHost({...input,workerCall:worker});
+        assert.equal(result.allowed,false); assert.deepEqual(result.books,[]);
+    }
+});
+test('mapping change and worker failure deny',async()=>{
+    let n=0;
+    const result=await prepareWorldInfoForHost({...base(),workerCall:async()=>{
+        const x=await worker('x',{books:[]}); x._mapping.revision=++n; return x;
+    }});
+    assert.equal(result.allowed,false);
+    assert.equal((await prepareWorldInfoForHost({...base(),workerCall:async()=>{throw Error('SECRET');}})).allowed,false);
+});
