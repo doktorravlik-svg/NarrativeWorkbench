@@ -120,3 +120,5 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 - Adapter CI run 52390962716 found one focused unit-test assertion mismatch: composer correctly emitted `pacing intensity: 35/100`, while the test expected `pacing: 35/100`.
 - Corrected the test expectation in commit 411a6a7109c348e9c61e713ddb3f2525c9916af3; implementation behavior was not weakened or changed.
 - Rerun exact-HEAD CI is pending. Earlier run remains FAIL and must not be represented as PASS.
+
+- Corrected-test CI run `52391207409` (run #8402) was created for commit `411a6a7109c348e9c61e713ddb3f2525c9916af3`; latest observed status: QUEUED. Await all three jobs before promotion.
