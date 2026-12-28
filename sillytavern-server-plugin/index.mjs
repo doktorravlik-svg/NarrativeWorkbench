@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { writeWorkerRequest } from './worker-transport.mjs';
+import { attachWorkerLifecycle } from './worker-lifecycle.mjs';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -95,21 +96,19 @@ function startWorker() {
         }
     });
     spawnedWorker.stderr.on('data', (chunk) => console.error(`[NovelForge worker] ${chunk.toString().trimEnd()}`));
-    spawnedWorker.on('error', (error) => {
-        if (worker === spawnedWorker) failPending(error);
-    });
-    spawnedWorker.on('exit', (code, signal) => {
-        // An old child's delayed exit must not tear down a replacement worker.
-        if (worker !== spawnedWorker) {
+    attachWorkerLifecycle({
+        child: spawnedWorker,
+        isCurrent: () => worker === spawnedWorker,
+        onError: error => failPending(error),
+        onExit: (code, signal) => {
+            const error = new Error(`NovelForge worker exited (code=${code}, signal=${signal})`);
+            failPending(error);
+            worker = null;
+            workerInputFailed = false;
+            if (lineReader === spawnedLineReader) lineReader = null;
             spawnedLineReader.close();
-            return;
-        }
-        const error = new Error(`NovelForge worker exited (code=${code}, signal=${signal})`);
-        failPending(error);
-        worker = null;
-        workerInputFailed = false;
-        if (lineReader === spawnedLineReader) lineReader = null;
-        spawnedLineReader.close();
+        },
+        closeReader: () => spawnedLineReader.close(),
     });
     workerReady = new Promise((resolve, reject) => {
         const id = nextRequestId++;
