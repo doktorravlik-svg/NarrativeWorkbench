@@ -57,5 +57,53 @@ index 0000000..0000000 100644
  
      // Forward-sorted list of entries for joining
      const WIBeforeEntries = [];
+diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
+--- a/src/endpoints/worldinfo.js
++++ b/src/endpoints/worldinfo.js
+@@ -8,1 +8,35 @@
+ import { tryParse } from '../util.js';
++
++/**
++ * Cooperate with NovelForge's policy/POV writer fence. If the plugin has not
++ * initialized, preserve stock ST behavior. Once configured, lock contention
++ * denies the native write rather than racing an authorization decision.
++ */
++function withNovelForgeWorldInfoWriterFence(callback) {
++    const registryPath = process.env.NOVELFORGE_REGISTRY_PATH;
++    if (!registryPath) return callback();
++    const lockPath = registryPath + '.lock';
++    const fd = fs.openSync(lockPath, 'wx', 0o600);
++    const identity = fs.fstatSync(fd);
++    let result, primary;
++    const cleanup = [];
++    try { result = callback(); } catch (error) { primary = error; }
++    try { fs.closeSync(fd); } catch (error) { cleanup.push(error); }
++    try {
++        const current = fs.lstatSync(lockPath);
++        if (current.isFile() && current.dev === identity.dev && current.ino === identity.ino) {
++            fs.unlinkSync(lockPath);
++        } else {
++            cleanup.push(new Error('NovelForge World Info lock identity changed; refusing to unlink'));
++        }
++    } catch (error) {
++        if (error.code !== 'ENOENT') cleanup.push(error);
++    }
++    if (primary && cleanup.length) {
++        throw new AggregateError([primary, ...cleanup], 'World Info write and lock cleanup failed', { cause: primary });
++    }
++    if (primary) throw primary;
++    if (cleanup.length) throw new AggregateError(cleanup, 'World Info lock cleanup failed');
++    return result;
++}
+@@
+-    fs.unlinkSync(pathToWorldInfo);
++    withNovelForgeWorldInfoWriterFence(() => fs.unlinkSync(pathToWorldInfo));
+@@
+-    writeFileAtomicSync(pathToNewFile, fileContents);
++    withNovelForgeWorldInfoWriterFence(() => writeFileAtomicSync(pathToNewFile, fileContents));
+@@
+-    writeFileAtomicSync(pathToFile, JSON.stringify(request.body.data, null, 4));
++    withNovelForgeWorldInfoWriterFence(() =>
++        writeFileAtomicSync(pathToFile, JSON.stringify(request.body.data, null, 4)));
 -- 
 2.45.0
