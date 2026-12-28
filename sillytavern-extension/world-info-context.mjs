@@ -49,18 +49,27 @@ export function extractSillyTavernWorldInfoContext(context, personaAvatar) {
 export function applyWorldInfoAuthorizationDecision(decision, result) {
     if (!decision || decision.required !== true ||
         result?.allowed !== true || result.generation_id !== decision.generationId ||
-        !Array.isArray(result.books)) return false;
+        !Array.isArray(result.books) || !Array.isArray(decision.entries) ||
+        decision.entries.some(entry => !entry || typeof entry.world !== 'string' ||
+            !entry.world.trim() || (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid)))) return false;
+
+    const activatedWorlds = new Set(decision.entries.map(entry => entry.world));
+    const returnedWorlds = new Set();
     const allowed = new Set();
     for (const book of result.books) {
-        if (!book || typeof book.name !== 'string' || !Array.isArray(book.entries)) return false;
+        if (!book || typeof book.name !== 'string' || !book.name.trim() ||
+            returnedWorlds.has(book.name) || !Array.isArray(book.entries)) return false;
+        returnedWorlds.add(book.name);
         for (const entry of book.entries) {
             if (!entry || (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid))) return false;
             allowed.add(`${book.name}.${entry.uid}`);
         }
     }
-    if (!Array.isArray(decision.entries) ||
-        decision.entries.some(entry => !entry || typeof entry.world !== 'string' ||
-            (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid)))) return false;
+    // A successful response must account for every active book. Empty or partial
+    // book sets are incomplete authorization, not an allow-all result.
+    if (activatedWorlds.size !== returnedWorlds.size ||
+        [...activatedWorlds].some(name => !returnedWorlds.has(name))) return false;
+
     decision.allowedEntryKeys = decision.entries
         .filter(entry => allowed.has(`${entry.world}.${entry.uid}`))
         .map(entry => `${entry.world}.${entry.uid}`);
