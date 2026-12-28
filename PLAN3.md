@@ -1649,6 +1649,7 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] Added Python tests for direct Adapter lock ownership, replaced-lock preservation and rejection of relative registry paths.
 - [x] Split the policy lock path from the existing Adapter Field Registry: `NOVELFORGE_REGISTRY_PATH` remains the field schema input; `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is a separate absolute path shared by Node, Python Adapter and patched ST core.
 - [x] Plugin startup creates a missing empty version-1 World Info policy registry without overwriting an existing file; malformed existing registries still fail closed.
+- [x] Plugin startup rejects a configuration that resolves the Field Registry and World Info Policy Registry to the same file.
 - [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`; verify patch hunks against source and restore procedure.
 - [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
 - [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
