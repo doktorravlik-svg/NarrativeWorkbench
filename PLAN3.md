@@ -1637,22 +1637,23 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 
 ## P0 native World Info pre-injection implementation — 28.12.2026
 
-- [x] Added an opt-in host patch pinned to SillyTavern 1.20.1 commit `591f1eb`; ordinary ST behavior is unchanged when strict mode is off.
+- [x] Added an opt-in host patch pinned to SillyTavern 1.20.1 commit `591f1ebe607ef8939317be695b4c6235b98ae4fc`; ordinary ST behavior is unchanged when strict mode is off.
 - [x] Hook runs after World Info activation scan and before `allActivatedEntries` is used to build before/after text, examples, depth entries, Author's Note entries, outlets and activation notifications.
 - [x] Strict-mode decision starts as `authorized: false`; swallowed listener exceptions, missing consumer and malformed decision leave the map empty (deny).
 - [x] Added authenticated `POST /world-info/authorize`; client policy/revision fields are not trusted. The route reads per-user disk snapshots, server policy and SQLite POV mapping, and performs two-pass revalidation under the shared writer fence.
 - [x] Added extension consumer that loads the complete ST World Info books, sends active branch/character context to the route, and admits only the returned authorized `world.uid` keys.
-- [x] Added shared-fence wrappers in the pinned host patch for native World Info edit/import/delete routes. Plugin init publishes the exact resolved registry path to the ST process.
+- [x] Added shared-fence wrappers in the pinned host patch for native World Info edit/import/delete routes. Plugin init publishes the exact resolved `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` to the ST process.
 - [x] Added route tests for success, malformed input, host file change during revalidation, busy lock and missing authenticated user directory; added helper tests for mismatched/malformed authorization.
 - [x] Added a structural regression test for the pinned host patch's revision marker, fail-closed hook, native writer wrappers and unified-diff hunk counts.
-- [x] Matched every host-patch hunk against the exact upstream source files at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc`, including shifted line offsets after helper insertion. This is source-context verification, not an executed `git apply --check` or live host test.
+- [x] Matched every host-patch hunk against the exact upstream source files at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc`, including shifted line offsets after helper insertion. Source context was manually matched, then the patch was applied and syntax-checked in CI on a disposable checkout of this exact commit.
 - [x] Moved shared lock ownership into the public Adapter POV mapping method; the worker no longer wraps it a second time. Configured direct Adapter calls now cooperate when the absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is present.
 - [x] Added Python tests for direct Adapter lock ownership, replaced-lock preservation and rejection of relative registry paths.
 - [x] Split the policy lock path from the existing Adapter Field Registry: `NOVELFORGE_REGISTRY_PATH` remains the field schema input; `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is a separate absolute path shared by Node, Python Adapter and patched ST core.
 - [x] Plugin startup creates a missing empty version-1 World Info policy registry without overwriting an existing file; malformed existing registries still fail closed. An empty registry authorizes no entries until explicit branch/book/source policies are provisioned.
 - [x] Plugin startup rejects a configuration that resolves the Field Registry and World Info Policy Registry to the same file.
-- [ ] Run `git apply --check --unidiff-zero` and apply the patch on an isolated checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`; verify patch hunks against source and restore procedure.
-- [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
+- [x] CI ran `git apply --check --unidiff-zero`, applied the patch, ran `git diff --check`, and syntax-checked all three patched host files on a disposable checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`.
+- [ ] Verify rollback with `git apply -R` and the documented backup/restore procedure on a disposable host checkout.
+- [x] CI run `52345032137` passed the authorization route, context/decision, registry dispatch, shared Python lock, structural patch and full adapter/backend regression steps. The run's source commit `e6f3e85566e5d3d91893cbcdee3251b32ace4ac5` contains the functional code; subsequent branch commits only updated documentation/PLAN3.
 - [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
 - [ ] Require the same absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH in every separately launched runtime allowed to mutate World Info POV mappings; a process with no configured path still bypasses the shared lock protocol.
 - [ ] Capture exact outbound Chat Completion and Text Completion HTTP bodies and prove no denied sentinel reaches any provider channel.
@@ -1664,6 +1665,6 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] CI review run `52343679157` exposed a positive fixture missing a second active book; the fixture now includes the full active book set while negative tests cover missing/duplicate books and entries.
 - [x] CI run `52343934407` rejected the endpoint patch insertion hunk. Re-anchored it to the exact adjacent upstream imports and blank line; all patch hunk contexts now match the full pinned source SHA.
 - [x] CI run `52344378061` still rejected the endpoint insertion context; changed the helper insertion to a zero-context hunk at the verified post-import line and manually re-matched all six hunks against the pinned source.
-- [ ] Latest exact-head CI run is pending after CI was updated to use Git's explicit `--unidiff-zero` option for the single zero-context insertion hunk.
+- [x] Latest functional-source CI run `52345032137` completed successfully after enabling Git's explicit `--unidiff-zero` option for the single zero-context insertion hunk.
 
 No native World Info production-security or full P0-complete claim until all unchecked acceptance gates above pass.
