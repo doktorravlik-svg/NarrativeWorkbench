@@ -60,6 +60,8 @@ function startWorker() {
         env: { ...process.env, NOVELFORGE_DB_PATH: databasePath, NOVELFORGE_REGISTRY_PATH: registryPath },
         windowsHide: true,
     });
+    // Keep a lifecycle-level listener: stdin can fail between writes, when no per-write listener exists.
+    worker.stdin.on('error', (error) => failPending(error));
     lineReader = createInterface({ input: worker.stdout });
     lineReader.on('line', (line) => {
         let message;
