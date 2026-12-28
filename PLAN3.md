@@ -1492,3 +1492,12 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Added regressions for caller mutation during the first asynchronous state read and for mutable shared baseline state.
 - [ ] CI for the immutable-snapshot change must be verified independently; the immediately following worker-transport CI failure was in a separate test and does not establish this change's result.
 - [ ] This is defensive in-process snapshotting, not atomic coordination with external SillyTavern file writers or SQLite mapping writers.
+
+
+### P0 — Worker stdin lifecycle failure containment (28.12.2026)
+
+- [x] Added a process-lifetime stdin error listener so pipe failures occurring between individual writes cannot become unhandled events.
+- [x] A broken worker input pipe fails all pending RPCs and terminates only the child worker; the next independent request can create a fresh worker.
+- [x] No pending request is automatically replayed after an ambiguous write/provider outcome.
+- [ ] Verify combined Linux/Windows CI for the transport and lifecycle changes; no pass is claimed yet.
+- [ ] Explicit worker startup/shutdown ownership and host reload lifecycle tests remain open.
