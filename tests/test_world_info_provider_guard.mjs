@@ -160,6 +160,25 @@ test('provider guard validates the final serialized Text Completion payload', as
     await waitForNoLock(fx.registry);
 });
 
+test('provider guard validates the final serialized Chat Completion wire body', async t => {
+    const fx = await fixture(t);
+    await authorize(fx);
+    const request = providerRequest(fx);
+    const response = new EventEmitter();
+    await fx.guard.acquire(request, response);
+    const serializedProviderBody = JSON.stringify({
+        model: 'local-test-model',
+        messages: [
+            { role: 'system', content: 'Allowed fact from the lorebook.' },
+            { role: 'user', content: 'DENIED_SENTINEL_7f92 must never reach provider.' },
+        ],
+        stream: true,
+    });
+    assert.throws(() => request.novelforgeWorldInfoValidate(serializedProviderBody), /final provider payload/);
+    response.emit('finish');
+    await waitForNoLock(fx.registry);
+});
+
 test('provider guard rejects a changed policy-registry revision before dispatch', async t => {
     const fx = await fixture(t);
     await authorize(fx);
