@@ -6,6 +6,21 @@ const nonblank = x => typeof x === 'string' && x.trim() === x && x.length > 0;
 const validUid = x => (nonblank(x) && x.length <= 512) || Number.isSafeInteger(x);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
+const identity = p => JSON.stringify([p.branch_uid,p.book,typeof p.source_uid,p.source_uid]);
+const policySemantics = p => JSON.stringify([p.host_revision,p.policy_revision,p.source_hash,p.visibility,p.epistemic_role,[...p.known_by].sort()]);
+const tombstone = p => ({branch_uid:p.branch_uid,book:p.book,source_uid:p.source_uid,policy_revision:p.policy_revision});
+function validateTombstones(doc, live) {
+    if (doc.retired === undefined) return;
+    if (!Array.isArray(doc.retired)) throw new Error('Invalid retired policies');
+    const seen = new Set();
+    for (const p of doc.retired) {
+        if (!p || !nonblank(p.branch_uid) || !nonblank(p.book) || !validUid(p.source_uid) ||
+            !Number.isSafeInteger(p.policy_revision) || p.policy_revision < 1) throw new Error('Invalid retired policy');
+        const key = identity(p);
+        if (seen.has(key) || live.has(key)) throw new Error('Conflicting retired policy');
+        seen.add(key);
+    }
+}
 function validateRegistry(bytes) {
     const doc = JSON.parse(bytes.toString('utf8'));
     if (!doc || doc.version !== 1 || !Array.isArray(doc.policies)) throw new Error('Invalid registry');
@@ -19,10 +34,11 @@ function validateRegistry(bytes) {
             !['unspecified','world_fact','character_belief','rumor','author_knowledge'].includes(p.epistemic_role) ||
             !Array.isArray(p.known_by) || !p.known_by.every(nonblank) ||
             new Set(p.known_by).size !== p.known_by.length) throw new Error('Invalid policy');
-        const key = JSON.stringify([p.branch_uid,p.book,typeof p.source_uid,p.source_uid]);
+        const key = identity(p);
         if (seen.has(key)) throw new Error('Duplicate policy');
         seen.add(key);
     }
+    validateTombstones(doc, seen);
     return doc;
 }
 
@@ -40,8 +56,6 @@ async function readRegistry(registryPath) {
         return {bytes, doc:validateRegistry(bytes), revision:digest(bytes)};
     } finally { await handle.close(); }
 }
-const identity = p => JSON.stringify([p.branch_uid,p.book,typeof p.source_uid,p.source_uid]);
-
 /** Server-only cooperative CAS writer. All writers must use this lock protocol. */
 export function createWorldInfoPolicyWriter(registryPath) {
     if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
@@ -53,17 +67,30 @@ export function createWorldInfoPolicyWriter(registryPath) {
             lock = await fs.open(lockPath, 'wx', 0o600);
             const current = await readRegistry(registryPath);
             if (current.revision !== expectedRevision) throw new Error('Registry revision conflict');
-            const bytes = Buffer.from(JSON.stringify({version:1,policies}));
-            if (bytes.length > MAX_BYTES) throw new Error('Registry too large');
-            const next = validateRegistry(bytes);
+            // Validate caller policies before deriving history; never accept caller tombstones.
+            const candidateBytes = Buffer.from(JSON.stringify({version:1,policies}));
+            if (candidateBytes.length > MAX_BYTES) throw new Error('Registry too large');
+            const candidate = validateRegistry(candidateBytes);
             const old = new Map(current.doc.policies.map(p=>[identity(p),p]));
-            for (const p of next.policies) {
-                const previous = old.get(identity(p));
-                if (previous) {
-                    if (p.policy_revision < previous.policy_revision ||
-                        (p.policy_revision === previous.policy_revision && JSON.stringify(p) !== JSON.stringify(previous))) throw new Error('Policy revision conflict');
+            const retired = new Map((current.doc.retired ?? []).map(p=>[identity(p),p]));
+            const nextKeys = new Set(candidate.policies.map(identity));
+            for (const p of candidate.policies) {
+                const key = identity(p), previous = old.get(key), prior = retired.get(key);
+                if (previous && (p.policy_revision < previous.policy_revision ||
+                    (p.policy_revision === previous.policy_revision && policySemantics(p) !== policySemantics(previous)))) {
+                    throw new Error('Policy revision conflict');
                 }
+                if (prior && p.policy_revision <= prior.policy_revision) throw new Error('Retired policy revision conflict');
+                if (prior) retired.delete(key);
             }
+            for (const [key,p] of old) {
+                if (!nextKeys.has(key)) retired.set(key,tombstone(p));
+            }
+            // Deterministic tombstone ordering; retain typed identities and branch isolation.
+            const retiredList = [...retired.values()].sort((a,b)=>identity(a)<identity(b)?-1:identity(a)>identity(b)?1:0);
+            const bytes = Buffer.from(JSON.stringify({version:1,policies:candidate.policies,retired:retiredList}));
+            if (bytes.length > MAX_BYTES) throw new Error('Registry too large');
+            validateRegistry(bytes);
             temp = registryPath + '.' + process.pid + '.' + randomUUID() + '.tmp';
             stage = await fs.open(temp, 'wx', 0o600);
             await stage.writeFile(bytes); await stage.sync(); await stage.close(); stage = undefined;
