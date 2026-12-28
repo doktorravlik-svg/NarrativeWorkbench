@@ -29,16 +29,22 @@ echo 3. Full checks + LIVE streaming generation in temporary DB
 echo 4. Full checks + guided manual checklist
 echo 5. Full + LIVE generation + guided manual checklist
 echo 6. Discovery audit and loader regressions
+echo 7. SillyTavern / KoboldCPP local smoke
 echo 0. Exit
 echo.
-choice /c 1234560 /n /m "Select test mode: "
-if errorlevel 7 goto end
+choice /c 12345670 /n /m "Select test mode: "
+if errorlevel 8 goto end
+if errorlevel 7 goto stsmoke
 if errorlevel 6 goto audit
 if errorlevel 5 goto liveguided
 if errorlevel 4 goto guided
 if errorlevel 3 goto live
 if errorlevel 2 goto full
 if errorlevel 1 goto quick
+
+:stsmoke
+call "%CD%\tools\run_local_st_kobold_smoke.bat"
+goto menu
 
 :quick
 "%PYTHON_EXE%" tools\local_test_runner.py --suite quick
@@ -82,8 +88,13 @@ if errorlevel 1 goto result
 goto result
 
 :direct
+if /i "%~1"=="--st-kobold" goto directst
 if /i "%~1"=="--discovery" goto directaudit
 "%PYTHON_EXE%" tools\local_test_runner.py %*
+exit /b %errorlevel%
+
+:directst
+call "%CD%\tools\run_local_st_kobold_smoke.bat" %2 %3
 exit /b %errorlevel%
 
 :directaudit
