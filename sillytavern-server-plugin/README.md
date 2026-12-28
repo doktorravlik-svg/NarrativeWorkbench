@@ -98,3 +98,7 @@ user's Windows machine before claiming live compatibility.
 - Python 3.15.3 is available, but CI remains on Python 3.14 until dependency and runtime validation is completed.
 
 These are release/source audit baselines, not evidence of the versions installed on the user's Windows machine. Native World Info ACL remains unsupported until SillyTavern exposes a tested pre-injection hook; the disk snapshot route does not provide that veto.
+
+## Batch snapshot API
+
+POST `/world-info/snapshots` with `{ names: ["Book A", "Book B"] }`. Reads only the authenticated user's worlds directory, rejects duplicate names and sets over 64 books, preserves requested order, and returns no partial result on failure. This is an authoritative disk read, not a native prompt veto or provider dispatch fence.

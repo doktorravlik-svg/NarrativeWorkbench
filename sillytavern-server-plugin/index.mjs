@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MemoryQueueRunner } from './memory-runner.mjs';
-import { readAuthoritativeWorldInfoSnapshot } from './world-info-host.mjs';
+import { readAuthoritativeWorldInfoSnapshot, readAuthoritativeWorldInfoSnapshots } from './world-info-host.mjs';
 
 const pluginDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(process.env.NOVELFORGE_REPO_ROOT || path.join(pluginDir, '..'));
@@ -116,6 +116,20 @@ export async function init(router) {
             const status = error instanceof TypeError ? 400 :
                 /ENOENT/.test(error.code || '') ? 404 : 422;
             response.status(status).json({ ok: false, error: error.message });
+        }
+    });
+    router.post('/world-info/snapshots', async (request, response) => {
+        const worldsDirectory = request.user?.directories?.worlds;
+        if (typeof worldsDirectory !== 'string' || !worldsDirectory) {
+            response.status(403).json({ ok: false, error: 'Authenticated SillyTavern user directory is unavailable' });
+            return;
+        }
+        try {
+            const snapshots = await readAuthoritativeWorldInfoSnapshots(worldsDirectory, request.body?.names);
+            response.json({ ok: true, snapshots });
+        } catch (error) {
+            const status = error instanceof TypeError ? 400 : error.code === 'ENOENT' ? 404 : 422;
+            response.status(status).json({ ok: false, error: 'Authoritative World Info snapshot set unavailable' });
         }
     });
     router.get('/health', async (_request, response) => {

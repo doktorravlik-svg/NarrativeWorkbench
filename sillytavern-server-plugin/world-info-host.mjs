@@ -85,3 +85,19 @@ export async function readAuthoritativeWorldInfoSnapshot(worldsDirectory, worldN
         entries,
     };
 }
+
+/** Read an exact, duplicate-free set from one authenticated directory.
+ * No partial results escape; callers must still re-read before dispatch.
+ */
+export async function readAuthoritativeWorldInfoSnapshots(worldsDirectory, names) {
+    if (!Array.isArray(names) || names.length > 64
+            || names.some(name => typeof name !== 'string' || !name.trim())
+            || new Set(names).size !== names.length) {
+        throw new TypeError('Invalid World Info snapshot name set');
+    }
+    const snapshots = [];
+    for (const name of names) {
+        snapshots.push(await readAuthoritativeWorldInfoSnapshot(worldsDirectory, name));
+    }
+    return snapshots;
+}

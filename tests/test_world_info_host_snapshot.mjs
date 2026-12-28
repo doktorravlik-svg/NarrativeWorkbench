@@ -75,3 +75,23 @@ test('snapshot rejects symlinks escaping the user worlds directory', async () =>
         await fs.rm(outside, { force: true });
     }
 });
+
+test('batch snapshot preserves requested order and fails atomically', async () => {
+    const { readAuthoritativeWorldInfoSnapshots } = await import('../sillytavern-server-plugin/world-info-host.mjs');
+    const fx = await fixture();
+    try {
+        for (const name of ['A', 'B']) {
+            await fs.writeFile(path.join(fx.root, name + '.json'),
+                JSON.stringify({ entries: { '1': { uid: 1, content: name } } }));
+        }
+        const result = await readAuthoritativeWorldInfoSnapshots(fx.root, ['B', 'A']);
+        assert.deepEqual(result.map(x => x.name), ['B', 'A']);
+        assert.notEqual(result[0].entries[0].source_hash, result[1].entries[0].source_hash);
+        await assert.rejects(readAuthoritativeWorldInfoSnapshots(fx.root, ['A', 'Missing']));
+        await assert.rejects(readAuthoritativeWorldInfoSnapshots(fx.root, ['A', 'A']), /Invalid/);
+        await assert.rejects(readAuthoritativeWorldInfoSnapshots(fx.root, Array(65).fill('A')), /Invalid/);
+        assert.deepEqual(await readAuthoritativeWorldInfoSnapshots(fx.root, []), []);
+    } finally {
+        await fx.close();
+    }
+});

@@ -1,3 +1,10 @@
+## Native World Info authenticated batch snapshot (28.12.2026)
+
+- [x] Added authenticated server-side batch snapshot endpoint using the SillyTavern user worlds directory.
+- [x] Added exact name-set validation, duplicate rejection, 64-book bound, all-or-error response and sanitized route failures.
+- [x] Added Node regression for ordered results, missing books, duplicate names and bounds.
+- [ ] Await package CI. Endpoint remains disk-snapshot transport; runtime preparation caller, dispatch fence and native pre-injection enforcement remain open.
+
 ## Native World Info — optimistic revalidation (28.12.2026)
 
 - [x] Added trusted callback-based batch preparation, mapping/snapshot double-read and ACL reauthorization.
