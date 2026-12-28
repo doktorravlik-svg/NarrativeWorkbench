@@ -1,6 +1,6 @@
 ## P0 consolidated pass — SillyTavern 1.20.1 host boundary audit (28.12.2026)
 
-- [x] Audited upstream source at `SillyTavern/SillyTavern@591f1eb` (package 1.20.1), including World Info activation, event emitter, generation prompt assembly, Chat Completion and Text Completion transport call sites.
+- [x] Audited upstream source at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (package 1.20.1), including World Info activation, event emitter, generation prompt assembly, Chat Completion and Text Completion transport call sites.
 - [x] Corrected the integration assumption: 1.20.1 has awaited `GENERATE_BEFORE_COMBINE_PROMPTS`, `GENERATE_AFTER_COMBINE_PROMPTS`, and `CHAT_COMPLETION_PROMPT_READY` events. These are useful prompt hooks, but they are not a dedicated pre-injection World Info authorization hook.
 - [x] Confirmed `WORLD_INFO_ACTIVATED` fires after `checkWorldInfo()` has assembled the World Info sections; it cannot by itself prevent those sections from entering the prompt.
 - [x] Confirmed EventEmitter catches listener exceptions and continues. A listener throwing is not a reliable veto; strict enforcement needs an explicit deny-by-default decision in event data.
@@ -1644,10 +1644,10 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] Added shared-fence wrappers in the pinned host patch for native World Info edit/import/delete routes. Plugin init publishes the exact resolved registry path to the ST process.
 - [x] Added route tests for success, malformed input, host file change during revalidation, busy lock and missing authenticated user directory; added helper tests for mismatched/malformed authorization.
 - [x] Added a structural regression test for the pinned host patch's revision marker, fail-closed hook, native writer wrappers and unified-diff hunk counts.
-- [x] Matched every host-patch hunk against the exact upstream source files at `SillyTavern/SillyTavern@591f1eb`, including shifted line offsets after helper insertion. This is source-context verification, not an executed `git apply --check` or live host test.
+- [x] Matched every host-patch hunk against the exact upstream source files at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc`, including shifted line offsets after helper insertion. This is source-context verification, not an executed `git apply --check` or live host test.
 - [x] Moved shared lock ownership into the public Adapter POV mapping method; the worker no longer wraps it a second time. Configured direct Adapter calls now cooperate when the absolute `NOVELFORGE_REGISTRY_PATH` is present.
 - [x] Added Python tests for direct Adapter lock ownership, replaced-lock preservation and rejection of relative registry paths.
-- [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1eb`; verify patch hunks against source and restore procedure.
+- [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`; verify patch hunks against source and restore procedure.
 - [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
 - [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
 - [ ] Require the same absolute NOVELFORGE_REGISTRY_PATH in every separately launched runtime allowed to mutate World Info POV mappings; a process with no configured path still bypasses the shared lock protocol.
