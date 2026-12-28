@@ -46,7 +46,16 @@ export async function prepareWorldInfoForHost({ generationId, branchUid, charact
             ...args, books: bind(secondPolicies.policies), host_snapshots: secondSnapshots,
         });
         if (second?.allowed !== true || second.generation_id !== generationId || !Array.isArray(second.books) || !isDeepStrictEqual(first, second)) return deny('authorization_changed');
-        return { generation_id: generationId, allowed: true, reason: null, books: second.books };
+        const mapping = second._mapping;
+        if (!mapping || mapping.branch_uid !== branchUid || mapping.character_avatar !== characterAvatar ||
+            !nonblank(mapping.pov_uid) || !Number.isSafeInteger(mapping.revision) || mapping.revision < 1) {
+            return deny('mapping_revision_unavailable');
+        }
+        return {
+            generation_id: generationId, allowed: true, reason: null,
+            pov_uid: mapping.pov_uid, mapping_revision: mapping.revision,
+            policy_revision: secondPolicies.revision, books: second.books,
+        };
     } catch {
         return deny('trusted_bridge_unavailable');
     }
