@@ -23,7 +23,7 @@ test('registry scopes by branch and detects duplicate identities',async t=>{
     await fs.writeFile(file,'{}');await assert.rejects(load('b'));
 });
 test('provider receives only authorized books and never original sentinel',async()=>{
-    const generation={...generation([{name:'lore',entries:[{content:'SECRET SENTINEL'}]}])};
+    const generation=generationInput([{name:'lore',entries:[{content:'SECRET SENTINEL'}]}]);
     let called=0;
     const provider=async request=>{called++;assert.equal(JSON.stringify(request).includes('SECRET'),false);return 'ok';};
     const buildRequest=async ({books})=>({messages:books.flatMap(b=>b.entries)});
