@@ -1,9 +1,10 @@
 import { getContext, extension_settings, saveSettingsDebounced } from '../../../extensions.js';
 import { eventSource, event_types, getRequestHeaders } from '../../../../script.js';
 import { user_avatar } from '../../../../scripts/personas.js';
-import { extractSillyTavernWorldInfoContext } from './world-info-context.mjs';
+import { extractSillyTavernWorldInfoContext, applyWorldInfoAuthorizationDecision } from './world-info-context.mjs';
+import { loadWorldInfo } from '../../../../scripts/world-info.js';
 
-const DEFAULTS = { enabled: false, mode: 'Novel' };
+const DEFAULTS = { enabled: false, mode: 'Novel', strictWorldInfoAcl: false };
 const streamSnapshots = new Map();
 const preRegexSnapshots = new Map();
 let knownMessageUids = new Set();
@@ -20,6 +21,7 @@ function uuid(prefix) {
 function settings() {
     extension_settings.novelforge ??= { ...DEFAULTS };
     extension_settings.novelforge.enabled = Boolean(extension_settings.novelforge.enabled);
+    extension_settings.novelforge.strictWorldInfoAcl = Boolean(extension_settings.novelforge.strictWorldInfoAcl);
     if (!['Novel', 'Co-writer', 'Universal', 'RP'].includes(extension_settings.novelforge.mode)) {
         extension_settings.novelforge.mode = 'Novel';
     }
@@ -429,6 +431,8 @@ async function renderSettings() {
                     </div>
                     <div class="inline-drawer-content">
                         <label class="checkbox_label"><input id="novelforge-enabled" type="checkbox"> Enable NovelForge processing for this chat</label>
+                        <label class="checkbox_label"><input id="novelforge-strict-world-info-acl" type="checkbox"> Enforce native World Info ACL (patched ST 1.20.1 only)</label>
+                        <small>When enabled, missing authorization, an unavailable Core, or an incomplete POV denies all activated World Info for that generation. Install the version-pinned host patch first.</small>
                         <label for="novelforge-target-type">Manuscript target</label>
                         <select id="novelforge-target-type" class="text_pole">
                             <option value="freeform">Freeform (no hierarchy)</option>
@@ -452,6 +456,10 @@ async function renderSettings() {
                 </div>
             </div>`);
     }
+    $('#novelforge-strict-world-info-acl').prop('checked', cfg.strictWorldInfoAcl).off('change').on('change', function () {
+        cfg.strictWorldInfoAcl = Boolean(this.checked);
+        saveSettingsDebounced();
+    });
     $('#novelforge-enabled').prop('checked', cfg.enabled).off('change').on('change', async function () {
         cfg.enabled = Boolean(this.checked);
         saveSettingsDebounced();
@@ -511,6 +519,41 @@ export async function init() {
     settings();
     installCaptureHooks();
     await renderSettings();
+    // This listener is awaited by the pinned host pre-injection hook. Any
+    // failure leaves decision.authorized=false; the host then removes all WI.
+    eventSource.on(event_types.WORLD_INFO_PRE_INJECTION, async (decision) => {
+        if (decision?.required !== true) return;
+        try {
+            const runtimeContext = extractSillyTavernWorldInfoContext(getContext(), user_avatar);
+            if (!runtimeContext.complete) return;
+            const identity = await ensureChatBranch();
+            const activated = Array.isArray(decision.entries) ? decision.entries : [];
+            const names = [...new Set(activated.map(entry => entry?.world))];
+            if (!names.length || names.some(name => typeof name !== 'string' || !name.trim())) return;
+            const books = [];
+            for (const name of names) {
+                const data = await loadWorldInfo(name);
+                if (!data?.entries || typeof data.entries !== 'object' || Array.isArray(data.entries)) return;
+                books.push({ name, entries: Object.values(data.entries) });
+            }
+            const response = await fetch('/api/plugins/novelforge/world-info/authorize', {
+                method: 'POST',
+                headers: { ...getRequestHeaders(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    generation_id: decision.generationId,
+                    branch_uid: identity.branch_uid,
+                    character_avatar: runtimeContext.characterAvatar,
+                    books,
+                }),
+            });
+            if (!response.ok) return;
+            const payload = await response.json();
+            if (payload?.ok !== true) return;
+            applyWorldInfoAuthorizationDecision(decision, payload.result);
+        } catch (error) {
+            console.warn('[NovelForge] Native World Info authorization failed closed:', error);
+        }
+    });
     eventSource.on(event_types.WORLD_INFO_ACTIVATED, (entries) => {
         const runtimeContext = extractSillyTavernWorldInfoContext(getContext(), user_avatar);
         const activated = Array.isArray(entries) ? entries : [];
