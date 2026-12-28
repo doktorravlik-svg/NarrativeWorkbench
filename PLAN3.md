@@ -1663,6 +1663,7 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] CI review run `52342253009` exposed acceptance of an empty authorization book set for a non-empty activated set; the consumer now requires exact book-set equality and rejects duplicate book/entry identities.
 - [x] CI review run `52343679157` exposed a positive fixture missing a second active book; the fixture now includes the full active book set while negative tests cover missing/duplicate books and entries.
 - [x] CI run `52343934407` rejected the endpoint patch insertion hunk. Re-anchored it to the exact adjacent upstream imports and blank line; all patch hunk contexts now match the full pinned source SHA.
-- [ ] Latest exact-head CI run `52344378061` is in progress; it rechecks the corrected patch application, host syntax and full test batch.
+- [x] CI run `52344378061` still rejected the endpoint insertion context; changed the helper insertion to a zero-context hunk at the verified post-import line and manually re-matched all six hunks against the pinned source.
+- [ ] Latest exact-head CI run `52344835460` is queued to verify the zero-context patch application and full test batch.
 
 No native World Info production-security or full P0-complete claim until all unchecked acceptance gates above pass.
