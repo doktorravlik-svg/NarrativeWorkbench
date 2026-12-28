@@ -184,7 +184,7 @@ diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
  import path from 'node:path';
 +import os from 'node:os';
 +import { randomUUID } from 'node:crypto';
-@@ -9,0 +12,37 @@
+@@ -9,0 +12,40 @@
 +/**
 + * Cooperate with NovelForge's policy/POV writer fence. If the plugin has not
 + * initialized, preserve stock ST behavior. Once configured, lock contention
