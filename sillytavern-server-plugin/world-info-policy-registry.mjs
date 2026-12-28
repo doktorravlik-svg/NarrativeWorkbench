@@ -157,6 +157,18 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
     return async callback => {
         if (typeof callback !== 'function') throw new TypeError('Fence callback required');
         const lock = await io.open(lockPath, 'wx', 0o600);
+        let lockIdentity;
+        try {
+            const stat = await lock.stat();
+            lockIdentity = { dev: stat.dev, ino: stat.ino };
+        } catch (error) {
+            // Without a stable identity we cannot safely remove this lock path.
+            try { await lock.close(); } catch (closeError) {
+                if (typeof error.addSuppressed === 'function') error.addSuppressed(closeError);
+                else if (typeof error.addNote === 'function') error.addNote(`Lock close also failed: ${closeError}`);
+            }
+            throw error;
+        }
         let primary, result;
         const cleanup = [];
         try {
@@ -164,7 +176,16 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
             result = await callback();
         } catch (error) { primary = error; }
         try { await lock.close(); } catch (error) { cleanup.push(error); }
-        try { await io.unlink(lockPath); } catch (error) { cleanup.push(error); }
+        try {
+            const current = await io.lstat(lockPath);
+            if (current.isFile() && current.dev === lockIdentity.dev && current.ino === lockIdentity.ino) {
+                await io.unlink(lockPath);
+            } else {
+                cleanup.push(new Error('World Info policy lock identity changed; refusing to unlink'));
+            }
+        } catch (error) {
+            if (error.code !== 'ENOENT') cleanup.push(error);
+        }
         await preserveErrors(primary, cleanup);
         return result;
     };
