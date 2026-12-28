@@ -57,7 +57,7 @@ try {
     config = replaceOnce(config, /^enableServerPluginsAutoUpdate: true$/m, 'enableServerPluginsAutoUpdate: false', 'plugin auto-update toggle');
     const browserStart = config.indexOf('browserLaunch:');
     if (browserStart < 0) throw new Error('SillyTavern default config has no browserLaunch section');
-    const browserNextSection = config.indexOf('\\n# ', browserStart);
+    const browserNextSection = config.indexOf('\n# ', browserStart);
     const browserEnd = browserNextSection < 0 ? config.length : browserNextSection;
     const browserBlock = config.slice(browserStart, browserEnd);
     if (!browserBlock.includes('  enabled: true')) throw new Error('SillyTavern default config no longer contains expected browser launch toggle');
