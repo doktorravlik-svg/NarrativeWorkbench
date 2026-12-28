@@ -102,3 +102,8 @@ These are release/source audit baselines, not evidence of the versions installed
 ## Batch snapshot API
 
 POST `/world-info/snapshots` with `{ names: ["Book A", "Book B"] }`. Reads only the authenticated user's worlds directory, rejects duplicate names and sets over 64 books, preserves requested order, and returns no partial result on failure. This is an authoritative disk read, not a native prompt veto or provider dispatch fence.
+
+
+## World Info policy lock diagnostics
+
+GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock: absent, unsafe type, changed during inspection, or held/possibly stale with unknown ownership. The endpoint never removes or replaces a lock. Lock age and file metadata are not proof that the owner process is dead; recovery remains an explicit operator procedure until owner identity, process liveness and exclusive recovery coordination are implemented and tested.
