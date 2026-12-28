@@ -62,7 +62,9 @@ export function applyWorldInfoAuthorizationDecision(decision, result) {
         returnedWorlds.add(book.name);
         for (const entry of book.entries) {
             if (!entry || (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid))) return false;
-            allowed.add(`${book.name}.${entry.uid}`);
+            const key = `${book.name}.${entry.uid}`;
+            if (allowed.has(key)) return false;
+            allowed.add(key);
         }
     }
     // A successful response must account for every active book. Empty or partial
