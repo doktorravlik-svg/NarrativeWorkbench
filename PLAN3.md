@@ -1647,11 +1647,18 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] Matched every host-patch hunk against the exact upstream source files at `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc`, including shifted line offsets after helper insertion. This is source-context verification, not an executed `git apply --check` or live host test.
 - [x] Moved shared lock ownership into the public Adapter POV mapping method; the worker no longer wraps it a second time. Configured direct Adapter calls now cooperate when the absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is present.
 - [x] Added Python tests for direct Adapter lock ownership, replaced-lock preservation and rejection of relative registry paths.
+- [x] Split the policy lock path from the existing Adapter Field Registry: `NOVELFORGE_REGISTRY_PATH` remains the field schema input; `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` is a separate absolute path shared by Node, Python Adapter and patched ST core.
+- [x] Plugin startup creates a missing empty version-1 World Info policy registry without overwriting an existing file; malformed existing registries still fail closed.
 - [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`; verify patch hunks against source and restore procedure.
 - [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
 - [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
 - [ ] Require the same absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH in every separately launched runtime allowed to mutate World Info POV mappings; a process with no configured path still bypasses the shared lock protocol.
 - [ ] Capture exact outbound Chat Completion and Text Completion HTTP bodies and prove no denied sentinel reaches any provider channel.
 - [ ] Run isolated SillyTavern 1.20.1 with the patched host, real plugin loader and supported Node runtime; source patch and tests alone are not runtime verification.
+
+
+- [x] CI review run `52341622186` exposed old injected-filesystem mocks missing lock `stat/lstat`; the mocks were updated.
+- [x] CI review run `52342253009` exposed acceptance of an empty authorization book set for a non-empty activated set; the consumer now requires exact book-set equality and rejects duplicate book/entry identities.
+- [ ] Latest exact-head CI run `52343435748` is queued; it includes the updated Node/Python regressions, exact upstream patch apply-check and syntax checks of the patched ST host files.
 
 No native World Info production-security or full P0-complete claim until all unchecked acceptance gates above pass.
