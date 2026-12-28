@@ -1,3 +1,29 @@
+## P0 consolidated pass — SillyTavern 1.20.1 host boundary audit (28.12.2026)
+
+- [x] Audited upstream source at `SillyTavern/SillyTavern@591f1eb` (package 1.20.1), including World Info activation, event emitter, generation prompt assembly, Chat Completion and Text Completion transport call sites.
+- [x] Corrected the integration assumption: 1.20.1 has awaited `GENERATE_BEFORE_COMBINE_PROMPTS`, `GENERATE_AFTER_COMBINE_PROMPTS`, and `CHAT_COMPLETION_PROMPT_READY` events. These are useful prompt hooks, but they are not a dedicated pre-injection World Info authorization hook.
+- [x] Confirmed `WORLD_INFO_ACTIVATED` fires after `checkWorldInfo()` has assembled the World Info sections; it cannot by itself prevent those sections from entering the prompt.
+- [x] Confirmed EventEmitter catches listener exceptions and continues. A listener throwing is not a reliable veto; strict enforcement needs an explicit deny-by-default decision in event data.
+- [x] Added `docs/SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md` with source findings, exact host boundary, patch requirements, local runtime matrix and non-claims.
+- [ ] Implement the version-pinned upstream pre-injection hook patch and a trusted extension consumer that filters every World Info output channel. The patch must not rely on listener exceptions and must preserve ordinary ST behavior when strict enforcement is not enabled.
+- [ ] Coordinate SQLite POV mapping writers and all relevant policy writers with the same exclusive authorization protocol. The current final mapping re-read narrows races but does not provide cross-store atomicity.
+- [ ] Bring native SillyTavern World Info writes under an explicit writer protocol or keep native ACL marked unsupported. Do not claim the plugin's filesystem fence covers non-cooperating host writers.
+- [ ] Verify Chat Completion and Text Completion by capturing the exact outbound HTTP request bodies after authorization; test denial, unavailable Core, malformed response, listener failure and concurrent generations.
+- [ ] Implement owner identity, process-liveness verification, exclusive recovery coordination and process-kill tests before automatic stale-lock recovery. Existing lock inspection remains read-only/operator-only.
+- [ ] Add route-level tests and execute the consolidated Node suite plus backend regression on the exact final commit. No test is considered passed from source inspection alone.
+- [ ] Run isolated SillyTavern 1.20.1 local runtime tests with the actual plugin loader and supported Node version. The user's Windows installation has not been inspected or launched from this environment.
+
+## PLAN3 remaining-work audit — 28.12.2026
+
+A mechanical scan of the current PLAN3.md found **382 unchecked checklist entries**. This count includes historical checkpoints, repeated “await CI” items and work from later roadmap phases; it is not a count of 382 independent current blockers. The actionable P0 items are summarized above. The next audit must deduplicate the remaining entries by feature/acceptance contract and separate:
+- current P0 security/integrity gates;
+- unfinished Schema 0.2.0 / Package 2 activation work;
+- retrieval model experiments that require local model downloads and measured benchmarks;
+- UI/browser work explicitly deferred to the UI phase;
+- stale historical CI reminders that should be reconciled against exact commit/workflow evidence.
+
+No broad checkbox cleanup is authorized until each item is checked against code and the relevant exact-head test evidence. Do not mark a historical item complete merely because a later implementation appears related.
+
 ## P0 consolidated pass — follow-up corrections (28.12.2026)
 - [x] Corrected the policy-lock route source formatting; route now contains real JavaScript line breaks (479f42b).
 - [x] Aggregate cleanup errors retain the primary failure as `cause` and include nested cleanup messages in the aggregate message. This preserves actionable diagnostics and existing message-based assertions (e22cb64).
