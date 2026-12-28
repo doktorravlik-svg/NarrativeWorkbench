@@ -19,7 +19,7 @@ const workerPath = path.join(pluginDir, 'worker.py');
 const pythonCommand = process.env.NOVELFORGE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const dataRoot = globalThis.DATA_ROOT || process.cwd();
 const databasePath = process.env.NOVELFORGE_DB_PATH || path.join(dataRoot, 'novelforge', 'novelforge.sqlite3');
-const registryPath = process.env.NOVELFORGE_REGISTRY_PATH || path.join(repoRoot, 'novelforge_fields.registry.json');
+const registryPath = path.resolve(process.env.NOVELFORGE_REGISTRY_PATH || path.join(repoRoot, 'novelforge_fields.registry.json'));
 const allowedOperations = new Set([
     'health', 'ensure_branch', 'get_state_version', 'validate_output_contract', 'orchestrate_strict',
     'list_writing_targets', 'list_drafts', 'review_draft', 'reject_draft', 'accept_draft',
