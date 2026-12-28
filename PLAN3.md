@@ -1668,3 +1668,16 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [x] Latest functional-source CI run `52345032137` completed successfully after enabling Git's explicit `--unidiff-zero` option for the single zero-context insertion hunk.
 
 No native World Info production-security or full P0-complete claim until all unchecked acceptance gates above pass.
+
+
+## P0 — SillyTavern provider-request generation correlation audit (28.12.2026)
+
+- [x] Audited the exact pinned 1.20.1 generation path: `getWorldInfoPrompt` → generation-local `generate_data` → `sendGenerationRequest` / `sendStreamingRequest` → backend `POST /generate`.
+- [x] Confirmed Text Completion can carry an explicit generation envelope in its serialized `generate_data` body, but Chat Completion rebuilds its request body in `sendOpenAIRequest`; context must be explicitly threaded through its options and copied into the final payload.
+- [x] Recorded the exact integration contract and source callsites in `docs/SILLYTAVERN_1_20_1_PROVIDER_DISPATCH_AUDIT.md`.
+- [x] Confirmed pinned SillyTavern 1.20.1 declares Node.js `>=20`; local runtime verification must use a supported Node version and the actual plugin loader.
+- [ ] Implement a generation-local authorization envelope (never a module-global current-generation variable) and propagate it through both Chat Completion and Text Completion streaming/non-streaming request paths.
+- [ ] Add final backend middleware for both `POST /generate` routes. Revalidate server-owned policy, complete host snapshots and SQLite POV mapping under the shared fence; compare the exact allowed entry identity set from pre-injection.
+- [ ] Hold the fence through Express response `finish` / `close`, with exactly-once cleanup, including stream abort and early route failure.
+- [ ] Capture the exact provider-bound Chat Completion and Text Completion bodies and assert denied-sentinel absence across every channel, overlapping and quiet generations, malformed/missing envelopes and source/policy changes.
+- [ ] Run exact-head CI and isolated SillyTavern 1.20.1 runtime tests on Node 20+ with the real plugin loader. This audit is source-level only; no provider interception or native World Info production-enforcement claim is made.
