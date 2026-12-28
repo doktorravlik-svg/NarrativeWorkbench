@@ -65,8 +65,12 @@ The smoke uses Node.js 22 (within the pinned package's declared `>=20` engine
 range) and Python 3.14. It runs against disposable config/data directories and
 does not touch a user's SillyTavern installation.
 
-This closes only native server-plugin loader and worker startup verification
-when the new Actions job passes. It does **not** load the browser extension,
+This native server-plugin loader and worker startup smoke passed in Actions run
+`52361485144` (run 8195) on code commit
+`4e569c97e2e45c49893a2537f8ec897335c55de5`. The log confirms SillyTavern
+1.20.1, Node 22.24.0, plugin initialization, one registered server plugin,
+Adapter `0.2.3.0-rc1`, schema `0.2.8`, and successful policy-lock route probing.
+This closes the CI native server-plugin loader and worker startup gate only. It does **not** load the browser extension,
 configure a real completion provider, send Chat/Text Completion requests, or
 capture provider-bound HTTP bodies. Streaming/non-streaming provider-wire
 acceptance, user Windows installation/rollback, cross-process registry-path
