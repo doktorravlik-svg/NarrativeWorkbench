@@ -1515,3 +1515,15 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Extracted child identity-fenced lifecycle callbacks into `worker-lifecycle.mjs`; tests cover retired-child late error/exit, current-child delivery and invalid input.
 - [x] Added lifecycle module syntax check and both transport/lifecycle Node suites to backend CI.
 - [ ] Verify exact CI for the combined supervisor/lifecycle package. This code change is not marked fully verified until that coverage passes.
+
+
+### P0 — Worker spawn-failure and close lifecycle completion (28.12.2026)
+
+- [x] Treat ChildProcess `close` as the terminal fallback when spawn emits `error` but no usable `exit` event follows.
+- [x] Deduplicate `exit` and `close`; current child teardown runs exactly once, while a retired child's late events only close its own reader.
+- [x] Mark the worker unavailable on process-level errors and fail pending RPCs; the close fallback releases the current worker slot so a later request can start a replacement.
+- [x] Plugin shutdown now settles on either `exit` or `close`, preventing an indefinite wait when only the terminal close event is delivered.
+- [x] Added regression tests for spawn-error/close without exit, duplicate close, and retired-child close after replacement.
+- [x] Previous lifecycle checkpoint `b36789ff2567c5c88e2712d5581641616989ce64`: backend Adapter suite and Windows cross-process storage jobs both passed (push run `52296128701`; PR run `52296138039`). This validates the previous checkpoint, not this new follow-up.
+- [ ] Run and verify both backend jobs for the current follow-up commit.
+- [ ] Native SillyTavern pre-scan authorization, production provider interception, host file writer synchronization, SQLite mapping-writer synchronization and stale policy-lock recovery remain open P0 items. No native World Info security guarantee is claimed.
