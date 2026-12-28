@@ -57,7 +57,7 @@ async function readRegistry(registryPath) {
     } finally { await handle.close(); }
 }
 /** Server-only cooperative CAS writer. All writers must use this lock protocol. */
-export function createWorldInfoPolicyWriter(registryPath) {
+export function createWorldInfoPolicyWriter(registryPath, io = fs) {
     if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
     return async (expectedRevision, policies) => {
         if (!/^[a-f0-9]{64}$/.test(expectedRevision) || !Array.isArray(policies)) throw new TypeError('Invalid registry update');
@@ -65,7 +65,7 @@ export function createWorldInfoPolicyWriter(registryPath) {
         let lock, temp, stage, primary, result;
         const cleanup = [];
         try {
-            lock = await fs.open(lockPath, 'wx', 0o600);
+            lock = await io.open(lockPath, 'wx', 0o600);
             const current = await readRegistry(registryPath);
             if (current.revision !== expectedRevision) throw new Error('Registry revision conflict');
             // Validate caller policies before deriving history; never accept caller tombstones.
@@ -93,22 +93,22 @@ export function createWorldInfoPolicyWriter(registryPath) {
             if (bytes.length > MAX_BYTES) throw new Error('Registry too large');
             validateRegistry(bytes);
             temp = registryPath + '.' + process.pid + '.' + randomUUID() + '.tmp';
-            stage = await fs.open(temp, 'wx', 0o600);
+            stage = await io.open(temp, 'wx', 0o600);
             await stage.writeFile(bytes); await stage.sync(); await stage.close(); stage = undefined;
             const check = await readRegistry(registryPath);
             if (check.revision !== expectedRevision) throw new Error('Registry revision conflict');
-            await fs.rename(temp, registryPath); temp = undefined;
+            await io.rename(temp, registryPath); temp = undefined;
             result = {revision:digest(bytes)};
         } catch (error) { primary = error; }
         if (stage) {
             try { await stage.close(); } catch (error) { cleanup.push(error); }
         }
         if (temp) {
-            try { await fs.rm(temp,{force:true}); } catch (error) { cleanup.push(error); }
+            try { await io.rm(temp,{force:true}); } catch (error) { cleanup.push(error); }
         }
         if (lock) {
             try { await lock.close(); } catch (error) { cleanup.push(error); }
-            try { await fs.unlink(lockPath); } catch (error) { cleanup.push(error); }
+            try { await io.unlink(lockPath); } catch (error) { cleanup.push(error); }
         }
         await preserveErrors(primary, cleanup);
         return result;
