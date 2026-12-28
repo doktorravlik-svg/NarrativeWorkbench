@@ -56,7 +56,9 @@ export function createWorldInfoProviderRequestGuard({
             !nonblank(characterAvatar) || characterAvatar.length > 512 ||
             typeof worldsDirectory !== 'string' || !worldsDirectory ||
             !Array.isArray(books) || !books.length || !Array.isArray(result?.books) ||
-            result.allowed !== true || result.generation_id !== generationId) {
+            result.allowed !== true || result.generation_id !== generationId ||
+            !nonblank(result.pov_uid) || !Number.isSafeInteger(result.mapping_revision) || result.mapping_revision < 1 ||
+            !/^[a-f0-9]{64}$/.test(result.policy_revision || '')) {
             throw new TypeError('Invalid authorized World Info receipt');
         }
         const names = books.map(book => book?.name);
@@ -64,8 +66,11 @@ export function createWorldInfoProviderRequestGuard({
             throw new TypeError('Invalid receipt book set');
         }
         const allowed = new Set();
+        const requestedNames = new Set(names);
+        const returnedNames = new Set();
         for (const book of result.books) {
-            if (!book || !nonblank(book.name) || !Array.isArray(book.entries)) throw new TypeError('Invalid authorized book result');
+            if (!book || !nonblank(book.name) || !requestedNames.has(book.name) || returnedNames.has(book.name) || !Array.isArray(book.entries)) throw new TypeError('Invalid authorized book result');
+            returnedNames.add(book.name);
             for (const entry of book.entries) {
                 if (!entry || (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid))) {
                     throw new TypeError('Invalid authorized entry identity');
@@ -75,6 +80,7 @@ export function createWorldInfoProviderRequestGuard({
                 allowed.add(key);
             }
         }
+        if (returnedNames.size !== requestedNames.size) throw new TypeError('Incomplete authorized book result');
         const deniedContent = [];
         for (const book of books) {
             if (!Array.isArray(book.entries)) throw new TypeError('Invalid receipt entries');
