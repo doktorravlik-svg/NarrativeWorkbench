@@ -38,7 +38,7 @@ The route is mounted by the ST server plugin loader after its login middleware. 
 
 ## Current limitation
 
-This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. Neither part has yet been runtime-tested inside a running ST 1.20.1 instance; the integration is not considered production-verified until the capture lifecycle acceptance tests in docs/SILLYTAVERN_1_19_1_INTEGRATION_AUDIT.md pass.
+This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. A dedicated CI smoke now boots pinned ST 1.20.1 through its native server-plugin loader and verifies the plugin routes and persistent worker. This does not load the browser extension or exercise a provider request; live user-environment and provider-wire acceptance remain open.
 
 ## Memory extraction runner
 
@@ -94,7 +94,7 @@ user's Windows machine before claiming live compatibility.
 ## Refreshed compatibility notes (28.12.2026)
 
 - SillyTavern source audit target: **1.20.1**. The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
-- SillyTavern 1.20.0 recommends **Node.js 26.15.1 or newer**. The package engine floor (`>=20`) is not a compatibility certification.
+- Pinned SillyTavern 1.20.1 `package.json` declares **Node.js >=20**. The runtime-loader CI smoke uses Node.js 22; this does not establish the user's installed runtime.
 - KoboldCpp release baseline: **1.127.1**.
 - LM Studio release baseline: **0.4.32 build 3**.
 - Python 3.15.3 is available, but CI remains on Python 3.14 until dependency and runtime validation is completed.
