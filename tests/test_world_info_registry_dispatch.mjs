@@ -255,3 +255,33 @@ test('unlink failure is visible and retained lock denies subsequent dispatch',as
     await fs.unlink(file+'.lock');
     await createWorldInfoPolicyFence(file)(async()=>{});
 });
+
+test('writer retains primary CAS error and both lock cleanup failures', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(),'wi-writer-fault-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file = path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const closeError = new Error('injected close failure');
+    const unlinkError = new Error('injected unlink failure');
+    let unlinkAttempts = 0;
+    const io = {
+        ...fs,
+        open: async (...args) => {
+            const handle = await fs.open(...args);
+            if (args[0] !== file+'.lock') return handle;
+            return {close:async()=>{await handle.close();throw closeError;}};
+        },
+        unlink:async()=>{unlinkAttempts++;throw unlinkError;}
+    };
+    const writer = createWorldInfoPolicyWriter(file,io);
+    let failure;
+    try { await writer('0'.repeat(64),[policy]); } catch (error) { failure=error; }
+    assert.ok(failure instanceof AggregateError);
+    assert.match(failure.cause.message,/revision conflict/);
+    assert.deepEqual(failure.errors,[failure.cause,closeError,unlinkError]);
+    assert.equal(unlinkAttempts,1);
+    assert.equal((await fs.stat(file+'.lock')).isFile(),true);
+    await fs.unlink(file+'.lock');
+    const revision=(await createWorldInfoPolicyLoader(file)('b')).revision;
+    await createWorldInfoPolicyWriter(file)(revision,[policy]);
+});
