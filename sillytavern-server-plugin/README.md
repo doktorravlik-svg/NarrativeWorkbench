@@ -73,14 +73,14 @@ Version 1.20 changed World Info character/persona filter semantics and serialize
 filter data; do not assume a 1.19 lorebook can be round-tripped through a newer
 host and then downgraded. Keep a backup before changing ST versions.
 
-The current bridge only reads the authoritative server-side JSON snapshot.
-It does not patch SillyTavern core, does not intercept native prompt assembly,
-and does not claim native World Info ACL enforcement on 1.20.1. The
-`WORLD_INFO_ACTIVATED` event remains observational: `getWorldInfoPrompt()`
-calls `checkWorldInfo()` and receives its assembled sections before emitting
-the event. Native injection must remain marked unsupported for strict ACL
-until a supported pre-injection hook is available and tested against the
-target ST release.
+The server plugin does not modify SillyTavern core automatically. The
+separate patch artifact at
+`patches/sillytavern-1.20.1/0001-world-info-preinjection.patch` adds the
+pre-injection hook and shared native-writer fence for the exact audited source.
+Without applying that patch, native prompt assembly is not intercepted and
+strict native ACL is unavailable. `WORLD_INFO_ACTIVATED` itself remains
+observational: `getWorldInfoPrompt()` receives assembled sections before
+emitting that event.
 
 Other compatibility baselines tracked by the project (not proof of the user's
 installed versions): KoboldCpp 1.127.1; LM Studio 0.4.32 build 3; Python 3.14.11
