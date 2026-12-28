@@ -20,6 +20,11 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__", patch)
         self.assertIn("worldInfoGenerationId", patch)
         self.assertIn("worldInfoAuthorization", patch)
+        self.assertIn("novelforgeChatId", patch)
+        self.assertIn("novelforgeCharacterAvatar", patch)
+        extension = (Path(__file__).resolve().parents[1] / "sillytavern-extension/index.js").read_text(encoding="utf-8")
+        self.assertIn("generationContext.chatId", extension)
+        self.assertIn("latestIdentity?.branch_uid", extension)
         self.assertIn("Strict World Info ACL currently supports Chat Completion and Text Completion only.", patch)
 
     def test_field_and_world_info_policy_registries_use_distinct_paths(self):
