@@ -44,7 +44,8 @@ SillyTavern exposes awaited, mutable prompt-ready events for text and chat compl
 
 ### Strict native World Info ACL (patched 1.20.1 only)
 
-The **Enforce native World Info ACL** setting is off by default. Apply the
+The **Enforce native World Info ACL** setting is off by default and remains
+disabled in the UI unless the patched host event is detected. Apply the
 version-pinned host patch first; do not enable this setting on an unpatched
 SillyTavern installation. With strict mode enabled, unsupported group-chat
 identity, missing POV mapping, unavailable Core, malformed responses, changed
