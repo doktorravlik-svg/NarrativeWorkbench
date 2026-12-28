@@ -74,3 +74,5 @@ test('registry CAS serializes writers, rejects stale and nonmonotonic updates',a
 - [x] Equal policy revisions compare normalized authorization semantics, independent of property order and known_by ordering.
 - [x] Added regression tests for legacy migration, removal/restart/rebinding, stale CAS, typed UID distinction, malformed tombstones and semantic equality.
 - [ ] No automatic tombstone compaction, external-writer protection, stale-lock recovery, native interception or real provider capture is claimed. All writers must cooperate; registry replacement/rollback outside the writer can bypass history. Exact CI pending.
+
+- [x] Corrected CI-discovered test assembly error: restored executable Node test source from parent and retained new retirement regressions.
