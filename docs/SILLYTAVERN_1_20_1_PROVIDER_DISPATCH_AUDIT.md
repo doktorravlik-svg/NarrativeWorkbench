@@ -1,36 +1,50 @@
-# SillyTavern 1.20.1 — World Info to provider request correlation audit
+# SillyTavern 1.20.1 — World Info provider-dispatch integration
 
 Date: 2026-12-28  
-Audited upstream: `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (tag 1.20.1)
+Pinned upstream: `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (release 1.20.1)
 
-## Result
+## Current implementation
 
-The existing pre-injection hook can veto the activated-entry map before prompt channels are assembled, but it does not currently carry a trustworthy generation identity through to the actual backend provider request. The current authorization HTTP request is therefore not a generation-lifetime authorization boundary. Do not describe native World Info ACL as production-enforced.
+The working branch now contains a generation-local authorization path from native World Info pre-injection to the Chat Completion and Text Completion backend routes. This supersedes the earlier source-only proposal in this document's first revision.
 
-## Verified source path
+1. `public/script.js` creates a generation ID in the local generation invocation and snapshots the current chat ID and character avatar.
+2. The host patch passes the generation ID and context snapshot through `getWorldInfoPrompt()` into `checkWorldInfo()`.
+3. `WORLD_INFO_PRE_INJECTION` is awaited after activation scanning and before any World Info prompt channels are built. The extension rejects mismatched chat/character context and rechecks chat and branch identity after asynchronous branch setup and book loading.
+4. The authorization route reads authoritative per-user World Info files, the server-owned policy registry and SQLite POV mapping. The trusted bridge returns the POV mapping revision and policy-registry digest with the authorized book set.
+5. On allow, the server creates a one-shot, process-local receipt keyed by the generation ID. The browser carries only the opaque correlation fields (generation ID, branch UID and character avatar) to the backend request; browser-supplied allow flags or revisions are not trusted.
+6. The pinned host patch threads the envelope through streaming and non-streaming Text Completion and Chat Completion. Chat Completion's rebuilt payload is explicitly annotated after its extension settings event; Text Completion serializes the generation data directly.
+7. The patched backend routes call the server plugin's process-local guard. Under the shared exclusive policy lock it revalidates the full host snapshots, policy registry and POV mapping, compares the new decision to the stored receipt, and rejects denied entry content if it appears in the initial request body.
+8. The guard attaches a final-body validator. Chat Completion runs it after prompt post-processing; Text Completion runs it against the final serialized `args.body` immediately before the provider fetch. The internal envelope is removed before provider forwarding.
+9. The guard holds the policy lock until the Express response emits `finish` or `close`, or the request aborts. Cleanup is exactly-once. Unknown/stale locks are not automatically reclaimed.
 
-1. `public/scripts/world-info.js:getWorldInfoPrompt(chat, maxContext, isDryRun, globalScanData)` calls `checkWorldInfo`, then emits `WORLD_INFO_ACTIVATED`. The current NovelForge patch inserts its awaited decision after activation has completed and before `allActivatedEntries` is used to assemble the prompt channels. The hook decision creates its own UUID inside World Info; the function's returned prompt result does not currently expose a generation authorization envelope.
-2. `public/script.js` builds the generation prompt in its generation routine. The native World Info call is made while composing that prompt; later the same routine constructs `generate_data`, emits `GENERATE_AFTER_DATA`, and calls either `sendStreamingRequest` or `sendGenerationRequest`.
-3. Non-OpenAI text-completion requests serialize `generate_data` into the body sent to `/api/backends/text-completions/generate`. This is a possible carrier for a per-generation context, provided the identifier and the exact active-book identity are attached by the generation's local call frame, not by a process-global “last generation” variable.
-4. Chat Completion takes a different path. `sendGenerationRequest` / `sendStreamingRequest` call `sendOpenAIRequest`; `public/scripts/openai.js:sendOpenAIRequest` creates a fresh provider payload from the messages and currently destructures only `jsonSchema` from its options. Any context property added only to the outer `generate_data` object would be lost. The context must be explicitly passed through the options argument and copied into the final Chat Completion request body.
-5. The corresponding server endpoints are `src/endpoints/backends/text-completions.js` and `src/endpoints/backends/chat-completions.js`, each with a `POST /generate` route. The server forwards to the configured provider. The final fence must wrap the complete route execution, including the streaming response lifetime; releasing when the upstream fetch first resolves is too early if the response body is still being streamed.
+## Supported generation paths
 
-## Required integration contract
+Strict native World Info ACL is supported only for:
+- Chat Completion (`main_api === 'openai'`), streaming and non-streaming.
+- Text Completion (`main_api === 'textgenerationwebui'`), streaming and non-streaming, including quiet generation through the non-streaming request path.
 
-- Allocate a unique generation ID in the local generation invocation in `public/script.js`; pass it explicitly into `getWorldInfoPrompt` and its pre-injection decision. Never use a module-global “current/last generation” slot.
-- Return a non-prompt authorization envelope alongside the World Info prompt result. It must include the generation ID, branch UID, character avatar, complete active book set, and the exact allowed activated-entry identity set. Keep this metadata out of the prompt text itself.
-- Attach that envelope to the text-completion request body. For Chat Completion, explicitly thread it through `sendGenerationRequest` / `sendStreamingRequest` options and then through `sendOpenAIRequest` into the final request body; test both streaming and non-streaming calls.
-- Add a host-side middleware immediately before each backend `/generate` handler. It must validate the envelope against server-owned World Info snapshots, policy registry and SQLite POV mapping under the same exclusive policy fence. The final validation must compare the generation's authorized identity set with the current decision; changed, missing, duplicated or malformed identities deny the whole provider request.
-- Hold the same fence until the Express response emits `finish` or `close`, whichever happens first, with exactly-once cleanup. This covers the full streaming response lifetime and makes concurrent cooperative policy/mapping/native file writes fail closed while a provider request is in flight.
-- Do not trust a browser-supplied “allowed” flag, policy revision, host hash, or arbitrary policy object. The final endpoint must reconstruct those values from server-owned state.
-- The middleware must deny requests when the generation envelope is absent in strict mode. Non-strict mode must preserve stock SillyTavern behavior.
-- Capture the exact request body observed at both backend endpoints and assert that a denied sentinel from a denied World Info entry is absent from every provider channel. Include overlapping generations, quiet generation, abort/disconnect, early route errors and streaming completion.
-- Keep the policy fence fail-closed if lock acquisition or final revalidation fails. Do not introduce age/PID-based stale lock deletion; operator recovery remains explicit until a crash-releasing lock primitive is implemented.
+If an authorized World Info envelope exists while another generation API is selected, the patched host aborts rather than silently bypassing the provider guard. Group-chat context remains fail-closed because the extension does not yet resolve a member-specific POV identity.
 
-## Runtime compatibility
+## Test coverage added
 
-The pinned SillyTavern 1.20.1 package declares Node.js `>=20`. The local runtime acceptance test must use a supported Node 20+ version and the actual plugin loader. CI patch application and syntax checks are not a substitute for launching the pinned host.
+- One-shot authorization receipt and replay rejection.
+- Revalidation of host snapshots, POV mapping revision and policy-registry digest.
+- Denied sentinel rejection in nested Chat Completion request data and final serialized Text Completion payloads.
+- Lock held until response finish/close; release on request abort and pre-dispatch failure.
+- Patch application against the exact pinned upstream commit.
+- Syntax checks for patched host generation, Chat/Text Completion and World Info files.
+- Node tests for the provider guard and existing World Info authorization bridge.
 
-## Non-claims
+CI run `52353733315` passed the adapter job and Windows cross-process storage job on commit `64bf68c14c97c8c148c4bc5823c6944194f7d6f5`. That run predates the latest generation-context and stricter receipt edits. An exact-head CI run is still required before marking this package complete.
 
-This audit is source-level only. It does not add provider middleware, prove generation correlation, capture real provider-bound request bodies, validate the installed user's SillyTavern runtime, or close the remaining native World Info P0 gates.
+## Remaining acceptance gates
+
+- Launch the exact pinned SillyTavern 1.20.1 source with the real plugin loader on supported Node.js 20+ and exercise a real local Chat Completion and Text Completion provider. CI source application and injected unit tests do not prove live runtime behavior.
+- Capture and inspect the actual provider-bound HTTP bodies for each supported backend in a live runtime, including custom Chat Completion providers and streaming.
+- Test patch rollback with `git apply -R` and the documented backup/restore procedure in a disposable exact-version checkout.
+- Require the same absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` in every separately launched Adapter process allowed to mutate POV mappings. An external process that omits it can still bypass the cooperative filesystem lock.
+- Design safe crash recovery for a held lock using verified owner identity and exclusive recovery coordination. Age/PID-only stale-lock deletion remains prohibited.
+
+## Security boundary
+
+This is not a production-readiness claim. The receipt and provider guard coordinate only requests routed through the patched SillyTavern backend and writers that cooperate with the shared lock. Do not enable strict mode on an unpatched host, an unsupported generation API, or an installation whose live runtime has not been verified.
