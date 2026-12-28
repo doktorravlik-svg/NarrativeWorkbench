@@ -70,7 +70,7 @@ try {
         NOVELFORGE_REPO_ROOT: repoRoot,
         NOVELFORGE_PYTHON: process.env.NOVELFORGE_PYTHON || 'python',
         NOVELFORGE_DB_PATH: path.join(tempRoot, 'data', 'novelforge', 'runtime-smoke.sqlite3'),
-        NOVELFORGE_REGISTRY_PATH: path.join(tempRoot, 'data', 'novelforge', 'field-registry.json'),
+        NOVELFORGE_REGISTRY_PATH: path.join(repoRoot, 'novelforge_fields.registry.json'),
         NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: path.join(tempRoot, 'data', 'novelforge', 'world-info-policy-registry.json'),
     };
     server = spawn(process.execPath, ['server.js', '--disableCsrf'], {
