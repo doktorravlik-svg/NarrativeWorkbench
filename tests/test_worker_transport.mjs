@@ -50,3 +50,14 @@ test('real Writable callback error remains handled through its later error event
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(stream.listenerCount('error'), 0);
 });
+
+
+test('stream close before write callback rejects instead of hanging', async () => {
+    const stream = new EventEmitter();
+    stream.writable = true;
+    stream.destroyed = false;
+    stream.write = () => { setImmediate(() => stream.emit('close')); return true; };
+    await assert.rejects(writeWorkerRequest(stream, {id:5}), /closed before write callback/);
+    assert.equal(stream.listenerCount('error'), 0);
+    assert.equal(stream.listenerCount('close'), 0);
+});
