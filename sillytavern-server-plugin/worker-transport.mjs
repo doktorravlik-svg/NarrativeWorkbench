@@ -11,15 +11,26 @@ export function writeWorkerRequest(stream, message) {
             return;
         }
         let settled = false;
-        const cleanup = () => stream.removeListener?.('error', onError);
+        let cleanupOnClose = null;
+        const cleanup = () => {
+            stream.removeListener?.('error', onError);
+            if (cleanupOnClose) stream.removeListener?.('close', cleanupOnClose);
+        };
         const finish = error => {
             if (settled) return;
             settled = true;
-            cleanup();
+            // Node Writable may emit `error` after invoking the write callback
+            // with the same error. Keep the listener until that event (or close)
+            // so the callback path cannot turn it into an uncaught exception.
+            if (!error) cleanup();
             if (error) reject(error); else resolve();
         };
-        const onError = error => finish(error);
-        if (typeof stream.on === 'function') stream.on('error', onError);
+        const onError = error => { cleanup(); finish(error); };
+        if (typeof stream.on === 'function') {
+            stream.on('error', onError);
+            cleanupOnClose = () => cleanup();
+            stream.on('close', cleanupOnClose);
+        }
         try { stream.write(payload, finish); }
         catch (error) { finish(error); }
     });
