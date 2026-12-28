@@ -12,6 +12,7 @@ import { prepareWorldInfoForHost } from './world-info-bridge.mjs';
 import { MemoryQueueRunner } from './memory-runner.mjs';
 import { readAuthoritativeWorldInfoSnapshot, readAuthoritativeWorldInfoSnapshots } from './world-info-host.mjs';
 import { createWorldInfoAuthorizationHandler } from './world-info-authorization-route.mjs';
+import { createWorldInfoProviderRequestGuard } from './world-info-provider-guard.mjs';
 
 const pluginDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(process.env.NOVELFORGE_REPO_ROOT || path.join(pluginDir, '..'));
@@ -53,6 +54,7 @@ let nextRequestId = 1;
 const pending = new Map();
 let workerReady = null;
 let memoryQueueRunner = null;
+let installedProviderGuard = null;
 
 function failPending(error) {
     for (const [, entry] of pending) entry.reject(error);
@@ -198,6 +200,16 @@ export async function init(router) {
         if (error.code !== 'EEXIST') throw error;
     }
     await startWorker();
+    const providerGuard = createWorldInfoProviderRequestGuard({
+        registryPath: worldInfoPolicyRegistryPath,
+        workerCall: callWorker,
+    });
+    if (globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__ &&
+        globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__ !== installedProviderGuard) {
+        throw new Error('Another World Info provider guard is already installed');
+    }
+    installedProviderGuard = (request, response) => providerGuard.acquire(request, response);
+    globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__ = installedProviderGuard;
     router.post('/world-info/snapshot', async (request, response) => {
         try {
             const worldsDirectory = request.user?.directories?.worlds;
@@ -231,7 +243,9 @@ export async function init(router) {
 
     // Authenticated route used by the patched ST pre-injection consumer.
     router.post('/world-info/authorize', createWorldInfoAuthorizationHandler({
-        registryPath: worldInfoPolicyRegistryPath, workerCall: callWorker,
+        registryPath: worldInfoPolicyRegistryPath,
+        workerCall: callWorker,
+        onAuthorized: receipt => providerGuard.rememberAuthorization(receipt),
     }));
     // Read-only operator visibility. A lock's age never authorizes takeover.
     router.get('/world-info/policy-lock', async (_request, response) => {
@@ -297,6 +311,10 @@ export async function init(router) {
 
 export async function exit() {
     shuttingDown = true;
+    if (globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__ === installedProviderGuard) {
+        delete globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__;
+    }
+    installedProviderGuard = null;
     await memoryQueueRunner?.stop();
     memoryQueueRunner = null;
     if (!worker) {
