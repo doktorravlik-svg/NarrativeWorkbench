@@ -136,12 +136,26 @@ diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends
 +            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
 +        }
 +    }
-@@ -2309,1 +2319,4 @@
+@@ -2309,1 +2319,12 @@
 -        switch (request.body.chat_completion_source) {
 +        if (typeof request.novelforgeWorldInfoValidate === 'function') {
++            const guardedSources = [
++                CHAT_COMPLETION_SOURCES.OPENAI,
++                CHAT_COMPLETION_SOURCES.OPENROUTER,
++                CHAT_COMPLETION_SOURCES.CUSTOM,
++            ];
++            if (!guardedSources.includes(request.body.chat_completion_source)) {
++                return response.status(403).send({ error: true, message: 'Strict World Info ACL does not support this Chat Completion provider.' });
++            }
 +            request.novelforgeWorldInfoValidate(request.body);
 +        }
 +        switch (request.body.chat_completion_source) {
+@@ -2748,3 +2759,4 @@
+         console.debug('Chat Completion request:', redactCustomKey(customAuth, requestBody));
+ 
++        if (typeof request.novelforgeWorldInfoValidate === 'function') request.novelforgeWorldInfoValidate(config.body);
+         const fetchResponse = await fetch(endpointUrl, config);
+ 
 diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends/text-completions.js
 --- a/src/endpoints/backends/text-completions.js
 +++ b/src/endpoints/backends/text-completions.js
