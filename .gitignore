@@ -19,6 +19,8 @@ data/backups/
 # Python cache
 __pycache__/
 *.py[cod]
+# Node modules are forbidden in the runtime tree (AGENTS.md §1 Zero-Build)
+node_modules/
 
 # Local diagnostic and test artifacts (may contain machine-specific metadata)
 data/runtime_diagnostics.jsonl
