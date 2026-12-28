@@ -116,6 +116,7 @@ export function createWorldInfoProviderRequestGuard({
         }
 
         let readyResolve, readyReject, releaseResolve;
+        let readySignalled = false;
         const ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
         const released = new Promise(resolve => { releaseResolve = resolve; });
         let releasedOnce = false;
@@ -149,16 +150,26 @@ export function createWorldInfoProviderRequestGuard({
                     throw new Error('Denied World Info content detected in final provider payload');
                 }
             };
+            readySignalled = true;
             readyResolve();
             await released;
         });
-        hold.catch(error => readyReject(error));
+        hold.catch(error => {
+            if (!readySignalled) readyReject(error);
+            else console.error('[NovelForge] World Info provider fence cleanup failed:', error);
+        });
         try {
             await ready;
         } catch (error) {
             release();
             await hold.catch(() => {});
             throw error;
+        }
+
+        if (request.aborted || response.destroyed || response.writableEnded) {
+            release();
+            await hold;
+            throw new Error('Provider request disconnected before dispatch');
         }
 
         // Consume only after the final check has passed and the fence is held.
