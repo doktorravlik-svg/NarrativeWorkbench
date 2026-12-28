@@ -21,7 +21,34 @@ const pythonCommand = process.env.NOVELFORGE_PYTHON || (process.platform === 'wi
 const dataRoot = globalThis.DATA_ROOT || process.cwd();
 const databasePath = process.env.NOVELFORGE_DB_PATH || path.join(dataRoot, 'novelforge', 'novelforge.sqlite3');
 const fieldRegistryPath = path.resolve(process.env.NOVELFORGE_REGISTRY_PATH || path.join(repoRoot, 'novelforge_fields.registry.json'));
-const worldInfoPolicyRegistryPath = path.resolve(process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH || path.join(dataRoot, 'novelforge', 'world-info-policy-registry.json'));
+// Canonicalize through the nearest existing ancestor so aliases/junctions do
+// not create separate lock namespaces. The leaf may not exist on first boot.
+export function canonicalWorldInfoRegistryPath(value) {
+    if (typeof value !== 'string' || !value || !path.isAbsolute(value)) {
+        throw new Error('World Info policy registry path must be absolute');
+    }
+    const absolute = path.normalize(value);
+    let ancestor = absolute;
+    const suffix = [];
+    while (true) {
+        try {
+            const canonical = fs.realpathSync.native(ancestor);
+            return path.join(canonical, ...suffix);
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+            const parent = path.dirname(ancestor);
+            if (parent === ancestor) throw error;
+            suffix.unshift(path.basename(ancestor));
+            ancestor = parent;
+        }
+    }
+}
+const configuredWorldInfoRegistryPath = process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH;
+const worldInfoPolicyRegistryPath = canonicalWorldInfoRegistryPath(
+    configuredWorldInfoRegistryPath === undefined
+        ? path.resolve(dataRoot, 'novelforge', 'world-info-policy-registry.json')
+        : configuredWorldInfoRegistryPath
+);
 if (fieldRegistryPath === worldInfoPolicyRegistryPath) {
     throw new Error('Adapter Field Registry and World Info Policy Registry must be separate files');
 }
@@ -167,10 +194,10 @@ export async function updateTrustedWorldInfoPovMapping(input) {
 export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistryPath, buildRequest, provider) {
     // The worker's SQLite mapping writer and patched ST native writers share
     // this dedicated policy registry lock, not the Adapter field-registry path.
-    if (path.resolve(policyRegistryPath) !== path.resolve(worldInfoPolicyRegistryPath)) {
+    if (canonicalWorldInfoRegistryPath(policyRegistryPath) !== canonicalWorldInfoRegistryPath(worldInfoPolicyRegistryPath)) {
         throw new Error('World Info policy registry must match NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH');
     }
-    const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
+    // Use the worker's canonical path, never the caller's lexical alias.\n    policyRegistryPath = worldInfoPolicyRegistryPath;\n    const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
     const readDispatchState=createDispatchStateReader({
         readMapping:(branchUid,characterAvatar)=>callWorker('resolve_world_info_pov_mapping_internal',
             {branch_uid:branchUid,character_avatar:characterAvatar}),
