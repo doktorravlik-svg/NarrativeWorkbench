@@ -20,6 +20,7 @@ Optional environment overrides:
 
 - GET /api/plugins/novelforge/health
 - POST /api/plugins/novelforge/world-info/snapshot with `{ name }` (reads the current authenticated user's server-side lorebook file; returns a file-content revision and per-entry UID/content digests)
+- POST /api/plugins/novelforge/world-info/authorize with a generation ID, branch UID, active character avatar and complete candidate books (server re-reads the authenticated user's disk snapshots, loads server-owned policy, rechecks the SQLite POV mapping and performs the Adapter ACL check under the shared writer fence)
 - POST /api/plugins/novelforge/rpc with { op, args }
 
 The route is mounted by the ST server plugin loader after its login middleware. Browser requests must use ST's same-origin request headers, including its CSRF token. Do not expose this route on a public interface or add CORS.
@@ -123,3 +124,28 @@ This coordinates only callers using that trusted server-side entry point.
 Direct Adapter callers and native SillyTavern World Info file writes are not
 automatically serialized by it. Native World Info ACL remains unsupported
 until the pinned host pre-injection integration and provider-request tests pass.
+
+
+## Patched native World Info authorization
+
+The version-pinned host patch is in
+`patches/sillytavern-1.20.1/0001-world-info-preinjection.patch`. It adds the
+pre-injection event and places native edit/import/delete operations under the
+same exclusive `NOVELFORGE_REGISTRY_PATH + '.lock'` file fence used by the
+plugin. During initialization the plugin publishes its resolved registry path
+to the SillyTavern process environment so the patched host writer uses the
+same path even when the plugin selected its default.
+
+The authenticated `/world-info/authorize` route is deliberately not a public
+RPC operation. It ignores client-supplied policy and revision data, reads
+authoritative per-user World Info snapshots from disk, and calls the private
+worker authorization operation. It holds the cooperative writer fence during
+the two-pass snapshot/policy/mapping revalidation. The extension consumer
+defaults to deny and the host patch removes all activated entries if
+authorization is absent or unsuccessful.
+
+This does not yet establish generation-lifetime serialization through the
+final provider HTTP request. Direct Adapter writers outside the trusted worker
+operation also bypass the shared fence. Do not claim production-grade native
+World Info ACL until both gaps and the real Chat/Text Completion request tests
+are closed.
