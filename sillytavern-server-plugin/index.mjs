@@ -40,6 +40,7 @@ export const info = {
 
 const MAX_PENDING_WORKER_REQUESTS = 256;
 let worker = null;
+let workerInputFailed = false;
 let lineReader = null;
 let nextRequestId = 1;
 const pending = new Map();
@@ -52,8 +53,12 @@ function failPending(error) {
 }
 
 function startWorker() {
-    if (worker && worker.exitCode === null) return workerReady;
+    if (worker && worker.exitCode === null) {
+        if (workerInputFailed) throw new Error('NovelForge worker input failed; waiting for process exit');
+        return workerReady;
+    }
     fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+    workerInputFailed = false;
     worker = spawn(pythonCommand, [workerPath], {
         cwd: repoRoot,
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -62,6 +67,7 @@ function startWorker() {
     });
     // Keep a lifecycle-level listener: stdin can fail between writes, when no per-write listener exists.
     worker.stdin.on('error', (error) => {
+        workerInputFailed = true;
         failPending(error);
         // A worker with a broken input pipe cannot serve later RPCs; terminate it
         // so the next request can start a fresh process (never replay this request).
@@ -88,6 +94,7 @@ function startWorker() {
         const error = new Error(`NovelForge worker exited (code=${code}, signal=${signal})`);
         failPending(error);
         worker = null;
+        workerInputFailed = false;
         lineReader?.close();
         lineReader = null;
     });
