@@ -56,7 +56,7 @@ while it revalidates the full disk snapshot and performs the Adapter ACL check.
 The host patch also fences native World Info edit/import/delete routes with
 that same lock. This closes concurrent writes during authorization, but it
 does not yet hold the fence through the provider's final outbound HTTP request.
-Direct Adapter callers that bypass the trusted worker entry point also remain
+Direct Adapter calls in processes without NOVELFORGE_REGISTRY_PATH remain
 outside this protocol. Treat strict mode as an integration/testing feature,
 not a production security guarantee, until the provider-boundary and
 generation-lifetime acceptance tests pass.
