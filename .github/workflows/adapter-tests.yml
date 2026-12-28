@@ -198,7 +198,7 @@ jobs:
           git -C "$RUNNER_TEMP/SillyTavern" checkout --detach "$UPSTREAM_SHA"
           test "$(git -C "$RUNNER_TEMP/SillyTavern" rev-parse HEAD)" = "$UPSTREAM_SHA"
           git -C "$RUNNER_TEMP/SillyTavern" apply --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
-          git -C "$RUNNER_TEMP/SillyTavern" apply "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" apply --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
           git -C "$RUNNER_TEMP/SillyTavern" diff --check
           node --check "$RUNNER_TEMP/SillyTavern/public/scripts/events.js"
           node --check "$RUNNER_TEMP/SillyTavern/public/scripts/world-info.js"
