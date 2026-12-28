@@ -197,7 +197,9 @@ export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistry
     if (canonicalWorldInfoRegistryPath(policyRegistryPath) !== canonicalWorldInfoRegistryPath(worldInfoPolicyRegistryPath)) {
         throw new Error('World Info policy registry must match NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH');
     }
-    // Use the worker's canonical path, never the caller's lexical alias.\n    policyRegistryPath = worldInfoPolicyRegistryPath;\n    const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
+    // Use the worker's canonical path, never the caller's lexical alias.
+    policyRegistryPath = worldInfoPolicyRegistryPath;
+    const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
     const readDispatchState=createDispatchStateReader({
         readMapping:(branchUid,characterAvatar)=>callWorker('resolve_world_info_pov_mapping_internal',
             {branch_uid:branchUid,character_avatar:characterAvatar}),
