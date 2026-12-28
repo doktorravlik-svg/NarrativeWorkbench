@@ -1,3 +1,9 @@
+## Dispatch fence deterministic cleanup faults — 28.12.2026
+- [x] Added narrow injectable lock open/unlink operations to dispatch fence (1d5f12d); registry reads remain production filesystem operations.
+- [~] Added actual-filesystem close failure regression: close real handle, inject error, verify unlink attempt and reacquisition (7613461). Added unlink failure regression: verify retained lock, fail-closed dispatch and explicit test cleanup. Execution pending.
+- [ ] Preserve primary and cleanup errors together; define provider-started cleanup-failure reporting and operator recovery.
+- [ ] Process-kill recovery and native host/provider integration remain separate open gates; no production readiness claim.
+
 ## World Info fence follow-up — 28.12.2026
 - [x] Dispatch fence now attempts lock unlink even when close fails (code 53495aa). This mirrors writer cleanup; it does not recover a crashed process or preserve both cleanup errors.
 - [~] Added real-filesystem overlapping generation regression: distinct IDs, second denied while first holds fence, sequential retry allowed, lock absent afterward (code 95ac94c). Execution/CI pending; this tests Adapter dispatch only, not native SillyTavern provider transport.
