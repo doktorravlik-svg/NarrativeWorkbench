@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 from novelforge_adapter import Adapter
+from novelforge_adapter.common import StorageError
 from novelforge_adapter.world_info_policy_lock import world_info_policy_writer_lock
 
 
@@ -54,6 +55,17 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
                         reason="test", actor="test")
             self.assertEqual(result, {"changed": True})
             self.assertFalse(Path(registry + ".lock").exists())
+
+    def test_public_adapter_mapping_mutation_fails_closed_without_registry_path(self):
+        adapter = object.__new__(Adapter)
+        with patch.dict(os.environ, {}, clear=True):
+            with patch.object(Adapter, "_set_world_info_pov_mapping_unfenced") as mutation:
+                with self.assertRaisesRegex(StorageError, "POLICY_REGISTRY_PATH is required"):
+                    adapter.set_world_info_pov_mapping(
+                        "branch", "alice.png", "pov-alice",
+                        expected_version=0, expected_revision=0,
+                        reason="test", actor="test")
+                mutation.assert_not_called()
 
     def test_replaced_lock_path_is_never_unlinked(self):
         with tempfile.TemporaryDirectory() as directory:
