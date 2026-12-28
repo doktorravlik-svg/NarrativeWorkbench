@@ -83,3 +83,11 @@ def test_production_selection_never_activates_unauthorized_constant_or_keyword()
     assert "SENTINEL" not in str(result)
     assert select_authorized_world_info_entries(book, ["trigger"], acl=FakeACL(), pov_uid=None) == []
     assert len(book["entries"]) == 3
+
+
+load_tests = __import__("helpers").make_load_tests()
+
+if __name__ == "__main__":
+    import unittest
+
+    unittest.main()

@@ -1,3 +1,30 @@
+# Current continuation checkpoint — 2026-12-29
+
+Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
+
+## 2026-12-29 — Этап 0, батч 1: зелёный CI и гигиена чистого checkout
+
+Локально воспроизведён красный шаг `adapter-tests` «Test preset HTTP dry-run, automatic journal and undo» на `858ce2a` и устранены обе причины:
+
+- [x] **`/api/generate` отдавал HTTP 500 на каждом запросе (UnboundLocalError):** блок валидации `narrative_settings` из `822950bc`/`6fd03d6b` попал в ветку `/api/agent-roles/run` (`web.py:2544-2555`), а использование `narrative_settings=narrative_settings` — в `/api/generate` (`web.py:3001`); 2 теста падали 500-м. Блок (dict-check + allowlist ключей + `compose_narrative_guidance` до provider-работы и любых мутаций) перенесён в `/api/generate`; ветка agent-roles снова просто игнорирует поле (ни один клиент его туда не шлёт, `runner.run` его не принимал). UI-контракт-тест ловил только подстроки и пропускал этот баг.
+- [x] **Поведенческая регрессия** `test_generate_validates_and_forwards_narrative_settings` в `tests/test_presets_http.py`: 200 + фактическая передача в kwargs рантайма; 400 на неизвестный `style_id`, неизвестный ключ и не-объект.
+- [x] **Утечка Windows-lease в `tests/test_presets_http.py` `tearDown`:** прямое `db.conn.close()` не освобождало `_maintenance_lease` → `PermissionError [WinError 32]` при удалении `test.db.maintenance.lock` (8 ERROR, только Windows). Теперь `shutdown()` + `server_close()` + `thread.join(timeout=5)` + штатный `Adapter.close()`; `HTTPError`-ответы закрываются в хелперах.
+- [x] **Lint-гейт снова зелёный:** 4 процедурных тест-модуля (`test_context_search_snapshot_consistency`, `test_retrieval_writing_bridge`, `test_world_info_policy_contract`, `test_compile_source_policy_contract`) получили канонический мост `load_tests = __import__("helpers").make_load_tests()` + `unittest.main()` (ad-hoc `__main__`-сюиты удалены). Попутно закрыт скрытый пробел покрытия: 6-й тест `test_retrieval_bridge_fails_closed_without_current_source_policy` определялся ПОСЛЕ своего `__main__`-блока и никогда не выполнялся в CI (шаг `adapter-tests.yml:257` реально гонял 5 из 6), а `test_world_info_policy_contract.py` в CI не вызывался вовсе.
+- [x] **Checkout-гигиена vendor-ассетов:** `novelforge_runtime/web/vendor/icons.svg` не был закреплён в `.gitattributes` → Windows-checkout с `core.autocrlf=true` получал CRLF-байты, и сверка `vendor-manifest.json` (размер+SHA) падала (`11940 != 11897`) в `test_standalone_web.py`. Добавлена строка `text eol=lf` по образцу 15 соседних vendor-записей; файл пересоздан из индекса (LF), манифест полностью сходится.
+- [x] **Untrack локального шума** `data/local_test_runs/` (49 файлов: логи, zip, jpg-скриншоты и личные txt прогона 2026-12-05) двумя коммитами в рамках бюджета удалений integrity-guard (25 + 24 ≤ 28; файлы остаются на диске, `.gitignore` уже покрывает путь; исторические доки, ссылающиеся на прогон, не меняются). `.gitignore` дополнен превентивным `node_modules/` (AGENTS.md §1 Zero-Build).
+- [x] **Локальные хуки** `pre-commit` (noise guard) и `post-commit` (push reminder) скопированы в `.git/hooks/` чистого клона (в git не трекаются).
+
+Локальные гейты (Windows, Python 3.14.11, `$env:PYTHONPATH="."`): `tests/test_presets_http.py` 9/9 OK; `tests/test_standalone_web.py` 78/78 OK; `tests/test_agent_roles.py` 20/20 OK; `tests/test_narrative_style.py` 6/6; `tests/test_narrative_style_ui_contract.py` 3/3; `tests/test_presets.py` 14/14; `tests/test_extended_style_preset_catalog.py` 6/6; 4 bridged-модуля 6+6+6+1 OK; `tools/lint_gate.py` OK (148 файлов); `tests/discovery_audit.py` — новых рисков нет (2 предсуществующих `mixed_custom_loader_review`); `tests/test_repository_integrity_guard.py` 5/5; `tests/test_local_test_runner.py` 12/12; `test_novelforge_complete.py` PASS (Infrastructure / Integration / Compatibility); `tests/test_markdown_html_safe.py` 9/9; `tests/test_markdown_preview_e2e.py` 6/6 (реальный Chromium под продакшен-CSP).
+
+- [ ] **Exact-HEAD CI на коммитах этого батча:** запускается push'ем; результат фиксируется следующим датированным блоком — не считать зелёным до фактического `adapter-tests` run на новом SHA.
+- [ ] **GitHub ruleset** для ветки остаётся Disabled — требует действия владельца репозитория в Settings → Rules (вне возможностей агента).
+
+Уточнение к более ранним записям: разметка панели Narrative Style присутствует в `index.html` с `4589b5b` (в `858ce2a` она есть); остаток для UI-фазы — `data-i18n` для меток и строк статуса и сверка жанров: 15 опций в `<select id="narrativeGenre">` против 22 `GENRE_IDS` (отсутствуют `fantasy`, `science_fiction`, `thriller`, `mystery`, `noir`, `historical_fiction`, `literary_fiction`).
+
+**Next step:** запушить этот батч и зафиксировать результат exact-HEAD CI на новом HEAD; далее — Этап 1 (Source Policy HTTP-маршруты, taint/purge HTTP, аналитика egress) по консолидированному плану. Этап 0 закрывается зелёным CI на новом HEAD; ruleset остаётся отдельным пунктом владельца.
+
+---
+
 # Current continuation checkpoint — 2026-12-27
 
 Working branch: feature/summary-taint-p0-rc2. Schema 0.2.7 Summary taint package has dedicated regression tests in the backend workflow. First CI run confirmed migration 0.2.7 and the existing Summary Queue suite pass; it exposed one stale 0.2.6 assertion in the 0.2.0 placement migration test, corrected in this revision. Original protected work branch remains unchanged at 232c949; PR #3 open/unmerged; main unchanged. Safety ref safety/verified-2026-12-27-232c949 preserves the last green baseline.

@@ -95,8 +95,13 @@ class PresetsHttpTests(unittest.TestCase):
 
     def tearDown(self):
         self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
         try:
-            self.adapter._adapter.db.conn.close()
+            # Adapter.close() closes the SQLite connection *and* releases the
+            # maintenance lease; closing conn directly leaked the lease file
+            # handle, so Windows could not delete test.db.maintenance.lock.
+            self.adapter._adapter.close()
         except Exception:
             pass
         self.tmp.cleanup()
@@ -112,7 +117,11 @@ class PresetsHttpTests(unittest.TestCase):
             with urlopen(req, timeout=10) as resp:
                 return resp.status, json.loads(resp.read().decode("utf-8"))
         except HTTPError as exc:
-            return exc.code, json.loads(exc.read().decode("utf-8"))
+            try:
+                body = exc.read().decode("utf-8")
+            finally:
+                exc.close()
+            return exc.code, json.loads(body)
 
     def test_catalog_get_preview_and_binding(self):
         status, body = self._get("/api/presets?branch_uid=b1")
@@ -291,6 +300,35 @@ class PresetsHttpTests(unittest.TestCase):
         self.assertEqual(kwargs.get("profile_override"), {"temperature": 1.1})
         self.assertIn("temperature", kwargs.get("preset_profile") or {})
 
+    def test_generate_validates_and_forwards_narrative_settings(self):
+        settings = {"enabled": True, "style_id": "style_cinematic", "tone_id": "wry",
+                    "intensity": 70, "dimensions": {"pacing": 80},
+                    "custom_instruction": "Keep paragraphs short."}
+        status, body = self._post("/api/generate", {
+            "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
+            "prompt": "Write a scene", "mode": "Novel", "narrative_settings": settings,
+        })
+        self.assertEqual(status, 200, body)
+        self.assertEqual(self.runtime.calls[-1][2].get("narrative_settings"), settings)
+
+        status, body = self._post("/api/generate", {
+            "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
+            "prompt": "Write a scene", "mode": "Novel",
+            "narrative_settings": {"enabled": True, "style_id": "not_a_style"},
+        })
+        self.assertEqual(status, 400, body)
+        status, body = self._post("/api/generate", {
+            "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
+            "prompt": "Write a scene", "mode": "Novel",
+            "narrative_settings": {"enabled": True, "surprise": True},
+        })
+        self.assertEqual(status, 400, body)
+        status, body = self._post("/api/generate", {
+            "branch_uid": "b1", "target_uid": "doc-1", "target_type": "freeform",
+            "prompt": "Write a scene", "mode": "Novel", "narrative_settings": "nope",
+        })
+        self.assertEqual(status, 400, body)
+
     def test_providers_catalog_and_models_routes(self):
         status, body = self._get("/api/providers")
         self.assertEqual(status, 200, body)
@@ -302,9 +340,11 @@ class PresetsHttpTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self._get("/api/providers/models?provider_id=nope")
         self.assertEqual(caught.exception.code, 404)
+        caught.exception.close()
         with self.assertRaises(HTTPError) as caught:
             self._get("/api/providers/models")
         self.assertEqual(caught.exception.code, 400)
+        caught.exception.close()
 
     def test_static_module_delivery(self):
         with urlopen(self.base + "/modules/presets.js", timeout=10) as resp:

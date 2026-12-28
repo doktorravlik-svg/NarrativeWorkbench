@@ -13,3 +13,11 @@ def test_compile_narrative_policy_contract():
     signature = inspect.signature(AnalyticsMixin.compile_branch)
     assert signature.parameters["audience"].default == "narrative"
     assert signature.parameters["pov_char"].default is None
+
+
+load_tests = __import__("helpers").make_load_tests()
+
+if __name__ == "__main__":
+    import unittest
+
+    unittest.main()

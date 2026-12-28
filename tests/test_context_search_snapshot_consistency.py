@@ -238,15 +238,9 @@ def test_ledger_fts_reindexes_field_path_and_lifecycle():
         close(adapter, path)
 
 
+load_tests = __import__("helpers").make_load_tests()
+
 if __name__ == "__main__":
     import unittest
-    suite = unittest.TestSuite(unittest.FunctionTestCase(fn) for fn in (
-        test_build_context_snapshot_is_stable_across_second_connection_write,
-        test_writing_context_snapshot_covers_base_and_manuscript_reads,
-        test_fts_ranking_and_ledger_acl_recheck_share_snapshot,
-        test_unclassified_draft_search_fails_closed_in_both_modes,
-        test_fts_candidate_never_emits_index_owned_ledger_text,
-        test_ledger_fts_reindexes_field_path_and_lifecycle,
-    ))
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    raise SystemExit(0 if result.wasSuccessful() else 1)
+
+    unittest.main()

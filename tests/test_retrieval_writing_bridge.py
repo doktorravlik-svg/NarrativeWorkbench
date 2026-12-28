@@ -160,23 +160,6 @@ def test_open_snapshot_is_stable_during_second_connection_write():
         other.close()
         cleanup(adapter, path)
 
-if __name__ == "__main__":
-    import unittest
-
-    suite = unittest.TestSuite(
-        unittest.FunctionTestCase(test, description=test.__name__)
-        for test in (
-            test_only_current_accepted_drafts_and_summaries_materialize,
-            test_replaced_accepted_source_invalidates_old_draft_and_summary_refs,
-            test_scene_archive_and_restore_recheck_draft_and_summary_visibility,
-            test_parent_reference_cannot_be_materialized_in_fork,
-            test_open_snapshot_is_stable_during_second_connection_write,
-        )
-    )
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    raise SystemExit(0 if result.wasSuccessful() else 1)
-
-
 def test_retrieval_bridge_fails_closed_without_current_source_policy():
     adapter, path = make_adapter()
     try:
@@ -188,3 +171,11 @@ def test_retrieval_bridge_fails_closed_without_current_source_policy():
         assert resolve_writing_ref(adapter, scope, "scene_draft", scene["draft_uid"]) is None
     finally:
         cleanup(adapter, path)
+
+
+load_tests = __import__("helpers").make_load_tests()
+
+if __name__ == "__main__":
+    import unittest
+
+    unittest.main()
