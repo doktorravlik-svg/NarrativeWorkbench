@@ -7,6 +7,10 @@ from __future__ import annotations
 
 import os
 import stat
+import json
+import socket
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -26,7 +30,7 @@ def world_info_policy_writer_lock(registry_path: str):
         fd = os.open(lock_path, flags, 0o600)
         opened_stat = os.fstat(fd)
         identity = (opened_stat.st_dev, opened_stat.st_ino)
-        payload = memoryview(f"pid={os.getpid()}\n".encode("ascii"))
+        owner = {"version": 1, "pid": os.getpid(), "host": socket.gethostname(),\n                 "nonce": uuid.uuid4().hex, "created_at": datetime.now(timezone.utc).isoformat()}\n        payload = memoryview(json.dumps(owner, separators=(",", ":")).encode("utf-8"))
         while payload:
             written = os.write(fd, payload)
             if written <= 0:
