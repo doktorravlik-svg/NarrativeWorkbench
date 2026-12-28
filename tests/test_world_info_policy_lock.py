@@ -46,7 +46,7 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
                 self.assertTrue(Path(registry + ".lock").is_file())
                 return {"changed": True}
 
-            with patch.dict(os.environ, {"NOVELFORGE_REGISTRY_PATH": registry}):
+            with patch.dict(os.environ, {"NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH": registry}):
                 with patch.object(Adapter, "_set_world_info_pov_mapping_unfenced", side_effect=mutation):
                     result = adapter.set_world_info_pov_mapping(
                         "branch", "alice.png", "pov-alice",
