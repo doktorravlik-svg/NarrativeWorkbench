@@ -17,8 +17,8 @@ class LocalTestRunnerTests(unittest.TestCase):
     def test_st_kobold_batch_routes_and_unattended_safety(self):
         batch = (ROOT / "tools" / "run_local_st_kobold_smoke.bat").read_text(encoding="utf-8")
         import re
-        labels = set(re.findall(r"(?im)^:([a-z0-9_]+)\\s*$", batch))
-        targets = re.findall(r"(?im)\\bgoto\\s+([a-z0-9_]+)", batch)
+        labels = set(re.findall(r"(?im)^:([a-z0-9_]+)\s*$", batch))
+        targets = re.findall(r"(?im)\bgoto\s+([a-z0-9_]+)", batch)
         self.assertTrue(targets)
         self.assertFalse(set(targets) - labels, set(targets) - labels)
         for mode, label in (("registry", "registry"), ("kobold", "kobold"), ("st", "st")):
