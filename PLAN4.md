@@ -106,3 +106,10 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 - [x] Confirmed offline FTS5 baseline and optional Blink/Shimmer model ranker/verification/benchmark are isolated experiments.
 - [ ] NOT DONE: no production Hybrid Memory retrieval orchestration is connected to Runtime._build_context / final generation. Existing bridges are documented as experimental/read-only. Do not label Hybrid Memory production-complete.
 - [ ] Remaining: broaden source kinds and L1-L5 mapping; production-safe retrieval orchestration; strict POV/ACL/lifecycle/revision fences across every source; FTS/semantic fallback state; user settings; Source Map/inspector; end-to-end prompt inclusion tests and benchmark acceptance.
+
+
+## Current verification checkpoint — 28.12.2026
+
+- Narrative Style / Genre code and focused test wiring are included in commit chain ending at `93b442b4d953587c4abfe0de56564a7085fc7ebc`; Adapter CI run `52390962716` was observed IN_PROGRESS (adapter-tests, pinned ST 1.20.1 smoke and Windows cross-process jobs). Do not mark PASS until all jobs finish.
+- Documentation synchronization commits: PLAN3 `29658ec8ae6ec9ec46ff3cb96fc15ddd94651551`, README RU/EN/UK and Plan.md updates through `e7088e39f9fa78f5049ed2cd2d32e72826123d05`.
+- Exact final documentation HEAD and any later CI rerun still require checking. Windows local BAT, browser visual, mobile, live KoboldCPP and real disposable ST operator checks are NOT RUN here.
