@@ -24,8 +24,8 @@ def world_info_policy_writer_lock(registry_path: str):
     identity = None
     try:
         fd = os.open(lock_path, flags, 0o600)
-        stat = os.fstat(fd)
-        identity = (stat.st_dev, stat.st_ino)
+        opened_stat = os.fstat(fd)
+        identity = (opened_stat.st_dev, opened_stat.st_ino)
         payload = memoryview(f"pid={os.getpid()}\n".encode("ascii"))
         while payload:
             written = os.write(fd, payload)
