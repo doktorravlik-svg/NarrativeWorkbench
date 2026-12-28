@@ -550,7 +550,24 @@ class WritingMixin:
 
     def set_world_info_pov_mapping(self, branch_uid, character_avatar, pov_uid, *,
                                    expected_version, expected_revision, reason, actor):
-        """CAS update/revoke of a branch-local mapping; retain revisioned audit tombstones.
+        """CAS update/revoke under the configured shared World Info writer fence."""
+        import os
+        registry_path = os.environ.get("NOVELFORGE_REGISTRY_PATH")
+        if registry_path:
+            from .world_info_policy_lock import world_info_policy_writer_lock
+            with world_info_policy_writer_lock(registry_path):
+                return self._set_world_info_pov_mapping_unfenced(
+                    branch_uid, character_avatar, pov_uid,
+                    expected_version=expected_version, expected_revision=expected_revision,
+                    reason=reason, actor=actor)
+        return self._set_world_info_pov_mapping_unfenced(
+            branch_uid, character_avatar, pov_uid,
+            expected_version=expected_version, expected_revision=expected_revision,
+            reason=reason, actor=actor)
+
+    def _set_world_info_pov_mapping_unfenced(self, branch_uid, character_avatar, pov_uid, *,
+                                             expected_version, expected_revision, reason, actor):
+        """Internal CAS body. Call only through the public fenced method.
 
         Project metadata is story-shared, but registry keys are branch-local.
         This is a storage primitive, not proof of a valid Canon character or host identity.
