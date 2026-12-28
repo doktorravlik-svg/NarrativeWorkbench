@@ -107,3 +107,19 @@ POST `/world-info/snapshots` with `{ names: ["Book A", "Book B"] }`. Reads only 
 ## World Info policy lock diagnostics
 
 GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock: absent, unsafe type, changed during inspection, or held/possibly stale with unknown ownership. The endpoint never removes or replaces a lock. Lock age and file metadata are not proof that the owner process is dead; recovery remains an explicit operator procedure until owner identity, process liveness and exclusive recovery coordination are implemented and tested.
+
+
+## Shared World Info POV mapping writer fence
+
+The trusted server plugin exports an internal `updateTrustedWorldInfoPovMapping(input)`
+entry point. It sends a private worker operation that acquires the same
+`NOVELFORGE_REGISTRY_PATH + '.lock'` exclusive file used by policy writes and
+the dispatch fence, then performs the SQLite branch/version/revision CAS. The
+operation is not exposed through the public `/rpc` allowlist or an HTTP route.
+Lock acquisition fails closed if another dispatch or policy writer owns it.
+An abandoned lock remains operator-only; no age/PID takeover is attempted.
+
+This coordinates only callers using that trusted server-side entry point.
+Direct Adapter callers and native SillyTavern World Info file writes are not
+automatically serialized by it. Native World Info ACL remains unsupported
+until the pinned host pre-injection integration and provider-request tests pass.
