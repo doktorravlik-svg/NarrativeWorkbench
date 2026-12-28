@@ -3,6 +3,10 @@ setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0.." || exit /b 2
 set "MODE=%~1"
 set "STROOT=%~2"
+if not defined PYTHON_EXE if exist "runtime_py\\python.exe" set "PYTHON_EXE=%CD%\\runtime_py\\python.exe"
+if exist "novelforge.local.bat" call "novelforge.local.bat"
+if not defined PYTHON_EXE if exist ".venv\\Scripts\\python.exe" set "PYTHON_EXE=%CD%\\.venv\\Scripts\\python.exe"
+if not defined PYTHON_EXE set "PYTHON_EXE=python"
 if not defined MODE set "MODE=full"
 for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss-fff"') do set "STAMP=%%I"
 if not defined STAMP set "STAMP=run-%RANDOM%-%RANDOM%"
