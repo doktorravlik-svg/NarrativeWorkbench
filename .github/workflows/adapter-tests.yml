@@ -150,6 +150,8 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/novelforge-markdown-test/node_modules
         run: node tests/test_markdown_preview_security.cjs
+      - name: Test opt-in KoboldCPP smoke with disposable loopback fixture
+        run: node --test tests/test_local_koboldcpp_smoke.mjs
       - name: Test local test runner and diagnostics export
         run: PYTHONPATH=. python tests/test_local_test_runner.py
       - name: Test standalone Authoring UI JavaScript syntax
