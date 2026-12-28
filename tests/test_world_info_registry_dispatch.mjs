@@ -382,6 +382,25 @@ test('explicit recovery refuses live, unknown-host, malformed and replaced lock 
     assert.equal(await fs.readFile(lock, 'utf8'), 'legacy owner without verifiable identity');
 });
 
+test('explicit recovery refuses a replaced policy-lock inode', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-recover-replaced-'));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'registry.json');
+    const lock = file + '.lock';
+    const handle = await fs.open(lock, 'wx', 0o600);
+    const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
+    await writeWorldInfoLockOwner(handle, owner);
+    const identity = await handle.stat();
+    await handle.close();
+    await fs.rename(lock, lock + '.original');
+    await fs.writeFile(lock, 'replacement lock');
+    await assert.rejects(recoverWorldInfoPolicyLock(file, {
+        dev: identity.dev, ino: identity.ino, nonce: owner.nonce,
+    }, { host: os.hostname(), isProcessAlive: () => 'dead' }), /identity does not match/i);
+    assert.equal(await fs.readFile(lock, 'utf8'), 'replacement lock');
+    assert.equal((await fs.stat(lock + '.original')).ino, identity.ino);
+});
+
 test('recovery lock contention refuses concurrent recovery without touching policy lock', async t => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-recover-busy-'));
     t.after(() => fs.rm(dir, { recursive: true, force: true }));
