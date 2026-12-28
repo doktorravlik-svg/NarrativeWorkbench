@@ -348,8 +348,7 @@ jobs:
           git -C "$RUNNER_TEMP/SillyTavern" checkout --detach "$ST_PINNED_SHA"
           test "$(git -C "$RUNNER_TEMP/SillyTavern" rev-parse HEAD)" = "$ST_PINNED_SHA"
       - name: Install pinned SillyTavern production dependencies
-        working-directory: \${{ runner.temp }}/SillyTavern
-        run: npm ci --omit=dev --no-audit --no-fund
+        run: cd "$RUNNER_TEMP/SillyTavern" && npm ci --omit=dev --no-audit --no-fund
       - name: Apply the audited World Info host patch
         run: |
           git -C "$RUNNER_TEMP/SillyTavern" apply --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
