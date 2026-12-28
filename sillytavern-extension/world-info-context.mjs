@@ -40,3 +40,30 @@ export function extractSillyTavernWorldInfoContext(context, personaAvatar) {
         reason: null,
     };
 }
+
+
+/**
+ * Complete a host pre-injection decision only from a successful, matching
+ * server authorization response. ST's activated-entry map key is world.uid.
+ */
+export function applyWorldInfoAuthorizationDecision(decision, result) {
+    if (!decision || decision.required !== true ||
+        result?.allowed !== true || result.generation_id !== decision.generationId ||
+        !Array.isArray(result.books)) return false;
+    const allowed = new Set();
+    for (const book of result.books) {
+        if (!book || typeof book.name !== 'string' || !Array.isArray(book.entries)) return false;
+        for (const entry of book.entries) {
+            if (!entry || (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid))) return false;
+            allowed.add(`${book.name}.${entry.uid}`);
+        }
+    }
+    if (!Array.isArray(decision.entries) ||
+        decision.entries.some(entry => !entry || typeof entry.world !== 'string' ||
+            (typeof entry.uid !== 'string' && !Number.isSafeInteger(entry.uid)))) return false;
+    decision.allowedEntryKeys = decision.entries
+        .filter(entry => allowed.has(`${entry.world}.${entry.uid}`))
+        .map(entry => `${entry.world}.${entry.uid}`);
+    decision.authorized = true;
+    return true;
+}
