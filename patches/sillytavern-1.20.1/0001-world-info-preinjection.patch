@@ -13,8 +13,7 @@ diff --git a/public/scripts/events.js b/public/scripts/events.js
 index 0000000..0000000 100644
 --- a/public/scripts/events.js
 +++ b/public/scripts/events.js
-@@ -1,0 +1,0 @@
-@@ -69,6 +69,7 @@
+@@ -67,6 +67,7 @@
      GROUP_WRAPPER_STARTED: 'group_wrapper_started',
      GROUP_WRAPPER_FINISHED: 'group_wrapper_finished',
      WORLD_INFO_ACTIVATED: 'world_info_activated',
@@ -26,7 +25,7 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 index 0000000..0000000 100644
 --- a/public/scripts/world-info.js
 +++ b/public/scripts/world-info.js
-@@ -5432,7 +5432,26 @@
+@@ -5429,7 +5429,26 @@
          token_budget_overflowed = args.budget.overflowed;
      }
 
