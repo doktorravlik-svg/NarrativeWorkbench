@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Writable, EventEmitter } from 'node:stream';
+import { Writable } from 'node:stream';
+import { EventEmitter } from 'node:events';
 import { writeWorkerRequest } from '../sillytavern-server-plugin/worker-transport.mjs';
 
 test('false write return remains accepted and is delivered exactly once', async () => {
