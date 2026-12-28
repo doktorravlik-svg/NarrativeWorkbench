@@ -144,6 +144,11 @@ export function createWorldInfoProviderRequestGuard({
             if (containsDeniedContent(request.body, receipt.deniedContent)) {
                 throw new Error('Denied World Info content detected in provider request');
             }
+            request.novelforgeWorldInfoValidate = value => {
+                if (containsDeniedContent(value, receipt.deniedContent)) {
+                    throw new Error('Denied World Info content detected in final provider payload');
+                }
+            };
             readyResolve();
             await released;
         });
