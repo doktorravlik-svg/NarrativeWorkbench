@@ -180,7 +180,11 @@ diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends
 diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 --- a/src/endpoints/worldinfo.js
 +++ b/src/endpoints/worldinfo.js
-@@ -9,0 +10,33 @@
+@@ -2,1 +2,3 @@
+ import path from 'node:path';
++import os from 'node:os';
++import { randomUUID } from 'node:crypto';
+@@ -9,0 +12,37 @@
 +/**
 + * Cooperate with NovelForge's policy/POV writer fence. If the plugin has not
 + * initialized, preserve stock ST behavior. Once configured, lock contention
@@ -194,7 +198,14 @@ diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 +    const identity = fs.fstatSync(fd);
 +    let result, primary;
 +    const cleanup = [];
-+    try { result = callback(); } catch (error) { primary = error; }
++    try {
++        fs.writeFileSync(fd, JSON.stringify({
++            version: 1, pid: process.pid, host: os.hostname(),
++            nonce: randomUUID().replaceAll('-', ''), created_at: new Date().toISOString(),
++        }), 'utf8');
++        fs.fsyncSync(fd);
++        result = callback();
++    } catch (error) { primary = error; }
 +    try { fs.closeSync(fd); } catch (error) { cleanup.push(error); }
 +    try {
 +        const current = fs.lstatSync(lockPath);
