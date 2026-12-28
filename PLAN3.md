@@ -1,3 +1,10 @@
+## P0 local smoke tooling — 28.12.2026
+
+- [x] Added opt-in loopback KoboldCPP model-presence and non-streaming generation smoke with timestamped JSON status log (6d655098).
+- [x] Documented Windows PowerShell isolated ST harness invocation and console capture plus KoboldCPP command (e195a5f2).
+- [ ] Execute both on user's local installation; exact-head CI remains separate.
+- [ ] Real browser/SQLite ACL/provider acceptance and production registry provisioning remain open.
+
 ## P0 continuation — dispatcher syntax and dangling registry aliases (28.12.2026)
 
 - [x] Corrected literal escaped newlines in dispatcher source; commit 9e3c7907f37df91ece57e00e1bd3cebe7d6c033d.
