@@ -1,3 +1,10 @@
+## World Info fence follow-up — 28.12.2026
+- [x] Dispatch fence now attempts lock unlink even when close fails (code 53495aa). This mirrors writer cleanup; it does not recover a crashed process or preserve both cleanup errors.
+- [~] Added real-filesystem overlapping generation regression: distinct IDs, second denied while first holds fence, sequential retry allowed, lock absent afterward (code 95ac94c). Execution/CI pending; this tests Adapter dispatch only, not native SillyTavern provider transport.
+- [ ] Inject close/unlink failures and process termination; implement safe stale-lock recovery before production.
+- [ ] Coordinate SQLite POV and native World Info writers, pin actual SillyTavern integration and verify both provider request formats with concurrent generation IDs.
+- No schema bump, no native ACL completion claim, no main merge.
+
 ## P0 continuation — writing-source ACL and summary deletion safety (27.12.2026)
 
 - [x] Audited actual source egress paths: search_narrative indexes accepted scene/chapter/Freeform Drafts, Scene Notes and Ledger, but applies POV ACL only to Ledger. Draft/Note snippets are therefore not protected by the Schema 0.2.3 Ledger policy.
