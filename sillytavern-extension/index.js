@@ -531,7 +531,6 @@ async function renderSettings() {
 export async function init() {
     settings();
     installCaptureHooks();
-    await renderSettings();
     // This listener is awaited by the pinned host pre-injection hook. Any
     // failure leaves decision.authorized=false; the host then removes all WI.
     if (typeof event_types.WORLD_INFO_PRE_INJECTION === 'string') {
@@ -589,6 +588,9 @@ export async function init() {
     eventSource.on(event_types.MESSAGE_SWIPED, (messageId) => { void onMessageSwiped(messageId).catch(error => console.warn('[NovelForge] Swipe handler failed:', error)); });
     eventSource.on(event_types.MESSAGE_SWIPE_DELETED, (payload) => { void onSwipeDeleted(payload).catch(error => console.warn('[NovelForge] Swipe-delete handler failed:', error)); });
     eventSource.on(event_types.MESSAGE_DELETED, () => { void onMessagesDeleted().catch(error => console.warn('[NovelForge] Message-delete handler failed:', error)); });
+    // Register the pre-injection consumer before asynchronous settings rendering
+    // so no first generation can race extension initialization.
+    await renderSettings();
     knownMessageUids = new Set((getContext().chat || []).map(message => message?.extra?.novelforge?.message_uid).filter(Boolean));
     if (settings().enabled) {
         try {
