@@ -432,7 +432,7 @@ async function renderSettings() {
                     <div class="inline-drawer-content">
                         <label class="checkbox_label"><input id="novelforge-enabled" type="checkbox"> Enable NovelForge processing for this chat</label>
                         <label class="checkbox_label"><input id="novelforge-strict-world-info-acl" type="checkbox"> Enforce native World Info ACL (patched ST 1.20.1 only)</label>
-                        <small>When enabled, missing authorization, an unavailable Core, or an incomplete POV denies all activated World Info for that generation. Install the version-pinned host patch first.</small>
+                        <small id="novelforge-world-info-acl-status">When enabled, missing authorization, an unavailable Core, or an incomplete POV denies all activated World Info for that generation. Install the version-pinned host patch first.</small>
                         <label for="novelforge-target-type">Manuscript target</label>
                         <select id="novelforge-target-type" class="text_pole">
                             <option value="freeform">Freeform (no hierarchy)</option>
@@ -456,10 +456,23 @@ async function renderSettings() {
                 </div>
             </div>`);
     }
-    $('#novelforge-strict-world-info-acl').prop('checked', cfg.strictWorldInfoAcl).off('change').on('change', function () {
-        cfg.strictWorldInfoAcl = Boolean(this.checked);
+    const preInjectionHookAvailable = typeof event_types.WORLD_INFO_PRE_INJECTION === 'string';
+    if (!preInjectionHookAvailable && cfg.strictWorldInfoAcl) {
+        // A persisted strict flag must never be presented as active on an unpatched host.
+        cfg.strictWorldInfoAcl = false;
         saveSettingsDebounced();
-    });
+    }
+    $('#novelforge-strict-world-info-acl')
+        .prop('disabled', !preInjectionHookAvailable)
+        .prop('checked', preInjectionHookAvailable && cfg.strictWorldInfoAcl)
+        .off('change').on('change', function () {
+            if (!preInjectionHookAvailable) return;
+            cfg.strictWorldInfoAcl = Boolean(this.checked);
+            saveSettingsDebounced();
+        });
+    $('#novelforge-world-info-acl-status').text(preInjectionHookAvailable
+        ? 'Patched pre-injection hook detected. Authorization failures deny all activated World Info.'
+        : 'Host patch not detected. Strict native World Info ACL is unavailable and this setting is disabled.');
     $('#novelforge-enabled').prop('checked', cfg.enabled).off('change').on('change', async function () {
         cfg.enabled = Boolean(this.checked);
         saveSettingsDebounced();
@@ -521,6 +534,7 @@ export async function init() {
     await renderSettings();
     // This listener is awaited by the pinned host pre-injection hook. Any
     // failure leaves decision.authorized=false; the host then removes all WI.
+    if (typeof event_types.WORLD_INFO_PRE_INJECTION === 'string') {
     eventSource.on(event_types.WORLD_INFO_PRE_INJECTION, async (decision) => {
         if (decision?.required !== true) return;
         try {
@@ -554,6 +568,7 @@ export async function init() {
             console.warn('[NovelForge] Native World Info authorization failed closed:', error);
         }
     });
+    }
     eventSource.on(event_types.WORLD_INFO_ACTIVATED, (entries) => {
         const runtimeContext = extractSillyTavernWorldInfoContext(getContext(), user_avatar);
         const activated = Array.isArray(entries) ? entries : [];
