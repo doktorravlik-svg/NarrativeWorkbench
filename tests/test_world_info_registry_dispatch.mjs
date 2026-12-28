@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createWorldInfoPolicyLoader, createWorldInfoPolicyWriter, createWorldInfoPolicyFence, inspectWorldInfoPolicyLock, recoverWorldInfoPolicyLock } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
-import { createWorldInfoLockOwnerRecord, writeWorldInfoLockOwner } from '../sillytavern-server-plugin/world-info-lock-owner.mjs';
+import { createWorldInfoLockOwnerRecord, writeWorldInfoLockOwner, parseWorldInfoLockOwner } from '../sillytavern-server-plugin/world-info-lock-owner.mjs';
 import { dispatchAuthorizedWorldInfo as dispatchRaw } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
 const stableState=async g=>({mapping:{branch_uid:g.branchUid,character_avatar:g.characterAvatar,pov_uid:'p',revision:1},
     snapshots:g.books.map(b=>({name:b.name,host_revision:'a'.repeat(64)}))});
@@ -324,6 +324,22 @@ test('operator lock inspection is read-only and never claims stale ownership', a
     assert.deepEqual(await inspectWorldInfoPolicyLock(file),{state:'unsafe_type',recoverable:false});
 });
 
+
+test('Node policy fence writes the shared versioned lock owner record', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-owner-format-'));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'registry.json');
+    await fs.writeFile(file, JSON.stringify({ version: 1, policies: [policy] }));
+    await createWorldInfoPolicyFence(file)(async () => {
+        const owner = parseWorldInfoLockOwner(await fs.readFile(file + '.lock'));
+        assert.ok(owner);
+        assert.equal(owner.pid, process.pid);
+        assert.equal(owner.host, os.hostname());
+        assert.match(owner.nonce, /^[a-f0-9]{32}$/);
+        assert.equal(owner.version, 1);
+    });
+    await assert.rejects(fs.stat(file + '.lock'), { code: 'ENOENT' });
+});
 
 test('explicit recovery removes only a dead-owner lock matching device inode and nonce', async t => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wi-recover-stale-'));
