@@ -58,12 +58,12 @@ books, oversized files and snapshots changed during the read. The file revision
 is SHA-256 of the exact JSON bytes; each entry digest uses the Adapter's
 `[uid, content]` canonical payload.
 
-This is an authoritative **disk snapshot** primitive only. It is not yet a
-World Info prompt-injection veto: SillyTavern 1.20.1 emits
-`WORLD_INFO_ACTIVATED` after building the activated prompt sections, so that
-notification cannot safely remove unauthorized entries from the prompt. The
-extension must not claim native World Info ACL enforcement until an upstream
-pre-injection hook or an equivalent supported host integration exists.
+This is an authoritative **disk snapshot** primitive, not a veto by itself.
+The repository now includes a separate, version-pinned 1.20.1 host patch that
+adds the required pre-injection decision point. Until that patch is applied to
+the matching SillyTavern source and the host/runtime acceptance tests pass, the
+snapshot route alone must not be treated as native World Info ACL enforcement.
+`WORLD_INFO_ACTIVATED` remains observational and fires after prompt assembly.
 
 
 ## Compatibility baseline (28.12.2026)
