@@ -1,3 +1,9 @@
+## P0 operator visibility continuation — 28.12.2026
+- [x] Exposed authenticated server-plugin GET `/world-info/policy-lock` using the read-only inode/type/race diagnostic; it cannot unlink, replace or reclaim a lock (eb83eb4).
+- [x] Documented the route and the operator-only recovery boundary in the server-plugin README (2ee0bf2).
+- [ ] Add route-level tests and execute the complete Node backend suite; current new fault/diagnostic tests remain unexecuted in this environment.
+- [ ] Process ownership records, process-kill recovery, mapping/native writer coordination, actual ST pre-injection hook, and real Chat/Text Completion provider request verification remain P0 blockers. No stale-lock takeover or native ACL enforcement is claimed.
+
 ## P0 lock diagnostics and writer fault coverage — 28.12.2026
 - [x] Writer supports injectable filesystem operations for deterministic fault testing; default production filesystem unchanged (fb5b120).
 - [~] Added real filesystem writer test preserving CAS primary error, close error and unlink error simultaneously; execution pending (a8ff9ca).
