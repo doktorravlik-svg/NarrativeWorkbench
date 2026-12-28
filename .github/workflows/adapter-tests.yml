@@ -209,6 +209,9 @@ jobs:
           node --check "$RUNNER_TEMP/SillyTavern/public/scripts/openai.js"
           node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/backends/chat-completions.js"
           node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/backends/text-completions.js"
+          git -C "$RUNNER_TEMP/SillyTavern" apply -R --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" apply -R --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" diff --exit-code
       - name: Test shared World Info policy writer lock
         run: PYTHONPATH=. python tests/test_world_info_policy_lock.py
       - name: Test Node worker transport and lifecycle fencing
