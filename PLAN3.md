@@ -5,7 +5,7 @@
 - [x] Captured four allowed requests (Chat/Text × streaming/non-streaming); asserted the allowed fact is present, denied sentinel is absent, and internal novelforge_world_info envelope is stripped.
 - [x] Sent denied-sentinel requests through all four backend/mode combinations and asserted no provider request was captured.
 - [x] Native runtime job passed in Actions run 52365205178 (run 8217) on code SHA bbc75b22c0b2b075d452bfa9a71a798713429211; runtime log confirms actual provider responses and stream completion.
-- [ ] Full exact-head CI matrix (Adapter + Strict Contract and Windows cross-process storage) was still running when the runtime job passed; verify final job conclusions before marking the whole matrix green.
+- [x] Full CI matrix subsequently completed green in Actions run 52365205178 (run 8217): Adapter + Strict Contract, Windows cross-process storage and pinned SillyTavern provider-wire runtime jobs all passed. The three commits after tested code SHA bbc75b22c0b2b075d452bfa9a71a798713429211 changed only PLAN3.md, the provider-dispatch audit and the patch README.
 - [ ] Browser-driven extension generation and real Adapter/SQLite ACL decision remain open. The wire fixture's worker authorization result is synthetic and explicitly test-only.
 - [ ] Run the same capture against the user's configured local Chat Completion provider and actual KoboldCPP server; CI currently uses a deterministic local mock and Text Completion generic route.
 
