@@ -71,6 +71,7 @@ jobs:
           python -m py_compile test_novelforge_complete.py compat_check.py contract_smoke_check.py sillytavern-server-plugin/worker.py tests/test_sillytavern_worker.py tests/test_memory_inference.py
           python -m py_compile sillytavern-server-plugin/memory_inference.py
           node --check sillytavern-server-plugin/index.mjs
+          node --check sillytavern-server-plugin/worker-lifecycle.mjs
           node --check sillytavern-server-plugin/world-info-host.mjs
           node --check tests/test_world_info_host_snapshot.mjs
           node --check sillytavern-server-plugin/memory-runner.mjs
@@ -186,8 +187,8 @@ jobs:
         run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs
       - name: Test SillyTavern active World Info context extraction
         run: node --test tests/test_sillytavern_world_info_context.mjs
-      - name: Test Node worker transport backpressure
-        run: node --test tests/test_worker_transport.mjs
+      - name: Test Node worker transport and lifecycle fencing
+        run: node --test tests/test_worker_transport.mjs tests/test_worker_lifecycle.mjs
       - name: Test persistent SillyTavern worker bridge
         run: PYTHONPATH=. python tests/test_sillytavern_worker.py
       - name: Test provider-neutral memory inference
