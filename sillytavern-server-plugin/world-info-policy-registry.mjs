@@ -99,9 +99,20 @@ export function createWorldInfoPolicyWriter(registryPath) {
             await fs.rename(temp, registryPath); temp = undefined;
             return {revision:digest(bytes)};
         } finally {
-            if (stage) await stage.close();
-            if (temp) await fs.rm(temp,{force:true});
-            if (lock) { await lock.close(); await fs.unlink(lockPath); }
+            // Cleanup failures must not skip lock release. A leaked lock otherwise
+            // permanently denies all cooperative writers and dispatches.
+            try {
+                try {
+                    if (stage) await stage.close();
+                } finally {
+                    if (temp) await fs.rm(temp,{force:true});
+                }
+            } finally {
+                if (lock) {
+                    try { await lock.close(); }
+                    finally { await fs.unlink(lockPath); }
+                }
+            }
         }
     };
 }
