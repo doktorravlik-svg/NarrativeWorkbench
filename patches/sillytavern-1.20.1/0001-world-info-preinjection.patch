@@ -26,6 +26,12 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 @@ -902,7 +902,7 @@
 -export async function getWorldInfoPrompt(chat, maxContext, isDryRun, globalScanData) {
 +export async function getWorldInfoPrompt(chat, maxContext, isDryRun, globalScanData, generationId = null) {
+@@ -905,1 +905,1 @@
+-    const activatedWorldInfo = await checkWorldInfo(chat, maxContext, isDryRun, globalScanData);
++    const activatedWorldInfo = await checkWorldInfo(chat, maxContext, isDryRun, globalScanData, generationId);
+@@ -4975,1 +4975,1 @@
+-export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData) {
++export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData, generationId = null) {
 @@ -923,1 +923,2 @@
          outletEntries: activatedWorldInfo.outletEntries ?? {},
 +        worldInfoAuthorization: activatedWorldInfo.worldInfoAuthorization ?? null,
