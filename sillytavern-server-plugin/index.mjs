@@ -21,6 +21,9 @@ const dataRoot = globalThis.DATA_ROOT || process.cwd();
 const databasePath = process.env.NOVELFORGE_DB_PATH || path.join(dataRoot, 'novelforge', 'novelforge.sqlite3');
 const fieldRegistryPath = path.resolve(process.env.NOVELFORGE_REGISTRY_PATH || path.join(repoRoot, 'novelforge_fields.registry.json'));
 const worldInfoPolicyRegistryPath = path.resolve(process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH || path.join(dataRoot, 'novelforge', 'world-info-policy-registry.json'));
+if (fieldRegistryPath === worldInfoPolicyRegistryPath) {
+    throw new Error('Adapter Field Registry and World Info Policy Registry must be separate files');
+}
 const allowedOperations = new Set([
     'health', 'ensure_branch', 'get_state_version', 'validate_output_contract', 'orchestrate_strict',
     'list_writing_targets', 'list_drafts', 'review_draft', 'reject_draft', 'accept_draft',
