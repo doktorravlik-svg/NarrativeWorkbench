@@ -55,6 +55,21 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
             self.assertEqual(result, {"changed": True})
             self.assertFalse(Path(registry + ".lock").exists())
 
+    def test_replaced_lock_path_is_never_unlinked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            registry = str(Path(directory) / "registry.json")
+            lock = Path(registry + ".lock")
+            with self.assertRaisesRegex(OSError, "identity changed"):
+                with world_info_policy_writer_lock(registry):
+                    lock.unlink()
+                    lock.write_text("replacement owner", encoding="ascii")
+            self.assertEqual(lock.read_text(encoding="ascii"), "replacement owner")
+
+    def test_relative_registry_path_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, "must be absolute"):
+            with world_info_policy_writer_lock("relative/registry.json"):
+                self.fail("relative registry path must not create a divergent lock")
+
     def test_unknown_existing_lock_is_never_reclaimed(self):
         with tempfile.TemporaryDirectory() as directory:
             registry = str(Path(directory) / "registry.json")
