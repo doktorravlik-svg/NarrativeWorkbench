@@ -2,6 +2,11 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Exact-HEAD CI run 52409773142 на `fd00e26a` (Этап 1A): PASS
+
+- [x] **`adapter-tests` run `52409773142`** (push на `fd00e26ad986e93bac5211cd836371274b14a8f9`; PR run `52409779080`): все 3 джобы `success` — `adapter-tests` (96/96 шагов, включая новый шаг «Test Source Policy HTTP routes and egress boundaries»), `Pinned SillyTavern 1.20.1 native plugin-loader smoke`, `Windows cross-process storage tests`. Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52409773142
+- **Next step:** Этап 1B — HTTP для Summary taint (статус ветки, `clear_summary_taint_after_rebuild`, `purge_author_only_ledger_record` с CAS/`reason` и структурированными блокерами); затем 1D ST World Info live-доказательства по остаткам.
+
 ## 2026-12-29 — Этап 1A: Source Policy HTTP-контроль и egress-границы (аналитика, Summary/Synopsis, L1, Agent Reports)
 
 HEAD до батча: `b8a3f58b5a0f026f3d87269b442e58585ebd2b3b` (docs-коммит записи CI; runs `52406841028` push и `52406848160` pull_request — оба `success`).
