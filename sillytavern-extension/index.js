@@ -544,9 +544,9 @@ export async function init() {
             if (!runtimeContext.complete || runtimeContext.characterAvatar !== decision.characterAvatar) return;
             const identity = await ensureChatBranch();
             const contextAfterBranch = getContext();
+            if (String(contextAfterBranch.chatId || contextAfterBranch.getCurrentChatId?.() || '') !== decision.chatId) return;
             const identityAfterBranch = getChatIdentity(contextAfterBranch);
-            if (String(contextAfterBranch.chatId || contextAfterBranch.getCurrentChatId?.() || '') !== decision.chatId ||
-                identityAfterBranch?.branch_uid !== identity.branch_uid) return;
+            if (identityAfterBranch?.branch_uid !== identity.branch_uid) return;
             const activated = Array.isArray(decision.entries) ? decision.entries : [];
             const names = [...new Set(activated.map(entry => entry?.world))];
             if (!names.length || names.some(name => typeof name !== 'string' || !name.trim())) return;
@@ -557,11 +557,11 @@ export async function init() {
                 books.push({ name, entries: Object.values(data.entries) });
             }
             const latestContext = getContext();
+            if (String(latestContext.chatId || latestContext.getCurrentChatId?.() || '') !== decision.chatId) return;
             const latestRuntimeContext = extractSillyTavernWorldInfoContext(latestContext, user_avatar);
+            if (!latestRuntimeContext.complete || latestRuntimeContext.characterAvatar !== decision.characterAvatar) return;
             const latestIdentity = getChatIdentity(latestContext);
-            if (String(latestContext.chatId || latestContext.getCurrentChatId?.() || '') !== decision.chatId ||
-                !latestRuntimeContext.complete || latestRuntimeContext.characterAvatar !== decision.characterAvatar ||
-                latestIdentity?.branch_uid !== identity.branch_uid) return;
+            if (latestIdentity?.branch_uid !== identity.branch_uid) return;
             const response = await fetch('/api/plugins/novelforge/world-info/authorize', {
                 method: 'POST',
                 headers: { ...getRequestHeaders(), 'Content-Type': 'application/json' },
