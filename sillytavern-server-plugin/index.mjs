@@ -182,6 +182,9 @@ export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistry
 
 export async function init(router) {
     shuttingDown = false;
+    // The pinned ST core writer patch reads this process-wide path so native
+    // lorebook edits/imports/deletes use the exact same lock as policy and POV writes.
+    process.env.NOVELFORGE_REGISTRY_PATH = registryPath;
     await startWorker();
     router.post('/world-info/snapshot', async (request, response) => {
         try {
