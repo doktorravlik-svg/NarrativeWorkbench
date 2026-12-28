@@ -14,15 +14,22 @@ index 0000000..0000000 100644
 --- a/public/scripts/events.js
 +++ b/public/scripts/events.js
 @@ -1,0 +1,0 @@
-@@
+@@ -69,6 +69,7 @@
+     GROUP_WRAPPER_STARTED: 'group_wrapper_started',
+     GROUP_WRAPPER_FINISHED: 'group_wrapper_finished',
      WORLD_INFO_ACTIVATED: 'world_info_activated',
 +    WORLD_INFO_PRE_INJECTION: 'world_info_pre_injection',
      TEXT_COMPLETION_SETTINGS_READY: 'text_completion_settings_ready',
+     CHAT_COMPLETION_SETTINGS_READY: 'chat_completion_settings_ready',
+     CHAT_COMPLETION_PROMPT_READY: 'chat_completion_prompt_ready',
 diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 index 0000000..0000000 100644
 --- a/public/scripts/world-info.js
 +++ b/public/scripts/world-info.js
-@@
+@@ -5432,7 +5432,26 @@
+         token_budget_overflowed = args.budget.overflowed;
+     }
+
 -    console.debug('[WI] --- BUILDING PROMPT ---');
 +    // Strict ACL is opt-in. If enabled but the trusted consumer is missing,
 +    // throws (the event emitter catches listener errors), or returns malformed
