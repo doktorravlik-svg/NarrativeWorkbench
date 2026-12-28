@@ -78,7 +78,7 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 | Date | Branch | SHA | Check | Result | Limitation |
 |---|---|---|---|---|---|
 | 2026-12-28 | work/novelforge-output-contract-e1-e8 | historical SHAs in PLAN3 | Adapter CI | PASS on those SHAs only | Not proof for later commits |
-| 2026-12-28 | same | current SHA to be recorded after commit | Local Acceptance | NOT RUN in this change | Requires user's Windows environment |
+| 2026-12-28 | same | f38e11a48a36f1e1a6c2ca34b54d176fbbdbd1c6 | Local Acceptance | NOT RUN in this change | Requires user's Windows environment |
 
 ## Change-control rules
 1. Work only in work/novelforge-output-contract-e1-e8. No new branch, merge, rebase or main push without explicit request.
