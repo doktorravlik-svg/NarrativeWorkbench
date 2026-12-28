@@ -36,7 +36,7 @@ No broad checkbox cleanup is authorized until each item is checked against code 
 - [x] Added Node regression that replaces the lock path during the fenced callback and verifies cleanup refuses to unlink the replacement.
 - [x] Added Python regression that forces one-byte writes and verifies the complete owner record is persisted.
 - [ ] Execute Node and Python lock regressions plus cleanup-failure and overlapping-writer coverage; source changes are not test evidence.
-- [ ] This fences only mutations routed through the trusted server entry point. Direct Adapter method callers and native ST lorebook writes remain non-cooperating until they are routed through the same protocol.
+- [~] At this earlier checkpoint only the trusted worker path was fenced. Superseded by the Adapter-owned public mutation lock (when the absolute registry environment path is configured) and the pinned ST host patch for native edit/import/delete. The host patch still requires application/runtime verification; unconfigured external Adapter processes remain outside the lock.
 - [ ] Run the new Python lock tests and full backend/Node regression on the exact final commit.
 
 ## P0 consolidated pass — follow-up corrections (28.12.2026)
