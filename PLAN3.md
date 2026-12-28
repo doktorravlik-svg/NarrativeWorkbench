@@ -1,3 +1,11 @@
+## P0 continuation — local smoke regression gate (28.12.2026)
+
+- [x] Added isolated loopback HTTP fixture tests for the opt-in KoboldCPP smoke: success, model endpoint HTTP failure, empty generation, loopback URL restrictions and redacted report.
+- [x] Wired fixture tests into Adapter CI; tests do not require or launch a real model.
+- [ ] Exact-head CI after workflow change is not yet confirmed; inspect Actions on final head before marking green.
+- [ ] Live Windows batch execution, user's KoboldCPP generation and isolated ST runtime remain operator-run acceptance steps; CI fixture does not substitute for these.
+- [ ] Real browser/production SQLite ACL/provider acceptance and shared production registry provisioning remain open.
+
 ## P0 local smoke tooling — 28.12.2026
 
 - [x] Added opt-in loopback KoboldCPP model-presence and non-streaming generation smoke with timestamped JSON status log (6d655098).
