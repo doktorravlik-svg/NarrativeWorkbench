@@ -121,3 +121,23 @@ test('authorization route requires authenticated user World Info directory', asy
     assert.equal(res.payload.ok, false);
     assert.equal(calls, 0);
 });
+
+test('authorization route registers a one-shot provider receipt only after allow', async t => {
+    const fx = await fixture(); t.after(fx.close);
+    const receipts = [];
+    const handler = createWorldInfoAuthorizationHandler({
+        registryPath: fx.registry,
+        workerCall: async (op, args) => ({
+            generation_id: args.generation_id, allowed: true, reason: null,
+            pov_uid: 'pov-1', books: args.books,
+        }),
+        onAuthorized: async receipt => { receipts.push(receipt); },
+    });
+    const res = response();
+    await handler(request(fx), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(receipts.length, 1);
+    assert.equal(receipts[0].generationId, 'gen-1');
+    assert.equal(receipts[0].branchUid, 'branch-1');
+    assert.equal(receipts[0].worldsDirectory, fx.worlds);
+});
