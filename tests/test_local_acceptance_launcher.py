@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class LocalAcceptanceLauncherTests(unittest.TestCase):
     def test_launcher_modes_and_goto_targets(self):
         source = (ROOT / "tools" / "run_local_acceptance.bat").read_text(encoding="utf-8")
-        labels = set(re.findall(r"(?im)^:([a-z0-9_]+)\\s*$", source))
-        targets = re.findall(r"(?im)\\bgoto\\s+([a-z0-9_]+)", source)
+        labels = set(re.findall(r"(?im)^:([a-z0-9_]+)[ \t]*$", source))
+        targets = re.findall(r"(?im)(?:^|[ \t])goto[ \t]+([a-z0-9_]+)", source)
         self.assertFalse(set(targets) - labels)
         for mode, label in (("quick", "offline_quick"), ("full", "offline_full"), ("live", "live"), ("st", "st")):
             self.assertIn(f'if /i "%MODE%"=="{mode}" goto {label}', source)
