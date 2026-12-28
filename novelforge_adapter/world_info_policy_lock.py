@@ -6,6 +6,7 @@ automatically; operator recovery remains required after a process crash.
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -14,7 +15,10 @@ from contextlib import contextmanager
 def world_info_policy_writer_lock(registry_path: str):
     if not isinstance(registry_path, str) or not registry_path.strip():
         raise RuntimeError("World Info policy registry path is required")
-    lock_path = Path(registry_path + ".lock")
+    registry = Path(registry_path)
+    if not registry.is_absolute():
+        raise RuntimeError("World Info policy registry path must be absolute")
+    lock_path = Path(str(registry) + ".lock")
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
     fd = None
     identity = None
@@ -41,9 +45,11 @@ def world_info_policy_writer_lock(registry_path: str):
         except OSError as error:
             cleanup.append(error)
         try:
-            current = lock_path.stat()
-            if identity == (current.st_dev, current.st_ino):
+            current = lock_path.lstat()
+            if stat.S_ISREG(current.st_mode) and identity == (current.st_dev, current.st_ino):
                 lock_path.unlink()
+            else:
+                cleanup.append(OSError("World Info lock identity changed; refusing to unlink"))
         except FileNotFoundError:
             pass
         except OSError as error:
