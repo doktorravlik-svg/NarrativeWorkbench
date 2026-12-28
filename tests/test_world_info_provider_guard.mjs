@@ -123,3 +123,12 @@ test('provider guard releases fence on response close as well as finish', async 
     response.emit('close');
     await waitForNoLock(fx.registry);
 });
+
+test('provider guard releases fence when request is already aborted', async t => {
+    const fx = await fixture(t);
+    await authorize(fx);
+    const request = providerRequest(fx);
+    request.aborted = true;
+    await assert.rejects(() => fx.guard.acquire(request, new EventEmitter()), /disconnected before dispatch/);
+    await waitForNoLock(fx.registry);
+});
