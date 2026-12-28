@@ -1,7 +1,7 @@
 From 591f1eb Mon Sep 17 00:00:00 2001
 Subject: [PATCH] SillyTavern 1.20.1: fail-closed World Info pre-injection hook
 
-Pinned upstream: SillyTavern/SillyTavern@591f1eb (1.20.1)
+Pinned upstream: SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc (1.20.1)
 
 Strict mode is opt-in via extension_settings.novelforge.strictWorldInfoAcl.
 When disabled, stock World Info behavior is unchanged. When enabled, the
