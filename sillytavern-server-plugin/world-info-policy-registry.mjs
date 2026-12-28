@@ -1,3 +1,5 @@
+import os from 'node:os';
+import { writeWorldInfoLockOwner, parseWorldInfoLockOwner, inspectProcessLiveness } from './world-info-lock-owner.mjs';
 import fs from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -73,6 +75,7 @@ export function createWorldInfoPolicyWriter(registryPath, io = fs) {
             lock = await io.open(lockPath, 'wx', 0o600);
             const lockStat = await lock.stat();
             lockIdentity = { dev: lockStat.dev, ino: lockStat.ino };
+            await writeWorldInfoLockOwner(lock);
             const current = await readRegistry(registryPath);
             if (current.revision !== expectedRevision) throw new Error('Registry revision conflict');
             // Validate caller policies before deriving history; never accept caller tombstones.
@@ -177,6 +180,7 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
         try {
             const stat = await lock.stat();
             lockIdentity = { dev: stat.dev, ino: stat.ino };
+            await writeWorldInfoLockOwner(lock);
         } catch (error) {
             // Without a stable identity we cannot safely remove this lock path.
             try { await lock.close(); } catch (closeError) {
@@ -223,8 +227,18 @@ export async function inspectWorldInfoPolicyLock(registryPath) {
             if (after.dev !== opened.dev || after.ino !== opened.ino ||
                 after.size !== opened.size || after.mtimeMs !== opened.mtimeMs)
                 return {state:'changed',recoverable:false};
-            return {state:'held_or_stale_unknown',recoverable:false,
-                size:opened.size,modifiedAt:new Date(opened.mtimeMs).toISOString()};
+            const owner = parseWorldInfoLockOwner(await handle.readFile());
+            const sameHost = owner?.host === os.hostname();
+            const processState = sameHost ? inspectProcessLiveness(owner.pid) : 'unknown';
+            return {
+                state: processState === 'dead' ? 'stale_candidate' : 'held_or_stale_unknown',
+                recoverable: Boolean(owner && sameHost && processState === 'dead'),
+                owner: owner ? { pid: owner.pid, host: owner.host, nonce: owner.nonce, created_at: owner.created_at } : null,
+                processState,
+                identity: { dev: opened.dev, ino: opened.ino },
+                size: opened.size,
+                modifiedAt: new Date(opened.mtimeMs).toISOString(),
+            };
         } finally { await handle.close(); }
     } catch(error) {
         if (error.code === 'ENOENT') return {state:'absent',recoverable:false};
