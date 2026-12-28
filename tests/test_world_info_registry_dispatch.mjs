@@ -174,3 +174,20 @@ test('final state reader failure after building request still blocks provider',a
     provider:async()=>{calls++;}});
     assert.equal(result.reason,'dispatch_state_unavailable');assert.equal(calls,0);
 });
+
+test('caller mutation during authorization cannot change generation identity or book set',async()=>{
+    const generation=generationInput([{name:'lore',entries:[]}]);let calls=0,reads=0;
+    const result=await dispatchAuthorizedWorldInfo({generation,readDispatchState:async g=>{
+        if(++reads===1){generation.generationId='other';generation.books[0].name='other';}
+        return stableState(g);
+    },prepare:async g=>{assert.equal(g.generationId,'g');assert.equal(g.books[0].name,'lore');return {allowed:true,generation_id:'g',books:[]};},
+    buildRequest:async()=>({}),provider:async()=>{calls++;}});
+    assert.equal(result.dispatched,true);assert.equal(calls,1);
+});
+test('shared mutable state object cannot erase revision changes',async()=>{
+    const generation=generationInput([{name:'lore'}]);const state=await stableState(generation);let reads=0,calls=0;
+    const result=await dispatchAuthorizedWorldInfo({generation,readDispatchState:async()=>{
+        if(++reads===2)state.mapping.revision=2;return state;
+    },prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({}),provider:async()=>{calls++;}});
+    assert.equal(result.reason,'dispatch_state_changed');assert.equal(calls,0);
+});

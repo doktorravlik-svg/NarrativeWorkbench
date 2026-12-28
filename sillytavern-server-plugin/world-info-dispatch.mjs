@@ -1,4 +1,16 @@
 import { validateDispatchState, sameDispatchState } from './world-info-dispatch-state.mjs';
+function immutableCopy(value) {
+    const copy = structuredClone(value);
+    const seen = new WeakSet();
+    const freeze = object => {
+        if (!object || typeof object !== 'object' || seen.has(object)) return;
+        seen.add(object);
+        for (const key of Object.keys(object)) freeze(object[key]);
+        Object.freeze(object);
+    };
+    freeze(copy);
+    return copy;
+}
 /** Cooperative fence must be shared with every policy writer. Native ST is not intercepted. */
 export async function dispatchAuthorizedWorldInfo({prepare,generation,buildRequest,provider,withPolicyFence,readDispatchState}) {
     if (![prepare,buildRequest,provider,withPolicyFence,readDispatchState].every(x=>typeof x==='function')) {
@@ -12,11 +24,13 @@ export async function dispatchAuthorizedWorldInfo({prepare,generation,buildReque
         new Set(generation.books.map(b=>b.name)).size !== generation.books.length) {
         return {dispatched:false,reason:'invalid_generation_input'};
     }
+    try { generation=immutableCopy(generation); }
+    catch { return {dispatched:false,reason:'invalid_generation_input'}; }
     let providerStarted=false;
     try {
         return await withPolicyFence(async()=>{
             let baseline;
-            try { baseline=await readDispatchState(generation); }
+            try { baseline=immutableCopy(await readDispatchState(generation)); }
             catch { return {dispatched:false,reason:'dispatch_state_unavailable'}; }
             if (!validateDispatchState(baseline,generation)) return {dispatched:false,reason:'dispatch_state_unavailable'};
             let result;
