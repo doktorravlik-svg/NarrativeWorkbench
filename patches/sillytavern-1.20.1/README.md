@@ -9,7 +9,7 @@ so before/after text, examples, depth insertion, Author's Note entries, outlets,
 and the activated-entry notification all derive from the authorized set.
 
 It also wraps the native World Info edit, import and delete routes in the same
-exclusive `NOVELFORGE_REGISTRY_PATH + '.lock'` protocol used by the plugin's
+exclusive `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH + '.lock'` protocol used by the plugin's
 policy registry and SQLite POV mapping writer. Lock contention denies the
 native write. Lock identity is checked before unlink; unknown or replaced locks
 are not reclaimed.
