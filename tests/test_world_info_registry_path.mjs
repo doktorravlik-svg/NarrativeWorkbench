@@ -37,3 +37,16 @@ test('rejects an inaccessible or non-directory intermediate path', t => {
     fs.writeFileSync(file, 'x');
     assert.throws(() => canonicalWorldInfoRegistryPath(path.join(file, 'registry.json')));
 });
+
+test('fails closed on dangling aliases including an existing registry symlink', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nf-registry-dangling-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const alias = path.join(root, 'alias');
+    fs.symlinkSync(path.join(root, 'missing'), alias, process.platform === 'win32' ? 'junction' : 'dir');
+    assert.throws(() => canonicalWorldInfoRegistryPath(path.join(alias, 'registry.json')), /ENOENT/);
+    if (process.platform !== 'win32') {
+        const leaf = path.join(root, 'registry.json');
+        fs.symlinkSync(path.join(root, 'missing.json'), leaf);
+        assert.throws(() => canonicalWorldInfoRegistryPath(leaf), /ENOENT/);
+    }
+});
