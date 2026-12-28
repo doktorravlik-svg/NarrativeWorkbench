@@ -41,6 +41,7 @@ export const info = {
 const MAX_PENDING_WORKER_REQUESTS = 256;
 let worker = null;
 let workerInputFailed = false;
+let shuttingDown = false;
 let lineReader = null;
 let nextRequestId = 1;
 const pending = new Map();
@@ -53,6 +54,7 @@ function failPending(error) {
 }
 
 function startWorker() {
+    if (shuttingDown) throw new Error('NovelForge plugin is shutting down');
     if (worker && worker.exitCode === null) {
         if (workerInputFailed) throw new Error('NovelForge worker input failed; waiting for process exit');
         return workerReady;
@@ -155,6 +157,7 @@ export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistry
 }
 
 export async function init(router) {
+    shuttingDown = false;
     await startWorker();
     router.post('/world-info/snapshot', async (request, response) => {
         try {
@@ -240,9 +243,13 @@ export async function init(router) {
 }
 
 export async function exit() {
+    shuttingDown = true;
     await memoryQueueRunner?.stop();
     memoryQueueRunner = null;
-    if (!worker) return;
+    if (!worker) {
+        failPending(new Error('NovelForge plugin is shutting down'));
+        return;
+    }
     const current = worker;
     worker = null;
     lineReader?.close();
