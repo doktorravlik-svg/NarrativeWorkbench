@@ -1,3 +1,11 @@
+## P0 — trusted World Info CI coverage and dispatch failure fencing (28.12.2026)
+
+- [x] Corrected bridge regression fixture to use the versioned registry envelope.
+- [x] Added explicit combined Node bridge/registry/dispatch test step to backend workflow.
+- [x] Dispatch fails closed on invalid generation identity, malformed authorization, preparation exceptions and request-builder exceptions; no provider call in these cases.
+- [x] Added regression for these failure paths and error-content redaction.
+- [ ] Await exact package CI. Native SillyTavern pre-injection interception and production provider wiring remain open; controlled dispatch is not a universal provider lock.
+
 ## Native World Info authenticated batch snapshot (28.12.2026)
 
 - [x] Added authenticated server-side batch snapshot endpoint using the SillyTavern user worlds directory.

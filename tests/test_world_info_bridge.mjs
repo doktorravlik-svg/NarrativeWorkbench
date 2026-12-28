@@ -6,8 +6,8 @@ const base = () => ({ generationId:'g', branchUid:'b', characterAvatar:'a',
     books:[{name:'lore',entries:[{uid:1,content:'PUBLIC'}, {uid:2,content:'SECRET',
         source_policy:{visibility:'character',known_by:[]}}]}],
     readSnapshots:async()=>[{name:'lore',host_revision:'x'}],
-    loadPolicies:async()=>[{book:'lore',source_uid:1,host_revision:'1',visibility:'character'},
-        {book:'lore',source_uid:2,host_revision:'1',visibility:'author_only'}] });
+    loadPolicies:async()=>({revision:'a'.repeat(64),policies:[{book:'lore',source_uid:1,host_revision:'1',visibility:'character'},
+        {book:'lore',source_uid:2,host_revision:'1',visibility:'author_only'}]}) });
 const worker = async (_, args) => ({allowed:true,_mapping:{revision:1},books:args.books.map(b=>({
     ...b,entries:b.entries.filter(e=>e.source_policy?.visibility==='character')}))});
 test('server policy replaces caller policy; denied sentinel never returned', async()=>{

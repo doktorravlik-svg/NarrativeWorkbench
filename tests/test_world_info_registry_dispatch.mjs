@@ -31,3 +31,19 @@ test('provider receives only authorized books and never original sentinel',async
     const wrong=await dispatchAuthorizedWorldInfo({prepare:async()=>({allowed:true,generation_id:'other'}),generation,buildRequest,provider});
     assert.equal(wrong.dispatched,false);assert.equal(called,1);
 });
+
+test('provider is not called on malformed authorization, preparation or request failure',async()=>{
+    const generation={generationId:'g'};let calls=0;
+    const provider=async()=>{calls++;};
+    const buildRequest=async()=>({messages:[]});
+    for(const prepare of [async()=>{throw Error('SECRET');},async()=>({allowed:true,generation_id:'g'}),
+        async()=>({allowed:1,generation_id:'g',books:[]}),async()=>({allowed:true,generation_id:'g',books:[]})]){
+        const result=await dispatchAuthorizedWorldInfo({prepare,generation,
+            buildRequest:calls===0?async()=>{throw Error('SECRET');}:buildRequest,provider});
+        assert.equal(result.dispatched,false);assert.equal(JSON.stringify(result).includes('SECRET'),false);
+    }
+    assert.equal(calls,0);
+    const result=await dispatchAuthorizedWorldInfo({prepare:async()=>({allowed:true,generation_id:'g',books:[]}),
+        generation:{},buildRequest,provider});
+    assert.equal(result.reason,'invalid_generation_id');assert.equal(calls,0);
+});
