@@ -19,6 +19,17 @@ def _required(args, key):
 
 
 def _dispatch(adapter, op, args):
+    if op == "set_world_info_pov_mapping_internal":
+        # Same exclusive lock as JS policy writer/dispatch fence. This operation
+        # is private to the trusted server bridge and is not in the public RPC allowlist.
+        from novelforge_adapter.world_info_policy_lock import world_info_policy_writer_lock
+        registry_path = os.environ.get("NOVELFORGE_REGISTRY_PATH")
+        with world_info_policy_writer_lock(registry_path):
+            return adapter.set_world_info_pov_mapping(
+                _required(args, "branch_uid"), _required(args, "character_avatar"),
+                args.get("pov_uid"), expected_version=args.get("expected_version"),
+                expected_revision=args.get("expected_revision"),
+                reason=_required(args, "reason"), actor=_required(args, "actor"))
     # Private server-to-worker operation: intentionally absent from public RPC allowlist.
     if op == "resolve_world_info_pov_mapping_internal":
         return adapter.resolve_world_info_pov_mapping(
