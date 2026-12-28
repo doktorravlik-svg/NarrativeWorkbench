@@ -74,6 +74,8 @@ jobs:
           node --check sillytavern-server-plugin/worker-lifecycle.mjs
           node --check sillytavern-server-plugin/world-info-host.mjs
           node --check sillytavern-server-plugin/world-info-authorization-route.mjs
+          node --check sillytavern-server-plugin/world-info-provider-guard.mjs
+          node --check tests/test_world_info_provider_guard.mjs
           node --check tests/test_world_info_host_snapshot.mjs
           node --check sillytavern-server-plugin/memory-runner.mjs
           node --check tests/test_memory_runner.mjs
@@ -185,7 +187,7 @@ jobs:
       - name: Test authoritative SillyTavern World Info disk snapshot
         run: node --test tests/test_world_info_host_snapshot.mjs
       - name: Test trusted World Info bridge, registry, authorization route and provider dispatch
-        run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs tests/test_world_info_authorization_route.mjs
+        run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs tests/test_world_info_authorization_route.mjs tests/test_world_info_provider_guard.mjs
       - name: Test SillyTavern active World Info context and pre-injection decisions
         run: node --test tests/test_sillytavern_world_info_context.mjs
       - name: Test zero-context endpoint patch application and complete World Info authorization
@@ -203,6 +205,10 @@ jobs:
           node --check "$RUNNER_TEMP/SillyTavern/public/scripts/events.js"
           node --check "$RUNNER_TEMP/SillyTavern/public/scripts/world-info.js"
           node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/worldinfo.js"
+          node --check "$RUNNER_TEMP/SillyTavern/public/script.js"
+          node --check "$RUNNER_TEMP/SillyTavern/public/scripts/openai.js"
+          node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/backends/chat-completions.js"
+          node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/backends/text-completions.js"
       - name: Test shared World Info policy writer lock
         run: PYTHONPATH=. python tests/test_world_info_policy_lock.py
       - name: Test Node worker transport and lifecycle fencing
