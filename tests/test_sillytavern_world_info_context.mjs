@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractSillyTavernWorldInfoContext } from '../sillytavern-extension/world-info-context.mjs';
+import { extractSillyTavernWorldInfoContext, applyWorldInfoAuthorizationDecision } from '../sillytavern-extension/world-info-context.mjs';
 
 test('extracts ST 1.20 active character name, avatar, tag IDs and persona avatar', () => {
     const context = {
@@ -56,4 +56,40 @@ test('does not treat an absent persona as an unknown identifier', () => {
     const result = extractSillyTavernWorldInfoContext(context, '');
     assert.equal(result.complete, true);
     assert.equal(result.persona, '');
+});
+
+
+test('pre-injection decision admits only server-authorized activated entry keys', () => {
+    const decision = {
+        required: true, authorized: false, generationId: 'gen-1',
+        entries: [
+            { world: 'Lore', uid: 1 },
+            { world: 'Lore', uid: '2' },
+            { world: 'Other', uid: 3 },
+        ],
+    };
+    const result = {
+        allowed: true, generation_id: 'gen-1',
+        books: [{ name: 'Lore', entries: [{ uid: 1 }] }],
+    };
+    assert.equal(applyWorldInfoAuthorizationDecision(decision, result), true);
+    assert.equal(decision.authorized, true);
+    assert.deepEqual(decision.allowedEntryKeys, ['Lore.1']);
+});
+
+test('pre-injection decision stays denied for mismatched, malformed or incomplete authorization', () => {
+    const base = () => ({
+        required: true, authorized: false, generationId: 'gen-2',
+        entries: [{ world: 'Lore', uid: 1 }],
+    });
+    for (const result of [
+        { allowed: true, generation_id: 'other', books: [] },
+        { allowed: false, generation_id: 'gen-2', books: [] },
+        { allowed: true, generation_id: 'gen-2', books: [{ name: 'Lore', entries: [{ uid: {} }] }] },
+        { allowed: true, generation_id: 'gen-2', books: [] },
+    ]) {
+        const decision = base();
+        assert.equal(applyWorldInfoAuthorizationDecision(decision, result), false);
+        assert.equal(decision.authorized, false);
+    }
 });
