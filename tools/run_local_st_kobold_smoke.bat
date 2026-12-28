@@ -33,8 +33,8 @@ if not defined NF_SMOKE_LOG_DIR set "NF_SMOKE_LOG_DIR=%CD%\logs\local-smoke"
 if not defined NF_KOBOLD_URL set "NF_KOBOLD_URL=http://127.0.0.1:5001"
 if not exist "%NF_SMOKE_LOG_DIR%" mkdir "%NF_SMOKE_LOG_DIR%"
 if not exist "%NF_SMOKE_LOG_DIR%\" (echo ERROR: Cannot create log directory.& exit /b 2)
-if /i "%MODE%"=="registry" goto registry
-if /i "%MODE%"=="kobold" goto kobold
+if /i "%MODE%"=="registry" goto onlyregistry
+if /i "%MODE%"=="kobold" goto onlykobold
 if /i "%MODE%"=="both" goto both
 if /i "%MODE%"=="st" goto st
 echo Usage: %~nx0 [registry^|kobold^|both^|st] [disposable-ST-path]
