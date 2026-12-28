@@ -1,0 +1,54 @@
+import re
+import unittest
+from pathlib import Path
+
+
+class SillyTavernPreInjectionPatchTests(unittest.TestCase):
+    def test_patch_is_pinned_and_contains_fail_closed_hook_and_native_writer_fence(self):
+        patch = (Path(__file__).resolve().parents[1] /
+                 "patches/sillytavern-1.20.1/0001-world-info-preinjection.patch").read_text(encoding="utf-8")
+        self.assertIn("SillyTavern/SillyTavern@591f1eb", patch)
+        self.assertIn("WORLD_INFO_PRE_INJECTION", patch)
+        self.assertIn("authorized: false", patch)
+        self.assertIn("allActivatedEntries.clear()", patch)
+        self.assertIn("withNovelForgeWorldInfoWriterFence", patch)
+        self.assertIn("pathToWorldInfo", patch)
+        self.assertIn("pathToNewFile", patch)
+        self.assertIn("pathToFile", patch)
+
+    def test_unified_diff_hunk_counts_are_consistent(self):
+        patch = (Path(__file__).resolve().parents[1] /
+                 "patches/sillytavern-1.20.1/0001-world-info-preinjection.patch").read_text(encoding="utf-8")
+        lines = patch.splitlines()
+        i = 0
+        while i < len(lines):
+            match = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", lines[i])
+            if not match:
+                i += 1
+                continue
+            expected_old = int(match.group(2) or 1)
+            expected_new = int(match.group(4) or 1)
+            old_count = new_count = 0
+            i += 1
+            while i < len(lines) and old_count < expected_old or i < len(lines) and new_count < expected_new:
+                line = lines[i]
+                if line.startswith("diff --git ") or line.startswith("@@ "):
+                    break
+                if line.startswith(" "):
+                    old_count += 1
+                    new_count += 1
+                elif line.startswith("-"):
+                    old_count += 1
+                elif line.startswith("+"):
+                    new_count += 1
+                elif line.startswith("\\"):
+                    pass
+                else:
+                    self.fail(f"unprefixed line inside unified diff hunk: {line!r}")
+                i += 1
+            self.assertEqual(old_count, expected_old, "old-side hunk line count")
+            self.assertEqual(new_count, expected_new, "new-side hunk line count")
+
+
+if __name__ == "__main__":
+    unittest.main()
