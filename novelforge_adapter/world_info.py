@@ -308,3 +308,66 @@ def authorize_native_world_info_batch(*, generation_id, branch_uid, character_av
         return deny("book_snapshot_mismatch")
     return {"generation_id": generation_id, "allowed": True, "reason": None,
             "pov_uid": pov, "books": selected}
+
+
+
+def prepare_native_world_info_batch(*, generation_id, branch_uid, character_avatar,
+                                    books, load_mapping, load_host_snapshots,
+                                    load_acl, participants=None):
+    """Trusted-server preparation with optimistic revalidation; not a dispatch lock."""
+    from copy import deepcopy
+
+    def deny(reason):
+        return {"generation_id": generation_id, "allowed": False,
+                "reason": reason, "books": []}
+
+    def valid(mapping):
+        return (isinstance(mapping, dict) and mapping.get("branch_uid") == branch_uid
+                and mapping.get("character_avatar") == character_avatar
+                and isinstance(mapping.get("pov_uid"), str) and bool(mapping["pov_uid"].strip())
+                and type(mapping.get("revision")) is int and mapping["revision"] > 0)
+
+    if not isinstance(generation_id, str) or not generation_id.strip():
+        return deny("generation_identity_missing")
+    if not all(callable(fn) for fn in (load_mapping, load_host_snapshots, load_acl)):
+        return deny("trusted_loader_missing")
+    if not isinstance(books, list):
+        return deny("book_invalid")
+    try:
+        candidate = deepcopy(books)
+        names = [b.get("name") for b in candidate if isinstance(b, dict)]
+        if (len(names) != len(candidate) or any(not isinstance(n, str) or not n.strip() for n in names)
+                or len(set(names)) != len(names)):
+            return deny("book_invalid")
+        mapping = deepcopy(load_mapping(branch_uid, character_avatar))
+        if not valid(mapping):
+            return deny("explicit_pov_mapping_missing")
+        snapshots = deepcopy(load_host_snapshots(tuple(names)))
+        acl = load_acl(branch_uid)
+        if acl is None:
+            return deny("acl_unavailable")
+        def authorize(m, s, a):
+            return authorize_native_world_info_batch(
+                generation_id=generation_id, branch_uid=branch_uid,
+                character_avatar=character_avatar, mappings=[m], books=candidate,
+                host_snapshots=s, acl=a, participants=deepcopy(participants))
+        first = authorize(mapping, snapshots, acl)
+        if not first["allowed"]:
+            return first
+        current_mapping = deepcopy(load_mapping(branch_uid, character_avatar))
+        if not valid(current_mapping) or current_mapping != mapping:
+            return deny("pov_mapping_changed")
+        current_snapshots = deepcopy(load_host_snapshots(tuple(names)))
+        if current_snapshots != snapshots:
+            return deny("host_snapshot_changed")
+        current_acl = load_acl(branch_uid)
+        if current_acl is None:
+            return deny("acl_unavailable")
+        final = authorize(current_mapping, current_snapshots, current_acl)
+        if not final["allowed"]:
+            return final
+        if final != first:
+            return deny("authorization_changed")
+        return final
+    except Exception:
+        return deny("trusted_revalidation_failed")

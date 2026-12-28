@@ -1165,6 +1165,57 @@ class WorldInfoPovMappingStorageTests(unittest.TestCase):
         self.assertTrue(all(x["reason"] and x["actor"] for x in audit))
 
 
+
+class NativeWorldInfoPreparationTests(unittest.TestCase):
+    def test_missing_mapping_and_loader_failure_fail_closed(self):
+        from novelforge_adapter.world_info import prepare_native_world_info_batch
+        args = dict(generation_id="g", branch_uid="b", character_avatar="a",
+                    books=[], load_mapping=lambda *a: None,
+                    load_host_snapshots=lambda *a: [], load_acl=lambda *a: object())
+        result = prepare_native_world_info_batch(**args)
+        self.assertEqual(result["reason"], "explicit_pov_mapping_missing")
+        self.assertEqual(result["books"], [])
+        def broken(*a):
+            raise RuntimeError("PRIVATE-SENTINEL")
+        args["load_mapping"] = broken
+        result = prepare_native_world_info_batch(**args)
+        self.assertEqual(result["reason"], "trusted_revalidation_failed")
+        self.assertNotIn("PRIVATE-SENTINEL", repr(result))
+
+    def test_mapping_revision_change_discards_authorized_result(self):
+        from novelforge_adapter.world_info import prepare_native_world_info_batch
+        mapping = {"branch_uid":"b", "character_avatar":"a", "pov_uid":"p", "revision":1}
+        calls = []
+        def load(*a):
+            calls.append(1)
+            return dict(mapping, revision=len(calls))
+        class ACL:
+            def can_inject(self, *a): return True, None
+            def can_narrate(self, *a): return True
+        result = prepare_native_world_info_batch(
+            generation_id="g", branch_uid="b", character_avatar="a", books=[],
+            load_mapping=load, load_host_snapshots=lambda *a: [], load_acl=lambda *a: ACL())
+        self.assertEqual(result["reason"], "pov_mapping_changed")
+        self.assertEqual(result["books"], [])
+        self.assertEqual(len(calls), 2)
+
+    def test_success_reads_authorities_twice(self):
+        from novelforge_adapter.world_info import prepare_native_world_info_batch
+        calls = []
+        mapping = {"branch_uid":"b", "character_avatar":"a", "pov_uid":"p", "revision":1}
+        def load(kind, value):
+            def inner(*args):
+                calls.append(kind)
+                return value
+            return inner
+        result = prepare_native_world_info_batch(
+            generation_id="g", branch_uid="b", character_avatar="a", books=[],
+            load_mapping=load("mapping", mapping),
+            load_host_snapshots=load("snapshots", []), load_acl=load("acl", object()))
+        self.assertTrue(result["allowed"])
+        self.assertEqual(calls, ["mapping","snapshots","acl"] * 2)
+
+
 if __name__ == "__main__":
     unittest.main()
 

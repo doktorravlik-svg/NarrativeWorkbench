@@ -1,3 +1,10 @@
+## Native World Info — optimistic revalidation (28.12.2026)
+
+- [x] Added trusted callback-based batch preparation, mapping/snapshot double-read and ACL reauthorization.
+- [x] Fail closed on loader failure, mapping revision changes, host snapshot changes and authorization changes; no content on denial.
+- [x] Added preparation regressions. CI must validate this commit.
+- [ ] Not wired to authenticated host transport or provider dispatch. Double-read is not a cross-system atomic lock; native P0 remains open.
+
 ## P0 continuation — writing-source ACL and summary deletion safety (27.12.2026)
 
 - [x] Audited actual source egress paths: search_narrative indexes accepted scene/chapter/Freeform Drafts, Scene Notes and Ledger, but applies POV ACL only to Ledger. Draft/Note snippets are therefore not protected by the Schema 0.2.3 Ledger policy.
