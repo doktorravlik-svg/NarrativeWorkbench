@@ -302,3 +302,17 @@ test('operator lock inspection is read-only and never claims stale ownership', a
     await fs.mkdir(lock);
     assert.deepEqual(await inspectWorldInfoPolicyLock(file),{state:'unsafe_type',recoverable:false});
 });
+
+
+test('dispatch fence never unlinks a replaced lock path',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-lock-replace-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const fence=createWorldInfoPolicyFence(file);
+    await assert.rejects(fence(async()=>{
+        await fs.unlink(file+'.lock');
+        await fs.writeFile(file+'.lock','replacement owner',{flag:'wx'});
+    }),/identity changed/i);
+    assert.equal(await fs.readFile(file+'.lock','utf8'),'replacement owner');
+});
