@@ -5,11 +5,12 @@ import { prepareWorldInfoForHost } from '../sillytavern-server-plugin/world-info
 const base = () => ({ generationId:'g', branchUid:'b', characterAvatar:'a',
     books:[{name:'lore',entries:[{uid:1,content:'PUBLIC'}, {uid:2,content:'SECRET',
         source_policy:{visibility:'character',known_by:[]}}]}],
-    readSnapshots:async()=>[{name:'lore',host_revision:'x'}],
+    readSnapshots:async()=>[{name:'lore',host_revision:'b'.repeat(64)}],
     loadPolicies:async()=>({revision:'a'.repeat(64),policies:[{book:'lore',source_uid:1,host_revision:'1',visibility:'character'},
         {book:'lore',source_uid:2,host_revision:'1',visibility:'author_only'}]}) });
 const worker = async (_, args) => ({allowed:true,generation_id:args.generation_id,_mapping:{branch_uid:'b',character_avatar:'a',pov_uid:'pov-1',revision:1},books:args.books.map(b=>({
-    ...b,entries:b.entries.filter(e=>e.source_policy?.visibility==='character')}))});
+    name:b.name,host_revision:args.host_snapshots.find(s=>s.name===b.name).host_revision,
+    entries:b.entries.filter(e=>e.source_policy?.visibility==='character')}))});
 test('server policy replaces caller policy; denied sentinel never returned', async()=>{
     const result=await prepareWorldInfoForHost({...base(),workerCall:worker});
     assert.equal(result.allowed,true);
@@ -29,7 +30,7 @@ test('changed policy or host snapshot denies complete batch', async()=>{
 test('mapping change and worker failure deny',async()=>{
     let n=0;
     const result=await prepareWorldInfoForHost({...base(),workerCall:async()=>{
-        const x=await worker('x',{books:[]}); x._mapping.revision=++n; return x;
+        const x={allowed:true,generation_id:'g',_mapping:{branch_uid:'b',character_avatar:'a',pov_uid:'pov-1',revision:++n},books:[]}; return x;
     }});
     assert.equal(result.allowed,false);
     assert.equal((await prepareWorldInfoForHost({...base(),workerCall:async()=>{throw Error('SECRET');}})).allowed,false);
