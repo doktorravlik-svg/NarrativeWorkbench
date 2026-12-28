@@ -705,6 +705,73 @@ async function saveAuthorVoiceSample(){
   }catch(e){ notify(e.message,true); }
   finally{ authorVoiceSampleSaveInFlight=false; if(saveButton) saveButton.disabled=false; }
 }
+const NARRATIVE_STYLE_STORAGE_KEY = "nf_narrative_style_controls_v1";
+function readNarrativeStyleControls(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(NARRATIVE_STYLE_STORAGE_KEY)||"{}");
+    if(!saved||typeof saved!=="object"||Array.isArray(saved))return;
+    const set=(id,value)=>{const node=$(id);if(node&&typeof value==="string")node.value=value;};
+    set("narrativeStyle",saved.style_id);set("narrativeGenre",saved.genre_id);
+    set("narrativeTone",saved.tone_id);set("narrativeCustom",saved.custom_instruction);
+    if(Number.isInteger(saved.intensity)&&saved.intensity>=0&&saved.intensity<=100){
+      $("narrativeIntensity").value=String(saved.intensity);
+      $("narrativeIntensityValue").textContent=String(saved.intensity);
+    }
+    if(saved.dimensions&&typeof saved.dimensions==="object"){
+      for(const node of document.querySelectorAll("[data-style-dimension]")){
+        const value=saved.dimensions[node.dataset.styleDimension];
+        if(Number.isInteger(value)&&value>=0&&value<=100)node.value=String(value);
+      }
+    }
+  } catch {}
+}
+function getNarrativeStyleSettings(){
+  const style_id=$("narrativeStyle")?.value||null;
+  const genre_id=$("narrativeGenre")?.value||null;
+  const tone_id=$("narrativeTone")?.value||null;
+  const custom_instruction=$("narrativeCustom")?.value?.trim()||null;
+  const intensity=Number($("narrativeIntensity")?.value??50);
+  const dimensions={};
+  for(const node of document.querySelectorAll("[data-style-dimension]")){
+    const value=Number(node.value);
+    if(Number.isInteger(value)&&value!==50)dimensions[node.dataset.styleDimension]=value;
+  }
+  if(!style_id&&!genre_id&&!tone_id&&!custom_instruction&&!Object.keys(dimensions).length)return null;
+  return {enabled:true,style_id,genre_id,tone_id,intensity,dimensions,custom_instruction};
+}
+function bindNarrativeStyleControls(){
+  const host=$("narrativeStyleControls");if(!host)return;
+  readNarrativeStyleControls();
+  const save=()=>{
+    const value={
+      style_id:$("narrativeStyle")?.value||"",
+      genre_id:$("narrativeGenre")?.value||"",
+      tone_id:$("narrativeTone")?.value||"",
+      custom_instruction:$("narrativeCustom")?.value||"",
+      intensity:Number($("narrativeIntensity")?.value??50),
+      dimensions:Object.fromEntries([...document.querySelectorAll("[data-style-dimension]")]
+        .map(node=>[node.dataset.styleDimension,Number(node.value)]))
+    };
+    try{localStorage.setItem(NARRATIVE_STYLE_STORAGE_KEY,JSON.stringify(value));}catch{}
+    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent="Saved on this device";
+  };
+  host.querySelectorAll("select,input,textarea").forEach(node=>{
+    node.addEventListener("change",save);
+    if(node.type==="range")node.addEventListener("input",()=>{
+      if(node.id==="narrativeIntensity")$("narrativeIntensityValue").textContent=node.value;
+      save();
+    });
+  });
+  $("resetNarrativeStyle")?.addEventListener("click",()=>{
+    $("narrativeStyle").value="";$("narrativeGenre").value="";$("narrativeTone").value="";
+    $("narrativeCustom").value="";$("narrativeIntensity").value="50";$("narrativeIntensityValue").textContent="50";
+    host.querySelectorAll("[data-style-dimension]").forEach(node=>node.value="50");
+    try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
+    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent="Reset";
+  });
+}
+bindNarrativeStyleControls();
+
 function effectiveGenerateValues(targetType){
   const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;
   const outputLang=$("generateOutputLang")?.value.trim()||projectOutputLangDefault()||null;
@@ -742,7 +809,7 @@ const generateBtn = $("generate"); if (generateBtn) generateBtn.onclick=async()=
    const regexPostRules=regexPostFeature.getRulesForGenerate();
     if(regexPostRules===null){generateBtn.disabled=false;const cancelBtn=$("cancelGenerate");if(cancelBtn)cancelBtn.disabled=true;if(requestUid&&uiState.activeRequestUid===requestUid)uiState.activeRequestUid=null;return;}
     const effectiveValues=effectiveGenerateValues(context.targetType);
-    const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,preset_role:effectiveValues.presetRole||null,scene_tags:effectiveValues.sceneTags,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules});
+    const d=await api("/api/generate",{branch_uid:context.branch,target_type:context.targetType,target_uid:context.targetUid,prompt,mode:$("mode").value,pov_char:effectivePov,output_lang:effectiveOutputLang,preset_uid:effectiveValues.presetUid||null,preset_role:effectiveValues.presetRole||null,scene_tags:effectiveValues.sceneTags,selected_draft_uid:selectedDraft||null,request_uid:requestUid,profile_override:getRuntimeProfileOverride(),regex_post_rules:regexPostRules,narrative_settings:getNarrativeStyleSettings()});
    if(!isNavigationContextCurrent(uiState,context)||uiState.activeRequestUid!==requestUid)return;
    const regexApplied=d.generation.result?.regex_postprocessing?.applied_rule_indexes||[];
    status("genStatus",(window.NF_I18N?.t("forms.candidateCreated")||"Candidate created")+" · "+(d.generation.result?.draft_uid || (window.NF_I18N?.t("app.ready") || "ready"))+(regexApplied.length?" · "+(window.NF_I18N?.t("editor.regexPost.applied")||"Regex post-processing applied")+" (#"+regexApplied.map(i=>i+1).join(", #")+")":""));
@@ -774,7 +841,7 @@ async function runOneVariant(prompt, context, requestUid, temperature, index) {
       ? ($("generatePov")?.value.trim() || $("metaPov")?.value.trim() || null) : null,
     output_lang: $("generateOutputLang")?.value.trim() || projectOutputLangDefault() || null,
     preset_uid: effectiveValues.presetUid || null, preset_role: effectiveValues.presetRole || null,
-    scene_tags: effectiveValues.sceneTags, selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,
+    scene_tags: effectiveValues.sceneTags, selected_draft_uid: null, request_uid: requestUid, profile_override: profileOverride,\n    narrative_settings: getNarrativeStyleSettings(),
   });
   return d;
 }
