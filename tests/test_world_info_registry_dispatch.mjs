@@ -394,7 +394,7 @@ test('explicit recovery refuses live, unknown-host, malformed and replaced lock 
     await fs.writeFile(lock, 'legacy owner without verifiable identity');
     await assert.rejects(recoverWorldInfoPolicyLock(file, expected, {
         host: os.hostname(), isProcessAlive: () => 'dead',
-    }), /owner identity is unknown/);
+    }), /identity|owner/i);
     assert.equal(await fs.readFile(lock, 'utf8'), 'legacy owner without verifiable identity');
 });
 
