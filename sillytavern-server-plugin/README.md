@@ -147,7 +147,7 @@ defaults to deny and the host patch removes all activated entries if
 authorization is absent or unsuccessful.
 
 This does not yet establish generation-lifetime serialization through the
-final provider HTTP request. Direct Adapter processes without NOVELFORGE_REGISTRY_PATH still bypass the
+final provider HTTP request. Direct Adapter processes without NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH still bypass the
 shared fence. Do not claim production-grade native
 World Info ACL until both gaps and the real Chat/Text Completion request tests
 are closed.
