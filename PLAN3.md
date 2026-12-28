@@ -32,7 +32,9 @@ No broad checkbox cleanup is authorized until each item is checked against code 
 - [x] Added lock regressions for overlapping writers and unknown pre-existing locks; test execution is pending.
 - [x] Node dispatch-fence cleanup now records the opened lock's device/inode and unlinks only the same regular file; a replaced path is left untouched and reported as a cleanup failure.
 - [x] Python lock-owner metadata writes now handle partial writes and fail on zero/negative progress.
-- [ ] Execute Node and Python regressions for lock identity replacement, partial owner-record writes, cleanup failures and overlapping writers; source changes are not test evidence.
+- [x] Added Node regression that replaces the lock path during the fenced callback and verifies cleanup refuses to unlink the replacement.
+- [x] Added Python regression that forces one-byte writes and verifies the complete owner record is persisted.
+- [ ] Execute Node and Python lock regressions plus cleanup-failure and overlapping-writer coverage; source changes are not test evidence.
 - [ ] This fences only mutations routed through the trusted server entry point. Direct Adapter method callers and native ST lorebook writes remain non-cooperating until they are routed through the same protocol.
 - [ ] Run the new Python lock tests and full backend/Node regression on the exact final commit.
 
