@@ -16,6 +16,8 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("pathToNewFile", patch)
         self.assertIn("pathToFile", patch)
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", patch)
+        self.assertIn("randomUUID", patch)
+        self.assertIn("created_at", patch)
         self.assertIn("novelforge_world_info", patch)
         self.assertIn("__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__", patch)
         self.assertIn("worldInfoGenerationId", patch)
