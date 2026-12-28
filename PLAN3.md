@@ -1498,6 +1498,7 @@ The host snapshot is trusted only when obtained directly by the host integration
 
 - [x] Added a process-lifetime stdin error listener so pipe failures occurring between individual writes cannot become unhandled events.
 - [x] A broken worker input pipe fails all pending RPCs and terminates only the child worker; new RPC startup is held while the failed child is exiting, then a later request can create a fresh worker.
+- [x] Late stdin errors from a retired child are identity-checked and cannot fail or terminate its replacement process.
 - [x] No pending request is automatically replayed after an ambiguous write/provider outcome.
 - [ ] Verify combined Linux/Windows CI for the transport and lifecycle changes; no pass is claimed yet.
 - [ ] Explicit worker startup/shutdown ownership and host reload lifecycle tests remain open.
