@@ -49,6 +49,8 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 +            required: true,
 +            authorized: false,
 +            generationId: generationId || uuidv4(),
++            chatId: globalScanData?.novelforgeChatId || '',
++            characterAvatar: globalScanData?.novelforgeCharacterAvatar || '',
 +            entries: Array.from(allActivatedEntries.values()),
 +            allowedEntryKeys: [],
 +        };
