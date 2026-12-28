@@ -193,7 +193,16 @@ export async function init(router) {
             response.status(status).json({ ok: false, error: 'Authoritative World Info snapshot set unavailable' });
         }
     });
-    // Read-only operator visibility. A lock's age never authorizes takeover.\n    router.get('/world-info/policy-lock', async (_request, response) => {\n        try {\n            const lock = await inspectWorldInfoPolicyLock(registryPath);\n            response.json({ ok: true, lock, recovery: 'operator_only' });\n        } catch (error) {\n            response.status(503).json({ ok: false, error: 'World Info policy lock state unavailable' });\n        }\n    });\n    router.get('/health', async (_request, response) => {
+    // Read-only operator visibility. A lock's age never authorizes takeover.
+    router.get('/world-info/policy-lock', async (_request, response) => {
+        try {
+            const lock = await inspectWorldInfoPolicyLock(registryPath);
+            response.json({ ok: true, lock, recovery: 'operator_only' });
+        } catch (error) {
+            response.status(503).json({ ok: false, error: 'World Info policy lock state unavailable' });
+        }
+    });
+    router.get('/health', async (_request, response) => {
         try {
             const health = await callWorker('health');
             response.json({ ok: true, service: 'novelforge', ...health });
