@@ -55,7 +55,7 @@ try {
     config = replaceOnce(config, /^port: 8000$/m, `port: ${port}`, 'default port');
     config = replaceOnce(config, /^enableServerPlugins: false$/m, 'enableServerPlugins: true', 'server plugin toggle');
     config = replaceOnce(config, /^enableServerPluginsAutoUpdate: true$/m, 'enableServerPluginsAutoUpdate: false', 'plugin auto-update toggle');
-    config = replaceOnce(config, /browserLaunch:\n  enabled: true/m, 'browserLaunch:\n  enabled: false', 'browser launch toggle');
+    config = replaceOnce(config, /(^browserLaunch:\\n[\\s\\S]*?^\\s+enabled:\\s*)true/m, '$1false', 'browser launch toggle');
     fs.writeFileSync(configPath, config);
 
     const env = {
