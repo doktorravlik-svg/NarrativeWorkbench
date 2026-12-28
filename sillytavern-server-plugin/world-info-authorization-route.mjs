@@ -3,7 +3,7 @@ import { prepareWorldInfoForHost } from './world-info-bridge.mjs';
 import { readAuthoritativeWorldInfoSnapshots } from './world-info-host.mjs';
 
 /** Express-compatible handler factory kept separate for deterministic route tests. */
-export function createWorldInfoAuthorizationHandler({ registryPath, workerCall }) {
+export function createWorldInfoAuthorizationHandler({ registryPath, workerCall, onAuthorized = null }) {
     if (typeof registryPath !== 'string' || !registryPath.trim() || typeof workerCall !== 'function') {
         throw new TypeError('World Info authorization dependencies required');
     }
@@ -39,7 +39,7 @@ export function createWorldInfoAuthorizationHandler({ registryPath, workerCall }
                 loadPolicies,
                 workerCall,
             }));
-            response.json({ ok: true, result });
+            if (result?.allowed === true && typeof onAuthorized === 'function') {\n                await onAuthorized({\n                    generationId: body.generation_id, branchUid: body.branch_uid,\n                    characterAvatar: body.character_avatar, books: body.books, result, worldsDirectory,\n                });\n            }\n            response.json({ ok: true, result });
         } catch {
             response.status(503).json({ ok: false, error: 'World Info authorization service unavailable' });
         }
