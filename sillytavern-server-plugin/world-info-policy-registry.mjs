@@ -217,7 +217,9 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
  * on this same host. Requires the exact device/inode/nonce from inspection.
  * Never runs automatically from dispatch or plugin startup.
  */
-export async function recoverWorldInfoPolicyLock(registryPath, expected) {
+export async function recoverWorldInfoPolicyLock(registryPath, expected, options = {}) {
+    const host = options.host || os.hostname();
+    const isProcessAlive = options.isProcessAlive || inspectProcessLiveness;
     if (!nonblank(registryPath) || !path.isAbsolute(registryPath) ||
         !expected || !Number.isSafeInteger(expected.dev) || !Number.isSafeInteger(expected.ino) ||
         !/^[a-f0-9]{32}$/.test(expected.nonce || '')) {
@@ -254,10 +256,10 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected) {
             throw new Error('Policy lock changed while reading owner identity');
         }
         const owner = parseWorldInfoLockOwner(ownerBytes);
-        if (!owner || owner.nonce !== expected.nonce || owner.host !== os.hostname()) {
+        if (!owner || owner.nonce !== expected.nonce || owner.host !== host) {
             throw new Error('Policy lock owner identity is unknown or does not match this host');
         }
-        if (inspectProcessLiveness(owner.pid) !== 'dead') {
+        if (isProcessAlive(owner.pid) !== 'dead') {
             throw new Error('Policy lock owner process is alive or its state is unknown');
         }
         const current = await fs.lstat(lockPath);
@@ -297,7 +299,9 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected) {
 }
 
 /** Read-only diagnostic for explicit operator recovery. Never authorizes deletion. */
-export async function inspectWorldInfoPolicyLock(registryPath) {
+export async function inspectWorldInfoPolicyLock(registryPath, options = {}) {
+    const host = options.host || os.hostname();
+    const isProcessAlive = options.isProcessAlive || inspectProcessLiveness;
     if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
     const lockPath = registryPath + '.lock';
     try {
@@ -313,8 +317,8 @@ export async function inspectWorldInfoPolicyLock(registryPath) {
                 after.size !== opened.size || after.mtimeMs !== opened.mtimeMs)
                 return {state:'changed',recoverable:false};
             const owner = parseWorldInfoLockOwner(await handle.readFile());
-            const sameHost = owner?.host === os.hostname();
-            const processState = sameHost ? inspectProcessLiveness(owner.pid) : 'unknown';
+            const sameHost = owner?.host === host;
+            const processState = sameHost ? isProcessAlive(owner.pid) : 'unknown';
             return {
                 state: processState === 'dead' ? 'stale_candidate' : 'held_or_stale_unknown',
                 recoverable: Boolean(owner && sameHost && processState === 'dead'),
