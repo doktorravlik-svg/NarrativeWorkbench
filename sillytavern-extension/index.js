@@ -562,7 +562,7 @@ export async function init() {
             if (!response.ok) return;
             const payload = await response.json();
             if (payload?.ok !== true) return;
-            applyWorldInfoAuthorizationDecision(decision, payload.result);
+            if (applyWorldInfoAuthorizationDecision(decision, payload.result)) {\n                decision.branchUid = identity.branch_uid;\n                decision.characterAvatar = runtimeContext.characterAvatar;\n            }
         } catch (error) {
             console.warn('[NovelForge] Native World Info authorization failed closed:', error);
         }
