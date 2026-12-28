@@ -98,7 +98,7 @@ user's Windows machine before claiming live compatibility.
 - LM Studio release baseline: **0.4.32 build 3**.
 - Python 3.15.3 is available, but CI remains on Python 3.14 until dependency and runtime validation is completed.
 
-These are release/source audit baselines, not evidence of the versions installed on the user's Windows machine. Native World Info ACL remains unsupported until SillyTavern exposes a tested pre-injection hook; the disk snapshot route does not provide that veto.
+These are release/source audit baselines, not evidence of the versions installed on the user's Windows machine. Native World Info ACL remains unavailable on an unpatched host; the repository's pinned patch must be applied and tested before strict mode is enabled.
 
 ## Batch snapshot API
 
