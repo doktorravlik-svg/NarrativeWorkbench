@@ -39,7 +39,13 @@ export function createWorldInfoAuthorizationHandler({ registryPath, workerCall, 
                 loadPolicies,
                 workerCall,
             }));
-            if (result?.allowed === true && typeof onAuthorized === 'function') {\n                await onAuthorized({\n                    generationId: body.generation_id, branchUid: body.branch_uid,\n                    characterAvatar: body.character_avatar, books: body.books, result, worldsDirectory,\n                });\n            }\n            response.json({ ok: true, result });
+            if (result?.allowed === true && typeof onAuthorized === 'function') {
+                await onAuthorized({
+                    generationId: body.generation_id, branchUid: body.branch_uid,
+                    characterAvatar: body.character_avatar, books: body.books, result, worldsDirectory,
+                });
+            }
+            response.json({ ok: true, result });
         } catch {
             response.status(503).json({ ok: false, error: 'World Info authorization service unavailable' });
         }
