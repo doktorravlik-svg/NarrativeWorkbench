@@ -45,6 +45,21 @@ active character context, unsupported group context, unavailable Core,
 malformed authorization or lock contention removes all activated World Info
 entries from the generation.
 
+## Rollback
+
+Stop SillyTavern first. From the exact pinned checkout, verify and reverse the
+patch:
+
+```bash
+git apply -R --check --unidiff-zero /path/to/NarrativeWorkbench/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch
+git apply -R --unidiff-zero /path/to/NarrativeWorkbench/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch
+git diff --check
+```
+
+If the checkout contains unrelated local changes, do not use a blanket
+`git reset` or `git checkout -- .`. Restore only the backed-up files changed
+by this patch, or use a clean disposable checkout to verify rollback first.
+
 ## Verification boundary
 
 This is a source patch artifact, not evidence that it has been applied to a
@@ -52,11 +67,15 @@ running ST installation. Run `git apply --check`, the host's test suite and
 the NarrativeWorkbench integration tests on the exact pinned source before
 using strict mode. The pre-injection authorization returns a one-shot, process-local
 receipt. The pinned host patch carries its generation ID to the final Chat
-Completion or Text Completion backend route. The server plugin revalidates
-the exact authorization under the shared policy fence, rejects a denied
-entry's content if it appears anywhere in the provider request body, removes
-the internal receipt field before forwarding, and holds the fence through
-the Express response `finish` or `close` event (including streaming).
+Completion or Text Completion backend route. The generation-local snapshot binds
+the receipt to the chat ID and character avatar; the extension rechecks chat and
+branch identity after asynchronous setup and book loading. The server plugin
+revalidates the authorization, POV mapping revision, policy-registry digest and
+host snapshots under the shared policy fence. It scans the incoming body and,
+after SillyTavern prompt transformations, the post-processed Chat Completion
+body and final serialized Text Completion payload for denied entry content.
+The internal receipt is removed before provider forwarding, and the fence is
+held through the Express response `finish` or `close` event (including streaming).
 
 Strict World Info enforcement is intentionally limited to Chat Completion
 and Text Completion. If authorized World Info is present while another
@@ -68,8 +87,11 @@ the request. The content scan is deliberately conservative and can reject a
 request if identical denied text was independently included elsewhere.
 
 This remains a pinned source patch, not proof of a live installed runtime.
-The exact provider-body checks and host syntax checks are part of CI, but a
-real SillyTavern 1.20.1 launch with the plugin loader and an actual provider
-connection is still required before claiming production readiness. Direct
-Adapter processes that omit the shared absolute policy-registry path remain
-outside this filesystem lock protocol.
+CI checks the provider guard, applies the patch to the exact pinned source,
+syntax-checks the patched host files and reverses the patch in a disposable
+checkout. It does not capture a live provider wire request. A real SillyTavern
+1.20.1 launch with the plugin loader and an actual provider connection is still
+required before claiming production readiness. Every separate Adapter process
+that can mutate POV mappings must set the same absolute
+`NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH`; the public Adapter mutation method
+now fails closed when that path is absent.
