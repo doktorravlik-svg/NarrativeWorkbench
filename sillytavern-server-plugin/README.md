@@ -115,7 +115,7 @@ GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state f
 
 The trusted server plugin exports an internal `updateTrustedWorldInfoPovMapping(input)`
 entry point. It sends a private worker operation that acquires the same
-`NOVELFORGE_REGISTRY_PATH + '.lock'` exclusive file used by policy writes and
+`NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH + '.lock'` exclusive file used by policy writes and
 the dispatch fence, then performs the SQLite branch/version/revision CAS. The
 operation is not exposed through the public `/rpc` allowlist or an HTTP route.
 Lock acquisition fails closed if another dispatch or policy writer owns it.
@@ -133,7 +133,7 @@ still bypass the lock.
 The version-pinned host patch is in
 `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch`. It adds the
 pre-injection event and places native edit/import/delete operations under the
-same exclusive `NOVELFORGE_REGISTRY_PATH + '.lock'` file fence used by the
+same exclusive `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH + '.lock'` file fence used by the
 plugin. During initialization the plugin publishes its resolved registry path
 to the SillyTavern process environment so the patched host writer uses the
 same path even when the plugin selected its default.
