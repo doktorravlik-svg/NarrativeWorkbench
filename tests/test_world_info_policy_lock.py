@@ -36,7 +36,12 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
             with patch("novelforge_adapter.world_info_policy_lock.os.write", side_effect=partial_write):
                 with world_info_policy_writer_lock(registry):
                     lock = Path(registry + ".lock")
-                    owner = json.loads(lock.read_text(encoding="utf-8"))\n                    self.assertEqual(owner["version"], 1)\n                    self.assertEqual(owner["pid"], os.getpid())\n                    self.assertEqual(owner["host"], socket.gethostname())\n                    self.assertRegex(owner["nonce"], r"^[a-f0-9]{32}$")\n                    self.assertTrue(owner["created_at"])
+                    owner = json.loads(lock.read_text(encoding="utf-8"))
+                    self.assertEqual(owner["version"], 1)
+                    self.assertEqual(owner["pid"], os.getpid())
+                    self.assertEqual(owner["host"], socket.gethostname())
+                    self.assertRegex(owner["nonce"], r"^[a-f0-9]{32}$")
+                    self.assertTrue(owner["created_at"])
             self.assertGreater(len(calls), 1)
             self.assertFalse(Path(registry + ".lock").exists())
 
