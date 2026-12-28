@@ -15,6 +15,16 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("pathToWorldInfo", patch)
         self.assertIn("pathToNewFile", patch)
         self.assertIn("pathToFile", patch)
+        self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", patch)
+
+    def test_field_and_world_info_policy_registries_use_distinct_paths(self):
+        root = Path(__file__).resolve().parents[1]
+        plugin = (root / "sillytavern-server-plugin/index.mjs").read_text(encoding="utf-8")
+        adapter = (root / "novelforge_adapter/writing.py").read_text(encoding="utf-8")
+        self.assertIn("NOVELFORGE_REGISTRY_PATH: fieldRegistryPath", plugin)
+        self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: worldInfoPolicyRegistryPath", plugin)
+        self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", adapter)
+        self.assertIn("world-info-policy-registry.json", plugin)
 
     def test_unified_diff_hunk_counts_are_consistent(self):
         patch = (Path(__file__).resolve().parents[1] /
