@@ -5,9 +5,10 @@
 - [x] Confirmed `WORLD_INFO_ACTIVATED` fires after `checkWorldInfo()` has assembled the World Info sections; it cannot by itself prevent those sections from entering the prompt.
 - [x] Confirmed EventEmitter catches listener exceptions and continues. A listener throwing is not a reliable veto; strict enforcement needs an explicit deny-by-default decision in event data.
 - [x] Added `docs/SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md` with source findings, exact host boundary, patch requirements, local runtime matrix and non-claims.
-- [ ] Implement the version-pinned upstream pre-injection hook patch and a trusted extension consumer that filters every World Info output channel. The patch must not rely on listener exceptions and must preserve ordinary ST behavior when strict enforcement is not enabled.
-- [~] Added a trusted server-to-worker POV mapping mutation path that acquires the same `<registry>.lock` as policy writes/dispatch before the SQLite CAS transaction. Direct Adapter callers and native SillyTavern file writers do not automatically participate; universal cross-store serialization is still open.
-- [ ] Bring native SillyTavern World Info writes under an explicit writer protocol or keep native ACL marked unsupported. Do not claim the plugin's filesystem fence covers non-cooperating host writers.
+- [~] Added a version-pinned SillyTavern 1.20.1 host patch artifact at `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch`: awaited pre-injection decision defaults to deny and filters the canonical activated-entry map before all output channels are assembled. The patch is not yet applied or validated against a live ST checkout.
+- [~] Added the extension consumer, strict-mode setting (off by default), authenticated server authorization route, server-owned disk snapshot/policy/SQLite mapping revalidation, and fail-closed decision mapping. Group context and missing identity deny all activated entries. Route and helper tests are added but unexecuted.
+- [~] Added host-patch wrappers for native World Info edit/import/delete and publishes the resolved registry path from plugin init so native writes use the same lock as policy/POV writers. Direct Adapter callers still bypass this protocol.
+- [ ] Hold authorization serialization through the generation's final provider HTTP request; current fence ends when the authorization route returns, leaving a generation-lifetime race.
 - [ ] Verify Chat Completion and Text Completion by capturing the exact outbound HTTP request bodies after authorization; test denial, unavailable Core, malformed response, listener failure and concurrent generations.
 - [ ] Implement owner identity, process-liveness verification, exclusive recovery coordination and process-kill tests before automatic stale-lock recovery. Existing lock inspection remains read-only/operator-only.
 - [ ] Add route-level tests and execute the consolidated Node suite plus backend regression on the exact final commit. No test is considered passed from source inspection alone.
@@ -1631,3 +1632,22 @@ Status: **OPEN — audit findings only; no production enforcement claim.**
 - [ ] Implement a genuine pre-activation/pre-recursion ST hook carrying a per-generation identity. Verify activation ordering, recursion, budget, depth, Author's Note and every World Info prompt channel against the exact supported ST revision.
 - [ ] Capture final outgoing request bodies for both Chat Completion and Text Completion through the real ST request path; assert forbidden sentinel absence, including overlapping generations and quiet-generation paths. Mock-only dispatcher tests are insufficient.
 - [ ] Keep native ST World Info ACL marked **not enforced** until the preceding integration and end-to-end regressions pass on the supported ST runtime.
+
+
+## P0 native World Info pre-injection implementation — 28.12.2026
+
+- [x] Added an opt-in host patch pinned to SillyTavern 1.20.1 commit `591f1eb`; ordinary ST behavior is unchanged when strict mode is off.
+- [x] Hook runs after World Info activation scan and before `allActivatedEntries` is used to build before/after text, examples, depth entries, Author's Note entries, outlets and activation notifications.
+- [x] Strict-mode decision starts as `authorized: false`; swallowed listener exceptions, missing consumer and malformed decision leave the map empty (deny).
+- [x] Added authenticated `POST /world-info/authorize`; client policy/revision fields are not trusted. The route reads per-user disk snapshots, server policy and SQLite POV mapping, and performs two-pass revalidation under the shared writer fence.
+- [x] Added extension consumer that loads the complete ST World Info books, sends active branch/character context to the route, and admits only the returned authorized `world.uid` keys.
+- [x] Added shared-fence wrappers in the pinned host patch for native World Info edit/import/delete routes. Plugin init publishes the exact resolved registry path to the ST process.
+- [x] Added route tests for success, malformed input, host file change during revalidation, busy lock and missing authenticated user directory; added helper tests for mismatched/malformed authorization.
+- [ ] Run `git apply --check` and apply the patch on an isolated checkout of exact upstream `591f1eb`; verify patch hunks against source and restore procedure.
+- [ ] Execute `tests/test_world_info_authorization_route.mjs`, `tests/test_sillytavern_world_info_context.mjs`, existing World Info Node/Python tests and the full backend/Node regression on the exact final head.
+- [ ] Add a generation-lifetime fence that remains held through the final Chat Completion/Text Completion outbound HTTP request. The current authorization fence ends after the authorization response; a post-response revocation/write race remains.
+- [ ] Route direct Adapter POV mapping writers through the shared lock or make those APIs require a trusted lock capability; worker-only locking is not universal.
+- [ ] Capture exact outbound Chat Completion and Text Completion HTTP bodies and prove no denied sentinel reaches any provider channel.
+- [ ] Run isolated SillyTavern 1.20.1 with the patched host, real plugin loader and supported Node runtime; source patch and tests alone are not runtime verification.
+
+No native World Info production-security or full P0-complete claim until all unchecked acceptance gates above pass.
