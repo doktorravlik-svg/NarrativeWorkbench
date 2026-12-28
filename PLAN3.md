@@ -1,3 +1,12 @@
+## P0 continuation — dispatcher syntax and dangling registry aliases (28.12.2026)
+
+- [x] Corrected literal escaped newlines in dispatcher source; commit 9e3c7907f37df91ece57e00e1bd3cebe7d6c033d.
+- [x] Full CI run 52375142688 passed on that exact code SHA.
+- [x] Fail closed when ENOENT masks an existing dangling registry symlink/junction; commit 217b459.
+- [x] Added dangling directory alias and POSIX leaf symlink regression tests; commit 7e7be82.
+- [ ] Exact-head CI after dangling alias changes remains pending. Previous successful run is not evidence for those changes.
+- [ ] Production shared registry path provisioning, real browser/SQLite ACL/provider E2E and live Windows install/rollback remain open.
+
 ## P0 continuation — canonical World Info registry path (28.12.2026)
 
 - [x] Reject explicitly configured relative, empty or invalid World Info registry paths at plugin startup.
