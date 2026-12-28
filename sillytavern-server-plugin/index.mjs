@@ -158,6 +158,11 @@ export async function updateTrustedWorldInfoPovMapping(input) {
 }
 
 export function createTrustedWorldInfoDispatcher(worldsDirectory, policyRegistryPath, buildRequest, provider) {
+    // The worker's SQLite mapping writer is locked against registryPath from
+    // NOVELFORGE_REGISTRY_PATH. Reject a second path that would split the fence.
+    if (path.resolve(policyRegistryPath) !== path.resolve(registryPath)) {
+        throw new Error('World Info policy registry must match NOVELFORGE_REGISTRY_PATH');
+    }
     const prepare=createTrustedWorldInfoPreparer(worldsDirectory,policyRegistryPath);
     const readDispatchState=createDispatchStateReader({
         readMapping:(branchUid,characterAvatar)=>callWorker('resolve_world_info_pov_mapping_internal',
