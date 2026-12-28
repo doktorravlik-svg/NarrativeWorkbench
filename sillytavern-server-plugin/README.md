@@ -108,7 +108,16 @@ POST `/world-info/snapshots` with `{ names: ["Book A", "Book B"] }`. Reads only 
 
 ## World Info policy lock diagnostics
 
-GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock: absent, unsafe type, changed during inspection, or held/possibly stale with unknown ownership. The endpoint never removes or replaces a lock. Lock age and file metadata are not proof that the owner process is dead; recovery remains an explicit operator procedure until owner identity, process liveness and exclusive recovery coordination are implemented and tested.
+GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock. New locks carry a versioned owner record (`pid`, `host`, random `nonce`, and creation time) written and synced by Node, Python and the patched native ST writer. The diagnostic reports the lock's device/inode identity and whether the owner PID is alive, definitely absent, or unknown on the same host. It never removes or replaces a lock. A `stale_candidate` is only eligible for explicit recovery when the owner record is valid, the host matches and the PID is definitively absent; unknown/legacy records are never recoverable through the tool.
+
+
+After stopping every SillyTavern and Adapter process that can use the registry, an operator may recover a verified stale lock using the exact `dev`, `ino` and owner `nonce` returned by the diagnostic:
+
+```powershell
+node tools/recover_world_info_policy_lock.mjs "C:\\path\\to\\world-info-policy-registry.json" <dev> <ino> <owner-nonce>
+```
+
+The CLI takes an exclusive `.recovery` coordination lock, reopens and rechecks the policy lock, requires the same-host owner PID to be definitely absent, and unlinks only the exact file identity and nonce confirmed by the operator. It does not modify registry contents. It refuses live/unknown owners, changed files, legacy lock formats and concurrent recovery. If a recovery process itself is interrupted and leaves a `.recovery` file, stop and investigate it manually; the tool never auto-reclaims that file. This procedure is intended for local filesystems, not shared network paths. Never delete a lock based only on its age or a reused PID.
 
 
 ## Shared World Info POV mapping writer fence
