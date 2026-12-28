@@ -32,7 +32,7 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
             with patch("novelforge_adapter.world_info_policy_lock.os.write", side_effect=partial_write):
                 with world_info_policy_writer_lock(registry):
                     lock = Path(registry + ".lock")
-                    self.assertEqual(lock.read_text(encoding="ascii"), f"pid={os.getpid()}\\n")
+                    self.assertEqual(lock.read_text(encoding="ascii"), f"pid={os.getpid()}\n")
             self.assertGreater(len(calls), 1)
             self.assertFalse(Path(registry + ".lock").exists())
 
