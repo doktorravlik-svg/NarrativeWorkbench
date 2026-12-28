@@ -94,3 +94,14 @@ test('registry CAS serializes writers, rejects stale and nonmonotonic updates',a
 - [x] Added trusted server-side dispatcher factory wiring policy fence, worker mapping and authoritative host snapshots.
 - [x] Added tests for mapping changes, host revision changes, missing mapping, malformed snapshots and final reader failures; provider must remain uncalled.
 - [ ] Exact CI pending. This is optimistic revalidation, not atomic synchronization with SQLite mapping writers or SillyTavern world-file writers. External edits may occur after final read. Native ST generation and production provider routing are not enabled by this factory. No schema migration.
+
+
+### P0 — Persistent worker transport backpressure (28.12.2026)
+
+- [x] Treat Node Writable false return as accepted buffered write, not rejection.
+- [x] Preserve pending request until actual worker response or stream failure; no automatic replay of ambiguous writes.
+- [x] Apply same transport to startup health and regular RPC.
+- [x] Bound pending RPC requests to 256; fail before enqueue when capacity is exhausted.
+- [x] Add focused Node tests and explicit backend CI step.
+- [x] Prior dispatch revision-vector CI 52276489586 passed.
+- [ ] Exact CI for this package pending. Native ST interception, real provider routing, stale policy lock recovery and cross-writer mapping synchronization remain open. No timeout/retry policy or automatic stale-lock takeover added.

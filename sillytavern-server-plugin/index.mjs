@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { writeWorkerRequest } from './worker-transport.mjs';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -37,6 +38,7 @@ export const info = {
     description: 'Local-only bridge from SillyTavern to the NovelForge SQLite Adapter.',
 };
 
+const MAX_PENDING_WORKER_REQUESTS = 256;
 let worker = null;
 let lineReader = null;
 let nextRequestId = 1;
@@ -85,7 +87,10 @@ function startWorker() {
     workerReady = new Promise((resolve, reject) => {
         const id = nextRequestId++;
         pending.set(id, { resolve, reject });
-        worker.stdin.write(JSON.stringify({ id, op: 'health', args: {} }) + '\n');
+        writeWorkerRequest(worker.stdin, { id, op: 'health', args: {} }).catch(error => {
+            const entry = pending.get(id);
+            if (entry) { pending.delete(id); entry.reject(error); }
+        });
     });
     return workerReady;
 }
@@ -93,14 +98,14 @@ function startWorker() {
 async function callWorker(op, args = {}) {
     await startWorker();
     if (!worker || worker.exitCode !== null) throw new Error('NovelForge worker is not running');
+    if (pending.size >= MAX_PENDING_WORKER_REQUESTS) throw new Error('NovelForge worker request limit reached');
     const id = nextRequestId++;
     return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        const payload = JSON.stringify({ id, op, args });
-        if (!worker.stdin.write(payload + '\n')) {
-            pending.delete(id);
-            reject(new Error('NovelForge worker input buffer is full'));
-        }
+        writeWorkerRequest(worker.stdin, { id, op, args }).catch(error => {
+            const entry = pending.get(id);
+            if (entry) { pending.delete(id); entry.reject(error); }
+        });
     });
 }
 

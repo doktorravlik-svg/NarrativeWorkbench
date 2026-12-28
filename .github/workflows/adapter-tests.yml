@@ -186,7 +186,7 @@ jobs:
         run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs
       - name: Test SillyTavern active World Info context extraction
         run: node --test tests/test_sillytavern_world_info_context.mjs
-      - name: Test persistent SillyTavern worker bridge
+      - name: Test Node worker transport backpressure\n        run: node --test tests/test_worker_transport.mjs\n      - name: Test persistent SillyTavern worker bridge
         run: PYTHONPATH=. python tests/test_sillytavern_worker.py
       - name: Test provider-neutral memory inference
         run: PYTHONPATH=. python tests/test_memory_inference.py
