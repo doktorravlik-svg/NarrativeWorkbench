@@ -67,8 +67,13 @@ for %%I in ("%STROOT%") do set "STROOT=%%~fI"
 for %%I in ("%CD%") do set "REPOROOT=%%~fI"
 if /i "%STROOT%"=="%REPOROOT%" (echo ERROR: disposable checkout required.& set "RC=2"& goto finish)
 echo WARNING: Use a disposable patched ST checkout, never daily-use installation.
+if "%INTERACTIVE%"=="1" goto stconfirm
+if not "%NF_CONFIRM_DISPOSABLE_ST%"=="YES" (echo ERROR: Set NF_CONFIRM_DISPOSABLE_ST=YES for unattended ST smoke.& set "RC=2"& goto finish)
+goto strun
+:stconfirm
 choice /c YN /n /m "Continue? "
 if errorlevel 2 (set "RC=2"& goto finish)
+:strun
 node tools/test_sillytavern_runtime.mjs "%STROOT%" > "%NF_SMOKE_LOG_DIR%\st-runtime.log" 2>&1
 set "RC=%errorlevel%"
 type "%NF_SMOKE_LOG_DIR%\st-runtime.log"
