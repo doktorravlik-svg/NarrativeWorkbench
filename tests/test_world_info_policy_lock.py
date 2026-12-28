@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from novelforge_adapter import Adapter
 from novelforge_adapter.world_info_policy_lock import world_info_policy_writer_lock
 
 
@@ -34,6 +35,24 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
                     lock = Path(registry + ".lock")
                     self.assertEqual(lock.read_text(encoding="ascii"), f"pid={os.getpid()}\n")
             self.assertGreater(len(calls), 1)
+            self.assertFalse(Path(registry + ".lock").exists())
+
+    def test_public_adapter_mapping_mutation_owns_shared_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            registry = str(Path(directory) / "registry.json")
+            adapter = object.__new__(Adapter)
+
+            def mutation(*args, **kwargs):
+                self.assertTrue(Path(registry + ".lock").is_file())
+                return {"changed": True}
+
+            with patch.dict(os.environ, {"NOVELFORGE_REGISTRY_PATH": registry}):
+                with patch.object(Adapter, "_set_world_info_pov_mapping_unfenced", side_effect=mutation):
+                    result = adapter.set_world_info_pov_mapping(
+                        "branch", "alice.png", "pov-alice",
+                        expected_version=0, expected_revision=0,
+                        reason="test", actor="test")
+            self.assertEqual(result, {"changed": True})
             self.assertFalse(Path(registry + ".lock").exists())
 
     def test_unknown_existing_lock_is_never_reclaimed(self):
