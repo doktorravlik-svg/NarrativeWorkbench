@@ -200,6 +200,9 @@ jobs:
           git -C "$RUNNER_TEMP/SillyTavern" apply --check "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
           git -C "$RUNNER_TEMP/SillyTavern" apply "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
           git -C "$RUNNER_TEMP/SillyTavern" diff --check
+          node --check "$RUNNER_TEMP/SillyTavern/public/scripts/events.js"
+          node --check "$RUNNER_TEMP/SillyTavern/public/scripts/world-info.js"
+          node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/worldinfo.js"
       - name: Test shared World Info policy writer lock
         run: PYTHONPATH=. python tests/test_world_info_policy_lock.py
       - name: Test Node worker transport and lifecycle fencing
