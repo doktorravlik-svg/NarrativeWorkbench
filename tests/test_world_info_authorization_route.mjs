@@ -91,3 +91,33 @@ test('authorization route denies when host World Info changes during revalidatio
     assert.equal(res.payload.result.reason, 'host_snapshot_changed');
     assert.equal(calls, 1);
 });
+
+
+test('authorization route fails closed when the shared writer fence is busy', async t => {
+    const fx = await fixture(); t.after(fx.close);
+    await fs.writeFile(fx.registry + '.lock', 'busy');
+    let calls = 0;
+    const handler = createWorldInfoAuthorizationHandler({
+        registryPath: fx.registry, workerCall: async () => { calls++; throw Error('must not run'); },
+    });
+    const res = response();
+    await handler(request(fx), res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.payload.ok, false);
+    assert.equal(calls, 0);
+    assert.equal(await fs.readFile(fx.registry + '.lock', 'utf8'), 'busy');
+});
+
+test('authorization route requires authenticated user World Info directory', async t => {
+    const fx = await fixture(); t.after(fx.close);
+    let calls = 0;
+    const handler = createWorldInfoAuthorizationHandler({
+        registryPath: fx.registry, workerCall: async () => { calls++; },
+    });
+    const req = request(fx); req.user = null;
+    const res = response();
+    await handler(req, res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.payload.ok, false);
+    assert.equal(calls, 0);
+});
