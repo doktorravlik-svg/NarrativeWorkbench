@@ -226,11 +226,22 @@ try {
             throw new Error(kind + ' provider did not receive exactly one request');
         }
         const captured = providerCaptures[providerCaptures.length - 1];
-        const serialized = JSON.stringify(captured.body);
+        if (!captured.body || typeof captured.body !== 'object' ||
+            captured.body.stream !== stream ||
+            captured.body.model !== 'wire-test-model') {
+            throw new Error(kind + ' provider did not receive the expected parsed JSON request: ' + captured.raw);
+        }
+        if (kind === 'chat' && !/chat\/completions(?:\?|$)/.test(captured.url)) {
+            throw new Error('Chat Completion used an unexpected provider route: ' + captured.url);
+        }
+        const serialized = captured.raw;
         if (!serialized.includes('ALLOWED_PROVIDER_WIRE_FACT') ||
             serialized.includes('DENIED_PROVIDER_WIRE_SENTINEL') ||
             serialized.includes('novelforge_world_info')) {
             throw new Error(kind + ' provider wire body failed content/envelope assertions: ' + captured.raw);
+        }
+        if (stream && !result.raw.includes('[DONE]')) {
+            throw new Error(kind + ' streaming response was not relayed through SillyTavern');
         }
     };
     for (const kind of ['chat', 'text']) {
