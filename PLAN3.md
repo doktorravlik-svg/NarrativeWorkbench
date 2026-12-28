@@ -15,7 +15,7 @@
 
 ## PLAN3 remaining-work audit — 28.12.2026
 
-A mechanical scan of the current PLAN3.md found **382 unchecked checklist entries**. This count includes historical checkpoints, repeated “await CI” items and work from later roadmap phases; it is not a count of 382 independent current blockers. The actionable P0 items are summarized above. The next audit must deduplicate the remaining entries by feature/acceptance contract and separate:
+The previous mechanical count (382 unchecked entries) is stale and is intentionally withdrawn: checklist totals vary as later sections are appended and include historical checkpoints, repeated CI reminders and future roadmap work. Do not use a whole-file checkbox count as a progress metric. The actionable P0 items are summarized above. The next audit must deduplicate the remaining entries by feature/acceptance contract and separate:
 - current P0 security/integrity gates;
 - unfinished Schema 0.2.0 / Package 2 activation work;
 - retrieval model experiments that require local model downloads and measured benchmarks;
@@ -30,6 +30,9 @@ No broad checkbox cleanup is authorized until each item is checked against code 
 - [x] Added a private worker operation for mapping CAS/revocation and exposed it as `updatePovMapping(input)` on the trusted dispatcher returned by `createTrustedWorldInfoDispatcher`; it remains absent from the public HTTP RPC allowlist.
 - [x] Dispatcher construction now rejects a policy-registry path different from the worker's `NOVELFORGE_REGISTRY_PATH`, preventing two components from silently using different lock files.
 - [x] Added lock regressions for overlapping writers and unknown pre-existing locks; test execution is pending.
+- [x] Node dispatch-fence cleanup now records the opened lock's device/inode and unlinks only the same regular file; a replaced path is left untouched and reported as a cleanup failure.
+- [x] Python lock-owner metadata writes now handle partial writes and fail on zero/negative progress.
+- [ ] Execute Node and Python regressions for lock identity replacement, partial owner-record writes, cleanup failures and overlapping writers; source changes are not test evidence.
 - [ ] This fences only mutations routed through the trusted server entry point. Direct Adapter method callers and native ST lorebook writes remain non-cooperating until they are routed through the same protocol.
 - [ ] Run the new Python lock tests and full backend/Node regression on the exact final commit.
 
