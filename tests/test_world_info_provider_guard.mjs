@@ -26,10 +26,11 @@ async function fixture(t) {
         assert.equal(op, 'authorize_host_world_info_internal');
         return {
             generation_id: args.generation_id, allowed: true, reason: null, pov_uid: 'pov-1',
-            host_revisions: args.host_snapshots.map(snapshot => ({
-                name: snapshot.name, host_revision: snapshot.host_revision,
+            books: args.books.map(book => ({
+                name: book.name,
+                host_revision: args.host_snapshots.find(snapshot => snapshot.name === book.name)?.host_revision,
+                entries: book.entries.filter(entry => entry.uid === 1),
             })),
-            books: args.books.map(book => ({ name: book.name, entries: book.entries.filter(entry => entry.uid === 1) })),
         };
     };
     const guard = createWorldInfoProviderRequestGuard({ registryPath: registry, workerCall });
