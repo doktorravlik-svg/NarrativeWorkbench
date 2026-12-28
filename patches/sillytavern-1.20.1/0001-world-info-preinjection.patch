@@ -10,7 +10,6 @@ cannot turn a failed authorization into an allow. Filtering happens before
 all prompt channels are built from allActivatedEntries.
 
 diff --git a/public/scripts/events.js b/public/scripts/events.js
-index 0000000..0000000 100644
 --- a/public/scripts/events.js
 +++ b/public/scripts/events.js
 @@ -67,6 +67,7 @@
@@ -22,7 +21,6 @@ index 0000000..0000000 100644
      CHAT_COMPLETION_SETTINGS_READY: 'chat_completion_settings_ready',
      CHAT_COMPLETION_PROMPT_READY: 'chat_completion_prompt_ready',
 diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
-index 0000000..0000000 100644
 --- a/public/scripts/world-info.js
 +++ b/public/scripts/world-info.js
 @@ -5429,7 +5429,30 @@
