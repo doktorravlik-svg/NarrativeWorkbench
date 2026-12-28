@@ -14,6 +14,21 @@ import local_test_runner
 
 
 class LocalTestRunnerTests(unittest.TestCase):
+    def test_st_kobold_batch_routes_and_unattended_safety(self):
+        batch = (ROOT / "tools" / "run_local_st_kobold_smoke.bat").read_text(encoding="utf-8")
+        import re
+        labels = set(re.findall(r"(?im)^:([a-z0-9_]+)\\s*$", batch))
+        targets = re.findall(r"(?im)\\bgoto\\s+([a-z0-9_]+)", batch)
+        self.assertTrue(targets)
+        self.assertFalse(set(targets) - labels, set(targets) - labels)
+        for mode, label in (("registry", "registry"), ("kobold", "kobold"), ("st", "st")):
+            self.assertRegex(batch, rf'(?i)if /i "%MODE%"=="{mode}" goto {label}')
+        self.assertIn('call :registry', batch)
+        self.assertIn('call :kobold', batch)
+        self.assertIn('NF_CONFIRM_DISPOSABLE_ST', batch)
+        self.assertIn('if "%INTERACTIVE%"=="1" goto stconfirm', batch)
+        self.assertIn('Pass disposable ST path as second argument', batch)
+
     def test_git_snapshot_reports_revision_and_worktree_state(self):
         completed = [
             __import__("subprocess").CompletedProcess([], 0, "a" * 40 + "\n", ""),
