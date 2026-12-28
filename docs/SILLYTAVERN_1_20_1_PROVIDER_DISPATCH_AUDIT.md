@@ -35,13 +35,13 @@ If an authorized World Info envelope exists while another generation API is sele
 - Syntax checks for patched host generation, Chat/Text Completion and World Info files.
 - Node tests for the provider guard and existing World Info authorization bridge.
 
-CI run `52353733315` passed the adapter job and Windows cross-process storage job on commit `64bf68c14c97c8c148c4bc5823c6944194f7d6f5`. That run predates the latest generation-context and stricter receipt edits. An exact-head CI run is still required before marking this package complete.
+Exact-head CI run `52355859038` passed on commit `7e2fb375440607db2ef8de941f3163ebec4a3048`. Both the full Adapter + Strict Contract test job and Windows cross-process storage job succeeded. This run includes the generation-local chat/character snapshot, POV mapping and policy revisions, exact book-set checks, denied-sentinel validation, required Adapter lock configuration, writer-lock identity regression, pinned host patch apply/syntax checks, and patch reverse-apply with a clean checkout.
 
 ## Remaining acceptance gates
 
 - Launch the exact pinned SillyTavern 1.20.1 source with the real plugin loader on supported Node.js 20+ and exercise a real local Chat Completion and Text Completion provider. CI source application and injected unit tests do not prove live runtime behavior.
 - Capture and inspect the actual provider-bound HTTP bodies for each supported backend in a live runtime, including custom Chat Completion providers and streaming.
-- Test patch rollback with `git apply -R` and the documented backup/restore procedure in a disposable exact-version checkout.
+- The patch rollback was exercised in CI on the exact pinned checkout with `git apply -R --check`, `git apply -R`, and a clean `git diff`. The local install/backup/restore procedure still needs a user-environment run.
 - Require the same absolute `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` in every separately launched Adapter or SillyTavern process allowed to mutate POV mappings or native World Info files. The public Adapter POV mutation method now fails closed when the variable is absent. A process configured with a different absolute path would still create a separate lock namespace; direct SQLite or private unfenced writes are outside the supported API.
 - Design safe crash recovery for a held lock using verified owner identity and exclusive recovery coordination. Age/PID-only stale-lock deletion remains prohibited.
 
