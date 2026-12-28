@@ -42,3 +42,11 @@ test('asynchronous stream error rejects once without uncaught error', async () =
     assert.equal(calls, 1);
     assert.equal(stream.listenerCount('error'), 0);
 });
+
+
+test('real Writable callback error remains handled through its later error event', async () => {
+    const stream = new Writable({write(chunk, encoding, callback) { callback(new Error('writable failed')); }});
+    await assert.rejects(writeWorkerRequest(stream, {id:4}), /writable failed/);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(stream.listenerCount('error'), 0);
+});
