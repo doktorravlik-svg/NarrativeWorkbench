@@ -188,7 +188,7 @@ jobs:
         run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs tests/test_world_info_authorization_route.mjs
       - name: Test SillyTavern active World Info context and pre-injection decisions
         run: node --test tests/test_sillytavern_world_info_context.mjs
-      - name: Test pinned ST patch application, complete book-set decisions and registry path separation
+      - name: Test zero-context endpoint patch application and complete World Info authorization
         run: PYTHONPATH=. python tests/test_sillytavern_preinjection_patch.py
       - name: Apply-check pinned SillyTavern 1.20.1 host patch
         run: |
