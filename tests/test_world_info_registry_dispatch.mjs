@@ -257,6 +257,25 @@ test('unlink failure is visible and retained lock denies subsequent dispatch',as
     await createWorldInfoPolicyFence(file)(async()=>{});
 });
 
+test('policy writer never unlinks a replaced lock path', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(),'wi-writer-replace-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file = path.join(dir,'registry.json');
+    const lockPath = file + '.lock';
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const revision = (await createWorldInfoPolicyLoader(file)('b')).revision;
+    const io = {
+        ...fs,
+        rename: async (from, to) => {
+            await fs.unlink(lockPath);
+            await fs.writeFile(lockPath, 'replacement owner');
+            return fs.rename(from, to);
+        },
+    };
+    await assert.rejects(createWorldInfoPolicyWriter(file,io)(revision,[policy]), /lock identity changed/);
+    assert.equal(await fs.readFile(lockPath,'utf8'), 'replacement owner');
+});
+
 test('writer retains primary CAS error and both lock cleanup failures', async t => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(),'wi-writer-fault-'));
     t.after(()=>fs.rm(dir,{recursive:true,force:true}));
@@ -270,7 +289,7 @@ test('writer retains primary CAS error and both lock cleanup failures', async t 
         open: async (...args) => {
             const handle = await fs.open(...args);
             if (args[0] !== file+'.lock') return handle;
-            return {close:async()=>{await handle.close();throw closeError;}};
+            return {stat:()=>handle.stat(),close:async()=>{await handle.close();throw closeError;}};
         },
         unlink:async()=>{unlinkAttempts++;throw unlinkError;}
     };
