@@ -67,7 +67,7 @@ diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 + * denies the native write rather than racing an authorization decision.
 + */
 +function withNovelForgeWorldInfoWriterFence(callback) {
-+    const registryPath = process.env.NOVELFORGE_REGISTRY_PATH;
++    const registryPath = process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH;
 +    if (!registryPath) return callback();
 +    const lockPath = registryPath + '.lock';
 +    const fd = fs.openSync(lockPath, 'wx', 0o600);
