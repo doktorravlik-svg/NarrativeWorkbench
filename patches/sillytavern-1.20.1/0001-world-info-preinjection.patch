@@ -28,7 +28,7 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 +export async function getWorldInfoPrompt(chat, maxContext, isDryRun, globalScanData, generationId = null) {
 @@ -923,1 +923,2 @@
          outletEntries: activatedWorldInfo.outletEntries ?? {},
-+        worldInfoAuthorization,
++        worldInfoAuthorization: activatedWorldInfo.worldInfoAuthorization ?? null,
 @@ -5429,7 +5430,38 @@
          token_budget_overflowed = args.budget.overflowed;
      }
@@ -137,6 +137,9 @@ diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends
 +            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
 +        }
 +    }
+@@ -5524,1 +5556,1 @@
+-    return { worldInfoBefore, worldInfoAfter, EMEntries, WIDepthEntries, ANBeforeEntries: ANTopEntries, ANAfterEntries: ANBottomEntries, outletEntries: WIOutletEntries, allActivatedEntries: new Set(allActivatedEntries.values()) };
++    return { worldInfoBefore, worldInfoAfter, EMEntries, WIDepthEntries, ANBeforeEntries: ANTopEntries, ANAfterEntries: ANBottomEntries, outletEntries: WIOutletEntries, allActivatedEntries: new Set(allActivatedEntries.values()), worldInfoAuthorization };
 diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 --- a/src/endpoints/worldinfo.js
 +++ b/src/endpoints/worldinfo.js
