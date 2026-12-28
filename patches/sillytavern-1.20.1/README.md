@@ -1,6 +1,6 @@
 # SillyTavern 1.20.1 host patch
 
-Target exactly: `SillyTavern/SillyTavern@591f1eb` (release 1.20.1).
+Target exactly: `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (release 1.20.1).
 
 The patch adds an awaited `WORLD_INFO_PRE_INJECTION` event inside
 `checkWorldInfo()`, after activation scanning and **before** any prompt output
@@ -17,7 +17,7 @@ are not reclaimed.
 ## Apply on an isolated SillyTavern checkout
 
 1. Back up the SillyTavern installation and all World Info files.
-2. Check out the exact target revision: `git checkout 591f1eb`.
+2. Check out the exact target revision: `git checkout 591f1ebe607ef8939317be695b4c6235b98ae4fc`.
 3. From the SillyTavern repository root, verify and apply:
 
    ```bash
