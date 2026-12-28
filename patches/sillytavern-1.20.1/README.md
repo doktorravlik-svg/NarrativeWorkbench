@@ -27,7 +27,7 @@ are not reclaimed.
 
 4. Install the NarrativeWorkbench server plugin and frontend extension using
    their respective READMEs. The server plugin publishes its resolved
-   `NOVELFORGE_REGISTRY_PATH` into the ST process environment for the patched
+   `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH` into the ST process environment for the patched
    native writer routes.
 5. Restart ST and enable **Enforce native World Info ACL** in the NovelForge
    extension only after the host patch is applied.
