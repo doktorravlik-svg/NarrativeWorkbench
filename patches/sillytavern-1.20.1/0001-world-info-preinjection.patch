@@ -25,7 +25,7 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 index 0000000..0000000 100644
 --- a/public/scripts/world-info.js
 +++ b/public/scripts/world-info.js
-@@ -5429,7 +5429,26 @@
+@@ -5429,7 +5429,29 @@
          token_budget_overflowed = args.budget.overflowed;
      }
 
