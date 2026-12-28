@@ -130,6 +130,11 @@ diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends
 +            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
 +        }
 +    }
+@@ -2309,1 +2320,4 @@
+         switch (request.body.chat_completion_source) {
++            if (typeof request.novelforgeWorldInfoValidate === 'function') {
++                request.novelforgeWorldInfoValidate(request.body);
++            }
 diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends/text-completions.js
 --- a/src/endpoints/backends/text-completions.js
 +++ b/src/endpoints/backends/text-completions.js
@@ -145,6 +150,11 @@ diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends
 +            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
 +        }
 +    }
+@@ -448,1 +459,4 @@
+         if (request.body.api_type === TEXTGEN_TYPES.OLLAMA && request.body.stream) {
++            if (typeof request.novelforgeWorldInfoValidate === 'function') {
++                request.novelforgeWorldInfoValidate(args.body);
++            }
 diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 --- a/src/endpoints/worldinfo.js
 +++ b/src/endpoints/worldinfo.js
