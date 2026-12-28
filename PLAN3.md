@@ -1851,3 +1851,14 @@ Implementation added on the working branch; exact-head CI and live SillyTavern v
 - [ ] Ensure every separate SillyTavern/Adapter process uses the exact same absolute policy-registry path. Missing path now fails closed for public Adapter mutations; a different but valid absolute path would still create a separate lock namespace.
 - [ ] Design crash-safe lock recovery with verified ownership and exclusive recovery coordination. Automatic age/PID-only stale-lock reclamation remains prohibited.
 - No changes to main, no merge, no schema migration. PR #3 remains the working integration boundary.
+
+
+## Local acceptance and status-register consolidation — 28.12.2026
+
+- [x] Created PLAN4.md as the active evidence register: separates DONE/recheck, PARTIAL, NOT DONE, PROTOTYPE and BLOCKED; tracks P0, P1, P2, Hybrid Memory, Narrative Style/Genre and local acceptance.
+- [x] Added docs/LOCAL_ACCEPTANCE.md with one operator procedure for offline regression, live KoboldCPP and disposable SillyTavern runtime.
+- [x] Added tools/run_local_acceptance.bat with timestamped console logs, separate offline/quick/live/ST modes, and configured Python interpreter selection.
+- [x] Added tests/test_local_acceptance_launcher.py for mode routing, offline default, opt-in live generation, log paths and ST disposable-checkout safety; wired it into Adapter CI.
+- [ ] Static launcher test and exact-HEAD CI are NOT RUN in this commit sequence; Windows CMD execution is NOT RUN.
+- [ ] Live KoboldCPP and isolated SillyTavern smoke remain operator-run checks. No claim of live model, browser ACL or ST production acceptance.
+- [ ] PLAN4 intentionally classifies Hybrid Memory and Style/Genre as PARTIAL/NOT DONE pending source-level end-to-end verification; docs and preset catalog do not prove runtime/UI wiring.
