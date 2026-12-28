@@ -75,3 +75,9 @@ configure a real completion provider, send Chat/Text Completion requests, or
 capture provider-bound HTTP bodies. Streaming/non-streaming provider-wire
 acceptance, user Windows installation/rollback, cross-process registry-path
 consistency and safe stale-lock recovery remain separate gates.
+
+## Final provider-body validation correction (28.12.2026)
+
+The host patch now validates the actual serialized request body at the final common Chat Completion fetch(endpointUrl, config) boundary, after prompt post-processing, provider parameters and additional body parameters have been applied. The earlier request-object check remains a defense-in-depth check. Strict World Info dispatch is explicitly limited to the common Chat Completion sources OPENAI, OPENROUTER, and CUSTOM; provider branches that return through separate transport helpers are rejected rather than bypassing the final-body validator.
+
+Text Completion validation remains immediately before its outbound fetch, after API-specific body filtering and serialization. Both checks run for streaming and non-streaming requests, before the network call. A new guard regression covers a serialized Chat Completion body containing a denied sentinel. This is unit-level proof of the validator boundary; actual ST provider-wire capture remains pending and is not claimed complete.
