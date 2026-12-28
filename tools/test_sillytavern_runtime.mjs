@@ -55,7 +55,13 @@ try {
     config = replaceOnce(config, /^port: 8000$/m, `port: ${port}`, 'default port');
     config = replaceOnce(config, /^enableServerPlugins: false$/m, 'enableServerPlugins: true', 'server plugin toggle');
     config = replaceOnce(config, /^enableServerPluginsAutoUpdate: true$/m, 'enableServerPluginsAutoUpdate: false', 'plugin auto-update toggle');
-    config = replaceOnce(config, /(^browserLaunch:\\n[\\s\\S]*?^\\s+enabled:\\s*)true/m, '$1false', 'browser launch toggle');
+    const browserStart = config.indexOf('browserLaunch:');
+    if (browserStart < 0) throw new Error('SillyTavern default config has no browserLaunch section');
+    const browserNextSection = config.indexOf('\\n# ', browserStart);
+    const browserEnd = browserNextSection < 0 ? config.length : browserNextSection;
+    const browserBlock = config.slice(browserStart, browserEnd);
+    if (!browserBlock.includes('  enabled: true')) throw new Error('SillyTavern default config no longer contains expected browser launch toggle');
+    config = config.slice(0, browserStart) + browserBlock.replace('  enabled: true', '  enabled: false') + config.slice(browserEnd);
     fs.writeFileSync(configPath, config);
 
     const env = {
