@@ -229,7 +229,7 @@ test('dispatch fence attempts unlink after actual handle close reports failure',
     const io={
         open:async (...args)=>{
             const handle=await fs.open(...args);
-            return {stat:()=>handle.stat(),close:async()=>{await handle.close();throw Error('injected close failure');}};
+            return {stat:()=>handle.stat(),writeFile:(...args)=>handle.writeFile(...args),sync:()=>handle.sync(),close:async()=>{await handle.close();throw Error('injected close failure');}};
         },
         lstat:p=>fs.lstat(p),
         unlink:async p=>{unlinks++;return fs.unlink(p);}
@@ -289,7 +289,7 @@ test('writer retains primary CAS error and both lock cleanup failures', async t 
         open: async (...args) => {
             const handle = await fs.open(...args);
             if (args[0] !== file+'.lock') return handle;
-            return {stat:()=>handle.stat(),close:async()=>{await handle.close();throw closeError;}};
+            return {stat:()=>handle.stat(),writeFile:(...args)=>handle.writeFile(...args),sync:()=>handle.sync(),close:async()=>{await handle.close();throw closeError;}};
         },
         unlink:async()=>{unlinkAttempts++;throw unlinkError;}
     };
