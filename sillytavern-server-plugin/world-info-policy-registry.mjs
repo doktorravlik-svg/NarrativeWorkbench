@@ -47,14 +47,19 @@ async function readRegistry(registryPath) {
     const before = await fs.lstat(registryPath);
     if (!before.isFile() || before.size > MAX_BYTES) throw new Error('Registry unavailable');
     const handle = await fs.open(registryPath, 'r');
+    let result, primary;
+    const cleanup = [];
     try {
         const stat = await handle.stat();
         if (!stat.isFile() || stat.dev !== before.dev || stat.ino !== before.ino || stat.size > MAX_BYTES) throw new Error('Registry changed');
         const bytes = await handle.readFile();
         const after = await fs.lstat(registryPath);
         if (!after.isFile() || after.dev !== stat.dev || after.ino !== stat.ino || after.size !== stat.size || after.mtimeMs !== stat.mtimeMs || bytes.length !== stat.size) throw new Error('Registry changed');
-        return {bytes, doc:validateRegistry(bytes), revision:digest(bytes)};
-    } finally { await handle.close(); }
+        result = {bytes, doc:validateRegistry(bytes), revision:digest(bytes)};
+    } catch (error) { primary = error; }
+    try { await handle.close(); } catch (error) { cleanup.push(error); }
+    await preserveErrors(primary, cleanup);
+    return result;
 }
 /** Server-only cooperative CAS writer. All writers must use this lock protocol. */
 export function createWorldInfoPolicyWriter(registryPath, io = fs) {
