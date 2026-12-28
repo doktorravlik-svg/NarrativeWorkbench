@@ -14,6 +14,7 @@ This current-state block supersedes older unchecked P0 bullets below when they d
 - [ ] Verify one identical absolute NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH across every separately launched ST/Adapter process; missing path fails closed for public Adapter POV mutation, but a different absolute path still creates a separate lock namespace.
 - [ ] Live Windows install/backup/rollback of the pinned ST host patch. CI validates patch application and reverse application on a disposable checkout.
 - [ ] If the recovery CLI itself is interrupted, its .recovery coordination file is deliberately not auto-reclaimed; inspect and resolve it manually after verifying the process is gone. Recovery tooling is intended for local filesystems, not shared network paths.
+- [x] Repository safety check: PR #3 remains open and unmerged; main remains at 42c5becb9be1e4852f6838fe0cc0bc5f0b910fc1. GitHub currently reports the work branch 3 commits behind and 4,574 commits ahead of the merge base, with 543 changed files (+150,568 / -4,706). This unusually large PR scope/history must be audited before any merge; no merge, rebase or new branch was performed in this continuation.
 
 ## P0 — isolated browser pre-injection authorization logic (28.12.2026)
 
