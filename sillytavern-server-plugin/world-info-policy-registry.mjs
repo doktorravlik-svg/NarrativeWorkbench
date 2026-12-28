@@ -62,7 +62,8 @@ export function createWorldInfoPolicyWriter(registryPath) {
     return async (expectedRevision, policies) => {
         if (!/^[a-f0-9]{64}$/.test(expectedRevision) || !Array.isArray(policies)) throw new TypeError('Invalid registry update');
         const lockPath = registryPath + '.lock';
-        let lock, temp, stage;
+        let lock, temp, stage, primary, result;
+        const cleanup = [];
         try {
             lock = await fs.open(lockPath, 'wx', 0o600);
             const current = await readRegistry(registryPath);
@@ -97,23 +98,20 @@ export function createWorldInfoPolicyWriter(registryPath) {
             const check = await readRegistry(registryPath);
             if (check.revision !== expectedRevision) throw new Error('Registry revision conflict');
             await fs.rename(temp, registryPath); temp = undefined;
-            return {revision:digest(bytes)};
-        } finally {
-            // Cleanup failures must not skip lock release. A leaked lock otherwise
-            // permanently denies all cooperative writers and dispatches.
-            try {
-                try {
-                    if (stage) await stage.close();
-                } finally {
-                    if (temp) await fs.rm(temp,{force:true});
-                }
-            } finally {
-                if (lock) {
-                    try { await lock.close(); }
-                    finally { await fs.unlink(lockPath); }
-                }
-            }
+            result = {revision:digest(bytes)};
+        } catch (error) { primary = error; }
+        if (stage) {
+            try { await stage.close(); } catch (error) { cleanup.push(error); }
         }
+        if (temp) {
+            try { await fs.rm(temp,{force:true}); } catch (error) { cleanup.push(error); }
+        }
+        if (lock) {
+            try { await lock.close(); } catch (error) { cleanup.push(error); }
+            try { await fs.unlink(lockPath); } catch (error) { cleanup.push(error); }
+        }
+        await preserveErrors(primary, cleanup);
+        return result;
     };
 }
 
