@@ -76,8 +76,9 @@ function startWorker() {
         // so the next request can start a fresh process (never replay this request).
         if (spawnedWorker.exitCode === null) spawnedWorker.kill();
     });
-    lineReader = createInterface({ input: worker.stdout });
-    lineReader.on('line', (line) => {
+    const spawnedLineReader = createInterface({ input: spawnedWorker.stdout });
+    lineReader = spawnedLineReader;
+    spawnedLineReader.on('line', (line) => {
         let message;
         try { message = JSON.parse(line); }
         catch (error) { console.error('[NovelForge] Invalid worker response:', error); return; }
@@ -91,15 +92,22 @@ function startWorker() {
             entry.reject(error);
         }
     });
-    worker.stderr.on('data', (chunk) => console.error(`[NovelForge worker] ${chunk.toString().trimEnd()}`));
-    worker.on('error', (error) => failPending(error));
-    worker.on('exit', (code, signal) => {
+    spawnedWorker.stderr.on('data', (chunk) => console.error(`[NovelForge worker] ${chunk.toString().trimEnd()}`));
+    spawnedWorker.on('error', (error) => {
+        if (worker === spawnedWorker) failPending(error);
+    });
+    spawnedWorker.on('exit', (code, signal) => {
+        // An old child's delayed exit must not tear down a replacement worker.
+        if (worker !== spawnedWorker) {
+            spawnedLineReader.close();
+            return;
+        }
         const error = new Error(`NovelForge worker exited (code=${code}, signal=${signal})`);
         failPending(error);
         worker = null;
         workerInputFailed = false;
-        lineReader?.close();
-        lineReader = null;
+        if (lineReader === spawnedLineReader) lineReader = null;
+        spawnedLineReader.close();
     });
     workerReady = new Promise((resolve, reject) => {
         const id = nextRequestId++;
