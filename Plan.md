@@ -1477,3 +1477,13 @@ Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 5162305097
 - Adapter run 51623050977 artifact 17783148423: 106 test modules scanned, 17 procedural modules, zero syntax errors, zero source-read errors, zero discovery risks. This verifies static discovery inventory only, not complete behavioral coverage.
 - Added stale Synopsis preflight regression: source replacement after claim must cancel before transport and clear the lease. Exact new HEAD CI pending.
 - No claim that Scene Archive/Restore/Delete, full cross-branch move matrix, applied/verified WAL recovery, or production dispatch is complete.
+
+
+
+
+## Narrative Style / Genre and Hybrid Memory continuation — 28.12.2026
+
+- Implemented phase-one author controls and generation wiring. Detailed boundaries and tests: `docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md`; active status register: `PLAN4.md`.
+- The controls currently persist in browser localStorage only. Project/branch/chapter/scene scopes, full author-profile management, full genre preset engine activation, conflict inspector, token budget comparison and full locale coverage remain open.
+- Hybrid Memory source audit confirmed experimental RRF, fail-closed boundary, ledger/writing bridges and offline FTS/model benchmarks. These are not yet wired into `Runtime._build_context`; production generation integration remains open.
+- Do not mark these tracks complete until exact-HEAD CI and the required live/browser/ACL acceptance gates pass.
