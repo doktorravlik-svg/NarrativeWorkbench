@@ -1388,3 +1388,13 @@ This is a source-level compatibility and threat-boundary audit, not live-runtime
 - [ ] Native ST pre-scan hook, actual provider-request tests and recursive activation integration remain open. Reference-contract tests alone do not secure native ST.
 
 The host snapshot is trusted only when obtained directly by the host integration. A caller-supplied snapshot cannot establish authenticity. No schema migration or UI work was introduced.
+
+
+### P0 — World Info batch contract hardening (28.12.2026)
+
+- [x] Reference batch requires exact equality of candidate and trusted snapshot book-name sets; extra, omitted and duplicate books fail closed without partial output.
+- [x] Python UID validation matches JavaScript safe-integer bounds; ACL envelope UID equality is type-sensitive (boolean cannot alias integer).
+- [x] ACL exceptions deny affected entries without leaking exception details or source content; other authorized entries may remain eligible.
+- [x] Added regression tests for extra snapshots, duplicate books, unsafe integer UIDs, policy UID type confusion and ACL exceptions.
+- [ ] Exact push/PR CI for this package pending. Native pre-scan hook, persistent POV mapping and provider egress remain open.
+- No schema migration or production host integration is claimed.

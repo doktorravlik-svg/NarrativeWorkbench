@@ -162,6 +162,7 @@ def world_info_source_digest(entry):
     uid = entry.get("uid")
     content = entry.get("content")
     if (isinstance(uid, bool) or not isinstance(uid, (str, int))
+            or (isinstance(uid, int) and abs(uid) > 9007199254740991)
             or (isinstance(uid, str) and not uid.strip()) or not isinstance(content, str)):
         return None
     payload = json.dumps([uid, content], ensure_ascii=False, separators=(",", ":"))
@@ -182,6 +183,7 @@ def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
             or not isinstance(host_revision, str) or not host_revision.strip()
             or type(entry_host_revision) is not int or entry_host_revision < 1
             or host_revision != str(entry_host_revision)
+            or type(policy.get("source_uid")) is not type(entry.get("uid"))
             or policy.get("source_uid") != entry.get("uid")
             or policy.get("source_hash") != world_info_source_digest(entry)
             or visibility not in ("character", "author_only")
@@ -194,8 +196,12 @@ def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
     if visibility == "author_only" or (role in ("character_belief", "rumor") and not known_by):
         return False
     record = dict(policy, rec_type="writing_source")
-    allowed, _ = acl.can_inject(record, pov_uid, participants)
-    return bool(allowed and acl.can_narrate(record, pov_uid))
+    try:
+        allowed, _ = acl.can_inject(record, pov_uid, participants)
+        return bool(allowed and acl.can_narrate(record, pov_uid))
+    except Exception:
+        # ACL failures are denials; never expose content or exception details.
+        return False
 
 
 def select_authorized_world_info_entries(world_info, scan_texts, *, acl, pov_uid,
@@ -262,6 +268,7 @@ def authorize_native_world_info_batch(*, generation_id, branch_uid, character_av
                 return deny("host_snapshot_invalid")
             uid, digest = item.get("uid"), item.get("source_hash")
             if (type(uid) not in (str, int) or (isinstance(uid, str) and not uid.strip())
+                    or (isinstance(uid, int) and abs(uid) > 9007199254740991)
                     or not isinstance(digest, str) or len(digest) != 64
                     or any(c not in "0123456789abcdef" for c in digest)):
                 return deny("host_snapshot_invalid")
@@ -287,7 +294,8 @@ def authorize_native_world_info_batch(*, generation_id, branch_uid, character_av
             if not isinstance(entry, dict):
                 return deny("book_snapshot_mismatch")
             uid = entry.get("uid")
-            if type(uid) not in (str, int):
+            if (type(uid) not in (str, int)
+                    or (isinstance(uid, int) and abs(uid) > 9007199254740991)):
                 return deny("book_snapshot_mismatch")
             key = (type(uid), uid)
             if key in seen or key not in index or world_info_source_digest(entry) != index[key]:
@@ -296,5 +304,7 @@ def authorize_native_world_info_batch(*, generation_id, branch_uid, character_av
             if authorize_world_info_entry(entry, acl, pov, participants):
                 approved.append(dict(entry))
         selected.append({"name": name, "host_revision": revision, "entries": approved})
+    if seen_books != set(snapshots):
+        return deny("book_snapshot_mismatch")
     return {"generation_id": generation_id, "allowed": True, "reason": None,
             "pov_uid": pov, "books": selected}

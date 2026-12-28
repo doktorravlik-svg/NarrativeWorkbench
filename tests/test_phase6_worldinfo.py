@@ -1082,6 +1082,42 @@ class NativeWorldInfoBatchContractTests(unittest.TestCase):
         self.assertEqual(b["generation_id"], "g2")
 
 
+    def test_extra_snapshot_and_duplicate_book_fail_closed(self):
+        e = self.entry(1, "DENIED_SENTINEL", ["alice"])
+        book = {"name": "book", "entries": [e]}
+        snap = self.snapshot("book", [e])
+        for books, snapshots in (([book], [snap, self.snapshot("extra", [])]),
+                                 ([book, book], [snap]), ([], [snap])):
+            result = self.call(books, snapshots)
+            self.assertFalse(result["allowed"])
+            self.assertEqual(result["books"], [])
+            self.assertNotIn("DENIED_SENTINEL", repr(result))
+
+    def test_policy_uid_type_and_unsafe_integer_rejected(self):
+        from novelforge_adapter.world_info import authorize_world_info_entry
+        e = self.entry(1, "DENIED_SENTINEL", ["alice"])
+        e["source_policy"]["source_uid"] = True
+        self.assertFalse(authorize_world_info_entry(e, self.acl, "alice"))
+        self.assertIsNone(self.digest({"uid": 9007199254740992, "content": "x"}))
+        unsafe = self.entry(9007199254740992, "DENIED_SENTINEL", ["alice"])
+        result = self.call([{"name": "book", "entries": [unsafe]}],
+                           [self.snapshot("book", [unsafe])])
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["books"], [])
+
+    def test_acl_exception_never_returns_content_or_error(self):
+        class BrokenACL:
+            def can_inject(self, *args):
+                raise RuntimeError("DENIED_SENTINEL")
+        self.acl = BrokenACL()
+        e = self.entry(1, "DENIED_SENTINEL", ["alice"])
+        result = self.call([{"name": "book", "entries": [e]}],
+                           [self.snapshot("book", [e])])
+        self.assertTrue(result["allowed"])
+        self.assertEqual(result["books"][0]["entries"], [])
+        self.assertNotIn("DENIED_SENTINEL", repr(result))
+
+
 if __name__ == "__main__":
     unittest.main()
 
