@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createWorldInfoPolicyLoader } from '../sillytavern-server-plugin/world-info-policy-registry.mjs';
+import { dispatchAuthorizedWorldInfo } from '../sillytavern-server-plugin/world-info-dispatch.mjs';
+const policy = {branch_uid:'b',book:'lore',source_uid:1,source_hash:'a'.repeat(64),
+    host_revision:1,policy_revision:1,visibility:'character',epistemic_role:'world_fact',known_by:[]};
+test('registry scopes by branch and detects duplicate identities',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-policy-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy,{...policy,branch_uid:'other'}]}));
+    const load=createWorldInfoPolicyLoader(file);
+    const first=await load('b');assert.equal(first.policies.length,1);
+    assert.equal(first.policies[0].host_revision,'1');assert.match(first.revision,/^[a-f0-9]{64}$/);
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy,policy]}));
+    await assert.rejects(load('b'));
+    await fs.writeFile(file,'{}');await assert.rejects(load('b'));
+});
+test('provider receives only authorized books and never original sentinel',async()=>{
+    const generation={generationId:'g',books:[{entries:[{content:'SECRET SENTINEL'}]}]};
+    let called=0;
+    const provider=async request=>{called++;assert.equal(JSON.stringify(request).includes('SECRET'),false);return 'ok';};
+    const buildRequest=async ({books})=>({messages:books.flatMap(b=>b.entries)});
+    const prepare=async()=>({allowed:true,generation_id:'g',books:[{entries:[{content:'PUBLIC'}]}]});
+    assert.deepEqual(await dispatchAuthorizedWorldInfo({prepare,generation,buildRequest,provider}),{dispatched:true,result:'ok'});
+    assert.equal(called,1);
+    const denied=await dispatchAuthorizedWorldInfo({prepare:async()=>({allowed:false}),generation,buildRequest,provider});
+    assert.equal(denied.dispatched,false);assert.equal(called,1);
+    const wrong=await dispatchAuthorizedWorldInfo({prepare:async()=>({allowed:true,generation_id:'other'}),generation,buildRequest,provider});
+    assert.equal(wrong.dispatched,false);assert.equal(called,1);
+});

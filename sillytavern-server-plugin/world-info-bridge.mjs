@@ -17,7 +17,7 @@ export async function prepareWorldInfoForHost({ generationId, branchUid, charact
             candidate.some(b => !Array.isArray(b.entries))) return deny('invalid_books');
         const firstSnapshots = await readSnapshots(names);
         const firstPolicies = await loadPolicies(branchUid);
-        if (!Array.isArray(firstPolicies)) return deny('policy_unavailable');
+        if (!Array.isArray(firstPolicies?.policies) || !/^[a-f0-9]{64}$/.test(firstPolicies.revision)) return deny('policy_unavailable');
         const bind = policies => candidate.map(book => ({
             name: book.name,
             entries: book.entries.map(entry => {
@@ -33,7 +33,7 @@ export async function prepareWorldInfoForHost({ generationId, branchUid, charact
                 return { ...clean, host_revision: revision, source_policy: policy };
             }),
         }));
-        const firstBooks = bind(firstPolicies);
+        const firstBooks = bind(firstPolicies.policies);
         const args = { generation_id: generationId, branch_uid: branchUid,
             character_avatar: characterAvatar, books: firstBooks, host_snapshots: firstSnapshots };
         const first = await workerCall('authorize_host_world_info_internal', args);
@@ -43,7 +43,7 @@ export async function prepareWorldInfoForHost({ generationId, branchUid, charact
         if (!isDeepStrictEqual(firstSnapshots, secondSnapshots)) return deny('host_snapshot_changed');
         if (!isDeepStrictEqual(firstPolicies, secondPolicies)) return deny('policy_changed');
         const second = await workerCall('authorize_host_world_info_internal', {
-            ...args, books: bind(secondPolicies), host_snapshots: secondSnapshots,
+            ...args, books: bind(secondPolicies.policies), host_snapshots: secondSnapshots,
         });
         if (!isDeepStrictEqual(first, second)) return deny('authorization_changed');
         return { generation_id: generationId, allowed: true, reason: null, books: second.books };

@@ -1431,3 +1431,12 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Two-pass snapshot, policy, mapping and ACL result comparison; failures return no books. Added Node regressions for forged policy, sentinel, source/policy changes and worker failures.
 - [ ] No native hook, policy registry implementation, provider dispatch fence or live provider test is added. Bridge is deliberately not exposed as an HTTP authorization endpoint; production integration remains P0 open.
 - [ ] Exact push/PR CI pending.
+
+
+### P0 — Server policy registry and adapter-owned dispatch boundary (28.12.2026)
+
+- [x] Read-only file-backed server registry with strict validation, branch isolation, typed UID uniqueness and SHA-256 whole-file revision. Registry is operator-provisioned; no public policy mutation endpoint.
+- [x] Trusted preparer factory now requires registry path rather than arbitrary policy callback. Existing direct bridge helper remains testable.
+- [x] Adapter-owned dispatch boundary builds provider request from authorized books only and refuses denied/mismatched generation. Node tests cover registry duplicate/malformed input and provider sentinel.
+- [ ] Registry administration/CAS mutation, native ST hook, complete scan-text provenance, atomic revocation-to-provider dispatch fence, real provider capture and runtime enablement remain open. Dispatch helper is not registered as native ST interception.
+- [ ] Exact CI pending.

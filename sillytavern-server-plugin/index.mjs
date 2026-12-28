@@ -3,6 +3,8 @@ import { createInterface } from 'node:readline';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createWorldInfoPolicyLoader } from './world-info-policy-registry.mjs';
+import { dispatchAuthorizedWorldInfo } from './world-info-dispatch.mjs';
 import { prepareWorldInfoForHost } from './world-info-bridge.mjs';
 import { MemoryQueueRunner } from './memory-runner.mjs';
 import { readAuthoritativeWorldInfoSnapshot, readAuthoritativeWorldInfoSnapshots } from './world-info-host.mjs';
@@ -103,7 +105,8 @@ async function callWorker(op, args = {}) {
 
 // Trusted host integration may call this only with a server-owned policy loader.
 // Deliberately not registered as an HTTP endpoint until host provenance exists.
-export function createTrustedWorldInfoPreparer(worldsDirectory, loadPolicies) {
+export function createTrustedWorldInfoPreparer(worldsDirectory, registryPath) {
+    const loadPolicies = createWorldInfoPolicyLoader(registryPath);
     return input => prepareWorldInfoForHost({ ...input, loadPolicies, workerCall: callWorker,
         readSnapshots: names => readAuthoritativeWorldInfoSnapshots(worldsDirectory, names) });
 }
