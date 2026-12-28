@@ -87,3 +87,22 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 4. Every status update names files, tests, SHA and CI run.
 5. Mark unrun checks NOT RUN; synthetic fixtures remain labeled synthetic.
 6. UI source is not UI acceptance; mock provider is not live KoboldCPP acceptance.
+
+
+## Narrative Style / Genre runtime phase 1 — 28.12.2026
+
+- [x] Added bounded deterministic prose-guidance composer: novelforge_runtime/narrative_style.py.
+- [x] Wired optional narrative_settings through Runtime.generate, HTTP /api/generate validation and candidate generation provenance.
+- [x] Added Generate-panel controls for 15 literary styles, 15 genre labels, tone, intensity, 11 adjustable prose dimensions and bounded custom note.
+- [x] Added browser local-device persistence, reset, and forwarding for standard, multi-variant and continue generation.
+- [x] Added tests/test_narrative_style.py and tests/test_narrative_style_ui_contract.py; wired both into Adapter CI.
+- [ ] Tests/CI on exact final SHA: NOT RUN / no run returned yet. Browser visual, mobile, RU/UK localization and live generation acceptance: NOT RUN.
+- [ ] PARTIAL: settings are local-device only; project/branch/chapter/scene scopes, custom-profile CRUD/versioning, full genre-preset module activation, conflict inspector and token-budget comparison remain open.
+
+## Hybrid Memory source audit — 28.12.2026
+
+- [x] Confirmed pure RRF and fail-closed retrieval boundary exist: novelforge_runtime/hybrid_retrieval.py, retrieval_boundary.py.
+- [x] Confirmed experimental SQLite bridges for ledger and accepted writing/summary sources exist: retrieval_ledger_bridge.py, retrieval_writing_bridge.py, with dedicated real-Adapter tests.
+- [x] Confirmed offline FTS5 baseline and optional Blink/Shimmer model ranker/verification/benchmark are isolated experiments.
+- [ ] NOT DONE: no production Hybrid Memory retrieval orchestration is connected to Runtime._build_context / final generation. Existing bridges are documented as experimental/read-only. Do not label Hybrid Memory production-complete.
+- [ ] Remaining: broaden source kinds and L1-L5 mapping; production-safe retrieval orchestration; strict POV/ACL/lifecycle/revision fences across every source; FTS/semantic fallback state; user settings; Source Map/inspector; end-to-end prompt inclusion tests and benchmark acceptance.
