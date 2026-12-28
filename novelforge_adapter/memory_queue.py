@@ -235,7 +235,10 @@ class MemoryQueueMixin:
             state = self.db.query("SELECT accepted_draft_uid,lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type=? AND object_uid=?", (task["branch_uid"], task["target_type"], task["target_uid"]))
             if not drafts or not state or state[0]["lifecycle_state"] != "active": return False
             d = drafts[0]
-            return d["status"] == "accepted" and state[0]["accepted_draft_uid"] == task["source_draft_uid"] and d["content_hash"] == task["source_draft_hash"] == task["source_content_hash"] and hashlib.sha256(d["content"].encode("utf-8")).hexdigest() == task["source_draft_hash"]
+            if not (d["status"] == "accepted" and state[0]["accepted_draft_uid"] == task["source_draft_uid"] and d["content_hash"] == task["source_draft_hash"] == task["source_content_hash"] and hashlib.sha256(d["content"].encode("utf-8")).hexdigest() == task["source_draft_hash"]):
+                return False
+            return self.summary_source_policy_allows_egress(
+                task["branch_uid"], task["target_type"], task["source_draft_uid"])
         if task["task_type"] != "extract_proposals_from_candidate": return False
         if int(branch[0]["state_version"]) != int(task["source_state_version"]):
             return False
@@ -519,6 +522,9 @@ class MemoryQueueMixin:
             draft_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
             if draft_hash != draft["content_hash"]:
                 raise StorageError("Chapter Summary scene Draft content hash mismatch")
+            if not self.summary_source_policy_allows_egress(
+                    branch_uid, "scene", scene["accepted_draft_uid"]):
+                raise StorageError("Chapter Summary rollup source is blocked by Source Policy")
             projections = self.db.query(
                 "SELECT * FROM memory_summaries WHERE branch_uid=? AND target_type='scene' "
                 "AND target_uid=? AND summary_kind=? AND status='ready' "
@@ -697,6 +703,8 @@ class MemoryQueueMixin:
             draft = drafts[0]
             digest = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
             if draft["content_hash"] != digest: raise StorageError("accepted Draft content hash mismatch")
+            if not self.summary_source_policy_allows_egress(branch_uid, target_type, draft_uid):
+                raise StorageError("Summary source is blocked by Source Policy")
             snapshot = {"source_content": draft["content"], "source_draft_uid": draft_uid, "source_content_hash": digest,
                         "target_type": target_type, "target_uid": target_uid, "summary_kind": summary_kind,
                         "profile_id": str(profile_id), "profile_version": str(profile_version)}

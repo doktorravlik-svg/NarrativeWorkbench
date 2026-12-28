@@ -95,7 +95,7 @@ def _run_chapter_synopsis(adapter, task, generate, config_loader):
             raise SynopsisLeaseLost("synopsis lease lost")
         return {"status": "retry_wait", "task_uid": uid}
     checkpoint()
-    if not adapter._chapter_synopsis_source_is_current(task):
+    if not adapter._memory_task_source_is_current(task):
         adapter.cancel_stale_memory_tasks(task["branch_uid"])
         raise SynopsisLeaseLost("synopsis source is no longer current")
     try:

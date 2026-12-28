@@ -167,3 +167,41 @@ class SourcePolicyMixin:
         """Fail closed for missing, stale or invalid policy; never infer from prose."""
         with self.db.read_snapshot():
             return self._authorized_writing_source(branch_uid, kind, uid, pov_char, participants) is not None
+
+    def summary_source_policy_allows_egress(self, branch_uid, target_type, draft_uid):
+        """Return False when Source Policy forbids LLM Summary/Synopsis egress.
+
+        A source without a classification row keeps the pre-policy,
+        author-triggered behaviour: the resulting Summary projection is still
+        gated by ``_authorized_writing_source`` whenever it is read into POV
+        context. An explicit author-only classification, restricted knowledge
+        without ``known_by``, or a stale classification whose source hash no
+        longer matches the canonical source fails closed before any provider
+        call, and revalidation runs again on claim, heartbeat, retry and
+        completion so a policy change after enqueue also blocks execution.
+        """
+        kind = {"scene": "scene_draft", "chapter": "chapter_draft"}.get(target_type)
+        if kind is None or not isinstance(draft_uid, str) or not draft_uid.strip():
+            return False
+        rows = self.db.query(
+            "SELECT visibility, epistemic_role, known_by, source_hash FROM writing_source_policies "
+            "WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            (branch_uid, kind, draft_uid))
+        if not rows:
+            return True
+        policy = rows[0]
+        if policy["visibility"] != "character" or policy["epistemic_role"] == "author_knowledge":
+            return False
+        if policy["epistemic_role"] not in ROLES:
+            return False
+        if policy["epistemic_role"] in ("character_belief", "rumor"):
+            try:
+                known = json.loads(policy["known_by"])
+            except (TypeError, ValueError):
+                return False
+            if (not isinstance(known, list) or not known
+                    or any(not isinstance(x, str) or not x.strip() for x in known)
+                    or len(set(known)) != len(known)):
+                return False
+        canonical = self._canonical_policy_source(branch_uid, kind, draft_uid)
+        return canonical is not None and source_digest(canonical) == policy["source_hash"]

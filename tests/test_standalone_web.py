@@ -97,9 +97,11 @@ class _Adapter:
                 "reports": [], "report_counts": {"direct_source": 0, "context_reference": 0,
                     "branch_scope_unknown": 0, "not_stale": 0}}
 
-    def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4):
+    def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4, *,
+                              audience="editor", pov_char=None):
         self.repeated_calls.append({"branch_uid": branch_uid, "object_type": object_type,
-                                    "object_uid": object_uid, "min_stem_len": min_stem_len})
+                                    "object_uid": object_uid, "min_stem_len": min_stem_len,
+                                    "audience": audience, "pov_char": pov_char})
         return {"branch_uid": branch_uid, "repeat_count": 1,
                 "repeats": [{"sentence_index": 1, "shared_stems": ["lantern"],
                              "previous": "The lantern swung.", "current": "The lantern fell."}]}
@@ -796,12 +798,18 @@ class AuthoringWebTests(unittest.TestCase):
         self.assertEqual(result["repeats"]["repeats"][0]["shared_stems"], ["lantern"])
         self.assertEqual(self.adapter.repeated_calls, [{
             "branch_uid": "b1", "object_type": "scene", "object_uid": "sc1",
-            "min_stem_len": 4}])
+            "min_stem_len": 4, "audience": "editor", "pov_char": None}])
         # Chapter is a valid target type as well.
         status, _ = self.request(
             "/api/repeated-phrases?branch_uid=b1&target_type=chapter&target_uid=ch1&min_stem_len=6")
         self.assertEqual(status, 200)
         self.assertEqual(self.adapter.repeated_calls[-1]["min_stem_len"], 6)
+        # Narrative audience requires an explicit POV and forwards both fields.
+        status, _ = self.request(
+            "/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&audience=narrative&pov_char=pov-a")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.adapter.repeated_calls[-1]["audience"], "narrative")
+        self.assertEqual(self.adapter.repeated_calls[-1]["pov_char"], "pov-a")
         # Out-of-range min_stem_len clamps instead of erroring.
         status, _ = self.request(
             "/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&min_stem_len=999")
@@ -822,12 +830,17 @@ class AuthoringWebTests(unittest.TestCase):
                 ("/api/repeated-phrases?branch_uid=b1&target_uid=sc1",
                  "branch_uid, target_type (scene/chapter) and target_uid are required"),
                 ("/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&min_stem_len=abc",
-                 "min_stem_len must be an integer")):
+                 "min_stem_len must be an integer"),
+                ("/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&audience=bogus",
+                 "audience must be editor or narrative"),
+                ("/api/repeated-phrases?branch_uid=b1&target_type=scene&target_uid=sc1&audience=narrative",
+                 "pov_char is required for narrative audience")):
             with self.assertRaises(HTTPError) as caught:
                 self.request(path)
             self.assertEqual(caught.exception.code, 400, path)
             body = json.loads(caught.exception.read().decode("utf-8"))
             self.assertEqual(body["error"]["message"], needle, path)
+            caught.exception.close()
         # Validation failures must never reach the adapter.
         self.assertEqual(len(self.adapter.repeated_calls), calls_before)
 

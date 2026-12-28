@@ -244,6 +244,10 @@ jobs:
           PYTHONPATH=. python tests/test_adapter_0123_memory_queue_schema.py
           PYTHONPATH=. python tests/test_source_policy_foundation.py
           PYTHONPATH=. python tests/test_summary_taint.py
+      - name: Test Source Policy HTTP routes and egress boundaries
+        run: |
+          PYTHONPATH=. python tests/test_source_policy_http.py
+          PYTHONPATH=. python tests/test_source_policy_egress.py
       - name: Test branch-local placement migration and integration
         run: |
           PYTHONPATH=. python tests/test_placement_backfill.py

@@ -1042,8 +1042,31 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if not branch_uid or not target_uid or object_type not in ("scene", "chapter"):
                         raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
                     min_stem_len = self._query_int(query, "min_stem_len", 4, 1, 32)
+                    # Default editor audience is the author's own highlight
+                    # overlay; narrative audience requires an explicit POV and
+                    # passes the Source Policy/POV gate with a generic denial.
+                    audience = (query.get("audience") or ["editor"])[0]
+                    if audience not in ("editor", "narrative"):
+                        raise ValueError("audience must be editor or narrative")
+                    pov_char = (query.get("pov_char") or [""])[0].strip() or None
+                    if audience == "narrative" and not pov_char:
+                        raise ValueError("pov_char is required for narrative audience")
                     self._send(200, {"ok": True, "repeats": adapter.find_repeated_phrases(
-                        branch_uid, object_type, target_uid, min_stem_len=min_stem_len)})
+                        branch_uid, object_type, target_uid, min_stem_len=min_stem_len,
+                        audience=audience, pov_char=pov_char)})
+                elif parsed.path == "/api/source-policy":
+                    # Explicit Source Policy inspection: revision and digest
+                    # only (never source text). Mutations go through POST with
+                    # compare-and-swap (expected_revision + expected_source_hash).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    source_kind = (query.get("source_kind") or [""])[0]
+                    source_uid = (query.get("source_uid") or [""])[0]
+                    if not branch_uid or not source_kind or not source_uid:
+                        raise ValueError("branch_uid, source_kind and source_uid are required")
+                    policy = adapter.inspect_source_policy(branch_uid, source_kind, source_uid)
+                    if policy is None:
+                        raise NotFoundError("source policy target not found")
+                    self._send(200, {"ok": True, "policy": policy})
                 elif parsed.path == "/api/context":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:
@@ -1445,6 +1468,40 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     result = adapter.set_writing_lifecycle(
                         branch_uid, target_type, target_uid, action, expected, digest, reason)
                     self._send(200, {"ok": True, "result": result})
+                elif self.path == "/api/source-policy":
+                    # Explicit author classification with compare-and-swap.
+                    # The core method records append-only audit history
+                    # (changed_by = actor); no automatic classification exists
+                    # and schema 0.2.8 has no separate reason column.
+                    branch_uid = data.get("branch_uid")
+                    source_kind = data.get("source_kind")
+                    source_uid = data.get("source_uid")
+                    actor = data.get("actor")
+                    expected_revision = data.get("expected_revision")
+                    expected_source_hash = data.get("expected_source_hash")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if not isinstance(source_kind, str) or not source_kind.strip():
+                        raise ValueError("source_kind is required")
+                    if not isinstance(source_uid, str) or not source_uid.strip():
+                        raise ValueError("source_uid is required")
+                    if not isinstance(actor, str) or not actor.strip():
+                        raise ValueError("actor is required")
+                    if (isinstance(expected_revision, bool)
+                            or not isinstance(expected_revision, int)
+                            or expected_revision < 0):
+                        raise ValueError("expected_revision must be a non-negative integer")
+                    if not isinstance(expected_source_hash, str) or len(expected_source_hash) != 64:
+                        raise ValueError("expected_source_hash must be a SHA-256 digest")
+                    result = adapter.set_source_policy(
+                        branch_uid, source_kind, source_uid,
+                        visibility=data.get("visibility"),
+                        epistemic_role=data.get("epistemic_role"),
+                        known_by=data.get("known_by", []),
+                        actor=actor,
+                        expected_revision=expected_revision,
+                        expected_source_hash=expected_source_hash)
+                    self._send(200, {"ok": True, "policy": result})
                 elif self.path == "/api/canon-proposals":
                     branch_uid = data.get("branch_uid")
                     action = data.get("action")

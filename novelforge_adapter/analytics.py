@@ -495,9 +495,33 @@ class AnalyticsMixin:
             changes.append({"op": tag, "old": a[i1:i2], "new": b[j1:j2]})
         return {"draft_a": draft_a, "draft_b": draft_b, "changes": changes}
 
-    def analyze_writing_metrics(self, branch_uid, object_type, object_uid):
+    def _audience_accepted_draft(self, branch_uid, object_type, object_uid,
+                                 audience, pov_char):
+        """Resolve the accepted draft for an explicit analysis audience.
+
+        ``editor`` is the trusted author-tooling surface (the author already
+        sees the accepted prose in the editor). ``narrative`` requires an
+        explicit ``pov_char`` and applies the Source Policy/POV gate with a
+        single generic denial that never reveals whether the target exists.
+        """
+        if audience not in ("narrative", "editor"):
+            raise ValueError("audience must be narrative or editor")
+        if audience == "narrative" and (not isinstance(pov_char, str) or not pov_char.strip()):
+            raise ValueError("narrative analysis requires explicit pov_char")
+        with self.db.read_snapshot():
+            row = self._accepted_draft_row(branch_uid, object_type, object_uid)
+            if audience == "narrative":
+                if row is None or self._authorized_writing_source(
+                        branch_uid, object_type + "_draft", row["draft_uid"], pov_char) is None:
+                    raise StorageError("accepted draft is unavailable for this audience")
+            return row
+
+    def analyze_writing_metrics(self, branch_uid, object_type, object_uid, *,
+                                audience="editor", pov_char=None):
         """Word/sentence/dialogue metrics and character frequency for one target."""
-        content = self._accepted_draft(branch_uid, object_type, object_uid) or ""
+        row = self._audience_accepted_draft(branch_uid, object_type, object_uid,
+                                            audience, pov_char)
+        content = (row["content"] if row else None) or ""
         tokens = tokenize_narrative(content)
         sentences = split_narrative_sentences(content)
         words = [t for t in tokens if not t.isdigit()]
@@ -887,9 +911,12 @@ class AnalyticsMixin:
             "character_labels": character_labels,
         }
 
-    def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4):
+    def find_repeated_phrases(self, branch_uid, object_type, object_uid, min_stem_len=4, *,
+                              audience="editor", pov_char=None):
         """Detect adjacent-sentence tautology via shared stems (line_editor aid)."""
-        content = self._accepted_draft(branch_uid, object_type, object_uid) or ""
+        row = self._audience_accepted_draft(branch_uid, object_type, object_uid,
+                                            audience, pov_char)
+        content = (row["content"] if row else None) or ""
         sentences = split_narrative_sentences(content)
         stems = []
         for s in sentences:
