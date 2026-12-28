@@ -229,8 +229,9 @@ test('dispatch fence attempts unlink after actual handle close reports failure',
     const io={
         open:async (...args)=>{
             const handle=await fs.open(...args);
-            return {close:async()=>{await handle.close();throw Error('injected close failure');}};
+            return {stat:()=>handle.stat(),close:async()=>{await handle.close();throw Error('injected close failure');}};
         },
+        lstat:p=>fs.lstat(p),
         unlink:async p=>{unlinks++;return fs.unlink(p);}
     };
     const fence=createWorldInfoPolicyFence(file,io);
@@ -244,7 +245,7 @@ test('unlink failure is visible and retained lock denies subsequent dispatch',as
     t.after(()=>fs.rm(dir,{recursive:true,force:true}));
     const file=path.join(dir,'registry.json');
     await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
-    const io={open:(...args)=>fs.open(...args),unlink:async()=>{throw Error('injected unlink failure');}};
+    const io={open:(...args)=>fs.open(...args),lstat:p=>fs.lstat(p),unlink:async()=>{throw Error('injected unlink failure');}};
     await assert.rejects(createWorldInfoPolicyFence(file,io)(async()=>{}),/injected unlink failure/);
     let calls=0;
     const result=await dispatchRaw({withPolicyFence:createWorldInfoPolicyFence(file),
