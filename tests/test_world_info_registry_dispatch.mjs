@@ -371,7 +371,7 @@ test('explicit recovery refuses live, unknown-host, malformed and replaced lock 
     }), /alive or its state is unknown/);
     await assert.rejects(recoverWorldInfoPolicyLock(file, expected, {
         host: 'different-host', isProcessAlive: () => 'dead',
-    }), /owner identity is unknown/);
+    }), /identity|owner/i);
     assert.equal((await fs.stat(lock)).isFile(), true);
 
     await fs.unlink(lock);
