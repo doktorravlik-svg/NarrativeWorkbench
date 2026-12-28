@@ -35,7 +35,7 @@ A patch that only removes entries from `allActivatedEntries` is insufficient: th
 
 The repository currently has a server-side authoritative World Info snapshot reader, policy registry/loader/writer, Adapter authorization bridge, final dispatch fence and POV mapping recheck. These pieces support a trusted dispatch path, but the native SillyTavern generation path does not yet call that trusted dispatcher.
 
-The current policy lock is a cooperative filesystem lock. SQLite POV mapping mutations do not yet acquire that same lock, and native SillyTavern World Info writers do not participate in it. A final mapping re-read narrows a race but does not make the SQLite and filesystem writes atomic with dispatch. Do not claim cross-store serialization until every relevant writer uses a shared protocol or an equivalent transactional authority.
+The policy lock is a cooperative filesystem lock. The implementation now routes trusted worker POV mapping mutations through that lock and includes a pinned host patch that wraps native SillyTavern World Info edit/import/delete routes with the same lock. The patch also adds the pre-injection event and the extension consumer/server authorization route. These host changes are patch artifacts only until applied to an isolated 1.20.1 checkout and runtime-tested. Direct Adapter callers still bypass the lock, and the lock is released after the authorization response rather than held through the provider's final outbound HTTP request. Do not claim complete generation-lifetime cross-store serialization or production enforcement yet.
 
 ## Local runtime requirements
 
@@ -49,3 +49,27 @@ The source audit is not a local runtime test. Before enabling strict ACL in a us
 - no secret sentinel in any provider request or prompt channel after denial.
 
 Do not patch a user's active SillyTavern installation automatically. Keep the upstream patch explicit, version-pinned, reversible and accompanied by a backup/restore procedure.
+
+
+## Implementation update — 28.12.2026
+
+The repository now contains a source patch at
+`patches/sillytavern-1.20.1/0001-world-info-preinjection.patch`, pinned to
+`591f1eb`. It adds an opt-in awaited event inside `checkWorldInfo()`
+immediately before the activated-entry map is expanded into prompt channels.
+The host patch clears the map unless the extension consumer sets an explicit
+matching authorization decision. The patch also wraps native World Info
+edit/import/delete routes with the same registry lock.
+
+The frontend exposes an off-by-default strict ACL toggle. Its consumer resolves
+the active character and branch, loads complete active books, and calls the
+authenticated server route. That route checks the authenticated user's
+on-disk snapshots, server-owned policy registry and SQLite POV mapping under
+the shared writer fence. Group chats and incomplete identity deny all entries.
+
+Added tests cover authorization decision mapping, route validation, changed
+host files during revalidation, lock contention and structural patch hunk
+counts. These tests have not yet been executed in a local checkout. The patch
+has not yet been applied to a running SillyTavern installation. Direct Adapter
+writers and generation-lifetime serialization through provider HTTP dispatch
+remain blockers.
