@@ -524,6 +524,103 @@ class WritingMixin:
         book["entries"] = clean
         return book
 
+    def resolve_world_info_pov_mapping(self, branch_uid, character_avatar):
+        """Return an explicit branch-local avatar binding; never infer from display names."""
+        if not isinstance(character_avatar, str) or not character_avatar.strip():
+            return None
+        rows = self.db.query(
+            "SELECT p.metadata FROM branches b JOIN writing_projects p ON p.story_uid=b.story_uid "
+            "WHERE b.branch_uid=?", (branch_uid,))
+        if len(rows) != 1:
+            return None
+        metadata = self._project_metadata_dict(rows[0]["metadata"])
+        registry = metadata.get("world_info_pov_mappings", {})
+        if not isinstance(registry, dict):
+            return None
+        branch = registry.get(branch_uid, {})
+        if not isinstance(branch, dict):
+            return None
+        item = branch.get(character_avatar)
+        if (not isinstance(item, dict) or type(item.get("revision")) is not int
+                or item["revision"] < 1 or not isinstance(item.get("pov_uid"), str)
+                or not item["pov_uid"].strip()):
+            return None
+        return {"branch_uid": branch_uid, "character_avatar": character_avatar,
+                "pov_uid": item["pov_uid"], "revision": item["revision"]}
+
+    def set_world_info_pov_mapping(self, branch_uid, character_avatar, pov_uid, *,
+                                   expected_version, expected_revision, reason, actor):
+        """CAS update/revoke of a branch-local mapping; retain revisioned audit tombstones.
+
+        Project metadata is story-shared, but registry keys are branch-local.
+        This is a storage primitive, not proof of a valid Canon character or host identity.
+        """
+        from .common import VersionConflict
+        if (not isinstance(branch_uid, str) or not branch_uid.strip()
+                or not isinstance(character_avatar, str) or not character_avatar.strip()
+                or len(character_avatar) > 512 or character_avatar != character_avatar.strip()
+                or (pov_uid is not None and (not isinstance(pov_uid, str)
+                    or not pov_uid.strip() or len(pov_uid) > 200 or pov_uid != pov_uid.strip()))
+                or type(expected_version) is not int or expected_version < 0
+                or type(expected_revision) is not int or expected_revision < 0
+                or not isinstance(reason, str) or not reason.strip() or len(reason) > 1000
+                or not isinstance(actor, str) or not actor.strip() or len(actor) > 200):
+            raise ValueError("invalid World Info POV mapping input")
+        if self.db.conn.in_transaction:
+            raise StorageError("World Info POV mapping requires transaction ownership")
+        self.db.begin()
+        try:
+            rows = self.db.query(
+                "SELECT b.story_uid,p.project_uid,p.metadata FROM branches b "
+                "JOIN writing_projects p ON p.story_uid=b.story_uid WHERE b.branch_uid=?",
+                (branch_uid,))
+            if len(rows) != 1:
+                raise StorageError("unknown branch or ambiguous writing project")
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            metadata = self._project_metadata_dict(rows[0]["metadata"])
+            registry = metadata.setdefault("world_info_pov_mappings", {})
+            if not isinstance(registry, dict):
+                raise StorageError("invalid World Info POV registry")
+            branch = registry.setdefault(branch_uid, {})
+            if not isinstance(branch, dict):
+                raise StorageError("invalid branch POV registry")
+            current = branch.get(character_avatar)
+            if current is not None and (not isinstance(current, dict)
+                    or type(current.get("revision")) is not int or current["revision"] < 1):
+                raise StorageError("invalid World Info POV mapping revision")
+            revision = current["revision"] if current is not None else 0
+            if revision != expected_revision:
+                raise VersionConflict("World Info POV mapping changed")
+            if current is not None and current.get("pov_uid") == pov_uid:
+                self.db.rollback()
+                return {"revision": revision, "state_version": expected_version, "changed": False}
+            if current is None and pov_uid is None:
+                self.db.rollback()
+                return {"revision": 0, "state_version": expected_version, "changed": False}
+            revision += 1
+            timestamp = now_ts()
+            branch[character_avatar] = {"pov_uid": pov_uid, "revision": revision}
+            audit = metadata.setdefault("world_info_pov_mapping_audit", [])
+            if not isinstance(audit, list):
+                raise StorageError("invalid World Info POV mapping audit")
+            audit.append({"branch_uid": branch_uid, "character_avatar": character_avatar,
+                          "previous_pov_uid": current.get("pov_uid") if current else None,
+                          "pov_uid": pov_uid, "revision": revision, "actor": actor,
+                          "reason": reason.strip(), "changed_at": timestamp})
+            self.db.exec("UPDATE writing_projects SET metadata=?,updated_at=? WHERE project_uid=?",
+                         (json.dumps(metadata, ensure_ascii=False), timestamp, rows[0]["project_uid"]))
+            changed = self.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                (branch_uid, expected_version)).rowcount
+            if changed != 1:
+                raise VersionConflict("branch state changed")
+            self.db.commit()
+            return {"revision": revision, "state_version": expected_version + 1, "changed": True}
+        except BaseException:
+            self.db.rollback()
+            raise
+
     def set_world_info_entry_policy(self, branch_uid, entry_uid, *,
                                     visibility=None, epistemic_role=None,
                                     known_by=None, expected_version,

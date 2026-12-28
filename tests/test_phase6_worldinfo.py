@@ -1118,6 +1118,53 @@ class NativeWorldInfoBatchContractTests(unittest.TestCase):
         self.assertNotIn("DENIED_SENTINEL", repr(result))
 
 
+class WorldInfoPovMappingStorageTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = _Fixture()
+        self.a = self.fx.adapter
+
+    def tearDown(self):
+        self.fx.close()
+
+    def write(self, branch, avatar, pov, version, revision):
+        return self.a.set_world_info_pov_mapping(
+            branch, avatar, pov, expected_version=version, expected_revision=revision,
+            reason="explicit host binding", actor="test-host")
+
+    def test_mapping_cas_revocation_and_rebinding(self):
+        v = self.a.get_state_version("b1")
+        self.assertIsNone(self.a.resolve_world_info_pov_mapping("b1", "alice.png"))
+        first = self.write("b1", "alice.png", "alice", v, 0)
+        self.assertEqual(first["revision"], 1)
+        self.assertEqual(self.a.resolve_world_info_pov_mapping("b1", "alice.png")["pov_uid"], "alice")
+        with self.assertRaises(VersionConflict):
+            self.write("b1", "alice.png", "bob", first["state_version"], 0)
+        self.assertEqual(self.a.get_state_version("b1"), first["state_version"])
+        noop = self.write("b1", "alice.png", "alice", first["state_version"], 1)
+        self.assertFalse(noop["changed"])
+        revoked = self.write("b1", "alice.png", None, noop["state_version"], 1)
+        self.assertEqual(revoked["revision"], 2)
+        self.assertIsNone(self.a.resolve_world_info_pov_mapping("b1", "alice.png"))
+        rebound = self.write("b1", "alice.png", "bob", revoked["state_version"], 2)
+        self.assertEqual(rebound["revision"], 3)
+        self.assertEqual(self.a.resolve_world_info_pov_mapping("b1", "alice.png")["pov_uid"], "bob")
+
+    def test_sibling_isolation_and_audit(self):
+        self.a.ensure_branch("b2", "story-1", "chat-2")
+        v1, v2 = self.a.get_state_version("b1"), self.a.get_state_version("b2")
+        self.write("b1", "alice.png", "alice", v1, 0)
+        self.assertEqual(self.a.get_state_version("b2"), v2)
+        self.assertIsNone(self.a.resolve_world_info_pov_mapping("b2", "alice.png"))
+        self.write("b2", "alice.png", "bob", v2, 0)
+        self.assertEqual(self.a.resolve_world_info_pov_mapping("b1", "alice.png")["pov_uid"], "alice")
+        self.assertEqual(self.a.resolve_world_info_pov_mapping("b2", "alice.png")["pov_uid"], "bob")
+        rows = self.a.db.query("SELECT metadata FROM writing_projects WHERE project_uid=?",
+                               (self.fx.project["project_uid"],))
+        audit = json.loads(rows[0]["metadata"])["world_info_pov_mapping_audit"]
+        self.assertEqual([x["branch_uid"] for x in audit], ["b1", "b2"])
+        self.assertTrue(all(x["reason"] and x["actor"] for x in audit))
+
+
 if __name__ == "__main__":
     unittest.main()
 

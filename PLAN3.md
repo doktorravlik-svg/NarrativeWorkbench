@@ -1398,3 +1398,13 @@ The host snapshot is trusted only when obtained directly by the host integration
 - [x] Added regression tests for extra snapshots, duplicate books, unsafe integer UIDs, policy UID type confusion and ACL exceptions.
 - [ ] Exact push/PR CI for this package pending. Native pre-scan hook, persistent POV mapping and provider egress remain open.
 - No schema migration or production host integration is claimed.
+
+
+### P0 — Durable branch-local World Info POV mapping (28.12.2026)
+
+- [x] Added Adapter storage methods for explicit avatar-to-POV binding in story project metadata, partitioned by branch.
+- [x] CAS on branch state and mapping revision; revocation preserves revision tombstone; rebinding advances revision.
+- [x] Mapping mutations append actor/reason/time and old/new POV to metadata audit; no-op does not advance branch state.
+- [x] Added storage regression tests for CAS, revocation, rebinding, sibling isolation and audit.
+- [ ] Metadata audit is application-maintained, not DB-trigger immutable. Character UID existence, trusted host caller, API integration and provider enforcement remain open.
+- [ ] Exact push and PR CI for this package pending.
