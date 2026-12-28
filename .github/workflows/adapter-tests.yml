@@ -90,6 +90,8 @@ jobs:
           node --check tests/test_sillytavern_world_info_preinjection.mjs
       - name: Test Windows double-click launcher files
         run: PYTHONPATH=. python tests/test_windows_launcher.py
+      - name: Test local acceptance launcher contract
+        run: PYTHONPATH=. python tests/test_local_acceptance_launcher.py
       - name: Test immutable Agent Report persistence
         run: PYTHONPATH=. python tests/test_agent_reports.py
       - name: Test Canon Proposal workflow
