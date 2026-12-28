@@ -1,7 +1,7 @@
 # SillyTavern 1.20.1 World Info pre-injection integration audit
 
 Date: 2026-12-28  
-Audited upstream revision: `SillyTavern/SillyTavern@591f1eb` (package version 1.20.1).
+Audited upstream revision: `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (package version 1.20.1).
 
 ## Verified source behavior
 
