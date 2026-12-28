@@ -191,3 +191,30 @@ test('shared mutable state object cannot erase revision changes',async()=>{
     },prepare:async()=>({allowed:true,generation_id:'g',books:[]}),buildRequest:async()=>({}),provider:async()=>{calls++;}});
     assert.equal(result.reason,'dispatch_state_changed');assert.equal(calls,0);
 });
+
+
+test('overlapping generation identities cannot cross the real fence or reach provider',async t=>{
+    const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wi-concurrent-'));
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+    const file=path.join(dir,'registry.json');
+    await fs.writeFile(file,JSON.stringify({version:1,policies:[policy]}));
+    const fence=createWorldInfoPolicyFence(file);
+    let entered,release;
+    const ready=new Promise(r=>entered=r), gate=new Promise(r=>release=r);
+    const delivered=[];
+    const run=id=>dispatchRaw({withPolicyFence:fence,readDispatchState:stableState,
+        generation:{...generationInput(),generationId:id},
+        prepare:async g=>({allowed:true,generation_id:g.generationId,books:[]}),
+        buildRequest:async ({generationId})=>({generationId}),
+        provider:async request=>{delivered.push(request.generationId);if(request.generationId==='first'){entered();await gate;}return request.generationId;}});
+    const first=run('first');await ready;
+    try {
+        const second=await run('second');
+        assert.deepEqual(second,{dispatched:false,reason:'policy_fence_unavailable'});
+        assert.deepEqual(delivered,['first']);
+    } finally {release();}
+    assert.equal((await first).result,'first');
+    assert.equal((await run('second')).result,'second');
+    assert.deepEqual(delivered,['first','second']);
+    assert.deepEqual(await fs.readdir(dir),['registry.json']);
+});
