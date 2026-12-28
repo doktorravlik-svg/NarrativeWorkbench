@@ -23,7 +23,9 @@ export function createWorldInfoAuthorizationHandler({ registryPath, workerCall }
             !Array.isArray(body.books) || body.books.length < 1 || body.books.length > 64 ||
             body.books.some(book => !book || typeof book !== 'object' ||
                 typeof book.name !== 'string' || !Array.isArray(book.entries)) ||
-            body.books.reduce((total, book) => total + book.entries.length, 0) > 20000) {
+            new Set(body.books.map(book => book.name)).size !== body.books.length ||
+            body.books.reduce((total, book) => total + book.entries.length, 0) > 20000 ||
+            Buffer.byteLength(JSON.stringify(body.books), 'utf8') > 8 * 1024 * 1024) {
             response.status(400).json({ ok: false, error: 'Invalid World Info authorization request' });
             return;
         }
