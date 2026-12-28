@@ -25,7 +25,7 @@ diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
 index 0000000..0000000 100644
 --- a/public/scripts/world-info.js
 +++ b/public/scripts/world-info.js
-@@ -5429,7 +5429,29 @@
+@@ -5429,8 +5429,31 @@
          token_budget_overflowed = args.budget.overflowed;
      }
 
@@ -60,7 +60,7 @@ index 0000000..0000000 100644
 diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 --- a/src/endpoints/worldinfo.js
 +++ b/src/endpoints/worldinfo.js
-@@ -8,1 +8,35 @@
+@@ -8,1 +8,34 @@
  import { tryParse } from '../util.js';
 +
 +/**
@@ -95,13 +95,13 @@ diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
 +    if (cleanup.length) throw new AggregateError(cleanup, 'World Info lock cleanup failed');
 +    return result;
 +}
-@@
+@@ -94,1 +127,1 @@
 -    fs.unlinkSync(pathToWorldInfo);
 +    withNovelForgeWorldInfoWriterFence(() => fs.unlinkSync(pathToWorldInfo));
-@@
+@@ -130,1 +163,1 @@
 -    writeFileAtomicSync(pathToNewFile, fileContents);
 +    withNovelForgeWorldInfoWriterFence(() => writeFileAtomicSync(pathToNewFile, fileContents));
-@@
+@@ -154,1 +187,2 @@
 -    writeFileAtomicSync(pathToFile, JSON.stringify(request.body.data, null, 4));
 +    withNovelForgeWorldInfoWriterFence(() =>
 +        writeFileAtomicSync(pathToFile, JSON.stringify(request.body.data, null, 4)));
