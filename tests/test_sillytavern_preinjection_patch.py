@@ -25,6 +25,7 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: worldInfoPolicyRegistryPath", plugin)
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", adapter)
         self.assertIn("world-info-policy-registry.json", plugin)
+        self.assertIn("must be separate files", plugin)
 
     def test_unified_diff_hunk_counts_are_consistent(self):
         patch = (Path(__file__).resolve().parents[1] /
