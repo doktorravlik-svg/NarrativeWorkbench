@@ -28,7 +28,10 @@ export function writeWorkerRequest(stream, message) {
         const onError = error => { cleanup(); finish(error); };
         if (typeof stream.on === 'function') {
             stream.on('error', onError);
-            cleanupOnClose = () => cleanup();
+            cleanupOnClose = () => {
+                cleanup();
+                finish(new Error('NovelForge worker input closed before write callback'));
+            };
             stream.on('close', cleanupOnClose);
         }
         try { stream.write(payload, finish); }
