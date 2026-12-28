@@ -61,7 +61,12 @@ function startWorker() {
         windowsHide: true,
     });
     // Keep a lifecycle-level listener: stdin can fail between writes, when no per-write listener exists.
-    worker.stdin.on('error', (error) => failPending(error));
+    worker.stdin.on('error', (error) => {
+        failPending(error);
+        // A worker with a broken input pipe cannot serve later RPCs; terminate it
+        // so the next request can start a fresh process (never replay this request).
+        if (worker && worker.exitCode === null) worker.kill();
+    });
     lineReader = createInterface({ input: worker.stdout });
     lineReader.on('line', (line) => {
         let message;
