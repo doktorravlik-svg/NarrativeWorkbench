@@ -1,3 +1,14 @@
+## P0 — live pinned SillyTavern provider-wire capture (28.12.2026)
+
+- [x] Runtime harness now installs a temporary CI-only plugin fixture alongside NovelForge. The fixture writes a test World Info book under the isolated ST user's worlds directory, uses the production authorization route and provider guard with a synthetic worker decision, and arms one-shot receipts.
+- [x] The harness sends requests through the actual patched ST Chat Completion and Text Completion backend routes to a local mock HTTP provider.
+- [x] Captured four allowed requests (Chat/Text × streaming/non-streaming); asserted the allowed fact is present, denied sentinel is absent, and internal novelforge_world_info envelope is stripped.
+- [x] Sent denied-sentinel requests through all four backend/mode combinations and asserted no provider request was captured.
+- [x] Native runtime job passed in Actions run 52365205178 (run 8217) on code SHA bbc75b22c0b2b075d452bfa9a71a798713429211; runtime log confirms actual provider responses and stream completion.
+- [ ] Full exact-head CI matrix (Adapter + Strict Contract and Windows cross-process storage) was still running when the runtime job passed; verify final job conclusions before marking the whole matrix green.
+- [ ] Browser-driven extension generation and real Adapter/SQLite ACL decision remain open. The wire fixture's worker authorization result is synthetic and explicitly test-only.
+- [ ] Run the same capture against the user's configured local Chat Completion provider and actual KoboldCPP server; CI currently uses a deterministic local mock and Text Completion generic route.
+
 ## P0 — final provider payload boundary hardening (28.12.2026)
 
 This is an implementation checkpoint, not provider-wire acceptance.
@@ -6,9 +17,9 @@ This is an implementation checkpoint, not provider-wire acceptance.
 - [x] Chat Completion validator runs again on the final serialized config.body immediately before the common outbound fetch, after prompt and additional body transformations.
 - [x] Text Completion validator remains on the final serialized args.body immediately before outbound fetch, after API-specific body filtering; applies before streaming and non-streaming branches.
 - [x] Added regression coverage for a denied sentinel in the serialized final Chat Completion body.
-- [ ] Exact pinned-host patch application/syntax check and full Node + Adapter + Windows CI on the new commit.
-- [ ] Capture actual outbound request bodies at a local mock Chat Completion and Text Completion provider in the running pinned ST server; exercise streaming and non-streaming allow/deny paths.
-- [ ] Confirm the browser extension's envelope reaches the backend on both paths in a real browser-driven generation. This is not yet tested.
+- [x] Exact pinned-host patch application/syntax check and native ST runtime smoke passed in Actions run 52365205178 (run 8217) on code commit bbc75b22c0b2b075d452bfa9a71a798713429211; the full Adapter and Windows jobs were still running at the time of this note.
+- [x] Captured actual outbound request bodies at a local mock Chat Completion and Text Completion provider in the running pinned ST server; exercised streaming and non-streaming allow/deny paths.
+- [ ] Confirm the browser extension's envelope reaches the backend on both paths in a real browser-driven generation, and replace the synthetic worker authorization result with a real Adapter/SQLite ACL decision.
 - No live provider-wire capture or end-to-end authorization success is claimed by the unit tests.
 
 ## P0 — pinned SillyTavern runtime-loader smoke (28.12.2026)
@@ -19,7 +30,7 @@ This section supersedes the older top-level P0 checklist where it conflicts with
 - [x] Added a dedicated CI job that checks out exact upstream `591f1ebe607ef8939317be695b4c6235b98ae4fc`, installs its production npm dependencies, applies the audited host patch, and boots ST through its native `src/plugin-loader.js` on Node 22 with Python 3.14 worker.
 - [x] Exact-head runtime-loader job passed in Actions run `52361485144` (run 8195) on code commit `4e569c97e2e45c49893a2537f8ec897335c55de5`: pinned ST 1.20.1 started on Node 22.24.0, the native loader initialized `plugins/novelforge/index.mjs`, one server plugin was registered, the persistent Python worker reported Adapter `0.2.3.0-rc1` / schema `0.2.8`, and the read-only policy-lock route returned the expected operator-only status.
 - [x] Full exact-head CI passed in Actions run `52361705759` (run 8199) on HEAD `4fcd6c9e4db3aa6cf711a26cb206804268e8c8dc`: Adapter + Strict Contract, Windows cross-process storage, and pinned SillyTavern runtime-loader jobs all green. The only changes after tested code SHA `4e569c97e2e45c49893a2537f8ec897335c55de5` were `PLAN3.md` and the provider-dispatch audit document.
-- [ ] Actual Chat Completion and Text Completion provider-wire capture (streaming and non-streaming) remains open. This smoke does not send model requests and does not inspect provider-bound HTTP bodies.
+- [x] Expanded pinned ST runtime smoke captures actual outbound HTTP bodies at a local mock provider for Chat Completion and Text Completion, streaming and non-streaming; four allowed requests reach the provider, denied sentinel requests do not, and the internal envelope is absent from captured bodies. This uses a CI-only synthetic authorization worker result, not the production SQLite ACL decision.
 - [ ] Browser extension load, live Windows install/rollback, exact shared absolute registry path across separately launched processes, and safe crash recovery remain open.
 - Acceptance scope: native server-plugin discovery/initialization, Python worker health, route mounting and graceful server shutdown only. This is not production readiness or native World Info ACL acceptance.
 
