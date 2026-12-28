@@ -82,3 +82,8 @@ For the fictional reference project, start with [Estaran reference project](exam
 ## Contributing and project status
 
 Use the active working branch `work/novelforge-output-contract-e1-e8` for the current PR #3 work. Do not force-push, rebase or merge into `main` without explicit authorization. Update `PLAN2.md`, `Plan.md` and relevant user/technical documentation alongside implementation changes. Report tests as passed only when the exact commit has corresponding successful CI or reproducible local output.
+
+
+## Narrative Style and Genre
+
+The Generate panel exposes author-controlled literary style, genre, tone, intensity and 11 prose dimensions. Settings are stored in browser-local storage and forwarded for normal, multi-variant and continue generation. They affect prose presentation only and cannot override Canon, POV, ACL or output contracts. See [phase-one boundaries and tests](docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md) and the [verified remaining-work register](PLAN4.md). Hybrid Memory retrieval remains experimental and is not yet connected to final generation context assembly.
