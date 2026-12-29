@@ -1515,54 +1515,270 @@ class WritingMixin:
             (branch_uid, "scene", scene_uid, draft_uid,
              hashlib.sha256(content.encode("utf-8")).hexdigest(), now))
 
+    def _scene_delete_inventory(self, branch_uid, scene_uid):
+        """Complete dependency inventory for branch-local physical scene delete."""
+        if self._branch_placements_enabled():
+            placements = [dict(row) for row in self.db.query(
+                "SELECT branch_uid,chapter_uid,sort_key,visibility_state "
+                "FROM writing_scene_placements WHERE scene_uid=? ORDER BY branch_uid",
+                (scene_uid,))]
+            own = [p for p in placements if p["branch_uid"] == branch_uid]
+            if len(own) != 1:
+                raise StorageError("scene placement is missing or ambiguous in this branch")
+            chapter_uid = own[0]["chapter_uid"]
+            other_branch_placements = [p for p in placements if p["branch_uid"] != branch_uid]
+        else:
+            scenes = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
+            if not scenes:
+                raise StorageError("scene not found")
+            chapter_uid = scenes[0]["chapter_uid"]
+            placements = []
+            other_branch_placements = []
+        has_rollup = bool(self.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chapter_rollup_sources'"))
+        counts = {
+            "drafts": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?", (scene_uid,))[0]["n"],
+            "branch_states": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene' AND object_uid=?",
+                (scene_uid,))[0]["n"],
+            "notes": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_scene_notes WHERE scene_uid=?", (scene_uid,))[0]["n"],
+            "beats": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_scene_beats WHERE scene_uid=?", (scene_uid,))[0]["n"],
+            "scene_queue": self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_outbox WHERE target_type='scene' AND target_uid=?",
+                (scene_uid,))[0]["n"],
+            "scene_queue_active": self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_outbox WHERE target_type='scene' AND target_uid=? "
+                "AND status IN ('pending','retry_wait','leased')", (scene_uid,))[0]["n"],
+            "placements": len(placements),
+            "other_branch_placements": len(other_branch_placements),
+            "other_branch_states": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene' "
+                "AND object_uid=? AND branch_uid<>?", (scene_uid, branch_uid))[0]["n"],
+            "summaries": self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_summaries WHERE branch_uid=? AND target_type='scene' "
+                "AND target_uid=?", (branch_uid, scene_uid))[0]["n"],
+            "agent_reports": self.db.query(
+                "SELECT COUNT(*) AS n FROM agent_reports WHERE target_type='scene' AND target_uid=?",
+                (scene_uid,))[0]["n"],
+            "canon_proposals": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_canon_proposals WHERE target_type='scene' AND target_uid=?",
+                (scene_uid,))[0]["n"],
+            "writing_audit": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_audit WHERE object_type='scene' AND object_uid=?",
+                (scene_uid,))[0]["n"],
+            "chapter_rollup_sources": self.db.query(
+                "SELECT COUNT(*) AS n FROM chapter_rollup_sources WHERE scene_uid=?",
+                (scene_uid,))[0]["n"] if has_rollup else 0,
+            "ledger_refs": self.db.query(
+                "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid=? AND entity_uid=?",
+                (branch_uid, scene_uid))[0]["n"],
+            "init_card_refs": self.db.query(
+                "SELECT COUNT(*) AS n FROM init_cards WHERE branch_uid=? AND entity_id=?",
+                (branch_uid, scene_uid))[0]["n"],
+            "source_policies": self.db.query(
+                "SELECT COUNT(*) AS n FROM writing_source_policies WHERE "
+                "(branch_uid=? AND source_kind IN ('scene_outline','scene_structure') AND source_uid=?) "
+                "OR (source_kind='scene_note' AND source_uid IN (SELECT note_uid FROM writing_scene_notes WHERE scene_uid=?)) "
+                "OR (source_kind='scene_beat' AND source_uid IN (SELECT beat_uid FROM writing_scene_beats WHERE scene_uid=?))",
+                (branch_uid, scene_uid, scene_uid, scene_uid))[0]["n"],
+        }
+        blockers = []
+        if counts["drafts"]:
+            blockers.append("immutable_drafts")
+        if counts["agent_reports"]:
+            blockers.append("agent_reports")
+        if counts["canon_proposals"]:
+            blockers.append("canon_proposals")
+        if counts["writing_audit"]:
+            blockers.append("writing_audit")
+        if counts["chapter_rollup_sources"]:
+            blockers.append("chapter_rollup_sources")
+        if counts["other_branch_placements"] or counts["other_branch_states"]:
+            blockers.append("shared_scene_branches")
+        if counts["ledger_refs"]:
+            blockers.append("ledger_references")
+        if counts["init_card_refs"]:
+            blockers.append("init_card_references")
+        return {"chapter_uid": chapter_uid, "branch_placements": placements,
+                "counts": counts, "blockers": blockers}
+
+    def _scene_delete_preview_snapshot(self, branch_uid, scene_uid):
+        """Read-only complete inventory, blockers and digest for permanent delete."""
+        if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
+            raise StorageError("scene does not belong to branch story")
+        version = self.get_state_version(branch_uid)
+        inventory = self._scene_delete_inventory(branch_uid, scene_uid)
+        chapter_uid = inventory["chapter_uid"]
+        counts = inventory["counts"]
+        blockers = inventory["blockers"]
+        states = self.db.query(
+            "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
+        parent = self.db.query(
+            "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type='chapter' AND object_uid=?", (branch_uid, chapter_uid))
+        payload = {
+            "branch_uid": branch_uid, "scene_uid": scene_uid, "chapter_uid": chapter_uid,
+            "chapter_lifecycle_state": parent[0]["lifecycle_state"] if parent else "active",
+            "branch_placements": inventory["branch_placements"],
+            "inventory_complete": True,
+            "state_version": version,
+            "lifecycle_state": states[0]["lifecycle_state"] if states else "active",
+            "references": counts, "delete_enabled": not blockers,
+            "blockers": blockers,
+            "requires": {"explicit_confirmation": True, "idempotency_key": True,
+                         "preview_digest": True, "expected_version": True},
+        }
+        payload["preview_digest"] = hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        return payload
+
     def preview_scene_permanent_delete(self, branch_uid, scene_uid):
-        """Consistent read-only inventory. Physical deletion is not authorized."""
+        """Consistent read-only complete inventory for irreversible scene deletion."""
         self.db.begin_read_only()
         try:
-            if not self._writing_object_belongs(branch_uid, "scene", scene_uid):
-                raise StorageError("scene does not belong to branch story")
-            version = self.get_state_version(branch_uid)
-            if self._branch_placements_enabled():
-                placement = self._branch_scene_placement(branch_uid,scene_uid)
-                chapter_uid = placement["chapter_uid"]
-                branch_placements = [dict(row) for row in self.db.query(
-                    "SELECT branch_uid,chapter_uid,sort_key,visibility_state "
-                    "FROM writing_scene_placements WHERE scene_uid=? ORDER BY branch_uid",
-                    (scene_uid,))]
-            else:
-                scenes = self.db.query("SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (scene_uid,))
-                if not scenes:
-                    raise StorageError("scene not found")
-                chapter_uid = scenes[0]["chapter_uid"]
-                branch_placements = []
-            counts = {}
-            for label, sql in (
-                ("drafts", "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?"),
-                ("branch_states", "SELECT COUNT(*) AS n FROM writing_object_state WHERE object_type='scene' AND object_uid=?"),
-                ("notes", "SELECT COUNT(*) AS n FROM writing_scene_notes WHERE scene_uid=?"),
-                ("beats", "SELECT COUNT(*) AS n FROM writing_scene_beats WHERE scene_uid=?"),
-                ("scene_queue", "SELECT COUNT(*) AS n FROM memory_outbox WHERE target_type='scene' AND target_uid=?"),
-            ):
-                counts[label] = self.db.query(sql, (scene_uid,))[0]["n"]
-            states = self.db.query(
-                "SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? "
-                "AND object_type='scene' AND object_uid=?", (branch_uid, scene_uid))
-            parent = self.db.query("SELECT lifecycle_state FROM writing_object_state WHERE branch_uid=? AND object_type='chapter' AND object_uid=?", (branch_uid, chapter_uid))
-            payload = {"branch_uid": branch_uid, "scene_uid": scene_uid, "chapter_uid": chapter_uid,
-                       "chapter_lifecycle_state": parent[0]["lifecycle_state"] if parent else "active",
-                       "branch_placements": branch_placements,
-                       "inventory_complete": False,
-                       "state_version": version,
-                       "lifecycle_state": states[0]["lifecycle_state"] if states else "active",
-                       "references": counts, "delete_enabled": False,
-                       "blockers": ["shared physical hierarchy", "immutable history contract not approved", "canon, lineage and audit inventory not verified"]}
-            payload["preview_digest"] = hashlib.sha256(
-                json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-            ).hexdigest()
-            return payload
+            return self._scene_delete_preview_snapshot(branch_uid, scene_uid)
         finally:
             # No commit: preview must release the snapshot without writing.
             self.db.rollback()
+
+    def delete_scene_permanently(self, branch_uid, scene_uid, expected_version,
+                                 preview_digest, idempotency_key, *,
+                                 explicit_confirmation=False,
+                                 actor="author", reason="explicit scene permanent delete"):
+        """Irreversibly remove an eligible scene and its mutable branch-local artifacts.
+
+        Blocked when immutable history (drafts, audit, agent reports, canon
+        proposals, chapter rollup archive), shared branch usage, or ledger/INIT
+        references exist; such attempts fail closed with SceneDeleteBlocked and
+        never touch protected rows. A successful operation persists an immutable
+        receipt replayable by idempotency_key.
+        """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not isinstance(scene_uid, str) or not scene_uid.strip():
+            raise StorageError("scene_uid is required")
+        if (isinstance(expected_version, bool) or not isinstance(expected_version, int)
+                or expected_version < 0):
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(preview_digest, str) or len(preview_digest) != 64:
+            raise StorageError("preview_digest must be a SHA-256 digest")
+        if (not isinstance(idempotency_key, str) or not idempotency_key.strip()
+                or len(idempotency_key) > 128):
+            raise StorageError("idempotency_key must be 1-128 characters")
+        if explicit_confirmation is not True:
+            raise StorageError("explicit_confirmation must be true")
+        if not isinstance(actor, str) or not actor.strip() or len(actor) > 200:
+            raise StorageError("actor must be 1-200 characters")
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 2000:
+            raise StorageError("a reason of 1-2000 characters is required")
+        actor = actor.strip()
+        reason = reason.strip()
+        key = idempotency_key.strip()
+        self.db.begin()
+        try:
+            receipt_cols = ("receipt_uid,branch_uid,scene_uid,idempotency_key,preview_digest,"
+                            "expected_version,resulting_version,actor,reason,deleted_counts,created_at")
+            existing = self.db.query(
+                "SELECT " + receipt_cols + " FROM scene_delete_receipts "
+                "WHERE branch_uid=? AND idempotency_key=?", (branch_uid, key))
+            if existing:
+                receipt = dict(existing[0])
+                if receipt["scene_uid"] != scene_uid:
+                    raise VersionConflict("idempotency_key already belongs to another scene delete")
+                receipt["deleted_counts"] = json.loads(receipt["deleted_counts"])
+                receipt["status"] = "completed"
+                receipt["replayed"] = True
+                self.db.rollback()
+                return receipt
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch changed after scene delete preview; refresh the preview")
+            fresh = self._scene_delete_preview_snapshot(branch_uid, scene_uid)
+            if fresh["state_version"] != expected_version or fresh["preview_digest"] != preview_digest:
+                raise VersionConflict("scene delete preview is stale; refresh before confirming")
+            if fresh["blockers"]:
+                raise SceneDeleteBlocked(fresh["blockers"])
+            now = now_ts()
+            cancelled_tasks = self.db.exec(
+                "UPDATE memory_outbox SET status='cancelled',lease_token=NULL,lease_expires_at=NULL,"
+                "hard_deadline_at=NULL,heartbeat_at=NULL,cancelled_at=?,last_error='scene permanently deleted',updated_at=? "
+                "WHERE branch_uid=? AND target_type='scene' AND target_uid=? "
+                "AND status IN ('pending','retry_wait','leased')",
+                (now, now, branch_uid, scene_uid)).rowcount
+            summary_rows = self.db.query(
+                "SELECT summary_uid FROM memory_summaries WHERE branch_uid=? AND target_type='scene' "
+                "AND target_uid=?", (branch_uid, scene_uid))
+            summary_uids = [row["summary_uid"] for row in summary_rows]
+            deleted_summary_lineage = 0
+            if summary_uids:
+                marks = ",".join("?" for _ in summary_uids)
+                deleted_summary_lineage = self.db.exec(
+                    "DELETE FROM memory_summary_lineage WHERE parent_summary_uid IN (" + marks + ") "
+                    "OR child_summary_uid IN (" + marks + ")", (*summary_uids, *summary_uids)).rowcount
+            deleted_summaries = self.db.exec(
+                "DELETE FROM memory_summaries WHERE branch_uid=? AND target_type='scene' AND target_uid=?",
+                (branch_uid, scene_uid)).rowcount
+            deleted_policies = self.db.exec(
+                "DELETE FROM writing_source_policies WHERE "
+                "(branch_uid=? AND source_kind IN ('scene_outline','scene_structure') AND source_uid=?) "
+                "OR (source_kind='scene_note' AND source_uid IN (SELECT note_uid FROM writing_scene_notes WHERE scene_uid=?)) "
+                "OR (source_kind='scene_beat' AND source_uid IN (SELECT beat_uid FROM writing_scene_beats WHERE scene_uid=?))",
+                (branch_uid, scene_uid, scene_uid, scene_uid)).rowcount
+            deleted_notes = self.db.exec(
+                "DELETE FROM writing_scene_notes WHERE branch_uid=? AND scene_uid=?",
+                (branch_uid, scene_uid)).rowcount
+            deleted_beats = self.db.exec(
+                "DELETE FROM writing_scene_beats WHERE branch_uid=? AND scene_uid=?",
+                (branch_uid, scene_uid)).rowcount
+            deleted_placements = self.db.exec(
+                "DELETE FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                (branch_uid, scene_uid)).rowcount
+            deleted_states = self.db.exec(
+                "DELETE FROM writing_object_state WHERE branch_uid=? AND object_type='scene' AND object_uid=?",
+                (branch_uid, scene_uid)).rowcount
+            deleted_scenes = self.db.exec(
+                "DELETE FROM writing_scenes WHERE scene_uid=?", (scene_uid,)).rowcount
+            if deleted_scenes != 1:
+                raise VersionConflict("scene row changed during permanent delete")
+            current_version = self.get_state_version(branch_uid)
+            if current_version == expected_version:
+                cur = self.db.exec(
+                    "UPDATE branches SET state_version=state_version+1 "
+                    "WHERE branch_uid=? AND state_version=?", (branch_uid, expected_version))
+                if cur.rowcount != 1:
+                    raise VersionConflict("branch version changed during permanent delete")
+                current_version = expected_version + 1
+            deleted_counts = {
+                "scene": deleted_scenes, "notes": deleted_notes, "beats": deleted_beats,
+                "placements": deleted_placements, "branch_states": deleted_states,
+                "source_policies": deleted_policies, "summaries": deleted_summaries,
+                "summary_lineage": deleted_summary_lineage,
+                "cancelled_outbox_tasks": cancelled_tasks,
+            }
+            receipt_uid = "sdel-" + uuid.uuid4().hex
+            self.db.exec(
+                "INSERT INTO scene_delete_receipts(receipt_uid,branch_uid,scene_uid,idempotency_key,"
+                "preview_digest,expected_version,resulting_version,actor,reason,deleted_counts,created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (receipt_uid, branch_uid, scene_uid, key, preview_digest,
+                 expected_version, current_version, actor, reason,
+                 json.dumps(deleted_counts, ensure_ascii=False, sort_keys=True), now))
+            if self.db.query("PRAGMA foreign_key_check"):
+                raise StorageError("foreign_key_check failed after scene permanent delete")
+            self.db.commit()
+            return {"status": "completed", "replayed": False, "receipt_uid": receipt_uid,
+                    "branch_uid": branch_uid, "scene_uid": scene_uid,
+                    "idempotency_key": key, "preview_digest": preview_digest,
+                    "expected_version": expected_version, "resulting_version": current_version,
+                    "actor": actor, "reason": reason, "deleted_counts": deleted_counts,
+                    "created_at": now}
+        except Exception:
+            self.db.rollback()
+            raise
 
     def set_scene_archived(self, branch_uid, scene_uid, archived, expected_version):
         """Reversibly hide/show a scene in one branch; never delete shared history.

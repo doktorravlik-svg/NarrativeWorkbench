@@ -6,7 +6,7 @@ SCHEMA_VERSION / ADAPTER_RELEASE ниже. Тесты: python -m unittest discov
 import re, os, json, hashlib, sqlite3, time, uuid, threading, importlib.util
 from novelforge_maintenance import MaintenanceLease
 
-SCHEMA_VERSION = "0.2.9"
+SCHEMA_VERSION = "0.2.10"
 ADAPTER_RELEASE = "0.2.3.0-rc1"
 CORE_COMPAT = ">=2.2.4,<2.3"
 ROLLBACK_MAX_RETRIES = 3
@@ -78,6 +78,11 @@ class ValidationError(Exception): pass
 class StorageError(Exception): pass
 class NotFoundError(StorageError): pass
 class VersionConflict(Exception): pass
+class SceneDeleteBlocked(StorageError):
+    """Permanent scene delete refused by protected or shared dependencies."""
+    def __init__(self, blockers):
+        self.blockers = list(blockers)
+        super().__init__("scene permanent delete is blocked: " + ", ".join(self.blockers))
 
 # ---------- строгий разделитель полей ----------
 def split_pipe(s):

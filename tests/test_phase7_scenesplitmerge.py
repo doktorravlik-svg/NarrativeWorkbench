@@ -538,7 +538,7 @@ class SceneLifecycleConsolidatedTests(unittest.TestCase):
         self.assertEqual(first, a.preview_scene_permanent_delete("b1", uid))
         self.assertEqual(first["chapter_uid"], fx.chapter["chapter_uid"])
         self.assertIn("scene_queue", first["references"])
-        self.assertFalse(first["inventory_complete"])
+        self.assertTrue(first["inventory_complete"])
         self.assertFalse(first["delete_enabled"])
         self.assertEqual(a.get_state_version("b1"), v)
 
@@ -818,7 +818,7 @@ class P0LifecycleTerminalAndPreviewTests(unittest.TestCase):
             preview = a.preview_scene_permanent_delete("b1", uid)
             self.assertEqual(preview["lifecycle_state"], "tombstoned")
             self.assertFalse(preview["delete_enabled"])
-            self.assertFalse(preview["inventory_complete"])
+            self.assertTrue(preview["inventory_complete"])
         finally:
             if second is not None:
                 second.close()

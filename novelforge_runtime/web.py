@@ -40,7 +40,7 @@ from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
 from novelforge_adapter.candidates import apply_regex_postprocessing
-from novelforge_adapter.common import NotFoundError
+from novelforge_adapter.common import NotFoundError, SceneDeleteBlocked
 
 
 def _sync_runtime_profile_after_save(runtime, name, saved):
@@ -924,8 +924,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     target_type = (query.get("target_type") or [""])[0]
                     target_uid = (query.get("target_uid") or [""])[0]
                     action = (query.get("action") or ["archive"])[0]
-                    if not branch_uid or not target_uid or target_type not in ("scene", "chapter"):
-                        raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
+                    if not branch_uid or not target_uid or target_type not in ("scene", "chapter", "book"):
+                        raise ValueError("branch_uid, target_type (scene/chapter/book) and target_uid are required")
                     if action not in ("archive", "restore"):
                         raise ValueError("action must be archive or restore")
                     self._send(200, {"ok": True, "preview": adapter.preview_writing_lifecycle(
@@ -1453,8 +1453,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     reason = data.get("reason")
                     if not isinstance(branch_uid, str) or not branch_uid.strip():
                         raise ValueError("branch_uid is required")
-                    if target_type not in ("scene", "chapter"):
-                        raise ValueError("target_type must be scene or chapter")
+                    if target_type not in ("scene", "chapter", "book"):
+                        raise ValueError("target_type must be scene, chapter or book")
                     if not isinstance(target_uid, str) or not target_uid.strip():
                         raise ValueError("target_uid is required")
                     if action not in ("archive", "restore"):
@@ -1468,6 +1468,42 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     result = adapter.set_writing_lifecycle(
                         branch_uid, target_type, target_uid, action, expected, digest, reason)
                     self._send(200, {"ok": True, "result": result})
+                elif self.path == "/api/writing/permanent-delete":
+                    branch_uid = data.get("branch_uid")
+                    scene_uid = data.get("scene_uid")
+                    expected = data.get("expected_version")
+                    digest = data.get("preview_digest")
+                    idempotency_key = data.get("idempotency_key")
+                    explicit = data.get("explicit_confirmation")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if not isinstance(scene_uid, str) or not scene_uid.strip():
+                        raise ValueError("scene_uid is required")
+                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    if not isinstance(digest, str) or len(digest) != 64:
+                        raise ValueError("preview_digest must be a SHA-256 digest")
+                    if (not isinstance(idempotency_key, str) or not idempotency_key.strip()
+                            or len(idempotency_key) > 128):
+                        raise ValueError("idempotency_key must be 1-128 characters")
+                    if explicit is not True:
+                        raise ValueError("explicit_confirmation must be true")
+                    reason = data.get("reason", "explicit scene permanent delete")
+                    actor = data.get("actor", "author")
+                    if not isinstance(reason, str) or not reason.strip() or len(reason) > 2000:
+                        raise ValueError("reason must be 1-2000 characters")
+                    if not isinstance(actor, str) or not actor.strip():
+                        raise ValueError("actor must be non-empty text")
+                    try:
+                        result = adapter.delete_scene_permanently(
+                            branch_uid, scene_uid, expected, digest, idempotency_key,
+                            explicit_confirmation=True, actor=actor, reason=reason)
+                    except SceneDeleteBlocked as exc:
+                        self._send(409, {"ok": False,
+                                         "error": {"type": "SceneDeleteBlocked", "message": str(exc)},
+                                         "blockers": exc.blockers})
+                    else:
+                        self._send(200, {"ok": True, "result": result})
                 elif self.path == "/api/source-policy":
                     # Explicit author classification with compare-and-swap.
                     # The core method records append-only audit history

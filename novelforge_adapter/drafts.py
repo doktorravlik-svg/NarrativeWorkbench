@@ -19,8 +19,11 @@ class DraftMixin:
             sql = ("SELECT 1 FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
                    "JOIN writing_projects p ON p.project_uid=b.project_uid JOIN branches br ON br.branch_uid=? "
                    "WHERE c.chapter_uid=? AND p.story_uid=br.story_uid")
+        elif object_type == "book":
+            sql = ("SELECT 1 FROM writing_books b JOIN writing_projects p ON p.project_uid=b.project_uid "
+                   "JOIN branches br ON br.branch_uid=? WHERE b.book_uid=? AND p.story_uid=br.story_uid")
         else:
-            raise StorageError("object_type must be scene or chapter")
+            raise StorageError("object_type must be book, scene or chapter")
         return bool(self.db.query(sql,(branch_uid,object_uid)))
 
     def _writing_audit(self, branch_uid, object_type, object_uid, draft_uid, action,

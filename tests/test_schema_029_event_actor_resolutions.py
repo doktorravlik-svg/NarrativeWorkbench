@@ -48,9 +48,9 @@ class Schema029Tests(unittest.TestCase):
         return rows[0]["record_uid"]
 
     def test_fresh_schema_and_upgrade_from_028_preserves_policy_audit(self):
-        self.assertEqual(SCHEMA_VERSION, "0.2.9")
+        self.assertEqual(SCHEMA_VERSION, "0.2.10")
         self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.9")
+            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.10")
         tables = {r["name"] for r in self.adapter.db.query(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         self.assertTrue({"event_actor_resolutions", "event_actor_resolution_audit"}.issubset(tables))
@@ -89,7 +89,7 @@ class Schema029Tests(unittest.TestCase):
         upgraded = Adapter(path, REGISTRY)
         try:
             self.assertEqual(upgraded.db.query(
-                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.9")
+                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.10")
             audit_rows = upgraded.db.query(
                 "SELECT policy_revision,changed_by,reason FROM writing_source_policy_audit "
                 "WHERE branch_uid='main' AND source_uid=?", (note["note_uid"],))

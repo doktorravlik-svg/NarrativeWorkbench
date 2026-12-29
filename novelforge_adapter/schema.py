@@ -100,6 +100,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.7", self._mig_027),
                 ("0.2.8", self._mig_028),
                 ("0.2.9", self._mig_029),
+                ("0.2.10", self._mig_0210),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -518,6 +519,106 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         if not {"trg_event_actor_resolution_audit_no_update",
                 "trg_event_actor_resolution_audit_no_delete"}.issubset(triggers):
             raise StorageError("missing append-only Event actor resolution audit triggers")
+
+    def _mig_0210(self):
+        """Schema 0.2.10: book-level lifecycle state and permanent scene delete receipts."""
+        tables = self.db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        for table in tables:
+            for fk in self.db.query("PRAGMA foreign_key_list(" + table["name"] + ")"):
+                if fk["table"] == "writing_object_state":
+                    raise StorageError("cannot rebuild writing_object_state with inbound foreign keys")
+        old_triggers = [dict(r) for r in self.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger' AND tbl_name='writing_object_state'")]
+        self.db.exec("""
+            CREATE TABLE writing_object_state_0210 (
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                object_type TEXT NOT NULL CHECK(object_type IN ('book','chapter','scene')),
+                object_uid TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','drafting','review','accepted','archived')),
+                outline_text TEXT NOT NULL DEFAULT '', accepted_draft_uid TEXT,
+                metadata TEXT NOT NULL DEFAULT '{}', content_hash TEXT NOT NULL DEFAULT '',
+                lifecycle_state TEXT NOT NULL DEFAULT 'active' CHECK(lifecycle_state IN ('active','inactive','tombstoned')),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(branch_uid,object_type,object_uid)
+            )
+        """)
+        self.db.exec(
+            "INSERT INTO writing_object_state_0210 (branch_uid,object_type,object_uid,status,outline_text,"
+            "accepted_draft_uid,metadata,content_hash,lifecycle_state,updated_at) "
+            "SELECT branch_uid,object_type,object_uid,status,outline_text,accepted_draft_uid,"
+            "metadata,content_hash,lifecycle_state,updated_at FROM writing_object_state")
+        self.db.exec("DROP TABLE writing_object_state")
+        # Other tables' triggers reference writing_object_state by name; legacy
+        # rename mode skips cross-trigger validation while the table is swapped.
+        self.db.exec("PRAGMA legacy_alter_table = ON")
+        try:
+            self.db.exec("ALTER TABLE writing_object_state_0210 RENAME TO writing_object_state")
+        finally:
+            self.db.exec("PRAGMA legacy_alter_table = OFF")
+        self.db.exec("CREATE INDEX IF NOT EXISTS idx_writing_object_state_lookup "
+                     "ON writing_object_state(branch_uid,object_type,lifecycle_state)")
+        book_owner_insert = """CREATE TRIGGER trg_writing_object_state_owner_insert BEFORE INSERT ON writing_object_state BEGIN
+ SELECT CASE
+ WHEN NEW.object_type='book' AND NOT EXISTS (SELECT 1 FROM writing_books b JOIN writing_projects p ON p.project_uid=b.project_uid JOIN branches br ON br.branch_uid=NEW.branch_uid WHERE b.book_uid=NEW.object_uid AND p.story_uid=br.story_uid)
+ THEN RAISE(ABORT,'writing book does not belong to branch story')
+ WHEN NEW.object_type='chapter' AND NOT EXISTS (SELECT 1 FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid JOIN writing_projects p ON p.project_uid=b.project_uid JOIN branches br ON br.branch_uid=NEW.branch_uid WHERE c.chapter_uid=NEW.object_uid AND p.story_uid=br.story_uid)
+ THEN RAISE(ABORT,'writing chapter does not belong to branch story')
+ WHEN NEW.object_type='scene' AND NOT EXISTS (SELECT 1 FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid JOIN writing_books b ON b.book_uid=c.book_uid JOIN writing_projects p ON p.project_uid=b.project_uid JOIN branches br ON br.branch_uid=NEW.branch_uid WHERE s.scene_uid=NEW.object_uid AND p.story_uid=br.story_uid)
+ THEN RAISE(ABORT,'writing scene does not belong to branch story') END;
+END"""
+        book_owner_update = (book_owner_insert
+            .replace("trg_writing_object_state_owner_insert", "trg_writing_object_state_owner_update")
+            .replace("BEFORE INSERT", "BEFORE UPDATE OF branch_uid,object_type,object_uid"))
+        for trigger in old_triggers:
+            if trigger["name"] == "trg_writing_object_state_owner_insert":
+                self.db.exec(book_owner_insert)
+            elif trigger["name"] == "trg_writing_object_state_owner_update":
+                self.db.exec(book_owner_update)
+            else:
+                self.db.exec(trigger["sql"])
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS scene_delete_receipts (
+                receipt_uid TEXT PRIMARY KEY,
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                scene_uid TEXT NOT NULL CHECK(length(trim(scene_uid))>0),
+                idempotency_key TEXT NOT NULL CHECK(length(trim(idempotency_key))>0),
+                preview_digest TEXT NOT NULL CHECK(length(preview_digest)=64),
+                expected_version INTEGER NOT NULL CHECK(expected_version>=0),
+                resulting_version INTEGER NOT NULL CHECK(resulting_version>expected_version),
+                actor TEXT NOT NULL CHECK(length(trim(actor))>0),
+                reason TEXT NOT NULL CHECK(length(trim(reason))>0),
+                deleted_counts TEXT NOT NULL CHECK(json_valid(deleted_counts) AND json_type(deleted_counts)='object'),
+                created_at INTEGER NOT NULL,
+                UNIQUE(branch_uid, idempotency_key),
+                UNIQUE(branch_uid, scene_uid)
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_scene_delete_receipts_no_update
+            BEFORE UPDATE ON scene_delete_receipts BEGIN
+            SELECT RAISE(ABORT,'scene delete receipts are append-only'); END""")
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_scene_delete_receipts_no_delete
+            BEFORE DELETE ON scene_delete_receipts BEGIN
+            SELECT RAISE(ABORT,'scene delete receipts are append-only'); END""")
+        if self.db.query("PRAGMA foreign_key_check"):
+            raise StorageError("foreign_key_check failed after schema 0.2.10 migration")
+
+    def _verify_book_lifecycle_and_scene_delete_schema(self):
+        ddl = self.db.query("SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_object_state'")
+        normalized = "".join(str(ddl[0]["sql"] or "").lower().split()) if ddl else ""
+        if "object_typein('book','chapter','scene')" not in normalized:
+            raise StorageError("writing_object_state does not support book lifecycle")
+        triggers = {r["name"]: str(r["sql"] or "") for r in self.db.query(
+            "SELECT name,sql FROM sqlite_master WHERE type='trigger'")}
+        for name in ("trg_writing_object_state_owner_insert", "trg_writing_object_state_owner_update"):
+            if "writing_books" not in triggers.get(name, "") or "'book'" not in triggers.get(name, ""):
+                raise StorageError("missing book ownership guard in " + name)
+        expected = {"receipt_uid","branch_uid","scene_uid","idempotency_key","preview_digest",
+                    "expected_version","resulting_version","actor","reason","deleted_counts","created_at"}
+        actual = {r["name"] for r in self.db.query("PRAGMA table_info(scene_delete_receipts)")}
+        if actual != expected:
+            raise StorageError("invalid scene delete receipt schema")
+        if not {"trg_scene_delete_receipts_no_update", "trg_scene_delete_receipts_no_delete"}.issubset(triggers):
+            raise StorageError("missing append-only scene delete receipt triggers")
 
     def _verify_trigram_search_index(self):
         rows = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
@@ -1317,6 +1418,8 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             if "reason" not in audit_cols:
                 raise StorageError("missing writing_source_policy_audit.reason column")
             self._verify_event_actor_resolution_schema()
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,10):
+            self._verify_book_lifecycle_and_scene_delete_schema()
         if self._ver_tuple(SCHEMA_VERSION) >= (0,2,3):
             invalid_policy = self.db.query(
                 "SELECT COUNT(*) AS n FROM ledger WHERE "
