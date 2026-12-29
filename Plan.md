@@ -2,6 +2,15 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Этап 2E (часть 0): SillyTavern 1.20.2 patch, docs и синхронизация планов
+
+- [x] **SillyTavern 1.20.2 host patch (`patches/sillytavern-1.20.2/0001-world-info-preinjection.patch`):** версия-пинированный патч `ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4` применяется к 1.20.2 вербатим (проверено через GitHub compare API — ни один из 7 патченных host-файлов не изменился между 1.20.1 `591f1ebe` и 1.20.2); CI-шаг «Apply-check pinned SillyTavern 1.20.2 host patch» в `.github/workflows/adapter-tests.yml` делает apply/reverse-check + `node --check` на точном 1.20.2 source.
+- [x] **Тесты:** `tests/test_sillytavern_preinjection_patch.py` — добавлены `test_120_2_patch_is_pinned_and_contains_fail_closed_hook_and_native_writer_fence` и `test_120_2_unified_diff_hunk_counts_are_consistent` (те же маркеры контента + hunk-consistency); 5/5 PASS.
+- [x] **Документация:** `docs/SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md` дополнен разделом «Implementation update — 29.12.2026 (SillyTavern 1.20.2 support)»; `docs/SILLYTAVERN_1_20_1_PROVIDER_DISPATCH_AUDIT.md` — строка про 1.20.2 support; `sillytavern-server-plugin/README.md` и `sillytavern-extension/README.md` обновлены (compatibility target: 1.20.1 / 1.20.2, патч-путь, CI-шаг).
+- [x] **Планы:** `PLAN2.md` — добавлен пункт «Add SillyTavern 1.20.2 to the compatibility matrix»; `remaining-plan-2-3-4-consolidated.md` — 2B-остатки (upstream/downstream + ACL-граф, blast radius, `build_impact_context_pack`, stress/NetworkX) отмечены `[x]` и добавлена запись про SillyTavern 1.20.2.
+- [x] **Git Sync & Commit:** коммит `8a8e197a` «Documentation: update SillyTavern 1.20.2 support in plans, READMEs and audits» запушен в `origin/work/novelforge-output-contract-e1-e8`.
+- **Next step:** продолжить Этап 2E UI lifecycle (context pack preview, WAL crash-matrix UI, UI lifecycle hooks) по `remaining-plan-2-3-4-consolidated.md`.
+
 ## 2026-12-29 — Этап 2B (часть 2): Impact graph, blast radius, Impact Context Pack (backend)
 
 HEAD до батча: `6ca1b70f455b5f53833a28b8ec8c33d7931a6230` (Этап 2A Book lifecycle UI; CI runs `52465658752`/`52465665659` — оба PASS).
