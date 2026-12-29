@@ -1061,7 +1061,18 @@
         "subtitle": "Aperçu en lecture seule",
         "note": "Affiche les vérifications de continuité susceptibles d'être affectées à partir de la scène ou du chapitre sélectionné, ainsi que les rapports enregistrés dont la source ou le contexte peut être obsolète.",
         "run": "Analyser la scène / le chapitre sélectionné",
-        "empty": "Sélectionnez une scène ou un chapitre pour analyser l'impact."
+        "empty": "Sélectionnez une scène ou un chapitre pour analyser l'impact.",
+        "scope": "Scope",
+        "scopeForward": "Scene forward",
+        "scopeChapter": "Chapter",
+        "scopeBook": "Book",
+        "povChar": "POV character",
+        "blastRadius": "Blast radius",
+        "truncated": "Truncated",
+        "limitReached": "Limit reached",
+        "aclFiltered": "Some items were hidden by your access policy.",
+        "invalidScope": "Select a valid scope",
+        "placeholder": "Enter POV character UID"
       },
       "contextPack": {
         "title": "Inspecteur du Context Pack",

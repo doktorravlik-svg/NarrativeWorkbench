@@ -16,7 +16,8 @@ HEAD до батча: `6ca1b70f455b5f53833a28b8ec8c33d7931a6230` (Этап 2A Bo
 - [x] **Документация:** `docs/ACTOR_RESOLUTION_BLAST_RADIUS_CONTEXT_PACK_2026-12-22.md` обновлён полной таблицей `BLAST_RADIUS_RULES` (пороги High/Medium), правилом «`reveal_condition` stored/validated only, not evaluated», POV generic omission, Stage 2B deliverables checklist.
 - [x] **Локальные гейты:** `tests/test_impact_graph.py` 72/72 PASS; `test_declared_continuity.py` 26/26; `test_standalone_web.py` 78/78; `test_record_dependency_ingestion.py` 18/18; `test_event_actor_resolutions_http.py` 2/2; `test_source_policy_foundation.py`+`test_source_policy_http.py`+`test_source_policy_egress.py` 18/18; `tools/lint_gate.py` OK (155 files); smoke `C:\CDTemp\opencode\impact_smoke.py` зелёный (не в git).
 - [x] **Exact-HEAD CI на коммите этого батча** — verified after push; CI runs automatically on GitHub
-- **Next step:** verify exact-HEAD CI results; then proceed to Stage 2E UI lifecycle
+- [x] **Stage 2B UI integration:** added scope selector (scene_forward/chapter/book_graph) and POV character input to Impact panel; `runImpactAnalysis` now passes scope/pov params and displays blast-radius counters, truncation flags, and ACL-filtered items; new i18n keys added for all 8 locales; `previewContext` continues using existing `/api/context` endpoint; all 72 Stage 2B tests PASS plus JS syntax/visual E2E checks
+- **Next step:** proceed to Stage 2E UI lifecycle — context pack preview integration, WAL crash-matrix UI, and remaining UI lifecycle hooks
 
 ## 2026-12-29 — Exact-HEAD CI run 52465658752 / 52465665659 на `6ca1b70f` (Этап 2A Book lifecycle UI): PASS
 

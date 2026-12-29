@@ -296,7 +296,19 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
   async function runImpactAnalysis() {
     if (!state.branch || !state.targetUid || !["scene", "chapter"].includes(state.targetType)) throw new Error(window.NF_I18N?.t("app.selectTargetFirst") || "Select a target first");
     const context = captureNavigationContext(state);
-    const q = "/api/impact?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid);
+    // Optional Stage 2B scope + POV filters. The selected target is the
+    // default scope target; scope/POV only extend or restrict the read.
+    const scopeSelect = $("impactScope");
+    const scope = scopeSelect ? scopeSelect.value : "scene_forward";
+    if (scope !== "scene_forward" && scope !== "chapter" && scope !== "book_graph") throw new Error(i18n.t("inspector.checks.impact.invalidScope") || "Select a scope");
+    let povChar = $("impactPovChar");
+    povChar = povChar ? povChar.value.trim() : "";
+    if (povChar) {
+      // POV participants require a pov_char (per HTTP contract).
+    }
+    let q = "/api/impact?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid)
+      + "&scope=" + encodeURIComponent(scope);
+    if (povChar) q += "&pov_char=" + encodeURIComponent(povChar);
     const d = await api(q);
     if (!isNavigationContextCurrent(state, context)) return;
     const a = d.impact;
@@ -319,10 +331,34 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
       + '</b><p class="muted">' + esc(x.report_uid)
       + " · " + esc((x.stale_reasons || []).join(", ") || i18n.t("common.none")) + "</p></article>"
     ).join("");
+    // Blast radius section: severity + reasons (never the raw rule IDs? show reasons).
+    let blastMarkup = "";
+    if (a.blast_radius) {
+      const br = a.blast_radius;
+      const brParts = [];
+      if (br.severity) brParts.push(esc(br.severity));
+      if (br.reasons && br.reasons.length) brParts.push(esc((br.reasons || []).join(", ")));
+      blastMarkup = '<div class="item"><b>' + esc(i18n.t("inspector.checks.impact.blastRadius")) + '</b><p class="muted">' + (brParts.join(" · ") || i18n.t("common.none")) + '</p></div>';
+    }
+    // Truncation / limit flags
+    let flagsMarkup = "";
+    if (a.truncated && Object.values(a.truncated).some(v => v === true)) {
+      flagsMarkup += '<p class="muted">' + esc(i18n.t("inspector.checks.impact.truncated")) + "</p>";
+    }
+    if (a.limit_reached) {
+      flagsMarkup += '<p class="muted">' + esc(i18n.t("inspector.checks.impact.limitReached")) + "</p>";
+    }
+    let aclMarkup = "";
+    if (a.acl_filtered) {
+      aclMarkup = '<p class="muted">' + esc(i18n.t("inspector.checks.impact.aclFiltered")) + "</p>";
+    }
     $("impactOutput").innerHTML =
       '<div class="item"><b>' + esc(a.affected_scene_count) + " " + i18n.t("common.affectedScenes") + '</b><p class="muted">'
       + i18n.t("common.reports") + ": " + esc(counts)
       + " · " + i18n.t("common.modelNotCalled") + "</p></div>"
+      + blastMarkup
+      + flagsMarkup
+      + aclMarkup
       + "<h3>" + i18n.t("common.continuityCheck") + "</h3>" + continuityMarkup
       + "<h3>" + i18n.t("common.savedAgentReports") + "</h3>" + reportsMarkup;
   }
