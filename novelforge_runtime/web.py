@@ -847,6 +847,28 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     preview = adapter.preview_cross_domain_impact(
                         branch_uid, record_uid, expected_version, limit=limit)
                     self._send(200, {"ok": True, "preview": preview})
+                elif parsed.path == "/api/event-actor-resolutions":
+                    # Explicit author decisions for ambiguous Event actor refs.
+                    # Author mode (no pov_char) shows every stored decision with
+                    # its live staleness; POV mode omits decisions bound to
+                    # Events invisible to that POV (generic omission).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    event_uid = (query.get("event_uid") or [""])[0].strip() or None
+                    pov_char = (query.get("pov_char") or [""])[0].strip() or None
+                    raw_participants = (query.get("participants") or [""])[0].strip()
+                    participants = []
+                    if raw_participants:
+                        participants = [item.strip() for item in raw_participants.split(",")]
+                        if any(not item for item in participants):
+                            raise ValueError(
+                                "participants must be non-empty comma-separated identifiers")
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    if participants and not pov_char:
+                        raise ValueError("participants requires pov_char")
+                    resolutions = adapter.list_event_actor_resolutions(
+                        branch_uid, event_uid, pov_char=pov_char, participants=participants)
+                    self._send(200, {"ok": True, "resolutions": resolutions})
                 elif parsed.path == "/api/state/version":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:
@@ -1640,6 +1662,33 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         expected_revision=expected_revision,
                         expected_source_hash=expected_source_hash)
                     self._send(200, {"ok": True, "policy": result})
+                elif self.path == "/api/event-actor-resolutions":
+                    # Explicit, CAS-fenced author resolution for one ambiguous
+                    # Event actor ref; bound to the Event digest and recorded
+                    # in append-only event_actor_resolution_audit.
+                    branch_uid = data.get("branch_uid")
+                    event_uid = data.get("event_uid")
+                    actor_ref = data.get("actor_ref")
+                    entity_uid = data.get("entity_uid")
+                    reason = data.get("reason")
+                    actor = data.get("actor")
+                    expected = data.get("expected_version")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    for key, value in (("event_uid", event_uid), ("actor_ref", actor_ref),
+                                       ("entity_uid", entity_uid), ("reason", reason),
+                                       ("actor", actor)):
+                        if not isinstance(value, str) or not value.strip():
+                            raise ValueError(key + " is required")
+                    if len(reason) > 2000:
+                        raise ValueError("reason exceeds 2000 characters")
+                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    result = adapter.set_event_actor_resolution(
+                        branch_uid, event_uid, actor_ref, entity_uid,
+                        reason=reason, actor=actor, expected_version=expected)
+                    self._send(200, {"ok": True, "resolution": result,
+                                     "state_version": adapter.get_state_version(branch_uid)})
                 elif self.path == "/api/canon-proposals":
                     branch_uid = data.get("branch_uid")
                     action = data.get("action")

@@ -2,6 +2,17 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Этап 2B (часть 1): HTTP Event actor resolutions
+
+HEAD до батча: `0428d4920901899ec8e5e18873e556eb1aca37a0` (docs-запись CI 1D; docs-only runs `52459787494` push / `52459794510` pull_request — оба `success`).
+
+- [x] **HTTP-маршруты (`web.py`):** `GET /api/event-actor-resolutions?branch_uid=...` (опциональные `event_uid`, `pov_char`, comma-separated `participants`; `participants` без `pov_char` → 400; пустые сегменты → 400; авторский режим отдаёт все решения со `stale`/`staleness_reason`/`applied`, POV-режим generically опускает решения скрытых от POV событий) и `POST /api/event-actor-resolutions` (`branch_uid`, `event_uid`, `actor_ref`, `entity_uid`, `reason` 1..2000, `actor`, `expected_version`; 400 валидация, 404 `NotFoundError` для неизвестного Event, 409 `VersionConflict`, 422 `StorageError` для actor/entity/lifecycle ошибок, 200 `{resolution, state_version}`). Используются существующие `set_event_actor_resolution`/`list_event_actor_resolutions` (Schema 0.2.9) без изменения схемы.
+- [x] **Тесты:** новый `tests/test_event_actor_resolutions_http.py` (2 теста: HTTP validation/roundtrip + append-only audit + stale после изменения Event + ревизия 2; POV-фильтр visible/hidden + omniscient + Impact preview roundtrip `ambiguous → resolved(author_explicit) → ambiguous(author_resolution_stale)`), добавлен в CI-шаг «Test Event actor resolution HTTP routes» и py_compile.
+- [x] **Документация:** новый `docs/EVENT_ACTOR_RESOLUTIONS_0.2.9.md` (хранение/audit/HTTP/тесты).
+- [x] **Локальные гейты:** `test_event_actor_resolutions_http.py` 2/2; `test_schema_029_event_actor_resolutions.py` 4/4; `test_record_dependency_ingestion.py` 18/18; `test_source_policy_http.py` 4/4; `test_summary_taint_http.py` 4/4; `test_book_lifecycle_and_scene_delete.py` 5/5; `test_standalone_web.py` 78/78; `tools/lint_gate.py` OK (154 файла); `test_novelforge_complete.py` PASS.
+- [ ] **Exact-HEAD CI на коммите этого батча** — проверить после push; записать следующим датированным блоком.
+- **Next step:** остальные части 2B (upstream/prerequisites + ACL-граф, blast radius, `build_impact_context_pack`, stress/NetworkX parity) и 2A UI lifecycle / Impact UI (`continuity.js`); 2E, 2F, 3.
+
 ## 2026-12-29 — Exact-HEAD CI run 52459440639 на `d1977752` (Этап 1D): PASS
 
 - [x] **`adapter-tests` run `52459440639`** (push на `d19777527bd558406e5d5e8360431daff750bd6d`; PR run `52459445095`): все 3 джобы `success` — `adapter-tests` (world-info registry/path/worker/patch тесты), `Pinned SillyTavern 1.20.1 native plugin-loader smoke` (обновлённый live smoke: реальный authorize/TOCTOU/overlap/abort + capture-provider, patch apply/rollback), `Windows cross-process storage tests` (включая Windows recovery-specific Node tests). Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52459440639
