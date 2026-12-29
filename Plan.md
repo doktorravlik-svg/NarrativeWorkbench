@@ -2,6 +2,11 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Exact-HEAD CI run 52461665416 на `33eec024` (Этап 2B, HTTP actor resolutions): PASS
+
+- [x] **`adapter-tests` run `52461665416`** (push на `33eec0246bfe07cdf1f16e5dfbaddc48c6d5b919`; PR run `52461670958`): все 3 джобы `success` — `adapter-tests` (включая новый шаг «Test Event actor resolution HTTP routes»), `Pinned SillyTavern 1.20.1 native plugin-loader smoke`, `Windows cross-process storage tests`. Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52461665416
+- **Next step:** остальные части 2B (upstream/downstream + ACL-граф, blast radius, `build_impact_context_pack`, stress/NetworkX parity) и 2A UI lifecycle / Impact UI (`continuity.js`); 2E, 2F, 3.
+
 ## 2026-12-29 — Этап 2B (часть 1): HTTP Event actor resolutions
 
 HEAD до батча: `0428d4920901899ec8e5e18873e556eb1aca37a0` (docs-запись CI 1D; docs-only runs `52459787494` push / `52459794510` pull_request — оба `success`).
