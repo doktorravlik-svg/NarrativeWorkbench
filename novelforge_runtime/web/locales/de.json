@@ -1085,6 +1085,18 @@
         "droppedSources": "Verworfene Quellen",
         "ready": "Kontextvorschau bereit; kein Modellaufruf erfolgt"
       },
+      "walStatus": {
+        "title": "WAL-Crash-Matrix",
+        "subtitle": "Schreibgeschützte Diagnose",
+        "note": "Zeigt ungelöste WAL-Transaktionen aus der SQLite-Crash-Recovery-Matrix. Keine Schreibvorgänge.",
+        "run": "WAL-Wiederherstellungsprüfung ausführen",
+        "checking": "WAL wird geprüft…",
+        "ok": "WAL sauber",
+        "issues": "WAL enthält ungelöste Transaktionen",
+        "selectBranch": "Wählen Sie zuerst einen Zweig aus",
+        "counts": "Ungelöst: {unresolved} · Benötigt manuell: {manual}",
+        "unresolved": "Ungelöste Transaktionen"
+      },
       "editorialReview": {
         "title": "Lektoratsprüfung",
         "subtitle": "Belegbasiert · schreibgeschützt",

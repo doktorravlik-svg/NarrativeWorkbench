@@ -1085,6 +1085,18 @@
         "droppedSources": "제외된 소스",
         "ready": "컨텍스트 미리보기 준비됨; 모델 호출 없음"
       },
+      "walStatus": {
+        "title": "WAL 충돌 매트릭스",
+        "subtitle": "읽기 전용 진단",
+        "note": "SQLite 충돌 복구 매트릭스의 해결되지 않은 WAL (쓰기 미리 기록 로그) 트랜잭션을 표시합니다. 쓰기 없음.",
+        "run": "WAL 복구 검사 실행",
+        "checking": "WAL 확인 중…",
+        "ok": "WAL 깨끗함",
+        "issues": "WAL에 해결되지 않은 트랜잭션이 있습니다",
+        "selectBranch": "먼저 분기를 선택하세요",
+        "counts": "해결되지 않음: {unresolved} · 수동 필요: {manual}",
+        "unresolved": "해결되지 않은 트랜잭션"
+      },
       "editorialReview": {
         "title": "편집 검토",
         "subtitle": "증거 기반 · 읽기 전용",

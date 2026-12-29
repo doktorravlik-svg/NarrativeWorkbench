@@ -243,6 +243,35 @@ export function createDetailsFeature(deps) {
     if (typeof updateEditorWordCount === "function") refreshTargetProgress = updateEditorWordCount;
   }
 
+  function renderWalStatus(wal) {
+    const out = $("walOutput");
+    if (!out) return;
+    out.replaceChildren();
+    const summary = document.createElement("div");
+    summary.className = "item";
+    const unresolved = wal?.unresolved_count ?? 0;
+    const manual = wal?.needs_manual_count ?? 0;
+    summary.textContent = window.NF_I18N?.t("inspector.checks.walStatus.counts", { unresolved, manual }) || ("Unresolved: " + unresolved + " · Needs manual: " + manual);
+    out.appendChild(summary);
+    const list = wal?.unresolved || [];
+    if (list.length) {
+      const details = document.createElement("details");
+      details.className = "item";
+      const sum = document.createElement("summary");
+      sum.textContent = window.NF_I18N?.t("inspector.checks.walStatus.unresolved") || "Unresolved transactions";
+      details.appendChild(sum);
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(list, null, 2);
+      details.appendChild(pre);
+      out.appendChild(details);
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = window.NF_I18N?.t("inspector.checks.walStatus.ok") || "WAL clean";
+      out.appendChild(empty);
+    }
+  }
+
   function bind() {
     if ($("characterArcCanonReview")) $("characterArcCanonReview").onclick = () => {
       const panel = $("canonReviewPanel");
@@ -596,6 +625,22 @@ export function createDetailsFeature(deps) {
       } catch (e) { if (isNavigationContextCurrent(state, context)) status("contextStatus", e.message, true); }
     });
     };
+    const walButton = $("runWalRecoveryCheck");
+    if (walButton) walButton.onclick = () => withButtonBusy("runWalRecoveryCheck", async () => {
+      const context = captureNavigationContext(state);
+      const branchUid = context.branch;
+      if (!branchUid) { status("walStatus", window.NF_I18N?.t("inspector.checks.walStatus.selectBranch") || "Select a branch first", true); return; }
+      status("walStatus", window.NF_I18N?.t("inspector.checks.walStatus.checking") || "Checking WAL…");
+      try {
+        const d = await api("/api/impact/wal-status", { branch_uid: branchUid });
+        if (!isNavigationContextCurrent(state, context)) return;
+        renderWalStatus(d.wal);
+        const ok = d.wal?.ok;
+        status("walStatus", ok ? (window.NF_I18N?.t("inspector.checks.walStatus.ok") || "WAL clean") : (window.NF_I18N?.t("inspector.checks.walStatus.issues") || "WAL has unresolved transactions"), !ok);
+      } catch (e) {
+        status("walStatus", e.message, true);
+      }
+    });
   }
 
   return { bind, loadDetails, saveWriting, clearTargetDetails, loadChapterBoard, loadTimeline, bindBoardNavigation, bindTargetProgressRefresh, refresh: loadDetails };

@@ -1085,6 +1085,18 @@
         "droppedSources": "Sources ignorées",
         "ready": "Aperçu du contexte prêt ; aucun appel au modèle effectué"
       },
+      "walStatus": {
+        "title": "Matrice de journalisation WAL",
+        "subtitle": "Diagnostics en lecture seule",
+        "note": "Affiche les transactions WAL non résolues de la matrice SQLite de récupération après crash. Pas d'écriture.",
+        "run": "Exécuter la vérification de récupération WAL",
+        "checking": "Vérification du WAL…",
+        "ok": "WAL propre",
+        "issues": "WAL contient des transactions non résolues",
+        "selectBranch": "Sélectionnez d'abord une branche",
+        "counts": "Non résolus: {unresolved} · Besoin manuel: {manual}",
+        "unresolved": "Transactions WAL non résolues"
+      },
       "editorialReview": {
         "title": "Révision éditoriale",
         "subtitle": "Basée sur des preuves · lecture seule",

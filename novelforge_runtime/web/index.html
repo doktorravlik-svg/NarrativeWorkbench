@@ -405,6 +405,12 @@
 <div class="toolbar"><button type="button" class="secondary" id="previewContext" data-i18n="inspector.checks.contextPack.preview">Preview context</button><span id="contextStatus" class="status"></span></div>
 <div id="contextOutput" class="stack"></div>
 </details></section>
+<section class="panel stack"><details>
+<summary><span data-i18n="inspector.checks.walStatus.title">WAL crash-matrix</span><span class="pill" data-i18n="inspector.checks.walStatus.subtitle">Read-only diagnostics</span></summary>
+<p class="muted" data-i18n="inspector.checks.walStatus.note">Shows unresolved WAL (write-ahead log) transactions from the SQLite crash-recovery matrix. No writes.</p>
+<div class="toolbar"><button type="button" class="secondary" id="runWalRecoveryCheck" data-i18n="inspector.checks.walStatus.run">Run WAL recovery check</button><span id="walStatus" class="status"></span></div>
+<div id="walOutput" class="stack"></div>
+</details></section>
 <section class="panel stack">
 <div class="topline"><h2 data-i18n="editor.highlights.title">Editor highlights</h2><span class="muted" data-i18n="editor.highlights.subtitle">Overlays only — text is never changed</span></div>
 <label class="check-row"><input type="checkbox" id="toggleHighlightRepeats"> <span data-i18n="editor.highlights.repeatsToggle">Highlight repeated phrases</span></label>

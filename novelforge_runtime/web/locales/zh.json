@@ -1085,6 +1085,18 @@
         "droppedSources": "已丢弃的来源",
         "ready": "上下文预览已就绪；未调用模型"
       },
+      "walStatus": {
+        "title": "WAL crash-矩阵",
+        "subtitle": "只读诊断",
+        "note": "显示 SQLite crash-恢复矩阵中的未解决 WAL (Write-Ahead Log) 事务。无写入。",
+        "run": "执行 WAL 恢复检查",
+        "checking": "检查 WAL…",
+        "ok": "WAL 干净",
+        "issues": "WAL 包含未解决的事务",
+        "selectBranch": "首先选择分支",
+        "counts": "未解决: {unresolved} · 需手动: {manual}",
+        "unresolved": "未解决事务"
+      },
       "editorialReview": {
         "title": "编辑审阅",
         "subtitle": "有据可查 · 只读",

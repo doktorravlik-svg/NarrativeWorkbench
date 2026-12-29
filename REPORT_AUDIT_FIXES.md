@@ -511,3 +511,13 @@ Append-only раздел по AGENTS.md §6.5. Бэкенд-контракт, с
 - Markdown nh3-слой — 8 OK (журнал 01:04); Chromium-пробы по loopback подтверждают геометрию тулбара, restore-чипов и превью кандидатов без page errors
 
 Остаток для ручной браузерной проверки: вкладки Inspector в DE (подписи не обрезаются, Container Queries ≤340px), клик/клавиатура по узлам иерархии, Esc возвращает фокус; детали — `Plan.md` «Следующий шаг».
+---
+
+## 21. Синхронизация контрактов и агентских скиллов под Schema 0.2.10 (2026-12-29)
+
+Append-only запись по `AGENTS.md` (исторические разделы 0–20 сохранены без изменений).
+
+- **Актуализация правил и скиллов (`.agents/skills/`, `AGENTS.md`):**
+  - `novelforge-adapter`: зафиксирована целевая база **Python 3.13+** (портативный `runtime_py` на `3.14.11`, протестировано до `3.15.3`) и **SQLite 3.45+** (`3.55.0`), обязательное закрытие соединений (`ResourceWarning` в 3.13+), отказ от удалённого в 3.14 `sqlite3.version`, нативные JSONB/CTE для графов (Этап 2B) и контракты Schema 0.2.3–0.2.10 (Source Policy, Summary Taint, Book Lifecycle, Permanent Scene Delete, Event Actor Resolutions).
+  - `novelforge-ui` и `references/*`: обновлена целевая браузерная база на **Chrome/Edge 125+, Firefox 128 ESR+, Safari 17.4+** (нативные CSS Nesting `&`, `:has()`, `color-mix()`, `ES2024`; фолбэки сохранены для `field-sizing: content` и `<dialog closedby="any">`), добавлены UI-контракты Schema 0.2.9–0.2.10, выборочное чтение `references/` и обязательные команды гейта (`test_authoring_ui_js.py`, `test_ui_i18n.py`, `tools/lint_gate.py`, `test_authoring_ui_visual_e2e.py`).
+  - `AGENTS.md`: синхронизирован с новой браузерной планкой, append-only таблицами Schema 0.2.10 и реальными путями аудита (`AUDIT_CHECKLIST.md` вместо несуществующего `novelforge-ui-audit`).

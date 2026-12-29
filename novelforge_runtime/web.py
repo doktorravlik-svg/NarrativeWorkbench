@@ -1525,6 +1525,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         pack = adapter.build_impact_context_pack(
                             branch_uid, target_type, target_uid)
                     self._send(200, {"ok": True, "pack": pack})
+                elif self.path == "/api/impact/wal-status":
+                    # Stage 2E: read-only SQLite WAL crash-recovery diagnostics.
+                    wal_status = adapter.get_recovery_status(limit=20)
+                    self._send(200, {"ok": True, "wal": wal_status})
                 elif self.path == "/api/ledger/dependencies":
                     # Pass 2B: append one canonical prerequisite -> dependent edge.
                     # The Adapter performs branch ownership/lifecycle checks and

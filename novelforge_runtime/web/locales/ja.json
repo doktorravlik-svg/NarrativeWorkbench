@@ -1085,6 +1085,18 @@
         "droppedSources": "除外されたソース",
         "ready": "コンテキストプレビューの準備完了。モデル呼び出しは行われていません"
       },
+      "walStatus": {
+        "title": "WALクラッシュマトリックス",
+        "subtitle": "読み取り専用診断",
+        "note": "未解決の WAL (書き込み先行ログ) トランザクションを示す SQLite クラッシュ回復マトリックス。書き込みなし。",
+        "run": "WAL 回復チェックを実行",
+        "checking": "WAL をチェック中…",
+        "ok": "WAL クリーン",
+        "issues": "WAL に未解決トランザクションがあります",
+        "selectBranch": "まずはブランチを選択してください",
+        "counts": "未解決: {unresolved} · 手動対応が必要: {manual}",
+        "unresolved": "未解決トランザクション"
+      },
       "editorialReview": {
         "title": "編集レビュー",
         "subtitle": "証拠ベース · 読み取り専用",

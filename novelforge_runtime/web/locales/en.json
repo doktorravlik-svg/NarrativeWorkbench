@@ -1085,6 +1085,18 @@
         "droppedSources": "Dropped sources",
         "ready": "Context preview ready; no model call made"
       },
+      "walStatus": {
+        "title": "WAL crash-matrix",
+        "subtitle": "Read-only diagnostics",
+        "note": "Shows unresolved WAL (write-ahead log) transactions from the SQLite crash-recovery matrix. No writes.",
+        "run": "Run WAL recovery check",
+        "checking": "Checking WAL…",
+        "ok": "WAL clean",
+        "issues": "WAL has unresolved transactions",
+        "selectBranch": "Select a branch first",
+        "counts": "Unresolved: {unresolved} · Needs manual: {manual}",
+        "unresolved": "Unresolved transactions"
+      },
       "editorialReview": {
         "title": "Editorial Review",
         "subtitle": "Evidence-backed · read-only",
