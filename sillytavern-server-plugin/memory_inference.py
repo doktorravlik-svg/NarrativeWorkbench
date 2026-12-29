@@ -212,17 +212,10 @@ def generate_chapter_synopsis(task, client_factory=None):
         if position <= prior:
             raise ValueError("synopsis_source_order_mismatch")
         prior = position
-    fields = ("provider_id","provider_type","model_id","config_fingerprint",
-              "provider_config_version","pin_policy")
-    if not all(task.get(key) not in (None,"") for key in fields):
-        raise ValueError("legacy_task_provider_unpinned")
-    if task["pin_policy"]!="strict" or int(task["provider_config_version"])!=1:
-        raise ValueError("unsupported_provider_pin_policy")
+    from novelforge_adapter.synopsis_validation import validate_synopsis_task_pin
     config = load_provider_config(selected=task["provider_id"])
-    if (config.get("id")!=task["provider_id"] or config.get("type")!=task["provider_type"]
-            or config.get("model")!=task["model_id"]
-            or provider_config_fingerprint(config)!=task["config_fingerprint"]):
-        raise ValueError("provider_pin_mismatch")
+    validate_synopsis_task_pin(task, config,
+                               fingerprint_fn=provider_config_fingerprint)
     profile_id,profile_version = task.get("profile_id"),task.get("profile_version")
     if not isinstance(profile_id,str) or not profile_id or not isinstance(profile_version,str) or not profile_version:
         raise ValueError("invalid_synopsis_profile_identity")

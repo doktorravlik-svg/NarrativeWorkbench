@@ -2,6 +2,7 @@
 import hashlib
 import time
 from novelforge_runtime.providers import load_provider_config, provider_config_fingerprint
+from novelforge_adapter.synopsis_validation import validate_synopsis_task_pin
 
 class SynopsisProviderMismatch(ValueError):
     """Pinned provider identity cannot be reproduced."""
@@ -82,10 +83,8 @@ def _run_chapter_synopsis(adapter, task, generate, config_loader):
         if task["task_type"] != adapter.MEMORY_TASK_CHAPTER_SYNOPSIS:
             raise SynopsisProviderMismatch("unsupported worker task")
         config = config_loader(selected=task["provider_id"])
-        pin = (config["id"], config["type"], config["model"], provider_config_fingerprint(config))
-        expected = (task["provider_id"], task["provider_type"], task["model_id"], task["config_fingerprint"])
-        if task["provider_config_version"] != 1 or task["pin_policy"] != "strict" or pin != expected:
-            raise SynopsisProviderMismatch("provider configuration changed")
+        validate_synopsis_task_pin(task, config,
+                                    fingerprint_fn=provider_config_fingerprint)
     except (ValueError, KeyError, TypeError):
         if not adapter.quarantine_memory_task(uid, token, "provider pin mismatch or invalid configuration"):
             raise SynopsisLeaseLost("synopsis lease lost")
