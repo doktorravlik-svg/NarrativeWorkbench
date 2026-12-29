@@ -1,6 +1,6 @@
 # NovelForge Vendor & Module Contracts (`references/vendor-contracts.md`)
 
-Single source of truth for third-party libraries in `novelforge_runtime/web/vendor/` and internal ES2022 modules in `novelforge_runtime/web/modules/*.js`. Read this alongside `references/project-structure.md` and `references/design-tokens.md` before adding, updating, or wiring front-end dependencies.
+Single source of truth for third-party libraries in `novelforge_runtime/web/vendor/` and internal ES2024 modules in `novelforge_runtime/web/modules/*.js`. Read this alongside `references/project-structure.md` and `references/design-tokens.md` before adding, updating, or wiring front-end dependencies.
 
 ## 1. Approved Vendor Assets (`novelforge_runtime/web/vendor/`)
 
@@ -38,19 +38,19 @@ Single source of truth for third-party libraries in `novelforge_runtime/web/vend
 * **Lazy-Load Gate:** Must remain `loading: "lazy"` in `vendor-manifest.json` with an explicit `load_trigger` and cold-start test coverage so it is never requested during initial page load.
 * **Keyboard Parity (WCAG 2.2 SC 2.5.7):** Every drag-and-drop list/board backed by `SortableJS` (`modules/navigator.js`, `modules/corkboard.js`) must also provide non-pointer move controls (`Alt+Up/Down`, move dialog, or context actions).
 
-## 3. Internal ES2022 Module Contracts (`novelforge_runtime/web/modules/*.js`)
+## 3. Internal ES2024 Module Contracts (`novelforge_runtime/web/modules/*.js`)
 
 Every existing and future module in `novelforge_runtime/web/modules/` must obey the following contract:
 1. **Static Whitelist Registration:** Register every new `.js` file in `_STATIC_FILES` inside `novelforge_runtime/web.py` and cover it with an HTTP 200 delivery test.
 2. **Explicit Export Inspection:** Inspect a module's actual exported functions, constants, and signatures before wiring callers in `app.js` or sibling modules.
-3. **Zero-Build ES2022 & CSP Compliance:** Use native ES module `import` / `export` with relative `.js` paths, zero CDN URLs, no inline `on*=` attributes, no `<style>` tag injection, no `eval`/`new Function`, and no `navigator.userAgent` sniffing.
+3. **Zero-Build ES2024 & CSP Compliance:** Use native ES module `import` / `export` with relative `.js` paths, zero CDN URLs, no inline `on*=` attributes, no `<style>` tag injection, no `eval`/`new Function`, and no `navigator.userAgent` sniffing.
 4. **IME & Input Safety:** Guard every `keydown` handler with `if (e.isComposing || e.keyCode === 229) return;` and render all untrusted user/LLM strings via `textContent` or safe DOM builders.
 5. **Graceful Optionality:** Optional or lazy-loaded modules must plug into `app.js` via explicit initialization hooks or DOM anchors so core authoring (`Book/Chapter/Scene`, `Freeform`, `RP`, saving, themes, and locales) continues working if an optional module is disabled or deferred.
 6. **Additive UI Layers Contract:**
    * **Status Bar & i18n Hygiene:** Every key read via `NF_I18N.t(...)` (including status-bar goal counters such as `companion.goalToday`) must be defined in all 8 `locales/*.json` dictionaries. Never render raw key names or placeholder dot strings (`………`) inside active `role="status"` / `aria-live` containers.
-   * **Modal Dialog Tier & Legacy Dismissal:** Native `<dialog>` elements created by additive layers (e.g., `dialog.nf-companion-confirm`, shortcuts modal) must sit in the `2000` z-index tier, carry an accessible name (`aria-labelledby` or `aria-label`), set `closedby="any"` alongside explicit `Escape`/backdrop handlers for Chrome 109 / Firefox 115 ESR, and restore focus to `document.activeElement` on close.
+   * **Modal Dialog Tier & Dismissal:** Native `<dialog>` elements created by additive layers (e.g., `dialog.nf-companion-confirm`, shortcuts modal) must sit in the `2000` z-index tier, carry an accessible name (`aria-labelledby` or `aria-label`), set `closedby="any"` alongside explicit `Escape`/backdrop handlers (since `closedby="any"` requires Chrome 134+, Firefox 141+, Safari 27.3+), and restore focus to `document.activeElement` on close.
 
-### Current ES2022 Modules Inventory (`novelforge_runtime/web/modules/*.js` — 40 Modules)
+### Current ES2024 Modules Inventory (`novelforge_runtime/web/modules/*.js` — 40 Modules)
 * **Core State, Shell & Navigation:** `state.js`, `workspace.js`, `navigator.js`, `dom.js`, `statusboard.js`, `details.js`, `shortcuts.js`, `palette.js`, `i18n.js`, `settings.js`, `help.js`, `diagnostics-bootstrap.js`
 * **Editor, Prose, Overlays & Markdown:** `editor.js` (sole AutumnNote wrapper), `mentions.js`, `highlights.js` (CSS Custom Highlight overlays over existing `.an-editable` text nodes; no DOM mutation, no buffer serialization, silent no-op with status line when `CSS.highlights`/`Highlight` are unavailable), `markdown.js` (sole `marked` + `DOMPurify` adapter), `regexpost.js`, `findreplace.js`, `rewrite.js`
 * **Workspace Views & Branching:** `corkboard.js`, `plotgrid.js`, `sceneblueprint.js`, `scenehud.js`, `scenesplitmerge.js`, `branchcompare.js`, `branchgraph.js`

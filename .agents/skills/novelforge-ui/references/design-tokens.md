@@ -46,7 +46,7 @@ All extended tokens must stay synchronized across `:root` (`obsidian`), `:root[d
 * **DO** keep ghost/icon/menu controls on `color: var(--text)` so they remain readable across `obsidian`, `paper`, and `sepia`.
 * **DO** use `outline` (never `box-shadow` alone) for `:focus-visible`, and support `@media (forced-colors: active)`, `@media (prefers-contrast: more)`, and `@media (prefers-reduced-motion: reduce)` on new/updated UI rules (without claiming legacy rules already include them where unverified).
 * **DO** set `forced-color-adjust: none` only on specific color markers/badges when paired with clear text/labels.
-* **DON'T** use `color-mix()` without a solid fallback rule before it for legacy engines (`Chrome 109`, `Firefox 115 ESR`, `Safari 16+`).
+* **DO** use native color-mix() and CSS nesting (&) directly for the modern baseline (Chrome/Edge 125+, Firefox 128 ESR+, Safari 17.4+); keep solid fallbacks only when modifying existing legacy rules.
 * **DON'T** put `container-type: inline-size` on content-autosized elements or rely on `cqi` in `:root` tokens as if scoped to a child pane.
 
 ## 2. Indicators & Statuses

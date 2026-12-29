@@ -1,6 +1,6 @@
 # NovelForge Project Structure & Extension Modules (`references/project-structure.md`)
 
-Reference for the core repository layout, existing ES2022 modules, and rules for connecting optional/pluggable modules without coupling them into `design-tokens.md`.
+Reference for the core repository layout, existing ES2024 modules, and rules for connecting optional/pluggable modules without coupling them into `design-tokens.md`.
 
 ## 1. Core Skeleton & Entry Points
 * **Repository Root:**
@@ -12,20 +12,20 @@ Reference for the core repository layout, existing ES2022 modules, and rules for
   * `NovelForge_v2.2.4.json` & `presets_catalog.json` — read-only baseline presets.
   * `test_novelforge_complete.py` & `tests/` (78 test files) — verification suites (HTTP static delivery, i18n, analytics, JS/AST checks, Markdown XSS/E2E gates, Phase 6–8 suites).
 * **Python Packages:**
-  * `novelforge_adapter/` — SQLite storage layer, migrations (`Schema 0.1.17`), branches, writing hierarchy, drafts, candidates, canon proposals, `AnalyticsMixin`, `SearchMixin` (FTS5 + `morphology.py`), `AgentRole` reports, and orchestration.
+  * `novelforge_adapter/` — SQLite storage layer, migrations (`Schema 0.2.10`), branches, writing hierarchy, drafts, candidates, canon proposals, `AnalyticsMixin`, `SearchMixin` (FTS5 + `morphology.py`), `AgentRole` reports, and orchestration.
   * `novelforge_runtime/` — loopback HTTP server (`web.py`, `127.0.0.1:8765`), CSP headers, `_STATIC_FILES` asset whitelist, LLM providers/routing, exporter/importer, canon extractor, MCP server, and backups.
   * `runtime_py/` — embedded portable CPython runtime for Windows (`python.exe`, `python314.dll`).
 * **Frontend Core (`novelforge_runtime/web/`):**
   * `index.html` — semantic shell, landmarks, `<template>` definitions, and core DOM anchors (`#navigatorPane`, `#writingPane`, `#inspectorPane`, native `<dialog>` overlays).
-  * `style.css` — flat CSS cascade (no `@import`, no `@layer`, no native CSS nesting), themes (`obsidian`, `paper`, `sepia`), and primitives defined in `references/design-tokens.md`.
+  * style.css — deterministic CSS cascade (no @import, no @layer; native CSS nesting & allowed for modern baseline), themes (`obsidian`, `paper`, `sepia`), and primitives defined in `references/design-tokens.md`.
   * `app.js` — application bootstrap, state/version coordination, `WRITING_VIEWS`, global shortcuts, overlay focus management, and orchestration of feature modules.
-  * `global.d.ts` & `jsconfig.json` — zero-build JSDoc/TypeScript type checking (`checkJs: true`, `target: ES2022`).
+  * `global.d.ts` & `jsconfig.json` — zero-build JSDoc/TypeScript type checking (`checkJs: true`, `target: ES2024`).
   * `locales/*.json` & `regions.json` — 8 UI localization dictionaries (`de`, `en`, `fr`, `ja`, `ko`, `ru`, `uk`, `zh`, auto-discovered via `/api/locales`) and 12 regional formatting profiles.
   * `vendor/` — audited standalone local libraries (`AutumnNote Plus v4.3.1` [MIT], `marked 18.4.0` [MIT], `DOMPurify 3.5.1` [MPL-2.0 OR Apache-2.0], `SortableJS 1.15.7` [MIT, lazy], `Lucide 1.92.0` `icons.svg` [ISC], and editor toolbar i18n bundles) tracked in `vendor-manifest.json` and `THIRD_PARTY_NOTICES.md`.
-  * `companion.css` & `modern-layer.css` — styles for additive UI layers (`companion.js`, `modern-layer.js`). **Rule:** Do not add new classic global scripts; implement all future features as ES2022 modules under `modules/*.js`.
+  * `companion.css` & `modern-layer.css` — styles for additive UI layers (`companion.js`, `modern-layer.js`). **Rule:** Do not add new classic global scripts; implement all future features as ES2024 modules under `modules/*.js`.
 
-## 2. Active & Pluggable ES2022 Modules (`novelforge_runtime/web/modules/*.js`)
-Feature logic is modularized into native browser ES2022 modules (40 modules total; zero bundlers, zero relative bare imports to unwhitelisted files):
+## 2. Active & Pluggable ES2024 Modules (`novelforge_runtime/web/modules/*.js`)
+Feature logic is modularized into native browser ES2024 modules (40 modules total; zero bundlers, zero relative bare imports to unwhitelisted files):
 * **Core Adapters & Rendering:**
   * `modules/editor.js` — public API, `openDraft()`, Paragraph Focus (`CSS.highlights`), and `--ed-*` theme/sheet wrapper around `AutumnNote Plus v4.3.1`.
   * `modules/markdown.js` — fail-closed two-layer Markdown renderer (`marked` + `DOMPurify` returning a sanitized `DocumentFragment`).
