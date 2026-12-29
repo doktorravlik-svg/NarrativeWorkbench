@@ -107,6 +107,11 @@ These architectural rules apply to **every** new component, refactored pane, or 
   * Clearly distinguish non-destructive actions (`Canon Extract` → `Approve` → explicit `Apply` via `/api/canon-proposals`, `Continuity`, `Integrity Audit`) from `Writer` prose generation. Support streaming progress, cancellation, and explicit saving of ephemeral `Planner` / `Continuity Editor` / `Line Editor` / `Reader` reports into `agent_reports` (append-only).
   * Lore audit alias actions are reachable from the audit-output toolbar, but they only confirm (`askConfirm` shows source/target) and create a pending Canon Proposal via `extract_records` with `expected_version` + audit `reason` (`character.name`/`location.name`); Canon changes only on `approve → apply`. The current UI proposes the first duplicate pair only — do not document per-pair buttons. LLM Canon Extract forwards `target_lang` and surfaces script-level `lang_mismatch` without blocking validated proposals; MCP write-lite (`list_canon_proposals`/`propose_canon_records`) is likewise proposals-only, never review/apply.
   * Provide a `Mobile Reader Preview` preset (`~375px` column width) inside `Sheet style` highlighting overly dense paragraphs (> ~5 mobile lines), an optional episode word/character target meter in the status bar, and `Clean Manuscript` vs `Full Story Bible` presets for `export_branch_markdown()` (respecting backend ACL visibility).
+* **Schema 0.2.9–0.2.10 UI Contracts (`Book Lifecycle`, `Summary Taint`, `Event Actor Resolutions`):**
+  * **Book Lifecycle:** Render branch-local archived state for `book` alongside `chapter`/`scene`, distinguishing cascade-archived children from independently archived ones; surface `VersionConflict` re-preview without losing unsaved editor text.
+  * **Summary Taint & Author-Only Purge:** Display branch taint status (`generation` + safe reason codes, never forbidden text), keep the `Clear Taint` button disabled until the server confirms rebuild (`POST /api/summary-taint/clear` with `expected_version` + `reason`), and show explicit dependency blockers (`[{code, count}]`) on author-only purge.
+  * **Epistemic Roles & Event Actor Resolutions:** Render `epistemic_role` (`world_fact`, `character_belief`, `rumor`, `author_knowledge`, `unspecified`) and `visibility` (`public`, `character`, `author_only`) with localized badges + non-color cues. For `GET/POST /api/event-actor-resolutions`, render candidate names/aliases via `textContent` and require `expected_version` + `reason`.
+
 
 ## 6. Bidirectional Zoom (50%–200%), Half-Screen & Ultrawide Reflow
 
@@ -139,3 +144,9 @@ These architectural rules apply to **every** new component, refactored pane, or 
   * `python -m unittest tests/test_authoring_ui_js.py` (JS/UI regressions & static assets)
   * `python -m unittest discover -s tests -p "*i18n*"` (or the repository's 8-locale key parity check)
   * Visual E2E / responsive check on `320px`, `360px`, `390px` viewports when layout/CSS changed (`PLAN3` / Playwright suite).
+* **Surgical Diffs & No Legacy Rewrites:** Edit only the targeted CSS rules and JS functions. Do NOT reformat untouched lines, reorder `style.css` blocks, or strip Chrome 109 / Firefox 115 ESR fallback comments.
+* **Mandatory UI Verification Commands:** Before reporting completion on any UI change, run with `PYTHONPATH=.` (in PowerShell: `$env:PYTHONPATH="."`) and report exact exit codes for:
+  * `python -m unittest tests/test_authoring_ui_js.py`
+  * `python -m unittest tests/test_ui_i18n.py` (verify 8-locale key parity across `de,en,fr,ja,ko,ru,uk,zh`)
+  * `python tools/lint_gate.py`
+  * When layout, CSS, modals, or responsive behavior change: run Playwright suite `python -m unittest tests/test_authoring_ui_visual_e2e.py` (covering `320px`, `360px`, `390px` viewports and CSP) — or explicitly report `NOT RUN (manual Playwright/Windows gate)` if headless browser is unavailable in the current shell.
