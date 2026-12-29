@@ -212,7 +212,7 @@
 
 ### 2F. Packaging (wheel вне checkout), миграции, исторические БД, ретеншн
 
-- [ ] **Починить fresh bootstrap из установленного wheel и расширить CI-гейт (`pyproject.toml`, `schema.py`, `web.py`, `cli.py`).**
+- [x] **Починить fresh bootstrap из установленного wheel и расширить CI-гейт (`pyproject.toml`, `schema.py`, `web.py`, `cli.py`).** (завершено: 2026-12-29)
   - Факты: CI `.github/workflows/adapter-tests.yml:54-61` уже собирает wheel, ставит его и импортирует модули вне checkout — **но не создаёт `Adapter(...)`**. А `novelforge_adapter/__init__.py:33` вызывает `_ensure_schema()`, где `schema.py:8` ищет `novelforge_adapter.sql` в родительской папке пакета (`site-packages/novelforge_adapter.sql`), которой в wheel нет (`package-data` только `web/*`, `web/**/*`, `MANIFEST.in` нет). Более того, при отсутствии файла `schema.py:16-17` **молча падает в fallback** `CREATE TABLE IF NOT EXISTS meta` — для свежей БД это риск неполной схемы.
   - Исправление:
     - включить канонический SQL bootstrap в пакет (`package-data` + `importlib.resources.files("novelforge_adapter")` или гарантированный путь пакета; если repo-root `novelforge_adapter.sql` остаётся источником — генерировать/копировать при сборке или синхронизировать с тестом побайтового равенства, без двух расходящихся источников правды);

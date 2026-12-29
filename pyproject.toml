@@ -62,4 +62,10 @@ where = ["."]
 include = ["novelforge_adapter", "novelforge_runtime"]
 
 [tool.setuptools.package-data]
-novelforge_runtime = ["web/*", "web/**/*"]
+novelforge_adapter = ["sql/novelforge_adapter.sql"]
+novelforge_runtime = [
+    "web/*", "web/**/*",
+    "data/NovelForge_v2.2.4.json",
+    "data/novelforge_fields.registry.json",
+    "presets_catalog.json",
+]

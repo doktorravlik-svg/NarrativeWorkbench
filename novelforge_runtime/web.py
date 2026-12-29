@@ -108,14 +108,35 @@ def _json_default(value):
 
 
 def _preset_store_for(handler):
-    """Shared PresetStore (repo-root baseline + catalog + data/presets)."""
+    """Shared PresetStore (bundled baseline + catalog + user data dir).
+
+    Development checkout: repo-root ``NovelForge_v2.2.4.json`` + package
+    ``presets_catalog.json`` + repo ``data/presets`` for user presets.
+
+    Installed wheel: baseline from ``novelforge_runtime/data/`` (bundled),
+    catalog from the package, user presets in ``NOVELFORGE_DATA_DIR`` or the
+    per-user ``~/.novelforge/presets`` directory — never site-packages.
+    """
     store = getattr(handler.server, "_preset_store", None)
     if store is None:
         package_dir = Path(__file__).resolve().parent
-        store = PresetStore(
-            package_dir.parent / "NovelForge_v2.2.4.json",
-            package_dir / "presets_catalog.json",
-            package_dir.parent / "data" / "presets")
+        repo_root = package_dir.parent
+        catalog = package_dir / "presets_catalog.json"
+        if (repo_root / "pyproject.toml").is_file():
+            # Development checkout: repo-root baseline + repo data/presets.
+            store = PresetStore(
+                str(repo_root / "NovelForge_v2.2.4.json"),
+                str(catalog),
+                str(repo_root / "data" / "presets"))
+        else:
+            # Wheel install: bundled baseline, writable per-user data dir.
+            user_data = os.environ.get("NOVELFORGE_DATA_DIR")
+            if not user_data:
+                user_data = str(Path.home() / ".novelforge" / "presets")
+            store = PresetStore(
+                str(package_dir / "data" / "NovelForge_v2.2.4.json"),
+                str(catalog),
+                user_data)
         handler.server._preset_store = store
     return store
 

@@ -4,17 +4,41 @@ from .common import *
 from .chapter_rollup_archive import ChapterRollupArchiveMixin
 
 class SchemaMixin(ChapterRollupArchiveMixin):
+    @staticmethod
+    def _bootstrap_sql():
+        """Return the canonical fresh-install SQL script, or raise StorageError.
+
+        The SQL lives inside the installed package (novelforge_adapter/sql/)
+        so a wheel install outside the source checkout is fully functional.
+        A missing bootstrap file is a hard failure: never silently create a
+        degenerate `meta`-only database and rely on migrations to finish it.
+        """
+        import importlib.resources
+        try:
+            resource = importlib.resources.files("novelforge_adapter").joinpath(
+                "sql/novelforge_adapter.sql")
+            if resource.is_file():
+                return resource.read_text(encoding="utf-8")
+        except (ModuleNotFoundError, FileNotFoundError, OSError):
+            pass
+        # Development fallback: the source-tree copy at the repo root.
+        repo_copy = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "novelforge_adapter.sql")
+        if os.path.exists(repo_copy):
+            with open(repo_copy, encoding="utf-8") as fh:
+                return fh.read()
+        raise StorageError(
+            "novelforge_adapter.sql bootstrap is missing from the installed "
+            "package; refusing to create an incomplete database")
+
     def _ensure_schema(self):
-        schema_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "novelforge_adapter.sql")
         existing_tables = {r["name"] for r in self.db.query(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
         if not existing_tables:
             # Fresh install only. Existing databases must be changed exclusively by migrations.
-            if os.path.exists(schema_path):
-                with open(schema_path, encoding="utf-8") as fh:
-                    self.db.script(fh.read())
-            else:
-                self.db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            # A missing bootstrap file fails loud instead of leaving a bare `meta` table.
+            self.db.script(self._bootstrap_sql())
         # Existing DBs are never pre-mutated by the latest schema script; migrations own DDL.
         migrated = self._migrate(write_version=True)
         if not migrated:

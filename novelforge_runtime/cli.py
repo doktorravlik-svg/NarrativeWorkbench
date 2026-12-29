@@ -19,18 +19,53 @@ def _root():
     return Path(__file__).resolve().parents[1]
 
 
+def _bundled_data():
+    """Return the bundled data directory inside the installed package."""
+    return Path(__file__).resolve().parent / "data"
+
+
+def _is_source_checkout():
+    """True when running from a git/source checkout (``pyproject.toml`` at repo root)."""
+    return (_root() / "pyproject.toml").is_file()
+
+
+def _project_data_dir():
+    """Return the writable project data directory.
+
+    Priority: NOVELFORGE_DATA_DIR env var > repo-root ``data`` (development)
+    > per-user directory under home (wheel install). Never site-packages.
+    """
+    env_dir = os.environ.get("NOVELFORGE_DATA_DIR")
+    if env_dir:
+        return Path(env_dir).expanduser()
+    if _is_source_checkout():
+        # Development checkout: writable repo-local ``data`` dir next to code.
+        return _root() / "data"
+    # Wheel install: per-user directory, never site-packages.
+    return Path.home() / ".novelforge" / "data"
+
+
+def _bundled_or_repo(name):
+    """Return a bundled JSON path, falling back to the repo root."""
+    bundled = _bundled_data() / name
+    if bundled.is_file():
+        return str(bundled)
+    return str(_root() / name)
+
+
 def _settings(args):
     root = _root()
+    data_dir = _project_data_dir()
     return {
-        "db": args.db or os.environ.get("NOVELFORGE_DB_PATH", str(root / "data" / "novelforge.db")),
-        "registry": args.registry or os.environ.get("NOVELFORGE_REGISTRY_PATH", str(root / "novelforge_fields.registry.json")),
-        "core": args.core or os.environ.get("NOVELFORGE_CORE_PATH", str(root / "NovelForge_v2.2.4.json")),
+        "db": args.db or os.environ.get("NOVELFORGE_DB_PATH", str(data_dir / "novelforge.db")),
+        "registry": args.registry or os.environ.get("NOVELFORGE_REGISTRY_PATH", _bundled_or_repo("novelforge_fields.registry.json")),
+        "core": args.core or os.environ.get("NOVELFORGE_CORE_PATH", _bundled_or_repo("NovelForge_v2.2.4.json")),
         "provider": args.provider or os.environ.get("NOVELFORGE_PROVIDER", ""),
-        "providers": args.providers or os.environ.get("NOVELFORGE_PROVIDERS_PATH", str(root / "data" / "providers.json")),
+        "providers": args.providers or os.environ.get("NOVELFORGE_PROVIDERS_PATH", str(data_dir / "providers.json")),
         "api": args.api, "model": args.model,
-        "profiles": args.profiles or os.environ.get("NOVELFORGE_PROFILES_PATH", str(root / "data" / "runtime_profiles.json")),
+        "profiles": args.profiles or os.environ.get("NOVELFORGE_PROFILES_PATH", str(data_dir / "runtime_profiles.json")),
         "connect_timeout": args.connect_timeout, "read_timeout": args.read_timeout,
-        "diagnostics": args.diagnostics or os.environ.get("NOVELFORGE_DIAGNOSTICS_PATH", str(root / "data" / "runtime_diagnostics.jsonl")),
+        "diagnostics": args.diagnostics or os.environ.get("NOVELFORGE_DIAGNOSTICS_PATH", str(data_dir / "runtime_diagnostics.jsonl")),
     }
 
 
