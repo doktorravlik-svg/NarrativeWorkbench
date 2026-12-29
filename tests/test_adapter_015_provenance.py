@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from novelforge_adapter0_1_6 import Adapter, parse_known
+from novelforge_adapter import Adapter, parse_known
 
 REGISTRY = {
     "default_scope_policy": "quarantine",
@@ -172,6 +172,327 @@ def test_swipe_edit_delete_lifecycle_across_all_layers():
 
 
 
+def test_swipe_delete_tombstones_only_removed_swipe():
+    adapter, path = new_adapter()
+    try:
+        swipe_a = (
+            "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]\n"
+            "[TRACKER_UPDATE]\ntype: item\nid: key_1\nfield: owner\nscope: mutable\n"
+            "ref: E1\nwas: none\nnow: chr_a\ncause: found\nwhen: Day 1, 10:00\n"
+            "certainty: confirmed\nstatus: active\n[/TRACKER_UPDATE]"
+        )
+        swipe_b = (
+            "[EVENT|E2|Day 1, 10:05|chr_a|closes door|door closes|guard leaves|P1]\n"
+            "[TRACKER_UPDATE]\ntype: item\nid: key_1\nfield: owner\nscope: mutable\n"
+            "ref: E2\nwas: none\nnow: chr_b\ncause: alternate outcome\nwhen: Day 1, 10:05\n"
+            "certainty: confirmed\nstatus: active\n[/TRACKER_UPDATE]"
+        )
+        assert adapter.orchestrate("b1", "m1", "swipe-a", 0, swipe_a)["commit"] == "committed"
+        assert adapter.orchestrate("b1", "m1", "swipe-b", 1, swipe_b)["commit"] == "committed"
+        adapter.on_swipe_delete("m1", "swipe-a", "swipe-b")
+        a = adapter.db.query(
+            "SELECT lifecycle_state FROM events WHERE source_message_uid='m1' AND source_swipe_uid='swipe-a'")
+        b = adapter.db.query(
+            "SELECT lifecycle_state FROM events WHERE source_message_uid='m1' AND source_swipe_uid='swipe-b'")
+        assert a and all(row["lifecycle_state"] == "tombstoned" for row in a)
+        assert b and all(row["lifecycle_state"] == "active" for row in b)
+        revisions = adapter.db.query(
+            "SELECT swipe_uid,lifecycle_state FROM message_revisions WHERE message_uid='m1' ORDER BY swipe_uid")
+        assert {row["swipe_uid"]: row["lifecycle_state"] for row in revisions} == {
+            "swipe-a":"tombstoned", "swipe-b":"active"}
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid='m1'")[0]["current_swipe_uid"] == "swipe-b"
+    finally:
+        cleanup(adapter, path)
+
+
+def _seed_stale_worker_source(adapter):
+    source = (
+        "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]\n"
+        "[SCENE]\nCastle / Hall / Day 1, 10:00 / clear\n"
+        "present: chr_a\ngoal: wait\n[/SCENE]"
+    )
+    result = adapter.orchestrate(
+        "b1", "late-worker-message", "swipe-a", 0, source, source_revision=1)
+    assert result["commit"] == "committed", result
+    return adapter.get_state_version("b1")
+
+
+def test_on_edit_rechecks_revision_after_write_lock_with_independent_connection():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        seed = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "edit-race-message", "swipe-a", 0, seed)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+
+        def interleave_competing_edit():
+            # This runs after on_edit's preflight SELECT but before its BEGIN.
+            competing.db.begin()
+            competing.db.exec(
+                "UPDATE messages SET current_revision=3,current_swipe_uid=NULL,content_hash=NULL "
+                "WHERE message_uid=? AND branch_uid=?",
+                ("edit-race-message", "b1"))
+            competing.db.exec(
+                "UPDATE message_revisions SET lifecycle_state='invalidated' "
+                "WHERE message_uid=? AND revision<3",
+                ("edit-race-message",))
+            competing.db.exec(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid='b1'")
+            competing.db.commit()
+            return original_begin()
+
+        adapter.db.begin = interleave_competing_edit
+        try:
+            adapter.on_edit("edit-race-message", 2)
+            raise AssertionError("stale revision 2 edit unexpectedly overwrote revision 3")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        finally:
+            adapter.db.begin = original_begin
+
+        row = adapter.db.query(
+            "SELECT current_revision,current_swipe_uid FROM messages WHERE message_uid=?",
+            ("edit-race-message",))[0]
+        assert row["current_revision"] == 3 and row["current_swipe_uid"] is None
+        assert adapter.get_state_version("b1") == 2
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
+def _race_delete_between_lifecycle_preflight_and_lock(adapter, competing, original_begin, message_uid):
+    def interleave_delete():
+        competing.on_delete(message_uid)
+        return original_begin()
+    adapter.db.begin = interleave_delete
+
+
+def test_on_swipe_rejects_delete_committed_after_preflight():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        source = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "lifecycle-race-swipe", "swipe-a", 0, source)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+        _race_delete_between_lifecycle_preflight_and_lock(
+            adapter, competing, original_begin, "lifecycle-race-swipe")
+        try:
+            adapter.on_swipe("lifecycle-race-swipe", "swipe-b")
+            raise AssertionError("swipe transition resurrected a deleted message")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        row = adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid='lifecycle-race-swipe'")[0]
+        assert row["current_swipe_uid"] is None
+        assert adapter.db.query(
+            "SELECT lifecycle_state FROM message_revisions WHERE message_uid='lifecycle-race-swipe'")[0]["lifecycle_state"] == "tombstoned"
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
+def test_on_swipe_delete_rejects_delete_committed_after_preflight():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        source = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "lifecycle-race-swipe-delete", "swipe-a", 0, source)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        original_begin = adapter.db.begin
+        _race_delete_between_lifecycle_preflight_and_lock(
+            adapter, competing, original_begin, "lifecycle-race-swipe-delete")
+        try:
+            adapter.on_swipe_delete("lifecycle-race-swipe-delete", "swipe-a", "swipe-b")
+            raise AssertionError("swipe-delete transition resurrected a deleted message")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        row = adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid='lifecycle-race-swipe-delete'")[0]
+        assert row["current_swipe_uid"] is None
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
+def test_on_edit_after_concurrent_delete_is_ignored():
+    adapter, path = new_adapter()
+    competing = None
+    try:
+        source = "[EVENT|E1|Day 1, 10:00|chr_a|opens door|door opens|guard hears|P1]"
+        assert adapter.orchestrate("b1", "lifecycle-race-edit-delete", "swipe-a", 0, source)["commit"] == "committed"
+        competing = Adapter(path, REGISTRY)
+        competing.on_delete("lifecycle-race-edit-delete")
+        deleted_version = adapter.get_state_version("b1")
+        adapter.on_edit("lifecycle-race-edit-delete", 2)
+        row = adapter.db.query(
+            "SELECT current_revision,current_swipe_uid FROM messages WHERE message_uid='lifecycle-race-edit-delete'")[0]
+        assert row["current_revision"] == 1 and row["current_swipe_uid"] is None
+        assert adapter.get_state_version("b1") == deleted_version
+        assert adapter.db.query(
+            "SELECT lifecycle_state FROM message_revisions WHERE message_uid='lifecycle-race-edit-delete'")[0]["lifecycle_state"] == "tombstoned"
+    finally:
+        if competing is not None:
+            competing.close()
+        cleanup(adapter, path)
+
+
+
+
+def test_late_worker_result_after_swipe_is_rejected():
+    adapter, path = new_adapter()
+    try:
+        captured_version = _seed_stale_worker_source(adapter)
+        adapter.on_swipe("late-worker-message", "swipe-b")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert before and all(row["lifecycle_state"] == "inactive" for row in before)
+        stale = (
+            "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        )
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", captured_version,
+                stale, source_revision=1)
+            raise AssertionError("late swipe result unexpectedly committed")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        after = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert after == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] == "swipe-b"
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_swipe_is_rejected_with_fresh_branch_version():
+    adapter, path = new_adapter()
+    try:
+        _seed_stale_worker_source(adapter)
+        adapter.on_swipe("late-worker-message", "swipe-b")
+        fresh_version = adapter.get_state_version("b1")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", fresh_version,
+                stale, source_revision=1)
+            raise AssertionError("stale swipe committed with a fresh branch version")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        assert adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",)) == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] == "swipe-b"
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version():
+    adapter, path = new_adapter()
+    try:
+        _seed_stale_worker_source(adapter)
+        adapter.on_delete("late-worker-message")
+        fresh_version = adapter.get_state_version("b1")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", fresh_version,
+                stale, source_revision=1)
+            raise AssertionError("deleted source committed with a fresh branch version")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        assert adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",)) == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] is None
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_edit_is_rejected():
+    adapter, path = new_adapter()
+    try:
+        captured_version = _seed_stale_worker_source(adapter)
+        adapter.on_edit("late-worker-message", 2)
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert before and all(row["lifecycle_state"] == "invalidated" for row in before)
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", captured_version,
+                stale, source_revision=1)
+            raise AssertionError("late pre-edit result unexpectedly committed")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        after = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert after == before
+        msg = adapter.db.query(
+            "SELECT current_revision,current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]
+        assert msg["current_revision"] == 2 and msg["current_swipe_uid"] is None
+    finally:
+        cleanup(adapter, path)
+
+
+def test_late_worker_result_after_delete_is_rejected():
+    adapter, path = new_adapter()
+    try:
+        captured_version = _seed_stale_worker_source(adapter)
+        adapter.on_delete("late-worker-message")
+        before = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert before and all(row["lifecycle_state"] == "tombstoned" for row in before)
+        stale = "[EVENT|E2|Day 1, 10:05|chr_a|reopens door|door opens|guard returns|P1]"
+        try:
+            adapter.orchestrate(
+                "b1", "late-worker-message", "swipe-a", captured_version,
+                stale, source_revision=1)
+            raise AssertionError("late post-delete result unexpectedly committed")
+        except Exception as exc:
+            from novelforge_adapter.common import VersionConflict
+            assert isinstance(exc, VersionConflict), repr(exc)
+        after = adapter.db.query(
+            "SELECT event_uid,lifecycle_state FROM events WHERE source_message_uid=?",
+            ("late-worker-message",))
+        assert after == before
+        assert adapter.db.query(
+            "SELECT current_swipe_uid FROM messages WHERE message_uid=?",
+            ("late-worker-message",))[0]["current_swipe_uid"] is None
+    finally:
+        cleanup(adapter, path)
+
+
 def test_context_builder_restores_l1_to_l5_with_pov_filters():
     adapter, path = new_adapter()
     try:
@@ -228,10 +549,67 @@ def test_context_builder_restores_l1_to_l5_with_pov_filters():
         cleanup(adapter, path)
 
 
+def test_soft_entity_name_resolution_in_stage():
+    """Human-readable character/location names in TRACKER_UPDATE ids are softly
+    resolved to technical uids; ambiguous or unknown names are left untouched
+    (no silent substitution)."""
+    adapter, path = new_adapter()
+    try:
+        # Character ledger entry with technical id chr_artem.
+        adapter.db.exec(
+            "INSERT INTO ledger(branch_uid,lifecycle_state,record_uid,idempotency_key,rec_type,field_path,scope,"
+            "ref_event_uid,was_value,now_value,cause,when_day,when_clock,certainty,assertion_status,"
+            "known_by,links,source,reveal_condition,record_version,source_message_uid,source_swipe_uid,"
+            "source_revision,source_state_version,content_hash) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("b1","active","r1","b1|character:chr_artem|known_by|E1|","character","known_by","mutable",
+             None,"","artem","intro",None,None,"confirmed","active","[]","[]","","",0,None,None,1,1,"h"))
+        # Location init card with canonical entity_id.
+        adapter.db.exec(
+            "INSERT INTO init_cards(card_uid,branch_uid,card_type,entity_id,content_hash,payload,lifecycle_state) "
+            "VALUES(?,?,?,?,?,?,?)",
+            ("card-1","b1","location","Главные ворота","h","{}","active"))
+        adapter.db.commit()
+
+        # 1. Character name resolves to technical uid.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "artem")
+        assert rid == "chr_artem" and ok
+
+        # 2. Already a technical uid stays as-is.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "chr_artem")
+        assert rid == "chr_artem" and ok
+
+        # 3. Unknown character name → ambiguous, left untouched, not resolved.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "Неизвестный")
+        assert rid == "Неизвестный" and not ok
+
+        # 4. Location name resolves to canonical entity_id (case-insensitive).
+        rid, ok = adapter._resolve_entity_id("b1", "location", "главные ворота")
+        assert rid == "Главные ворота" and ok
+
+        # 5. Empty id → untouched, not resolved.
+        rid, ok = adapter._resolve_entity_id("b1", "character", "")
+        assert rid == "" and not ok
+    finally:
+        cleanup(adapter, path)
+
+
 if __name__ == "__main__":
     test_all_layers_have_source_identity()
     test_revision_two_does_not_overwrite_revision_one_ledger()
     test_revision_identity_collision_is_rejected_atomically()
+    test_on_edit_rechecks_revision_after_write_lock_with_independent_connection()
+    test_on_swipe_rejects_delete_committed_after_preflight()
+    test_on_swipe_delete_rejects_delete_committed_after_preflight()
+    test_on_edit_after_concurrent_delete_is_ignored()
+    test_late_worker_result_after_swipe_is_rejected()
+    test_late_worker_result_after_swipe_is_rejected_with_fresh_branch_version()
+    test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version()
+    test_late_worker_result_after_edit_is_rejected()
+    test_late_worker_result_after_delete_is_rejected()
     test_swipe_edit_delete_lifecycle_across_all_layers()
     test_context_builder_restores_l1_to_l5_with_pov_filters()
+    test_soft_entity_name_resolution_in_stage()
     print("All P0-B/C/D tests passed.")
+
+load_tests = __import__("helpers").make_load_tests()

@@ -1,0 +1,251 @@
+From ee4bd4f Mon Sep 17 00:00:00 2001
+Subject: [PATCH] SillyTavern 1.20.2: fail-closed World Info pre-injection and provider fence
+
+Pinned upstream: SillyTavern/SillyTavern@ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4 (1.20.2)
+
+Identical to the 1.20.1 patch: none of the seven patched host files
+changed between 1.20.1 (591f1ebe) and 1.20.2 (ee4bd4fd). Verified via
+the GitHub compare API on 2026-12-29 (31 changed files; patched files
+absent from the diff).
+
+Strict mode is opt-in via extension_settings.novelforge.strictWorldInfoAcl.
+An awaited pre-injection decision filters activated entries before prompt
+assembly. A generation-local receipt is carried to Chat Completion or Text
+Completion; the server-side plugin revalidates it under the shared policy
+fence and holds that fence until the provider response finishes or closes.
+The internal receipt is removed before provider forwarding. Unsupported
+generation APIs fail closed when authorized World Info is present.
+
+diff --git a/public/scripts/events.js b/public/scripts/events.js
+--- a/public/scripts/events.js
++++ b/public/scripts/events.js
+@@ -67,6 +67,7 @@
+     GROUP_WRAPPER_STARTED: 'group_wrapper_started',
+     GROUP_WRAPPER_FINISHED: 'group_wrapper_finished',
+     WORLD_INFO_ACTIVATED: 'world_info_activated',
++    WORLD_INFO_PRE_INJECTION: 'world_info_pre_injection',
+     TEXT_COMPLETION_SETTINGS_READY: 'text_completion_settings_ready',
+     CHAT_COMPLETION_SETTINGS_READY: 'chat_completion_settings_ready',
+     CHAT_COMPLETION_PROMPT_READY: 'chat_completion_prompt_ready',
+diff --git a/public/scripts/world-info.js b/public/scripts/world-info.js
+--- a/public/scripts/world-info.js
++++ b/public/scripts/world-info.js
+@@ -902,1 +902,1 @@
+-export async function getWorldInfoPrompt(chat, maxContext, isDryRun, globalScanData) {
++export async function getWorldInfoPrompt(chat, maxContext, isDryRun, globalScanData, generationId = null) {
+@@ -905,1 +905,1 @@
+-    const activatedWorldInfo = await checkWorldInfo(chat, maxContext, isDryRun, globalScanData);
++    const activatedWorldInfo = await checkWorldInfo(chat, maxContext, isDryRun, globalScanData, generationId);
+@@ -923,1 +923,2 @@
+         outletEntries: activatedWorldInfo.outletEntries ?? {},
++        worldInfoAuthorization: activatedWorldInfo.worldInfoAuthorization ?? null,
+@@ -4975,1 +4976,1 @@
+-export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData) {
++export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData, generationId = null) {
+@@ -5429,4 +5430,39 @@
+         token_budget_overflowed = args.budget.overflowed;
+     }
++    let worldInfoAuthorization = null;
++    // Strict ACL is opt-in. If enabled but the trusted consumer is missing,
++    // throws (the event emitter catches listener errors), or returns malformed
++    // data, no native World Info entry may reach any prompt output channel.
++    if (!isDryRun && extension_settings.novelforge?.strictWorldInfoAcl === true) {
++        const decision = {
++            required: true,
++            authorized: false,
++            generationId: generationId || uuidv4(),
++            chatId: globalScanData?.novelforgeChatId || '',
++            characterAvatar: globalScanData?.novelforgeCharacterAvatar || '',
++            entries: Array.from(allActivatedEntries.values()),
++            allowedEntryKeys: [],
++        };
++        await eventSource.emit(event_types.WORLD_INFO_PRE_INJECTION, decision);
++        if (decision.authorized !== true || !Array.isArray(decision.allowedEntryKeys) ||
++            decision.allowedEntryKeys.some(key => typeof key !== 'string')) {
++            allActivatedEntries.clear();
++        } else {
++            const allowed = new Set(decision.allowedEntryKeys);
++            for (const [key] of allActivatedEntries) {
++                if (!allowed.has(key)) allActivatedEntries.delete(key);
++            }
++            if (typeof decision.branchUid === 'string' && decision.branchUid.trim() &&
++                typeof decision.characterAvatar === 'string' && decision.characterAvatar.trim()) {
++                worldInfoAuthorization = {
++                    generation_id: decision.generationId,
++                    branch_uid: decision.branchUid,
++                    character_avatar: decision.characterAvatar,
++                };
++            } else {
++                allActivatedEntries.clear();
++            }
++        }
++    }
+ 
+     console.debug('[WI] --- BUILDING PROMPT ---');
+@@ -5524,1 +5560,1 @@
+-    return { worldInfoBefore, worldInfoAfter, EMEntries, WIDepthEntries, ANBeforeEntries: ANTopEntries, ANAfterEntries: ANBottomEntries, outletEntries: WIOutletEntries, allActivatedEntries: new Set(allActivatedEntries.values()) };
++    return { worldInfoBefore, worldInfoAfter, EMEntries, WIDepthEntries, ANBeforeEntries: ANTopEntries, ANAfterEntries: ANBottomEntries, outletEntries: WIOutletEntries, allActivatedEntries: new Set(allActivatedEntries.values()), worldInfoAuthorization };
+diff --git a/public/script.js b/public/script.js
+--- a/public/script.js
++++ b/public/script.js
+@@ -4828,1 +4828,3 @@
+     const chatForWI = coreChat.map(x => world_info_include_names ? `${x.name}: ${x.mes}` : x.mes).reverse();
++    const worldInfoGenerationId = !dryRun ? uuidv4() : null;
++    const worldInfoContext = getContext();
+@@ -4830,1 +4832,3 @@
+     const globalScanData = {
++        novelforgeChatId: String(worldInfoContext.chatId || worldInfoContext.getCurrentChatId?.() || ''),
++        novelforgeCharacterAvatar: worldInfoContext.characters?.[worldInfoContext.characterId]?.avatar || '',
+@@ -4839,1 +4843,1 @@
+-    const { worldInfoString, worldInfoBefore, worldInfoAfter, worldInfoExamples, worldInfoDepth, outletEntries } = await getWorldInfoPrompt(chatForWI, this_max_context, dryRun, globalScanData);
++    const { worldInfoString, worldInfoBefore, worldInfoAfter, worldInfoExamples, worldInfoDepth, outletEntries, worldInfoAuthorization } = await getWorldInfoPrompt(chatForWI, this_max_context, dryRun, globalScanData, worldInfoGenerationId);
+@@ -5522,1 +5526,8 @@
+-    await eventSource.emit(event_types.GENERATE_AFTER_DATA, generate_data, dryRun);
++    await eventSource.emit(event_types.GENERATE_AFTER_DATA, generate_data, dryRun);
++    if (worldInfoAuthorization) {
++        if (!['openai', 'textgenerationwebui'].includes(main_api)) {
++            unblockGeneration(type);
++            throw new Error('Strict World Info ACL currently supports Chat Completion and Text Completion only.');
++        }
++        generate_data.novelforge_world_info = worldInfoAuthorization;
++    }
+@@ -6356,1 +6367,1 @@
+-        return await sendOpenAIRequest(type, data.prompt, abortController.signal, options);
++        return await sendOpenAIRequest(type, data.prompt, abortController.signal, { ...options, worldInfoAuthorization: data.novelforge_world_info ?? null });
+@@ -6392,1 +6403,1 @@
+-            return await sendOpenAIRequest(type, data.prompt, streamingProcessor.abortController.signal, options);
++            return await sendOpenAIRequest(type, data.prompt, streamingProcessor.abortController.signal, { ...options, worldInfoAuthorization: data.novelforge_world_info ?? null });
+diff --git a/public/scripts/openai.js b/public/scripts/openai.js
+--- a/public/scripts/openai.js
++++ b/public/scripts/openai.js
+@@ -3187,1 +3187,1 @@
+-async function sendOpenAIRequest(type, messages, signal, { jsonSchema = null } = {}) {
++async function sendOpenAIRequest(type, messages, signal, { jsonSchema = null, worldInfoAuthorization = null } = {}) {
+@@ -3196,1 +3196,4 @@
+     await eventSource.emit(event_types.CHAT_COMPLETION_SETTINGS_READY, generate_data, { customProviderId });
++    if (worldInfoAuthorization) {
++        generate_data.novelforge_world_info = worldInfoAuthorization;
++    }
+diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends/chat-completions.js
+--- a/src/endpoints/backends/chat-completions.js
++++ b/src/endpoints/backends/chat-completions.js
+@@ -2288,1 +2288,11 @@
+ router.post('/generate', async function (request, response) {
++    if (request.body && Object.prototype.hasOwnProperty.call(request.body, 'novelforge_world_info')) {
++        const guard = globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__;
++        if (typeof guard !== 'function') return response.status(503).send({ error: true });
++        try {
++            await guard(request, response);
++        } catch (error) {
++            console.warn('[NovelForge] World Info provider authorization denied:', error);
++            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
++        }
++    }
+@@ -2309,1 +2319,12 @@
+-        switch (request.body.chat_completion_source) {
++        if (typeof request.novelforgeWorldInfoValidate === 'function') {
++            const guardedSources = [
++                CHAT_COMPLETION_SOURCES.OPENAI,
++                CHAT_COMPLETION_SOURCES.OPENROUTER,
++                CHAT_COMPLETION_SOURCES.CUSTOM,
++            ];
++            if (!guardedSources.includes(request.body.chat_completion_source)) {
++                return response.status(403).send({ error: true, message: 'Strict World Info ACL does not support this Chat Completion provider.' });
++            }
++            request.novelforgeWorldInfoValidate(request.body);
++        }
++        switch (request.body.chat_completion_source) {
+@@ -2690,1 +2711,1 @@
+-        request.socket.removeAllListeners('close');
++        if (!request.novelforgeWorldInfoGuardActive) request.socket.removeAllListeners('close');
+@@ -2748,3 +2769,4 @@
+         console.debug('Chat Completion request:', redactCustomKey(customAuth, requestBody));
+ 
++        if (typeof request.novelforgeWorldInfoValidate === 'function') request.novelforgeWorldInfoValidate(config.body);
+         const fetchResponse = await fetch(endpointUrl, config);
+ 
+diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends/text-completions.js
+--- a/src/endpoints/backends/text-completions.js
++++ b/src/endpoints/backends/text-completions.js
+@@ -315,1 +315,11 @@
+ router.post('/generate', async function (request, response) {
++    if (request.body && Object.prototype.hasOwnProperty.call(request.body, 'novelforge_world_info')) {
++        const guard = globalThis.__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__;
++        if (typeof guard !== 'function') return response.status(503).send({ error: true });
++        try {
++            await guard(request, response);
++        } catch (error) {
++            console.warn('[NovelForge] World Info provider authorization denied:', error);
++            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
++        }
++    }
+@@ -332,1 +342,1 @@
+-        request.socket.removeAllListeners('close');
++        if (!request.novelforgeWorldInfoGuardActive) request.socket.removeAllListeners('close');
+@@ -448,1 +458,4 @@
+-        if (request.body.api_type === TEXTGEN_TYPES.OLLAMA && request.body.stream) {
++        if (typeof request.novelforgeWorldInfoValidate === 'function') {
++            request.novelforgeWorldInfoValidate(args.body);
++        }
++        if (request.body.api_type === TEXTGEN_TYPES.OLLAMA && request.body.stream) {
+diff --git a/src/endpoints/worldinfo.js b/src/endpoints/worldinfo.js
+--- a/src/endpoints/worldinfo.js
++++ b/src/endpoints/worldinfo.js
+@@ -2,1 +2,3 @@
+ import path from 'node:path';
++import os from 'node:os';
++import { randomUUID } from 'node:crypto';
+@@ -9,0 +12,40 @@
++/**
++ * Cooperate with NovelForge's policy/POV writer fence. If the plugin has not
++ * initialized, preserve stock ST behavior. Once configured, lock contention
++ * denies the native write rather than racing an authorization decision.
++ */
++function withNovelForgeWorldInfoWriterFence(callback) {
++    const registryPath = process.env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH;
++    if (!registryPath) return callback();
++    const lockPath = registryPath + '.lock';
++    const fd = fs.openSync(lockPath, 'wx', 0o600);
++    const identity = fs.fstatSync(fd);
++    let result, primary;
++    const cleanup = [];
++    try {
++        fs.writeFileSync(fd, JSON.stringify({
++            version: 1, pid: process.pid, host: os.hostname(),
++            nonce: randomUUID().replaceAll('-', ''), created_at: new Date().toISOString(),
++        }), 'utf8');
++        fs.fsyncSync(fd);
++        result = callback();
++    } catch (error) { primary = error; }
++    try { fs.closeSync(fd); } catch (error) { cleanup.push(error); }
++    try {
++        const current = fs.lstatSync(lockPath);
++        if (current.isFile() && current.dev === identity.dev && current.ino === identity.ino) {
++            fs.unlinkSync(lockPath);
++        } else {
++            cleanup.push(new Error('NovelForge World Info lock identity changed; refusing to unlink'));
++        }
++    } catch (error) {
++        if (error.code !== 'ENOENT') cleanup.push(error);
++    }
++    if (primary && cleanup.length) {
++        throw new AggregateError([primary, ...cleanup], 'World Info write and lock cleanup failed', { cause: primary });
++    }
++    if (primary) throw primary;
++    if (cleanup.length) throw new AggregateError(cleanup, 'World Info lock cleanup failed');
++    return result;
++}
++
+@@ -94,1 +127,1 @@
+-    fs.unlinkSync(pathToWorldInfo);
++    withNovelForgeWorldInfoWriterFence(() => fs.unlinkSync(pathToWorldInfo));
+@@ -130,1 +163,1 @@
+-    writeFileAtomicSync(pathToNewFile, fileContents);
++    withNovelForgeWorldInfoWriterFence(() => writeFileAtomicSync(pathToNewFile, fileContents));
+@@ -154,1 +187,2 @@
+-    writeFileAtomicSync(pathToFile, JSON.stringify(request.body.data, null, 4));
++    withNovelForgeWorldInfoWriterFence(() =>
++        writeFileAtomicSync(pathToFile, JSON.stringify(request.body.data, null, 4)));
+-- 
+2.45.0
+

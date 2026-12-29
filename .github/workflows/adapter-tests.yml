@@ -1,11 +1,16 @@
-name: Adapter 0.1.10 tests
+name: Adapter + Strict Contract tests
 
 on:
   push:
-    branches: [main, work/adapter-0.1.5-p0-spec]
+    branches: [main, work/adapter-0.1.5-p0-spec, work/novelforge-output-contract-e1-e8]
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_ui:
+        description: Run deferred UI and browser checks
+        type: boolean
+        default: false
 
 jobs:
   adapter-tests:
@@ -13,30 +18,396 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Guard repository tree and commit deletion budget
+        env:
+          REPOSITORY_GUARD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPOSITORY_GUARD_BASE: ${{ github.event.pull_request.base.sha || '' }}
+        run: python tools/guard_repository_integrity.py
+      - name: Test repository integrity guard
+        run: PYTHONPATH=. python tests/test_repository_integrity_guard.py
+      - name: Report Python and SQLite runtime
+        run: python -c "import sys, sqlite3; c=sqlite3.connect(':memory:'); print(sys.version); print('SQLite:', sqlite3.sqlite_version); print('source:', c.execute('select sqlite_source_id()').fetchone()[0]); print('trusted_schema:', c.execute('PRAGMA trusted_schema').fetchone()[0]); print('compile options:', c.execute('PRAGMA compile_options').fetchall()); c.execute('CREATE VIRTUAL TABLE temp.fts_probe USING fts5(body, tokenize=trigram)')"
+      - name: Publish procedural test discovery inventory
+        run: python tests/discovery_audit.py > test-discovery-report.json
+      - name: Upload procedural test discovery inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-discovery-report
+          path: test-discovery-report.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Show runner Python
         run: python --version
+      - name: Install NovelForge runtime dependencies
+        run: python -m pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" "python-docx>=1.1.2" "reportlab>=4.2.0"
+      - name: Verify editable package installation and release metadata
+        run: |
+          python -m pip install packaging
+          python -m pip install --no-deps -e .
+          python -c "from importlib.metadata import version; from novelforge_adapter import SCHEMA_VERSION, ADAPTER_RELEASE; from packaging.version import Version; assert Version(version('novelforge')) == Version(ADAPTER_RELEASE); assert SCHEMA_VERSION == '0.2.10'; print(version('novelforge'), SCHEMA_VERSION, ADAPTER_RELEASE)"
+      - name: Verify wheel from outside source checkout
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/nf-wheel" .
+          python -m venv --system-site-packages "$RUNNER_TEMP/nf-wheel-env"
+          "$RUNNER_TEMP/nf-wheel-env/bin/python" -m pip install --no-deps --force-reinstall "$RUNNER_TEMP"/nf-wheel/*.whl
+          cd "$RUNNER_TEMP"
+          env -u PYTHONPATH "$RUNNER_TEMP/nf-wheel-env/bin/python" -c "import pathlib, sys, novelforge_maintenance, novelforge_adapter, novelforge_runtime; modules=(novelforge_maintenance, novelforge_adapter, novelforge_runtime); assert all(pathlib.Path(m.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve()) for m in modules), [m.__file__ for m in modules]; print([m.__file__ for m in modules])"
+      - name: Install optional JSON performance codecs
+        run: python -m pip install "orjson>=3.11.8,<4" "msgspec>=0.22,<1"
+      - name: Smoke-test serializer benchmark
+        run: PYTHONPATH=. python tools/benchmark_serializers.py --iterations 2 --repeat 1 --scale 1
       - name: Compile adapter and test modules
         run: |
-          python -m py_compile novelforge_adapter0.1.4.py novelforge_adapter0_1_4.py novelforge_adapter0_1_5.py novelforge_adapter0_1_6.py novelforge_adapter0_1_7.py novelforge_adapter0_1_8.py novelforge_adapter0_1_9.py novelforge_adapter0_1_10.py
-          python -m py_compile tests/test_adapter_015_migration.py tests/test_adapter_015_provenance.py tests/test_adapter_016_branch_manager.py tests/test_adapter_017_writing_hierarchy.py tests/test_adapter_018_writing_state.py tests/test_adapter_019_writing_drafts.py tests/test_adapter_0110_writing_context.py
-          python -m py_compile test_novelforge_complete.py compat_check.py contract_smoke_check.py
+          python -m py_compile novelforge_adapter/freeform.py novelforge_adapter/summary_projection.py novelforge_adapter/ledger.py novelforge_adapter/memory_queue.py novelforge_adapter/agent_reports.py novelforge_adapter/writing.py novelforge_adapter/continuity_review.py novelforge_adapter/editorial_review.py tests/test_editorial_review.py novelforge_adapter/canon_proposals.py tests/test_declared_continuity.py tests/test_canon_proposals.py tests/test_writing_hierarchy_api.py novelforge_runtime/file_lock.py novelforge_runtime/diagnostics.py novelforge_runtime/providers.py novelforge_runtime/agent_roles.py tests/test_agent_roles.py novelforge_runtime/__init__.py novelforge_runtime/retrieval_writing_bridge.py tests/test_retrieval_writing_bridge.py novelforge_runtime/koboldcpp_client.py novelforge_runtime/core_prompt.py novelforge_runtime/runtime.py novelforge_runtime/cli.py novelforge_runtime/backup.py novelforge_maintenance.py tests/test_maintenance_lease.py novelforge_runtime/profiles.py novelforge_runtime/web.py novelforge_runtime/__main__.py tests/test_windows_launcher.py tests/test_standalone_runtime.py tests/test_provider_runtime.py tests/test_provider_pinning.py tests/test_file_lock.py tests/test_runtime_diagnostics_process.py tests/test_provider_streaming.py tests/test_standalone_backup.py tests/test_runtime_profiles.py tests/test_standalone_web.py tests/test_agent_reports.py tests/test_placement_backfill.py tests/test_adapter_020_placements.py tests/test_cjk_trigram_search.py tests/test_placement_integration_surfaces.py tests/test_authoring_ui_js.py tests/test_authoring_lists.py tests/test_writing_hierarchy_api.py run_behavioral_tests.py tests/test_behavioral_runner_contract.py novelforge_output_contract.py tests/test_output_contract_raw.py tests/test_output_contract_adapter.py novelforge_adapter0.1.4.py novelforge_adapter0_1_10.py
+          python -m py_compile tests/test_narrative_knowledge_acl.py tests/test_presets.py tests/test_presets_http.py tests/test_extended_style_preset_catalog.py tests/test_block_c_lore_backup_voice.py tests/test_exporter_metadata.py tests/test_docx_export.py
+          python -m py_compile tests/test_adapter_0123_memory_queue_schema.py tests/test_adapter_0127_summary_queue.py tests/test_adapter_015_migration.py tests/test_record_dependency_ingestion.py tests/test_adapter_015_provenance.py tests/test_adapter_016_branch_manager.py tests/test_adapter_017_writing_hierarchy.py tests/test_adapter_018_writing_state.py tests/test_adapter_019_writing_drafts.py tests/test_adapter_0110_writing_context.py tests/test_adapter_018_character_arc.py tests/test_author_notes_audit.py tests/test_quick_idea_inbox.py tests/test_source_policy_foundation.py tests/test_summary_taint.py tests/test_summary_taint_http.py tests/test_event_actor_resolutions_http.py tools/st_world_info_live_fixture.py novelforge_adapter/impact_graph.py tests/test_impact_graph.py
+          python -m py_compile test_novelforge_complete.py compat_check.py contract_smoke_check.py sillytavern-server-plugin/worker.py tests/test_sillytavern_worker.py tests/test_memory_inference.py tests/test_world_info_policy_lock.py tests/test_sillytavern_preinjection_patch.py
+          python -m py_compile sillytavern-server-plugin/memory_inference.py
+          node --check sillytavern-server-plugin/index.mjs
+          node --check sillytavern-server-plugin/worker-lifecycle.mjs
+          node --check sillytavern-server-plugin/world-info-host.mjs
+          node --check sillytavern-server-plugin/world-info-policy-registry.mjs
+          node --check sillytavern-server-plugin/world-info-authorization-route.mjs
+          node --check sillytavern-server-plugin/world-info-provider-guard.mjs
+          node --check sillytavern-server-plugin/world-info-lock-owner.mjs
+          node --check tools/recover_world_info_policy_lock.mjs
+          node --check tests/test_world_info_registry_dispatch.mjs
+          node --check tests/test_world_info_provider_guard.mjs
+          node --check tests/test_world_info_host_snapshot.mjs
+          node --check sillytavern-server-plugin/memory-runner.mjs
+          node --check tests/test_memory_runner.mjs
+          node --check sillytavern-extension/index.js
+          node --check sillytavern-extension/world-info-context.mjs
+          node --check sillytavern-extension/world-info-preinjection.mjs
+          node --check tests/test_sillytavern_world_info_context.mjs
+          node --check tests/test_sillytavern_world_info_preinjection.mjs
+      - name: Test Windows double-click launcher files
+        run: PYTHONPATH=. python tests/test_windows_launcher.py
+      - name: Test local acceptance launcher contract
+        run: PYTHONPATH=. python tests/test_local_acceptance_launcher.py
+      - name: Test narrative style composition and UI generation contract
+        run: PYTHONPATH=. python -m unittest tests.test_narrative_style tests.test_narrative_style_ui_contract
+      - name: Test immutable Agent Report persistence
+        run: PYTHONPATH=. python tests/test_agent_reports.py
+      - name: Test Canon Proposal workflow
+        run: PYTHONPATH=. python tests/test_canon_proposals.py
+      - name: Test provider-neutral Runtime and KoboldCPP compatibility
+        run: PYTHONPATH=. python tests/test_standalone_runtime.py
+      - name: Test provider-neutral Agent Roles
+        run: PYTHONPATH=. python tests/test_agent_roles.py
+      - name: Test provider registry and OpenAI-compatible transport
+        run: PYTHONPATH=. python tests/test_provider_runtime.py
+      - name: Test durable provider model and auxiliary artifact pinning
+        run: PYTHONPATH=. python tests/test_provider_pinning.py
+      - name: Test cross-process provider/profile/telemetry storage
+        run: PYTHONPATH=. python tests/test_file_lock.py
+      - name: Test process-safe RuntimeDiagnostics JSONL
+        run: PYTHONPATH=. python tests/test_runtime_diagnostics_process.py
+      - name: Test real-socket SSE streaming and cancellation
+        run: PYTHONPATH=. python tests/test_provider_streaming.py
+      - name: Test verified SQLite backup and restore
+        run: |
+          PYTHONPATH=. python tests/test_standalone_backup.py
+          PYTHONPATH=. python tests/test_maintenance_lease.py
+      - name: Test named Runtime profiles
+        run: PYTHONPATH=. python tests/test_runtime_profiles.py
+      - name: Test review follow-up regressions
+        run: |
+          PYTHONPATH=. python tests/test_mcp_server.py
+          PYTHONPATH=. python tests/test_phase6_export.py
+          PYTHONPATH=. python tests/test_phase6_import.py
+          PYTHONPATH=. python tests/test_canon_extract.py
+          PYTHONPATH=. python tests/test_phase6_autorepair.py
+          PYTHONPATH=. python tests/test_phase6_rolling_backup.py
+          PYTHONPATH=. python tests/test_morphology.py
+      - name: Install Markdown HTML safety dependency
+        run: python -m pip install "nh3>=0.3.8"
+      - name: Install deferred Playwright dependency
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: python -m pip install "playwright>=1.50.0"
+      - name: Install Markdown E2E Chromium
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: python -m playwright install chromium --only-shell
+      - name: Test Markdown HTML safety (nh3, fast layer)
+        run: PYTHONPATH=. python tests/test_markdown_html_safe.py
+      - name: Test Markdown preview E2E (Playwright, real browser)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: PYTHONPATH=. python tests/test_markdown_preview_e2e.py
+      - name: Test Help dialog live localization (Playwright)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: PYTHONPATH=. python tests/test_help_dialog_e2e.py
+      # Legacy extra only (AGENTS.md §6): runs after the two-layer gate and
+      # must never block it — a failure here does not fail the job.
+      - name: Install isolated Markdown DOM test dependency (legacy extra)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: npm install --prefix "$RUNNER_TEMP/novelforge-markdown-test" --no-save --ignore-scripts --no-audit --no-fund jsdom@29.1.1
+      - name: Test Markdown preview DOM sanitizer (jsdom, legacy extra)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        continue-on-error: true
+        env:
+          NODE_PATH: ${{ runner.temp }}/novelforge-markdown-test/node_modules
+        run: node tests/test_markdown_preview_security.cjs
+      - name: Test opt-in KoboldCPP smoke with disposable loopback fixture
+        run: node --test tests/test_local_koboldcpp_smoke.mjs
+      - name: Test local test runner and diagnostics export
+        run: PYTHONPATH=. python tests/test_local_test_runner.py
+      - name: Test standalone Authoring UI JavaScript syntax
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: PYTHONPATH=. python tests/test_authoring_ui_js.py
+      - name: Test UI i18n locales and pluralization
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: PYTHONPATH=. python tests/test_ui_i18n.py
+      - name: Test standalone Authoring UI and API
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: PYTHONPATH=. python tests/test_standalone_web.py
+      - name: Test preset catalog, resolver and module constraints
+        run: PYTHONPATH=. python tests/test_presets.py
+      - name: Test preset HTTP dry-run, automatic journal and undo
+        run: PYTHONPATH=. python tests/test_presets_http.py
+      - name: Test extended prose styles and specialized preset catalog
+        run: PYTHONPATH=. python tests/test_extended_style_preset_catalog.py
+      - name: Test Lore, verified backup and author voice drift UI wiring
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+        run: PYTHONPATH=. python tests/test_block_c_lore_backup_voice.py
+      - name: Test EPUB export metadata
+        run: PYTHONPATH=. python tests/test_exporter_metadata.py
+      - name: Test structured DOCX manuscript export
+        run: PYTHONPATH=. python tests/test_docx_export.py
+      - name: Test paginated Unicode PDF manuscript export
+        run: PYTHONPATH=. python tests/test_pdf_export.py
+      - name: Test Adapter authoring list methods
+        run: PYTHONPATH=. python tests/test_authoring_lists.py
+      - name: Test author-declared continuity review
+        run: PYTHONPATH=. python tests/test_declared_continuity.py
+      - name: Test evidence-backed editorial review
+        run: PYTHONPATH=. python tests/test_editorial_review.py
+      - name: Test public writing hierarchy API
+        run: PYTHONPATH=. python tests/test_writing_hierarchy_api.py
+      - name: Test behavioral runner Registry loading
+        run: PYTHONPATH=. python tests/test_behavioral_runner_contract.py
+      - name: Test strict raw output contract
+        run: PYTHONPATH=. python tests/test_output_contract_raw.py
+      - name: Test adapter branch-aware output validation
+        run: PYTHONPATH=. python tests/test_output_contract_adapter.py
+      - name: Test authoritative SillyTavern World Info disk snapshot
+        run: node --test tests/test_world_info_host_snapshot.mjs tests/test_world_info_registry_path.mjs
+      - name: Test trusted World Info bridge, registry, authorization route and provider dispatch
+        run: node --test tests/test_world_info_bridge.mjs tests/test_world_info_registry_dispatch.mjs tests/test_world_info_authorization_route.mjs tests/test_world_info_provider_guard.mjs
+      - name: Test SillyTavern active World Info context and pre-injection decisions
+        run: node --test tests/test_sillytavern_world_info_context.mjs tests/test_sillytavern_world_info_preinjection.mjs
+      - name: Test zero-context endpoint patch application and complete World Info authorization
+        run: PYTHONPATH=. python tests/test_sillytavern_preinjection_patch.py
+      - name: Apply-check pinned SillyTavern 1.20.1 host patch
+        run: |
+          UPSTREAM_SHA=591f1ebe607ef8939317be695b4c6235b98ae4fc
+          git clone --filter=blob:none --no-checkout https://github.com/SillyTavern/SillyTavern.git "$RUNNER_TEMP/SillyTavern"
+          git -C "$RUNNER_TEMP/SillyTavern" fetch --depth 1 origin "$UPSTREAM_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern" checkout --detach "$UPSTREAM_SHA"
+          test "$(git -C "$RUNNER_TEMP/SillyTavern" rev-parse HEAD)" = "$UPSTREAM_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern" apply --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" apply --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" diff --check
+          node --check "$RUNNER_TEMP/SillyTavern/public/scripts/events.js"
+          node --check "$RUNNER_TEMP/SillyTavern/public/scripts/world-info.js"
+          node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/worldinfo.js"
+          node --check "$RUNNER_TEMP/SillyTavern/public/script.js"
+          node --check "$RUNNER_TEMP/SillyTavern/public/scripts/openai.js"
+          node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/backends/chat-completions.js"
+          node --check "$RUNNER_TEMP/SillyTavern/src/endpoints/backends/text-completions.js"
+          git -C "$RUNNER_TEMP/SillyTavern" apply -R --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" apply -R --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" diff --exit-code
+      - name: Apply-check pinned SillyTavern 1.20.2 host patch
+        run: |
+          UPSTREAM_SHA=ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4
+          git clone --filter=blob:none --no-checkout https://github.com/SillyTavern/SillyTavern.git "$RUNNER_TEMP/SillyTavern2"
+          git -C "$RUNNER_TEMP/SillyTavern2" fetch --depth 1 origin "$UPSTREAM_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern2" checkout --detach "$UPSTREAM_SHA"
+          test "$(git -C "$RUNNER_TEMP/SillyTavern2" rev-parse HEAD)" = "$UPSTREAM_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" diff --check
+          node --check "$RUNNER_TEMP/SillyTavern2/public/scripts/events.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/public/scripts/world-info.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/src/endpoints/worldinfo.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/public/script.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/public/scripts/openai.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/src/endpoints/backends/chat-completions.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/src/endpoints/backends/text-completions.js"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply -R --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply -R --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" diff --exit-code
+      - name: Test shared World Info policy writer lock
+        run: PYTHONPATH=. python tests/test_world_info_policy_lock.py
+      - name: Test Node worker transport and lifecycle fencing
+        run: node --test tests/test_worker_transport.mjs tests/test_worker_lifecycle.mjs
+      - name: Test persistent SillyTavern worker bridge
+        run: PYTHONPATH=. python tests/test_sillytavern_worker.py
+      - name: Test provider-neutral memory inference
+        run: PYTHONPATH=. python tests/test_memory_inference.py
+      - name: Test Durable Summary Queue (0.1.28 legacy and 0.2.0 current)
+        run: PYTHONPATH=. python tests/test_adapter_0127_summary_queue.py
+      - name: Test durable memory queue runner lifecycle
+        run: node --test tests/test_memory_runner.mjs
+      - name: Test Feature Registry lifecycle contract
+        run: node --test tests/test_feature_registry.mjs
       - name: Test schema migration
-        run: python tests/test_adapter_015_migration.py
-      - name: Test Writing hierarchy 0.1.7
+        run: |
+          python tests/test_adapter_015_migration.py
+          PYTHONPATH=. python tests/test_adapter_0123_memory_queue_schema.py
+          PYTHONPATH=. python tests/test_source_policy_foundation.py
+          PYTHONPATH=. python tests/test_summary_taint.py
+          PYTHONPATH=. python tests/test_schema_029_event_actor_resolutions.py
+          PYTHONPATH=. python tests/test_book_lifecycle_and_scene_delete.py
+      - name: Test Source Policy HTTP routes and egress boundaries
+        run: |
+          PYTHONPATH=. python tests/test_source_policy_http.py
+          PYTHONPATH=. python tests/test_source_policy_egress.py
+      - name: Test Summary taint and author-only purge HTTP routes
+        run: |
+          PYTHONPATH=. python tests/test_summary_taint_http.py
+      - name: Test Event actor resolution HTTP routes
+        run: |
+          PYTHONPATH=. python tests/test_event_actor_resolutions_http.py
+      - name: Test Impact Graph, blast radius and Impact Context Pack (Stage 2B)
+        run: |
+          PYTHONPATH=. python -m pytest tests/test_impact_graph.py -q
+      - name: Test branch-local placement migration and integration
+        run: |
+          PYTHONPATH=. python tests/test_placement_backfill.py
+          PYTHONPATH=. python tests/test_adapter_020_placements.py
+          PYTHONPATH=. python tests/test_placement_integration_surfaces.py
+      - name: Test experimental retrieval boundary and real Adapter ledger bridge
+        run: |
+          PYTHONPATH=. python tests/test_retrieval_boundary.py
+          PYTHONPATH=. python tests/test_retrieval_sqlite_fence.py
+          PYTHONPATH=. python tests/test_retrieval_ledger_bridge.py
+          PYTHONPATH=. python tests/test_retrieval_writing_bridge.py
+      - name: Test explicit narrative knowledge ACL policy
+        run: PYTHONPATH=. python tests/test_narrative_knowledge_acl.py
+      - name: Test CJK trigram search, sync and POV ACL
+        run: |
+          PYTHONPATH=. python tests/test_cjk_trigram_search.py
+          PYTHONPATH=. python tests/test_literal_search.py
+          PYTHONPATH=. python tests/test_sqlite_snapshot.py
+      - name: Test branch-versioned dependency edge ingestion
+        run: PYTHONPATH=. python tests/test_record_dependency_ingestion.py
+      - name: Test Writing hierarchy migration to current schema
         run: python tests/test_adapter_017_writing_hierarchy.py
       - name: Test Writing state and snapshot isolation 0.1.8
         run: python tests/test_adapter_018_writing_state.py
+      - name: Test deterministic Estaran reference project fixture
+        run: PYTHONPATH=. python tests/test_reference_project_fixture.py
       - name: Test Writing drafts, versions and acceptance 0.1.9
         run: python tests/test_adapter_019_writing_drafts.py
       - name: Test Writing Context Builder 0.1.10
         run: python tests/test_adapter_0110_writing_context.py
+      - name: Test context and FTS search snapshot consistency
+        run: PYTHONPATH=. python tests/test_context_search_snapshot_consistency.py
+      - name: Test Character Arc 0.1.18 branch isolation and context
+        run: python tests/test_adapter_018_character_arc.py
+      - name: Test read-only Author Notes Audit
+        run: PYTHONPATH=. python tests/test_author_notes_audit.py
+      - name: Test World Info resolver and L4 ACL fail-closed
+        run: PYTHONPATH=. python tests/test_phase6_worldinfo.py
+      - name: Test Quick Idea Inbox capture and promotion
+        run: PYTHONPATH=. python tests/test_quick_idea_inbox.py
       - name: Test source provenance
         run: python tests/test_adapter_015_provenance.py
       - name: Test Branch Manager snapshots and isolation
         run: python tests/test_adapter_016_branch_manager.py
+      - name: Test transitive and audited Ledger cherry-pick
+        run: python tests/test_phase6_cherry_pick.py
+      - name: Test Ledger crash recovery and concurrent branch version writes
+        run: PYTHONPATH=. python tests/test_ledger_crash_recovery.py
       - name: Run full regression suite
         run: python test_novelforge_complete.py
       - name: Run compatibility checker
         run: python compat_check.py
       - name: Run contract smoke check
         run: python contract_smoke_check.py
+
+
+  windows-storage-tests:
+    name: Windows cross-process storage tests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Set up Node.js for World Info lock recovery
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" "python-docx>=1.1.2" "reportlab>=4.2.0"
+          python -m pip install --no-deps -e .
+      - name: Report Python and SQLite runtime
+        run: python -c "import sys, sqlite3; c=sqlite3.connect(':memory:'); print(sys.version); print('SQLite:', sqlite3.sqlite_version); print('source:', c.execute('select sqlite_source_id()').fetchone()[0]); print('trusted_schema:', c.execute('PRAGMA trusted_schema').fetchone()[0]); print('compile options:', c.execute('PRAGMA compile_options').fetchall()); c.execute('CREATE VIRTUAL TABLE temp.fts_probe USING fts5(body, tokenize=trigram)')"
+      - name: Test Windows process locking, atomic profiles and telemetry retention
+        run: |
+          python -m py_compile novelforge_runtime/file_lock.py novelforge_runtime/diagnostics.py novelforge_runtime/providers.py novelforge_runtime/profiles.py novelforge_runtime/token_usage.py tests/test_file_lock.py
+          python -m py_compile novelforge_runtime/diagnostics.py tests/test_runtime_diagnostics_process.py
+          python tests/test_file_lock.py
+          python tests/test_runtime_diagnostics_process.py
+          python tests/test_runtime_profiles.py
+      - name: Test verified World Info lock recovery on Windows
+        run: node --test --test-name-pattern="explicit recovery" tests/test_world_info_registry_dispatch.mjs
+      - name: Test Windows WAL snapshot recovery and FTS identity
+        env:
+          PYTHONPATH: .
+        run: |
+          python tests/test_sqlite_snapshot.py
+          python tests/test_standalone_backup.py
+          python tests/test_maintenance_lease.py
+          python tests/test_cjk_trigram_search.py
+          python tests/test_literal_search.py
+
+  sillytavern-runtime-smoke:
+    name: Pinned SillyTavern 1.20.1 native plugin-loader smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NarrativeWorkbench
+        uses: actions/checkout@v4
+      - name: Set up Node.js (SillyTavern supported runtime)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python worker runtime
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install Adapter worker dependencies
+        run: |
+          python -m pip install "requests>=2.34.0" "jsonschema>=4.23.0" "json-repair>=0.64.10" "mistune>=3.1.0" "python-docx>=1.1.2" "reportlab>=4.2.0"
+          python -m pip install --no-deps -e .
+      - name: Fetch exact SillyTavern 1.20.1 source
+        env:
+          ST_PINNED_SHA: 591f1ebe607ef8939317be695b4c6235b98ae4fc
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/SillyTavern/SillyTavern.git "$RUNNER_TEMP/SillyTavern"
+          git -C "$RUNNER_TEMP/SillyTavern" fetch --depth 1 origin "$ST_PINNED_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern" checkout --detach "$ST_PINNED_SHA"
+          test "$(git -C "$RUNNER_TEMP/SillyTavern" rev-parse HEAD)" = "$ST_PINNED_SHA"
+      - name: Install pinned SillyTavern production dependencies
+        run: cd "$RUNNER_TEMP/SillyTavern" && npm ci --omit=dev --no-audit --no-fund
+      - name: Apply the audited World Info host patch
+        run: |
+          git -C "$RUNNER_TEMP/SillyTavern" apply --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" apply --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern" diff --check
+      - name: Launch SillyTavern through its native plugin loader and probe NovelForge
+        env:
+          NOVELFORGE_PYTHON: python
+        run: node tools/test_sillytavern_runtime.mjs "$RUNNER_TEMP/SillyTavern"

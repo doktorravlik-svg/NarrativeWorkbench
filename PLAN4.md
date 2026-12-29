@@ -1,0 +1,149 @@
+# PLAN4 — verified implementation register and local acceptance
+
+This register separates implementation evidence from verification. It supplements PLAN3/PLAN2 history; it does not replace historical entries. A design or test file alone never makes an item complete.
+
+## Status vocabulary
+- DONE / no recheck: code and required checks passed on recorded exact SHA; no operator gate remains.
+- DONE / recheck on HEAD: passed on an earlier SHA; rerun after relevant changes.
+- PARTIAL: some implementation exists, but production paths or acceptance gates remain.
+- NOT DONE: no implementation evidence; design/spec only.
+- PROTOTYPE: isolated experiment; production behavior remains unchanged.
+- BLOCKED: contract, dependency or approval is unresolved.
+
+Always record source paths, test paths, exact SHA/run, and remaining gate. If a test did not run, say NOT RUN.
+
+## P0 — security, provider and SillyTavern
+
+| Item | Status | Evidence | Remaining gate |
+|---|---|---|---|
+| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | PLAN3 current-state evidence and pinned runtime harness | Exact-HEAD CI and disposable ST runtime |
+| Browser pre-injection authorization | PARTIAL | sillytavern-extension/world-info-preinjection.mjs and unit tests | Real browser + production Adapter/SQLite ACL |
+| World Info canonical registry path | PARTIAL | server-plugin/index.mjs and tests/test_world_info_registry_path.mjs | Windows junction and identical absolute path across processes |
+| Policy lock recovery | DONE / recheck on HEAD | recovery CLI and lock regressions in PLAN3 | Exact-HEAD CI; recovery remains explicit/manual |
+| KoboldCPP local smoke | PARTIAL | tools/test_local_koboldcpp.mjs and loopback fixture | Live local model and Windows CMD |
+| Isolated ST runtime smoke | PARTIAL | tools/run_local_st_kobold_smoke.bat | Disposable Windows checkout only |
+| Source Policy egress coverage | PARTIAL | typed registry/resolver and selected context/retrieval integrations | Audit prose/export/preview/legacy diff egress |
+| Permanent scene delete | BLOCKED | PLAN2 contract proposal; preview-only boundary | Explicit authorization, migration/rollback and dependency proof |
+| Repository deletion guard | DONE / recheck on HEAD | guard and CI tests | Exact-HEAD CI and destructive workflow audit |
+| Stage 2B backend (impact graph, blast radius, context pack, HTTP routes, tests) | DONE | `novelforge_adapter/impact_graph.py`, `tests/test_impact_graph.py`, updated docs, CI step | Exact-HEAD CI verification; Stage 2E UI lifecycle |
+
+## P1 — lifecycle, queue and execution
+
+| Item | Status | Evidence | Remaining gate |
+|---|---|---|---|
+| Archive/restore | PARTIAL | Adapter/API and Navigator source | Browser lifecycle, stale preview and rollback |
+| Summary rollup/lineage | DONE / recheck on HEAD | PLAN2 implementation and SQLite regressions | Exact-head CI and production dispatcher |
+| Synopsis worker/dispatcher/Safe Runner | PARTIAL | durable queue and lease fencing | Production dispatcher, provider pin and cancellation/retry matrix |
+| Cross-branch placement | PARTIAL | branch visibility and placement foundation | Contract, migration and rollback matrix |
+| WAL process-kill recovery | NOT DONE | snapshot/recovery tests only | Disk-backed kill/reopen/replay/contention matrix |
+| Impact Preview | PARTIAL | inventory and read-only UI surfaces | Complete inventory and stale digest/version rejection |
+| Queue cancellation matrix | PARTIAL | lease-token fencing and selected retry tests | Pending/retry/leased/cancel/restart races |
+| Packaging | DONE / recheck on HEAD for CI; PARTIAL for live Windows | wheel checks in workflow | Disposable Windows install/backup/rollback |
+
+## Hybrid Memory — required product track
+
+| Subsystem | Status | Acceptance gate |
+|---|---|---|
+| Structured memory + FTS5 | PARTIAL | Deterministic retrieval with branch/POV/ACL/lifecycle/revision fences |
+| L1-L5 memory map | PARTIAL | Level-specific tests and provenance |
+| Semantic/vector retrieval | PROTOTYPE | Candidate-only; canonical facts remain authoritative |
+| Hybrid ranking/fallback | NOT DONE until end-to-end verified | Structured+FTS fallback without embeddings; explicit degraded status |
+| Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
+| User controls | NOT DONE until verified | Off/Structured/Lexical/Semantic/Hybrid/Auto, strict POV, budgets, limits, thresholds and dry-run |
+| Generation integration | PARTIAL | Prove final prompt contains only authorized, fresh, budgeted sources |
+
+## Narrative Style and Genre — required product track
+
+| Subsystem | Status | Acceptance gate |
+|---|---|---|
+| Core style presets | PARTIAL | Unique IDs, compatibility and actual generation binding |
+| Genre catalog | PARTIAL | Deduplicate IDs; every preset resolves to valid Core style |
+| Style Policy | PARTIAL | Readiness and precedence wired into generation |
+| Custom author styles | NOT DONE until verified | CRUD, scope, import/export, versioning and validation |
+| Genre/tone composition | NOT DONE until verified | Primary/secondary genre, tone/intensity and conflict resolution |
+| UI selectors/settings | NOT DONE until verified | Master toggle, presets/custom, scene override, persistence/localization |
+| Conflict inspector/token budget | NOT DONE | Explain precedence/conflicts and compare token cost |
+| Literary style dimensions | NOT DONE until verified | POV distance, description/dialogue density, rhythm, pacing, sensory detail, internal thought, metaphor, formality, restraint, show/tell |
+
+Style policy must not override Canon/security. Sampling profiles are separate. Distinguish UI Theme, Editor Style, Narrative Style, Genre, Tone, Model Profile and Writing Profile.
+
+## Local acceptance — single source of truth
+All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.bat. Outputs go to logs/local-acceptance/<timestamp>/; the Python runner keeps structured report, step logs, sanitized diagnostics and ZIP under data/local_test_runs/.
+- Default mode is offline; no model request and no story DB mutation.
+- Live KoboldCPP is opt-in and uses a temporary DB.
+- ST mode requires an explicitly disposable checkout; unattended mode requires NF_CONFIRM_DISPOSABLE_ST=YES.
+- Logs must not contain prompts, prose, credentials, API keys, full endpoint paths or story databases.
+- CI launcher tests do not prove Windows CMD, live model, browser or installed ST behavior.
+
+## Evidence ledger
+| Date | Branch | SHA | Check | Result | Limitation |
+|---|---|---|---|---|---|
+| 2026-12-28 | work/novelforge-output-contract-e1-e8 | historical SHAs in PLAN3 | Adapter CI | PASS on those SHAs only | Not proof for later commits |
+| 2026-12-28 | same | latest local acceptance harness commit; see branch history | Local Acceptance | NOT RUN in this change | Requires user's Windows environment |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | 997af36c273fb4e10889bb935af6473df8aec66a | Adapter CI run 52406265223 | PASS: adapter-tests (95/95 steps incl. preset HTTP / Markdown nh3 + Chromium E2E), ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for 997af36c only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | f906a98c / b96a612b / 997af36c | Local gates (Windows, Python 3.14.11, PYTHONPATH=.) | PASS: test_presets_http 9/9, test_standalone_web 78/78, test_agent_roles 20/20, narrative style 6/6 + 3/3, presets 14/14 + 6/6, lint_gate OK (148 files), complete suite, markdown 9/9 + 6/6 (Chromium), integrity guard OK per commit | Mock provider; live KoboldCPP and installed ST not run locally |
+| 2026-12-29 | same | b8a3f58b | Docs-only CI runs 52406841028 (push) / 52406848160 (PR) | PASS | Docs-only commit (Plan.md + PLAN4.md record for 997af36c) |
+| 2026-12-29 | same | Stage 1A batch (before commit) | Local gates (Windows, Python 3.14.11, PYTHONPATH=.) | PASS: test_source_policy_http 4/4, test_source_policy_egress 5/5, summary_queue 90/90, standalone_web 78/78, writing_context OK, character_arc 4/4, narrative_knowledge_acl 9/9, cjk_trigram_search 18/18, phase6_export 25/25, record_dependency 18/18, context/retrieval/CJK snapshot 6/6 + 6/6, lint_gate OK (150 files), complete suite PASS, markdown 9/9 + 6/6 | Exact-HEAD CI recorded after push; legacy out-of-CI drift in test_analytics/test_runtime_observer_integration/test_phase7_scenesplitmerge/test_phase7_highlights_e2e noted in Plan.md |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | fd00e26ad986e93bac5211cd836371274b14a8f9 | Adapter CI run 52409773142 (push) / 52409779080 (PR) | PASS: adapter-tests 96/96 steps (incl. new Source Policy HTTP/egress step), ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for fd00e26a only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | 38295355cdacffcf8e46b15ba5a41d4dcb147afa | Docs-only CI runs 52410341463 (push) / 52410350111 (PR) | PASS | Docs-only commit (Plan.md + PLAN4.md record for fd00e26a) |
+| 2026-12-29 | same | Schema 0.2.9 batch (before commit) | Local gates (Windows, Python 3.14.11, PYTHONPATH=.) | PASS: test_schema_029_event_actor_resolutions 4/4, test_adapter_015_migration OK, source policy foundation/http/egress 9+4+5, summary_taint 6/6, record_dependency 18/18, placements 11/11, cjk_trigram 18/18, summary_queue 90/90, standalone_web 78/78, ledger_crash_recovery 15/15, lint_gate OK (151 files), complete suite PASS | Exact-HEAD CI after push; pre-existing Windows/out-of-CI failures in test_ledger_actor_resolution_negative and test_sqlite_snapshot noted in Plan.md |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | 0887fab28c4d85d918df32b34aad793bb25850d6 | Adapter CI run 52413544487 (push) / 52413554190 (PR) | PASS: adapter-tests 96/96 steps (schema migration incl. test_schema_029_event_actor_resolutions, Source Policy HTTP/egress), ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for 0887fab2 only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | 46cd683ef3725a52cda8b2b0409a224102ce8624 | Docs-only CI runs 52414102807 (push) / 52414108700 (PR) | PASS | Docs-only commit (Plan.md + PLAN4.md record for 0887fab2) |
+| 2026-12-29 | same | Schema 0.2.10 batch (before commit) | Local gates (Windows, Python 3.14.11, PYTHONPATH=.) | PASS: test_book_lifecycle_and_scene_delete 5/5, schema_029 4/4, migration OK, placements 5+11, source policy 9+4+5, summary_taint 6/6, writing hierarchy/state/drafts/branch/provenance OK, export 25/25, cjk 18/18, record_dependency 18/18, standalone_web 78/78, summary_queue 90/90, lint_gate OK (152 files), complete suite PASS | Exact-HEAD CI after push; phase7_scenesplitmerge keeps the same 8 pre-existing errors |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | d64bbfd6c08f7a12da7224f6ade22a34979de481 | Adapter CI run 52453326122 (push) / 52453330924 (PR) | PASS: adapter-tests 96/96 steps (schema migration incl. test_book_lifecycle_and_scene_delete), ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for d64bbfd6 only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | be823c1c981eae4b79454e6acd097a66306bde0d | Docs-only CI runs 52453755905 (push) / 52453762040 (PR) | PASS | Docs-only commit (Plan.md + PLAN4.md record for d64bbfd6) |
+| 2026-12-29 | same | Stage 1B batch (before commit) | Local gates (Windows, Python 3.14.11, PYTHONPATH=.) | PASS: test_summary_taint 11/11, test_summary_taint_http 4/4, source_policy foundation/http/egress 9+4+5, memory_queue_schema OK, summary_queue 90/90, schema_029 4/4, book_lifecycle 5/5, sillytavern_worker 7/7, writing_context OK, standalone_web 78/78, lint_gate OK (153 files), complete suite PASS | Exact-HEAD CI after push |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | 9a901d78006465e22fba4b8079031de5f4c34248 | Adapter CI run 52456312545 (push) / 52456319226 (PR) | PASS: adapter-tests incl. new "Test Summary taint and author-only purge HTTP routes" step, ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for 9a901d78 only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | 184f3ef38e11f856381ef13beab7d5a6aa9f0c23 | Docs-only CI runs 52456721137 (push) / 52456727604 (PR) | PASS | Docs-only commit (Plan.md + PLAN4.md record for 9a901d78) |
+| 2026-12-29 | same | Stage 1D batch (before commit) | Local gates (Windows 11, Node 26.15.0, Python 3.14.11, PYTHONPATH=.) | PASS: live ST 1.20.1 smoke (real authorize + TOCTOU + overlap + abort + wire captures), node world-info suites 46/46, Windows recovery pattern 3/3, test_world_info_policy_lock 8 pass (1 pre-existing Windows-only lock-replace failure, 1 symlink skip), test_sillytavern_worker 7/7, preinjection_patch 3/3, policy_contract 6/6, local_acceptance_launcher OK, real CMD `tools\run_local_acceptance.bat st` exit 0 + `git apply -R` clean | Exact-HEAD CI after push; browser-extension live load and native ST ACL enforcement still not claimed |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | d19777527bd558406e5d5e8360431daff750bd6d | Adapter CI run 52459440639 (push) / 52459445095 (PR) | PASS: adapter-tests, ST 1.20.1 plugin-loader smoke (updated live authorize/TOCTOU/overlap/abort + capture-provider; patch apply/rollback), Windows cross-process incl. recovery-specific Node tests | Exact-HEAD proof for d1977752 only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | 0428d4920901899ec8e5e18873e556eb1aca37a0 | Docs-only CI runs 52459787494 (push) / 52459794510 (PR) | PASS | Docs-only commit (Plan.md + PLAN4.md record for d1977752) |
+| 2026-12-29 | same | Stage 2B HTTP actor resolutions batch (before commit) | Local gates (Windows 11, Python 3.14.11, PYTHONPATH=.) | PASS: test_event_actor_resolutions_http 2/2, schema_029 4/4, record_dependency_ingestion 18/18, source_policy_http 4/4, summary_taint_http 4/4, book_lifecycle 5/5, standalone_web 78/78, lint_gate OK (154 files), complete suite PASS | Exact-HEAD CI after push |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | 33eec0246bfe07cdf1f16e5dfbaddc48c6d5b919 | Adapter CI run 52461665416 (push) / 52461670958 (PR) | PASS: adapter-tests incl. new "Test Event actor resolution HTTP routes" step, ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for 33eec024 only; docs commit recording this row gets its own run |
+| 2026-12-29 | same | Stage 2A Book lifecycle UI/hierarchy batch (before commit) | Local gates (Windows 11, Python 3.14.11, PYTHONPATH=.) | PASS: test_book_lifecycle_and_scene_delete 5/5 (book archive/restore hierarchy, archived Book entry, direct child restore blocked, independent scene), test_authoring_ui_js PASS (book UI/preview/VersionConflict contract), test_ui_i18n 16/16 (incl. added navigator.export.povRequired), test_standalone_web 78/78, test_authoring_lists OK, test_writing_hierarchy_api PASS, Chromium visual E2E navigator book archive/restore + VersionConflict re-preview PASS, lint_gate OK (154 files) | Exact-HEAD CI after push; lifecycle snapshot completeness (Canon/Ledger/outbox/rollup invalidation) still open |
+| 2026-12-29 | work/novelforge-output-contract-e1-e8 | 6ca1b70f455b5f53833a28b8ec8c33d7931a6230 | Adapter CI runs 52465658752 (push) / 52465665659 (PR) | PASS: adapter-tests incl. book lifecycle hierarchy + Navigator archive/restore + VersionConflict re-preview, ST 1.20.1 plugin-loader smoke, Windows cross-process | Exact-HEAD proof for 6ca1b70f only; docs commit recording this row gets its own run |
+
+## Change-control rules
+1. Work only in work/novelforge-output-contract-e1-e8. No new branch, merge, rebase or main push without explicit request.
+2. Keep historical entries; append dated current-state blocks.
+3. Batch implementation, docs, tests and launcher; run combined suite after the batch.
+4. Every status update names files, tests, SHA and CI run.
+5. Mark unrun checks NOT RUN; synthetic fixtures remain labeled synthetic.
+6. UI source is not UI acceptance; mock provider is not live KoboldCPP acceptance.
+
+
+## Narrative Style / Genre runtime phase 1 — 28.12.2026
+
+- [x] Added bounded deterministic prose-guidance composer: novelforge_runtime/narrative_style.py.
+- [x] Wired optional narrative_settings through Runtime.generate, HTTP /api/generate validation and candidate generation provenance.
+- [x] Added Generate-panel controls for 15 literary styles, 15 genre labels, tone, intensity, 11 adjustable prose dimensions and bounded custom note.
+- [x] Added browser local-device persistence, reset, and forwarding for standard, multi-variant and continue generation.
+- [x] Added tests/test_narrative_style.py and tests/test_narrative_style_ui_contract.py; wired both into Adapter CI.
+- [ ] Tests/CI on exact final SHA: NOT RUN / no run returned yet. Browser visual, mobile, RU/UK localization and live generation acceptance: NOT RUN.
+- [ ] PARTIAL: settings are local-device only; project/branch/chapter/scene scopes, custom-profile CRUD/versioning, full genre-preset module activation, conflict inspector and token-budget comparison remain open.
+
+## Hybrid Memory source audit — 28.12.2026
+
+- [x] Confirmed pure RRF and fail-closed retrieval boundary exist: novelforge_runtime/hybrid_retrieval.py, retrieval_boundary.py.
+- [x] Confirmed experimental SQLite bridges for ledger and accepted writing/summary sources exist: retrieval_ledger_bridge.py, retrieval_writing_bridge.py, with dedicated real-Adapter tests.
+- [x] Confirmed offline FTS5 baseline and optional Blink/Shimmer model ranker/verification/benchmark are isolated experiments.
+- [ ] NOT DONE: no production Hybrid Memory retrieval orchestration is connected to Runtime._build_context / final generation. Existing bridges are documented as experimental/read-only. Do not label Hybrid Memory production-complete.
+- [ ] Remaining: broaden source kinds and L1-L5 mapping; production-safe retrieval orchestration; strict POV/ACL/lifecycle/revision fences across every source; FTS/semantic fallback state; user settings; Source Map/inspector; end-to-end prompt inclusion tests and benchmark acceptance.
+
+
+## Current verification checkpoint — 28.12.2026
+
+- Narrative Style / Genre code and focused test wiring are included in commit chain ending at `93b442b4d953587c4abfe0de56564a7085fc7ebc`; Adapter CI run `52390962716` was observed IN_PROGRESS (adapter-tests, pinned ST 1.20.1 smoke and Windows cross-process jobs). Do not mark PASS until all jobs finish.
+- Documentation synchronization commits: PLAN3 `29658ec8ae6ec9ec46ff3cb96fc15ddd94651551`, README RU/EN/UK and Plan.md updates through `e7088e39f9fa78f5049ed2cd2d32e72826123d05`.
+- Exact final documentation HEAD and any later CI rerun still require checking. Windows local BAT, browser visual, mobile, live KoboldCPP and real disposable ST operator checks are NOT RUN here.
+
+
+## CI failure triage — 28.12.2026
+
+- Adapter CI run 52390962716 found one focused unit-test assertion mismatch: composer correctly emitted `pacing intensity: 35/100`, while the test expected `pacing: 35/100`.
+- Corrected the test expectation in commit 411a6a7109c348e9c61e713ddb3f2525c9916af3; implementation behavior was not weakened or changed.
+- Rerun exact-HEAD CI is pending. Earlier run remains FAIL and must not be represented as PASS.
+
+- Corrected-test CI run `52391207409` (run #8402) for `411a6a7109c348e9c61e713ddb3f2525c9916af3` completed: pinned SillyTavern 1.20.1 native plugin-loader smoke PASS; Windows cross-process storage PASS; Adapter job FAIL at `tests/test_local_test_runner.py::test_st_kobold_batch_routes_and_unattended_safety`. The focused style tests and prior Adapter steps passed; later Adapter steps were skipped.
+- Root cause: the test used double-escaped regex tokens (`\\s`, `\\bgoto`) in raw Python strings, so it failed to recognize valid batch labels/routes. Corrected only the test regex in commit `f1713fe48faee911fafb356aabd80b9b018128c4`; production BAT behavior was not changed.
+- Exact-HEAD CI for `f1713fe48faee911fafb356aabd80b9b018128c4`: NOT RUN / awaiting workflow creation and completion. Do not mark Adapter regression PASS until it finishes.

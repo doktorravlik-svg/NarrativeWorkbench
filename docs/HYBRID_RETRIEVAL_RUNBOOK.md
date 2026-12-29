@@ -1,0 +1,56 @@
+# Optional hybrid retrieval experiment
+
+This is an offline experiment, not a generation feature or authorization layer.
+
+## Installation
+
+    python -m pip install -r requirements-retrieval.txt
+    python scripts/download_retrieval_models.py
+    python scripts/download_retrieval_models.py --fp32
+
+The downloader resolves a Hub revision before fetching, pins the snapshot and records local SHA-256 hashes. Store models/ outside Git; never download automatically. Record Python, model2vec, SQLite and platform versions with benchmark results. Use synthetic or explicitly authorized Estaran data; do not send private manuscript data to external services. The models run locally.
+
+## Evaluation gate
+
+Compare FTS5, dense INT8, Shimmer, pairwise RRF and three-way RRF on the same corpus and query split. Include exact names, paraphrases, cross-language queries, no-answer, foreign branches, stale revisions and secret decoys. Record Recall@10, MRR, nDCG@10, latency, memory and rebuild cost. Separate warm and cold measurements. A tiny fixture is only a smoke test, not quality evidence.
+
+## Authorization
+
+The host must derive the allowed branch, lifecycle, revision and POV before per-channel top-K. Post-filtering global top-K is not equivalent. Revalidate under the current source snapshot before prompt assembly. RRF eligible IDs are defense in depth only. Do not expose raw candidate scores or hidden source IDs to ordinary users.
+
+## Production gate
+
+No automatic model activation, SQLite migration, vector extension, prompt injection or replacement of FTS5 in this package. Promote only after measured improvement, zero ACL leakage, deterministic fallback and CI. Optional FP32 is an accuracy reference, not the default.
+
+## Offline benchmark API (PLAN3)
+
+`novelforge_runtime.retrieval_benchmark.evaluate` accepts query relevance grades, explicit authorized IDs and rankings keyed by query ID. It computes macro Recall@K, MRR@K, nDCG@K and counts distinct unauthorized IDs across each complete returned ranking, including beyond K. Duplicate IDs are ignored after their first occurrence. No-answer queries score zero and remain in the denominator; report them separately in future production experiments. Relevance labels outside the authorized scope and mismatched query IDs are rejected.
+
+The committed `benchmarks/retrieval/estaran_smoke.json` is entirely synthetic. It includes Russian/English paraphrase labels, no-answer, foreign branch and secret-decoy cases. Its baseline is a manually specified ranking for harness verification only, not measured FTS or model output. CI validates the harness without network or optional model dependencies.
+
+Run `python -m unittest discover -s tests -p test_retrieval_benchmark.py`. A real benchmark must record model revisions and manifests, corpus snapshot, query split, scoped SQL, candidate K, hardware and latency. Leakage must be zero before promotion. The evaluator does not enforce ACL: authorization must be applied by each actual channel before its top-K and rechecked at materialization.
+
+Run the offline CLI from the repository root: `python -m scripts.evaluate_retrieval benchmarks/retrieval/estaran_smoke.json --k 10`. Add `--output benchmarks/retrieval/results/smoke.json` only for disposable local results. Exit status is nonzero if any returned ID is unauthorized.
+
+## Actual SQLite FTS5 smoke baseline
+
+Run `python -m scripts.benchmark_retrieval_fts benchmarks/retrieval/estaran_corpus_smoke.json --k 10`. This builds an isolated in-memory FTS5 table from synthetic text and applies the authorized UID relation in the SQL query before ORDER/LIMIT. It does not access the project database or production ACL. Query terms are quoted after Unicode tokenization; FTS syntax is not accepted from input. Record SQLite version, build time and query time from the output; a five-query fixture is not a latency benchmark. The smoke corpus is deliberately tiny; use separate train/development/test splits for actual retrieval experiments.
+
+`novelforge_runtime.retrieval_model_verify.verify_model(Path(...), expected_repo)` checks the local manifest inventory, SHA-256, revision shape, symlinks and required safetensors before model loading. It verifies consistency with the local manifest, not authenticity against a trusted external digest; retain the resolved Hub revision and trusted hashes separately for release use. The model weights are still optional and not part of CI.
+
+## Offline four-channel comparison
+
+```bash
+python -m scripts.download_retrieval_models --output models
+python -m scripts.benchmark_retrieval_models benchmarks/retrieval/estaran_corpus_smoke.json --models models --k 10 --output benchmarks/retrieval/results/estaran-smoke.json
+```
+
+The runner accepts synthetic corpora only, verifies both local manifests before loading, and compares scoped FTS, Blink cosine, Shimmer sparse dot product and RRF. Dense/sparse timing is joint. Zero sparse scores are excluded; dense ties are stable by UID. Model cards and upstream API: https://huggingface.co/minishlab/blink-multilingual-64M-int8 and https://huggingface.co/minishlab/shimmer-multilingual . Download uses a fresh destination; incomplete or stale directories must be moved aside and downloaded again. Checksums detect accidental changes, not malicious replacement of both manifest and weights. No production ACL or model-quality guarantee follows from this smoke test.
+
+### Measurement provenance and scope
+
+The benchmark now records Blink and Shimmer query timings separately, alongside FTS and RRF, and includes verified model revision IDs and the SHA-256 of the input corpus file. Build time for the two models remains combined. Timing is warm in-process per query after construction; use repeated runs and external RSS measurement before making performance decisions. The runner rejects unknown authorized document IDs and duplicate query IDs before loading weights. A zero dense query vector produces no dense candidates rather than arbitrary zero-score matches. Synthetic scope validation is not a substitute for production authorization or revision revalidation.
+
+## Estaran acceptance v1
+
+`benchmarks/retrieval/estaran_acceptance_v1.json` contains 10 synthetic documents and 12 manually authored queries: RU, UK, EN, JA, ZH, two cross-language cases, hard negative, foreign-branch decoy, secret/POV decoy, stale revision and no-answer case. Scope is an explicit benchmark oracle, not a production ACL implementation. Run the four-channel command against this file after downloading verified models. Reports now include nearest-rank p50/p95 and raw warm per-query timings; repeat on the same machine before comparing. Ground-truth grades are integers 1–5 and must be authorized. Empty-ground-truth queries contribute zero to recall/MRR/nDCG; inspect their returned rankings separately when evaluating abstention. Zero leakage is mandatory but does not establish production authorization correctness.
