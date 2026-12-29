@@ -15,7 +15,7 @@
 
 **Verification**:
 - All 4 tests in `test_stage2e_extended_matrix.py` pass with exit code 74 (crash) and correct state verification on reopen.
-- No uncommitted changes remain in the working tree.
+- No uncommitted changes remain in the working tree (except expected noise files).
 - The living plan `remaining-plan-2-3-4-consolidated.md` reflects completed Stage 2E progress.
 
 **Conclusion**: Stage 2E (WAL / crash recovery / maintenance lease / restore extended matrix) is complete and verified.
