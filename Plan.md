@@ -2,6 +2,11 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Exact-HEAD CI run 52459440639 на `d1977752` (Этап 1D): PASS
+
+- [x] **`adapter-tests` run `52459440639`** (push на `d19777527bd558406e5d5e8360431daff750bd6d`; PR run `52459445095`): все 3 джобы `success` — `adapter-tests` (world-info registry/path/worker/patch тесты), `Pinned SillyTavern 1.20.1 native plugin-loader smoke` (обновлённый live smoke: реальный authorize/TOCTOU/overlap/abort + capture-provider, patch apply/rollback), `Windows cross-process storage tests` (включая Windows recovery-specific Node tests). Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52459440639
+- **Next step:** Этап 2A/2B (UI-индикация book lifecycle в Navigator; HTTP/UI для `event_actor_resolutions`), затем 2E (WAL crash-matrix permanent delete), 2F (wheel/packaging), 3 (Summary taint UI и др.). Native ST World Info ACL остаётся «not enforced» до browser-extension live acceptance.
+
 ## 2026-12-29 — Этап 1D: ST World Info live-доказательства, canonical path preflight, lock recovery hardening
 
 HEAD до батча: `184f3ef38e11f856381ef13beab7d5a6aa9f0c23` (docs-запись CI 1B; runs `52456721137` push / `52456727604` pull_request — оба `success`).
