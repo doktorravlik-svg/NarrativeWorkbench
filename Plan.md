@@ -2,6 +2,11 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Exact-HEAD CI run 52413544487 на `0887fab2` (Schema 0.2.9): PASS
+
+- [x] **`adapter-tests` run `52413544487`** (push на `0887fab28c4d85d918df32b34aad793bb25850d6`; PR run `52413554190`): все 3 джобы `success` — `adapter-tests` (96/96 шагов, включая «Test schema migration» с новым `tests/test_schema_029_event_actor_resolutions.py` и «Test Source Policy HTTP routes and egress boundaries»), `Pinned SillyTavern 1.20.1 native plugin-loader smoke`, `Windows cross-process storage tests`. Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52413544487
+- **Next step:** Этап 1B (HTTP Summary taint/clear + author-only purge); таблицы 0.2.9 (`event_actor_resolutions`, `writing_source_policy_audit.reason`) готовы для HTTP/UI в 2B.
+
 ## 2026-12-29 — Schema 0.2.9: `reason` в Source Policy audit + Event actor resolutions
 
 HEAD до батча: `38295355cdacffcf8e46b15ba5a41d4dcb147afa` (docs-коммит записи CI 1A; runs `52410341463` push / `52410350111` pull_request — оба `success`).
