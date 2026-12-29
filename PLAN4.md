@@ -25,6 +25,7 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 | Source Policy egress coverage | PARTIAL | typed registry/resolver and selected context/retrieval integrations | Audit prose/export/preview/legacy diff egress |
 | Permanent scene delete | BLOCKED | PLAN2 contract proposal; preview-only boundary | Explicit authorization, migration/rollback and dependency proof |
 | Repository deletion guard | DONE / recheck on HEAD | guard and CI tests | Exact-HEAD CI and destructive workflow audit |
+| Stage 2B backend (impact graph, blast radius, context pack, HTTP routes, tests) | DONE | `novelforge_adapter/impact_graph.py`, `tests/test_impact_graph.py`, updated docs, CI step | Exact-HEAD CI verification; Stage 2E UI lifecycle |
 
 ## P1 — lifecycle, queue and execution
 

@@ -115,6 +115,9 @@ These architectural rules apply to **every** new component, refactored pane, or 
   * Cap side-pane widths with upper bounds (`clamp(250px, 19vw, 360px)` / `clamp(310px, 24vw, 460px)`) and center prose inside `max-width: min(100%, 72ch)` so lines never stretch across 250+ characters.
   * Never use bare `vw`/`vh` units for font sizes, padding, or modal offsets without `clamp(min, val, max)`.
   * Constrain wide central form/diff toolbars (`#panelDiff`, form stacks) to `max-width: 72rem` or left-aligned gap clusters rather than `space-between` across ultrawide canvases.
+* **Epistemic Roles & Visibility (`Schema 0.2.3` / `PLAN3` UI):**
+  * Render `epistemic_role` (`world_fact`, `character_belief`, `rumor`, `author_knowledge`, `unspecified`) and `visibility` (`public`, `character`, `author_only`) using explicit localized badges + semantic border/icon cues (never color-only), keeping `author_knowledge` visually distinct from in-world facts.
+  * Require explicit confirmation and `user_correction: true` (plus `expected_version` and audit `reason`) whenever creating or promoting a record to `author_knowledge` (`visibility: author_only`); enforce non-empty `known_by` selection in forms for `character_belief`, `rumor`, or secret records.
 
 ## 7. System Accessibility, Three Language Contours, IME & Print Standards
 
@@ -132,3 +135,7 @@ These architectural rules apply to **every** new component, refactored pane, or 
 
 * **Selector & ID Stability:** Keep styling classes separate from behavioral hooks (`id`, `data-action`, `data-testid`). Never rename or remove existing `id` or `data-action` attributes without updating all JS callers and Playwright assertions in `tests/`.
 * **New & Optional Module Checklist (`modules/*.js`):** Follow [references/project-structure.md](references/project-structure.md) — when adding a module under `novelforge_runtime/web/modules/`, use native ES2022 exports + IME-safe listeners, register it in `_STATIC_FILES` inside `novelforge_runtime/web.py`, document its contract in `references/vendor-contracts.md`, and add/verify HTTP 200 test coverage. An optional module must degrade gracefully (core authoring stays operational when it is absent, disabled, or lazily loaded); the registration point in `app.js` must guard optional imports/hooks cleanly and avoid tight coupling to internal module state.
+* **Mandatory UI Verification Commands:** Before finishing any UI task, run and report exit codes for:
+  * `python -m unittest tests/test_authoring_ui_js.py` (JS/UI regressions & static assets)
+  * `python -m unittest discover -s tests -p "*i18n*"` (or the repository's 8-locale key parity check)
+  * Visual E2E / responsive check on `320px`, `360px`, `390px` viewports when layout/CSS changed (`PLAN3` / Playwright suite).

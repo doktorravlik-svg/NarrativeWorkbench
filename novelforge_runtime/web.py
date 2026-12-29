@@ -933,8 +933,52 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     target_uid = (query.get("target_uid") or [""])[0]
                     if not branch_uid or not target_uid or target_type not in ("scene", "chapter"):
                         raise ValueError("branch_uid, target_type (scene/chapter) and target_uid are required")
-                    self._send(200, {"ok": True, "impact": adapter.analyze_writing_impact(
-                        branch_uid, target_type, target_uid)})
+                    # Optional Stage 2B parameters: the legacy three-argument
+                    # call is preserved whenever none of them is supplied.
+                    options = {}
+                    scope = (query.get("scope") or [""])[0]
+                    if scope:
+                        if scope not in ("scene_forward", "chapter", "book_graph"):
+                            raise ValueError("scope must be scene_forward, chapter or book_graph")
+                        options["scope"] = scope
+                    pov_char = (query.get("pov_char") or [""])[0]
+                    if pov_char:
+                        options["pov_char"] = pov_char
+                    if "participants" in query:
+                        if not pov_char:
+                            raise ValueError("participants requires pov_char")
+                        participants = []
+                        for raw_participant in query.get("participants") or []:
+                            for participant in raw_participant.split(","):
+                                participant = participant.strip()
+                                if not participant:
+                                    raise ValueError("participants entries must be non-empty")
+                                if participant not in participants:
+                                    participants.append(participant)
+                        if not participants:
+                            raise ValueError("participants entries must be non-empty")
+                        options["participants"] = participants
+                    compare_branch_uid = (query.get("compare_branch_uid") or [""])[0]
+                    if compare_branch_uid:
+                        options["compare_branch_uid"] = compare_branch_uid
+                    for name, low, high in (("limit", 1, 500), ("max_depth", 1, 64)):
+                        if name in query:
+                            raw_value = (query.get(name) or [""])[0]
+                            try:
+                                value = int(raw_value)
+                            except (TypeError, ValueError):
+                                raise ValueError(name + " must be an integer") from None
+                            if not low <= value <= high:
+                                raise ValueError(
+                                    name + " must be between %d and %d" % (low, high))
+                            options[name] = value
+                    if options:
+                        impact = adapter.analyze_writing_impact(
+                            branch_uid, target_type, target_uid, **options)
+                    else:
+                        impact = adapter.analyze_writing_impact(
+                            branch_uid, target_type, target_uid)
+                    self._send(200, {"ok": True, "impact": impact})
                 elif parsed.path == "/api/writing/permanent-delete-preview":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     scene_uid = (query.get("scene_uid") or [""])[0]
@@ -1411,6 +1455,76 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                             raise ValueError(key + " is required")
                     adapter.ensure_branch(data["branch_uid"], data["story_uid"], data["chat_uid"])
                     self._send(201, {"ok": True, "branch_uid": data["branch_uid"]})
+                elif self.path == "/api/impact/context-pack":
+                    # Stage 2B: read-only, policy-filtered Impact Context Pack.
+                    # Optional stale fences (expected_version / expected_preview_digest)
+                    # are validated inside the adapter and surface as HTTP 409.
+                    branch_uid = data.get("branch_uid")
+                    target_type = data.get("target_type")
+                    target_uid = data.get("target_uid")
+                    for key, value in (("branch_uid", branch_uid),
+                                       ("target_uid", target_uid)):
+                        if not isinstance(value, str) or not value.strip():
+                            raise ValueError(key + " is required")
+                    if target_type not in ("scene", "chapter"):
+                        raise ValueError("target_type must be scene or chapter")
+                    options = {}
+                    if data.get("scope") is not None:
+                        if data["scope"] not in ("scene_forward", "chapter", "book_graph"):
+                            raise ValueError("scope must be scene_forward, chapter or book_graph")
+                        options["scope"] = data["scope"]
+                    if data.get("pov_char") is not None:
+                        if not isinstance(data["pov_char"], str) or not data["pov_char"].strip():
+                            raise ValueError("pov_char must be non-empty text when provided")
+                        options["pov_char"] = data["pov_char"].strip()
+                    if data.get("participants") is not None:
+                        if "pov_char" not in options:
+                            raise ValueError("participants requires pov_char")
+                        raw_participants = data["participants"]
+                        if not isinstance(raw_participants, list):
+                            raise ValueError("participants must be a list of non-empty strings")
+                        participants = []
+                        for participant in raw_participants:
+                            if not isinstance(participant, str) or not participant.strip():
+                                raise ValueError("participants entries must be non-empty strings")
+                            participant = participant.strip()
+                            if participant not in participants:
+                                participants.append(participant)
+                        options["participants"] = participants
+                    if data.get("compare_branch_uid") is not None:
+                        if (not isinstance(data["compare_branch_uid"], str)
+                                or not data["compare_branch_uid"].strip()):
+                            raise ValueError("compare_branch_uid must be non-empty text when provided")
+                        options["compare_branch_uid"] = data["compare_branch_uid"].strip()
+                    for name, low, high in (("limit", 1, 500), ("max_depth", 1, 64),
+                                            ("budget", 1, 1000000)):
+                        if data.get(name) is not None:
+                            value = data[name]
+                            if isinstance(value, bool) or not isinstance(value, int):
+                                raise ValueError(name + " must be an integer")
+                            if not low <= value <= high:
+                                raise ValueError(
+                                    name + " must be between %d and %d" % (low, high))
+                            options[name] = value
+                    if data.get("expected_version") is not None:
+                        value = data["expected_version"]
+                        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                            raise ValueError("expected_version must be a non-negative integer")
+                        options["expected_version"] = value
+                    if data.get("expected_preview_digest") is not None:
+                        digest = data["expected_preview_digest"]
+                        if (not isinstance(digest, str) or len(digest) != 64
+                                or any(char not in "0123456789abcdef" for char in digest)):
+                            raise ValueError(
+                                "expected_preview_digest must be a lowercase SHA-256 digest")
+                        options["expected_preview_digest"] = digest
+                    if options:
+                        pack = adapter.build_impact_context_pack(
+                            branch_uid, target_type, target_uid, **options)
+                    else:
+                        pack = adapter.build_impact_context_pack(
+                            branch_uid, target_type, target_uid)
+                    self._send(200, {"ok": True, "pack": pack})
                 elif self.path == "/api/ledger/dependencies":
                     # Pass 2B: append one canonical prerequisite -> dependent edge.
                     # The Adapter performs branch ownership/lifecycle checks and

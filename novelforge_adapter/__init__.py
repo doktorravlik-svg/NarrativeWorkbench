@@ -20,11 +20,15 @@ from .search import SearchMixin
 from .source_policy import SourcePolicyMixin
 from .analytics import AnalyticsMixin
 from .event_actor_resolutions import EventActorResolutionMixin
+from .impact_graph import (ImpactGraphMixin, evaluate_blast_radius, IMPACT_SCOPES,
+                           LEGACY_IMPACT_SCOPE, BLAST_RADIUS_RULES,
+                           BLAST_RADIUS_RULE_VERSION, IMPACT_CONTEXT_LAYERS,
+                           IMPACT_GRAPH_CONTRACT)
 
 
 class Adapter(SchemaMixin, BranchMixin, DraftMixin, LedgerMixin, LifecycleMixin,
               OrchestrationMixin, FreeformMixin, CandidateMixin, MemoryQueueMixin, SummaryProjectionMixin, ContextMixin,
-              WritingMixin, CanonProposalMixin, DeclaredContinuityMixin, EditorialReviewMixin, AgentReportMixin,
+              WritingMixin, CanonProposalMixin, ImpactGraphMixin, DeclaredContinuityMixin, EditorialReviewMixin, AgentReportMixin,
               SearchMixin, AnalyticsMixin, SourcePolicyMixin, EventActorResolutionMixin):
     def __init__(self, db_path, registry_dict, pov_mode="limited"):
         self.db = SQLiteStore(db_path)
