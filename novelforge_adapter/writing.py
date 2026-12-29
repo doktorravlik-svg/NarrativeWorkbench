@@ -43,19 +43,30 @@ class WritingMixin:
                 rows = self.db.query("SELECT * FROM writing_series WHERE project_uid=? ORDER BY order_index,series_uid",
                                      (project["project_uid"],))
             elif key == "book":
-                rows = self.db.query("SELECT * FROM writing_books WHERE project_uid=? ORDER BY order_index,book_uid",
-                                     (project["project_uid"],))
+                rows = self.db.query(
+                    "SELECT b.* FROM writing_books b WHERE b.project_uid=? "
+                    "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs "
+                    "WHERE bs.branch_uid=? AND bs.object_type='book' "
+                    "AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
+                    "ORDER BY b.order_index,b.book_uid",
+                    (project["project_uid"], branch_uid))
             elif key == "arc":
                 rows = self.db.query("SELECT a.* FROM writing_arcs a JOIN writing_books b ON b.book_uid=a.book_uid "
-                                     "WHERE b.project_uid=? ORDER BY b.order_index,a.order_index,a.arc_uid",
-                                     (project["project_uid"],))
+                                     "WHERE b.project_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state bs "
+                                     "WHERE bs.branch_uid=? AND bs.object_type='book' "
+                                     "AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
+                                     "ORDER BY b.order_index,a.order_index,a.arc_uid",
+                                     (project["project_uid"], branch_uid))
             elif key == "chapter":
                 rows = self.db.query("SELECT c.* FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
                                      "WHERE b.project_uid=? AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
                                      "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
                                      "AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                                     "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs "
+                                     "WHERE bs.branch_uid=? AND bs.object_type='book' "
+                                     "AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
                                      "ORDER BY b.order_index,c.order_index,c.chapter_uid",
-                                     (project["project_uid"], branch_uid))
+                                     (project["project_uid"], branch_uid, branch_uid))
             else:
                 if self._branch_placements_enabled():
                     rows = self.db.query(
@@ -68,8 +79,11 @@ class WritingMixin:
                         "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
                         "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
                         "AND tc.object_uid=pl.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                        "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs "
+                        "WHERE bs.branch_uid=? AND bs.object_type='book' "
+                        "AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
                         "ORDER BY b.order_index,c.order_index,pl.sort_key COLLATE BINARY,s.scene_uid",
-                        (branch_uid,project["project_uid"],branch_uid))
+                        (branch_uid,project["project_uid"],branch_uid,branch_uid))
                 else:
                     rows = self.db.query("SELECT s.* FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
                                          "JOIN writing_books b ON b.book_uid=c.book_uid WHERE b.project_uid=? "
@@ -79,8 +93,11 @@ class WritingMixin:
                                          "AND NOT EXISTS (SELECT 1 FROM writing_object_state tc "
                                          "WHERE tc.branch_uid=? AND tc.object_type='chapter' "
                                          "AND tc.object_uid=c.chapter_uid AND tc.lifecycle_state='tombstoned') "
+                                         "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs "
+                                         "WHERE bs.branch_uid=? AND bs.object_type='book' "
+                                         "AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
                                          "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
-                                         (project["project_uid"], branch_uid, branch_uid))
+                                         (project["project_uid"], branch_uid, branch_uid, branch_uid))
             plural_key = {"series": "series", "book": "books", "arc": "arcs", "chapter": "chapters", "scene": "scenes"}[key]
             if key == "scene" and self._branch_placements_enabled():
                 converted, positions = [], {}
@@ -99,13 +116,22 @@ class WritingMixin:
         # Archived structural nodes are exposed separately for explicit restore;
         # normal hierarchy/statistics only include active branch-visible nodes.
         result["archived"] = []
+        result["archived"].extend([{"object_type": "book", **dict(row)} for row in self.db.query(
+            "SELECT b.book_uid,b.title,b.order_index FROM writing_books b WHERE b.project_uid=? "
+            "AND EXISTS (SELECT 1 FROM writing_object_state bs WHERE bs.branch_uid=? "
+            "AND bs.object_type='book' AND bs.object_uid=b.book_uid "
+            "AND bs.lifecycle_state='tombstoned') ORDER BY b.order_index,b.book_uid",
+            (project["project_uid"], branch_uid))])
         result["archived"].extend([{"object_type": "chapter", **dict(row)} for row in self.db.query(
             "SELECT c.chapter_uid,c.title,c.chapter_number,c.book_uid,c.order_index "
             "FROM writing_chapters c JOIN writing_books b ON b.book_uid=c.book_uid "
             "WHERE b.project_uid=? AND EXISTS (SELECT 1 FROM writing_object_state st "
             "WHERE st.branch_uid=? AND st.object_type='chapter' AND st.object_uid=c.chapter_uid "
-            "AND st.lifecycle_state='tombstoned') ORDER BY b.order_index,c.order_index,c.chapter_uid",
-            (project["project_uid"], branch_uid))])
+            "AND st.lifecycle_state='tombstoned') "
+            "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs WHERE bs.branch_uid=? "
+            "AND bs.object_type='book' AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
+            "ORDER BY b.order_index,c.order_index,c.chapter_uid",
+            (project["project_uid"], branch_uid, branch_uid))])
         if self._branch_placements_enabled():
             archived_scenes = self.db.query(
                 "SELECT s.scene_uid,s.title,s.scene_number,pl.chapter_uid AS chapter_uid,"
@@ -116,8 +142,10 @@ class WritingMixin:
                 "AND b.project_uid=? AND pl.visibility_state='tombstoned' "
                 "AND NOT EXISTS (SELECT 1 FROM writing_object_state ct WHERE ct.branch_uid=? "
                 "AND ct.object_type='chapter' AND ct.object_uid=pl.chapter_uid AND ct.lifecycle_state='tombstoned') "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs WHERE bs.branch_uid=? "
+                "AND bs.object_type='book' AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
                 "ORDER BY b.order_index,c.order_index,pl.sort_key COLLATE BINARY,s.scene_uid",
-                (branch_uid,project["project_uid"],branch_uid))
+                (branch_uid,project["project_uid"],branch_uid,branch_uid))
         else:
             archived_scenes = self.db.query(
                 "SELECT s.scene_uid,s.title,s.scene_number,s.chapter_uid,c.title AS chapter_title "
@@ -127,8 +155,10 @@ class WritingMixin:
                 "AND st.object_type='scene' AND st.object_uid=s.scene_uid AND st.lifecycle_state='tombstoned') "
                 "AND NOT EXISTS (SELECT 1 FROM writing_object_state ct WHERE ct.branch_uid=? "
                 "AND ct.object_type='chapter' AND ct.object_uid=c.chapter_uid AND ct.lifecycle_state='tombstoned') "
+                "AND NOT EXISTS (SELECT 1 FROM writing_object_state bs WHERE bs.branch_uid=? "
+                "AND bs.object_type='book' AND bs.object_uid=b.book_uid AND bs.lifecycle_state='tombstoned') "
                 "ORDER BY b.order_index,c.order_index,s.order_index,s.scene_uid",
-                (project["project_uid"], branch_uid, branch_uid))
+                (project["project_uid"], branch_uid, branch_uid, branch_uid))
         result["archived"].extend([{"object_type": "scene", **dict(row)} for row in archived_scenes])
         return result
 

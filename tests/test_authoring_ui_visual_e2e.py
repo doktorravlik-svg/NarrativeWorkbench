@@ -606,6 +606,85 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_selector('#hierarchy .book-progress progress[max="100"]')
             self.assertEqual(adapter.get_branch_manuscript_stats("nav-life")["totals"]["words"], 5)
             self.assertEqual(adapter.db.query("PRAGMA foreign_key_check"), [])
+
+            # Book lifecycle: Archive on the Book node previews chapters and
+            # hides the whole subtree; Restore returns it from the archived list.
+            page.locator('#hierarchy [data-lifecycle-action="archive"][data-lifecycle-type="book"][data-lifecycle-id="nav-book"]').click()
+            page.wait_for_selector("#promptDialog[open]")
+            book_summary = page.locator("#promptDialogMessage").inner_text()
+            chapters_label = page.evaluate("() => window.NF_I18N.t('navigator.lifecycle.chapters', {count: 1})")
+            scenes_label = page.evaluate("() => window.NF_I18N.t('navigator.lifecycle.scenes', {count: 1})")
+            self.assertIn(chapters_label, book_summary)
+            self.assertIn(scenes_label, book_summary)
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogInput").fill("Verify book archive refresh")
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector('.navigator-archived-item [data-lifecycle-action="restore"][data-lifecycle-type="book"][data-lifecycle-id="nav-book"]')
+            self.assertEqual(page.locator('#hierarchy [data-node-select-id="nav-book"]').count(), 0)
+            self.assertEqual(page.locator('#hierarchy [data-node-select-id="nav-chapter"]').count(), 0)
+            self.assertEqual(page.locator('#hierarchy [data-node-select-id="nav-scene"]').count(), 0)
+            hierarchy_after_book_archive = page.request.get(base + "/api/hierarchy?branch_uid=nav-life").json()["hierarchy"]
+            self.assertEqual(hierarchy_after_book_archive.get("books", []), [])
+            self.assertEqual(hierarchy_after_book_archive.get("chapters", []), [])
+            self.assertEqual(hierarchy_after_book_archive.get("scenes", []), [])
+            self.assertEqual([item["object_type"] for item in hierarchy_after_book_archive.get("archived", [])], ["book"])
+
+            page.locator('.navigator-archived-item [data-lifecycle-action="restore"][data-lifecycle-type="book"][data-lifecycle-id="nav-book"]').click()
+            page.wait_for_selector("#promptDialog[open]")
+            self.assertIn(chapters_label, page.locator("#promptDialogMessage").inner_text())
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogInput").fill("Verify book restore refresh")
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector('#hierarchy [data-node-select="book"][data-node-select-id="nav-book"]')
+            page.wait_for_selector('#hierarchy [data-node-select="chapter"][data-node-select-id="nav-chapter"]')
+            page.wait_for_selector('#hierarchy [data-node-select="scene"][data-node-select-id="nav-scene"]')
+            self.assertEqual(page.locator('.navigator-archived-item').count(), 0)
+
+            # VersionConflict on the mutation re-fetches the preview and asks
+            # for a fresh confirmation instead of silently retrying.
+            conflict_left = {"remaining": 1}
+            lifecycle_route = re.compile(r"/api/writing/lifecycle$")
+            def _conflict_once(route):
+                if conflict_left["remaining"] > 0:
+                    conflict_left["remaining"] -= 1
+                    route.fulfill(status=409, content_type="application/json",
+                                  body=json.dumps({"ok": False, "error": {
+                                      "type": "VersionConflict", "message": "stale preview"}}))
+                else:
+                    route.continue_()
+            page.route(lifecycle_route, _conflict_once)
+            try:
+                page.locator('#hierarchy [data-lifecycle-action="archive"][data-lifecycle-type="book"][data-lifecycle-id="nav-book"]').click()
+                page.wait_for_selector("#promptDialog[open]")
+                page.locator("#promptDialogOk").click()
+                page.wait_for_selector("#promptDialog[open]")
+                page.locator("#promptDialogInput").fill("First attempt hits stale version")
+                page.locator("#promptDialogOk").click()
+                page.wait_for_function("""() => {
+                  const dlg = document.querySelector("#promptDialog");
+                  const field = document.querySelector("#promptDialogFieldLabel");
+                  return !!(dlg && dlg.open && field && field.hidden);
+                }""")
+                self.assertIn(chapters_label, page.locator("#promptDialogMessage").inner_text())
+                page.locator("#promptDialogOk").click()
+                page.wait_for_selector("#promptDialog[open]")
+                page.locator("#promptDialogInput").fill("Retry after refreshed preview")
+                page.locator("#promptDialogOk").click()
+                page.wait_for_selector('.navigator-archived-item [data-lifecycle-action="restore"][data-lifecycle-type="book"][data-lifecycle-id="nav-book"]')
+            finally:
+                page.unroute(lifecycle_route, _conflict_once)
+            page.locator('.navigator-archived-item [data-lifecycle-action="restore"][data-lifecycle-type="book"][data-lifecycle-id="nav-book"]').click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector("#promptDialog[open]")
+            page.locator("#promptDialogInput").fill("Restore after conflict retry")
+            page.locator("#promptDialogOk").click()
+            page.wait_for_selector('#hierarchy [data-node-select="book"][data-node-select-id="nav-book"]')
+            page.wait_for_selector('#hierarchy [data-node-select="scene"][data-node-select-id="nav-scene"]')
+            self.assertEqual(page.locator('.navigator-archived-item').count(), 0)
+            self.assertEqual(adapter.db.query("PRAGMA foreign_key_check"), [])
         finally:
             page.close()
             if server is not None:

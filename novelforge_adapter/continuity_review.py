@@ -573,6 +573,25 @@ class DeclaredContinuityMixin:
             raise StorageError("writing object is already archived in this branch")
         if action == "restore" and current != "tombstoned":
             raise StorageError("writing object is not archived in this branch")
+        # Children restore only through their own or an ancestor's explicit
+        # restore; a direct restore under an archived parent is refused so the
+        # hierarchy never shows an active child under a hidden parent.
+        if action == "restore" and target_type == "scene":
+            parent_rows = self.db.query(
+                "SELECT cs.lifecycle_state AS parent_lifecycle_state "
+                "FROM writing_scenes s JOIN writing_chapters c ON c.chapter_uid=s.chapter_uid "
+                "LEFT JOIN writing_object_state cs ON cs.branch_uid=? AND cs.object_type='chapter' "
+                "AND cs.object_uid=c.chapter_uid WHERE s.scene_uid=?", (branch_uid, target_uid))
+            if parent_rows and parent_rows[0]["parent_lifecycle_state"] == "tombstoned":
+                raise StorageError("parent chapter is archived in this branch")
+        elif action == "restore" and target_type == "chapter":
+            parent_rows = self.db.query(
+                "SELECT bs.lifecycle_state AS parent_lifecycle_state "
+                "FROM writing_chapters c LEFT JOIN writing_object_state bs ON bs.branch_uid=? "
+                "AND bs.object_type='book' AND bs.object_uid=c.book_uid WHERE c.chapter_uid=?",
+                (branch_uid, target_uid))
+            if parent_rows and parent_rows[0]["parent_lifecycle_state"] == "tombstoned":
+                raise StorageError("parent book is archived in this branch")
         has_placements = bool(self.db.query(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
         if has_placements:

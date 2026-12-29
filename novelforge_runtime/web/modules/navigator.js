@@ -91,38 +91,80 @@ export function createNavigator(deps) {
   }
 
   async function changeWritingLifecycle(targetType, targetUid, action) {
-    if (!state.branch || !["scene", "chapter"].includes(targetType) || !targetUid) return;
+    if (!state.branch || !["scene", "chapter", "book"].includes(targetType) || !targetUid) return;
     const branchUid = state.branch;
     const selected = state.targetUid === targetUid && state.targetType === targetType;
-    const selectedChild = targetType === "chapter" && state.targetType === "scene"
-      && (state.hierarchyCache?.scenes || []).some(scene => scene.scene_uid === state.targetUid && scene.chapter_uid === targetUid);
+    const cachedChapters = state.hierarchyCache?.chapters || [];
+    const cachedScenes = state.hierarchyCache?.scenes || [];
+    const selectedChild = (() => {
+      if (targetType === "chapter") {
+        return state.targetType === "scene"
+          && cachedScenes.some(scene => scene.scene_uid === state.targetUid && scene.chapter_uid === targetUid);
+      }
+      if (targetType === "book") {
+        if (state.targetType === "chapter") {
+          return cachedChapters.some(chapter => chapter.chapter_uid === state.targetUid && chapter.book_uid === targetUid);
+        }
+        if (state.targetType === "scene") {
+          return cachedScenes.some(scene => scene.scene_uid === state.targetUid
+            && cachedChapters.some(chapter => chapter.chapter_uid === scene.chapter_uid && chapter.book_uid === targetUid));
+        }
+      }
+      return false;
+    })();
     if ((selected || selectedChild) && !(await confirmDiscardUnsaved())) return;
-    try {
+    const fetchPreview = async () => {
       const query = new URLSearchParams({ branch_uid: branchUid, target_type: targetType, target_uid: targetUid, action });
       const response = await api("/api/writing/lifecycle-preview?" + query.toString());
-      const preview = response?.preview;
-      if (!preview?.preview_digest || state.branch !== branchUid) return;
-      const archive = action === "archive";
-      const title = archive ? mt("navigator.lifecycle.archiveTitle", "Archive manuscript item?") : mt("navigator.lifecycle.restoreTitle", "Restore manuscript item?");
-      const summary = [
-        archive ? mt("navigator.lifecycle.archiveImpact", "This item will be hidden only in the current branch.") : mt("navigator.lifecycle.restoreImpact", "This item will become visible again in the current branch."),
-        mt("navigator.lifecycle.scenes", "Scenes affected: {count}", { count: preview.affected_scene_count }),
-        mt("navigator.lifecycle.accepted", "Scenes with accepted text: {count}", { count: preview.accepted_scene_count }),
-        mt("navigator.lifecycle.candidates", "Candidate history entries preserved: {count}", { count: preview.candidate_history_count }),
-        mt("navigator.lifecycle.notes", "Active scene notes: {count}", { count: preview.active_note_count }),
-        mt("navigator.lifecycle.beats", "Active scene beats: {count}", { count: preview.active_beat_count }),
-        mt("navigator.lifecycle.reports", "Agent Reports referencing this scope: {count}", { count: preview.agent_report_count }),
-        mt("navigator.lifecycle.safety", "Accepted text, Candidates, notes, beats and Agent Reports are retained. No physical deletion occurs."),
-      ].join("\n");
-      if (!(await askConfirm({ title, message: summary, confirmText: archive ? mt("navigator.lifecycle.archive", "Archive") : mt("navigator.lifecycle.restore", "Restore") }))) return;
-      const reasonRaw = await askText({ title: mt("navigator.lifecycle.reasonTitle", "Lifecycle audit reason"), label: mt("navigator.lifecycle.reasonLabel", "Reason (required)"), message: mt("navigator.lifecycle.reasonMessage", "Record why this item is being archived or restored."), confirmText: archive ? mt("navigator.lifecycle.archive", "Archive") : mt("navigator.lifecycle.restore", "Restore") });
-      if (reasonRaw == null || state.branch !== branchUid) return;
-      const reason = String(reasonRaw).trim();
-      if (!reason) { notify(mt("navigator.lifecycle.reasonRequired", "An audit reason is required."), true); return; }
-      await api("/api/writing/lifecycle", { branch_uid: branchUid, target_type: targetType, target_uid: targetUid, action, expected_version: preview.expected_version, preview_digest: preview.preview_digest, reason });
-      if (selected || selectedChild) { clearTargetDetails(); clearEditorSelection(); }
-      await loadHierarchy(); await loadBranches();
-      notify(archive ? mt("navigator.lifecycle.archived", "Archived in this branch. History was preserved.") : mt("navigator.lifecycle.restored", "Restored in this branch."));
+      return response?.preview || null;
+    };
+    try {
+      let preview = await fetchPreview();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (!preview?.preview_digest || state.branch !== branchUid) return;
+        const archive = action === "archive";
+        const title = archive ? mt("navigator.lifecycle.archiveTitle", "Archive manuscript item?") : mt("navigator.lifecycle.restoreTitle", "Restore manuscript item?");
+        const unchangedArchived = Math.max(0,
+          Number(preview.affected_scene_count || 0) - Number(preview.child_scene_transition_count || 0)
+          + (targetType === "book" ? Number(preview.affected_chapter_count || 0) - Number(preview.child_chapter_transition_count || 0) : 0));
+        const lines = [
+          archive ? mt("navigator.lifecycle.archiveImpact", "This item will be hidden only in the current branch.") : mt("navigator.lifecycle.restoreImpact", "This item will become visible again in the current branch."),
+        ];
+        if (targetType === "book") {
+          lines.push(mt("navigator.lifecycle.chapters", "Chapters affected: {count}", { count: preview.affected_chapter_count ?? 0 }));
+        }
+        lines.push(
+          mt("navigator.lifecycle.scenes", "Scenes affected: {count}", { count: preview.affected_scene_count }),
+          mt("navigator.lifecycle.accepted", "Scenes with accepted text: {count}", { count: preview.accepted_scene_count }),
+          mt("navigator.lifecycle.candidates", "Candidate history entries preserved: {count}", { count: preview.candidate_history_count }),
+          mt("navigator.lifecycle.notes", "Active scene notes: {count}", { count: preview.active_note_count }),
+          mt("navigator.lifecycle.beats", "Active scene beats: {count}", { count: preview.active_beat_count }),
+          mt("navigator.lifecycle.reports", "Agent Reports referencing this scope: {count}", { count: preview.agent_report_count }),
+        );
+        if (unchangedArchived > 0) {
+          lines.push(mt("navigator.lifecycle.unchangedArchived", "Archived items left unchanged: {count}", { count: unchangedArchived }));
+        }
+        lines.push(mt("navigator.lifecycle.safety", "Accepted text, Candidates, notes, beats and Agent Reports are retained. No physical deletion occurs."));
+        const summary = lines.join("\n");
+        if (!(await askConfirm({ title, message: summary, confirmText: archive ? mt("navigator.lifecycle.archive", "Archive") : mt("navigator.lifecycle.restore", "Restore") }))) return;
+        const reasonRaw = await askText({ title: mt("navigator.lifecycle.reasonTitle", "Lifecycle audit reason"), label: mt("navigator.lifecycle.reasonLabel", "Reason (required)"), message: mt("navigator.lifecycle.reasonMessage", "Record why this item is being archived or restored."), confirmText: archive ? mt("navigator.lifecycle.archive", "Archive") : mt("navigator.lifecycle.restore", "Restore") });
+        if (reasonRaw == null || state.branch !== branchUid) return;
+        const reason = String(reasonRaw).trim();
+        if (!reason) { notify(mt("navigator.lifecycle.reasonRequired", "An audit reason is required."), true); return; }
+        try {
+          await api("/api/writing/lifecycle", { branch_uid: branchUid, target_type: targetType, target_uid: targetUid, action, expected_version: preview.expected_version, preview_digest: preview.preview_digest, reason });
+        } catch (error) {
+          if (error?.code !== "VersionConflict" || attempt >= 1) throw error;
+          // Refresh the preview and re-confirm; the editor buffer is untouched.
+          notify(mt("navigator.lifecycle.conflictRefresh", "The manuscript changed after the preview. Refreshing the impact preview; your editor text is untouched."), true);
+          preview = await fetchPreview();
+          continue;
+        }
+        if (selected || selectedChild) { clearTargetDetails(); clearEditorSelection(); }
+        await loadHierarchy(); await loadBranches();
+        notify(archive ? mt("navigator.lifecycle.archived", "Archived in this branch. History was preserved.") : mt("navigator.lifecycle.restored", "Restored in this branch."));
+        return;
+      }
     } catch (error) { notify(error?.message || String(error), true); try { await loadHierarchy(); await loadBranches(); } catch (_) { /* keep the lifecycle error visible */ } }
   }
   async function loadHierarchy() {
@@ -183,7 +225,8 @@ export function createNavigator(deps) {
     };
     const node = (type, title, actions, uid, parentUid = "", moveIndex = null) => {
       const movable = type === "chapter" || type === "scene";
-      if (movable) actions += '<button type="button" class="secondary" data-lifecycle-action="archive" data-lifecycle-type="' + esc(type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.archive", "Archive")) + '</button>';
+      const archivable = type === "book" || type === "chapter" || type === "scene";
+      if (archivable) actions += '<button type="button" class="secondary" data-lifecycle-action="archive" data-lifecycle-type="' + esc(type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.archive", "Archive")) + '</button>';
       return '<div class="item hierarchy-node' + (state.targetType === type && state.targetUid === uid ? " active" : "")
         + '" role="treeitem" aria-level="' + (treeLevel[type] || 1) + '" aria-selected="' + String(state.targetType === type && state.targetUid === uid) + '"'
         + ' data-node-target="' + esc(type) + '" data-node-id="' + esc(uid) + '"'
@@ -204,11 +247,16 @@ export function createNavigator(deps) {
     if (h.archived.length) {
       out += '<section class="navigator-archived" role="group" aria-label="' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '"><strong>' + esc(mt("navigator.lifecycle.archivedSection", "Archived in this branch")) + '</strong>';
       for (const item of h.archived) {
-        const uid = item.object_type === "chapter" ? item.chapter_uid : item.scene_uid;
-        const label = item.object_type === "chapter"
-          ? mt("navigator.chapterLabel", "Chapter") + " " + item.chapter_number + " · " + item.title
-          : mt("navigator.sceneLabel", "Scene") + " " + item.scene_number + " · " + item.title;
-        out += '<div class="navigator-archived-item" role="treeitem" aria-level="' + (item.object_type === "chapter" ? "3" : "4") + '"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
+        if (!["book", "chapter", "scene"].includes(item.object_type)) continue;
+        const uid = item.object_type === "book" ? item.book_uid : item.object_type === "chapter" ? item.chapter_uid : item.scene_uid;
+        if (!uid) continue;
+        const label = item.object_type === "book"
+          ? mt("navigator.nodeTypes.book", "Book") + " · " + item.title
+          : item.object_type === "chapter"
+            ? mt("navigator.chapterLabel", "Chapter") + " " + item.chapter_number + " · " + item.title
+            : mt("navigator.sceneLabel", "Scene") + " " + item.scene_number + " · " + item.title;
+        const level = item.object_type === "book" ? "2" : item.object_type === "chapter" ? "3" : "4";
+        out += '<div class="navigator-archived-item" role="treeitem" aria-level="' + level + '"><span>' + esc(label) + '</span><button type="button" class="secondary" data-lifecycle-action="restore" data-lifecycle-type="' + esc(item.object_type) + '" data-lifecycle-id="' + esc(uid) + '">' + esc(mt("navigator.lifecycle.restore", "Restore")) + '</button></div>';
       }
       out += '</section>';
     }

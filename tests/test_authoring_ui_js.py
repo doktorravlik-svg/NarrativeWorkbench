@@ -1289,13 +1289,19 @@ assert 'api("/api/writing/lifecycle"' in _navigator_js and 'expected_version: pr
 assert 'data-lifecycle-action="archive"' in _navigator_js and 'data-lifecycle-action="restore"' in _navigator_js, "Navigator must expose explicit Archive and Restore actions"
 assert 'navigator-archived' in _navigator_js and 'confirmDiscardUnsaved()' in _navigator_js, "Archived items need a restore surface and selected dirty targets must be protected"
 assert '.navigator-archived-item' in css and '.navigator-archived' in css, "Archived restore list needs responsive layout styling"
+assert '!["scene", "chapter", "book"].includes(targetType)' in _navigator_js, "Book lifecycle must be available in Navigator"
+assert 'const archivable = type === "book" || type === "chapter" || type === "scene";' in _navigator_js, "Book nodes must expose the Archive action"
+assert 'item.object_type === "book" ? item.book_uid' in _navigator_js, "Archived Book entries must render with their own restore action"
+assert 'error?.code !== "VersionConflict"' in _navigator_js and 'navigator.lifecycle.conflictRefresh' in _navigator_js, "Lifecycle conflicts must refresh the preview without discarding editor text"
+assert 'navigator.lifecycle.chapters' in _navigator_js and 'navigator.lifecycle.unchangedArchived' in _navigator_js, "Book lifecycle preview must disclose chapter scope and unchanged archived items"
 for _locale in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
     _lifecycle_locale = json.loads((_locale_root / f"{_locale}.json").read_text(encoding="utf-8"))
     _lifecycle = _lifecycle_locale["navigator"]["lifecycle"]
     _lifecycle_keys = ("archive", "restore", "archivedSection", "archiveTitle", "restoreTitle",
                        "archiveImpact", "restoreImpact", "scenes", "accepted", "candidates",
                        "notes", "beats", "reports", "safety", "reasonTitle", "reasonLabel",
-                       "reasonMessage", "reasonRequired", "archived", "restored")
+                       "reasonMessage", "reasonRequired", "archived", "restored",
+                       "chapters", "unchangedArchived", "conflictRefresh")
     assert all(isinstance(_lifecycle.get(k), str) and _lifecycle[k] for k in _lifecycle_keys), f"Archive/Restore translations missing in {_locale}"
     assert _lifecycle["help"] in _lifecycle_locale["help"]["sections"]["manuscript"]["body"], f"Built-in Help archive instructions missing in {_locale}"
 

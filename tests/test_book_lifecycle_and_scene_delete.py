@@ -79,6 +79,26 @@ class BookLifecycleTests(unittest.TestCase):
             "SELECT visibility_state FROM writing_scene_placements "
             "WHERE branch_uid='other' AND scene_uid IN (?,?)", (sc1_uid, sc2_uid))
         self.assertEqual({r["visibility_state"] for r in other_placements}, {"active"})
+        # Hierarchy hides the entire archived Book subtree and lists only the
+        # Book itself for restore; the other branch still shows everything.
+        hierarchy = a.get_writing_hierarchy("main")
+        self.assertEqual(hierarchy["books"], [])
+        self.assertEqual(hierarchy["chapters"], [])
+        self.assertEqual(hierarchy["scenes"], [])
+        self.assertEqual([item["object_type"] for item in hierarchy["archived"]], ["book"])
+        self.assertEqual(hierarchy["archived"][0]["book_uid"], book_uid)
+        other_hierarchy = a.get_writing_hierarchy("other")
+        self.assertEqual(len(other_hierarchy["books"]), 1)
+        self.assertEqual(len(other_hierarchy["chapters"]), 2)
+        self.assertEqual(len(other_hierarchy["scenes"]), 2)
+        self.assertEqual(other_hierarchy["archived"], [])
+        # Direct child restore is refused while an ancestor is archived.
+        with self.assertRaises(StorageError) as blocked_chapter:
+            a.preview_writing_lifecycle("main", "chapter", ch1_uid, "restore")
+        self.assertIn("parent book is archived", str(blocked_chapter.exception))
+        with self.assertRaises(StorageError) as blocked_scene:
+            a.preview_writing_lifecycle("main", "scene", sc1_uid, "restore")
+        self.assertIn("parent chapter is archived", str(blocked_scene.exception))
         # Accepted candidate history is preserved.
         self.assertEqual(a.db.query(
             "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?", (sc1_uid,))[0]["n"], 1)
@@ -100,6 +120,11 @@ class BookLifecycleTests(unittest.TestCase):
             self.assertEqual(states[key]["lifecycle_state"], "active")
         self.assertEqual(a.db.query(
             "SELECT COUNT(*) AS n FROM writing_scene_drafts WHERE scene_uid=?", (sc1_uid,))[0]["n"], 1)
+        hierarchy = a.get_writing_hierarchy("main")
+        self.assertEqual([b["book_uid"] for b in hierarchy["books"]], [book_uid])
+        self.assertEqual({c["chapter_uid"] for c in hierarchy["chapters"]}, {ch1_uid, ch2_uid})
+        self.assertEqual({s["scene_uid"] for s in hierarchy["scenes"]}, {sc1_uid, sc2_uid})
+        self.assertEqual(hierarchy["archived"], [])
         # Archive-before-archive is invalid; foreign story target is refused.
         with self.assertRaises(StorageError):
             a.preview_writing_lifecycle("main", "book", book_uid, "restore")
@@ -141,6 +166,11 @@ class BookLifecycleTests(unittest.TestCase):
         states = self._state("main")
         self.assertEqual(states["scene:" + sc1_uid]["lifecycle_state"], "active")
         self.assertEqual(states["scene:" + sc2_uid]["lifecycle_state"], "tombstoned")
+        hierarchy = a.get_writing_hierarchy("main")
+        self.assertEqual({s["scene_uid"] for s in hierarchy["scenes"]}, {sc1_uid})
+        archived_scenes = [item for item in hierarchy["archived"] if item["object_type"] == "scene"]
+        self.assertEqual([item["scene_uid"] for item in archived_scenes], [sc2_uid])
+        self.assertFalse(any(item["object_type"] == "book" for item in hierarchy["archived"]))
 
 
 class ScenePermanentDeleteTests(unittest.TestCase):

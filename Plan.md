@@ -2,6 +2,17 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Этап 2A: Book lifecycle UI, сокрытие поддерева в иерархии, re-preview при VersionConflict
+
+HEAD до батча: `8971a93ad7ae7c72232bde9160a01f63a069b699` (docs-запись CI 2B часть 1; docs-only runs `52462144394` push / `52462151092` PR — оба `success`).
+
+- [x] **Иерархия и guard (`writing.py`, `continuity_review.py`):** `get_writing_hierarchy` скрывает архивную книгу и всё её поддерево (books/arcs/chapters/scenes), отдаёт в `archived` запись `object_type="book"` и не дублирует каскадно скрытые главы/сцены; прямой `restore` главы под архивной книгой и сцены под архивной главой отклоняется `StorageError` («parent … is archived in this branch») до расчёта preview — иерархия не показывает активного ребёнка под скрытым родителем. Ветка-изоляция сохранена (в другой ветке дерево остаётся активным); независимо архивная сцена остаётся `tombstoned` после restore книги и снова видна в `archived`.
+- [x] **UI Navigator (`navigator.js`, 8 locales):** Archive доступен для Book/Chapter/Scene; архивные книги рендерятся в секции «Архив этой ветки» с Restore; preview показывает `Chapters affected` и `Archived items left unchanged` (объекты, которые каскад не трогает); при `VersionConflict` выполняется re-preview с повторным подтверждением и причиной, редактор/его буфер не очищаются; help-текст обновлён во всех 8 локалях; добавлен отсутствовавший ключ `navigator.export.povRequired` во все 8 локалей (сопутствующий фикс локального `test_ui_i18n`).
+- [x] **Тесты:** `tests/test_book_lifecycle_and_scene_delete.py` расширен проверками скрытия поддерева, `archived` book, запрета прямого restore под архивным родителем, независимо архивной сцены; `tests/test_authoring_ui_js.py` — контракт book UI/preview/conflict; `tests/test_authoring_ui_visual_e2e.py` — реальный Chromium-сценарий book archive/restore и VersionConflict re-preview.
+- [x] **Локальные гейты:** `test_book_lifecycle_and_scene_delete.py` 5/5; `test_authoring_ui_js.py` PASS; `test_ui_i18n.py` 16/16; `test_standalone_web.py` 78/78; `test_authoring_lists.py` OK; `test_writing_hierarchy_api.py` PASS; `test_authoring_ui_visual_e2e.py -k navigator_refreshes_after_chapter_archive_restore` PASS (Chromium); `tools/lint_gate.py` OK (154 files); `py_compile` изменённых файлов OK.
+- [ ] **Exact-HEAD CI на коммите этого батча** — проверить после push; записать следующим датированным блоком.
+- **Next step:** остальные части 2B (upstream/prerequisites + ACL-граф, blast radius, `build_impact_context_pack`, stress/NetworkX parity) и Impact UI (`continuity.js`); 2E, 2F, 3.
+
 ## 2026-12-29 — Exact-HEAD CI run 52461665416 на `33eec024` (Этап 2B, HTTP actor resolutions): PASS
 
 - [x] **`adapter-tests` run `52461665416`** (push на `33eec0246bfe07cdf1f16e5dfbaddc48c6d5b919`; PR run `52461670958`): все 3 джобы `success` — `adapter-tests` (включая новый шаг «Test Event actor resolution HTTP routes»), `Pinned SillyTavern 1.20.1 native plugin-loader smoke`, `Windows cross-process storage tests`. Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52461665416
