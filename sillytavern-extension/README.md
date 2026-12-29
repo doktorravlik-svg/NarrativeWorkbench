@@ -1,6 +1,6 @@
 # SillyTavern NovelForge frontend extension
 
-Install this folder as `public/scripts/extensions/third-party/novelforge` in SillyTavern 1.20.1. The extension's current source audit target is 1.20.1; do not assume compatibility with older 1.19 lorebook serialization. The local server bridge in `plugins/novelforge/sillytavern-server-plugin` must also be installed and enabled.
+Install this folder as `public/scripts/extensions/third-party/novelforge` in SillyTavern 1.20.1 / 1.20.2. The extension's current source audit target is 1.20.1/1.20.2; do not assume compatibility with older 1.19 lorebook serialization. The local server bridge in `plugins/novelforge/sillytavern-server-plugin` must also be installed and enabled.
 
 After restarting ST, open Extensions → NovelForge and enable “Capture writing generations as Candidates”. Choose Novel, Co-writer, Universal or RP. RP mode validates and persists allowed state changes through strict orchestration but deliberately creates no manuscript Candidates.
 
@@ -8,7 +8,6 @@ When enabled, the extension:
 - creates a stable NovelForge story/branch identity and a default Freeform document identity in the current chat metadata;
 - captures streaming output snapshots before ST cleanup when available;
 - captures the supported BEFORE_REGEX message text as a fallback and records its lower capture fidelity;
-- assigns persistent message and per-swipe UIDs and a per-swipe revision number;
 - creates a Candidate for the selected Freeform, Scene or Chapter target after finalized assistant message receipt;
 - forwards edit, swipe, swipe-delete and message-delete lifecycle events to the local Adapter;
 - never accepts a Candidate automatically and makes no Canon changes during writing Candidate creation;
@@ -25,39 +24,32 @@ All API calls are same-origin to /api/plugins/novelforge and use ST request head
 
 ## Compatibility and security boundary
 
-The current source-audit target is SillyTavern 1.20.1. ST 1.20 changed World Info character/tag/persona filter serialization; a 1.19 installation cannot safely read that newer format after downgrade. Back up lorebooks before changing ST versions.
+The current source-audit target is SillyTavern 1.20.1 / 1.20.2. ST 1.20 changed World Info character/tag/persona filter serialization; a 1.19 installation cannot safely read that newer format after downgrade. Back up lorebooks before changing ST versions.
 
-Native World Info ACL is available only when the exact pinned SillyTavern 1.20.1 host patch in `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch` has been applied. The patch adds an awaited `WORLD_INFO_PRE_INJECTION` event before the host builds any output channel from activated entries. This extension's consumer loads the complete active books, sends them to the authenticated server authorization route, and sets the mutable decision to allow only when the server returns a matching successful authorization. The host patch defaults to deny and removes all activated entries if the consumer is absent or fails.
+Native World Info ACL is available only when the exact pinned SillyTavern 1.20.1/1.20.2 host patch in `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch` (and identical 1.20.2 patch) has been applied. The patch adds an awaited `WORLD_INFO_PRE_INJECTION` event before the host builds any output channel from activated entries. This extension's consumer loads the complete active books, sends them to the authenticated server authorization route, and sets the mutable decision to allow only when the server returns a matching successful authorization. The host patch defaults to deny and removes all activated entries if the consumer is absent or fails.
 
-SillyTavern 1.20.0 release notes recommend Node.js 26.15.1 or newer. The server package currently declares Node.js >=20, which is a package-engine floor, not a statement that every supported runtime has been tested. Live runtime verification remains required.
-
+SillyTavern 1.20.0 release notes recommend Node.js 26.15.1 or newer. The extension currently declares Node.js >=20, which is a package-engine floor, not a statement that every supported runtime has been tested. Live runtime verification remains required.
 
 ### Native World Info runtime observation (P0 groundwork)
 
 The extension now observes `WORLD_INFO_ACTIVATED` and extracts the active ST 1.20.x context from the runtime API: `characterId` → `characters[id].name/avatar`, `tagMap[character.avatar]` → tag IDs, and the live `user_avatar` export from `personas.js`. It records only the activated entry UIDs and this context in transient memory; it does not persist lore text or claim authorization. Group chats are explicitly marked incomplete rather than guessing which member is the effective POV. Missing/malformed runtime state is also incomplete. This is an input-mapping primitive, not an ACL enforcement path: no NovelForge POV UID mapping or provider-boundary denial is implemented yet.
 
-
-### Prompt security boundary (SillyTavern 1.20.1)
+### Prompt security boundary (SillyTavern 1.20.1/1.20.2)
 
 SillyTavern exposes awaited, mutable prompt-ready events for text and chat completion, but they run after native World Info assembly. They do not provide a stable generation identifier that safely links the earlier World Info activation event to a particular outgoing request. Parallel and quiet generations make a global “last activation” cache unsafe, so the implementation does not use a “last activation” cache for authorization. Native World Info filtering instead uses the pinned host pre-injection event and the current generation's activated-entry set. It is available only after applying the patch and enabling the strict setting; provider-boundary and generation-lifetime verification remain P0 acceptance gates.
 
+### Strict native World Info ACL (patched 1.20.1/1.20.2)
 
-### Strict native World Info ACL (patched 1.20.1 only)
+The **Enforce native World Info ACL** setting is off by default and remains disabled in the UI unless the patched host event is detected. Apply the version-pinned host patch first; do not enable this setting on an unpatched SillyTavern installation. With strict mode enabled, unsupported group-chat identity, missing POV mapping, unavailable Core, malformed responses, changed host snapshots, an empty/unprovisioned policy registry, or lock contention deny all activated World Info for that generation.
 
-The **Enforce native World Info ACL** setting is off by default and remains
-disabled in the UI unless the patched host event is detected. Apply the
-version-pinned host patch first; do not enable this setting on an unpatched
-SillyTavern installation. With strict mode enabled, unsupported group-chat
-identity, missing POV mapping, unavailable Core, malformed responses, changed
-host snapshots, an empty/unprovisioned policy registry, or lock contention
-deny all activated World Info for that generation.
+The server authorization route holds the shared policy/POV/native-writer fence while it revalidates the full disk snapshot and performs the Adapter ACL check. The host patch also fences native World Info edit/import/delete routes with that same lock. This closes concurrent writes during authorization, but it does not yet hold the fence through the provider's final outbound HTTP request. Direct Adapter calls in processes without NOVELFORGE_REGISTRY_PATH remain outside this protocol. Treat strict mode as an integration/testing feature, not a production security guarantee, until the provider-boundary and generation-lifetime acceptance tests pass.
 
-The server authorization route holds the shared policy/POV/native-writer fence
-while it revalidates the full disk snapshot and performs the Adapter ACL check.
-The host patch also fences native World Info edit/import/delete routes with
-that same lock. This closes concurrent writes during authorization, but it
-does not yet hold the fence through the provider's final outbound HTTP request.
-Direct Adapter calls in processes without NOVELFORGE_REGISTRY_PATH remain
-outside this protocol. Treat strict mode as an integration/testing feature,
-not a production security guarantee, until the provider-boundary and
-generation-lifetime acceptance tests pass.
+## Refreshed compatibility notes (28.12.2026)
+
+- SillyTavern source audit target: **1.20.1** (1.20.2 patch verified to apply verbatim). The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
+- Pinned SillyTavern 1.20.1 `package.json` declares **Node.js >=20**. The runtime-loader CI smoke uses Node.js 22; this does not establish the user's installed runtime.
+- KoboldCpp release baseline: **1.127.1**.
+- LM Studio release baseline: **0.4.32 build 3**.
+- Python 3.15.3 is available, but CI remains on Python 3.14 until dependency and runtime validation is completed.
+
+These are release/source audit baselines, not evidence of the versions installed on the user's Windows machine. Native World Info ACL remains unavailable on an unpatched host; the repository's pinned patch must be applied and tested before strict mode is enabled.

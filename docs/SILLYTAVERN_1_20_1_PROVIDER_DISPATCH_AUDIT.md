@@ -2,6 +2,7 @@
 
 Date: 2026-12-28  
 Pinned upstream: `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (release 1.20.1)
+SillyTavern 1.20.2 support: `patches/sillytavern-1.20.2/0001-world-info-preinjection.patch` (SHA `ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4`) applies verbatim because none of the patched host files changed between 1.20.1 and 1.20.2. CI has a matching apply/reverse check step.
 
 ## Current implementation
 

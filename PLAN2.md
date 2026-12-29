@@ -2764,6 +2764,7 @@ A follow-up review found that rejecting every incoming swipe that differs from `
 - [x] CI failure in run `51267178905` traced to seven stale `0.1.23` assertions in `tests/test_adapter_015_migration.py`; updated all seven to `0.1.25` in commit `3b07e3f626caea70e21cdc1c5d591d7e400e16b2`.
 - [ ] Exact-HEAD Adapter runs `51277264956` and `51277253790` must finish green; Visual E2E `51277264902` is queued at documentation time. Do not infer pass from queued/in-progress status.
 - [ ] Add compatibility matrix for SillyTavern 1.19.1 and 1.20.1; live Windows tests still required before user runtime upgrade.
+- [ ] Add SillyTavern 1.20.2 to the compatibility matrix: verify patch application and runtime smoke on 1.20.2 alongside 1.20.1; live Windows tests still required before user runtime upgrade.
 - [ ] Inspect provider pin identity for KoboldCpp 1.127 `--ple/--shard` auxiliary model shards; pin model artifact + shard identity across retries and add hot-swap regression.
 - [ ] Add LM Studio 0.4.31 checks for model discovery, reasoning controls, structured output, streaming, cancellation and long-context behavior.
 - [ ] P1 design candidates from external review: Obligations Ledger/payoff lifecycle; ripple/impact diff preview; point-in-time character knowledge matrix; deterministic style checks; expanded Estaran fixtures.

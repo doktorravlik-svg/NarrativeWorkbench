@@ -1,4 +1,4 @@
-# SillyTavern server bridge (compatibility target: 1.20.1)
+# SillyTavern server bridge (compatibility target: 1.20.1 / 1.20.2)
 
 This folder is a server-side plugin for the NovelForge repository. It starts one persistent Python worker and exposes authenticated same-origin routes under /api/plugins/novelforge.
 
@@ -38,7 +38,7 @@ The route is mounted by the ST server plugin loader after its login middleware. 
 
 ## Current limitation
 
-This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. A dedicated CI smoke now boots pinned ST 1.20.1 through its native server-plugin loader and verifies the plugin routes and persistent worker. This does not load the browser extension or exercise a provider request; live user-environment and provider-wire acceptance remain open.
+This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. A dedicated CI smoke now boots pinned ST 1.20.1/1.20.2 through its native server-plugin loader and verifies the plugin routes and persistent worker. This does not load the browser extension or exercise a provider request; live user-environment and provider-wire acceptance remain open.
 
 ## Memory extraction runner
 
@@ -60,17 +60,19 @@ is SHA-256 of the exact JSON bytes; each entry digest uses the Adapter's
 `[uid, content]` canonical payload.
 
 This is an authoritative **disk snapshot** primitive, not a veto by itself.
-The repository now includes a separate, version-pinned 1.20.1 host patch that
-adds the required pre-injection decision point. Until that patch is applied to
-the matching SillyTavern source and the host/runtime acceptance tests pass, the
-snapshot route alone must not be treated as native World Info ACL enforcement.
+The repository now includes version-pinned 1.20.1 and 1.20.2 host patches. The
+1.20.1 patch is at `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch`
+and the identical 1.20.2 patch is at
+`patches/sillytavern-1.20.2/0001-world-info-preinjection.patch`.
+Until the matching patch is applied to the SillyTavern source and the
+host/runtime acceptance tests pass, the snapshot route alone must not be
+treated as native World Info ACL enforcement.
 `WORLD_INFO_ACTIVATED` remains observational and fires after prompt assembly.
 
 
 ## Compatibility baseline (28.12.2026)
 
-The current source-audit target is SillyTavern **1.20.1**, not 1.19.1.
-Version 1.20 changed World Info character/persona filter semantics and serialized
+The current source-audit target is SillyTavern **1.20.1** (and the 1.20.2 patch is verified to apply verbatim). Version 1.20 changed World Info character/persona filter semantics and serialized
 filter data; do not assume a 1.19 lorebook can be round-tripped through a newer
 host and then downgraded. Keep a backup before changing ST versions.
 
@@ -86,14 +88,14 @@ emitting that event.
 Other compatibility baselines tracked by the project (not proof of the user's
 installed versions): KoboldCpp 1.127.1; LM Studio 0.4.32 build 3; Python 3.14.11
 for the CI/runtime baseline. Python 3.15.3 is available, but this project has
-not yet validated it as a runtime target. SillyTavern 1.20.1 recommends a
+not yet validated it as a runtime target. SillyTavern 1.20.1/1.20.2 recommends a
 current Node.js 26 runtime; verify the exact installed Node version on the
 user's Windows machine before claiming live compatibility.
 
 
 ## Refreshed compatibility notes (28.12.2026)
 
-- SillyTavern source audit target: **1.20.1**. The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
+- SillyTavern source audit target: **1.20.1** (1.20.2 patch verified to apply verbatim). The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
 - Pinned SillyTavern 1.20.1 `package.json` declares **Node.js >=20**. The runtime-loader CI smoke uses Node.js 22; this does not establish the user's installed runtime.
 - KoboldCpp release baseline: **1.127.1**.
 - LM Studio release baseline: **0.4.32 build 3**.
@@ -108,13 +110,13 @@ POST `/world-info/snapshots` with `{ names: ["Book A", "Book B"] }`. Reads only 
 
 ## World Info policy lock diagnostics
 
-GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock. New locks carry a versioned owner record (`pid`, `host`, random `nonce`, and creation time) written and synced by Node, Python and the patched native ST writer. The diagnostic reports the lock's device/inode identity and whether the owner PID is alive, definitely absent, or unknown on the same host. It never removes or replaces a lock. A `stale_candidate` is only eligible for explicit recovery when the owner record is valid, the host matches and the PID is definitively absent; unknown/legacy records are never recoverable through the tool.
+GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock. New locks carry a versioned owner record (`pid`, `host`, random `nonce`, and creation time) written and synced by Node, Python and the patched native ST writer. The diagnostic reports the lock's device/inode identity and whether the owner PID is alive, definitely absent, or unknown on the same host. It never removes or replaces a lock. A `stale_candidate` is only eligible for explicit recovery when the owner record is valid, the host matches and the PID is definitely absent; unknown/legacy records are never recoverable through the tool.
 
 
 After stopping every SillyTavern and Adapter process that can use the registry, an operator may recover a verified stale lock using the exact `dev`, `ino` and owner `nonce` returned by the diagnostic. `dev` and `ino` are exact decimal strings (64-bit file identities can exceed the JavaScript safe-integer range on Windows):
 
 ```powershell
-node tools/recover_world_info_policy_lock.mjs "C:\\path\\to\\world-info-policy-registry.json" <dev> <ino> <owner-nonce>
+node tools/recover_world_info_policy_lock.mjs "C:\path\to\world-info-policy-registry.json" <dev> <ino> <owner-nonce>
 ```
 
 The CLI takes an exclusive `.recovery` coordination lock, reopens and rechecks the policy lock, requires the same-host owner PID to be definitely absent, and unlinks only the exact file identity and nonce confirmed by the operator. It does not modify registry contents. It refuses live/unknown owners, changed files, legacy lock formats and concurrent recovery. Every attempt (recovered or refused) appends a JSON line to `<registry>.lock.recovery-audit.jsonl` next to the lock with the exact expected identity, outcome, owner and refusal reason. If a recovery process itself is interrupted and leaves a `.recovery` file, stop and investigate it manually; the tool never auto-reclaims that file. This procedure is intended for local filesystems, not shared network paths. Never delete a lock based only on its age or a reused PID.
@@ -125,8 +127,8 @@ The CLI takes an exclusive `.recovery` coordination lock, reopens and rechecks t
 The trusted server plugin exports an internal `updateTrustedWorldInfoPovMapping(input)`
 entry point. It sends a private worker operation that acquires the same
 `NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH + '.lock'` exclusive file used by policy writes and
-the dispatch fence, then performs the SQLite branch/version/revision CAS. The
-operation is not exposed through the public `/rpc` allowlist or an HTTP route.
+the dispatch fence, then performs the SQLite branch/version/revision CAS.
+The operation is not exposed through the public `/rpc` allowlist or an HTTP route.
 Lock acquisition fails closed if another dispatch or policy writer owns it.
 An abandoned lock remains operator-only; no age/PID takeover is attempted.
 

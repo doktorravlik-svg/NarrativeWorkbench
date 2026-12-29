@@ -124,3 +124,19 @@ Still open and not claimed: loading the browser extension in a real ST browser
 session, browser-to-Adapter ACL acceptance, and live user-environment
 KoboldCPP/OpenAI-compatible provider captures. Native ST World Info ACL
 therefore remains **not enforced** outside the verified topology/tests above.
+
+## Implementation update — 29.12.2026 (SillyTavern 1.20.2 support)
+
+The project now provides a version-pinned host patch for SillyTavern 1.20.2 at
+`patches/sillytavern-1.20.2/0001-world-info-preinjection.patch` pinned to
+`SillyTavern/SillyTavern@ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4`. Verified via
+the GitHub compare API on 2026-12-29: none of the seven patched host files
+changed between 1.20.1 (591f1ebe) and 1.20.2 (ee4bd4fd), so the patch applies
+verbatim to 1.20.2. CI step "Apply-check pinned SillyTavern 1.20.2 host patch"
+in `.github/workflows/adapter-tests.yml` now performs the same apply/reverse
+check and node syntax checks on the exact 1.20.2 source. The 1.20.2 release
+contains bug fixes (chat integrity check on timestamp-only changes, group chat
+options, TTS paragraphs, video background, CORS proxy, chat export, security
+fixes) but does not modify any patched file. Documentation was updated in
+`docs/SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md`, `sillytavern-server-plugin/README.md`,
+`sillytavern-extension/README.md` and `remaining-plan-2-3-4-consolidated.md`.
