@@ -40,7 +40,8 @@ from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
 from novelforge_adapter.candidates import apply_regex_postprocessing
-from novelforge_adapter.common import NotFoundError, SceneDeleteBlocked
+from novelforge_adapter.common import (LedgerPurgeBlocked, NotFoundError,
+                                       SceneDeleteBlocked)
 
 
 def _sync_runtime_profile_after_save(runtime, name, saved):
@@ -1067,6 +1068,44 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if policy is None:
                         raise NotFoundError("source policy target not found")
                     self._send(200, {"ok": True, "policy": policy})
+                elif parsed.path == "/api/summary-taint":
+                    # Read-only branch Summary taint state: generation, purge
+                    # audit sources (UIDs/hashes/reasons only, never author-only
+                    # content), tainted-set counts and trusted-rebuild readiness.
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    self._send(200, {"ok": True,
+                                     "taint": adapter.get_summary_taint_status(branch_uid)})
+                elif parsed.path == "/api/summary-taint/manifest":
+                    # Signed (generation + source hashes) manifest of accepted
+                    # sources the author must revalidate before clear.
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    raw_version = (query.get("expected_version") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    if not raw_version:
+                        raise ValueError("expected_version is required")
+                    try:
+                        expected_version = int(raw_version)
+                    except (TypeError, ValueError):
+                        raise ValueError("expected_version must be a non-negative integer") from None
+                    if expected_version < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    manifest = adapter.build_summary_rebuild_manifest(branch_uid, expected_version)
+                    self._send(200, {"ok": True, "manifest": manifest["manifest"],
+                                     "manifest_hash": manifest["manifest_hash"]})
+                elif parsed.path == "/api/ledger/purge-preview":
+                    # Read-only purge eligibility with structured blockers; no
+                    # author-only content is returned.
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    record_uid = (query.get("record_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    if not record_uid:
+                        raise ValueError("record_uid is required")
+                    self._send(200, {"ok": True, "preview": adapter.preview_author_only_ledger_purge(
+                        branch_uid, record_uid)})
                 elif parsed.path == "/api/context":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:
@@ -1501,6 +1540,66 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     except SceneDeleteBlocked as exc:
                         self._send(409, {"ok": False,
                                          "error": {"type": "SceneDeleteBlocked", "message": str(exc)},
+                                         "blockers": exc.blockers})
+                    else:
+                        self._send(200, {"ok": True, "result": result})
+                elif self.path == "/api/summary-taint/clear":
+                    # Trusted rebuild gate: clear requires the signed manifest
+                    # of accepted sources, a clean branch (no remaining
+                    # author-only Ledger rows, no ready/tombstoned summaries,
+                    # no active summary tasks) and compare-and-swap on
+                    # expected_version; otherwise fail closed.
+                    branch_uid = data.get("branch_uid")
+                    expected = data.get("expected_version")
+                    manifest_hash = data.get("expected_manifest_hash")
+                    actor = data.get("actor")
+                    reason = data.get("reason")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    if not isinstance(manifest_hash, str) or len(manifest_hash) != 64:
+                        raise ValueError("expected_manifest_hash must be a SHA-256 digest")
+                    if not isinstance(actor, str) or not actor.strip():
+                        raise ValueError("actor is required")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
+                    result = adapter.clear_summary_taint_after_rebuild(
+                        branch_uid, expected, manifest_hash, actor, reason)
+                    self._send(200, {"ok": True, "result": result,
+                                     "state_version": adapter.get_state_version(branch_uid)})
+                elif self.path == "/api/ledger/purge-author-only":
+                    # Author-trusted physical purge of one author-only Ledger
+                    # row with atomic Summary taint. Dependency history blocks
+                    # the purge with structured blockers (HTTP 409); there is
+                    # no silent dependency cascade.
+                    branch_uid = data.get("branch_uid")
+                    record_uid = data.get("record_uid")
+                    expected = data.get("expected_version")
+                    expected_record_version = data.get("expected_record_version")
+                    actor = data.get("actor")
+                    reason = data.get("reason")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    if not isinstance(record_uid, str) or not record_uid.strip():
+                        raise ValueError("record_uid is required")
+                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    if (isinstance(expected_record_version, bool)
+                            or not isinstance(expected_record_version, int)
+                            or expected_record_version < 1):
+                        raise ValueError("expected_record_version must be a positive integer")
+                    if not isinstance(actor, str) or not actor.strip():
+                        raise ValueError("actor is required")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
+                    try:
+                        result = adapter.purge_author_only_ledger_record(
+                            branch_uid, record_uid, expected, expected_record_version,
+                            actor, reason)
+                    except LedgerPurgeBlocked as exc:
+                        self._send(409, {"ok": False,
+                                         "error": {"type": "LedgerPurgeBlocked", "message": str(exc)},
                                          "blockers": exc.blockers})
                     else:
                         self._send(200, {"ok": True, "result": result})

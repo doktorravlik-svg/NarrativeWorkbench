@@ -318,6 +318,91 @@ class SummaryProjectionMixin:
             manifest, digest = self._summary_rebuild_manifest_in_transaction(branch_uid, expected_version)
             return {"manifest":manifest,"manifest_hash":digest}
 
+    def get_summary_taint_status(self, branch_uid):
+        """Read-only Summary taint status: generation, purge sources, tainted set, rebuild state."""
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        with self.db.read_snapshot():
+            branch = self.db.query("SELECT state_version FROM branches WHERE branch_uid=?", (branch_uid,))
+            if not branch:
+                raise NotFoundError("unknown branch " + str(branch_uid))
+            state_version = int(branch[0]["state_version"])
+            state = self._summary_taint_state(branch_uid)
+            audit_rows = self.db.query(
+                "SELECT generation,action,source_record_uid,source_content_hash,actor,reason,"
+                "expected_state_version,resulting_state_version,created_at "
+                "FROM branch_summary_taint_audit WHERE branch_uid=? "
+                "ORDER BY created_at,generation,action,audit_uid", (branch_uid,))
+            stale_projections = self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_summaries WHERE branch_uid=? AND status='stale'",
+                (branch_uid,))[0]["n"]
+            tombstoned_legacy = self.db.query(
+                "SELECT COUNT(*) AS n FROM summaries WHERE branch_uid=? AND lifecycle_state='tombstoned'",
+                (branch_uid,))[0]["n"]
+            cancelled_tasks = self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_outbox WHERE branch_uid=? "
+                "AND task_type IN ('generate_summary','generate_chapter_summary_rollup') "
+                "AND status='cancelled' AND last_error LIKE 'branch Summary taint%'",
+                (branch_uid,))[0]["n"]
+            author_only = self.db.query(
+                "SELECT COUNT(*) AS n FROM ledger WHERE branch_uid=? "
+                "AND (visibility='author_only' OR epistemic_role='author_knowledge')",
+                (branch_uid,))[0]["n"]
+            ready_projections = self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_summaries WHERE branch_uid=? AND status='ready'",
+                (branch_uid,))[0]["n"]
+            legacy_active = self.db.query(
+                "SELECT COUNT(*) AS n FROM summaries WHERE branch_uid=? AND lifecycle_state='active'",
+                (branch_uid,))[0]["n"]
+            active_tasks = self.db.query(
+                "SELECT COUNT(*) AS n FROM memory_outbox WHERE branch_uid=? AND task_type IN "
+                "('generate_summary','generate_chapter_summary_rollup') AND status IN "
+                "('pending','retry_wait','leased')", (branch_uid,))[0]["n"]
+            blockers = []
+            if author_only:
+                blockers.append({"code": "author_only_ledger_rows_remaining", "count": int(author_only)})
+            if ready_projections:
+                blockers.append({"code": "ready_summary_projections_remaining", "count": int(ready_projections)})
+            if legacy_active:
+                blockers.append({"code": "legacy_summaries_remaining", "count": int(legacy_active)})
+            if active_tasks:
+                blockers.append({"code": "active_summary_tasks_remaining", "count": int(active_tasks)})
+            active = bool(state["active"])
+            rebuild = {
+                "required": active,
+                "ready": bool(active and not blockers),
+                "blockers": blockers,
+                "author_only_ledger_rows": int(author_only),
+                "ready_summary_projections": int(ready_projections),
+                "legacy_active_summaries": int(legacy_active),
+                "active_summary_tasks": int(active_tasks),
+                "manifest_hash": None,
+                "source_count": 0,
+            }
+            if active and not blockers:
+                manifest, digest = self._summary_rebuild_manifest_in_transaction(branch_uid, state_version)
+                rebuild["manifest_hash"] = digest
+                rebuild["source_count"] = len(manifest["sources"])
+            return {
+                "branch_uid": branch_uid,
+                "state_version": state_version,
+                "generation": int(state["generation"]),
+                "active": active,
+                "taint_state_version": int(state["taint_state_version"]),
+                "tainted_at": state.get("tainted_at"),
+                "cleared_at": state.get("cleared_at"),
+                "cleared_by": state.get("cleared_by", ""),
+                "clear_reason": state.get("clear_reason", ""),
+                "updated_at": state.get("updated_at"),
+                "sources": [dict(row) for row in audit_rows],
+                "tainted_set": {
+                    "stale_summary_projections": int(stale_projections),
+                    "tombstoned_legacy_summaries": int(tombstoned_legacy),
+                    "cancelled_summary_tasks": int(cancelled_tasks),
+                },
+                "rebuild": rebuild,
+            }
+
     def clear_summary_taint_after_rebuild(self, branch_uid, expected_version,
                                           expected_manifest_hash, actor, reason, now=None):
         if type(expected_version) is not int or expected_version < 0:

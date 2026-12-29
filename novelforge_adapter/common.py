@@ -83,6 +83,12 @@ class SceneDeleteBlocked(StorageError):
     def __init__(self, blockers):
         self.blockers = list(blockers)
         super().__init__("scene permanent delete is blocked: " + ", ".join(self.blockers))
+class LedgerPurgeBlocked(StorageError):
+    """Author-only Ledger purge refused by dependency history (structured blockers)."""
+    def __init__(self, blockers):
+        self.blockers = [dict(item) for item in blockers]
+        codes = [str(item.get("code", "blocked")) for item in self.blockers]
+        super().__init__("author-only Ledger purge is blocked: " + ", ".join(codes))
 
 # ---------- строгий разделитель полей ----------
 def split_pipe(s):

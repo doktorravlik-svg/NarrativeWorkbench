@@ -1049,6 +1049,50 @@ class LedgerMixin:
     # ---------- lifecycle (transactional across every source projection) ----------
 
 
+    def _author_only_purge_blockers(self, record, record_uid):
+        """Structured blockers for an author-only Ledger purge (no record content)."""
+        blockers = []
+        if record["visibility"] != "author_only" and record["epistemic_role"] != "author_knowledge":
+            blockers.append({"code": "not_author_only", "count": 1})
+        deps = self.db.query(
+            "SELECT 1 FROM record_deps WHERE parent_record_uid=? OR child_record_uid=?",
+            (record_uid,record_uid))
+        audits = self.db.query(
+            "SELECT 1 FROM record_dep_audit WHERE parent_record_uid=? OR child_record_uid=?",
+            (record_uid,record_uid))
+        if deps:
+            blockers.append({"code": "record_dependencies", "count": len(deps)})
+        if audits:
+            blockers.append({"code": "record_dependency_audit", "count": len(audits)})
+        return blockers
+
+    def preview_author_only_ledger_purge(self, branch_uid, record_uid):
+        """Read-only purge eligibility with structured blockers (never record content)."""
+        if (not isinstance(branch_uid,str) or not branch_uid.strip()
+                or not isinstance(record_uid,str) or not record_uid.strip()):
+            raise StorageError("branch_uid and record_uid are required")
+        with self.db.read_snapshot():
+            branch = self.db.query("SELECT state_version FROM branches WHERE branch_uid=?", (branch_uid,))
+            if not branch:
+                raise NotFoundError("unknown branch " + str(branch_uid))
+            rows = self.db.query(
+                "SELECT record_uid,record_version,visibility,epistemic_role,content_hash "
+                "FROM ledger WHERE branch_uid=? AND record_uid=?", (branch_uid,record_uid))
+            if len(rows) != 1:
+                raise NotFoundError("author-only Ledger record not found in branch")
+            record = dict(rows[0])
+            blockers = self._author_only_purge_blockers(record, record_uid)
+            taint = self._summary_taint_state(branch_uid)
+            return {"branch_uid":branch_uid,"record_uid":record_uid,
+                    "state_version":int(branch[0]["state_version"]),
+                    "record_version":int(record["record_version"]),
+                    "visibility":record["visibility"],
+                    "epistemic_role":record["epistemic_role"],
+                    "content_hash":record["content_hash"],
+                    "eligible":not blockers,"blockers":blockers,
+                    "summary_taint":{"active":bool(taint["active"]),
+                                     "generation":int(taint["generation"])}}
+
     def purge_author_only_ledger_record(self, branch_uid, record_uid, expected_version,
                                         expected_record_version, actor, reason, now=None):
         """Physically purge one author-only Ledger row and taint every branch Summary atomically."""
@@ -1075,14 +1119,9 @@ class LedgerMixin:
                 raise StorageError("physical purge is restricted to author-only Ledger records")
             if int(record["record_version"]) != expected_record_version:
                 raise VersionConflict("Ledger record version changed before purge")
-            deps = self.db.query(
-                "SELECT 1 FROM record_deps WHERE parent_record_uid=? OR child_record_uid=? LIMIT 1",
-                (record_uid,record_uid))
-            audits = self.db.query(
-                "SELECT 1 FROM record_dep_audit WHERE parent_record_uid=? OR child_record_uid=? LIMIT 1",
-                (record_uid,record_uid))
-            if deps or audits:
-                raise StorageError("Ledger record has dependency history; physical purge is blocked")
+            blockers = self._author_only_purge_blockers(record, record_uid)
+            if blockers:
+                raise LedgerPurgeBlocked(blockers)
             cur = self.db.exec(
                 "DELETE FROM ledger WHERE branch_uid=? AND record_uid=? AND record_version=?",
                 (branch_uid,record_uid,expected_record_version))
