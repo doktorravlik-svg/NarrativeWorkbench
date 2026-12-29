@@ -1,4 +1,4 @@
-# SillyTavern 1.20.1 — World Info provider-dispatch integration
+# SillyTavern 1.20.2 — World Info provider-dispatch integration
 
 Date: 2026-12-28  
 Pinned upstream: `SillyTavern/SillyTavern@591f1ebe607ef8939317be695b4c6235b98ae4fc` (release 1.20.1)
