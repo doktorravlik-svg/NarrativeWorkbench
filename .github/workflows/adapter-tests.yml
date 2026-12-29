@@ -224,6 +224,26 @@ jobs:
           git -C "$RUNNER_TEMP/SillyTavern" apply -R --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
           git -C "$RUNNER_TEMP/SillyTavern" apply -R --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.1/0001-world-info-preinjection.patch"
           git -C "$RUNNER_TEMP/SillyTavern" diff --exit-code
+      - name: Apply-check pinned SillyTavern 1.20.2 host patch
+        run: |
+          UPSTREAM_SHA=ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4
+          git clone --filter=blob:none --no-checkout https://github.com/SillyTavern/SillyTavern.git "$RUNNER_TEMP/SillyTavern2"
+          git -C "$RUNNER_TEMP/SillyTavern2" fetch --depth 1 origin "$UPSTREAM_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern2" checkout --detach "$UPSTREAM_SHA"
+          test "$(git -C "$RUNNER_TEMP/SillyTavern2" rev-parse HEAD)" = "$UPSTREAM_SHA"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" diff --check
+          node --check "$RUNNER_TEMP/SillyTavern2/public/scripts/events.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/public/scripts/world-info.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/src/endpoints/worldinfo.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/public/script.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/public/scripts/openai.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/src/endpoints/backends/chat-completions.js"
+          node --check "$RUNNER_TEMP/SillyTavern2/src/endpoints/backends/text-completions.js"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply -R --check --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" apply -R --unidiff-zero "$GITHUB_WORKSPACE/patches/sillytavern-1.20.2/0001-world-info-preinjection.patch"
+          git -C "$RUNNER_TEMP/SillyTavern2" diff --exit-code
       - name: Test shared World Info policy writer lock
         run: PYTHONPATH=. python tests/test_world_info_policy_lock.py
       - name: Test Node worker transport and lifecycle fencing
