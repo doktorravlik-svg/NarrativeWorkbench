@@ -2,6 +2,11 @@
 
 Working branch: `work/novelforge-output-contract-e1-e8` (per AGENTS.md §5 / PLAN4.md change-control; the side-branch checkpoints of 2026-12-27 below are historical — those branches were closed unmerged and their work is already present on this branch). Session baseline: fresh clean clone `E:\novel\novelforge-clean` at `858ce2a835823bcc8fc5290d603fcf9987cff258` (= `origin/work/novelforge-output-contract-e1-e8`, PR #3 head; `main` at `42c5bec`, untouched). PR #3 remains open/unmerged.
 
+## 2026-12-29 — Exact-HEAD CI run 52453326122 на `d64bbfd6` (Schema 0.2.10): PASS
+
+- [x] **`adapter-tests` run `52453326122`** (push на `d64bbfd6c08f7a12da7224f6ade22a34979de481`; PR run `52453330924`): все 3 джобы `success` — `adapter-tests` (96/96 шагов, включая «Test schema migration» с `tests/test_book_lifecycle_and_scene_delete.py`), `Pinned SillyTavern 1.20.1 native plugin-loader smoke`, `Windows cross-process storage tests`. Run: https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52453326122
+- **Next step:** Этап 1B (HTTP Summary taint/clear + author-only purge), затем 1D (ST World Info live-доказательства); UI для book lifecycle — 2A.
+
 ## 2026-12-29 — Schema 0.2.10: Book lifecycle + физическое удаление сцен
 
 HEAD до батча: `46cd683ef3725a52cda8b2b0409a224102ce8624` (docs-запись CI 0.2.9; runs `52414102807` push / `52414108700` pull_request — оба `success`).
