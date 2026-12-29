@@ -217,11 +217,22 @@ export function createWorldInfoPolicyFence(registryPath, io = fs) {
  * on this same host. Requires the exact device/inode/nonce from inspection.
  * Never runs automatically from dispatch or plugin startup.
  */
+function exactIdentityPart(value) {
+    if (typeof value === 'number') {
+        if (!Number.isSafeInteger(value) || value < 0) return null;
+        return BigInt(value);
+    }
+    if (typeof value === 'string' && /^\d+$/.test(value)) return BigInt(value);
+    return null;
+}
+
 export async function recoverWorldInfoPolicyLock(registryPath, expected, options = {}) {
     const host = options.host || os.hostname();
     const isProcessAlive = options.isProcessAlive || inspectProcessLiveness;
+    const expectedDev = expected ? exactIdentityPart(expected.dev) : null;
+    const expectedIno = expected ? exactIdentityPart(expected.ino) : null;
     if (!nonblank(registryPath) || !path.isAbsolute(registryPath) ||
-        !expected || !Number.isSafeInteger(expected.dev) || !Number.isSafeInteger(expected.ino) ||
+        expectedDev === null || expectedIno === null ||
         !/^[a-f0-9]{32}$/.test(expected.nonce || '')) {
         throw new TypeError('Absolute registry path and exact lock identity are required');
     }
@@ -231,18 +242,18 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected, options
     const cleanup = [];
     try {
         recoveryHandle = await fs.open(recoveryPath, 'wx', 0o600);
-        const recoveryStat = await recoveryHandle.stat();
+        const recoveryStat = await recoveryHandle.stat({ bigint: true });
         recoveryIdentity = { dev: recoveryStat.dev, ino: recoveryStat.ino };
         await writeWorldInfoLockOwner(recoveryHandle);
 
-        const before = await fs.lstat(lockPath);
-        if (!before.isFile() || before.dev !== expected.dev || before.ino !== expected.ino) {
+        const before = await fs.lstat(lockPath, { bigint: true });
+        if (!before.isFile() || before.dev !== expectedDev || before.ino !== expectedIno) {
             throw new Error('Policy lock identity does not match operator confirmation');
         }
         const handle = await fs.open(lockPath, 'r');
         let ownerBytes, opened;
         try {
-            opened = await handle.stat();
+            opened = await handle.stat({ bigint: true });
             if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino) {
                 throw new Error('Policy lock changed while opening for recovery');
             }
@@ -250,7 +261,7 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected, options
         } finally {
             await handle.close();
         }
-        const afterRead = await fs.lstat(lockPath);
+        const afterRead = await fs.lstat(lockPath, { bigint: true });
         if (afterRead.dev !== opened.dev || afterRead.ino !== opened.ino ||
             afterRead.size !== opened.size || afterRead.mtimeMs !== opened.mtimeMs) {
             throw new Error('Policy lock changed while reading owner identity');
@@ -262,8 +273,8 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected, options
         if (isProcessAlive(owner.pid) !== 'dead') {
             throw new Error('Policy lock owner process is alive or its state is unknown');
         }
-        const current = await fs.lstat(lockPath);
-        if (!current.isFile() || current.dev !== expected.dev || current.ino !== expected.ino ||
+        const current = await fs.lstat(lockPath, { bigint: true });
+        if (!current.isFile() || current.dev !== expectedDev || current.ino !== expectedIno ||
             current.size !== opened.size || current.mtimeMs !== opened.mtimeMs) {
             throw new Error('Policy lock changed before recovery unlink');
         }
@@ -271,7 +282,7 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected, options
         result = {
             recovered: true,
             owner: { pid: owner.pid, host: owner.host, nonce: owner.nonce, created_at: owner.created_at },
-            identity: { dev: current.dev, ino: current.ino },
+            identity: { dev: current.dev.toString(), ino: current.ino.toString() },
         };
     } catch (error) {
         primary = error;
@@ -283,7 +294,7 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected, options
             cleanup.push(new Error('Recovery lock identity unavailable; refusing to unlink'));
         } else {
             try {
-                const current = await fs.lstat(recoveryPath);
+                const current = await fs.lstat(recoveryPath, { bigint: true });
                 if (current.isFile() && current.dev === recoveryIdentity.dev && current.ino === recoveryIdentity.ino) {
                     await fs.unlink(recoveryPath);
                 } else {
@@ -293,6 +304,20 @@ export async function recoverWorldInfoPolicyLock(registryPath, expected, options
                 if (error.code !== 'ENOENT') cleanup.push(error);
             }
         }
+    }
+    try {
+        const auditLine = JSON.stringify({
+            version: 1, timestamp: new Date().toISOString(), host,
+            expected: { dev: expectedDev.toString(), ino: expectedIno.toString(), nonce: expected.nonce },
+            outcome: result ? 'recovered' : 'refused',
+            recovered: Boolean(result),
+            owner: result?.owner ?? null,
+            reason: primary ? primary.message : null,
+        }) + '\n';
+        await fs.appendFile(lockPath + '.recovery-audit.jsonl', auditLine,
+            { encoding: 'utf8', flag: 'a' });
+    } catch (error) {
+        cleanup.push(error);
     }
     await preserveErrors(primary, cleanup);
     return result;
@@ -305,14 +330,14 @@ export async function inspectWorldInfoPolicyLock(registryPath, options = {}) {
     if (!nonblank(registryPath)) throw new TypeError('Policy registry path required');
     const lockPath = registryPath + '.lock';
     try {
-        const before = await fs.lstat(lockPath);
+        const before = await fs.lstat(lockPath, { bigint: true });
         if (!before.isFile()) return {state:'unsafe_type',recoverable:false};
         const handle = await fs.open(lockPath,'r');
         try {
-            const opened = await handle.stat();
+            const opened = await handle.stat({ bigint: true });
             if (opened.dev !== before.dev || opened.ino !== before.ino)
                 return {state:'changed',recoverable:false};
-            const after = await fs.lstat(lockPath);
+            const after = await fs.lstat(lockPath, { bigint: true });
             if (after.dev !== opened.dev || after.ino !== opened.ino ||
                 after.size !== opened.size || after.mtimeMs !== opened.mtimeMs)
                 return {state:'changed',recoverable:false};
@@ -324,9 +349,9 @@ export async function inspectWorldInfoPolicyLock(registryPath, options = {}) {
                 recoverable: Boolean(owner && sameHost && processState === 'dead'),
                 owner: owner ? { pid: owner.pid, host: owner.host, nonce: owner.nonce, created_at: owner.created_at } : null,
                 processState,
-                identity: { dev: opened.dev, ino: opened.ino },
-                size: opened.size,
-                modifiedAt: new Date(opened.mtimeMs).toISOString(),
+                identity: { dev: opened.dev.toString(), ino: opened.ino.toString() },
+                size: Number(opened.size),
+                modifiedAt: new Date(Number(opened.mtimeMs)).toISOString(),
             };
         } finally { await handle.close(); }
     } catch(error) {

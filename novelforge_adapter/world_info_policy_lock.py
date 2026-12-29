@@ -15,14 +15,42 @@ from pathlib import Path
 from contextlib import contextmanager
 
 
+def canonical_world_info_registry_path(value: str) -> str:
+    """Canonical absolute path shared with the SillyTavern plugin lock namespace.
+
+    Mirrors ``canonicalWorldInfoRegistryPath`` in the server plugin: resolve the
+    nearest existing ancestor through the filesystem so symlinks/junctions do
+    not create a divergent lock namespace, and fail closed on dangling aliases
+    or non-directory intermediate components.
+    """
+    if not isinstance(value, str) or not value.strip() or not os.path.isabs(value):
+        raise RuntimeError("World Info policy registry path must be absolute")
+    ancestor = os.path.normpath(value)
+    suffix = []
+    while True:
+        try:
+            canonical = os.path.realpath(ancestor, strict=True)
+            return os.path.join(canonical, *suffix)
+        except FileNotFoundError:
+            # ENOENT also means a dangling symlink. Never treat an existing
+            # unresolved entry as a future path: it could later redirect the lock.
+            if os.path.lexists(ancestor):
+                raise
+            parent = os.path.dirname(ancestor)
+            if parent == ancestor:
+                raise
+            suffix.insert(0, os.path.basename(ancestor))
+            ancestor = parent
+        except NotADirectoryError:
+            raise
+
+
 @contextmanager
 def world_info_policy_writer_lock(registry_path: str):
     if not isinstance(registry_path, str) or not registry_path.strip():
         raise RuntimeError("World Info policy registry path is required")
-    registry = Path(registry_path)
-    if not registry.is_absolute():
-        raise RuntimeError("World Info policy registry path must be absolute")
-    lock_path = Path(str(registry) + ".lock")
+    canonical = canonical_world_info_registry_path(registry_path)
+    lock_path = Path(canonical + ".lock")
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
     fd = None
     identity = None

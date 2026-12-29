@@ -188,6 +188,10 @@ export function createWorldInfoProviderRequestGuard({
         request.once?.('aborted', release);
         // This is an internal transport field; never forward it to any provider.
         delete request.body.novelforge_world_info;
+        // The patched ST provider branches skip removeAllListeners('close')
+        // for guarded requests so Node still emits request abort / response
+        // close and the fence releases on client disconnect.
+        request.novelforgeWorldInfoGuardActive = true;
         return { required: true, release };
     }
 

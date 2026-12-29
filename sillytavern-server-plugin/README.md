@@ -111,13 +111,13 @@ POST `/world-info/snapshots` with `{ names: ["Book A", "Book B"] }`. Reads only 
 GET `/api/plugins/novelforge/world-info/policy-lock` reports a read-only state for the server-owned policy lock. New locks carry a versioned owner record (`pid`, `host`, random `nonce`, and creation time) written and synced by Node, Python and the patched native ST writer. The diagnostic reports the lock's device/inode identity and whether the owner PID is alive, definitely absent, or unknown on the same host. It never removes or replaces a lock. A `stale_candidate` is only eligible for explicit recovery when the owner record is valid, the host matches and the PID is definitively absent; unknown/legacy records are never recoverable through the tool.
 
 
-After stopping every SillyTavern and Adapter process that can use the registry, an operator may recover a verified stale lock using the exact `dev`, `ino` and owner `nonce` returned by the diagnostic:
+After stopping every SillyTavern and Adapter process that can use the registry, an operator may recover a verified stale lock using the exact `dev`, `ino` and owner `nonce` returned by the diagnostic. `dev` and `ino` are exact decimal strings (64-bit file identities can exceed the JavaScript safe-integer range on Windows):
 
 ```powershell
 node tools/recover_world_info_policy_lock.mjs "C:\\path\\to\\world-info-policy-registry.json" <dev> <ino> <owner-nonce>
 ```
 
-The CLI takes an exclusive `.recovery` coordination lock, reopens and rechecks the policy lock, requires the same-host owner PID to be definitely absent, and unlinks only the exact file identity and nonce confirmed by the operator. It does not modify registry contents. It refuses live/unknown owners, changed files, legacy lock formats and concurrent recovery. If a recovery process itself is interrupted and leaves a `.recovery` file, stop and investigate it manually; the tool never auto-reclaims that file. This procedure is intended for local filesystems, not shared network paths. Never delete a lock based only on its age or a reused PID.
+The CLI takes an exclusive `.recovery` coordination lock, reopens and rechecks the policy lock, requires the same-host owner PID to be definitely absent, and unlinks only the exact file identity and nonce confirmed by the operator. It does not modify registry contents. It refuses live/unknown owners, changed files, legacy lock formats and concurrent recovery. Every attempt (recovered or refused) appends a JSON line to `<registry>.lock.recovery-audit.jsonl` next to the lock with the exact expected identity, outcome, owner and refusal reason. If a recovery process itself is interrupted and leaves a `.recovery` file, stop and investigate it manually; the tool never auto-reclaims that file. This procedure is intended for local filesystems, not shared network paths. Never delete a lock based only on its age or a reused PID.
 
 
 ## Shared World Info POV mapping writer fence

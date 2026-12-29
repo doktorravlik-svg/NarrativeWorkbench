@@ -28,6 +28,7 @@ data/runtime_diagnostics.jsonl.1
 # Local token-usage telemetry journal (Phase 6 slice 9)
 data/token_usage.jsonl
 data/local_test_runs/
+logs/
 
 # Noise / scratch files — never committed per AGENTS.md §5
 .kilo/

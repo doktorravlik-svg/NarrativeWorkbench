@@ -44,6 +44,41 @@ export async function init(router) {
     // The test fixture replaces the production guard only after ST has loaded
     // every plugin. It runs in an isolated CI data root and uses synthetic
     // authorization decisions; it is not shipped into a user's ST installation.
+    // CI-only helper: write an arbitrary host lorebook atomically into the
+    // authenticated user's worlds directory without touching the provider guard.
+    router.post('/worlds-book', async (request, response) => {
+        try {
+            const worlds = request.user?.directories?.worlds;
+            const name = request.body?.name;
+            const entries = request.body?.entries;
+            if (typeof worlds !== 'string' || !worlds || typeof name !== 'string' ||
+                !/^[A-Za-z0-9_-]+$/.test(name) || !Array.isArray(entries)) {
+                return response.status(400).json({ ok: false, error: 'Invalid worlds-book request' });
+            }
+            const map = {};
+            for (const entry of entries) {
+                if (!entry || (typeof entry.uid !== 'number' && typeof entry.uid !== 'string') ||
+                    typeof entry.content !== 'string') {
+                    return response.status(400).json({ ok: false, error: 'Invalid entry' });
+                }
+                map[String(entry.uid)] = { uid: entry.uid, content: entry.content };
+            }
+            await fs.mkdir(worlds, { recursive: true });
+            const target = path.join(worlds, name + '.json');
+            const serialized = JSON.stringify({ entries: map });
+            const temporary = target + '.' + process.pid + '.' + crypto.randomUUID() + '.tmp';
+            try {
+                await fs.writeFile(temporary, serialized, { encoding: 'utf8', flag: 'wx' });
+                await fs.rename(temporary, target);
+            } finally {
+                await fs.rm(temporary, { force: true });
+            }
+            response.json({ ok: true });
+        } catch (error) {
+            response.status(500).json({ ok: false, error: error.message });
+        }
+    });
+
     router.post('/arm', async (request, response) => {
         try {
             const worlds = request.user?.directories?.worlds;

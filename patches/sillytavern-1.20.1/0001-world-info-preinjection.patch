@@ -150,6 +150,9 @@ diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends
 +            request.novelforgeWorldInfoValidate(request.body);
 +        }
 +        switch (request.body.chat_completion_source) {
+@@ -2690,1 +2711,1 @@
+-        request.socket.removeAllListeners('close');
++        if (!request.novelforgeWorldInfoGuardActive) request.socket.removeAllListeners('close');
 @@ -2748,3 +2769,4 @@
          console.debug('Chat Completion request:', redactCustomKey(customAuth, requestBody));
  
@@ -171,6 +174,9 @@ diff --git a/src/endpoints/backends/text-completions.js b/src/endpoints/backends
 +            return response.status(403).send({ error: true, message: 'World Info authorization denied' });
 +        }
 +    }
+@@ -332,1 +342,1 @@
+-        request.socket.removeAllListeners('close');
++        if (!request.novelforgeWorldInfoGuardActive) request.socket.removeAllListeners('close');
 @@ -448,1 +458,4 @@
 -        if (request.body.api_type === TEXTGEN_TYPES.OLLAMA && request.body.stream) {
 +        if (typeof request.novelforgeWorldInfoValidate === 'function') {

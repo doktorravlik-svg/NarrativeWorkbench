@@ -32,8 +32,10 @@ class SillyTavernWorkerTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         env = os.environ.copy()
         self.db_path = Path(self.temp.name) / "worker.sqlite3"
+        self.policy_registry_path = Path(self.temp.name) / "world-info-policy-registry.json"
         env["NOVELFORGE_DB_PATH"] = str(self.db_path)
         env["NOVELFORGE_REGISTRY_PATH"] = str(REGISTRY)
+        env["NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH"] = str(self.policy_registry_path)
         self.next_id = 1
         self.process = subprocess.Popen(
             [sys.executable, str(WORKER)], cwd=ROOT, env=env,
@@ -42,6 +44,8 @@ class SillyTavernWorkerTests(unittest.TestCase):
         health = self.call("health")
         self.assertEqual(health["schema_version"], SCHEMA_VERSION)
         self.assertEqual(health["adapter_release"], ADAPTER_RELEASE)
+        self.assertEqual(health["world_info_policy_registry_path"],
+                         str(self.policy_registry_path.resolve()))
 
     def tearDown(self):
         if self.process.poll() is None:

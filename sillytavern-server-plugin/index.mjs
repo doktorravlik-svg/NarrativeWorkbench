@@ -237,7 +237,11 @@ export async function init(router) {
     } catch (error) {
         if (error.code !== 'EEXIST') throw error;
     }
-    await startWorker();
+    const workerHealth = await startWorker();
+    if (!workerHealth ||
+        workerHealth.world_info_policy_registry_path !== worldInfoPolicyRegistryPath) {
+        throw new Error('World Info policy registry path mismatch between SillyTavern plugin and Adapter worker');
+    }
     const providerGuard = createWorldInfoProviderRequestGuard({
         registryPath: worldInfoPolicyRegistryPath,
         workerCall: callWorker,
@@ -297,6 +301,10 @@ export async function init(router) {
     router.get('/health', async (_request, response) => {
         try {
             const health = await callWorker('health');
+            if (health.world_info_policy_registry_path !== worldInfoPolicyRegistryPath) {
+                response.status(503).json({ ok: false, error: 'World Info policy registry path mismatch' });
+                return;
+            }
             response.json({ ok: true, service: 'novelforge', ...health });
         } catch (error) {
             response.status(503).json({ ok: false, error: error.message });

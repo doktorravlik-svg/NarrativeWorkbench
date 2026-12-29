@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { canonicalWorldInfoRegistryPath } from '../sillytavern-server-plugin/index.mjs';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('rejects missing, empty and relative registry paths', () => {
     for (const value of [undefined, null, '', 'registry.json']) {
@@ -36,6 +40,24 @@ test('rejects an inaccessible or non-directory intermediate path', t => {
     const file = path.join(root, 'file');
     fs.writeFileSync(file, 'x');
     assert.throws(() => canonicalWorldInfoRegistryPath(path.join(file, 'registry.json')));
+});
+
+test('Node plugin and Python Adapter resolve the same canonical path across processes', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nf-registry-cross-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const target = path.join(root, 'target');
+    const alias = path.join(root, 'alias');
+    fs.mkdirSync(target);
+    fs.symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir');
+    const future = path.join(alias, 'nested', 'registry.json');
+    const python = process.env.NOVELFORGE_PYTHON || 'python';
+    const script = 'import sys; from novelforge_adapter.world_info_policy_lock import '
+        + 'canonical_world_info_registry_path as canonical; print(canonical(sys.argv[1]))';
+    const result = spawnSync(python, ['-c', script, future], {
+        cwd: repoRoot, env: { ...process.env, PYTHONPATH: repoRoot }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    assert.equal(canonicalWorldInfoRegistryPath(future), result.stdout.trim());
 });
 
 test('fails closed on dangling aliases including an existing registry symlink', t => {

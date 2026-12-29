@@ -20,6 +20,8 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("created_at", patch)
         self.assertIn("novelforge_world_info", patch)
         self.assertIn("__NOVELFORGE_WORLD_INFO_PROVIDER_GUARD__", patch)
+        self.assertIn("novelforgeWorldInfoGuardActive", patch)
+        self.assertGreaterEqual(patch.count("novelforgeWorldInfoGuardActive"), 2)
         self.assertIn("worldInfoGenerationId", patch)
         self.assertIn("worldInfoAuthorization", patch)
         self.assertIn("novelforgeChatId", patch)
@@ -41,6 +43,13 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", adapter)
         self.assertIn("world-info-policy-registry.json", plugin)
         self.assertIn("must be separate files", plugin)
+        # Plugin preflight: the Adapter worker must resolve the exact same
+        # canonical policy-registry path, and health rechecks it.
+        self.assertIn("world_info_policy_registry_path !== worldInfoPolicyRegistryPath", plugin)
+        self.assertIn("mismatch between SillyTavern plugin and Adapter worker", plugin)
+        worker = (root / "sillytavern-server-plugin/worker.py").read_text(encoding="utf-8")
+        self.assertIn("canonical_world_info_registry_path", worker)
+        self.assertIn("world_info_policy_registry_path", worker)
 
     def test_unified_diff_hunk_counts_are_consistent(self):
         patch = (Path(__file__).resolve().parents[1] /

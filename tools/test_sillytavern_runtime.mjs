@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,6 +61,13 @@ try {
         let body;
         try { body = JSON.parse(raw); } catch { body = null; }
         providerCaptures.push({ url: request.url, body, raw });
+        if (body?.model === 'wire-delay-model') {
+            await new Promise(resolve => {
+                const timer = setTimeout(resolve, 1500);
+                response.once('close', () => { clearTimeout(timer); resolve(); });
+            });
+            if (response.destroyed || response.writableEnded) return;
+        }
         response.setHeader('Content-Type', body?.stream ? 'text/event-stream' : 'application/json');
         response.setHeader('Cache-Control', 'no-cache');
         if (body?.stream) {
@@ -142,6 +149,10 @@ try {
     if (typeof health.schema_version !== 'string' || typeof health.adapter_release !== 'string') {
         throw new Error(`Plugin worker returned incomplete health metadata: ${JSON.stringify(health)}`);
     }
+    if (health.world_info_policy_registry_path !==
+        fs.realpathSync.native(env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH)) {
+        throw new Error(`Plugin/worker World Info policy registry path mismatch: ${JSON.stringify(health)}`);
+    }
 
     const lockResponse = await fetch(`${baseUrl}/api/plugins/novelforge/world-info/policy-lock`, {
         signal: AbortSignal.timeout(5000),
@@ -163,6 +174,119 @@ try {
         try { parsed = JSON.parse(raw); } catch { parsed = raw; }
         return { status: response.status, ok: response.ok, body: parsed, raw };
     };
+    const providerUrl = 'http://127.0.0.1:' + providerPort + '/v1';
+    const chatRoute = '/api/backends/chat-completions/generate';
+    const textRoute = '/api/backends/text-completions/generate';
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const waitForCapture = async (target, timeoutMs = 5000) => {
+        const deadline = Date.now() + timeoutMs;
+        while (providerCaptures.length < target) {
+            if (Date.now() > deadline) throw new Error('provider request was not observed');
+            await sleep(25);
+        }
+    };
+    const chatPayload = (envelope, content, stream = false, model = 'wire-test-model') => ({
+        ...(envelope ? { novelforge_world_info: envelope } : {}),
+        chat_completion_source: 'openai',
+        reverse_proxy: providerUrl,
+        proxy_password: 'wire-test-key',
+        model,
+        messages: [{ role: 'system', content },
+            { role: 'user', content: 'Write one sentence.' }],
+        stream,
+        max_tokens: 16,
+    });
+
+    // Real production plugin route + real Adapter worker: provision a branch,
+    // explicit POV mapping and policy registry, then authorize and dispatch.
+    const ensureLiveBranch = await postJson(baseUrl + '/api/plugins/novelforge/rpc', {
+        op: 'ensure_branch',
+        args: { branch_uid: 'live-wi-branch', story_uid: 'live-wi-story', chat_uid: 'live-wi-chat' },
+    });
+    if (!ensureLiveBranch.ok || ensureLiveBranch.body?.ok !== true) {
+        throw new Error('Live branch setup failed: ' + JSON.stringify(ensureLiveBranch));
+    }
+    const liveBookName = 'NovelForgeLiveAuthorize';
+    const liveAllowed = 'LIVE_ALLOWED_WORLD_FACT';
+    const liveDenied = 'LIVE_DENIED_WORLD_SENTINEL';
+    const liveEntries = [
+        { uid: 1, content: liveAllowed },
+        { uid: 2, content: liveDenied },
+    ];
+    const writeLiveBook = async entries => {
+        const written = await postJson(
+            baseUrl + '/api/plugins/novelforge-provider-wire-test/worlds-book',
+            { name: liveBookName, entries });
+        if (!written.ok || written.body?.ok !== true) {
+            throw new Error('Live book write failed: ' + JSON.stringify(written));
+        }
+    };
+    await writeLiveBook(liveEntries);
+    const pythonCommand = process.env.NOVELFORGE_PYTHON || 'python';
+    const provision = spawnSync(pythonCommand, [
+        path.join(repoRoot, 'tools', 'st_world_info_live_fixture.py'),
+        env.NOVELFORGE_DB_PATH, env.NOVELFORGE_REGISTRY_PATH,
+        env.NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH,
+        'live-wi-branch', 'live-wi.png', 'live-pov', liveBookName, '1', liveAllowed,
+    ], { cwd: repoRoot, env: { ...process.env, PYTHONPATH: repoRoot }, encoding: 'utf8' });
+    if (provision.status !== 0) {
+        throw new Error('Live World Info fixture provisioning failed: ' +
+            (provision.stderr || provision.stdout || provision.error?.message));
+    }
+    const authorizeLive = async generationId => {
+        const authorized = await postJson(baseUrl + '/api/plugins/novelforge/world-info/authorize', {
+            generation_id: generationId,
+            branch_uid: 'live-wi-branch',
+            character_avatar: 'live-wi.png',
+            books: [{ name: liveBookName, entries: liveEntries }],
+        });
+        if (!authorized.ok || authorized.body?.ok !== true ||
+            authorized.body?.result?.allowed !== true) {
+            throw new Error('Live authorize route denied: ' + JSON.stringify(authorized));
+        }
+        const result = authorized.body.result;
+        if (result.pov_uid !== 'live-pov' || !Array.isArray(result.books) ||
+            result.books.length !== 1 || result.books[0].name !== liveBookName ||
+            JSON.stringify(result.books[0].entries.map(entry => entry.uid)) !== '[1]') {
+            throw new Error('Live authorize route returned unexpected entries: ' + JSON.stringify(result));
+        }
+        return {
+            generation_id: generationId,
+            branch_uid: 'live-wi-branch',
+            character_avatar: 'live-wi.png',
+        };
+    };
+    const liveEnvelope = await authorizeLive('live-authorize-1');
+    const liveBefore = providerCaptures.length;
+    const liveDispatch = await postJson(baseUrl + chatRoute,
+        chatPayload(liveEnvelope, liveAllowed));
+    if (!liveDispatch.ok || providerCaptures.length !== liveBefore + 1) {
+        throw new Error('Live authorized provider dispatch failed: ' + JSON.stringify(liveDispatch));
+    }
+    const liveCapture = providerCaptures[providerCaptures.length - 1];
+    if (!liveCapture.raw.includes(liveAllowed) ||
+        liveCapture.raw.includes(liveDenied) ||
+        liveCapture.raw.includes('novelforge_world_info')) {
+        throw new Error('Live provider body failed content/envelope assertions: ' + liveCapture.raw);
+    }
+    const liveReplayBefore = providerCaptures.length;
+    const liveReplay = await postJson(baseUrl + chatRoute, chatPayload(liveEnvelope, liveAllowed));
+    if (liveReplay.status < 400 || providerCaptures.length !== liveReplayBefore) {
+        throw new Error('Replayed live authorization receipt was not rejected: ' + JSON.stringify(liveReplay));
+    }
+    // TOCTOU: change the host World Info file after authorization, before the
+    // provider call. The provider guard must fail closed on snapshot mismatch.
+    const toctouEnvelope = await authorizeLive('live-authorize-toctou');
+    await writeLiveBook([{ uid: 1, content: liveAllowed + '_CHANGED' },
+        { uid: 2, content: liveDenied }]);
+    const toctouBefore = providerCaptures.length;
+    const toctouDispatch = await postJson(baseUrl + chatRoute,
+        chatPayload(toctouEnvelope, liveAllowed + '_CHANGED'));
+    if (toctouDispatch.status < 400 || providerCaptures.length !== toctouBefore) {
+        throw new Error('TOCTOU host World Info change was not rejected: ' + JSON.stringify(toctouDispatch));
+    }
+    console.log('Verified real /world-info/authorize route, Adapter POV mapping/policy registry, one-shot receipt replay rejection and TOCTOU snapshot fail-closed.');
+
     const wireBooks = [{
         name: 'NovelForgeProviderWire',
         entries: [
@@ -250,7 +374,84 @@ try {
             await exerciseProviderWire(kind, stream, true);
         }
     }
+    // One-shot receipt replay on the fixture guard: same envelope twice.
+    const replayEnvelope = await armWireReceipt('wire-replay');
+    const replayBefore = providerCaptures.length;
+    const replayFirst = await postJson(baseUrl + chatRoute,
+        chatPayload(replayEnvelope, 'ALLOWED_PROVIDER_WIRE_FACT'));
+    if (!replayFirst.ok || providerCaptures.length !== replayBefore + 1) {
+        throw new Error('Receipt first use failed: ' + JSON.stringify(replayFirst));
+    }
+    const replaySecond = await postJson(baseUrl + chatRoute,
+        chatPayload(replayEnvelope, 'ALLOWED_PROVIDER_WIRE_FACT'));
+    if (replaySecond.status < 400 || providerCaptures.length !== replayBefore + 1) {
+        throw new Error('Receipt replay was not rejected: ' + JSON.stringify(replaySecond));
+    }
+    // Quiet/unenveloped generation passes through without an authorization envelope.
+    const quietBefore = providerCaptures.length;
+    const quiet = await postJson(baseUrl + chatRoute,
+        chatPayload(null, 'QUIET_UNENVELOPED_PROMPT'));
+    if (!quiet.ok || providerCaptures.length !== quietBefore + 1 ||
+        !providerCaptures[providerCaptures.length - 1].raw.includes('QUIET_UNENVELOPED_PROMPT')) {
+        throw new Error('Unenveloped provider request failed: ' + JSON.stringify(quiet));
+    }
+    // Overlapping generation: the first request holds the policy fence until the
+    // delayed provider response finishes; the overlapping second request must
+    // fail closed without reaching the provider, and the fence must release.
+    const overlapFirstEnvelope = await armWireReceipt('wire-overlap-first');
+    const overlapSecondEnvelope = await armWireReceipt('wire-overlap-second');
+    const overlapBefore = providerCaptures.length;
+    const overlapFirstPromise = postJson(baseUrl + chatRoute,
+        chatPayload(overlapFirstEnvelope, 'ALLOWED_PROVIDER_WIRE_FACT', false, 'wire-delay-model'));
+    await waitForCapture(overlapBefore + 1);
+    const overlapSecond = await postJson(baseUrl + chatRoute,
+        chatPayload(overlapSecondEnvelope, 'ALLOWED_PROVIDER_WIRE_FACT'));
+    const overlapFirst = await overlapFirstPromise;
+    if (!overlapFirst.ok) throw new Error('Overlapping first request failed: ' + JSON.stringify(overlapFirst));
+    if (overlapSecond.status < 400) {
+        throw new Error('Overlapping second request was not fenced: ' + JSON.stringify(overlapSecond));
+    }
+    if (providerCaptures.length !== overlapBefore + 1 ||
+        providerCaptures[overlapBefore].raw.includes('DENIED_PROVIDER_WIRE_SENTINEL')) {
+        throw new Error('Overlapping request leaked to the provider');
+    }
+    // Client abort / Express close: abort a delayed provider request and prove
+    // the fence is released so a following generation can authorize/dispatch.
+    const abortEnvelope = await armWireReceipt('wire-abort');
+    const abortBefore = providerCaptures.length;
+    const abortController = new AbortController();
+    const abortPromise = fetch(baseUrl + chatRoute, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(chatPayload(abortEnvelope, 'ALLOWED_PROVIDER_WIRE_FACT', false, 'wire-delay-model')),
+        signal: abortController.signal,
+    }).then(response => ({ ok: response.ok, status: response.status }), () => ({ aborted: true }));
+    await waitForCapture(abortBefore + 1);
+    abortController.abort();
+    await abortPromise;
+    let lockState = null;
+    const lockDeadline = Date.now() + 5000;
+    while (Date.now() < lockDeadline) {
+        const probe = await fetch(baseUrl + '/api/plugins/novelforge/world-info/policy-lock', {
+            signal: AbortSignal.timeout(3000),
+        });
+        const body = await probe.json();
+        lockState = body?.lock?.state;
+        if (lockState === 'absent') break;
+        await sleep(50);
+    }
+    if (lockState !== 'absent') {
+        throw new Error('World Info policy lock was not released after client abort: ' + lockState);
+    }
+    const afterAbortEnvelope = await armWireReceipt('wire-after-abort');
+    const afterAbortBefore = providerCaptures.length;
+    const afterAbort = await postJson(baseUrl + chatRoute,
+        chatPayload(afterAbortEnvelope, 'ALLOWED_PROVIDER_WIRE_FACT'));
+    if (!afterAbort.ok || providerCaptures.length !== afterAbortBefore + 1) {
+        throw new Error('Generation after client abort failed: ' + JSON.stringify(afterAbort));
+    }
     console.log('Verified actual local mock-provider HTTP captures for Chat/Text Completion, streaming and non-streaming; denied payloads were stopped before provider receipt.');
+    console.log('Verified one-shot receipt replay rejection, unenveloped/quiet pass-through, overlapping-generation fence and client-abort lock release.');
 
     if (!logs.includes('Initializing plugin from') || !logs.includes('server plugin(s) are currently loaded')) {
         throw new Error('SillyTavern did not report loading a server plugin through its native plugin-loader');

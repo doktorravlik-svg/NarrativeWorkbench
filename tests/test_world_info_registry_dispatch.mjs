@@ -349,26 +349,35 @@ test('explicit recovery removes only a dead-owner lock matching device inode and
     const handle = await fs.open(lock, 'wx', 0o600);
     const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
     await writeWorldInfoLockOwner(handle, owner);
-    const identity = await handle.stat();
+    const identity = await handle.stat({ bigint: true });
     await handle.close();
+    const expectedIdentity = { dev: identity.dev.toString(), ino: identity.ino.toString() };
 
     const options = { host: os.hostname(), isProcessAlive: () => 'dead' };
     const inspection = await inspectWorldInfoPolicyLock(file, options);
     assert.equal(inspection.state, 'stale_candidate');
     assert.equal(inspection.recoverable, true);
     assert.equal(inspection.owner.nonce, owner.nonce);
+    assert.deepEqual(inspection.identity, expectedIdentity);
     await assert.rejects(recoverWorldInfoPolicyLock(file, {
-        dev: identity.dev, ino: identity.ino, nonce: '0'.repeat(32),
+        dev: expectedIdentity.dev, ino: expectedIdentity.ino, nonce: '0'.repeat(32),
     }, options), /owner identity is unknown|does not match/i);
     assert.equal((await fs.stat(lock)).isFile(), true);
 
     const recovered = await recoverWorldInfoPolicyLock(file, {
-        dev: identity.dev, ino: identity.ino, nonce: owner.nonce,
+        dev: expectedIdentity.dev, ino: expectedIdentity.ino, nonce: owner.nonce,
     }, options);
     assert.equal(recovered.recovered, true);
     assert.equal(recovered.owner.nonce, owner.nonce);
+    assert.deepEqual(recovered.identity, expectedIdentity);
     await assert.rejects(fs.stat(lock), { code: 'ENOENT' });
     await assert.rejects(fs.stat(lock + '.recovery'), { code: 'ENOENT' });
+    const auditLines = (await fs.readFile(lock + '.recovery-audit.jsonl', 'utf8')).trim().split('\n');
+    const lastAudit = JSON.parse(auditLines[auditLines.length - 1]);
+    assert.equal(lastAudit.outcome, 'recovered');
+    assert.equal(lastAudit.recovered, true);
+    assert.deepEqual(lastAudit.expected, { ...expectedIdentity, nonce: owner.nonce });
+    assert.equal(lastAudit.owner.nonce, owner.nonce);
 });
 
 test('explicit recovery refuses live, unknown-host, malformed and replaced lock owners', async t => {
@@ -379,9 +388,9 @@ test('explicit recovery refuses live, unknown-host, malformed and replaced lock 
     const handle = await fs.open(lock, 'wx', 0o600);
     const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
     await writeWorldInfoLockOwner(handle, owner);
-    const identity = await handle.stat();
+    const identity = await handle.stat({ bigint: true });
     await handle.close();
-    const expected = { dev: identity.dev, ino: identity.ino, nonce: owner.nonce };
+    const expected = { dev: identity.dev.toString(), ino: identity.ino.toString(), nonce: owner.nonce };
     await assert.rejects(recoverWorldInfoPolicyLock(file, expected, {
         host: os.hostname(), isProcessAlive: () => 'alive',
     }), /alive or its state is unknown/);
@@ -406,15 +415,15 @@ test('explicit recovery refuses a replaced policy-lock inode', async t => {
     const handle = await fs.open(lock, 'wx', 0o600);
     const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
     await writeWorldInfoLockOwner(handle, owner);
-    const identity = await handle.stat();
+    const identity = await handle.stat({ bigint: true });
     await handle.close();
     await fs.rename(lock, lock + '.original');
     await fs.writeFile(lock, 'replacement lock');
     await assert.rejects(recoverWorldInfoPolicyLock(file, {
-        dev: identity.dev, ino: identity.ino, nonce: owner.nonce,
+        dev: identity.dev.toString(), ino: identity.ino.toString(), nonce: owner.nonce,
     }, { host: os.hostname(), isProcessAlive: () => 'dead' }), /identity does not match/i);
     assert.equal(await fs.readFile(lock, 'utf8'), 'replacement lock');
-    assert.equal((await fs.stat(lock + '.original')).ino, identity.ino);
+    assert.equal((await fs.stat(lock + '.original', { bigint: true })).ino, identity.ino);
 });
 
 test('recovery lock contention refuses concurrent recovery without touching policy lock', async t => {
@@ -425,11 +434,11 @@ test('recovery lock contention refuses concurrent recovery without touching poli
     const handle = await fs.open(lock, 'wx', 0o600);
     const owner = createWorldInfoLockOwnerRecord({ pid: 2147483647, host: os.hostname() });
     await writeWorldInfoLockOwner(handle, owner);
-    const identity = await handle.stat();
+    const identity = await handle.stat({ bigint: true });
     await handle.close();
     await fs.writeFile(lock + '.recovery', 'recovery in progress');
     await assert.rejects(recoverWorldInfoPolicyLock(file, {
-        dev: identity.dev, ino: identity.ino, nonce: owner.nonce,
+        dev: identity.dev.toString(), ino: identity.ino.toString(), nonce: owner.nonce,
     }, { host: os.hostname(), isProcessAlive: () => 'dead' }), { code: 'EEXIST' });
     assert.equal((await fs.stat(lock)).isFile(), true);
 });

@@ -47,7 +47,14 @@ def _dispatch(adapter, op, args):
         return result
     if op == "health":
         rows = adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")
-        return {"schema_version": rows[0]["value"], "adapter_release": ADAPTER_RELEASE, "code_schema_version": SCHEMA_VERSION}
+        registry_path = os.environ.get("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH")
+        canonical_registry = None
+        if registry_path:
+            from novelforge_adapter.world_info_policy_lock import canonical_world_info_registry_path
+            canonical_registry = canonical_world_info_registry_path(registry_path)
+        return {"schema_version": rows[0]["value"], "adapter_release": ADAPTER_RELEASE,
+                "code_schema_version": SCHEMA_VERSION,
+                "world_info_policy_registry_path": canonical_registry}
     if op == "ensure_branch":
         adapter.ensure_branch(_required(args, "branch_uid"), _required(args, "story_uid"),
                               _required(args, "chat_uid"), args.get("parent"))

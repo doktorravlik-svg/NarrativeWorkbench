@@ -1,13 +1,25 @@
 import os
 import json
 import socket
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 from novelforge_adapter import Adapter
 from novelforge_adapter.common import StorageError
-from novelforge_adapter.world_info_policy_lock import world_info_policy_writer_lock
+from novelforge_adapter.world_info_policy_lock import (
+    canonical_world_info_registry_path, world_info_policy_writer_lock)
+
+
+def _make_directory_alias(alias: Path, target: Path):
+    if os.name == "nt":
+        result = subprocess.run(["cmd", "/c", "mklink", "/J", str(alias), str(target)],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            raise unittest.SkipTest("directory junction unavailable: " + result.stderr)
+    else:
+        os.symlink(str(target), str(alias), target_is_directory=True)
 
 
 class WorldInfoPolicyWriterLockTests(unittest.TestCase):
@@ -98,6 +110,35 @@ class WorldInfoPolicyWriterLockTests(unittest.TestCase):
                 with world_info_policy_writer_lock(registry):
                     self.fail("writer entered despite an existing lock")
             self.assertEqual(lock.read_text(encoding="ascii"), "unknown owner")
+
+    def test_canonical_path_resolves_alias_to_same_lock_namespace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "target"
+            (target / "nested").mkdir(parents=True)
+            alias = root / "alias"
+            _make_directory_alias(alias, target)
+            alias_path = str(alias / "nested" / "registry.json")
+            direct_path = str(target / "nested" / "registry.json")
+            self.assertEqual(canonical_world_info_registry_path(alias_path),
+                             canonical_world_info_registry_path(direct_path))
+            with world_info_policy_writer_lock(alias_path):
+                self.assertTrue((target / "nested" / "registry.json.lock").is_file())
+            self.assertFalse((target / "nested" / "registry.json.lock").exists())
+
+    def test_canonical_path_rejects_relative_and_dangling_alias(self):
+        for value in ("", "relative/registry.json", None):
+            with self.assertRaises(RuntimeError):
+                canonical_world_info_registry_path(value)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            alias = root / "alias"
+            try:
+                os.symlink(str(root / "missing"), str(alias), target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlink creation unavailable")
+            with self.assertRaises(FileNotFoundError):
+                canonical_world_info_registry_path(str(alias / "registry.json"))
 
 
 if __name__ == "__main__":
