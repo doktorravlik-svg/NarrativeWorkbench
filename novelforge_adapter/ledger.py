@@ -1,5 +1,6 @@
 """LedgerMixin: extracted Adapter subsystem; behavior-preserving modularization."""
 from .common import *
+from .event_actor_resolutions import event_actor_source_digest
 
 class LedgerMixin:
     def get_branch_snapshot(self, child_branch_uid):
@@ -299,13 +300,15 @@ class LedgerMixin:
         actor_truncated = False
         if event_uid:
             event_rows = self.db.query(
-                "SELECT event_uid,branch_uid,seq,when_day,when_clock,actors,action,"
-                "lifecycle_state,source_state_version FROM events "
+                "SELECT event_uid,branch_uid,seq,when_day,when_clock,actors,action,outcome,"
+                "content_hash,lifecycle_state,source_state_version FROM events "
                 "WHERE event_uid=? AND branch_uid=?", (event_uid, branch_uid))
             if event_rows and event_rows[0]["lifecycle_state"] == "active":
                 event = dict(event_rows[0])
                 event["node_type"] = "event"
                 event.pop("actors", None)
+                event.pop("outcome", None)
+                event.pop("content_hash", None)
                 event_nodes.append(event)
                 found = self.db.query(
                     "SELECT record_uid,rec_type,field_path,entity_uid,ref_event_uid,"
@@ -325,6 +328,33 @@ class LedgerMixin:
                                        "status": "malformed_or_unknown"})
                     actors = []
                 actor_truncated = len(actors) > limit
+                # Explicit author resolutions bound to this exact Event digest.
+                # Stale decisions are reported, never silently applied. The
+                # lookup stays lazy and constant-query: it only runs when at
+                # least one actor is ambiguous/unresolved, never per actor.
+                author_resolutions = None
+
+                def author_resolution(actor):
+                    nonlocal author_resolutions
+                    if author_resolutions is None:
+                        author_resolutions = {}
+                        live_digest = event_actor_source_digest(dict(event_rows[0]))
+                        for resolution in self.db.query(
+                                "SELECT actor_ref,resolved_entity_uid,event_digest "
+                                "FROM event_actor_resolutions "
+                                "WHERE branch_uid=? AND event_uid=?", (branch_uid, event_uid)):
+                            resolved_entity = None
+                            if resolution["event_digest"] == live_digest:
+                                entity_rows = self.db.query(
+                                    "SELECT entity_uid,entity_type,normalized_name FROM entities "
+                                    "WHERE branch_uid=? AND entity_uid=?",
+                                    (branch_uid, resolution["resolved_entity_uid"]))
+                                if entity_rows:
+                                    resolved_entity = dict(entity_rows[0])
+                            author_resolutions[resolution["actor_ref"]] = {
+                                "stale": resolved_entity is None, "entity": resolved_entity}
+                    return author_resolutions.get(actor)
+
                 # Resolve actors in bounded batches. The former per-actor
                 # Entity + Ledger + INIT queries made large cast events scale
                 # as three SQL round-trips per actor.
@@ -359,8 +389,19 @@ class LedgerMixin:
                         actor_matches.append({"actor": actor, "status": "resolved",
                                               "entity_uid": resolved["entity_uid"]})
                     else:
-                        actor_matches.append({"actor": actor,
-                                              "status": "ambiguous" if unique else "unresolved"})
+                        author = author_resolution(actor)
+                        if author is not None and not author["stale"]:
+                            resolved = dict(author["entity"], resolution="author_explicit")
+                            resolved_actor_entities[resolved["entity_uid"]] = resolved
+                            actor_matches.append({"actor": actor, "status": "resolved",
+                                                  "entity_uid": resolved["entity_uid"],
+                                                  "resolution_source": "author_explicit"})
+                        else:
+                            match = {"actor": actor,
+                                     "status": "ambiguous" if unique else "unresolved"}
+                            if author is not None and author["stale"]:
+                                match["author_resolution_stale"] = True
+                            actor_matches.append(match)
 
                 actor_entity_ids = sorted(resolved_actor_entities)
                 for offset in range(0, len(actor_entity_ids), ledger_actor_chunk):
@@ -412,7 +453,7 @@ class LedgerMixin:
             if not any(x["entity_uid"] == uid for x in entity_nodes):
                 node = dict(entity)
                 node.update({"branch_uid": branch_uid, "node_type": "entity",
-                             "resolution": "exact_actor_match"})
+                             "resolution": entity.get("resolution", "exact_actor_match")})
                 entity_nodes.append(node)
 
         # Deduplicate INIT cards reached through multiple explicit entity paths.

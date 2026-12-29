@@ -25,7 +25,7 @@ class SourcePolicyFoundationTests(unittest.TestCase):
                 pass
 
     def test_schema_and_unclassified_fail_closed(self):
-        self.assertEqual(SCHEMA_VERSION, "0.2.8")
+        self.assertEqual(SCHEMA_VERSION, "0.2.9")
         cols = {r["name"] for r in self.adapter.db.query("PRAGMA table_info(writing_source_policies)")}
         self.assertIn("source_hash", cols)
         self.assertFalse(self.adapter.can_read_writing_source("main", "scene_note", "missing", "pov"))
@@ -120,8 +120,10 @@ class SourcePolicyFoundationTests(unittest.TestCase):
 
     def test_audit_is_append_only(self):
         self.adapter.db.exec(
-            "INSERT INTO writing_source_policy_audit VALUES(?,?,?,?,?,?,?,?,?,?)",
-            ("main", "scene_note", "n", 1, "a"*64, "character", "world_fact", "[]", "author", "now"))
+            "INSERT INTO writing_source_policy_audit(branch_uid,source_kind,source_uid,"
+            "policy_revision,source_hash,visibility,epistemic_role,known_by,changed_by,changed_at,reason) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            ("main", "scene_note", "n", 1, "a"*64, "character", "world_fact", "[]", "author", "now", "audit test"))
         with self.assertRaises(sqlite3.IntegrityError):
             self.adapter.db.exec("UPDATE writing_source_policy_audit SET changed_by='other'")
         with self.assertRaises(sqlite3.IntegrityError):

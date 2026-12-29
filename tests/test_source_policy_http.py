@@ -98,12 +98,13 @@ class SourcePolicyHttpTests(unittest.TestCase):
         status, body = self._post("/api/source-policy", {
             "branch_uid": "b1", "source_kind": "scene_draft", "source_uid": self.draft_uid,
             "visibility": "character", "epistemic_role": "world_fact", "known_by": [],
-            "actor": "author", "expected_revision": 0,
-            "expected_source_hash": initial["source_hash"],
+            "actor": "author", "reason": "author classification",
+            "expected_revision": 0, "expected_source_hash": initial["source_hash"],
         })
         self.assertEqual(status, 200, body)
         self.assertEqual(body["policy"]["policy_revision"], 1)
         self.assertEqual(body["policy"]["source_hash"], initial["source_hash"])
+        self.assertEqual(body["policy"]["reason"], "author classification")
         status, body = self._get(self._inspect_path())
         self.assertTrue(body["policy"]["classified"])
         self.assertEqual(body["policy"]["policy_revision"], 1)
@@ -111,23 +112,24 @@ class SourcePolicyHttpTests(unittest.TestCase):
         status, body = self._post("/api/source-policy", {
             "branch_uid": "b1", "source_kind": "scene_draft", "source_uid": self.draft_uid,
             "visibility": "author_only", "epistemic_role": "author_knowledge",
-            "known_by": [], "actor": "author", "expected_revision": 1,
-            "expected_source_hash": initial["source_hash"],
+            "known_by": [], "actor": "author", "reason": "author-only reveal",
+            "expected_revision": 1, "expected_source_hash": initial["source_hash"],
         })
         self.assertEqual(status, 200, body)
         self.assertEqual(body["policy"]["policy_revision"], 2)
         audit = self.adapter.db.query(
-            "SELECT policy_revision,changed_by FROM writing_source_policy_audit "
+            "SELECT policy_revision,changed_by,reason FROM writing_source_policy_audit "
             "WHERE branch_uid='b1' AND source_kind='scene_draft' AND source_uid=? "
             "ORDER BY policy_revision", (self.draft_uid,))
-        self.assertEqual([(row["policy_revision"], row["changed_by"]) for row in audit],
-                         [(1, "author"), (2, "author")])
+        self.assertEqual([(row["policy_revision"], row["changed_by"], row["reason"]) for row in audit],
+                         [(1, "author", "author classification"), (2, "author", "author-only reveal")])
 
     def test_cas_conflicts_and_validation_errors(self):
         initial = self._get(self._inspect_path())[1]["policy"]
         base = {"branch_uid": "b1", "source_kind": "scene_draft",
                 "source_uid": self.draft_uid, "visibility": "character",
                 "epistemic_role": "world_fact", "known_by": [], "actor": "author",
+                "reason": "initial classification",
                 "expected_revision": 0, "expected_source_hash": initial["source_hash"]}
         self.assertEqual(self._post("/api/source-policy", base)[0], 200)
         # Stale revision and stale digest both map to 409 VersionConflict.
@@ -138,6 +140,11 @@ class SourcePolicyHttpTests(unittest.TestCase):
             base, expected_revision=1, expected_source_hash="0" * 64))
         self.assertEqual(status, 409, body)
         self.assertEqual(body["error"]["type"], "VersionConflict")
+        # Missing reason is rejected at the HTTP boundary.
+        without_reason = {k: v for k, v in base.items() if k != "reason"}
+        status, body = self._post("/api/source-policy", without_reason)
+        self.assertEqual(status, 400, body)
+        self.assertEqual(body["error"]["message"], "reason is required")
         # Unsupported kind, invalid pairs and malformed CAS fields are 400.
         for overrides, needle in (
                 ({"source_kind": "mystery_kind"}, "unsupported source kind"),
@@ -148,6 +155,7 @@ class SourcePolicyHttpTests(unittest.TestCase):
                 ({"expected_revision": "1"}, "expected_revision must be a non-negative integer"),
                 ({"expected_revision": True}, "expected_revision must be a non-negative integer"),
                 ({"actor": ""}, "actor is required"),
+                ({"reason": "   "}, "reason is required"),
                 ({"expected_source_hash": "abc"}, "expected_source_hash must be a SHA-256 digest"),
                 ({"source_uid": ""}, "source_uid is required")):
             status, body = self._post("/api/source-policy", dict(base, **overrides))
@@ -197,8 +205,8 @@ class SourcePolicyHttpTests(unittest.TestCase):
         status, body = self._post("/api/source-policy", {
             "branch_uid": "b1", "source_kind": "scene_draft", "source_uid": self.draft_uid,
             "visibility": "character", "epistemic_role": "character_belief",
-            "known_by": ["pov-a"], "actor": "author", "expected_revision": 0,
-            "expected_source_hash": initial["source_hash"],
+            "known_by": ["pov-a"], "actor": "author", "reason": "restricted to pov-a",
+            "expected_revision": 0, "expected_source_hash": initial["source_hash"],
         })
         self.assertEqual(status, 200, body)
         status, body = self._get(path + "&audience=narrative&pov_char=pov-a")
@@ -211,8 +219,8 @@ class SourcePolicyHttpTests(unittest.TestCase):
         status, body = self._post("/api/source-policy", {
             "branch_uid": "b1", "source_kind": "scene_draft", "source_uid": self.draft_uid,
             "visibility": "author_only", "epistemic_role": "author_knowledge",
-            "known_by": [], "actor": "author", "expected_revision": 1,
-            "expected_source_hash": initial["source_hash"],
+            "known_by": [], "actor": "author", "reason": "author-only reveal",
+            "expected_revision": 1, "expected_source_hash": initial["source_hash"],
         })
         self.assertEqual(status, 200, body)
         status, body = self._get(path + "&audience=narrative&pov_char=pov-a")

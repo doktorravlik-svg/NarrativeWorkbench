@@ -19,12 +19,13 @@ from .agent_reports import AgentReportMixin
 from .search import SearchMixin
 from .source_policy import SourcePolicyMixin
 from .analytics import AnalyticsMixin
+from .event_actor_resolutions import EventActorResolutionMixin
 
 
 class Adapter(SchemaMixin, BranchMixin, DraftMixin, LedgerMixin, LifecycleMixin,
               OrchestrationMixin, FreeformMixin, CandidateMixin, MemoryQueueMixin, SummaryProjectionMixin, ContextMixin,
               WritingMixin, CanonProposalMixin, DeclaredContinuityMixin, EditorialReviewMixin, AgentReportMixin,
-              SearchMixin, AnalyticsMixin, SourcePolicyMixin):
+              SearchMixin, AnalyticsMixin, SourcePolicyMixin, EventActorResolutionMixin):
     def __init__(self, db_path, registry_dict, pov_mode="limited"):
         self.db = SQLiteStore(db_path)
         self.registry = FieldRegistry(registry_dict)

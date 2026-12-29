@@ -74,7 +74,8 @@ class SourcePolicyMixin:
                     "classified": bool(policies and policies[0]["source_hash"] == source_digest(row))}
 
     def set_source_policy(self, branch_uid, kind, uid, *, visibility, epistemic_role,
-                          known_by, actor, expected_revision, expected_source_hash):
+                          known_by, actor, expected_revision, expected_source_hash,
+                          reason=""):
         """Standalone atomic compare-and-swap; nested write transactions are rejected."""
         if (visibility not in ("character", "author_only") or epistemic_role not in ROLES
                 or ((visibility == "author_only") != (epistemic_role == "author_knowledge"))):
@@ -89,6 +90,13 @@ class SourcePolicyMixin:
         if (not isinstance(expected_source_hash, str) or len(expected_source_hash) != 64
                 or any(c not in "0123456789abcdef" for c in expected_source_hash)):
             raise ValueError("expected source hash required")
+        if reason is None:
+            reason = ""
+        if not isinstance(reason, str):
+            raise ValueError("reason must be text")
+        reason = reason.strip()
+        if len(reason) > 2000:
+            raise ValueError("reason is too long")
         if self.db.conn.in_transaction:
             raise StorageError("source policy write requires transaction ownership")
         self.db.begin()
@@ -118,10 +126,10 @@ class SourcePolicyMixin:
                 "policy_revision=excluded.policy_revision,changed_by=excluded.changed_by,changed_at=excluded.changed_at,source_hash=excluded.source_hash",
                 (branch_uid, kind, uid, *values))
             self.db.exec(
-                "INSERT INTO writing_source_policy_audit(branch_uid,source_kind,source_uid,policy_revision,source_hash,visibility,epistemic_role,known_by,changed_by,changed_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                (branch_uid, kind, uid, revision, digest, visibility, epistemic_role, known, actor, now))
+                "INSERT INTO writing_source_policy_audit(branch_uid,source_kind,source_uid,policy_revision,source_hash,visibility,epistemic_role,known_by,changed_by,changed_at,reason) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (branch_uid, kind, uid, revision, digest, visibility, epistemic_role, known, actor, now, reason))
             self.db.commit()
-            return {"policy_revision": revision, "source_hash": digest}
+            return {"policy_revision": revision, "source_hash": digest, "reason": reason}
         except BaseException:
             self.db.rollback()
             raise

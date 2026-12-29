@@ -1471,12 +1471,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 elif self.path == "/api/source-policy":
                     # Explicit author classification with compare-and-swap.
                     # The core method records append-only audit history
-                    # (changed_by = actor); no automatic classification exists
-                    # and schema 0.2.8 has no separate reason column.
+                    # (changed_by = actor, reason = author-supplied rationale).
                     branch_uid = data.get("branch_uid")
                     source_kind = data.get("source_kind")
                     source_uid = data.get("source_uid")
                     actor = data.get("actor")
+                    reason = data.get("reason")
                     expected_revision = data.get("expected_revision")
                     expected_source_hash = data.get("expected_source_hash")
                     if not isinstance(branch_uid, str) or not branch_uid.strip():
@@ -1487,6 +1487,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         raise ValueError("source_uid is required")
                     if not isinstance(actor, str) or not actor.strip():
                         raise ValueError("actor is required")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
                     if (isinstance(expected_revision, bool)
                             or not isinstance(expected_revision, int)
                             or expected_revision < 0):
@@ -1499,6 +1501,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         epistemic_role=data.get("epistemic_role"),
                         known_by=data.get("known_by", []),
                         actor=actor,
+                        reason=reason,
                         expected_revision=expected_revision,
                         expected_source_hash=expected_source_hash)
                     self._send(200, {"ok": True, "policy": result})

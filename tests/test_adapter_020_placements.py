@@ -208,7 +208,7 @@ class PlacementSchema020Tests(unittest.TestCase):
         # _ensure_schema applies every registered migration through the current head,
         # not only the historical 0.2.0 placement migration tested below.
         self.assertEqual(version, SCHEMA_VERSION)
-        self.assertEqual(version, "0.2.8")
+        self.assertEqual(version, "0.2.9")
         rows = self.adapter.db.query(
             "SELECT branch_uid,scene_uid,chapter_uid,visibility_state FROM writing_scene_placements "
             "WHERE scene_uid=? ORDER BY branch_uid", (self.scene["scene_uid"],))

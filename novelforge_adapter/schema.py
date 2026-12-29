@@ -99,6 +99,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.6", self._mig_026),
                 ("0.2.7", self._mig_027),
                 ("0.2.8", self._mig_028),
+                ("0.2.9", self._mig_029),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -453,6 +454,70 @@ class SchemaMixin(ChapterRollupArchiveMixin):
         normalized="".join(str(ddl[0]["sql"] or "").lower().split()) if ddl else ""
         for kind in ("scene_beat","scene_outline","chapter_outline","scene_structure","character_arc"):
             if "'"+kind+"'" not in normalized: raise StorageError("source policy registry missing kind: "+kind)
+
+    def _mig_029(self):
+        """Schema 0.2.9: source-policy audit reason + explicit Event actor resolutions."""
+        audit_cols = {r["name"] for r in self.db.query("PRAGMA table_info(writing_source_policy_audit)")}
+        if "reason" not in audit_cols:
+            self.db.exec("ALTER TABLE writing_source_policy_audit ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS event_actor_resolutions (
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                event_uid TEXT NOT NULL REFERENCES events(event_uid),
+                actor_ref TEXT NOT NULL CHECK(length(trim(actor_ref))>0),
+                resolved_entity_uid TEXT NOT NULL CHECK(length(trim(resolved_entity_uid))>0),
+                event_digest TEXT NOT NULL CHECK(length(event_digest)=64),
+                resolution_revision INTEGER NOT NULL CHECK(resolution_revision>=1),
+                changed_by TEXT NOT NULL CHECK(length(trim(changed_by))>0),
+                changed_at INTEGER NOT NULL,
+                reason TEXT NOT NULL CHECK(length(trim(reason))>0),
+                PRIMARY KEY(branch_uid, event_uid, actor_ref)
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("""
+            CREATE TABLE IF NOT EXISTS event_actor_resolution_audit (
+                audit_uid TEXT PRIMARY KEY,
+                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
+                event_uid TEXT NOT NULL,
+                actor_ref TEXT NOT NULL CHECK(length(trim(actor_ref))>0),
+                resolution_revision INTEGER NOT NULL CHECK(resolution_revision>=1),
+                resolved_entity_uid TEXT NOT NULL CHECK(length(trim(resolved_entity_uid))>0),
+                event_digest TEXT NOT NULL CHECK(length(event_digest)=64),
+                actor TEXT NOT NULL CHECK(length(trim(actor))>0),
+                reason TEXT NOT NULL CHECK(length(trim(reason))>0),
+                expected_version INTEGER NOT NULL CHECK(expected_version>=0),
+                resulting_version INTEGER NOT NULL CHECK(resulting_version=expected_version+1),
+                created_at INTEGER NOT NULL,
+                UNIQUE(branch_uid, event_uid, actor_ref, resolution_revision)
+            ) WITHOUT ROWID
+        """)
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_event_actor_resolution_audit_no_update
+            BEFORE UPDATE ON event_actor_resolution_audit BEGIN
+            SELECT RAISE(ABORT,'event actor resolution audit is append-only'); END""")
+        self.db.exec("""CREATE TRIGGER IF NOT EXISTS trg_event_actor_resolution_audit_no_delete
+            BEFORE DELETE ON event_actor_resolution_audit BEGIN
+            SELECT RAISE(ABORT,'event actor resolution audit is append-only'); END""")
+        if self.db.query("PRAGMA foreign_key_check"):
+            raise StorageError("foreign_key_check failed after schema 0.2.9 migration")
+
+    def _verify_event_actor_resolution_schema(self):
+        expected_resolution = {"branch_uid","event_uid","actor_ref","resolved_entity_uid",
+                               "event_digest","resolution_revision","changed_by","changed_at","reason"}
+        expected_audit = {"audit_uid","branch_uid","event_uid","actor_ref","resolution_revision",
+                          "resolved_entity_uid","event_digest","actor","reason","expected_version",
+                          "resulting_version","created_at"}
+        for table, expected in (("event_actor_resolutions", expected_resolution),
+                                ("event_actor_resolution_audit", expected_audit)):
+            actual = {r["name"] for r in self.db.query("PRAGMA table_info("+table+")")}
+            if actual != expected:
+                raise StorageError("invalid Event actor resolution schema: "+table)
+        pk = {r["name"]:r["pk"] for r in self.db.query("PRAGMA table_info(event_actor_resolutions)") if r["pk"]}
+        if pk != {"branch_uid":1,"event_uid":2,"actor_ref":3}:
+            raise StorageError("invalid Event actor resolution identity")
+        triggers = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='trigger'")}
+        if not {"trg_event_actor_resolution_audit_no_update",
+                "trg_event_actor_resolution_audit_no_delete"}.issubset(triggers):
+            raise StorageError("missing append-only Event actor resolution audit triggers")
 
     def _verify_trigram_search_index(self):
         rows = self.db.query("SELECT value FROM meta WHERE key='search_trigram_mode'")
@@ -1191,6 +1256,8 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                             "fts_narrative"}
         if self._ver_tuple(SCHEMA_VERSION) >= (0,2,0):
             required_tables.add("writing_scene_placements")
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,9):
+            required_tables.update({"event_actor_resolutions", "event_actor_resolution_audit"})
         if self._ver_tuple(SCHEMA_VERSION) >= (0,2,1):
             self._verify_trigram_search_index()
         present = {r["name"] for r in self.db.query("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -1245,6 +1312,11 @@ class SchemaMixin(ChapterRollupArchiveMixin):
             miss = need - have
             if miss:
                 raise StorageError("table %s missing cols: %s" % (table, ",".join(sorted(miss))))
+        if self._ver_tuple(SCHEMA_VERSION) >= (0,2,9):
+            audit_cols = {r["name"] for r in self.db.query("PRAGMA table_info(writing_source_policy_audit)")}
+            if "reason" not in audit_cols:
+                raise StorageError("missing writing_source_policy_audit.reason column")
+            self._verify_event_actor_resolution_schema()
         if self._ver_tuple(SCHEMA_VERSION) >= (0,2,3):
             invalid_policy = self.db.query(
                 "SELECT COUNT(*) AS n FROM ledger WHERE "
