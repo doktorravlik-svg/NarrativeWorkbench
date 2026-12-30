@@ -179,22 +179,25 @@ class _Adapter:
 
     def create_canon_proposals_from_candidate(self, branch_uid, target_type,
                                               target_uid, draft_uid,
-                                              expected_version, actor="user"):
+                                              expected_version, actor="user",
+                                              user_correction=False):
         self.canon_extract_calls.append({
             "branch_uid": branch_uid, "target_type": target_type,
             "target_uid": target_uid, "draft_uid": draft_uid,
-            "expected_version": expected_version, "actor": actor})
+            "expected_version": expected_version, "actor": actor,
+            "user_correction": user_correction})
         return {"created": ["cprop-fake"], "count": 1, "existing": 0}
 
     def create_canon_proposals_from_records(self, branch_uid, target_type,
                                             target_uid, draft_uid, records,
                                             expected_version, actor="user",
-                                            rationale=None):
+                                            rationale=None, user_correction=False):
         self.canon_record_calls.append({
             "branch_uid": branch_uid, "target_type": target_type,
             "target_uid": target_uid, "draft_uid": draft_uid,
             "records": records, "expected_version": expected_version,
-            "actor": actor, "rationale": rationale})
+            "actor": actor, "rationale": rationale,
+            "user_correction": user_correction})
         return {"created": ["cprop-rec"], "count": 1, "existing": 0}
 
     def update_project_metadata(self, branch_uid, fields, expected_version):

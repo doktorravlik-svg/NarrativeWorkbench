@@ -7,6 +7,7 @@ export function createCanonFeature({ $, $$, api, state, esc, status, notify, i18
     return typeof v === "string" && v && v !== k ? v : fb;
   };
   let llmExtractInFlight = false;
+  let lastProposals = [];
 let onApplyCb = typeof onApply === "function" ? onApply : null;
   async function loadCanonProposals() {
     if (!state.branch) {
@@ -20,6 +21,7 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
       // API fixtures and older servers may return null or omit the collection.
       // Treat malformed optional collections as empty so branch restoration can continue.
       const proposals = Array.isArray(d?.proposals) ? d.proposals : [];
+      lastProposals = proposals;
       const items = proposals;
     $("canonProposals").innerHTML = items.length
       ? items.map(p => '<article class="draft"><div class="topline"><b>' + esc(p.proposed_record?.id || p.proposal_uid) + '</b><span class="pill">' + esc(p.status) + '</span></div><p class="muted">' + i18n.t('common.fromCandidate') + ': ' + esc(p.source_draft_uid) + ' · ' + esc(p.target_type) + ' · ' + esc(p.target_uid) + '</p>' + canonRecordMarkup(p.proposed_record) + (p.status === "pending" ? '<div class="toolbar"><button data-canon="approved" data-id="' + esc(p.proposal_uid) + '">' + i18n.t('common.approveProposal') + '</button><button class="danger" data-canon="rejected" data-id="' + esc(p.proposal_uid) + '">' + i18n.t('common.reject') + '</button></div>' : '') + (p.status === "approved" ? '<button data-canon="apply" data-id="' + esc(p.proposal_uid) + '">' + i18n.t('common.applyInCanon') + '</button>' : '') + '</article>').join("")
@@ -35,8 +37,18 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
   async function canonAction(action, id, button) {
     const context = captureNavigationContext(state);
     const branchUid = state.branch;
-    const actionTitleKey = action === "apply" ? "canon.applyTitle" : action === "approved" ? "canon.approveTitle" : "canon.rejectTitle";
-    const actionMessageKey = action === "apply" ? "canon.applyMessage" : "canon.reviewReason";
+    const proposal = lastProposals.find(p => p.proposal_uid === id);
+    const needsAuthorCorrection = Boolean(proposal?.proposed_record && (
+      proposal.proposed_record.epistemic_role === "author_knowledge" ||
+      proposal.proposed_record.visibility === "author_only" ||
+      String(proposal.rationale || "").startsWith("nf-ledger-policy-target:")
+    ));
+    const actionTitleKey = action === "apply"
+      ? (needsAuthorCorrection ? "canon.applyPolicyTitle" : "canon.applyTitle")
+      : action === "approved" ? "canon.approveTitle" : "canon.rejectTitle";
+    const actionMessageKey = action === "apply"
+      ? (needsAuthorCorrection ? "canon.applyPolicyMessage" : "canon.applyMessage")
+      : "canon.reviewReason";
     const actionConfirmKey = action === "apply" ? "common.applyInCanon" : action === "approved" ? "common.approveProposal" : "common.reject";
     const confirmed = await askConfirm({
       title: i18n.t(actionTitleKey),
@@ -46,7 +58,7 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
     if (!confirmed) return;
     // Apply needs no second prompt: the user already confirmed above, and
     // the backend keeps the stored review_reason when reason is empty
-    // (canon_proposals.py:179). Ask for a reason only on review actions.
+    // (canon_proposals.py). Ask for a reason only on review actions.
     let reason = "";
     if (action !== "apply") {
       reason = await askText({
@@ -66,8 +78,10 @@ let onApplyCb = typeof onApply === "function" ? onApply : null;
         const v = branch.state_version;
         /** @type {Record<string, any>} */
         const body = { branch_uid: branchUid, proposal_uid: id, expected_version: v, reason };
-        if (action === "apply") body.action = "apply";
-        else { body.action = "review"; body.decision = action; }
+        if (action === "apply") {
+          body.action = "apply";
+          if (needsAuthorCorrection) body.user_correction = true;
+        } else { body.action = "review"; body.decision = action; }
         await api("/api/canon-proposals", body);
         if (!isNavigationContextCurrent(state, context)) return;
         await loadCanonProposals();

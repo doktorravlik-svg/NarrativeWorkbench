@@ -528,6 +528,42 @@
         "active": "활성",
         "retracted": "철회됨",
         "superseded": "대체됨"
+      },
+      "ledgerPolicy": {
+        "title": "Ledger 사실 정책",
+        "subtitle": "Canon Proposal · 가시성 / 인식적 역할",
+        "hint": "기존 Ledger 기록의 가시성 또는 인식적 역할을 Canon Proposal을 통해 변경합니다. 직접 쓰기는 없습니다. 검토와 적용은 명시적으로 유지됩니다.",
+        "refresh": "Ledger 기록 불러오기",
+        "listLabel": "Ledger 기록",
+        "empty": "불러온 Ledger 기록이 없습니다.",
+        "record": "Ledger 기록",
+        "current": "현재: {visibility} / {role} · known_by: {knownBy} · 기록 {uid} v{version}",
+        "visibility": "가시성",
+        "visibilityCharacter": "지식 범위 내에서 캐릭터에게 표시",
+        "visibilityAuthorOnly": "작성자만",
+        "epistemicRole": "인식적 역할",
+        "roleUnspecified": "미지정",
+        "roleWorldFact": "세계 사실",
+        "roleCharacterBelief": "캐릭터 믿음",
+        "roleRumor": "소문",
+        "roleAuthorKnowledge": "작성자 지식",
+        "knownBy": "아는 대상(알 수 있도록 허용된 캐릭터)",
+        "authorOnlyWarning": "작성자 전용 기록은 POV 및 서사 컨텍스트에서 제외되며 적용 후 요약 taint 처리가 필요할 수 있습니다.",
+        "reason": "이유(감사)",
+        "reasonPlaceholder": "이 기록 정책을 변경하는 이유",
+        "authorCorrection": "이것이 명시적인 작성자 수정/정책 결정임을 확인합니다.",
+        "propose": "정책 변경 제안",
+        "loading": "Ledger 기록 불러오는 중…",
+        "loaded": "기록 {count}개를 불러왔습니다.",
+        "selectRecord": "Ledger 기록 선택…",
+        "selectRecordFirst": "먼저 Ledger 기록을 선택하세요.",
+        "badVisibility": "유효한 가시성을 선택하세요.",
+        "badRole": "유효한 인식적 역할을 선택하세요.",
+        "reasonRequired": "이유가 필요합니다.",
+        "authorCorrectionRequired": "제안을 만들기 전에 명시적인 작성자 수정/정책 결정을 확인하세요.",
+        "confirmTitle": "Ledger 정책 변경을 제안할까요?",
+        "confirmMessage": "대기 중인 Canon Proposal만 생성됩니다. Canon은 명시적 승인 및 적용 후에 변경됩니다.",
+        "created": "대기 중인 Canon Proposal이 생성되었습니다. Canon Review에서 확인하세요."
       }
     },
     "import": {
@@ -626,7 +662,8 @@
         "conflict": "충돌: 저장된 항목을 다시 불러왔습니다. 입력 내용은 유지됩니다. 현재 리비전을 확인하고 다시 시도하세요.",
         "statusUnclassified": "분류되지 않음 · 격리",
         "statusStale": "오래되거나 잘못된 정책 · 격리",
-        "edit": "분류 편집"
+        "edit": "분류 편집",
+        "pairRule": "author_only 가시성과 author_knowledge 역할은 함께 선택해야 합니다."
       },
       "dryRun": {
         "title": "활성화 드라이런",
@@ -2149,7 +2186,10 @@
     "receiptStateFields": "{count} state field(s) at latest event.",
     "receiptStateEmpty": "No ledger state recorded for this entity yet.",
     "receiptStateFailed": "State slice unavailable: {message}",
-    "receiptStateField": "{type} · {field} = {value} (seq {seq})"
+    "receiptStateField": "{type} · {field} = {value} (seq {seq})",
+    "visibility": "가시성",
+    "epistemicRole": "인식적 역할",
+    "knownBy": "아는 대상"
   },
   "agents": {
     "preview": "미리보기",
@@ -2494,7 +2534,9 @@
       "fieldsHint": "허용 필드: {fields}",
       "reason": "Canon 카드 추출용 선택 발췌",
       "noCandidate": "선택 후보가 생성되지 않았습니다."
-    }
+    },
+    "applyPolicyTitle": "정책 변경을 적용할까요(명시적 작성자 수정)?",
+    "applyPolicyMessage": "Ledger 가시성/인식적 역할 변경을 적용합니다. author_only/author_knowledge 기록은 POV 및 서사 컨텍스트에서 제외되며 요약 taint 처리가 필요할 수 있습니다. 명시적인 작성자 수정/정책 결정인 경우에만 확인하세요."
   },
   "api": {
     "requestFailed": "요청에 실패했습니다. 자세한 내용은 진단을 확인하세요.",
@@ -2553,7 +2595,7 @@
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
-        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering.\nLore에는 이름 계열을 선택할 수 있는 오프라인 이름 생성기와 Dormant Entities 감사도 있습니다. 감사는 저장된 source reference와 브랜치의 장면 순서를 사용해 마지막 등장 위치를 보고하며, 본문을 추론하거나 Canon을 변경하지 않습니다.\nWorld Info entries stay quarantined until classified per entry (visibility, epistemic role, known_by, audit reason); classification is hash/revision bound and clears on conflict. Dry-run explains activation and ACL/policy filtering without injecting anything into generation."
+        "body": "The Lore tab lists Canon entities (characters, locations, items, events, facts). Clicking a mention in the editor — or hovering it for a moment — opens a quick-look card; the pin button keeps a reference card visible beside the sheet.\nCanon Review works in the Proposal → Approve → Apply loop. Post-Accept extraction and the audit alias chip only create pending Proposals; nothing applies itself.\nSecrets follow the three-axis ACL (can_inject / can_act_on / can_narrate): a POV character you did not grant knowledge sees nothing. Pinned facts are never dropped from context after ACL filtering.\nLore에는 이름 계열을 선택할 수 있는 오프라인 이름 생성기와 Dormant Entities 감사도 있습니다. 감사는 저장된 source reference와 브랜치의 장면 순서를 사용해 마지막 등장 위치를 보고하며, 본문을 추론하거나 Canon을 변경하지 않습니다.\nWorld Info entries stay quarantined until classified per entry (visibility, epistemic role, known_by, audit reason); classification is hash/revision bound and clears on conflict. Dry-run explains activation and ACL/policy filtering without injecting anything into generation. Ledger 사실 정책을 사용하면 기존 Ledger 기록의 가시성/인식적 역할 변경을 Canon Proposal로 제안할 수 있습니다(명시적 작성자 수정 확인 포함). author_only 기록은 POV/서사 컨텍스트에서 제외되며 적용 후 요약 taint 처리가 필요할 수 있습니다."
       },
       "generation": {
         "title": "Generation — modes, roles, routing",

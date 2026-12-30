@@ -206,10 +206,13 @@ export function canonRecordMarkup(record) {
     type: window.NF_I18N?.t("dom.recordType") || "Record type", id: window.NF_I18N?.t("dom.identifier") || "Identifier", field: window.NF_I18N?.t("dom.mutableField") || "Mutable field",
     scope: window.NF_I18N?.t("dom.scope") || "Scope", ref: window.NF_I18N?.t("dom.sourceRef") || "Source ref", was: window.NF_I18N?.t("dom.currentValue") || "Current value",
     now: window.NF_I18N?.t("dom.proposedValue") || "Proposed value", cause: window.NF_I18N?.t("dom.reason") || "Reason", when: window.NF_I18N?.t("dom.storyTime") || "Story time",
-    certainty: window.NF_I18N?.t("dom.certainty") || "Certainty", status: window.NF_I18N?.t("dom.status") || "Status"
+    certainty: window.NF_I18N?.t("dom.certainty") || "Certainty", status: window.NF_I18N?.t("dom.status") || "Status",
+    visibility: window.NF_I18N?.t("dom.visibility") || "Visibility",
+    epistemic_role: window.NF_I18N?.t("dom.epistemicRole") || "Epistemic role",
+    known_by: window.NF_I18N?.t("dom.knownBy") || "Known by",
   };
   const order = ["type", "id", "field", "was", "now", "ref", "cause",
-    "when", "certainty", "status", "scope"];
+    "when", "certainty", "status", "scope", "visibility", "epistemic_role", "known_by"];
   let rawJson = "";
   try { rawJson = JSON.stringify(r, null, 2); } catch (e) { rawJson = String(r); }
   return '<dl class="canon-fields">' + order

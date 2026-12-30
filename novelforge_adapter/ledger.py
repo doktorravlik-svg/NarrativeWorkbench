@@ -1066,6 +1066,57 @@ class LedgerMixin:
             blockers.append({"code": "record_dependency_audit", "count": len(audits)})
         return blockers
 
+    def list_ledger_records(self, branch_uid, lifecycle_state="active", limit=200):
+        """Read-only list of Ledger rows for policy inspection/editing."""
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if lifecycle_state not in ("active", "tombstoned", "superseded", "retracted"):
+            raise StorageError("lifecycle_state must be active, tombstoned, superseded or retracted")
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1 or limit > 1000:
+            raise StorageError("limit must be an integer between 1 and 1000")
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise NotFoundError("unknown branch " + str(branch_uid))
+        rows = self.db.query(
+            "SELECT l.record_uid,l.idempotency_key,l.rec_type,l.field_path,l.scope,"
+            "l.ref_event_uid,e.seq AS ref_seq,l.was_value,l.now_value,l.cause,"
+            "l.when_day,l.when_clock,l.certainty,l.assertion_status,l.lifecycle_state,"
+            "l.known_by,l.links,l.source,l.reveal_condition,l.visibility,l.epistemic_role,"
+            "l.record_version,l.source_message_uid,l.source_swipe_uid,l.source_revision,"
+            "l.source_state_version,l.content_hash "
+            "FROM ledger l LEFT JOIN events e ON e.event_uid=l.ref_event_uid "
+            "WHERE l.branch_uid=? AND l.lifecycle_state=? "
+            "ORDER BY l.rec_type,l.field_path,l.record_version DESC,l.record_uid LIMIT ?",
+            (branch_uid, lifecycle_state, limit))
+        out = []
+        for row in rows:
+            item = dict(row)
+            key = item.get("idempotency_key") or ""
+            parts = key.split("|")
+            entity_id = ""
+            if len(parts) >= 2 and ":" in parts[1]:
+                entity_id = parts[1].split(":", 1)[1]
+            item["entity_id"] = entity_id
+            item["id"] = entity_id
+            item["type"] = item.get("rec_type")
+            item["field"] = item.get("field_path")
+            item["ref"] = "E%d" % item["ref_seq"] if item.get("ref_seq") is not None else None
+            when_day = item.get("when_day")
+            when_clock = item.get("when_clock")
+            if when_day is not None and when_clock:
+                item["when"] = "Day %s, %s" % (when_day, when_clock)
+            elif when_day is not None:
+                item["when"] = "Day %s" % when_day
+            elif when_clock:
+                item["when"] = str(when_clock)
+            else:
+                item["when"] = ""
+            item["was"] = item.get("was_value")
+            item["now"] = item.get("now_value")
+            item["status"] = item.get("assertion_status")
+            item["known_by"] = parse_known(item.get("known_by"))
+            out.append(item)
+        return out
+
     def preview_author_only_ledger_purge(self, branch_uid, record_uid):
         """Read-only purge eligibility with structured blockers (never record content)."""
         if (not isinstance(branch_uid,str) or not branch_uid.strip()

@@ -963,6 +963,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   }
 
   function bind() {
+    bindLedgerPolicy();
     // ---- Story Bible export (.md) ---------------------------------------------
     // Compile all Lore entities grouped by kind/subcategory with their latest
     // ledger fields into a downloadable Markdown file.
@@ -1167,5 +1168,232 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     });
   }
 
-  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact, openLoreEntityForm, submitLoreEntityForm, buildRecordFromForm, generateLoreName };
+  // ---- Ledger fact policy (visibility / epistemic_role) via Canon Proposal ----
+  // No direct Ledger writes: this creates a pending Canon Proposal and the
+  // explicit apply path in Canon Review performs the atomic policy update.
+  let ledgerPolicyRows = [];
+  const LEDGER_POLICY_VIS = ["character", "author_only"];
+  const LEDGER_POLICY_ROLES = ["unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"];
+
+  function ledgerPolicyEls() {
+    return {
+      details: $("ledgerPolicyDetails"),
+      list: $("ledgerPolicyList"),
+      record: $("ledgerPolicyRecord"),
+      visibility: $("ledgerPolicyVisibility"),
+      role: $("ledgerPolicyRole"),
+      knownBy: $("ledgerPolicyKnownBy"),
+      reason: $("ledgerPolicyReason"),
+      authorCorrection: $("ledgerPolicyAuthorCorrection"),
+      status: $("ledgerPolicyStatus"),
+      current: $("ledgerPolicyCurrent"),
+      warning: $("ledgerPolicyWarning"),
+      refresh: $("ledgerPolicyRefresh"),
+      propose: $("ledgerPolicyPropose"),
+    };
+  }
+
+  function ledgerPolicySetStatus(msg, isError) {
+    const el = $("ledgerPolicyStatus");
+    if (el) {
+      el.textContent = msg || "";
+      el.className = "status" + (isError ? " error" : "");
+    }
+  }
+
+  function ledgerPolicySelected() {
+    const { record } = ledgerPolicyEls();
+    const uid = record?.value || "";
+    return ledgerPolicyRows.find(x => x.record_uid === uid) || null;
+  }
+
+  function ledgerPolicyRenderCurrent(row) {
+    const { current, visibility, role, warning, knownBy, authorCorrection } = ledgerPolicyEls();
+    if (current) {
+      if (!row) {
+        current.textContent = "";
+      } else {
+        const kb = Array.isArray(row.known_by) && row.known_by.length ? row.known_by.join(", ") : "—";
+        current.textContent = t("navigator.lore.ledgerPolicy.current", "Current: {visibility} / {role} · known_by: {knownBy} · record {uid} v{version}", {
+          visibility: row.visibility || "character",
+          role: row.epistemic_role || "unspecified",
+          knownBy: kb,
+          uid: row.record_uid || "",
+          version: row.record_version ?? "",
+        });
+      }
+    }
+    if (visibility && row?.visibility && LEDGER_POLICY_VIS.includes(row.visibility)) visibility.value = row.visibility;
+    if (role && row?.epistemic_role && LEDGER_POLICY_ROLES.includes(row.epistemic_role)) role.value = row.epistemic_role;
+    if (knownBy && row) {
+      const kb = new Set(Array.isArray(row.known_by) ? row.known_by : []);
+      Array.from(knownBy.options || []).forEach(opt => { opt.selected = kb.has(opt.value); });
+    }
+    const vis = visibility?.value || row?.visibility || "character";
+    const er = role?.value || row?.epistemic_role || "unspecified";
+    if (warning) warning.hidden = !(vis === "author_only" || er === "author_knowledge");
+    if (authorCorrection && (vis === "author_only" || er === "author_knowledge")) authorCorrection.checked = authorCorrection.checked || false;
+  }
+
+  function ledgerPolicyPopulateKnownBy() {
+    const { knownBy } = ledgerPolicyEls();
+    if (!knownBy) return;
+    const previous = new Set(Array.from(knownBy.selectedOptions || []).map(o => o.value));
+    const chars = items().filter(x => x.kind === "characters");
+    knownBy.replaceChildren();
+    for (const c of chars) {
+      const opt = document.createElement("option");
+      opt.value = String(c.id || "");
+      opt.textContent = String(c.label || c.id || "");
+      if (previous.has(opt.value)) opt.selected = true;
+      knownBy.appendChild(opt);
+    }
+  }
+
+  function ledgerPolicyRenderList() {
+    const { list, record } = ledgerPolicyEls();
+    if (record) {
+      const prev = record.value;
+      record.replaceChildren();
+      const ph = document.createElement("option");
+      ph.value = "";
+      ph.textContent = t("navigator.lore.ledgerPolicy.selectRecord", "Select a Ledger record…");
+      record.appendChild(ph);
+      for (const row of ledgerPolicyRows) {
+        const opt = document.createElement("option");
+        opt.value = row.record_uid;
+        const label = [row.type || row.rec_type, row.id || row.entity_id, row.field || row.field_path].filter(Boolean).join(" · ");
+        opt.textContent = label + " [" + (row.visibility || "character") + "/" + (row.epistemic_role || "unspecified") + "]";
+        record.appendChild(opt);
+      }
+      if (prev && ledgerPolicyRows.some(x => x.record_uid === prev)) record.value = prev;
+    }
+    if (!list) return;
+    list.replaceChildren();
+    if (!ledgerPolicyRows.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = t("navigator.lore.ledgerPolicy.empty", "No Ledger records loaded.");
+      list.appendChild(empty);
+      return;
+    }
+    for (const row of ledgerPolicyRows) {
+      const card = document.createElement("div");
+      card.className = "entry-card stack";
+      const title = document.createElement("div");
+      title.className = "entry-title";
+      const label = [row.type || row.rec_type, row.id || row.entity_id, row.field || row.field_path].filter(Boolean).join(" · ");
+      title.textContent = label || row.record_uid;
+      card.appendChild(title);
+      const meta = document.createElement("div");
+      meta.className = "muted";
+      const kb = Array.isArray(row.known_by) && row.known_by.length ? row.known_by.join(", ") : "—";
+      meta.textContent = (row.visibility || "character") + " / " + (row.epistemic_role || "unspecified") + " · known_by: " + kb + " · v" + String(row.record_version ?? "");
+      card.appendChild(meta);
+      const val = document.createElement("div");
+      val.className = "muted";
+      val.textContent = String(row.now ?? row.now_value ?? "");
+      card.appendChild(val);
+      list.appendChild(card);
+    }
+  }
+
+  async function loadLedgerPolicyRecords({ quiet = false } = {}) {
+    if (!api || !state?.branch) {
+      if (!quiet) ledgerPolicySetStatus(t("navigator.lore.ooc.noBranch", "Select a branch first."), true);
+      return;
+    }
+    ledgerPolicySetStatus(t("navigator.lore.ledgerPolicy.loading", "Loading Ledger records…"));
+    try {
+      const d = await api("/api/ledger/records?branch_uid=" + encodeURIComponent(state.branch) + "&lifecycle_state=active&limit=200");
+      ledgerPolicyRows = Array.isArray(d?.records) ? d.records : [];
+      ledgerPolicyPopulateKnownBy();
+      ledgerPolicyRenderList();
+      ledgerPolicyRenderCurrent(ledgerPolicySelected());
+      ledgerPolicySetStatus(t("navigator.lore.ledgerPolicy.loaded", "Loaded {count} record(s).", { count: ledgerPolicyRows.length }));
+    } catch (e) {
+      ledgerPolicyRows = [];
+      ledgerPolicyRenderList();
+      ledgerPolicyRenderCurrent(null);
+      ledgerPolicySetStatus(String(e?.message || e), true);
+    }
+  }
+
+  async function proposeLedgerPolicyChange() {
+    const fail = (msg) => { ledgerPolicySetStatus(msg, true); notify?.(msg, true); };
+    if (!api || !state?.branch) return fail(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+    const row = ledgerPolicySelected();
+    if (!row) return fail(t("navigator.lore.ledgerPolicy.selectRecordFirst", "Select a Ledger record first."));
+    const { visibility, role, knownBy, reason, authorCorrection } = ledgerPolicyEls();
+    const vis = String(visibility?.value || "");
+    const ep = String(role?.value || "");
+    if (!LEDGER_POLICY_VIS.includes(vis)) return fail(t("navigator.lore.ledgerPolicy.badVisibility", "Select a valid visibility."));
+    if (!LEDGER_POLICY_ROLES.includes(ep)) return fail(t("navigator.lore.ledgerPolicy.badRole", "Select a valid epistemic role."));
+    if ((vis === "author_only") !== (ep === "author_knowledge")) {
+      return fail(t("navigator.worldinfo.policy.pairRule", "author_only visibility and author_knowledge role must be selected together."));
+    }
+    const kb = Array.from(knownBy?.selectedOptions || []).map(o => o.value).filter(Boolean);
+    if ((ep === "character_belief" || ep === "rumor") && !kb.length) {
+      return fail(t("navigator.worldinfo.policy.knownByRequired", "Character belief / rumor requires at least one known_by character."));
+    }
+    const reasonText = String(reason?.value || "").trim();
+    if (!reasonText) return fail(t("navigator.lore.ledgerPolicy.reasonRequired", "Reason is required."));
+    if (!authorCorrection?.checked) {
+      return fail(t("navigator.lore.ledgerPolicy.authorCorrectionRequired", "Confirm the explicit author correction / policy decision before creating the proposal."));
+    }
+    const sourceDraft = typeof getSelectedDraft === "function" ? getSelectedDraft()?.draft_uid : null;
+    if (!sourceDraft) {
+      return fail(t("navigator.lore.ooc.noSourceDraft", "Select a Candidate first; a proposal needs an immutable source Candidate."));
+    }
+    const confirmed = typeof askConfirm === "function" ? await askConfirm({
+      title: t("navigator.lore.ledgerPolicy.confirmTitle", "Propose Ledger policy change?"),
+      message: t("navigator.lore.ledgerPolicy.confirmMessage", "This creates a pending Canon Proposal only. Canon changes after explicit approve and apply."),
+      confirmText: t("navigator.lore.ledgerPolicy.propose", "Propose policy change"),
+    }) : true;
+    if (!confirmed) return;
+    try {
+      const branches = await api("/api/branches");
+      const branch = (Array.isArray(branches?.branches) ? branches.branches : []).find(x => x.branch_uid === state.branch);
+      if (!branch) throw new Error(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+      await api("/api/canon-proposals", {
+        branch_uid: state.branch,
+        action: "propose_ledger_policy",
+        target_type: state.targetType,
+        target_uid: state.targetUid,
+        draft_uid: sourceDraft,
+        target_record_uid: row.record_uid,
+        visibility: vis,
+        epistemic_role: ep,
+        known_by: kb,
+        reason: reasonText,
+        expected_version: branch.state_version,
+        user_correction: true,
+      });
+      const done = t("navigator.lore.ledgerPolicy.created", "Pending Canon Proposal created; review it in Canon Review.");
+      ledgerPolicySetStatus(done);
+      notify?.(done);
+      if (typeof loadCanonProposals === "function") await loadCanonProposals();
+    } catch (e) {
+      fail(String(e?.message || e));
+    }
+  }
+
+  function bindLedgerPolicy() {
+    const els = ledgerPolicyEls();
+    if (els.refresh) els.refresh.addEventListener("click", () => { void loadLedgerPolicyRecords(); });
+    if (els.propose) els.propose.addEventListener("click", () => { void proposeLedgerPolicyChange(); });
+    if (els.record) els.record.addEventListener("change", () => ledgerPolicyRenderCurrent(ledgerPolicySelected()));
+    if (els.visibility) els.visibility.addEventListener("change", () => ledgerPolicyRenderCurrent(ledgerPolicySelected()));
+    if (els.role) els.role.addEventListener("change", () => ledgerPolicyRenderCurrent(ledgerPolicySelected()));
+    if (els.details) {
+      els.details.addEventListener("toggle", () => {
+        if (els.details.open) {
+          ledgerPolicyPopulateKnownBy();
+          if (state?.branch && !ledgerPolicyRows.length) void loadLedgerPolicyRecords({ quiet: true });
+        }
+      });
+    }
+  }
+
+  return { bind, render, openInLore, refresh: render, auditLore, proposeAuditAlias, runOocAssistant, saveOocAsFact, openLoreEntityForm, submitLoreEntityForm, buildRecordFromForm, generateLoreName, loadLedgerPolicyRecords, proposeLedgerPolicyChange };
 }

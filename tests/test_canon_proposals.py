@@ -181,5 +181,135 @@ class CanonProposalTests(unittest.TestCase):
         self.assertEqual(self.adapter.db.query("SELECT COUNT(*) AS n FROM writing_canon_proposals")[0]["n"], 1)
 
 
+
+class LedgerPolicyProposalTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        self.adapter = Adapter(self.path, REGISTRY)
+        self.adapter.ensure_branch("branch-a", "story-a", "chat-a")
+        self.adapter.ingest_events("branch-a", [{
+            "seq": 1, "when": "Day 1, 10:00", "actors": ["chr_a"],
+            "action": "found a key", "outcome": "key found",
+            "consequence": "key is with hero", "priority": "P1",
+        }], None)
+        self.doc = self.adapter.create_freeform_document("branch-a", title="Novel")
+        record = {"type": "item", "id": "key_a", "field": "owner", "scope": "mutable",
+                  "ref": "E1", "was": "nobody", "now": "chr_a", "cause": "hero picked up key",
+                  "when": "Day 1, 10:01", "certainty": "confirmed", "status": "active"}
+        version = self.adapter.get_state_version("branch-a")
+        self.draft = self.adapter.create_freeform_draft(
+            "branch-a", self.doc["document_uid"], "The hero picked up the key.", version,
+            metadata={"proposed_state": [record]})
+        version = self.adapter.get_state_version("branch-a")
+        created = self.adapter.create_canon_proposals_from_candidate(
+            "branch-a", "freeform", self.doc["document_uid"], self.draft["draft_uid"], version)
+        self.proposal_uid = created["created"][0]
+        version = self.adapter.get_state_version("branch-a")
+        self.adapter.review_canon_proposal("branch-a", self.proposal_uid, "approved", version, reason="ok")
+        version = self.adapter.get_state_version("branch-a")
+        applied = self.adapter.apply_canon_proposal("branch-a", self.proposal_uid, version, reason="apply")
+        self.record_uid = applied["record_uid"]
+
+    def tearDown(self):
+        self.adapter.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def _policy_draft(self):
+        version = self.adapter.get_state_version("branch-a")
+        return self.adapter.create_freeform_draft(
+            "branch-a", self.doc["document_uid"], "Policy edit source.", version,
+            parent_draft_uid=self.draft["draft_uid"], reason="policy source")
+
+    def test_author_knowledge_policy_requires_explicit_user_correction(self):
+        policy_draft = self._policy_draft()
+        version = self.adapter.get_state_version("branch-a")
+        with self.assertRaises(StorageError):
+            self.adapter.create_ledger_policy_proposal(
+                "branch-a", "freeform", self.doc["document_uid"], policy_draft["draft_uid"],
+                self.record_uid, "author_only", "author_knowledge", version,
+                known_by=[], actor="user", rationale="hide", user_correction=False)
+
+    def test_author_knowledge_policy_apply_requires_explicit_user_correction(self):
+        policy_draft = self._policy_draft()
+        version = self.adapter.get_state_version("branch-a")
+        created = self.adapter.create_ledger_policy_proposal(
+            "branch-a", "freeform", self.doc["document_uid"], policy_draft["draft_uid"],
+            self.record_uid, "author_only", "author_knowledge", version,
+            known_by=[], actor="user", rationale="hide", user_correction=True)
+        proposal_uid = created["created"][0]
+        version = self.adapter.get_state_version("branch-a")
+        self.adapter.review_canon_proposal("branch-a", proposal_uid, "approved", version, reason="ok")
+        version = self.adapter.get_state_version("branch-a")
+        with self.assertRaises(StorageError):
+            self.adapter.apply_canon_proposal(
+                "branch-a", proposal_uid, version, reason="apply", user_correction=False)
+        # still approved, can apply with explicit correction
+        version = self.adapter.get_state_version("branch-a")
+        applied = self.adapter.apply_canon_proposal(
+            "branch-a", proposal_uid, version, reason="apply", user_correction=True)
+        self.assertEqual(applied["status"], "applied")
+        row = self.adapter.db.query(
+            "SELECT visibility,epistemic_role,record_version FROM ledger WHERE record_uid=?",
+            (self.record_uid,))[0]
+        self.assertEqual(row["visibility"], "author_only")
+        self.assertEqual(row["epistemic_role"], "author_knowledge")
+        self.assertEqual(int(row["record_version"]), 2)
+
+    def test_policy_pair_and_known_by_rules_fail_closed(self):
+        policy_draft = self._policy_draft()
+        version = self.adapter.get_state_version("branch-a")
+        # pair mismatch
+        with self.assertRaises(StorageError):
+            self.adapter.create_ledger_policy_proposal(
+                "branch-a", "freeform", self.doc["document_uid"], policy_draft["draft_uid"],
+                self.record_uid, "author_only", "world_fact", version,
+                known_by=[], actor="user", rationale="bad pair", user_correction=True)
+        # rumor requires known_by and restricted type; item is not restricted
+        policy_draft2 = self._policy_draft()
+        version = self.adapter.get_state_version("branch-a")
+        with self.assertRaises(StorageError):
+            self.adapter.create_ledger_policy_proposal(
+                "branch-a", "freeform", self.doc["document_uid"], policy_draft2["draft_uid"],
+                self.record_uid, "character", "rumor", version,
+                known_by=["chr_a"], actor="user", rationale="bad type", user_correction=False)
+
+    def test_world_fact_policy_update_applies_without_user_correction(self):
+        policy_draft = self._policy_draft()
+        version = self.adapter.get_state_version("branch-a")
+        created = self.adapter.create_ledger_policy_proposal(
+            "branch-a", "freeform", self.doc["document_uid"], policy_draft["draft_uid"],
+            self.record_uid, "character", "world_fact", version,
+            known_by=[], actor="user", rationale="classify as world fact", user_correction=False)
+        proposal_uid = created["created"][0]
+        version = self.adapter.get_state_version("branch-a")
+        self.adapter.review_canon_proposal("branch-a", proposal_uid, "approved", version, reason="ok")
+        version = self.adapter.get_state_version("branch-a")
+        applied = self.adapter.apply_canon_proposal("branch-a", proposal_uid, version, reason="apply")
+        self.assertEqual(applied["ledger_result"], "policy_updated")
+        row = self.adapter.db.query(
+            "SELECT visibility,epistemic_role,record_version FROM ledger WHERE record_uid=?",
+            (self.record_uid,))[0]
+        self.assertEqual(row["visibility"], "character")
+        self.assertEqual(row["epistemic_role"], "world_fact")
+        self.assertEqual(int(row["record_version"]), 2)
+
+    def test_list_ledger_records_returns_policy_fields(self):
+        rows = self.adapter.list_ledger_records("branch-a")
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["record_uid"], self.record_uid)
+        self.assertEqual(row["visibility"], "character")
+        self.assertEqual(row["epistemic_role"], "unspecified")
+        self.assertEqual(row["id"], "key_a")
+        self.assertEqual(row["type"], "item")
+        self.assertEqual(row["field"], "owner")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -846,6 +846,20 @@ assert 'expected_source_hash' in worldinfo_js and 'expected_revision' in worldin
 assert 'author_only' in worldinfo_js and 'author_knowledge' in worldinfo_js and 'known_by' in worldinfo_js and 'character_belief' in worldinfo_js and 'rumor' in worldinfo_js, "World Info classification must enforce the author-only/author-knowledge pair and known_by rules"
 assert 'VersionConflict' in worldinfo_js and 'preserveForm: true' in worldinfo_js, "World Info classification conflicts must reload and preserve form input"
 assert 'innerHTML' not in worldinfo_js and 'eval(' not in worldinfo_js, "World Info policy UI must render via DOM builders only"
+
+# --- §4B: Ledger fact policy (visibility/epistemic_role) via Canon Proposal -----
+lore_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
+canon_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8")
+dom_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "dom.js").read_text(encoding="utf-8")
+web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+assert 'id="ledgerPolicyDetails"' in html and 'id="ledgerPolicyRefresh"' in html and 'id="ledgerPolicyRecord"' in html and 'id="ledgerPolicyVisibility"' in html and 'id="ledgerPolicyRole"' in html and 'id="ledgerPolicyKnownBy"' in html and 'id="ledgerPolicyReason"' in html and 'id="ledgerPolicyAuthorCorrection"' in html and 'id="ledgerPolicyPropose"' in html and 'id="ledgerPolicyStatus"' in html and 'id="ledgerPolicyCurrent"' in html and 'id="ledgerPolicyWarning"' in html, "Lore tab must expose Ledger policy proposal controls"
+assert '/api/ledger/records?branch_uid=' in lore_js and 'propose_ledger_policy' in lore_js and 'user_correction: true' in lore_js, "Lore module must load Ledger records and create policy proposals via Canon Proposal API"
+assert 'author_only' in lore_js and 'author_knowledge' in lore_js and 'known_by' in lore_js and 'character_belief' in lore_js and 'rumor' in lore_js, "Lore Ledger policy UI must enforce author_only/author_knowledge pair and known_by rules"
+assert 'loadLedgerPolicyRecords' in lore_js and 'proposeLedgerPolicyChange' in lore_js and 'bindLedgerPolicy' in lore_js, "Lore module must expose Ledger policy helpers"
+assert 'visibility' in dom_js and 'epistemic_role' in dom_js and 'known_by' in dom_js and 'dom.visibility' in dom_js and 'dom.epistemicRole' in dom_js and 'dom.knownBy' in dom_js, "Canon record markup must display visibility/epistemic_role/known_by"
+assert 'user_correction' in canon_js and 'canon.applyPolicyTitle' in canon_js and 'canon.applyPolicyMessage' in canon_js, "Canon apply flow must confirm explicit author correction for policy proposals"
+assert 'propose_ledger_policy' in web_py and 'user_correction' in web_py and '/api/ledger/records' in web_py, "Web API must expose ledger records read endpoint and policy proposal action"
+assert 'target_record_uid' in web_py and 'expected_version' in web_py, "Ledger policy proposal API must require target record identity and expected_version"
 assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id="authorNoteRole"' in html and 'id="saveAuthorNote"' in html and 'id="clearAuthorNote"' in html, "Details form must expose Author's Note text/depth/role fields with save/clear controls"
 
 # --- §6.2: Prompt presets panel + module wiring -----

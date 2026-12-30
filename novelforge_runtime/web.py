@@ -1240,6 +1240,19 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     manifest = adapter.build_summary_rebuild_manifest(branch_uid, expected_version)
                     self._send(200, {"ok": True, "manifest": manifest["manifest"],
                                      "manifest_hash": manifest["manifest_hash"]})
+                elif parsed.path == "/api/ledger/records":
+                    # Read-only Ledger record list for policy inspection/editing.
+                    # Returns active rows with policy fields and enough metadata to
+                    # build a policy-change Canon Proposal (never mutates Ledger).
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    lifecycle_state = (query.get("lifecycle_state") or ["active"])[0]
+                    if lifecycle_state not in ("active", "tombstoned", "superseded", "retracted"):
+                        raise ValueError("lifecycle_state must be active, tombstoned, superseded or retracted")
+                    limit = self._query_int(query, "limit", 200, 1, 1000)
+                    rows = adapter.list_ledger_records(branch_uid, lifecycle_state=lifecycle_state, limit=limit)
+                    self._send(200, {"ok": True, "records": rows})
                 elif parsed.path == "/api/ledger/purge-preview":
                     # Read-only purge eligibility with structured blockers; no
                     # author-only content is returned.
@@ -1908,6 +1921,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     reason = data.get("reason", "")
                     if not isinstance(reason, str):
                         raise ValueError("reason must be text")
+                    user_correction = data.get("user_correction", False)
+                    if not isinstance(user_correction, bool):
+                        raise ValueError("user_correction must be a boolean")
                     if action == "extract":
                         for key in ("target_type", "target_uid", "draft_uid"):
                             if not isinstance(data.get(key), str) or not data[key].strip():
@@ -1916,7 +1932,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                             raise ValueError("target_type must be freeform, scene or chapter")
                         result = adapter.create_canon_proposals_from_candidate(
                             branch_uid, data["target_type"], data["target_uid"],
-                            data["draft_uid"], expected, actor="standalone_ui")
+                            data["draft_uid"], expected, actor="standalone_ui",
+                            user_correction=user_correction)
                     elif action == "extract_records":
                         for key in ("target_type", "target_uid", "draft_uid"):
                             if not isinstance(data.get(key), str) or not data[key].strip():
@@ -1931,7 +1948,25 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         result = adapter.create_canon_proposals_from_records(
                             branch_uid, data["target_type"], data["target_uid"],
                             data["draft_uid"], records, expected,
-                            actor="standalone_ui", rationale=reason)
+                            actor="standalone_ui", rationale=reason,
+                            user_correction=user_correction)
+                    elif action == "propose_ledger_policy":
+                        for key in ("target_type", "target_uid", "draft_uid", "target_record_uid", "visibility", "epistemic_role"):
+                            if not isinstance(data.get(key), str) or not data[key].strip():
+                                raise ValueError(key + " is required")
+                        if data["target_type"] not in ("freeform", "scene", "chapter"):
+                            raise ValueError("target_type must be freeform, scene or chapter")
+                        known_by = data.get("known_by", [])
+                        if not isinstance(known_by, list) or not all(isinstance(x, str) and x.strip() for x in known_by):
+                            raise ValueError("known_by must be an array of non-empty strings")
+                        if not reason.strip():
+                            raise ValueError("reason is required to propose a Ledger policy change")
+                        result = adapter.create_ledger_policy_proposal(
+                            branch_uid, data["target_type"], data["target_uid"],
+                            data["draft_uid"], data["target_record_uid"],
+                            data["visibility"], data["epistemic_role"],
+                            expected, known_by=known_by, actor="standalone_ui",
+                            rationale=reason, user_correction=user_correction)
                     elif action == "review":
                         if not isinstance(proposal_uid, str) or not proposal_uid.strip():
                             raise ValueError("proposal_uid is required")
@@ -1946,9 +1981,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                             raise ValueError("proposal_uid is required")
                         result = adapter.apply_canon_proposal(
                             branch_uid, proposal_uid, expected,
-                            reason=reason, actor="standalone_ui")
+                            reason=reason, actor="standalone_ui",
+                            user_correction=user_correction)
                     else:
-                        raise ValueError("action must be extract, extract_records, review or apply")
+                        raise ValueError("action must be extract, extract_records, propose_ledger_policy, review or apply")
                     self._send(200, {"ok": True, "result": result})
                 elif self.path == "/api/canon-extract":
                     branch_uid = data.get("branch_uid")
