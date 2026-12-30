@@ -6,6 +6,7 @@ before calling it. The public lint envelope is read-only and advisory.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from .module_contracts import AnalysisFinding, AnalysisSnapshot, EvidenceRef, validate_findings
@@ -131,13 +132,124 @@ def _ledger_entity_id(idempotency_key: Any) -> str:
     return ""
 
 
+
+def _parse_recognized_event_ref(value: Any) -> dict[str, Any] | None:
+    """Return normalized recognizable event ref descriptor, or None for free-form."""
+    if not isinstance(value, str):
+        return None
+    ref = value.strip()
+    if not ref:
+        return None
+    m = re.fullmatch(r"[Ee](\d+)", ref)
+    if m:
+        return {"kind": "seq", "seq": int(m.group(1)), "raw": ref}
+    if ref.lower().startswith("evt-"):
+        return {"kind": "event_uid", "event_uid": ref, "raw": ref}
+    return None
+
+
+def _iter_declared_event_refs(block: dict[str, Any]):
+    # yields (ref_value, field_name, item_index)
+    for field_name in ("requires_events", "establishes_events"):
+        items = block.get(field_name)
+        if not isinstance(items, list):
+            continue
+        for idx, item in enumerate(items):
+            if isinstance(item, dict):
+                val = item.get("event_id")
+            else:
+                val = item
+            if isinstance(val, str) and val.strip():
+                yield val.strip(), field_name, idx
+    links = block.get("event_links")
+    if isinstance(links, list):
+        for idx, item in enumerate(links):
+            if not isinstance(item, dict):
+                continue
+            val = item.get("event_id")
+            if isinstance(val, str) and val.strip():
+                yield val.strip(), "event_links", idx
+
+
+def _branch_event_ref_findings(adapter, branch_id: str) -> list[dict[str, Any]]:
+    """Formal existence checks for recognizable event refs in continuity metadata.
+
+    Only E<seq> and evt-* refs are checked against active branch events.
+    Free-form refs are not flagged (limitation: free_form_ids_not_alias_resolved).
+    """
+    db = getattr(adapter, "db", None)
+    if db is None or not hasattr(db, "read_snapshot") or not hasattr(db, "query"):
+        return []
+    with db.read_snapshot():
+        event_rows = [dict(r) for r in db.query(
+            "SELECT event_uid, seq FROM events WHERE branch_uid=? AND lifecycle_state='active'",
+            (branch_id,))]
+        active_uids = {str(r["event_uid"]) for r in event_rows if r.get("event_uid")}
+        active_seqs = {int(r["seq"]) for r in event_rows if isinstance(r.get("seq"), int) and not isinstance(r.get("seq"), bool)}
+        # Scan active scene continuity metadata in branch.
+        scene_rows = [dict(r) for r in db.query(
+            "SELECT s.scene_uid, st.metadata "
+            "FROM writing_scene_placements p "
+            "JOIN writing_scenes s ON s.scene_uid=p.scene_uid "
+            "JOIN writing_object_state st ON st.object_type='scene' AND st.object_uid=s.scene_uid AND st.branch_uid=p.branch_uid "
+            "WHERE p.branch_uid=? AND st.lifecycle_state='active' "
+            "ORDER BY s.scene_uid",
+            (branch_id,))]
+    findings: list[dict[str, Any]] = []
+    seen: set[tuple[Any, ...]] = set()
+    for row in scene_rows:
+        scene_id = str(row.get("scene_uid") or "")
+        meta_raw = row.get("metadata")
+        try:
+            meta = json.loads(meta_raw or "{}")
+        except Exception:
+            continue
+        if not isinstance(meta, dict):
+            continue
+        block = meta.get("continuity_review")
+        if not isinstance(block, dict):
+            continue
+        for ref_value, field_name, idx in _iter_declared_event_refs(block):
+            parsed = _parse_recognized_event_ref(ref_value)
+            if parsed is None:
+                continue
+            if parsed["kind"] == "seq":
+                exists = parsed["seq"] in active_seqs
+            else:
+                exists = parsed["event_uid"] in active_uids
+            if exists:
+                continue
+            key = (scene_id, field_name, idx, ref_value)
+            if key in seen:
+                continue
+            seen.add(key)
+            findings.append(_normalize_branch_finding(
+                code="declared_event_ref_missing_in_active_events",
+                severity="warning",
+                message="Continuity metadata references a recognizable event ref that does not exist as an active event in this branch.",
+                source_refs={
+                    "branch_uid": branch_id,
+                    "scene_uid": scene_id,
+                    "field": field_name,
+                    "item_index": idx,
+                    "event_ref": ref_value,
+                },
+                evidence={
+                    "ref_kind": parsed["kind"],
+                    "recognized_format": True,
+                    "active_event_match": False,
+                },
+            ))
+    return findings
+
 def _scene_pov_acl_conflict_findings(adapter, branch_id: str, scene_id: str) -> list[dict[str, Any]]:
-    """Narrow, formally-deducible POV/ACL conflict checks (advisory).
+    """Narrow, formally-deducible POV/ACL/reveal conflict checks (advisory).
 
     Only fires on exact UID/id matches:
     - scene POV character (writing_scenes.pov_uid) requires a fact_id in declared
       continuity, and an active ledger secret/knowledge/clue row exists with same
-      entity_id and known_by that explicitly excludes that POV character.
+      entity_id and either (a) known_by is an explicit allowlist that excludes POV,
+      or (b) a reveal_rule exists for that record and evaluates to False (369 gate).
     No alias/NL inference; no excerpt; no canon mutation.
     """
     db = getattr(adapter, "db", None)
@@ -145,9 +257,9 @@ def _scene_pov_acl_conflict_findings(adapter, branch_id: str, scene_id: str) -> 
         return []
     with db.read_snapshot():
         scene_rows = db.query(
-            "SELECT s.scene_uid, s.pov_uid, st.metadata "
+            "SELECT s.scene_uid,s.pov_uid,st.metadata "
             "FROM writing_scenes s "
-            "LEFT JOIN writing_object_state st ON st.object_type='scene' "
+            "JOIN writing_object_state st ON st.object_type='scene' "
             "AND st.object_uid=s.scene_uid AND st.branch_uid=? AND st.lifecycle_state='active' "
             "WHERE s.scene_uid=? LIMIT 1",
             (branch_id, scene_id))
@@ -178,16 +290,29 @@ def _scene_pov_acl_conflict_findings(adapter, branch_id: str, scene_id: str) -> 
                 required_fact_ids.add(fact_id.strip())
         if not required_fact_ids:
             return []
-        # Load active secret/knowledge/clue rows for exact entity_id matches.
-        qmarks = ",".join(["?"] * len(required_fact_ids))
         rows = db.query(
             "SELECT record_uid,idempotency_key,rec_type,field_path,visibility,epistemic_role,known_by,assertion_status,lifecycle_state "
-            f"FROM ledger WHERE branch_uid=? AND lifecycle_state='active' AND rec_type IN ('secret','knowledge','clue')",
+            "FROM ledger WHERE branch_uid=? AND lifecycle_state='active' AND rec_type IN ('secret','knowledge','clue')",
             (branch_id,))
+        rows = [dict(r) for r in rows]
+        reveal_rules = {}
+        reveal_event_rows = []
+        reveal_fact_rows = None
+        get_rules = getattr(adapter, "_reveal_rules_for_branch", None)
+        get_events = getattr(adapter, "_active_reveal_event_rows", None)
+        if callable(get_rules):
+            try:
+                reveal_rules = get_rules(branch_id) or {}
+            except Exception:
+                reveal_rules = {}
+        if reveal_rules and callable(get_events):
+            try:
+                reveal_event_rows = get_events(branch_id) or []
+            except Exception:
+                reveal_event_rows = []
     findings: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
     for row in rows:
-        row = dict(row)
         entity_id = _ledger_entity_id(row.get("idempotency_key"))
         if entity_id not in required_fact_ids:
             continue
@@ -202,17 +327,37 @@ def _scene_pov_acl_conflict_findings(adapter, branch_id: str, scene_id: str) -> 
                 known = [part.strip() for part in known_raw.split(",") if part.strip()]
         elif isinstance(known_raw, list):
             known = [str(x) for x in known_raw if isinstance(x, str)]
-        # Only formal when known_by is an explicit allowlist and POV is absent.
-        if not known or pov_uid in known:
+        known_by_blocks = bool(known) and pov_uid not in known
+
+        reveal_blocked = False
+        rule = reveal_rules.get(str(row.get("record_uid") or ""))
+        if isinstance(rule, dict):
+            if reveal_fact_rows is None:
+                reveal_fact_rows = [
+                    r for r in rows
+                    if str(r.get("lifecycle_state")) == "active" and str(r.get("assertion_status")) == "active"
+                ]
+            allows = getattr(adapter, "_reveal_rule_allows", None)
+            try:
+                reveal_blocked = not (callable(allows) and allows(rule, str(row.get("record_uid") or ""), reveal_fact_rows, reveal_event_rows))
+            except Exception:
+                reveal_blocked = True
+
+        if not known_by_blocks and not reveal_blocked:
             continue
         key = (str(row.get("record_uid") or ""), pov_uid)
         if key in seen:
             continue
         seen.add(key)
+        reasons = []
+        if known_by_blocks:
+            reasons.append("known_by_excludes_pov")
+        if reveal_blocked:
+            reasons.append("reveal_rule_blocks")
         findings.append(_normalize_branch_finding(
             code="declared_pov_knowledge_acl_conflict",
-            severity="warning",
-            message="Scene POV requires a fact_id that matches an active secret/knowledge ledger record whose known_by does not include the POV character (exact UID match only).",
+            severity="error",
+            message="Scene POV requires a fact_id matching an active secret/knowledge/clue record blocked for that POV by known_by allowlist or reveal rule (exact UID match only).",
             source_refs={
                 "branch_uid": branch_id,
                 "scene_uid": scene_id,
@@ -228,6 +373,8 @@ def _scene_pov_acl_conflict_findings(adapter, branch_id: str, scene_id: str) -> 
                 "assertion_status": row.get("assertion_status"),
                 "lifecycle_state": row.get("lifecycle_state"),
                 "match": "exact_uid_and_entity_id",
+                "conflict_reasons": reasons,
+                "reveal_rule_present": isinstance(rule, dict),
             },
         ))
     return findings
@@ -359,6 +506,14 @@ def lint_branch_ledger(
                 "disproved_record_uid": disproved_ref.get("record_uid"),
             },
         )
+
+    # Recognizable event-ref existence checks (E<seq>, evt-*) from continuity metadata.
+    for f in _branch_event_ref_findings(adapter, branch_id):
+        key = (f.get("code"), tuple(sorted((k, str(v)) for k, v in (f.get("source_refs") or {}).items())))
+        if key in seen:
+            continue
+        seen.add(key)
+        findings.append(f)
 
     return {
         "ok": True,

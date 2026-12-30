@@ -263,5 +263,157 @@ class ScenePovAclConflictLintTests(unittest.TestCase):
         self.assertNotIn("declared_pov_knowledge_acl_conflict", codes)
 
 
+
+class ContinuityLintRevealRuleConflictTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        reg = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {"item.owner": "mutable", "secret.known_by": "mutable"}}
+        self.a = Adapter(self.path, reg)
+        self.a.ensure_branch("b1", "s1", "chat")
+        self.a.create_writing_object("b1", "project", "Novel")
+        book = self.a.create_writing_object("b1", "book", "Book")
+        chapter = self.a.create_writing_object("b1", "chapter", "Chapter", book["book_uid"])
+        self.scene = self.a.create_writing_object("b1", "scene", "Scene 1", chapter["chapter_uid"])
+        self.a.db.exec("UPDATE writing_scenes SET pov_uid=? WHERE scene_uid=?", ("char_pov", self.scene["scene_uid"]))
+        self.a.db.exec(
+            "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+            "VALUES (?,'scene',?,'drafting','',?,?) "
+            "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET metadata=excluded.metadata",
+            ("b1", self.scene["scene_uid"], json.dumps({"continuity_review": {"requires": [{"character_uid": "char_pov", "fact_id": "secret_1"}]}}), 1))
+        self.a.db.commit()
+        self.a.ingest_events("b1", [{"seq": 1, "when": "Day 1, 10:00", "actors": "char_pov",
+            "action": "finds key", "outcome": "key found", "consequence": "opens vault",
+            "priority": "P1"}], "msg0")
+        base = {"id": "secret_1", "scope": "mutable", "ref": "E0001", "was": "unknown",
+                "now": "hidden", "cause": "found", "when": "Day 1, 10:00",
+                "certainty": "confirmed", "status": "active"}
+        res = self.a.commit("b1", [dict(base, type="secret", field="known_by", now="Mira",
+                                        known_by=["char_pov"], source="letter",
+                                        reveal_condition="reads letter")],
+                            "msg1", "sw1", expected_version=self.a.get_state_version("b1"))
+        self.assertEqual(res, "committed")
+        rows = self.a.db.query("SELECT record_uid FROM ledger WHERE branch_uid=? AND rec_type='secret'", ("b1",))
+        self.secret_uid = dict(rows[0])["record_uid"]
+
+    def tearDown(self):
+        self.a.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def _lint(self):
+        from novelforge_runtime.declared_continuity_module import lint_author_declared_continuity
+        return lint_author_declared_continuity(self.a, "b1", self.scene["scene_uid"], author_access=True)
+
+    def _set_rule(self, rule):
+        v = self.a.get_state_version("b1")
+        self.a.update_project_metadata("b1", {"reveal_rules_by_branch": {"b1": {self.secret_uid: rule}}}, v)
+
+    def test_reveal_rule_false_reports_conflict_even_when_known_by_allows(self):
+        # rule requires event seq 99 which doesn't exist
+        self._set_rule({"event": {"seq": 99}, "exists": True})
+        result = self._lint()
+        codes = [f["code"] for f in result["findings"]]
+        self.assertIn("declared_pov_knowledge_acl_conflict", codes)
+        f = next(x for x in result["findings"] if x["code"] == "declared_pov_knowledge_acl_conflict")
+        self.assertEqual(f["severity"], "error")
+        self.assertIn("reveal_rule_blocks", f["evidence"]["conflict_reasons"])
+        self.assertTrue(f["evidence"]["reveal_rule_present"])
+
+    def test_reveal_rule_true_does_not_report_reveal_conflict(self):
+        # known_by allows POV, reveal rule is satisfied by existing event 1
+        self._set_rule({"event": {"seq": 1}, "exists": True})
+        result = self._lint()
+        codes = [f["code"] for f in result["findings"]]
+        self.assertNotIn("declared_pov_knowledge_acl_conflict", codes)
+
+    def test_known_by_excludes_and_reveal_false_reports_both_reasons(self):
+        # make known_by exclude POV
+        self.a.db.exec("UPDATE ledger SET known_by=? WHERE record_uid=?", (json.dumps(["char_other"]), self.secret_uid))
+        self.a.db.commit()
+        self._set_rule({"event": {"seq": 99}, "exists": True})
+        result = self._lint()
+        f = next(x for x in result["findings"] if x["code"] == "declared_pov_knowledge_acl_conflict")
+        self.assertIn("known_by_excludes_pov", f["evidence"]["conflict_reasons"])
+        self.assertIn("reveal_rule_blocks", f["evidence"]["conflict_reasons"])
+
+
+class ContinuityLintEventRefTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        self.a = Adapter(self.path, REGISTRY)
+        self.a.ensure_branch("b1", "s1", "chat")
+        self.a.create_writing_object("b1", "project", "Novel")
+        book = self.a.create_writing_object("b1", "book", "Book")
+        chapter = self.a.create_writing_object("b1", "chapter", "Chapter", book["book_uid"])
+        self.scene = self.a.create_writing_object("b1", "scene", "Scene 1", chapter["chapter_uid"])
+        self.a.ingest_events("b1", [{"seq": 1, "when": "Day 1, 10:00", "actors": "mira",
+            "action": "finds key", "outcome": "key found", "consequence": "opens vault",
+            "priority": "P1"}], "msg0")
+        rows = self.a.db.query("SELECT event_uid FROM events WHERE branch_uid=? AND seq=1", ("b1",))
+        self.event_uid = dict(rows[0])["event_uid"]
+
+    def tearDown(self):
+        self.a.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def _set_event_links(self, event_id):
+        self.a.db.exec(
+            "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+            "VALUES (?,'scene',?,'drafting','',?,?) "
+            "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET metadata=excluded.metadata",
+            ("b1", self.scene["scene_uid"], json.dumps({"continuity_review": {"event_links": [{"event_id": event_id, "character_uid": "char_pov"}]}}), 1))
+        self.a.db.commit()
+
+    def _lint(self):
+        from novelforge_runtime.declared_continuity_module import lint_branch_ledger
+        return lint_branch_ledger(self.a, "b1", author_access=True)
+
+    def test_recognizable_missing_seq_ref_reports_warning(self):
+        self._set_event_links("E999")
+        result = self._lint()
+        hits = [f for f in result["findings"] if f["code"] == "declared_event_ref_missing_in_active_events"]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["severity"], "warning")
+        self.assertEqual(hits[0]["source_refs"]["event_ref"], "E999")
+        self.assertEqual(hits[0]["evidence"]["ref_kind"], "seq")
+
+    def test_recognizable_missing_evt_uid_ref_reports_warning(self):
+        self._set_event_links("evt-missing-123")
+        result = self._lint()
+        hits = [f for f in result["findings"] if f["code"] == "declared_event_ref_missing_in_active_events"]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["evidence"]["ref_kind"], "event_uid")
+
+    def test_existing_seq_ref_not_reported(self):
+        self._set_event_links("E1")
+        result = self._lint()
+        codes = [f["code"] for f in result["findings"]]
+        self.assertNotIn("declared_event_ref_missing_in_active_events", codes)
+
+    def test_existing_event_uid_ref_not_reported(self):
+        self._set_event_links(self.event_uid)
+        result = self._lint()
+        codes = [f["code"] for f in result["findings"]]
+        self.assertNotIn("declared_event_ref_missing_in_active_events", codes)
+
+    def test_free_form_event_ref_not_reported(self):
+        self._set_event_links("battle at dawn")
+        result = self._lint()
+        codes = [f["code"] for f in result["findings"]]
+        self.assertNotIn("declared_event_ref_missing_in_active_events", codes)
+
+
 if __name__ == "__main__":
     unittest.main()
+

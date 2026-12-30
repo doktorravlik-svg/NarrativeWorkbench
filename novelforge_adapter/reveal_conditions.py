@@ -146,22 +146,48 @@ def _fact_key(rec_type: str, entity_id: str, field_path: str) -> str:
 
 
 def _entity_id_from_row(row: Mapping[str, Any]) -> str:
-    entity_id = row.get("entity_id")
+    entity_id = _row_get(row, "entity_id")
     if isinstance(entity_id, str) and entity_id:
         return entity_id
-    key = str(row.get("idempotency_key") or "")
+    key = str(_row_get(row, "idempotency_key") or "")
     parts = key.split("|")
     if len(parts) >= 2 and ":" in parts[1]:
         return parts[1].split(":", 1)[1]
-    return ""
+    return 
+
+
+def _row_get(row: Mapping[str, Any], key: str, default: Any = None) -> Any:
+    # sqlite3.Row supports __getitem__/keys() but not .get().
+    try:
+        if key in row.keys():  # type: ignore[union-attr]
+            return row[key]  # type: ignore[index]
+    except Exception:
+        pass
+    getter = getattr(row, "get", None)
+    if callable(getter):
+        return getter(key, default)
+    return default
+
+
+def _as_mapping(row: Any) -> Mapping[str, Any] | None:
+    if isinstance(row, Mapping):
+        return row
+    # sqlite3.Row supports keys()/__getitem__ but is not a collections.abc.Mapping.
+    keys = getattr(row, "keys", None)
+    if callable(keys):
+        try:
+            return {k: row[k] for k in keys()}  # type: ignore[index]
+        except Exception:
+            return None
+    return None
 
 
 def _is_active_row(row: Mapping[str, Any]) -> bool:
     # Defensive: reveal rules only see active, non-retracted records/events.
-    lifecycle = row.get("lifecycle_state")
+    lifecycle = _row_get(row, "lifecycle_state")
     if lifecycle is not None and str(lifecycle) != "active":
         return False
-    assertion = row.get("assertion_status")
+    assertion = _row_get(row, "assertion_status")
     if assertion is not None and str(assertion) != "active":
         return False
     return True
@@ -169,19 +195,20 @@ def _is_active_row(row: Mapping[str, Any]) -> bool:
 
 def _latest_fact_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
     out: dict[str, Mapping[str, Any]] = {}
-    for row in rows:
-        if not isinstance(row, Mapping) or not _is_active_row(row):
+    for raw in rows:
+        row = _as_mapping(raw)
+        if row is None or not _is_active_row(row):
             continue
-        rec_type = str(row.get("rec_type") or row.get("type") or "")
+        rec_type = str(_row_get(row, "rec_type") or _row_get(row, "type") or "")
         entity_id = _entity_id_from_row(row)
-        field_path = str(row.get("field_path") or row.get("field") or "")
+        field_path = str(_row_get(row, "field_path") or _row_get(row, "field") or "")
         if not rec_type or not entity_id or not field_path:
             continue
         key = _fact_key(rec_type, entity_id, field_path)
         prev = out.get(key)
-        rv = row.get("record_version")
+        rv = _row_get(row, "record_version")
         rv_int = rv if isinstance(rv, int) and not isinstance(rv, bool) else -1
-        prev_rv = prev.get("record_version") if isinstance(prev, Mapping) else None
+        prev_rv = _row_get(prev, "record_version") if isinstance(prev, Mapping) else None
         prev_rv_int = prev_rv if isinstance(prev_rv, int) and not isinstance(prev_rv, bool) else -1
         if prev is None or rv_int >= prev_rv_int:
             out[key] = row
@@ -207,9 +234,13 @@ def evaluate_reveal_rule(
         return False
 
     latest = _latest_fact_rows(fact_rows)
-    active_events = [r for r in event_rows if isinstance(r, Mapping) and _is_active_row(r)]
-    event_uids = {str(r.get("event_uid")) for r in active_events if isinstance(r.get("event_uid"), str) and r.get("event_uid")}
-    event_seqs = {r.get("seq") for r in active_events if isinstance(r.get("seq"), int) and not isinstance(r.get("seq"), bool)}
+    active_events = []
+    for raw in event_rows:
+        row = _as_mapping(raw)
+        if row is not None and _is_active_row(row):
+            active_events.append(row)
+    event_uids = {str(_row_get(r, "event_uid")) for r in active_events if isinstance(_row_get(r, "event_uid"), str) and _row_get(r, "event_uid")}
+    event_seqs = {_row_get(r, "seq") for r in active_events if isinstance(_row_get(r, "seq"), int) and not isinstance(_row_get(r, "seq"), bool)}
 
     def walk(node: Mapping[str, Any]) -> bool:
         if "all" in node:
@@ -236,7 +267,7 @@ def evaluate_reveal_rule(
             return (row is not None) is want
         if row is None:
             return False
-        actual = row.get("now_value")
+        actual = _row_get(row, "now_value")
         if "equals" in node:
             return actual == node.get("equals")
         if "in" in node:
