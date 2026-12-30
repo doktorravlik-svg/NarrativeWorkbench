@@ -153,13 +153,14 @@ Accessibility, performance, responsive behavior, Windows launcher workflow, Kobo
 - [ ] Update README and PROJECT_HANDOFF with exact commit and CI state.
 - [ ] Implement Corkboard and Plot Grid view switching (preserve branch/selection/unsaved state).
 
-## 8. Deferred API gaps identified by audit
+## 8. API gaps identified by audit — status
 
-- Agent Role job admission needs a bounded concurrency/history policy and graceful shutdown cancellation.
-- Unknown saved Agent Report should be HTTP 404, not generic validation error.
-- Impact classification should distinguish direct source, explicit context reference, later downstream Candidate source, unknown stale dependency and not-stale.
-- Malformed persisted continuity metadata must be surfaced; absence of parseable declarations is not proof of an unmet prerequisite.
-- Validate malformed Agent Role request fields before starting a worker; keep error mapping deterministic.
+- [x] Agent Role job admission: bounded concurrency/history policy + graceful shutdown cancellation — implemented (`MAX_AGENT_ROLE_JOBS`, terminal pruning, HTTP 429) and covered by tests.
+- [x] Unknown saved Agent Report returns HTTP 404 — implemented (`NotFoundError`) and covered by `test_missing_saved_agent_report_returns_404`.
+- [ ] Impact classification should distinguish direct source, explicit context reference, later downstream Candidate source, unknown stale dependency and not-stale (not re-verified in 3D docs sync).
+- [ ] Malformed persisted continuity metadata must be surfaced; absence of parseable declarations is not proof of an unmet prerequisite (not re-verified in 3D docs sync).
+- [x] Malformed Agent Role request fields validated before starting a worker; deterministic error mapping — implemented and covered by `test_agent_role_run_rejects_malformed_typed_fields_before_queueing`.
+- [x] Agent Role report export/copy implemented in UI (`agents.js`); retention cleanup still not implemented (reports are immutable/append-only).
 
 
 ## 7. Stabilized three-pane authoring UI

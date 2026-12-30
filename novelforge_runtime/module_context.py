@@ -254,6 +254,36 @@ def resolve_module_policy_settings(adapter, branch_uid):
     return style, clean
 
 
+def module_policy_readiness(adapter, branch_uid: str, *, available_modules=None) -> dict[str, Any]:
+    """Server-side readiness check for a configured module_style (no side effects).
+
+    Returns configured=False (ready) when no module_style is stored. When
+    configured, resolves modules with host availability and reports
+    missing_required. Caller maps not-ready to HTTP 422 with missing_required.
+    """
+    style, prefs = resolve_module_policy_settings(adapter, branch_uid)
+    if not style:
+        return {
+            "configured": False,
+            "ready": True,
+            "style": None,
+            "missing_required": [],
+            "enabled": [],
+            "injectable": [],
+        }
+    available = available_modules if available_modules is not None else host_available_modules()
+    injectable = host_injectable_modules()
+    selection = resolve_modules(style, prefs, available)
+    return {
+        "configured": True,
+        "ready": bool(selection.ready),
+        "style": style,
+        "missing_required": sorted(selection.missing_required),
+        "enabled": sorted(selection.enabled),
+        "injectable": sorted(mid for mid in selection.enabled if mid in injectable),
+    }
+
+
 def build_generation_module_context(
     adapter,
     *,

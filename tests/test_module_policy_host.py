@@ -136,6 +136,28 @@ class ModulePolicyHttpTests(unittest.TestCase):
         })
         self.assertEqual(status, 400)
 
+    def test_generate_rejects_unready_module_policy_with_422(self):
+        self.a.db.conn.execute(
+            "UPDATE writing_projects SET metadata=? WHERE project_uid='p1'",
+            (json.dumps({"module_style": "novel", "module_preferences": {}}),),
+        )
+        self.a.db.conn.commit()
+        import novelforge_runtime.module_context as mc
+        old = mc.host_available_modules
+        mc.host_available_modules = lambda: frozenset()
+        try:
+            status, body = self._post("/api/generate", {
+                "branch_uid": "b1", "target_type": "freeform",
+                "target_uid": "d1", "prompt": "test",
+            })
+        finally:
+            mc.host_available_modules = old
+        self.assertEqual(status, 422)
+        err = body.get("error") or {}
+        self.assertEqual(err.get("type"), "ModulePolicyNotReady")
+        self.assertIn("context_inspector", err.get("missing_required") or [])
+        self.assertIn("continuity", err.get("missing_required") or [])
+
 
 if __name__ == "__main__":
     unittest.main()

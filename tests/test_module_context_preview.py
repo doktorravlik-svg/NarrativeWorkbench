@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from novelforge_adapter import Adapter
-from novelforge_runtime.module_context import preview_module_context, build_generation_module_context, resolve_continuity_filter
+from novelforge_runtime.module_context import preview_module_context, build_generation_module_context, resolve_continuity_filter, module_policy_readiness
 from novelforge_runtime.web import create_server
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
@@ -86,6 +86,42 @@ class ModuleContextPreviewTests(unittest.TestCase):
         )
         self.assertLessEqual(result["budget"]["estimated_tokens"], 40)
         self.assertEqual(result["budget"]["cap_tokens_used"], 40)
+
+
+class ModulePolicyReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        self.a.ensure_branch("b1", "story-1", "chat-1")
+        db = self.a.db.conn
+        db.execute("INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                   ("p1", "story-1", "Project", "", "{}", 1, 1))
+        db.commit()
+
+    def tearDown(self):
+        self.a.close()
+
+    def _set_project_meta(self, meta):
+        self.a.db.conn.execute("UPDATE writing_projects SET metadata=? WHERE project_uid='p1'", (json.dumps(meta),))
+        self.a.db.conn.commit()
+
+    def test_unconfigured_is_ready(self):
+        r = module_policy_readiness(self.a, "b1")
+        self.assertFalse(r["configured"])
+        self.assertTrue(r["ready"])
+
+    def test_configured_novel_ready_with_default_registry(self):
+        self._set_project_meta({"module_style": "novel", "module_preferences": {}})
+        r = module_policy_readiness(self.a, "b1")
+        self.assertTrue(r["configured"])
+        self.assertTrue(r["ready"])
+        self.assertEqual(r["missing_required"], [])
+
+    def test_missing_required_reported(self):
+        self._set_project_meta({"module_style": "novel", "module_preferences": {}})
+        r = module_policy_readiness(self.a, "b1", available_modules=frozenset())
+        self.assertFalse(r["ready"])
+        self.assertIn("context_inspector", r["missing_required"])
+        self.assertIn("continuity", r["missing_required"])
 
 
 class ModuleContextPreviewHttpTests(unittest.TestCase):

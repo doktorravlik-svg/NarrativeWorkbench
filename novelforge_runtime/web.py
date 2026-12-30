@@ -38,7 +38,7 @@ from .core_prompt import build_core_prompt
 from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore, inspect_narrative_style
 from .module_policy import MODULE_IDS, STYLE_POLICIES
 from .module_policy_host import preview_module_policy
-from .module_context import preview_module_context
+from .module_context import preview_module_context, module_policy_readiness
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -3483,6 +3483,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     prompt = data.get("prompt")
                     if not all(isinstance(x, str) and x.strip() for x in (branch_uid, target_uid, prompt)):
                         raise ValueError("branch_uid, target_uid and prompt are required")
+                    _mp = module_policy_readiness(adapter, branch_uid)
+                    if _mp.get("configured") and not _mp.get("ready"):
+                        self._send(422, {
+                            "ok": False,
+                            "error": {
+                                "type": "ModulePolicyNotReady",
+                                "message": "module policy is not ready: missing required modules: "
+                                           + ", ".join(_mp.get("missing_required") or []),
+                                "missing_required": _mp.get("missing_required") or [],
+                            },
+                        })
+                        return
                     if target_type not in ("freeform", "scene", "chapter"):
                         raise ValueError("target_type must be freeform, scene or chapter")
                     mode = data.get("mode", "Novel")

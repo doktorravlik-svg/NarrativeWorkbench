@@ -480,7 +480,7 @@ def inspect_narrative_style(settings=None, *, generation_mode=None, pov_char=Non
         "style": STYLE_MODULE_SUGGESTIONS.get(style_id) if style_id else None,
         "advisory": True,
         "wired": False,
-        "note": "Advisory mapping only. Module selection is not wired to generation (see 3C/module_policy).",
+        "note": "Advisory mapping only. Module selection is a separate module profile (see 3C/module_policy); enabled injectable modules are injected opt-in.",
     }
 
     return {
