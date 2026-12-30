@@ -189,3 +189,111 @@ def preview_retrieval(
         "estimated_tokens": used,
         "notes": ["Semantic/vector channel is not available; lexical channels used." ] if degraded else [],
     }
+
+def resolve_retrieval_settings(adapter, branch_uid: str) -> dict[str, Any]:
+    """Read retrieval settings from project metadata with safe defaults."""
+    defaults = {
+        "mode": "off",
+        "strict_pov": True,
+        "budget_tokens": 1200,
+        "limit": 10,
+    }
+    try:
+        hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+    except Exception:
+        return defaults
+    project = hierarchy.get("project") or {}
+    if not isinstance(project, dict):
+        return defaults
+    metadata = project.get("metadata") or {}
+    if isinstance(metadata, str):
+        try:
+            import json as _json
+            metadata = _json.loads(metadata or "{}")
+        except Exception:
+            metadata = {}
+    if not isinstance(metadata, dict):
+        return defaults
+    mode = metadata.get("retrieval_mode")
+    if isinstance(mode, str) and mode in MODES:
+        defaults["mode"] = mode
+    sp = metadata.get("retrieval_strict_pov")
+    if isinstance(sp, bool):
+        defaults["strict_pov"] = sp
+    bt = metadata.get("retrieval_budget_tokens")
+    if isinstance(bt, int) and not isinstance(bt, bool) and 0 <= bt <= 50000:
+        defaults["budget_tokens"] = bt
+    lim = metadata.get("retrieval_limit")
+    if isinstance(lim, int) and not isinstance(lim, bool) and 1 <= lim <= 100:
+        defaults["limit"] = lim
+    return defaults
+
+
+def build_generation_retrieval_context(
+    adapter,
+    *,
+    branch_uid: str,
+    query: str,
+    generation_mode: Any = None,
+    pov_char: Any = None,
+    participants: Any = None,
+    mode: Any = None,
+    strict_pov: Any = None,
+    budget_tokens: Any = None,
+    limit: Any = None,
+):
+    """Build bounded retrieval context text for generation (opt-in via metadata).
+
+    Returns (text, meta) or (None, meta). Fail-soft by caller.
+    """
+    settings = resolve_retrieval_settings(adapter, branch_uid)
+    effective_mode = settings["mode"] if mode is None else mode
+    meta = {
+        "mode": effective_mode,
+        "strict_pov": settings["strict_pov"],
+        "injected": False,
+        "results_count": 0,
+    }
+    if not isinstance(effective_mode, str) or effective_mode == "off":
+        return None, meta
+    q = (query or "").strip() if isinstance(query, str) else ""
+    if not q:
+        return None, meta
+    strict = settings["strict_pov"] if strict_pov is None else bool(strict_pov)
+    rp_like = str(generation_mode or "").strip().lower() in {"rp", "roleplay"}
+    if rp_like:
+        strict = True
+    pov_for_retrieval = pov_char if strict else None
+    preview = preview_retrieval(
+        adapter,
+        branch_uid=branch_uid,
+        query=q,
+        mode=effective_mode,
+        pov_char=pov_for_retrieval,
+        participants=participants,
+        limit=settings["limit"] if limit is None else limit,
+        budget_tokens=settings["budget_tokens"] if budget_tokens is None else budget_tokens,
+    )
+    meta.update({
+        "strict_pov": strict,
+        "effective_mode": preview.get("effective_mode"),
+        "degraded": preview.get("degraded"),
+        "degraded_reason": preview.get("degraded_reason"),
+        "estimated_tokens": preview.get("estimated_tokens", 0),
+        "results_count": len(preview.get("results") or []),
+        "dropped": preview.get("dropped") or [],
+    })
+    results = preview.get("results") or []
+    if not results:
+        return None, meta
+    lines = [
+        "[Retrieval Context]",
+        f"mode: {preview.get('effective_mode') or effective_mode}",
+    ]
+    if preview.get("degraded"):
+        lines.append(f"degraded: {preview.get('degraded_reason') or 'true'}")
+    for item in results:
+        lines.append(f"- [{item.get('source_kind')}] {item.get('title') or item.get('source_uid')}: {item.get('snippet') or ''}")
+    text = "\n".join(lines)
+    meta["injected"] = True
+    return text, meta

@@ -54,3 +54,24 @@ The benchmark now records Blink and Shimmer query timings separately, alongside 
 ## Estaran acceptance v1
 
 `benchmarks/retrieval/estaran_acceptance_v1.json` contains 10 synthetic documents and 12 manually authored queries: RU, UK, EN, JA, ZH, two cross-language cases, hard negative, foreign-branch decoy, secret/POV decoy, stale revision and no-answer case. Scope is an explicit benchmark oracle, not a production ACL implementation. Run the four-channel command against this file after downloading verified models. Reports now include nearest-rank p50/p95 and raw warm per-query timings; repeat on the same machine before comparing. Ground-truth grades are integers 1–5 and must be authorized. Empty-ground-truth queries contribute zero to recall/MRR/nDCG; inspect their returned rankings separately when evaluating abstention. Zero leakage is mandatory but does not establish production authorization correctness.
+
+## Local benchmark run — 2026-12-30 (synthetic acceptance corpus)
+
+Command:
+
+    python scripts/benchmark_retrieval_models.py benchmarks/retrieval/estaran_acceptance_v1.json --k 10
+
+Environment: Windows-11-10.0.26300-SP0, Python 3.14.11, SQLite 3.55.0, model2vec 0.13.0, scipy 1.18.1.
+Corpus: `estaran_acceptance_v1.json` (11 documents, 12 queries, synthetic smoke fixture, SHA-256 `3ec29b14e29dd6ee729b45ce8e5d46d58700547580338274b09908869f718683`).
+Model revisions: blink `6221f95907a4522e78e9e7663ec65bf86edcffa7`, shimmer `b55d696f4d6b8c6b4da8387d9c736b6426aa1aaa`.
+
+| Channel | Recall@10 | MRR | nDCG@10 | Leakage |
+| --- | ---: | ---: | ---: | ---: |
+| FTS | 0.4583 | 0.4167 | 0.4208 | 0 |
+| Blink | 0.8333 | 0.7917 | 0.8026 | 0 |
+| Shimmer | 0.8333 | 0.7500 | 0.7718 | 0 |
+| RRF | 0.8333 | 0.7500 | 0.7681 | 0 |
+
+Latency summary (ms, 12 queries): FTS p50 0.064 / p95 0.383; Blink p50 0.042 / p95 25.36; Shimmer p50 0.351 / p95 9.72; RRF p50 0.008 / p95 0.022. Build: FTS 0.76 ms, models combined 6527 ms.
+
+Limitation: this is a tiny synthetic smoke corpus; do not promote a ranker or change defaults from these numbers alone.

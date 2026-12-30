@@ -2975,6 +2975,12 @@
     "selectBranch": "Zuerst einen Branch auswählen.",
     "running": "Retrieval-Vorschau läuft…",
     "ready": "Vorschau bereit",
-    "error": "Retrieval-Vorschau fehlgeschlagen."
+    "error": "Retrieval-Vorschau fehlgeschlagen.",
+    "strictPov": "Strenger POV (ACL)",
+    "budgetTokens": "Token-Budget",
+    "limit": "Limit",
+    "save": "Retrieval-Einstellungen speichern",
+    "saved": "Retrieval-Einstellungen gespeichert",
+    "saveFailed": "Retrieval-Einstellungen konnten nicht gespeichert werden"
   }
 }

@@ -2975,6 +2975,12 @@
     "selectBranch": "请先选择分支。",
     "running": "正在运行检索预览…",
     "ready": "预览就绪",
-    "error": "检索预览失败。"
+    "error": "检索预览失败。",
+    "strictPov": "严格 POV（ACL）",
+    "budgetTokens": "令牌预算",
+    "limit": "上限",
+    "save": "保存检索设置",
+    "saved": "检索设置已保存",
+    "saveFailed": "无法保存检索设置"
   }
 }

@@ -2975,6 +2975,12 @@
     "selectBranch": "Select a branch first.",
     "running": "Running retrieval preview…",
     "ready": "Preview ready",
-    "error": "Retrieval preview failed."
+    "error": "Retrieval preview failed.",
+    "strictPov": "Strict POV (ACL)",
+    "budgetTokens": "Budget tokens",
+    "limit": "Limit",
+    "save": "Save retrieval settings",
+    "saved": "Retrieval settings saved",
+    "saveFailed": "Could not save retrieval settings"
   }
 }

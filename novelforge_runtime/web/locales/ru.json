@@ -2975,6 +2975,12 @@
     "selectBranch": "Сначала выберите ветку.",
     "running": "Выполняется превью retrieval…",
     "ready": "Превью готово",
-    "error": "Превью retrieval не удалось."
+    "error": "Превью retrieval не удалось.",
+    "strictPov": "Строгий POV (ACL)",
+    "budgetTokens": "Бюджет токенов",
+    "limit": "Лимит",
+    "save": "Сохранить настройки retrieval",
+    "saved": "Настройки retrieval сохранены",
+    "saveFailed": "Не удалось сохранить настройки retrieval"
   }
 }

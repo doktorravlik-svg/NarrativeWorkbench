@@ -2975,6 +2975,12 @@
     "selectBranch": "Sélectionnez d'abord une branche.",
     "running": "Aperçu de récupération en cours…",
     "ready": "Aperçu prêt",
-    "error": "Échec de l'aperçu de récupération."
+    "error": "Échec de l'aperçu de récupération.",
+    "strictPov": "POV strict (ACL)",
+    "budgetTokens": "Budget de tokens",
+    "limit": "Limite",
+    "save": "Enregistrer les paramètres de récupération",
+    "saved": "Paramètres de récupération enregistrés",
+    "saveFailed": "Impossible d'enregistrer les paramètres de récupération"
   }
 }

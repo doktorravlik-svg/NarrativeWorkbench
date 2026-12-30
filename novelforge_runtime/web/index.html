@@ -488,7 +488,16 @@
 <label for="retrievalPov"><span data-i18n="retrieval.pov">POV (optional)</span>
 <input id="retrievalPov" type="text" autocomplete="off" spellcheck="false" placeholder="pov_char">
 </label>
-<div class="toolbar"><button type="button" class="secondary" id="retrievalRun" data-i18n="retrieval.run">Run preview</button><span id="retrievalStatus" class="status" role="status" aria-live="polite"></span></div>
+<label class="check-row"><input type="checkbox" id="retrievalStrictPov" checked> <span data-i18n="retrieval.strictPov">Strict POV (ACL)</span></label>
+<div class="split">
+<label for="retrievalBudget"><span data-i18n="retrieval.budgetTokens">Budget tokens</span>
+<input id="retrievalBudget" type="number" min="0" max="50000" step="50" value="1200">
+</label>
+<label for="retrievalLimit"><span data-i18n="retrieval.limit">Limit</span>
+<input id="retrievalLimit" type="number" min="1" max="100" step="1" value="10">
+</label>
+</div>
+<div class="toolbar"><button type="button" class="secondary" id="retrievalRun" data-i18n="retrieval.run">Run preview</button><button type="button" class="secondary" id="saveRetrievalSettings" data-i18n="retrieval.save">Save retrieval settings</button><span id="retrievalStatus" class="status" role="status" aria-live="polite"></span></div>
 <div id="retrievalResults" class="stack" aria-live="polite"></div>
 <p class="muted" data-i18n="retrieval.hint">Dry-run only: results are not injected into generation. Semantic/vector channel is unavailable; hybrid uses lexical channels with explicit degradation.</p>
 </section>

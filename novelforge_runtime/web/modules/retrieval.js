@@ -89,8 +89,59 @@ export function createRetrievalFeature(deps) {
     }
   }
 
+  function loadSettings() {
+    try {
+      const h = state?.hierarchyCache || state?.hierarchy || {};
+      let meta = h.project?.metadata;
+      if (typeof meta === "string") { try { meta = JSON.parse(meta); } catch { meta = {}; } }
+      if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+      const mode = typeof meta.retrieval_mode === "string" ? meta.retrieval_mode : "off";
+      const modeEl = $("retrievalMode");
+      if (modeEl && Array.from(modeEl.options).some(o => o.value === mode)) modeEl.value = mode;
+      const strictEl = $("retrievalStrictPov");
+      if (strictEl) strictEl.checked = meta.retrieval_strict_pov !== false;
+      const budgetEl = $("retrievalBudget");
+      if (budgetEl && Number.isInteger(meta.retrieval_budget_tokens)) budgetEl.value = meta.retrieval_budget_tokens;
+      const limitEl = $("retrievalLimit");
+      if (limitEl && Number.isInteger(meta.retrieval_limit)) limitEl.value = meta.retrieval_limit;
+    } catch {}
+  }
+
+  async function saveSettings() {
+    const branchUid = state?.branch || null;
+    if (!branchUid) { setStatus(t("retrieval.selectBranch", "Select a branch first."), true); return; }
+    const btn = $("saveRetrievalSettings");
+    if (btn) btn.disabled = true;
+    try {
+      const branches = await api("/api/branches");
+      const branch = (branches?.branches || []).find(b => b && b.branch_uid === branchUid);
+      if (!branch) throw new Error("branch not found");
+      const mode = $("retrievalMode")?.value || "off";
+      const strict = !!$("retrievalStrictPov")?.checked;
+      const budget = Number($("retrievalBudget")?.value || 1200);
+      const limit = Number($("retrievalLimit")?.value || 10);
+      await api("/api/project/metadata", {
+        branch_uid: branchUid,
+        expected_version: branch.state_version,
+        fields: {
+          retrieval_mode: mode,
+          retrieval_strict_pov: strict,
+          retrieval_budget_tokens: budget,
+          retrieval_limit: limit,
+        },
+      });
+      setStatus(t("retrieval.saved", "Retrieval settings saved"));
+    } catch (e) {
+      setStatus(e?.message || t("retrieval.saveFailed", "Could not save retrieval settings"), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function bind() {
     $("retrievalRun")?.addEventListener("click", run);
+    $("saveRetrievalSettings")?.addEventListener("click", saveSettings);
+    loadSettings();
   }
 
   return { bind };

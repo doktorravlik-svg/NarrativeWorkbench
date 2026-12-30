@@ -2975,6 +2975,12 @@
     "selectBranch": "Спочатку виберіть гілку.",
     "running": "Виконується превʼю retrieval…",
     "ready": "Превʼю готове",
-    "error": "Превʼю retrieval не вдалося."
+    "error": "Превʼю retrieval не вдалося.",
+    "strictPov": "Суворий POV (ACL)",
+    "budgetTokens": "Бюджет токенів",
+    "limit": "Ліміт",
+    "save": "Зберегти налаштування retrieval",
+    "saved": "Налаштування retrieval збережено",
+    "saveFailed": "Не вдалося зберегти налаштування retrieval"
   }
 }

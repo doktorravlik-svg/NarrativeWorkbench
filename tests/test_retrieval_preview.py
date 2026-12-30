@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from novelforge_adapter import Adapter
-from novelforge_runtime.retrieval_orchestrator import preview_retrieval
+from novelforge_runtime.retrieval_orchestrator import preview_retrieval, build_generation_retrieval_context
 from novelforge_runtime.web import create_server
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
@@ -121,3 +121,45 @@ class RetrievalPreviewHttpTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RetrievalGenerationContextTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        _seed(self.a)
+        self.a.db.conn.execute(
+            "INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+            ("p1", "story-1", "Project", "", "{}", 1, 1),
+        )
+        self.a.db.conn.commit()
+
+    def tearDown(self):
+        self.a.close()
+
+    def _set_meta(self, meta):
+        self.a.db.conn.execute(
+            "UPDATE writing_projects SET metadata=? WHERE project_uid='p1'",
+            (json.dumps(meta),),
+        )
+        self.a.db.conn.commit()
+
+    def test_default_off_returns_none(self):
+        text, meta = build_generation_retrieval_context(
+            self.a, branch_uid="b1", query="lantern", generation_mode="Novel",
+        )
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))
+
+    def test_configured_auto_injects_retrieval_context(self):
+        self._set_meta({
+            "retrieval_mode": "auto",
+            "retrieval_strict_pov": True,
+            "retrieval_budget_tokens": 1200,
+            "retrieval_limit": 10,
+        })
+        text, meta = build_generation_retrieval_context(
+            self.a, branch_uid="b1", query="lantern", generation_mode="Novel",
+        )
+        self.assertIsInstance(text, str)
+        self.assertIn("[Retrieval Context]", text)
+        self.assertTrue(meta.get("injected"))
+        self.assertGreater(meta.get("results_count", 0), 0)
