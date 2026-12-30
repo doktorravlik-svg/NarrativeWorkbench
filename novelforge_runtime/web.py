@@ -1357,6 +1357,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     results = adapter.search_narrative(
                         branch_uid, needle, pov_char=pov_char, kinds=kinds or None, limit=limit, mode=mode)
                     self._send(200, {"ok": True, "results": results})
+                elif parsed.path == "/api/search/fts-inspect":
+                    branch_uid = (query.get("branch_uid") or [""])[0]
+                    if not branch_uid:
+                        raise ValueError("branch_uid is required")
+                    sample_limit = self._query_int(query, "sample_limit", 20, 1, 200)
+                    result = adapter.inspect_fts_index(branch_uid, sample_limit=sample_limit)
+                    self._send(200, {"ok": True, "inspect": result})
                 elif parsed.path == "/api/relationships/matrix":
                     # Phase 4: character co-occurrence matrix + declared links (read-only).
                     branch_uid = (query.get("branch_uid") or [""])[0]
@@ -2719,6 +2726,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         raise ValueError("pov_char must be text")
                     result = inspect_narrative_style(settings or {}, generation_mode=mode, pov_char=pov_char)
                     self._send(200, {"ok": True, "preview": result})
+                elif self.path == "/api/search/fts-repair":
+                    branch_uid = data.get("branch_uid")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    expected = data.get("expected_version")
+                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+                        raise ValueError("expected_version must be a non-negative integer")
+                    reason = data.get("reason")
+                    if not isinstance(reason, str) or not reason.strip():
+                        raise ValueError("reason is required")
+                    result = adapter.repair_fts_index(branch_uid.strip(), expected, reason)
+                    self._send(200, {"ok": True, "repair": result})
                 elif self.path == "/api/module-policy/preview":
                     style = data.get("style")
                     preferences = data.get("preferences")

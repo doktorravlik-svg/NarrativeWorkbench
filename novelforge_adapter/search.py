@@ -83,6 +83,133 @@ class SearchMixin:
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fts_narrative_trigram'"))
 
 
+    def _canonical_fts_rows(self, branch_uid):
+        """Canonical rows that should be present in the FTS narrative index."""
+        rows = []
+        for kind, table, uid_col, parent_col, title_col, body_col, predicate in (
+            ("scene_draft", "writing_scene_drafts", "draft_uid", "scene_uid", "''", "content", "status='accepted'"),
+            ("chapter_draft", "writing_chapter_drafts", "draft_uid", "chapter_uid", "''", "content", "status='accepted'"),
+            ("freeform_draft", "writing_freeform_drafts", "draft_uid", "document_uid", "''", "content", "status='accepted'"),
+            ("scene_note", "writing_scene_notes", "note_uid", "scene_uid", "note_type", "content", "lifecycle_state='active'"),
+            ("ledger", "ledger", "record_uid", "rec_type", "field_path", "now_value", "lifecycle_state='active' AND assertion_status='active'"),
+        ):
+            sql = (f"SELECT {uid_col} AS source_uid, {parent_col} AS parent_uid, "
+                   f"{title_col} AS title, {body_col} AS body FROM {table} "
+                   f"WHERE branch_uid=? AND {predicate}")
+            for row in self.db.query(sql, (branch_uid,)):
+                rows.append({
+                    "source_kind": kind,
+                    "source_uid": row["source_uid"],
+                    "parent_uid": row["parent_uid"],
+                    "title": row["title"] or "",
+                    "body": row["body"] or "",
+                })
+        return rows
+
+    def _fts_table_present(self, name):
+        return bool(self.db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)))
+
+    def inspect_fts_index(self, branch_uid, sample_limit=20):
+        """Read-only FTS parity diagnostics against canonical accepted/active rows."""
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
+            raise StorageError("unknown branch")
+        if isinstance(sample_limit, bool) or not isinstance(sample_limit, int) or not 1 <= sample_limit <= 200:
+            raise StorageError("sample_limit must be between 1 and 200")
+        canonical = self._canonical_fts_rows(branch_uid)
+        expected = {(r["source_kind"], r["source_uid"]): r for r in canonical}
+
+        def _compare_table(table_name):
+            present = self._fts_table_present(table_name)
+            if not present:
+                return {"present": False, "canonical_count": len(expected), "index_count": 0,
+                        "missing": [], "orphan": [], "stale": [],
+                        "missing_count": len(expected), "orphan_count": 0, "stale_count": 0}
+            actual_rows = self.db.query(
+                f"SELECT source_kind, source_uid, parent_uid, title, body FROM {table_name} WHERE branch_uid=?",
+                (branch_uid,))
+            actual = {}
+            for row in actual_rows:
+                key = (row["source_kind"], row["source_uid"])
+                actual[key] = {"source_kind": row["source_kind"], "source_uid": row["source_uid"],
+                               "parent_uid": row["parent_uid"], "title": row["title"] or "",
+                               "body": row["body"] or ""}
+            missing = [k for k in sorted(expected) if k not in actual]
+            orphan = [k for k in sorted(actual) if k not in expected]
+            stale = []
+            for key in sorted(expected):
+                if key in actual:
+                    exp = expected[key]
+                    act = actual[key]
+                    if (str(exp["parent_uid"] or "") != str(act["parent_uid"] or "")
+                            or str(exp["title"] or "") != str(act["title"] or "")
+                            or str(exp["body"] or "") != str(act["body"] or "")):
+                        stale.append(key)
+            return {
+                "present": True,
+                "canonical_count": len(expected),
+                "index_count": len(actual),
+                "missing_count": len(missing),
+                "orphan_count": len(orphan),
+                "stale_count": len(stale),
+                "missing": [{"source_kind": k[0], "source_uid": k[1]} for k in missing[:sample_limit]],
+                "orphan": [{"source_kind": k[0], "source_uid": k[1]} for k in orphan[:sample_limit]],
+                "stale": [{"source_kind": k[0], "source_uid": k[1]} for k in stale[:sample_limit]],
+                "truncated": (len(missing) > sample_limit or len(orphan) > sample_limit or len(stale) > sample_limit),
+            }
+
+        primary = _compare_table("fts_narrative")
+        trigram = _compare_table("fts_narrative_trigram")
+        trigram_enabled = self._trigram_search_enabled()
+        healthy = (primary["missing_count"] == 0 and primary["orphan_count"] == 0 and primary["stale_count"] == 0)
+        return {
+            "branch_uid": branch_uid,
+            "read_only": True,
+            "fts_narrative": primary,
+            "fts_narrative_trigram": trigram,
+            "trigram_enabled": trigram_enabled,
+            "healthy": healthy,
+        }
+
+    def repair_fts_index(self, branch_uid, expected_version, reason=""):
+        """Rebuild FTS derived rows for one branch (canonical tables untouched)."""
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            raise StorageError("branch_uid is required")
+        if isinstance(expected_version, bool) or not isinstance(expected_version, int) or expected_version < 0:
+            raise StorageError("expected_version must be a non-negative integer")
+        if not isinstance(reason, str) or not reason.strip():
+            raise StorageError("reason is required")
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch changed")
+            canonical = self._canonical_fts_rows(branch_uid)
+            rebuilt = {"fts_narrative": 0, "fts_narrative_trigram": 0}
+            for table in ("fts_narrative", "fts_narrative_trigram"):
+                if not self._fts_table_present(table):
+                    continue
+                self.db.exec(f"DELETE FROM {table} WHERE branch_uid=?", (branch_uid,))
+                for row in canonical:
+                    self.db.exec(
+                        f"INSERT INTO {table}(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+                        f"VALUES (?,?,?,?,?,?)",
+                        (branch_uid, row["source_kind"], row["source_uid"],
+                         row["parent_uid"], row["title"], row["body"]))
+                    rebuilt[table] += 1
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return {
+            "ok": True,
+            "branch_uid": branch_uid,
+            "reason": reason.strip(),
+            "rebuilt_counts": rebuilt,
+            "inspect": self.inspect_fts_index(branch_uid),
+        }
+
     def _literal_narrative_search(self, branch_uid, query, pov_char, participants, kinds, limit):
         """Canonical exact substring scan, deterministic source/UID order, no ranking."""
         if not query or (kinds is not None and not kinds):
