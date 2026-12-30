@@ -193,6 +193,7 @@ def build_generation_module_context(
         f"policy.enabled_injectable: {', '.join(injectable_enabled)}",
     ]
     body_blocks = []
+    injected_modules = []
     used_tokens = _estimate_tokens("\n".join(header))
     remaining = max(0, cap - used_tokens)
 
@@ -228,6 +229,7 @@ def build_generation_module_context(
             block = "\n".join(lines).strip()
             est = _estimate_tokens(block)
         body_blocks.append(block)
+        injected_modules.append(mid)
         remaining = max(0, remaining - est)
         if remaining <= 0:
             break
@@ -237,6 +239,7 @@ def build_generation_module_context(
 
     text = "\n".join(header + [""] + body_blocks)
     meta["injected"] = True
+    meta["injected_modules"] = injected_modules
     meta["estimated_tokens"] = _estimate_tokens(text)
     return text, meta
 
@@ -280,6 +283,7 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
             "reason": "omitted_for_rp_pov_safety",
             "lines": [],
             "source": "get_continuity_index",
+            "pov_filtered": True,
             "items_total": 0,
             "items_included": 0,
             "trimmed_items": 0,
@@ -304,6 +308,7 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
             "status": "ok",
             "lines": lines,
             "source": "get_continuity_index",
+            "pov_filtered": True,
             "items_total": total,
             "items_included": min(total, item_limit),
             "trimmed_items": trimmed,
@@ -328,6 +333,7 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
         "status": "ok",
         "lines": lines,
         "source": "get_continuity_index",
+        "pov_filtered": False,
         "items_total": total,
         "items_included": min(total, item_limit),
         "trimmed_items": trimmed,
@@ -486,6 +492,8 @@ def preview_module_context(
         entry["items_total"] = built.get("items_total")
         entry["items_included"] = built.get("items_included")
         entry["trimmed_items"] = built.get("trimmed_items", 0)
+        if "pov_filtered" in built:
+            entry["pov_filtered"] = built.get("pov_filtered")
         body_blocks.append(block)
         remaining = max(0, remaining - est)
         modules.append(entry)

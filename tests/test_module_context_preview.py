@@ -179,6 +179,7 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertIn("[plot_threads]", text)
         self.assertTrue(meta.get("injected"))
         self.assertIn("plot_threads", meta.get("enabled_injectable") or [])
+        self.assertEqual(meta.get("injected_modules"), ["plot_threads"])
 
     def test_non_injectable_modules_do_not_create_block(self):
         # continuity is enabled by novel style but is not injectable (safety boundary)
@@ -233,6 +234,7 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertIn("Villain", text)
         self.assertTrue(meta.get("injected"))
         self.assertIn("mentions", meta.get("enabled_injectable") or [])
+        self.assertEqual(meta.get("injected_modules"), ["mentions"])
 
     def test_mentions_pov_filter_only_known_actors(self):
         self.a.get_continuity_index = lambda branch_uid: {
@@ -252,6 +254,7 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         mods = {m["id"]: m for m in preview["modules"]}
         mentions = mods["mentions"]
         self.assertEqual(mentions["status"], "preview_ok")
+        self.assertTrue(mentions.get("pov_filtered"))
         joined = "\n".join(mentions.get("lines") or [])
         self.assertIn("Hero", joined)
         self.assertNotIn("Villain", joined)

@@ -758,6 +758,7 @@ class NovelForgeRuntime:
             system_parts.append(module_context_text)
             diagnostic("runtime_module_context_injected",
                        style=(module_context_meta or {}).get("style"),
+                       injected_modules=(module_context_meta or {}).get("injected_modules"),
                        enabled_injectable=(module_context_meta or {}).get("enabled_injectable"),
                        estimated_tokens=(module_context_meta or {}).get("estimated_tokens"))
         if output_lang:

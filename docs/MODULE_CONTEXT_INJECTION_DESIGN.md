@@ -196,3 +196,64 @@ When implementation starts, place code so it survives planned splits:
 - Web endpoint stays isolated (future `routes/module_policy.py` when `web_api.py` is split into package).
 - UI should move toward `modules/module-policy.js` when `app.js` is decomposed; keep DOM ids/names stable.
 - Do not add heavy dialog markup to `index.html`; current panel is a small `<details>` block inside Generate.
+
+## 11. POV-safe continuity signals design (draft, not implemented)
+
+Status: **design only**. `continuity` stays `injectable=false` until this design is implemented and reviewed.
+
+Goal: allow the `continuity` module to contribute a bounded, deterministic, **POV-safe** signal block without leaking author-only continuity notes, secrets, or future plot knowledge into RP/POV context.
+
+### 11.1 Allowed signal sources (POV-safe candidates)
+
+Only data that is already visible to the POV/participants, or that passes the existing ACL:
+
+1. **Active scene presence:** names of `pov_char` + `participants` and current scene location (already in the main context). Use only labels already present in context; no extra hidden identifiers.
+2. **Explicit scene continuity declarations for allowed actors:** entries from scene continuity metadata (`requires_presence`, `establishes_presence`, `arrivals`, `departures`, `requires`/`establishes` character links) only when the referenced character is in `allowed_actors`.
+3. **ACL-validated fact/event references:** any ledger-backed fact/knowledge/clue/event ref must pass `acl.can_inject(rec, pov_char, participants)` and `acl.can_narrate(rec, pov_char)`; fail-closed (drop) on any error.
+4. **Current location continuity:** current scene location label; character location timeline (`get_character_location_timeline`) only for allowed characters and only if it does not expose future/secret events.
+
+### 11.2 Forbidden sources (never injected into RP/POV)
+
+- Author-only continuity review notes / `continuity_review` author notes / metadata issues (these are author-facing).
+- Any fact/event/secret not proven POV-safe by ACL.
+- Full continuity index (`get_continuity_index`): currently author-declared and not ACL-filtered; if ever used, it must first be filtered to `allowed_actors` and only character labels (the `mentions` injector already does this limited variant).
+- Future chapters/scenes, draft-only notes, candidate text not yet accepted.
+
+### 11.3 Modes
+
+- `mode == "RP"`: allow only presence/location signals restricted to `allowed_actors`; if no `pov_char`/`participants`, omit the whole continuity block (`omitted_for_rp_pov_safety`).
+- Novel/Co-writer: same filtering; author-only notes still forbidden.
+- Any POV-limited request (`pov_char` given): only `allowed_actors` signals; no omniscient continuity facts.
+
+### 11.4 Proposed algorithm
+
+1. `allowed_actors = {pov_char} ∪ participants` (normalized strings).
+2. If `mode` is RP-like and `allowed_actors` is empty -> omit (`omitted_for_rp_pov_safety`).
+3. Collect candidate signals from step 11.1; drop any whose actor is not in `allowed_actors`.
+4. For each fact/event ref, run ACL checks; drop on fail/exception.
+5. Deterministically sort by `(kind, id/label)`.
+6. Cap: max 5 items / `planned_budget_tokens` (180), then apply shared module-context budget.
+7. Emit compact lines, e.g. `- presence: Hero (allowed)`, `- location: Harbor`.
+8. On any capability error: omit module (fail-soft), record reason in diagnostics.
+
+### 11.5 Status / diagnostics
+
+- `continuity` remains `injectable=false` in the host registry until implemented.
+- When implemented, `injection_status` becomes `injectable` and diagnostics record `injected_modules` (already added).
+- Preview endpoint should report per-item `reason` for omissions (`actor_not_allowed`, `acl_denied`, `author_only_note_forbidden`).
+
+### 11.6 Test matrix (when implemented)
+
+- POV filter: only allowed actors appear; other actors/locations/facts excluded.
+- RP without POV/participants: continuity omitted.
+- Author-only `continuity_review` notes never appear in prompt/context/preview.
+- ACL-denied fact/event dropped (fail-closed).
+- Budget trim and deterministic ordering.
+- Regression: continuity never becomes required-injectable; `missing_required` still does not block generation.
+
+### 11.7 Open questions
+
+1. Should current location be included for non-allowed locations if they are already in the main context pack? (Recommendation: only if already present in primary context.)
+2. How to expose author-only continuity review notes to the author UI without making them injectable? (Keep separate author-facing surface.)
+3. Should continuity signals be limited to the current scene window only, or include previous scene? (Recommendation: current scene only for first slice.)
+4. Which ACL helper is authoritative for candidate facts: `can_inject` + `can_narrate` (as in `audit_narrative_threads`) — confirm reuse.
