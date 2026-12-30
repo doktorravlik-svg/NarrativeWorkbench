@@ -98,10 +98,10 @@ HOST_MODULE_CAPABILITIES: dict[str, dict[str, Any]] = {
     },
     "graph_analysis": {
         "available": True,
-        "injectable": False,
+        "injectable": True,
         "label": "Graph / Impact Analysis",
         "reason": "Knowledge graph and impact graph APIs exist.",
-        "injection_note": "Not injectable yet: bounded graph-summary injector not wired (design-ready candidate).",
+        "injection_note": "Bounded graph-summary (get_knowledge_graph, POV/ACL-filtered, compact edge summary).",
         "planned_budget_tokens": 240,
     },
 }

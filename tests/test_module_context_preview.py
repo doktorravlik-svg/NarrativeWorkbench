@@ -201,3 +201,15 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
         self.assertIsNone(text)
         self.assertFalse(meta.get("injected"))
+
+    def test_enabled_injectable_graph_analysis_builds_block(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {"graph_analysis": True},
+        })
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsInstance(text, str)
+        self.assertIn("[Module Context]", text)
+        self.assertIn("[graph_analysis]", text)
+        self.assertTrue(meta.get("injected"))
+        self.assertIn("graph_analysis", meta.get("enabled_injectable") or [])

@@ -268,6 +268,8 @@
 
   - **2026-12-30 (3C real injector slice, user-approved):** по явному подтверждению пользователя реализован ограниченный реальный injector-path (без blocking). `plot_threads` помечен `injectable=true` в host registry (bounded deterministic summary, `audit_narrative_threads`, POV/ACL-filtered; token cap). `build_generation_module_context()` добавлен в `module_context.py`; `runtime.generate()` инжектит блок `[Module Context]` только когда проектный `module_style` сохранён и есть injectable+enabled модули (opt-in), после обычного context text и до output_lang; fail-soft diagnostic on error. `continuity` остаётся не-injectable (RP/POV boundary). Missing required по-прежнему не блокирует генерацию. Тесты: `tests/test_module_context_preview.py` (+4, всего 9).
 
+  - **2026-12-30 (3C real injector slice #2):** `graph_analysis` помечен `injectable=true` (bounded compact summary, `get_knowledge_graph`, POV/ACL-filtered, max 5 edges + counts; token cap). Реальный injection идёт тем же opt-in путём (`build_generation_module_context()` / `runtime.generate()`), без blocking. `continuity`/остальные non-injectable без изменений. Тест: `tests/test_module_context_preview.py` (+1).
+
 Важно: есть **три разных понятия «стиль»**, которые планируем явно развести в коде и UI (не смешивать!):
 1. `module_policy.py` — 6 «module styles» (`novel`, `descriptive`, `co_writer`, `rp`, `analysis`, `revision`) выбирающих аналитические модули (`context_inspector`, `continuity`, `timeline`, `mentions`, `plot_threads`, `character_arcs`, `voice`, `pacing`, `travel`, `lexicon`, `graph_analysis`).
 2. `narrative_style.py` — 15 литературных стилей `STYLE_IDS` (`style_restrained_literary`, …) для текста прозы.
