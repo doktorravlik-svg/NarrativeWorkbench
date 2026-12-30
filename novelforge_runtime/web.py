@@ -35,7 +35,7 @@ from .runtime import (GenerationInProgress, resolve_output_lang, output_language
                        resolve_author_voice_sample, resolve_author_note_for_generation,
                        apply_author_note)
 from .core_prompt import build_core_prompt
-from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore
+from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore, inspect_narrative_style
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -2642,6 +2642,18 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                                    name_override=name_override,
                                                    storage_format=fmt)
                         self._send(200, {"ok": True, "result": result})
+                elif self.path == "/api/narrative-style/preview":
+                    settings = data.get("settings")
+                    if settings is not None and not isinstance(settings, dict):
+                        raise ValueError("settings must be an object or null")
+                    mode = data.get("mode")
+                    if mode is not None and (not isinstance(mode, str) or not mode.strip()):
+                        raise ValueError("mode must be text")
+                    pov_char = data.get("pov_char")
+                    if pov_char is not None and not isinstance(pov_char, str):
+                        raise ValueError("pov_char must be text")
+                    result = inspect_narrative_style(settings or {}, generation_mode=mode, pov_char=pov_char)
+                    self._send(200, {"ok": True, "preview": result})
                 elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",
                                    "/api/narrative-style-presets/delete", "/api/narrative-style-presets/export",
                                    "/api/narrative-style-presets/import"):

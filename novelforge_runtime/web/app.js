@@ -1078,6 +1078,111 @@ function bindNarrativeStyleControls(){
     input.click();
   });
 
+  function _renderNarrativeStylePreview(preview){
+    const box = $("narrativeStylePreview");
+    if(!box) return;
+    box.replaceChildren();
+    if(!preview || typeof preview !== "object") return;
+    const addLine = (label, value) => {
+      const row = document.createElement("div");
+      const b = document.createElement("strong");
+      b.textContent = String(label || "") + ": ";
+      row.appendChild(b);
+      row.appendChild(document.createTextNode(String(value ?? "")));
+      box.appendChild(row);
+    };
+    const addBlock = (label, value) => {
+      if(!value) return;
+      const row = document.createElement("div");
+      const b = document.createElement("strong");
+      b.textContent = String(label || "") + ":";
+      row.appendChild(b);
+      const pre = document.createElement("div");
+      pre.textContent = String(value);
+      pre.style.whiteSpace = "pre-wrap";
+      pre.style.marginTop = "4px";
+      row.appendChild(pre);
+      box.appendChild(row);
+    };
+
+    const budget = Number($("contextBudget")?.value || 0);
+    const est = Number(preview.estimated_tokens_approx || 0);
+    const before = Number.isFinite(budget) && budget > 0 ? budget : null;
+    const after = before != null ? Math.max(0, before - est) : null;
+    addLine(_narrativeStyleText("editor.generate.narrativePreviewTokens", "Narrative guidance (approx.)"), `≈${est} tokens (${Number(preview.char_count||0)} chars)`);
+    if(before != null){
+      addLine(_narrativeStyleText("editor.generate.narrativePreviewBudget", "Context budget comparison"), `${_narrativeStyleText("editor.generate.narrativePreviewBefore", "before")}: ${before} / ${_narrativeStyleText("editor.generate.narrativePreviewAfter", "after with guidance")}: ${after} (${_narrativeStyleText("editor.generate.narrativePreviewApprox", "approx., chars/4")})`);
+    }
+    const badge = $("tokenBudgetBadge");
+    if(badge && !badge.hidden && badge.textContent){
+      addLine(_narrativeStyleText("editor.generate.narrativePreviewCurrentContext", "Current context preview"), badge.textContent);
+    }
+
+    const prio = Array.isArray(preview.priority_order) ? preview.priority_order : [];
+    if(prio.length){
+      addLine(_narrativeStyleText("editor.generate.narrativePreviewPriority", "Priority"), prio.join(" > "));
+    }
+    if(preview.budget_note){
+      addLine(_narrativeStyleText("editor.generate.narrativePreviewNote", "Note"), String(preview.budget_note));
+    }
+
+    const conflicts = Array.isArray(preview.conflicts) ? preview.conflicts : [];
+    const conflictsTitle = document.createElement("div");
+    const cb = document.createElement("strong");
+    cb.textContent = _narrativeStyleText("editor.generate.narrativePreviewConflicts", "Conflicts / warnings") + ": ";
+    conflictsTitle.appendChild(cb);
+    conflictsTitle.appendChild(document.createTextNode(conflicts.length ? String(conflicts.length) : _narrativeStyleText("editor.generate.narrativePreviewNoConflicts", "none")));
+    box.appendChild(conflictsTitle);
+    for(const c of conflicts){
+      if(!c || typeof c !== "object") continue;
+      const item = document.createElement("div");
+      item.textContent = `[${String(c.severity || "info")}] ${String(c.code || "conflict")}: ${String(c.message || "")}`;
+      box.appendChild(item);
+    }
+
+    const mapping = (preview.mapping && typeof preview.mapping === "object") ? preview.mapping : null;
+    if(mapping){
+      const m = document.createElement("div");
+      const mb = document.createElement("strong");
+      mb.textContent = _narrativeStyleText("editor.generate.narrativePreviewMapping", "Module mapping (advisory, not wired)") + ": ";
+      m.appendChild(mb);
+      const parts = [];
+      if(mapping.genre && typeof mapping.genre === "object"){
+        const rec = Array.isArray(mapping.genre.recommended) ? mapping.genre.recommended.join(", ") : "";
+        parts.push(`genre -> ${rec}${mapping.genre.note ? ` (${mapping.genre.note})` : ""}`);
+      }
+      if(mapping.style && typeof mapping.style === "object"){
+        const rec = Array.isArray(mapping.style.recommended) ? mapping.style.recommended.join(", ") : "";
+        parts.push(`style -> ${rec}${mapping.style.note ? ` (${mapping.style.note})` : ""}`);
+      }
+      if(!parts.length) parts.push(_narrativeStyleText("editor.generate.narrativePreviewNoMapping", "no genre/style mapping for current selection"));
+      if(mapping.note) parts.push(String(mapping.note));
+      m.appendChild(document.createTextNode(parts.join(" | ")));
+      box.appendChild(m);
+    }
+
+    addBlock(_narrativeStyleText("editor.generate.narrativePreviewGuidance", "Guidance preview"), preview.guidance_text || _narrativeStyleText("editor.generate.narrativePreviewEmpty", "(no narrative guidance)"));
+  }
+
+  $("previewNarrativeStyle")?.addEventListener("click", async () => {
+    const btn = $("previewNarrativeStyle");
+    const statusEl = $("narrativeStyleStatus");
+    if(btn) btn.disabled = true;
+    try {
+      const settings = getNarrativeStyleSettings();
+      const mode = $("mode")?.value || null;
+      const pov = $("generatePov")?.value || $("metaPov")?.value || null;
+      const data = await api("/api/narrative-style/preview", {settings, mode, pov_char: pov});
+      _renderNarrativeStylePreview(data?.preview || null);
+      if(statusEl) statusEl.textContent = _narrativeStyleText("editor.generate.narrativePreviewReady", "Preview updated");
+    } catch(e) {
+      if(statusEl) statusEl.textContent = _narrativeStyleText("editor.generate.narrativePreviewFailed", "Preview failed") + (e?.message?": "+e.message:"");
+      notify(e.message, true);
+    } finally {
+      if(btn) btn.disabled = false;
+    }
+  });
+
   // Initial load (best-effort).
   refreshNarrativeStylePresets().catch(() => {});
 }

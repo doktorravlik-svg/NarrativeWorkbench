@@ -359,3 +359,139 @@ class NarrativeStylePresetStore:
             "created_at": p.get("created_at"),
             "updated_at": p.get("updated_at"),
         }
+
+
+# --- 3B: Conflict Inspector / advisory genre-style mapping -------------------
+# Advisory only (NOT wired to generation, NOT mutating NovelForge_v2.2.4.json).
+# Module IDs reference module_policy.MODULE_IDS for human guidance.
+
+GENRE_MODULE_SUGGESTIONS = {
+    "mystery": {"recommended": ["continuity", "timeline", "mentions", "plot_threads"], "note": "Track clues, timeline, and suspects."},
+    "thriller": {"recommended": ["pacing", "timeline", "plot_threads"], "note": "Keep pressure, pacing, and cause/effect tight."},
+    "romance": {"recommended": ["character_arcs", "voice", "mentions"], "note": "Prioritize relationship arcs and character voice."},
+    "fantasy": {"recommended": ["continuity", "timeline", "plot_threads", "travel"], "note": "Track world rules, lore continuity, and travel."},
+    "science_fiction": {"recommended": ["continuity", "timeline", "plot_threads"], "note": "Track world rules, causality, and tech consistency."},
+    "horror": {"recommended": ["pacing", "voice", "continuity"], "note": "Control dread pacing and sensory consistency."},
+    "historical_fiction": {"recommended": ["continuity", "timeline", "travel", "mentions"], "note": "Track timeline, setting details, and references."},
+    "literary_fiction": {"recommended": ["character_arcs", "voice", "pacing"], "note": "Prioritize interiority, voice, and thematic arcs."},
+    "young_adult": {"recommended": ["character_arcs", "voice", "pacing"], "note": "Prioritize voice, agency, and pacing."},
+    "adventure": {"recommended": ["pacing", "travel", "plot_threads"], "note": "Track movement, stakes, and momentum."},
+    "dystopian": {"recommended": ["continuity", "plot_threads", "character_arcs"], "note": "Track world rules and social stakes."},
+    "comedy": {"recommended": ["voice", "pacing", "mentions"], "note": "Preserve comedic voice and timing."},
+    "drama": {"recommended": ["character_arcs", "voice", "continuity"], "note": "Prioritize emotional causality and character arcs."},
+    "noir": {"recommended": ["voice", "continuity", "plot_threads"], "note": "Preserve noir voice and clue consistency."},
+    "western": {"recommended": ["travel", "pacing", "continuity"], "note": "Track place, movement, and stakes."},
+    "cyberpunk": {"recommended": ["continuity", "plot_threads", "voice"], "note": "Track world systems and stylistic voice."},
+    "space_opera": {"recommended": ["plot_threads", "travel", "continuity"], "note": "Track factions, travel/scale, and continuity."},
+    "urban_fantasy": {"recommended": ["continuity", "mentions", "plot_threads"], "note": "Track hidden-world rules and character links."},
+    "epic_fantasy": {"recommended": ["continuity", "timeline", "plot_threads", "travel", "mentions"], "note": "Track lore, timeline, factions, and travel."},
+    "gothic_horror": {"recommended": ["voice", "pacing", "continuity"], "note": "Sustain atmosphere, dread pacing, and motif consistency."},
+    "psychological_horror": {"recommended": ["voice", "character_arcs", "pacing"], "note": "Track unreliable perception, tension, and character state."},
+    "post_apocalyptic": {"recommended": ["continuity", "travel", "plot_threads"], "note": "Track survival constraints, routes, and resource logic."},
+}
+
+STYLE_MODULE_SUGGESTIONS = {
+    "style_camera_objective": {"recommended": ["continuity", "pacing"], "note": "Objective camera benefits from continuity and scene pacing checks."},
+    "style_minimal": {"recommended": ["pacing", "voice"], "note": "Minimal prose benefits from pacing and voice consistency checks."},
+    "style_dynamic_thriller": {"recommended": ["pacing", "timeline"], "note": "Thriller pacing benefits from timeline/pacing checks."},
+    "style_psychological_realism": {"recommended": ["character_arcs", "voice"], "note": "Interior realism benefits from arcs and voice checks."},
+    "style_epistolary": {"recommended": ["voice", "continuity", "mentions"], "note": "Epistolary form benefits from voice/continuity checks."},
+}
+
+PRIORITY_ORDER = [
+    "canon_acl_output_contract",
+    "output_lang_core_mode",
+    "user_explicit_custom_bounded",
+    "style_genre_dimensions",
+    "tone_intensity",
+]
+
+
+def _estimate_tokens_approx(text):
+    if not text:
+        return 0
+    # Same rough heuristic as context budget fallback (chars/4), shown as ≈ in UI.
+    return max(1, len(str(text)) // 4)
+
+
+def inspect_narrative_style(settings=None, *, generation_mode=None, pov_char=None):
+    """Deterministic dry-run/preview for 3B. No side effects, no LLM calls."""
+    normalized = _normalize_ns_settings(settings or {})
+    guidance = compose_narrative_guidance(**normalized) if normalized else ""
+    est_tokens = _estimate_tokens_approx(guidance)
+    conflicts = []
+
+    style_id = normalized.get("style_id")
+    genre_id = normalized.get("genre_id")
+    tone_id = normalized.get("tone_id")
+    intensity = int(normalized.get("intensity", 50))
+    custom = normalized.get("custom_instruction") or ""
+    dims = normalized.get("dimensions") if isinstance(normalized.get("dimensions"), dict) else {}
+
+    # Conflicts / warnings (advisory).
+    if style_id == "style_camera_objective" and int(dims.get("internal_thought", 50)) > 60:
+        conflicts.append({
+            "code": "camera_vs_internal_thought",
+            "severity": "warn",
+            "message": "Objective/camera style conflicts with high internal-thought emphasis; the style will suppress interiority more than the dimension suggests.",
+        })
+    if style_id == "style_minimal" and int(dims.get("description_density", 50)) > 70:
+        conflicts.append({
+            "code": "minimal_vs_description",
+            "severity": "warn",
+            "message": "Minimal style conflicts with very high description density; expect the style instruction to win over the density dial.",
+        })
+    if style_id == "style_lyrical_sensory" and int(dims.get("sensory_detail", 50)) < 35:
+        conflicts.append({
+            "code": "lyrical_vs_low_sensory",
+            "severity": "warn",
+            "message": "Lyrical sensory style conflicts with low sensory-detail emphasis.",
+        })
+    if style_id == "style_dynamic_thriller" and int(dims.get("pacing", 50)) < 35:
+        conflicts.append({
+            "code": "thriller_vs_slow_pacing",
+            "severity": "warn",
+            "message": "Dynamic thriller style conflicts with very low pacing emphasis.",
+        })
+    if generation_mode == "rp" and style_id and style_id != "style_camera_objective":
+        # Advisory only: RP has POV/ACL constraints; not a hard block.
+        conflicts.append({
+            "code": "rp_style_advisory",
+            "severity": "info",
+            "message": "RP mode: POV/ACL and role boundaries override style instructions. Prefer styles compatible with in-character constraints.",
+        })
+    if pov_char and style_id == "style_camera_objective":
+        conflicts.append({
+            "code": "pov_camera_advisory",
+            "severity": "info",
+            "message": "POV is set while using objective camera style; Canon/POV constraints still win and may limit what the camera can reveal.",
+        })
+    if custom:
+        low = custom.lower()
+        if any(w in low for w in ("ignore canon", "ignore pov", "reveal hidden", "break character")):
+            conflicts.append({
+                "code": "custom_conflicts_constraints",
+                "severity": "warn",
+                "message": "Custom instruction appears to conflict with Canon/POV/ACL constraints. Canon/ACL/Output Contract always win; conflicting instruction will be subordinated.",
+            })
+
+    mapping = {
+        "genre": GENRE_MODULE_SUGGESTIONS.get(genre_id) if genre_id else None,
+        "style": STYLE_MODULE_SUGGESTIONS.get(style_id) if style_id else None,
+        "advisory": True,
+        "wired": False,
+        "note": "Advisory mapping only. Module selection is not wired to generation (see 3C/module_policy).",
+    }
+
+    return {
+        "ok": True,
+        "normalized_settings": normalized,
+        "guidance_text": guidance,
+        "estimated_tokens_approx": est_tokens,
+        "char_count": len(guidance),
+        "priority_order": list(PRIORITY_ORDER),
+        "conflicts": conflicts,
+        "mapping": mapping,
+        "budget_note": "Guidance is added to the system prompt. It consumes prompt/context budget; Canon/ACL/Output Contract remain higher priority and may displace lower-value context.",
+        "mode": generation_mode or None,
+    }

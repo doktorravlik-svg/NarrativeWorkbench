@@ -163,5 +163,61 @@ class NarrativeStylePresetHttpTests(unittest.TestCase):
         self.assertEqual(status, 400)
 
 
+class NarrativeStylePreviewHttpTests(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.data_dir = Path(self.td.name)
+        self.a = Adapter(":memory:", REGISTRY)
+        self.a.ensure_branch("b1", "story-1", "chat-1")
+        self.server = create_server(self.a, _FakeRuntime(self.a), host="127.0.0.1", port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.port = self.server.server_address[1]
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+        self.a.close()
+        self.td.cleanup()
+
+    def _post(self, path, payload):
+        req = Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=10) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except HTTPError as e:
+            return e.code, json.loads(e.read().decode("utf-8"))
+
+    def test_preview_returns_guidance_conflicts_and_mapping(self):
+        status, body = self._post("/api/narrative-style/preview", {
+            "settings": {"enabled": True, "style_id": "style_camera_objective", "genre_id": "mystery", "intensity": 60,
+                         "dimensions": {"internal_thought": 90}},
+            "mode": "novel",
+            "pov_char": "Alice",
+        })
+        self.assertEqual(status, 200)
+        preview = body.get("preview") or {}
+        self.assertTrue(preview.get("guidance_text"))
+        self.assertGreater(int(preview.get("estimated_tokens_approx") or 0), 0)
+        codes = {c.get("code") for c in (preview.get("conflicts") or [])}
+        self.assertIn("camera_vs_internal_thought", codes)
+        self.assertEqual(preview.get("priority_order")[0], "canon_acl_output_contract")
+        self.assertEqual((preview.get("mapping") or {}).get("genre", {}).get("recommended", [None])[0], "continuity")
+        self.assertEqual((preview.get("mapping") or {}).get("advisory"), True)
+
+    def test_preview_empty_settings(self):
+        status, body = self._post("/api/narrative-style/preview", {"settings": {}})
+        self.assertEqual(status, 200)
+        preview = body.get("preview") or {}
+        self.assertEqual(preview.get("guidance_text"), "")
+        self.assertEqual(preview.get("estimated_tokens_approx"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
