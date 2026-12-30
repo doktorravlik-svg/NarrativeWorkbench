@@ -197,9 +197,9 @@ When implementation starts, place code so it survives planned splits:
 - UI should move toward `modules/module-policy.js` when `app.js` is decomposed; keep DOM ids/names stable.
 - Do not add heavy dialog markup to `index.html`; current panel is a small `<details>` block inside Generate.
 
-## 11. POV-safe continuity signals design (draft, not implemented)
+## 11. POV-safe continuity signals design (v1 implemented, conservative slice)
 
-Status: **design only**. `continuity` stays `injectable=false` until this design is implemented and reviewed.
+Status: **implemented as a conservative first slice** (`_preview_continuity()` in `novelforge_runtime/module_context.py`, `continuity` marked `injectable=true`). Implemented now: allowed-actor character targets from `get_continuity_index` + aggregate category counts; RP-like without POV/participants omitted; other categories' names, author-only notes and ACL-unproven facts/events are not injected. Remaining ACL-validated fact/event signal sources from 11.1 stay future work.
 
 Goal: allow the `continuity` module to contribute a bounded, deterministic, **POV-safe** signal block without leaking author-only continuity notes, secrets, or future plot knowledge into RP/POV context.
 

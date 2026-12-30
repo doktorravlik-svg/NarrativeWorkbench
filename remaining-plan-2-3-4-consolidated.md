@@ -274,6 +274,8 @@
 
   - **2026-12-30 (3C diagnostics/preview polish + continuity design draft):** `build_generation_module_context()` теперь возвращает `injected_modules` (реально вошедшие в блок модули), runtime diagnostic `runtime_module_context_injected` логирует `injected_modules` + `enabled_injectable`; mentions preview entry отдаёт `pov_filtered`. Добавлен draft-раздел "POV-safe continuity signals" в `docs/MODULE_CONTEXT_INJECTION_DESIGN.md` (allowed/forbidden sources, RP/POV rules, algorithm, test matrix, open questions); `continuity` остаётся `injectable=false` до реализации дизайна. Тесты обновлены (`injected_modules`/`pov_filtered`).
 
+  - **2026-12-30 (3C POV-safe continuity slice v1):** `continuity` помечен `injectable=true`; добавлен `_preview_continuity()` (conservative first slice): только character labels из `get_continuity_index`, совпадающие с `pov_char`+`participants`, плюс агрегатные counts по категориям; при отсутствии allowed actors (non-RP) — только counts без имён; RP без POV/participants — omitted_for_rp_pov_safety. Author-only notes и names locations/events/facts не инжектятся; ACL-validated fact/event источники остаются будущей работой. Тот же opt-in путь/бюджет, без blocking. Тесты: `tests/test_module_context_preview.py` (+2).
+
 Важно: есть **три разных понятия «стиль»**, которые планируем явно развести в коде и UI (не смешивать!):
 1. `module_policy.py` — 6 «module styles» (`novel`, `descriptive`, `co_writer`, `rp`, `analysis`, `revision`) выбирающих аналитические модули (`context_inspector`, `continuity`, `timeline`, `mentions`, `plot_threads`, `character_arcs`, `voice`, `pacing`, `travel`, `lexicon`, `graph_analysis`).
 2. `narrative_style.py` — 15 литературных стилей `STYLE_IDS` (`style_restrained_literary`, …) для текста прозы.

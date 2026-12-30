@@ -209,6 +209,10 @@ def build_generation_module_context(
             built = _preview_mentions(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
             if built.get("status") == "omitted":
                 continue
+        elif mid == "continuity":
+            built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+            if built.get("status") == "omitted":
+                continue
         else:
             continue
         lines = [f"[{mid}]"] + list(built.get("lines") or [])
@@ -340,6 +344,94 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
     }
 
 
+def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    """POV-safe continuity signal slice (conservative, deterministic).
+
+    Allowed signal sources in this first slice:
+    - character labels explicitly declared in the continuity index that match
+      the allowed actors (pov_char + participants);
+    - with no allowed actors (non-RP only) only aggregate counts per category.
+
+    Author-only continuity notes/review metadata and non-allowed names are
+    never included. RP-like mode without allowed actors is omitted.
+    """
+    getter = getattr(adapter, "get_continuity_index", None)
+    if getter is None:
+        raise RuntimeError("continuity index capability is unavailable")
+    index = getter(branch_uid)
+    if not isinstance(index, dict):
+        index = {}
+
+    def _items(key: str) -> list[dict[str, Any]]:
+        raw = index.get(key)
+        return [x for x in raw if isinstance(x, dict)] if isinstance(raw, list) else []
+
+    chars = _items("characters")
+    locations = _items("locations")
+    events = _items("events")
+    facts = _items("facts")
+
+    allowed: set[str] = set()
+    if isinstance(pov_char, str) and pov_char.strip():
+        allowed.add(pov_char.strip())
+    if isinstance(participants, list):
+        for p in participants:
+            if isinstance(p, str) and p.strip():
+                allowed.add(p.strip())
+
+    if _is_rp_like(generation_mode) and not allowed:
+        return {
+            "status": "omitted",
+            "reason": "omitted_for_rp_pov_safety",
+            "lines": [],
+            "source": "get_continuity_index",
+            "pov_filtered": True,
+            "items_total": 0,
+            "items_included": 0,
+            "trimmed_items": 0,
+        }
+
+    counts = (
+        f"declared_targets: characters={len(chars)} locations={len(locations)} "
+        f"events={len(events)} facts={len(facts)}"
+    )
+
+    if allowed:
+        matched = []
+        for item in sorted(chars, key=lambda x: str(x.get("id") or x.get("label") or "")):
+            ident = str(item.get("id") or "").strip()
+            label = str(item.get("label") or ident).strip()
+            if ident in allowed or label in allowed:
+                matched.append(label or ident)
+        total = len(matched)
+        lines = [f"allowed_actors={len(allowed)}", counts]
+        lines.append(f"declared_character_targets={total}")
+        for label in matched[:item_limit]:
+            lines.append(f"- {label}")
+        trimmed = max(0, total - min(total, item_limit))
+        if trimmed:
+            lines.append(f"- ... trimmed {trimmed} more item(s)")
+        return {
+            "status": "ok",
+            "lines": lines,
+            "source": "get_continuity_index",
+            "pov_filtered": True,
+            "items_total": total,
+            "items_included": min(total, item_limit),
+            "trimmed_items": trimmed,
+        }
+
+    return {
+        "status": "ok",
+        "lines": [counts],
+        "source": "get_continuity_index",
+        "pov_filtered": False,
+        "items_total": len(chars) + len(locations) + len(events) + len(facts),
+        "items_included": 0,
+        "trimmed_items": 0,
+    }
+
+
 def preview_module_context(
     adapter,
     *,
@@ -421,19 +513,7 @@ def preview_module_context(
             modules.append(entry)
             continue
 
-        if mid == "continuity":
-            # Design recommendation / safety rule: do not inject author-only
-            # continuity into RP/POV context. Until POV-safe signal shape is
-            # implemented, omit from preview block in all modes.
-            if _is_rp_like(generation_mode):
-                entry["reason"] = "omitted_for_rp_pov_safety"
-            else:
-                entry["reason"] = "omitted_continuity_boundary_not_wired"
-            omitted.append({"id": mid, "reason": entry["reason"]})
-            modules.append(entry)
-            continue
-
-        if mid not in ("plot_threads", "graph_analysis", "mentions"):
+        if mid not in ("plot_threads", "graph_analysis", "mentions", "continuity"):
             entry["reason"] = "preview_not_implemented_yet"
             omitted.append({"id": mid, "reason": entry["reason"]})
             modules.append(entry)
@@ -445,8 +525,10 @@ def preview_module_context(
                 built = _preview_plot_threads(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=item_limit)
             elif mid == "graph_analysis":
                 built = _preview_graph_analysis(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=item_limit)
-            else:
+            elif mid == "mentions":
                 built = _preview_mentions(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+            else:
+                built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
         except Exception as e:
             entry["reason"] = "preview_error"
             entry["error"] = str(e)

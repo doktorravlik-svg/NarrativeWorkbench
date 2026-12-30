@@ -58,9 +58,10 @@ class ModuleContextPreviewTests(unittest.TestCase):
         self.assertEqual(mods["graph_analysis"]["status"], "preview_ok")
         self.assertEqual(mods["graph_analysis"]["source"], "get_knowledge_graph")
         self.assertEqual(mods["context_inspector"]["status"], "baseline")
-        # continuity enabled by novel style but omitted (safety boundary not wired)
-        self.assertEqual(mods["continuity"]["status"], "omitted")
-        self.assertEqual(mods["continuity"]["reason"], "omitted_continuity_boundary_not_wired")
+        # continuity enabled by novel style: POV-safe counts-only slice (no actors)
+        self.assertEqual(mods["continuity"]["status"], "preview_ok")
+        self.assertFalse(mods["continuity"].get("pov_filtered"))
+        self.assertIn("declared_targets:", "\n".join(mods["continuity"].get("lines") or []))
 
     def test_rp_mode_omits_continuity_for_safety(self):
         result = preview_module_context(
@@ -179,17 +180,16 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertIn("[plot_threads]", text)
         self.assertTrue(meta.get("injected"))
         self.assertIn("plot_threads", meta.get("enabled_injectable") or [])
-        self.assertEqual(meta.get("injected_modules"), ["plot_threads"])
+        self.assertIn("plot_threads", meta.get("injected_modules") or [])
 
     def test_non_injectable_modules_do_not_create_block(self):
-        # continuity is enabled by novel style but is not injectable (safety boundary)
+        # descriptive required: context_inspector (baseline, not injectable);
+        # continuity/voice/pacing are only recommended and not enabled here.
         self._set_project_meta({
-            "module_style": "novel",
+            "module_style": "descriptive",
             "module_preferences": {},
         })
         text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
-        # novel required: context_inspector (baseline, not injected), continuity (not injectable)
-        # no injectable modules enabled by default in this config
         self.assertIsNone(text)
         self.assertFalse(meta.get("injected"))
         self.assertEqual(meta.get("enabled_injectable"), [])
@@ -234,7 +234,7 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertIn("Villain", text)
         self.assertTrue(meta.get("injected"))
         self.assertIn("mentions", meta.get("enabled_injectable") or [])
-        self.assertEqual(meta.get("injected_modules"), ["mentions"])
+        self.assertIn("mentions", meta.get("injected_modules") or [])
 
     def test_mentions_pov_filter_only_known_actors(self):
         self.a.get_continuity_index = lambda branch_uid: {
@@ -274,3 +274,44 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="RP")
         self.assertIsNone(text)
         self.assertFalse(meta.get("injected"))
+
+    def test_continuity_pov_filter_only_allowed_actors(self):
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}, {"id": "villain", "label": "Villain"}],
+            "locations": [{"id": "loc1", "label": "Secret Tower"}],
+            "events": [{"id": "e1", "label": "Hidden event"}],
+            "facts": [{"id": "f1", "label": "Hidden fact"}],
+        }
+        preview = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={},
+            generation_mode="Novel",
+            pov_char="hero",
+        )
+        mods = {m["id"]: m for m in preview["modules"]}
+        continuity = mods["continuity"]
+        self.assertEqual(continuity["status"], "preview_ok")
+        self.assertTrue(continuity.get("pov_filtered"))
+        joined = "\n".join(continuity.get("lines") or [])
+        self.assertIn("Hero", joined)
+        self.assertNotIn("Villain", joined)
+        self.assertNotIn("Secret Tower", joined)
+        self.assertNotIn("Hidden event", joined)
+        self.assertNotIn("Hidden fact", joined)
+
+    def test_continuity_counts_only_without_pov(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {},
+        })
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [], "events": [], "facts": [],
+        }
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsInstance(text, str)
+        self.assertIn("[continuity]", text)
+        self.assertNotIn("Hero", text)
+        self.assertEqual(meta.get("injected_modules"), ["continuity"])

@@ -26,10 +26,10 @@ HOST_MODULE_CAPABILITIES: dict[str, dict[str, Any]] = {
     },
     "continuity": {
         "available": True,
-        "injectable": False,
+        "injectable": True,
         "label": "Continuity / Audit",
-        "reason": "Continuity review, impact, and narrative audit APIs exist.",
-        "injection_note": "Not injectable yet: author-only continuity must not enter RP/POV context; POV-safe signal shape not wired.",
+        "reason": "Continuity review, impact, and continuity index APIs exist.",
+        "injection_note": "POV-safe slice: only allowed-actor character targets + aggregate counts; author-only notes/other categories names never injected; RP without POV/participants omitted.",
         "planned_budget_tokens": 180,
     },
     "timeline": {
