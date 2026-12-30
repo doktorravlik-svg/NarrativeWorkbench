@@ -5,6 +5,7 @@ before calling it. The public lint envelope is read-only and advisory.
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from .module_contracts import AnalysisFinding, AnalysisSnapshot, EvidenceRef, validate_findings
@@ -48,7 +49,7 @@ def declared_continuity_protocol(*, scope: str = "scene") -> dict[str, Any]:
             "expected_version": "optional optimistic snapshot pin",
         }
     else:
-        limitations = list(LIMITATIONS)
+        limitations = list(LIMITATIONS) + ["pov_acl_conflict_only_on_exact_uid_match"]
         input_spec = {
             "branch_uid": "required",
             "scene_uid": "required (scope=scene)",
@@ -128,6 +129,108 @@ def _ledger_entity_id(idempotency_key: Any) -> str:
     if len(parts) >= 2 and ":" in parts[1]:
         return parts[1].split(":", 1)[1]
     return ""
+
+
+def _scene_pov_acl_conflict_findings(adapter, branch_id: str, scene_id: str) -> list[dict[str, Any]]:
+    """Narrow, formally-deducible POV/ACL conflict checks (advisory).
+
+    Only fires on exact UID/id matches:
+    - scene POV character (writing_scenes.pov_uid) requires a fact_id in declared
+      continuity, and an active ledger secret/knowledge/clue row exists with same
+      entity_id and known_by that explicitly excludes that POV character.
+    No alias/NL inference; no excerpt; no canon mutation.
+    """
+    db = getattr(adapter, "db", None)
+    if db is None or not hasattr(db, "read_snapshot") or not hasattr(db, "query"):
+        return []
+    with db.read_snapshot():
+        scene_rows = db.query(
+            "SELECT s.scene_uid, s.pov_uid, st.metadata "
+            "FROM writing_scenes s "
+            "LEFT JOIN writing_object_state st ON st.object_type='scene' "
+            "AND st.object_uid=s.scene_uid AND st.branch_uid=? AND st.lifecycle_state='active' "
+            "WHERE s.scene_uid=? LIMIT 1",
+            (branch_id, scene_id))
+        if not scene_rows:
+            return []
+        scene = dict(scene_rows[0])
+        pov_uid = scene.get("pov_uid")
+        if not isinstance(pov_uid, str) or not pov_uid.strip():
+            return []
+        meta_raw = scene.get("metadata")
+        try:
+            meta = json.loads(meta_raw or "{}")
+        except Exception:
+            return []
+        if not isinstance(meta, dict):
+            return []
+        block = meta.get("continuity_review")
+        if not isinstance(block, dict):
+            return []
+        required_fact_ids: set[str] = set()
+        for item in block.get("requires") or []:
+            if not isinstance(item, dict):
+                continue
+            if item.get("character_uid") != pov_uid:
+                continue
+            fact_id = item.get("fact_id")
+            if isinstance(fact_id, str) and fact_id.strip():
+                required_fact_ids.add(fact_id.strip())
+        if not required_fact_ids:
+            return []
+        # Load active secret/knowledge/clue rows for exact entity_id matches.
+        qmarks = ",".join(["?"] * len(required_fact_ids))
+        rows = db.query(
+            "SELECT record_uid,idempotency_key,rec_type,field_path,visibility,epistemic_role,known_by,assertion_status,lifecycle_state "
+            f"FROM ledger WHERE branch_uid=? AND lifecycle_state='active' AND rec_type IN ('secret','knowledge','clue')",
+            (branch_id,))
+    findings: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for row in rows:
+        row = dict(row)
+        entity_id = _ledger_entity_id(row.get("idempotency_key"))
+        if entity_id not in required_fact_ids:
+            continue
+        known_raw = row.get("known_by")
+        known = []
+        if isinstance(known_raw, str) and known_raw.strip():
+            try:
+                parsed = json.loads(known_raw)
+                if isinstance(parsed, list):
+                    known = [str(x) for x in parsed if isinstance(x, str)]
+            except Exception:
+                known = [part.strip() for part in known_raw.split(",") if part.strip()]
+        elif isinstance(known_raw, list):
+            known = [str(x) for x in known_raw if isinstance(x, str)]
+        # Only formal when known_by is an explicit allowlist and POV is absent.
+        if not known or pov_uid in known:
+            continue
+        key = (str(row.get("record_uid") or ""), pov_uid)
+        if key in seen:
+            continue
+        seen.add(key)
+        findings.append(_normalize_branch_finding(
+            code="declared_pov_knowledge_acl_conflict",
+            severity="warning",
+            message="Scene POV requires a fact_id that matches an active secret/knowledge ledger record whose known_by does not include the POV character (exact UID match only).",
+            source_refs={
+                "branch_uid": branch_id,
+                "scene_uid": scene_id,
+                "pov_uid": pov_uid,
+                "record_uid": str(row.get("record_uid") or ""),
+                "fact_id": entity_id,
+                "rec_type": str(row.get("rec_type") or ""),
+            },
+            evidence={
+                "field_path": row.get("field_path"),
+                "visibility": row.get("visibility"),
+                "epistemic_role": row.get("epistemic_role"),
+                "assertion_status": row.get("assertion_status"),
+                "lifecycle_state": row.get("lifecycle_state"),
+                "match": "exact_uid_and_entity_id",
+            },
+        ))
+    return findings
 
 
 def lint_branch_ledger(
@@ -315,6 +418,11 @@ def lint_author_declared_continuity(
         for item in (result.get("findings") or [])
         if isinstance(item, dict)
     ]
+    # Narrow formal POV/ACL conflicts (exact UID match only; advisory).
+    findings.extend(_scene_pov_acl_conflict_findings(adapter, branch_id, scene_id))
+    final_version = adapter.get_state_version(branch_id)
+    if final_version != before:
+        raise StaleAnalysisError("Branch changed during continuity analysis")
     return {
         "ok": True,
         "schema_version": SCHEMA_VERSION,
@@ -327,7 +435,7 @@ def lint_author_declared_continuity(
         "natural_language_inference": bool(result.get("natural_language_inference", False)),
         "earlier_scene_count": int(result.get("earlier_scene_count") or 0),
         "declared_presence_after_scene": result.get("declared_presence_after_scene") or {},
-        "limitations": list(LIMITATIONS),
+        "limitations": list(LIMITATIONS) + ["pov_acl_conflict_only_on_exact_uid_match"],
         "findings": findings,
     }
 

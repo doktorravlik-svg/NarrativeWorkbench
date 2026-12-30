@@ -151,5 +151,117 @@ class ContinuityLintRulesTests(unittest.TestCase):
         self.assertNotIn("source", finding["evidence"])
 
 
+
+class ScenePovAclConflictLintTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        self.a = Adapter(self.path, REGISTRY)
+        self.a.ensure_branch("b1", "s1", "chat")
+        self.a.create_writing_object("b1", "project", "Novel")
+        book = self.a.create_writing_object("b1", "book", "Book")
+        chapter = self.a.create_writing_object("b1", "chapter", "Chapter", book["book_uid"])
+        self.scene = self.a.create_writing_object("b1", "scene", "Scene", chapter["chapter_uid"])
+        # Set POV and continuity requirement
+        self.a.db.exec("UPDATE writing_scenes SET pov_uid=? WHERE scene_uid=?", ("char_pov", self.scene["scene_uid"]))
+        self.a.db.exec(
+            "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+            "VALUES (?,'scene',?,'drafting','',?,?) "
+            "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET metadata=excluded.metadata",
+            ("b1", self.scene["scene_uid"], json.dumps({"continuity_review": {
+                "requires": [{"character_uid": "char_pov", "fact_id": "secret_1"}]
+            }}), 1))
+        self.a.db.commit()
+
+    def tearDown(self):
+        self.a.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def _insert_secret(self, **overrides):
+        row = {
+            "record_uid": "rec-" + os.urandom(4).hex(),
+            "branch_uid": "b1",
+            "entity_uid": None,
+            "idempotency_key": "b1|secret:secret_1|known_by|E1",
+            "rec_type": "secret",
+            "field_path": "known_by",
+            "scope": "mutable",
+            "ref_event_uid": None,
+            "was_value": "",
+            "now_value": "hidden",
+            "cause": "test",
+            "when_day": None,
+            "when_clock": None,
+            "certainty": "confirmed",
+            "assertion_status": "active",
+            "lifecycle_state": "active",
+            "known_by": json.dumps(["char_other"]),
+            "links": "",
+            "source": "test",
+            "reveal_condition": "later",
+            "visibility": "character",
+            "epistemic_role": "unspecified",
+            "record_version": 1,
+            "source_message_uid": None,
+            "source_swipe_uid": None,
+            "source_revision": 1,
+            "source_state_version": 0,
+            "content_hash": "h-" + os.urandom(4).hex(),
+        }
+        row.update(overrides)
+        cols = ",".join(row.keys())
+        qs = ",".join(["?"] * len(row))
+        self.a.db.exec(f"INSERT INTO ledger ({cols}) VALUES ({qs})", tuple(row.values()))
+        self.a.db.commit()
+        return row
+
+    def test_pov_requires_secret_not_in_known_by_flagged(self):
+        from novelforge_runtime.declared_continuity_module import lint_author_declared_continuity
+        self._insert_secret(known_by=json.dumps(["char_other"]))
+        result = lint_author_declared_continuity(self.a, "b1", self.scene["scene_uid"], author_access=True)
+        codes = {f["code"] for f in result["findings"]}
+        self.assertIn("declared_pov_knowledge_acl_conflict", codes)
+        finding = next(f for f in result["findings"] if f["code"] == "declared_pov_knowledge_acl_conflict")
+        self.assertEqual(finding["source_refs"]["pov_uid"], "char_pov")
+        self.assertEqual(finding["source_refs"]["fact_id"], "secret_1")
+        self.assertEqual(finding["evidence"]["match"], "exact_uid_and_entity_id")
+
+    def test_pov_in_known_by_not_flagged(self):
+        from novelforge_runtime.declared_continuity_module import lint_author_declared_continuity
+        self._insert_secret(known_by=json.dumps(["char_pov", "char_other"]))
+        result = lint_author_declared_continuity(self.a, "b1", self.scene["scene_uid"], author_access=True)
+        codes = {f["code"] for f in result["findings"]}
+        self.assertNotIn("declared_pov_knowledge_acl_conflict", codes)
+
+    def test_different_fact_id_not_flagged(self):
+        from novelforge_runtime.declared_continuity_module import lint_author_declared_continuity
+        self._insert_secret(idempotency_key="b1|secret:other_secret|known_by|E1", known_by=json.dumps(["char_other"]))
+        result = lint_author_declared_continuity(self.a, "b1", self.scene["scene_uid"], author_access=True)
+        codes = {f["code"] for f in result["findings"]}
+        self.assertNotIn("declared_pov_knowledge_acl_conflict", codes)
+
+    def test_no_scene_pov_not_flagged(self):
+        from novelforge_runtime.declared_continuity_module import lint_author_declared_continuity
+        self.a.db.exec("UPDATE writing_scenes SET pov_uid=NULL WHERE scene_uid=?", (self.scene["scene_uid"],))
+        self.a.db.commit()
+        self._insert_secret(known_by=json.dumps(["char_other"]))
+        result = lint_author_declared_continuity(self.a, "b1", self.scene["scene_uid"], author_access=True)
+        codes = {f["code"] for f in result["findings"]}
+        self.assertNotIn("declared_pov_knowledge_acl_conflict", codes)
+
+    def test_non_secret_ledger_type_not_flagged(self):
+        from novelforge_runtime.declared_continuity_module import lint_author_declared_continuity
+        # character record (not secret/knowledge/clue) should not trigger this ACL rule
+        self._insert_secret(rec_type="character", idempotency_key="b1|character:secret_1|name|E1", known_by=json.dumps(["char_other"]))
+        result = lint_author_declared_continuity(self.a, "b1", self.scene["scene_uid"], author_access=True)
+        codes = {f["code"] for f in result["findings"]}
+        self.assertNotIn("declared_pov_knowledge_acl_conflict", codes)
+
+
 if __name__ == "__main__":
     unittest.main()

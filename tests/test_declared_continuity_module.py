@@ -10,10 +10,12 @@ from novelforge_runtime.declared_continuity_module import (
 
 class FakeAdapter:
     def __init__(self):
-        self.versions = [4, 4]
+        self.versions = [4, 4, 4]
         self.calls = 0
 
     def get_state_version(self, branch):
+        if len(self.versions) == 1:
+            return self.versions[0]
         return self.versions.pop(0)
 
     def review_declared_continuity(self, branch, scene):
