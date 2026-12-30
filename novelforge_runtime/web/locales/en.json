@@ -1501,7 +1501,16 @@
       "narrativeSaveProjectFailed": "Could not save project default",
       "saveNarrativeStyleTarget": "Save to scene/chapter",
       "narrativeSavedTarget": "Saved to current scope",
-      "narrativeSaveTargetFailed": "Could not save to current scope"
+      "narrativeSaveTargetFailed": "Could not save to current scope",
+      "narrativeDimensionsHint": "Literary guidance, not hard counters.",
+      "narrativeScope": "Scope",
+      "narrativeScopeProject": "Project",
+      "narrativeScopeBranch": "Branch",
+      "narrativeScopeChapter": "Chapter",
+      "narrativeScopeScene": "Scene",
+      "saveNarrativeStyleScope": "Save to scope",
+      "narrativeSavedScope": "Saved to {scope}",
+      "narrativeSaveScopeFailed": "Could not save to scope"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

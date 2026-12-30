@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "プロジェクト既定を保存できませんでした",
       "saveNarrativeStyleTarget": "シーン/章に保存",
       "narrativeSavedTarget": "現在のスコープに保存しました",
-      "narrativeSaveTargetFailed": "現在のスコープに保存できませんでした"
+      "narrativeSaveTargetFailed": "現在のスコープに保存できませんでした",
+      "narrativeDimensionsHint": "文学的なガイダンスであり、厳密なカウンターではありません。",
+      "narrativeScope": "スコープ",
+      "narrativeScopeProject": "プロジェクト",
+      "narrativeScopeBranch": "ブランチ",
+      "narrativeScopeChapter": "章",
+      "narrativeScopeScene": "シーン",
+      "saveNarrativeStyleScope": "スコープに保存",
+      "narrativeSavedScope": "保存しました: {scope}",
+      "narrativeSaveScopeFailed": "スコープに保存できませんでした"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",

@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "Не удалось сохранить дефолт проекта",
       "saveNarrativeStyleTarget": "Сохранить для сцены/главы",
       "narrativeSavedTarget": "Сохранено для текущего scope",
-      "narrativeSaveTargetFailed": "Не удалось сохранить для текущего scope"
+      "narrativeSaveTargetFailed": "Не удалось сохранить для текущего scope",
+      "narrativeDimensionsHint": "Литературные подсказки, а не жёсткие счётчики.",
+      "narrativeScope": "Область",
+      "narrativeScopeProject": "Проект",
+      "narrativeScopeBranch": "Ветка",
+      "narrativeScopeChapter": "Глава",
+      "narrativeScopeScene": "Сцена",
+      "saveNarrativeStyleScope": "Сохранить в область",
+      "narrativeSavedScope": "Сохранено: {scope}",
+      "narrativeSaveScopeFailed": "Не удалось сохранить в область"
     },
     "couldNotLoadCandidates": "Не удалось загрузить кандидатов",
     "noCandidatesYet": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

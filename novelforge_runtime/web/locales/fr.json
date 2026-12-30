@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "Impossible d'enregistrer le défaut du projet",
       "saveNarrativeStyleTarget": "Enregistrer pour la scène/le chapitre",
       "narrativeSavedTarget": "Enregistré pour la portée actuelle",
-      "narrativeSaveTargetFailed": "Impossible d'enregistrer pour la portée actuelle"
+      "narrativeSaveTargetFailed": "Impossible d'enregistrer pour la portée actuelle",
+      "narrativeDimensionsHint": "Des indications littéraires, pas des compteurs stricts.",
+      "narrativeScope": "Portée",
+      "narrativeScopeProject": "Projet",
+      "narrativeScopeBranch": "Branche",
+      "narrativeScopeChapter": "Chapitre",
+      "narrativeScopeScene": "Scène",
+      "saveNarrativeStyleScope": "Enregistrer dans la portée",
+      "narrativeSavedScope": "Enregistré dans : {scope}",
+      "narrativeSaveScopeFailed": "Impossible d'enregistrer dans la portée"
     },
     "couldNotLoadCandidates": "Impossible de charger les candidats",
     "noCandidatesYet": "Aucun candidat pour le moment. Rédigez une instruction ci-dessus et générez, ou créez une révision manuelle.",

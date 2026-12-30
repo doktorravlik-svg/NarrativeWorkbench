@@ -1381,7 +1381,7 @@ for _id in [
     "narrativeStyleControls", "narrativeStyle", "narrativeGenre", "narrativeTone",
     "narrativeIntensity", "narrativeIntensityValue", "narrativeCustom", "narrativeCustomCount",
     "narrativeEnabled", "resetNarrativeStyle", "narrativeStyleStatus",
-    "narrativeStyleSource", "saveNarrativeStyleProject", "saveNarrativeStyleTarget",
+    "narrativeStyleSource", "narrativeScopeSelect", "saveNarrativeStyleScope",
 ]:
     assert f'id="{_id}"' in _index_html, f"Narrative style DOM node missing: {_id}"
 
@@ -1422,6 +1422,7 @@ assert 'getNarrativeStyleSettings()' in _app_js, "JS must define/use getNarrativ
 # Status strings must go through i18n t() (fallback after || is acceptable).
 assert 'editor.generate.narrativeSaved' in _app_js
 assert 'editor.generate.narrativeReset' in _app_js
-assert 'editor.generate.narrativeSavedProject' in _app_js
+assert 'editor.generate.narrativeSavedScope' in _app_js
+assert 'editor.generate.narrativeSaveScopeFailed' in _app_js
 # enabled must default off (no checked attribute on the checkbox in HTML).
 assert 'id="narrativeEnabled" checked' not in _index_html, "narrativeEnabled must default to unchecked"

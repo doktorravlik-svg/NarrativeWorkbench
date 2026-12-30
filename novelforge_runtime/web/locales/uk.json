@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "Не вдалося зберегти дефолт проєкту",
       "saveNarrativeStyleTarget": "Зберегти для сцени/глави",
       "narrativeSavedTarget": "Збережено для поточного scope",
-      "narrativeSaveTargetFailed": "Не вдалося зберегти для поточного scope"
+      "narrativeSaveTargetFailed": "Не вдалося зберегти для поточного scope",
+      "narrativeDimensionsHint": "Літературні підказки, а не жорсткі лічильники.",
+      "narrativeScope": "Область",
+      "narrativeScopeProject": "Проєкт",
+      "narrativeScopeBranch": "Гілка",
+      "narrativeScopeChapter": "Глава",
+      "narrativeScopeScene": "Сцена",
+      "saveNarrativeStyleScope": "Зберегти в область",
+      "narrativeSavedScope": "Збережено: {scope}",
+      "narrativeSaveScopeFailed": "Не вдалося зберегти в область"
     },
     "couldNotLoadCandidates": "Не вдалося завантажити кандидатів",
     "noCandidatesYet": "Ще немає кандидатів. Напишіть інструкцію вище і згенеруйте, або створіть ручну правку.",

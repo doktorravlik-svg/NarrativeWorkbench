@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "Projektstandard konnte nicht gespeichert werden",
       "saveNarrativeStyleTarget": "Für Szene/Kapitel speichern",
       "narrativeSavedTarget": "Im aktuellen Bereich gespeichert",
-      "narrativeSaveTargetFailed": "Bereich konnte nicht gespeichert werden"
+      "narrativeSaveTargetFailed": "Bereich konnte nicht gespeichert werden",
+      "narrativeDimensionsHint": "Literarische Hinweise, keine harten Zähler.",
+      "narrativeScope": "Bereich",
+      "narrativeScopeProject": "Projekt",
+      "narrativeScopeBranch": "Branch",
+      "narrativeScopeChapter": "Kapitel",
+      "narrativeScopeScene": "Szene",
+      "saveNarrativeStyleScope": "Im Bereich speichern",
+      "narrativeSavedScope": "Gespeichert in: {scope}",
+      "narrativeSaveScopeFailed": "Bereich konnte nicht gespeichert werden"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

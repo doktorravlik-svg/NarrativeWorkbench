@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "프로젝트 기본값을 저장하지 못했습니다",
       "saveNarrativeStyleTarget": "씬/챕터에 저장",
       "narrativeSavedTarget": "현재 범위에 저장됨",
-      "narrativeSaveTargetFailed": "현재 범위에 저장하지 못했습니다"
+      "narrativeSaveTargetFailed": "현재 범위에 저장하지 못했습니다",
+      "narrativeDimensionsHint": "문학적 가이드이며 엄격한 수치 제한이 아닙니다.",
+      "narrativeScope": "범위",
+      "narrativeScopeProject": "프로젝트",
+      "narrativeScopeBranch": "브랜치",
+      "narrativeScopeChapter": "챕터",
+      "narrativeScopeScene": "씬",
+      "saveNarrativeStyleScope": "범위에 저장",
+      "narrativeSavedScope": "저장됨: {scope}",
+      "narrativeSaveScopeFailed": "범위에 저장하지 못했습니다"
     },
     "couldNotLoadCandidates": "후보를 불러올 수 없습니다",
     "noCandidatesYet": "아직 후보가 없습니다. 위에 지침을 작성해 생성하거나 수동 수정을 만드세요.",

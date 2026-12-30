@@ -866,52 +866,50 @@ function bindNarrativeStyleControls(){
     refreshNarrativeStylePanel();
     const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=_narrativeStyleText("editor.generate.narrativeReset", "Reset");
   });
-  $("saveNarrativeStyleProject")?.addEventListener("click", async ()=>{
+  $("saveNarrativeStyleScope")?.addEventListener("click", async ()=>{
     const statusEl=$("narrativeStyleStatus");
-    const btn=$("saveNarrativeStyleProject");
-    const branchUid = uiState?.branch || null;
-    const payloadSettings = getNarrativeStyleSettings();
-    if(!branchUid){
-      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveProjectFailed", "Could not save project default");
-      return;
-    }
-    if(btn) btn.disabled=true;
-    try{
-      const version = getStateVersion();
-      await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{narrative_style: payloadSettings}});
-      // Refresh hierarchy to pick up saved metadata, then keep local override? Clear local so project becomes source of truth.
-      try{ await loadHierarchy(); } catch {}
-      // Clear local override so the saved project default is visible as inherited source.
-      try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
-      refreshNarrativeStylePanel();
-      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSavedProject", "Saved as project default");
-    } catch(e){
-      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveProjectFailed", "Could not save project default") + (e?.message?": "+e.message:"");
-      notify(e.message, true);
-    } finally {
-      if(btn) btn.disabled=false;
-    }
-  });
-  $("saveNarrativeStyleTarget")?.addEventListener("click", async ()=>{
-    const statusEl=$("narrativeStyleStatus");
-    const btn=$("saveNarrativeStyleTarget");
+    const btn=$("saveNarrativeStyleScope");
+    const scope = $("narrativeScopeSelect")?.value || "project";
     const branchUid = uiState?.branch || null;
     const targetType = uiState?.targetType || null;
     const targetUid = uiState?.targetUid || null;
-    if(!branchUid || !targetUid || (targetType !== "scene" && targetType !== "chapter")){
-      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveTargetFailed", "Could not save to current scope");
-      return;
-    }
+    const payloadSettings = getNarrativeStyleSettings();
+    if(!branchUid){ if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveScopeFailed","Could not save to scope"); return; }
+    if(scope === "scene" && targetType !== "scene"){ if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveScopeFailed","Could not save to scope"); return; }
+    if(scope === "chapter" && !(targetType === "chapter" || targetType === "scene")){ if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveScopeFailed","Could not save to scope"); return; }
     if(btn) btn.disabled=true;
     try{
       const version = getStateVersion();
-      await api("/api/writing/save", {branch_uid:branchUid, target_type:targetType, target_uid:targetUid, action:"narrative_style", narrative_style:getNarrativeStyleSettings(), expected_version:version});
+      if(scope === "project"){
+        await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{narrative_style: payloadSettings}});
+      } else if(scope === "branch"){
+        const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
+        let meta = h.project?.metadata;
+        if(typeof meta === "string"){ try { meta = JSON.parse(meta); } catch { meta = {}; } }
+        if(!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+        const byBranch = (meta.narrative_style_by_branch && typeof meta.narrative_style_by_branch === "object" && !Array.isArray(meta.narrative_style_by_branch)) ? {...meta.narrative_style_by_branch} : {};
+        if(payloadSettings === null) delete byBranch[branchUid]; else byBranch[branchUid] = payloadSettings;
+        await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{narrative_style_by_branch: byBranch}});
+      } else if(scope === "scene"){
+        await api("/api/writing/save", {branch_uid:branchUid, target_type:"scene", target_uid:targetUid, action:"narrative_style", narrative_style:payloadSettings, expected_version:version});
+      } else if(scope === "chapter"){
+        let chapterUid = (targetType === "chapter") ? targetUid : null;
+        if(targetType === "scene"){
+          const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
+          const scene = (h.scenes || []).find(s => s && s.scene_uid === targetUid) || null;
+          chapterUid = scene?.chapter_uid || null;
+        }
+        if(!chapterUid) throw new Error("No chapter target");
+        await api("/api/writing/save", {branch_uid:branchUid, target_type:"chapter", target_uid:chapterUid, action:"narrative_style", narrative_style:payloadSettings, expected_version:version});
+      }
       try{ await loadHierarchy(); } catch {}
       try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
       refreshNarrativeStylePanel();
-      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSavedTarget", "Saved to current scope");
+      const scopeLabel = _narrativeStyleText("editor.generate.narrativeScope" + scope.charAt(0).toUpperCase() + scope.slice(1), scope);
+      const msg = _narrativeStyleText("editor.generate.narrativeSavedScope", "Saved to {scope}").replace("{scope}", scopeLabel);
+      if(statusEl) statusEl.textContent = msg;
     } catch(e){
-      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveTargetFailed", "Could not save to current scope") + (e?.message?": "+e.message:"");
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveScopeFailed", "Could not save to scope") + (e?.message?": "+e.message:"");
       notify(e.message, true);
     } finally {
       if(btn) btn.disabled=false;

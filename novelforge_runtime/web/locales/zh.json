@@ -1499,7 +1499,16 @@
       "narrativeSaveProjectFailed": "无法保存项目默认值",
       "saveNarrativeStyleTarget": "保存到场景/章节",
       "narrativeSavedTarget": "已保存到当前范围",
-      "narrativeSaveTargetFailed": "无法保存到当前范围"
+      "narrativeSaveTargetFailed": "无法保存到当前范围",
+      "narrativeDimensionsHint": "文学性指导，而非硬性计数器。",
+      "narrativeScope": "范围",
+      "narrativeScopeProject": "项目",
+      "narrativeScopeBranch": "分支",
+      "narrativeScopeChapter": "章节",
+      "narrativeScopeScene": "场景",
+      "saveNarrativeStyleScope": "保存到范围",
+      "narrativeSavedScope": "已保存到：{scope}",
+      "narrativeSaveScopeFailed": "无法保存到范围"
     },
     "couldNotLoadCandidates": "无法加载候选",
     "noCandidatesYet": "尚无候选。请在上方编写指令并生成，或创建手动修订。",
