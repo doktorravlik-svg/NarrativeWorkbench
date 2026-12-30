@@ -50,10 +50,10 @@ HOST_MODULE_CAPABILITIES: dict[str, dict[str, Any]] = {
     },
     "plot_threads": {
         "available": True,
-        "injectable": False,
+        "injectable": True,
         "label": "Plot Threads",
         "reason": "Narrative thread audit exists.",
-        "injection_note": "Not injectable yet: deterministic unpaid-thread summary injector not wired (design-ready candidate).",
+        "injection_note": "Bounded deterministic unpaid-thread summary (audit_narrative_threads, POV/ACL-filtered).",
         "planned_budget_tokens": 180,
     },
     "character_arcs": {
@@ -196,7 +196,7 @@ def preview_module_policy(*, style: str, preferences: Any = None) -> dict[str, A
         "ok": True,
         "style": style,
         "ready": selection.ready,
-        "blocking": False,  # 3C user decision: advisory-only until module-context injection is designed.
+        "blocking": False,  # No generation blocking; missing required is reported, not enforced.
         "would_block_if_enforced": would_block_if_enforced,
         "enforcement_policy": "block_only_missing_required_host_capabilities; unavailable optional modules never block",
         "missing_required": sorted(selection.missing_required),
@@ -213,11 +213,12 @@ def preview_module_policy(*, style: str, preferences: Any = None) -> dict[str, A
             "default_cap_tokens": budget_cap,
             "hard_max_tokens": budget_hard_max,
             "estimated_tokens_after_default_cap": estimated_after_cap,
-            "note": "No module context is injected now. Estimate is planning-only for future bounded injectors.",
+            "note": "Estimate is planning-only. Only injectable modules are injected at generation time (opt-in, bounded).",
         },
         "modules": modules,
         "notes": [
-            "Preview only: module policy is advisory; generation is not blocked and no module context is injected.",
+            "Generation is not blocked by module policy. Missing required modules are reported only.",
+            "Only injectable+enabled modules are injected into generation context (opt-in, bounded).",
             "would_block_if_enforced reflects missing required host capabilities only; optional unavailable modules never block.",
             "Author-only continuity must not be injected into RP/POV context.",
             "Core authorization and Canon rules cannot be overridden by module policy.",

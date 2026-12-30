@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from novelforge_adapter import Adapter
-from novelforge_runtime.module_context import preview_module_context
+from novelforge_runtime.module_context import preview_module_context, build_generation_module_context
 from novelforge_runtime.web import create_server
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
@@ -144,3 +144,60 @@ class ModuleContextPreviewHttpTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModuleContextGenerationInjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        self.a.ensure_branch("b1", "story-1", "chat-1")
+        db = self.a.db.conn
+        db.execute("INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                   ("p1", "story-1", "Project", "", "{}", 1, 1))
+        db.commit()
+
+    def tearDown(self):
+        self.a.close()
+
+    def _set_project_meta(self, meta):
+        db = self.a.db.conn
+        db.execute("UPDATE writing_projects SET metadata=? WHERE project_uid='p1'", (json.dumps(meta),))
+        db.commit()
+
+    def test_no_module_style_returns_none(self):
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))
+
+    def test_enabled_injectable_plot_threads_builds_block(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {"plot_threads": True},
+        })
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsInstance(text, str)
+        self.assertIn("[Module Context]", text)
+        self.assertIn("[plot_threads]", text)
+        self.assertTrue(meta.get("injected"))
+        self.assertIn("plot_threads", meta.get("enabled_injectable") or [])
+
+    def test_non_injectable_modules_do_not_create_block(self):
+        # continuity is enabled by novel style but is not injectable (safety boundary)
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {},
+        })
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        # novel required: context_inspector (baseline, not injected), continuity (not injectable)
+        # no injectable modules enabled by default in this config
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))
+        self.assertEqual(meta.get("enabled_injectable"), [])
+
+    def test_unknown_style_returns_none(self):
+        self._set_project_meta({
+            "module_style": "bogus",
+            "module_preferences": {"plot_threads": True},
+        })
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))

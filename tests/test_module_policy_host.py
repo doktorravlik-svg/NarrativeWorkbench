@@ -40,8 +40,8 @@ class ModulePolicyHostPreviewTests(unittest.TestCase):
         self.assertNotIn("travel", result["enabled"])  # unavailable (cannot be enabled)
         # travel is neither required nor recommended for novel style; it stays unavailable.
         self.assertIn("travel", result["unavailable_selected"])
-        self.assertEqual(result["enabled_injectable"], [])  # advisory-only: no injectors wired
-        self.assertIn("plot_threads", result["enabled_available_not_injectable_yet"])
+        self.assertIn("plot_threads", result["enabled_injectable"])  # plot_threads injector is implemented (opt-in)
+        self.assertNotIn("plot_threads", result["enabled_available_not_injectable_yet"])
         budget = result["budget_estimate"]
         self.assertEqual(budget["mode"], "advisory_planned_only")
         self.assertGreater(budget["enabled_available_total_tokens"], 0)
@@ -49,8 +49,8 @@ class ModulePolicyHostPreviewTests(unittest.TestCase):
         self.assertEqual(budget["hard_max_tokens"], 1200)
         plot = [m for m in result["modules"] if m["id"] == "plot_threads"][0]
         self.assertTrue(plot["available"])
-        self.assertFalse(plot["injectable"])
-        self.assertEqual(plot["injection_status"], "available_not_injectable_yet")
+        self.assertTrue(plot["injectable"])
+        self.assertEqual(plot["injection_status"], "injectable")
 
     def test_preview_rejects_unknown_style(self):
         with self.assertRaises(ValueError):
@@ -104,8 +104,8 @@ class ModulePolicyHttpTests(unittest.TestCase):
         self.assertFalse(preview.get("blocking"))
         self.assertFalse(preview.get("would_block_if_enforced"))
         self.assertIn("plot_threads", preview.get("enabled") or [])
-        self.assertEqual(preview.get("enabled_injectable"), [])
-        self.assertIn("plot_threads", preview.get("enabled_available_not_injectable_yet") or [])
+        self.assertIn("plot_threads", preview.get("enabled_injectable") or [])
+        self.assertNotIn("plot_threads", preview.get("enabled_available_not_injectable_yet") or [])
         self.assertIn("budget_estimate", preview)
         self.assertEqual((preview.get("budget_estimate") or {}).get("mode"), "advisory_planned_only")
 
