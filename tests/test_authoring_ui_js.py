@@ -1488,3 +1488,18 @@ assert 'editor.generate.narrativeSavedScope' in _app_js
 assert 'editor.generate.narrativeSaveScopeFailed' in _app_js
 # enabled must default off (no checked attribute on the checkbox in HTML).
 assert 'id="narrativeEnabled" checked' not in _index_html, "narrativeEnabled must default to unchecked"
+
+# --- §4A: Retrieval Source Map / dry-run UI ---------------------------------
+_retrieval_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "retrieval.js").read_text(encoding="utf-8")
+_web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+assert 'id="retrievalPanel"' in _index_html and 'id="retrievalRun"' in _index_html and 'id="retrievalResults"' in _index_html, "Retrieval panel controls must exist"
+assert 'id="retrievalFilterLayer"' in _index_html and 'id="retrievalFilterReason"' in _index_html, "Retrieval Source Map must expose layer/reason filters"
+assert 'id="retrievalStrictPov"' in _index_html and 'id="retrievalBudget"' in _index_html and 'id="retrievalLimit"' in _index_html, "Retrieval panel must expose strict_pov/budget/limit controls"
+assert 'createRetrievalFeature' in _retrieval_js and 'api("/api/retrieval/preview"' in _retrieval_js, "Retrieval module must call /api/retrieval/preview"
+assert 'strict_pov' in _retrieval_js and 'budget_tokens' in _retrieval_js and 'limit' in _retrieval_js, "Retrieval dry-run must send strict_pov/budget/limit"
+assert 'renderResultsTable' in _retrieval_js and 'renderDroppedTable' in _retrieval_js, "Retrieval UI must render Source Map result/dropped tables"
+assert 'appendHighlightedText' in _retrieval_js and 'createElement("mark")' in _retrieval_js, "Retrieval snippet highlighting must be DOM-safe (mark nodes)"
+assert 'innerHTML' not in _retrieval_js, "Retrieval module must not use innerHTML"
+assert '/modules/retrieval.js' in _web_py and '/api/retrieval/preview' in _web_py, "Web server must whitelist retrieval module and expose preview route"
+assert 'strict_pov' in _web_py and 'budget_tokens' in _web_py, "Retrieval preview route must accept strict_pov/budget_tokens"
+

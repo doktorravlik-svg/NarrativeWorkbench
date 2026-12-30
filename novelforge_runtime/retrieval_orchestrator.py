@@ -150,14 +150,15 @@ def preview_retrieval(
     participants: Any = None,
     limit: int = 10,
     budget_tokens: Any = None,
+    strict_pov: Any = True,
     vector_provider: Any = None,
     vector_index: Any = None,
 ) -> dict[str, Any]:
     """Read-only preview of retrieval orchestration for one branch.
 
-    Current channels are lexical (FTS morphology) and literal (exact substring).
-    Semantic/vector channel is not available; explicit degraded fallback is
-    reported instead of pretending semantic search works.
+    Current channels are lexical (FTS morphology/literal) and optional local
+    vector (model2vec sidecar). Semantic/vector unavailability degrades
+    explicitly; no silent fallback to whole-book dump.
     """
     if not isinstance(branch_uid, str) or not branch_uid.strip():
         raise ValueError("branch_uid is required")
@@ -172,21 +173,30 @@ def preview_retrieval(
         raise ValueError("pov_char must be text")
     if participants is not None and (not isinstance(participants, list) or any(not isinstance(x, str) for x in participants)):
         raise ValueError("participants must be a list of strings")
+    if strict_pov is None:
+        strict_pov = True
+    if not isinstance(strict_pov, bool):
+        raise ValueError("strict_pov must be a boolean")
+    effective_pov_char = pov_char if (strict_pov and isinstance(pov_char, str) and pov_char.strip()) else (None if not strict_pov else pov_char)
 
     q = (query or "").strip() if isinstance(query, str) else ""
+    pov_used = effective_pov_char if isinstance(effective_pov_char, str) else None
     base = {
         "branch_uid": branch_uid.strip(),
         "query": q,
         "requested_mode": mode,
         "pov_char": pov_char if isinstance(pov_char, str) else None,
+        "strict_pov": strict_pov,
         "limit": limit,
+        "budget_tokens": budget_tokens,
         "read_only": True,
         "injected": False,
     }
     if mode == "off" or not q:
         return {**base, "effective_mode": mode if mode == "off" else "off",
                 "degraded": False, "degraded_reason": None,
-                "results": [], "dropped": [], "estimated_tokens": 0, "notes": []}
+                "results": [], "dropped": [], "drop_reason_counts": {},
+                "estimated_tokens": 0, "notes": []}
 
     degraded = False
     degraded_reason = None
@@ -197,7 +207,8 @@ def preview_retrieval(
 
     if mode == "structured":
         return {**base, "effective_mode": "structured", "degraded": False,
-                "degraded_reason": None, "results": [], "dropped": [], "estimated_tokens": 0,
+                "degraded_reason": None, "results": [], "dropped": [], "drop_reason_counts": {},
+                "estimated_tokens": 0,
                 "notes": ["Structured L1-L5 context is built by the main context builder; this preview covers retrieval channels only."]}
     if mode in ("lexical", "auto"):
         # `auto` stays lexical by default; the local vector model is an
@@ -232,10 +243,12 @@ def preview_retrieval(
     except Exception as exc:
         raise ValueError("unknown branch") from exc
 
-    scope = RetrievalScope(branch_uid.strip(), pov_char if isinstance(pov_char, str) and pov_char.strip() else "author",
+    scope = RetrievalScope(branch_uid.strip(), pov_used if isinstance(pov_used, str) and pov_used.strip() else "author",
                            int(state_version))
     rankings: dict[str, list[SourceRef]] = {}
     by_uid: dict[str, dict[str, Any]] = {}
+    dropped: list[dict[str, Any]] = []
+    seen_refs: set[str] = set()
     for channel in channels:
         refs: list[SourceRef] = []
         if channel == "vector":
@@ -247,9 +260,13 @@ def preview_retrieval(
                 key = f"{kind}/{uid}"
                 doc = vector_docs.get(key)
                 if doc is None:
-                    # Vector candidates without a freshly authorized canonical
-                    # document are dropped (retrieval never grants access).
+                    # Vector candidate missing from freshly authorized canonical set.
+                    # No text is materialized; reason is fail-closed (policy/ACL/stale).
+                    dropped.append({"uid": key, "reason": "source_policy_denied", "detail": "unauthorized_or_stale_vector_candidate", "channel": "vector"})
                     continue
+                if key in seen_refs:
+                    dropped.append({"uid": key, "reason": "duplicate", "detail": "cross_channel_duplicate", "channel": "vector"})
+                seen_refs.add(key)
                 if key not in by_uid:
                     by_uid[key] = {
                         "source_kind": kind,
@@ -267,7 +284,7 @@ def preview_retrieval(
             continue
         search_mode = "literal" if channel == "literal" else "morphology"
         rows = _run_channel(adapter, branch_uid.strip(), q, mode=search_mode,
-                            pov_char=pov_char, participants=participants, limit=limit * 2)
+                            pov_char=pov_used, participants=participants, limit=limit * 2)
         for row in rows or []:
             if not isinstance(row, dict):
                 continue
@@ -276,6 +293,10 @@ def preview_retrieval(
             if not kind or not uid:
                 continue
             key = f"{kind}/{uid}"
+            if key in seen_refs and key in by_uid:
+                # Keep one materialized row but record duplicate source.
+                dropped.append({"uid": key, "reason": "duplicate", "detail": "cross_channel_duplicate", "channel": channel})
+            seen_refs.add(key)
             if key not in by_uid:
                 by_uid[key] = row
             rev = str(row.get("source_revision") or state_version)
@@ -302,22 +323,23 @@ def preview_retrieval(
         materialized = materialize_authorized(scope, candidates, authorize, read_current)
     except Exception:
         return {**base, "effective_mode": effective_mode, "degraded": degraded,
-                "degraded_reason": degraded_reason, "results": [], "dropped": [],
-                "estimated_tokens": 0, "notes": ["retrieval preview failed closed"]}
+                "degraded_reason": degraded_reason, "results": [], "dropped": list(dropped),
+                "drop_reason_counts": {}, "estimated_tokens": 0, "notes": ["retrieval preview failed closed"]}
 
     cap = budget_tokens if budget_tokens is not None else 1200
     used = 0
     results = []
-    dropped = []
     for item in materialized:
         row = by_uid.get(item.ref.uid) or {}
         snippet = _clip(item.text, 240)
         cost = _est_tokens(snippet)
+        kind, _, uid = item.ref.uid.partition("/")
         if used + cost > cap:
-            dropped.append({"uid": item.ref.uid, "reason": "budget_dropped"})
+            dropped.append({"uid": item.ref.uid, "source_kind": kind, "source_uid": uid,
+                            "layer": row.get("layer") or retrieval_layer_for(kind),
+                            "reason": "budget_dropped", "detail": f"token_cap:{cap}"})
             continue
         used += cost
-        kind, _, uid = item.ref.uid.partition("/")
         results.append({
             "uid": item.ref.uid,
             "source_kind": kind,
@@ -335,6 +357,14 @@ def preview_retrieval(
         notes.append("Semantic/vector channel is not available; lexical channels used.")
     elif "vector" in channels:
         notes.append("Vector channel uses local model2vec embeddings over authorized sources; text is re-materialized from canonical storage.")
+    if strict_pov and isinstance(pov_used, str) and pov_used.strip():
+        notes.append("Strict POV is ON: retrieval is filtered by the provided POV character and source policy/ACL.")
+    elif not strict_pov:
+        notes.append("Strict POV is OFF: POV character filter is not applied by preview; source policy/ACL fail-closed rules still apply.")
+    reason_counts: dict[str, int] = {}
+    for d in dropped:
+        reason = str((d or {}).get("reason") or "unknown")
+        reason_counts[reason] = reason_counts.get(reason, 0) + 1
     return {
         **base,
         "effective_mode": effective_mode,
@@ -342,6 +372,7 @@ def preview_retrieval(
         "degraded_reason": degraded_reason,
         "results": results,
         "dropped": dropped,
+        "drop_reason_counts": reason_counts,
         "estimated_tokens": used,
         "notes": notes,
     }

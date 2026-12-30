@@ -2849,10 +2849,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     budget_tokens = data.get("budget_tokens")
                     if budget_tokens is not None and (isinstance(budget_tokens, bool) or not isinstance(budget_tokens, int)):
                         raise ValueError("budget_tokens must be an integer")
+                    strict_pov = data.get("strict_pov", True)
+                    if not isinstance(strict_pov, bool):
+                        raise ValueError("strict_pov must be a boolean")
                     result = preview_retrieval(
                         adapter, branch_uid=branch_uid.strip(), query=query, mode=mode,
                         pov_char=pov_char, participants=participants,
-                        limit=limit, budget_tokens=budget_tokens)
+                        limit=limit, budget_tokens=budget_tokens, strict_pov=strict_pov)
                     self._send(200, {"ok": True, "preview": result})
                 elif self.path == "/api/search/fts-repair":
                     branch_uid = data.get("branch_uid")

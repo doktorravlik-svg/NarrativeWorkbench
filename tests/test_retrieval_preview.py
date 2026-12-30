@@ -133,6 +133,34 @@ class RetrievalPreviewHttpTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+    def test_preview_endpoint_accepts_strict_pov_and_budget(self):
+        status, body = self._post("/api/retrieval/preview", {
+            "branch_uid": "b1", "query": "lantern", "mode": "auto",
+            "strict_pov": True, "budget_tokens": 1200, "limit": 10,
+        })
+        self.assertEqual(status, 200)
+        preview = body.get("preview") or {}
+        self.assertEqual(preview.get("effective_mode"), "lexical")
+        self.assertTrue(preview.get("strict_pov") is True)
+        self.assertEqual(preview.get("budget_tokens"), 1200)
+        self.assertIn("drop_reason_counts", preview)
+        self.assertIn("dropped", preview)
+
+    def test_preview_endpoint_rejects_bad_strict_pov(self):
+        status, _ = self._post("/api/retrieval/preview", {
+            "branch_uid": "b1", "query": "lantern", "mode": "auto",
+            "strict_pov": "yes",
+        })
+        self.assertEqual(status, 400)
+
+    def test_retrieval_module_is_served(self):
+        from urllib.request import urlopen
+        with urlopen(f"http://127.0.0.1:{self.port}/modules/retrieval.js", timeout=10) as r:
+            body = r.read().decode("utf-8")
+            self.assertEqual(r.status, 200)
+            self.assertIn("createRetrievalFeature", body)
+
+
 class RetrievalGenerationContextTests(unittest.TestCase):
     def setUp(self):
         self.a = Adapter(":memory:", REGISTRY)
