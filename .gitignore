@@ -44,3 +44,6 @@ novelforge_runtime/NovelForge_v2.2.4.json
 # Optional retrieval model weights and local benchmark results
 models/
 benchmarks/retrieval/results/
+data/retrieval_vectors.sqlite
+data/retrieval_vectors.sqlite-wal
+data/retrieval_vectors.sqlite-shm

@@ -10,7 +10,9 @@ from math import ceil, isfinite
 from pathlib import Path
 
 from novelforge_runtime.hybrid_retrieval import reciprocal_rank_fusion
-from novelforge_runtime.retrieval_benchmark import EvaluationQuery, evaluate
+from novelforge_runtime.retrieval_benchmark import (
+    EvaluationQuery, evaluate, evaluate_by_category,
+)
 from novelforge_runtime.retrieval_fts_baseline import SQLiteFTSBaseline
 from novelforge_runtime.retrieval_model_ranker import OfflineModelRanker, BLINK_REPO, SHIMMER_REPO
 from novelforge_runtime.retrieval_model_verify import verify_model
@@ -34,6 +36,8 @@ def validate_corpus(data):
         if (not isinstance(q["relevant"], dict) or not set(q["relevant"]) <= set(q["authorized"])
                 or any(type(g) is not int or not 1 <= g <= 5 for g in q["relevant"].values())):
             raise ValueError("invalid relevance or unauthorized ground truth")
+        if "category" in q and (not isinstance(q["category"], str) or not q["category"].strip()):
+            raise ValueError("category must be a nonempty string")
         seen.add(q["id"])
     return docs
 
@@ -72,7 +76,8 @@ def main():
         fts_build_ms = (time.perf_counter() - start) * 1000
         for q in data["queries"]:
             scope = set(q["authorized"])
-            queries.append(EvaluationQuery(q["id"], q["relevant"], frozenset(scope)))
+            queries.append(EvaluationQuery(q["id"], q["relevant"], frozenset(scope),
+                                           category=q.get("category")))
             start = time.perf_counter()
             fts_ids = fts.search(q["text"], scope, limit=args.k)
             timings["fts"].append((time.perf_counter() - start) * 1000)
@@ -94,7 +99,11 @@ def main():
               "build_ms": {"fts": fts_build_ms, "models_combined": model_build_ms},
               "latency_ms": timings,
               "latency_summary": {c: latency_summary(values) for c, values in timings.items()},
-              "metrics": {c: asdict(evaluate(queries, rankings[c], k=args.k)) for c in channels}}
+              "metrics": {c: asdict(evaluate(queries, rankings[c], k=args.k)) for c in channels},
+              "metrics_by_category": {
+                  c: {label: asdict(m) for label, m in
+                      evaluate_by_category(queries, rankings[c], k=args.k).items()}
+                  for c in channels}}
     text = json.dumps(output, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.write_text(text, encoding="utf-8")

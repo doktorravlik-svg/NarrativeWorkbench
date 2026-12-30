@@ -2,7 +2,9 @@
 import unittest
 import json
 from pathlib import Path
-from novelforge_runtime.retrieval_benchmark import EvaluationQuery, evaluate
+from novelforge_runtime.retrieval_benchmark import (
+    EvaluationQuery, evaluate, evaluate_by_category,
+)
 
 
 class RetrievalBenchmarkTests(unittest.TestCase):
@@ -44,6 +46,30 @@ class RetrievalBenchmarkTests(unittest.TestCase):
         self.assertEqual(result.queries, 5)
         self.assertEqual(result.leakage, 0)
         self.assertGreater(result.mrr, 0)
+
+    def test_metrics_by_category(self):
+        queries = [
+            EvaluationQuery("a", {"x": 1}, frozenset({"x"}), category="exact"),
+            EvaluationQuery("b", {}, frozenset({"y"}), category="no_answer"),
+        ]
+        report = evaluate_by_category(queries, {"a": ["x"], "b": []}, k=5)
+        self.assertEqual(set(report), {"exact", "no_answer"})
+        self.assertEqual(report["exact"].mrr, 1.0)
+        self.assertEqual(report["no_answer"].queries, 1)
+        self.assertEqual(report["no_answer"].leakage, 0)
+
+    def test_extended_corpus_categories_validate(self):
+        from scripts.benchmark_retrieval_models import validate_corpus
+        path = Path(__file__).resolve().parents[1] / "benchmarks/retrieval/estaran_extended_v1.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        docs = validate_corpus(data)
+        self.assertGreaterEqual(len(docs), 20)
+        categories = {q["category"] for q in data["queries"]}
+        self.assertTrue({
+            "exact", "paraphrase", "cross_language", "cjk_short",
+            "hard_negative", "foreign_branch", "stale_revision",
+            "secret_decoy", "no_answer",
+        } <= categories)
 
     def test_invalid_inputs(self):
         with self.assertRaises(ValueError):

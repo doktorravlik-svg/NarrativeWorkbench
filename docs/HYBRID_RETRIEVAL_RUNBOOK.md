@@ -75,3 +75,50 @@ Model revisions: blink `6221f95907a4522e78e9e7663ec65bf86edcffa7`, shimmer `b55d
 Latency summary (ms, 12 queries): FTS p50 0.064 / p95 0.383; Blink p50 0.042 / p95 25.36; Shimmer p50 0.351 / p95 9.72; RRF p50 0.008 / p95 0.022. Build: FTS 0.76 ms, models combined 6527 ms.
 
 Limitation: this is a tiny synthetic smoke corpus; do not promote a ranker or change defaults from these numbers alone.
+
+## Production vector channel (optional, local)
+
+The semantic/hybrid retrieval channel is backed by:
+
+- `novelforge_runtime/retrieval_vector_store.py`: `LocalEmbeddingProvider` (lazy, verified local `model2vec` model, default `models/blink-int8`, revision pinned by `verify_model`) and `VectorIndex` (rebuildable SQLite sidecar index, stores only normalized float32 vectors plus content/policy hashes, never source text).
+- Sidecar location: `NOVELFORGE_VECTOR_INDEX` -> `NOVELFORGE_DATA_DIR/retrieval_vectors.sqlite` -> repo `data/retrieval_vectors.sqlite` -> `~/.novelforge/retrieval_vectors.sqlite`.
+- Models directory: `NOVELFORGE_MODELS_DIR` -> `NOVELFORGE_DATA_DIR/models` -> repo `models/`.
+
+Fail-closed contract:
+
+- Candidate sources are collected only after ACL (`can_inject`/`can_narrate`) and current Source Policy (via `_authorized_writing_source`) pass in the current snapshot; the vector index is never an authorization provider.
+- Stale guard: a row is usable only when its stored `content_hash` and `policy_digest` match the fresh authorized collection; `sync()` also prunes keys that are no longer authorized/indexable.
+- Text is materialized only through `retrieval_boundary.materialize_authorized`; the index holds no snippets.
+- When the optional dependency/model/index is unavailable (`semantic`/`hybrid`), the response degrades explicitly (`degraded=true`, `degraded_reason="vector_store_unavailable"`, `effective_mode="lexical_degraded"`). `auto` remains lexical by default; vector retrieval is an explicit opt-in.
+
+L1-L5 retrieval mapping:
+
+| Layer | Context source | Retrieval behaviour |
+| --- | --- | --- |
+| L1 | `scene_state` working scene | Structured runtime state; never vectorized |
+| L2 | POV-filtered event log | Structural; not a retrieval channel |
+| L3 | INIT/canon cards | Deterministic structural selection |
+| L4 | Ledger knowledge facts | Vector-indexed after ACL |
+| L5 | Accepted drafts and scene notes | Vector-indexed after Source Policy |
+
+## Extended benchmark run - 2026-12-30 (synthetic, 28 queries)
+
+Command:
+
+    python scripts/benchmark_retrieval_models.py benchmarks/retrieval/estaran_extended_v1.json --k 10
+
+Corpus: `estaran_extended_v1.json` (23 documents, 28 queries across categories exact/paraphrase/cross_language/cjk_short/hard_negative/foreign_branch/stale_revision/secret_decoy/no_answer; SHA-256 `db12d1dce5721b039fded5d96b739ae5d50c2a2fa3e7d837c417703d55be13dd`).
+Environment: Windows-11-10.0.26300-SP0, Python 3.14.11, SQLite 3.55.0.
+Model revisions: blink `6221f95907a4522e78e9e7663ec65bf86edcffa7`, shimmer `b55d696f4d6b8c6b4da8387d9c736b6426aa1aaa`.
+
+| Channel | Recall@10 | MRR | nDCG@10 | Leakage |
+| --- | ---: | ---: | ---: | ---: |
+| FTS | 0.4464 | 0.4821 | 0.4687 | 0 |
+| Blink | 0.8571 | 0.8393 | 0.8440 | 0 |
+| Shimmer | 0.8036 | 0.7679 | 0.7789 | 0 |
+| RRF | 0.8571 | 0.8214 | 0.8276 | 0 |
+
+Latency p50/p95 (ms, 28 queries): FTS 0.066/0.091; Blink 0.040/0.048; Shimmer 0.330/0.370; RRF 0.007/0.010. Build: FTS 0.70 ms, models combined 5456 ms.
+Per-category metrics are emitted under `metrics_by_category` by both `scripts/benchmark_retrieval_models.py` and `scripts/evaluate_retrieval.py`.
+
+Limitation: synthetic smoke-scale corpus; do not change defaults or promote a ranker from these numbers alone.

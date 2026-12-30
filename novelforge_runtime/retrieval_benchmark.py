@@ -9,6 +9,7 @@ class EvaluationQuery:
     uid: str
     relevant: Mapping[str, int]
     authorized: frozenset[str]
+    category: str | None = None
 
 
 @dataclass(frozen=True)
@@ -56,3 +57,20 @@ def evaluate(queries: Sequence[EvaluationQuery],
         ndcg += dcg / idcg if idcg else 0.0
     n = len(queries)
     return Metrics(n, recall / n, mrr / n, ndcg / n, leakage, k)
+
+
+def evaluate_by_category(queries: Sequence[EvaluationQuery],
+                         rankings: Mapping[str, Sequence[str]], *, k: int = 10) -> dict[str, Metrics]:
+    """Evaluate every query category separately (deterministic key order)."""
+    if not queries:
+        raise ValueError("nonempty queries required")
+    groups: dict[str, list[EvaluationQuery]] = {}
+    for q in queries:
+        label = q.category.strip() if isinstance(q.category, str) and q.category.strip() else "uncategorized"
+        groups.setdefault(label, []).append(q)
+    report: dict[str, Metrics] = {}
+    for label in sorted(groups):
+        group = groups[label]
+        sub_rankings = {q.uid: rankings[q.uid] for q in group}
+        report[label] = evaluate(group, sub_rankings, k=k)
+    return report

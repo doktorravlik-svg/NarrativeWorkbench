@@ -15,6 +15,14 @@ from .retrieval_boundary import (
     fuse_authorized,
     materialize_authorized,
 )
+from .retrieval_vector_store import (
+    LocalEmbeddingProvider,
+    VectorIndex,
+    content_hash,
+    policy_digest,
+    resolve_vector_index_path,
+    retrieval_layer_for,
+)
 
 MODES = ("off", "structured", "lexical", "semantic", "hybrid", "auto")
 
@@ -37,6 +45,101 @@ def _run_channel(adapter, branch_uid: str, query: str, *, mode: str, pov_char, p
         return []
 
 
+
+def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants) -> list[dict[str, Any]]:
+    """Canonical sources currently authorized for vector retrieval.
+
+    Authorization is evaluated now (ACL + current source policy) and is never
+    delegated to the vector index. The returned dicts carry transient text
+    used to build embeddings and to serve materialization only inside the
+    caller's read; the index stores hashes and vectors, not text.
+    """
+    docs: list[dict[str, Any]] = []
+    try:
+        canonical = adapter._canonical_fts_rows(branch_uid)
+    except Exception:
+        return docs
+    for row in canonical or []:
+        kind = row.get("source_kind")
+        uid = row.get("source_uid")
+        layer = retrieval_layer_for(kind)
+        if not kind or not uid or layer is None:
+            continue
+        if kind == "ledger":
+            recs = adapter.db.query(
+                "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?", (branch_uid, uid))
+            if len(recs) != 1:
+                continue
+            rec = dict(recs[0])
+            if rec.get("lifecycle_state") != "active" or rec.get("assertion_status") != "active":
+                continue
+            try:
+                ok, _ = adapter.acl.can_inject(rec, pov_char, participants)
+            except Exception:
+                ok = False
+            if not ok or not adapter.acl.can_narrate(rec, pov_char):
+                continue
+            text = rec.get("now_value")
+            policy = {
+                "visibility": rec.get("visibility"),
+                "epistemic_role": rec.get("epistemic_role"),
+                "known_by": rec.get("known_by"),
+                "record_version": rec.get("record_version"),
+                "assertion_status": rec.get("assertion_status"),
+            }
+        else:
+            try:
+                canonical_row = adapter._authorized_writing_source(
+                    branch_uid, kind, uid, pov_char, participants)
+            except Exception:
+                canonical_row = None
+            if canonical_row is None:
+                continue
+            prows = adapter.db.query(
+                "SELECT visibility,epistemic_role,known_by,source_hash,policy_revision "
+                "FROM writing_source_policies WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+                (branch_uid, kind, uid))
+            if len(prows) != 1:
+                continue
+            policy = dict(prows[0])
+            text = canonical_row.get("body")
+        if not isinstance(text, str) or not text.strip():
+            continue
+        docs.append({
+            "source_kind": kind,
+            "source_uid": uid,
+            "layer": layer,
+            "parent_uid": row.get("parent_uid"),
+            "title": row.get("title") or "",
+            "text": text,
+            "content_hash": content_hash(text),
+            "policy_digest": policy_digest(policy),
+        })
+    return docs
+
+
+def _semantic_channel(adapter, branch_uid: str, query: str, *, pov_char, participants,
+                      limit: int, provider=None, index=None):
+    """Run the optional local vector channel over currently authorized sources.
+
+    Raises when the provider/index is unavailable; callers must degrade
+    explicitly. Returns (hits, docs_by_key).
+    """
+    provider = provider or LocalEmbeddingProvider()
+    index = index or VectorIndex(resolve_vector_index_path())
+    model_id = provider.model_id
+    docs = _approved_vector_documents(adapter, branch_uid, pov_char, participants)
+    eligible = {(d["source_kind"], d["source_uid"]): (d["content_hash"], d["policy_digest"])
+                for d in docs}
+    index.sync(branch_uid, model_id, docs, provider)
+    if not eligible:
+        return [], {}
+    query_vec = provider.encode([query])[0]
+    hits = index.search(branch_uid, model_id, query_vec, eligible=eligible, limit=limit)
+    docs_by_key = {f"{d['source_kind']}/{d['source_uid']}": d for d in docs}
+    return hits, docs_by_key
+
+
 def preview_retrieval(
     adapter,
     *,
@@ -47,6 +150,8 @@ def preview_retrieval(
     participants: Any = None,
     limit: int = 10,
     budget_tokens: Any = None,
+    vector_provider: Any = None,
+    vector_index: Any = None,
 ) -> dict[str, Any]:
     """Read-only preview of retrieval orchestration for one branch.
 
@@ -87,20 +192,38 @@ def preview_retrieval(
     degraded_reason = None
     effective_mode = mode
     channels: list[str] = []
+    vector_hits: list[dict[str, Any]] = []
+    vector_docs: dict[str, dict[str, Any]] = {}
 
     if mode == "structured":
         return {**base, "effective_mode": "structured", "degraded": False,
                 "degraded_reason": None, "results": [], "dropped": [], "estimated_tokens": 0,
                 "notes": ["Structured L1-L5 context is built by the main context builder; this preview covers retrieval channels only."]}
     if mode in ("lexical", "auto"):
+        # `auto` stays lexical by default; the local vector model is an
+        # explicit opt-in (semantic/hybrid) so no model loads unexpectedly.
         channels = ["morphology"]
         effective_mode = "lexical"
     elif mode in ("semantic", "hybrid"):
-        # No vector store/provider wired in production yet: explicit degraded fallback.
-        channels = ["morphology", "literal"]
-        effective_mode = "lexical_degraded"
-        degraded = True
-        degraded_reason = "vector_store_unavailable"
+        try:
+            vector_hits, vector_docs = _semantic_channel(
+                adapter, branch_uid.strip(), q, pov_char=pov_char,
+                participants=participants, limit=limit,
+                provider=vector_provider, index=vector_index)
+        except Exception:
+            # Explicit degraded fallback; never leak provider error text.
+            vector_hits, vector_docs = [], {}
+            degraded = True
+            degraded_reason = "vector_store_unavailable"
+            channels = ["morphology", "literal"]
+            effective_mode = "lexical_degraded"
+        else:
+            if mode == "semantic":
+                channels = ["vector"]
+                effective_mode = "semantic"
+            else:
+                channels = ["morphology", "literal", "vector"]
+                effective_mode = "hybrid"
     else:
         channels = ["morphology"]
 
@@ -114,10 +237,37 @@ def preview_retrieval(
     rankings: dict[str, list[SourceRef]] = {}
     by_uid: dict[str, dict[str, Any]] = {}
     for channel in channels:
+        refs: list[SourceRef] = []
+        if channel == "vector":
+            for hit in vector_hits or []:
+                kind = str(hit.get("source_kind") or "")
+                uid = str(hit.get("source_uid") or "")
+                if not kind or not uid:
+                    continue
+                key = f"{kind}/{uid}"
+                doc = vector_docs.get(key)
+                if doc is None:
+                    # Vector candidates without a freshly authorized canonical
+                    # document are dropped (retrieval never grants access).
+                    continue
+                if key not in by_uid:
+                    by_uid[key] = {
+                        "source_kind": kind,
+                        "source_uid": uid,
+                        "parent_uid": doc.get("parent_uid"),
+                        "title": doc.get("title") or "",
+                        "snippet": _clip(doc.get("text") or "", 240),
+                        "layer": hit.get("layer"),
+                    }
+                try:
+                    refs.append(SourceRef(key, scope.branch_uid, str(state_version)))
+                except ValueError:
+                    continue
+            rankings[channel] = refs
+            continue
         search_mode = "literal" if channel == "literal" else "morphology"
         rows = _run_channel(adapter, branch_uid.strip(), q, mode=search_mode,
                             pov_char=pov_char, participants=participants, limit=limit * 2)
-        refs: list[SourceRef] = []
         for row in rows or []:
             if not isinstance(row, dict):
                 continue
@@ -176,9 +326,15 @@ def preview_retrieval(
             "title": row.get("title") or "",
             "snippet": snippet,
             "channels": list(item.channels),
+            "layer": row.get("layer") or retrieval_layer_for(kind),
         })
     if degraded:
         dropped.append({"reason": "degraded", "detail": degraded_reason})
+    notes = []
+    if degraded:
+        notes.append("Semantic/vector channel is not available; lexical channels used.")
+    elif "vector" in channels:
+        notes.append("Vector channel uses local model2vec embeddings over authorized sources; text is re-materialized from canonical storage.")
     return {
         **base,
         "effective_mode": effective_mode,
@@ -187,8 +343,9 @@ def preview_retrieval(
         "results": results,
         "dropped": dropped,
         "estimated_tokens": used,
-        "notes": ["Semantic/vector channel is not available; lexical channels used." ] if degraded else [],
+        "notes": notes,
     }
+
 
 def resolve_retrieval_settings(adapter, branch_uid: str) -> dict[str, Any]:
     """Read retrieval settings from project metadata with safe defaults."""
@@ -293,7 +450,8 @@ def build_generation_retrieval_context(
     if preview.get("degraded"):
         lines.append(f"degraded: {preview.get('degraded_reason') or 'true'}")
     for item in results:
-        lines.append(f"- [{item.get('source_kind')}] {item.get('title') or item.get('source_uid')}: {item.get('snippet') or ''}")
+        layer = item.get("layer") or retrieval_layer_for(item.get("source_kind")) or ""
+        lines.append(f"- [{layer}/{item.get('source_kind')}] {item.get('title') or item.get('source_uid')}: {item.get('snippet') or ''}")
     text = "\n".join(lines)
     meta["injected"] = True
     return text, meta

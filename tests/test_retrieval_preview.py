@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 import threading
 import unittest
 from urllib.error import HTTPError
@@ -41,11 +43,20 @@ def _seed(adapter):
 
 class RetrievalPreviewTests(unittest.TestCase):
     def setUp(self):
+        # Force the optional embedding provider to be unavailable so degraded
+        # fallback behavior is deterministic regardless of local models/.
+        self._env = dict(os.environ)
+        self._tmp = tempfile.TemporaryDirectory()
+        os.environ["NOVELFORGE_MODELS_DIR"] = os.path.join(self._tmp.name, "missing-models")
+        os.environ["NOVELFORGE_VECTOR_INDEX"] = os.path.join(self._tmp.name, "vectors.sqlite")
         self.a = Adapter(":memory:", REGISTRY)
         _seed(self.a)
 
     def tearDown(self):
         self.a.close()
+        os.environ.clear()
+        os.environ.update(self._env)
+        self._tmp.cleanup()
 
     def test_off_and_empty_query(self):
         r = preview_retrieval(self.a, branch_uid="b1", query="lantern", mode="off")
