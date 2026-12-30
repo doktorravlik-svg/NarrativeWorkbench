@@ -225,6 +225,54 @@ class WorldInfoDryRunHttpTests(unittest.TestCase):
         self.assertEqual(entries[2]["reason"], "source_policy_denied")
         self.assertEqual(entries[2]["content"], "")
 
+    def test_dry_run_accepts_turn_and_state_snapshot_for_state_condition(self):
+        book = json.loads(json.dumps(self.book))
+        book["entries"].append({
+            "uid": 3, "key": ["forest"], "content": "Forest lore.",
+            "state_condition": {"op": "eq", "path": "scene.location", "value": "forest"},
+        })
+        self.a.update_project_metadata("b1", {"world_info": book}, self.a.get_state_version("b1"))
+        # Classify uid 3 so dry-run can authorize it for pov_char Alice.
+        status, body = self._get("/api/world-info?branch_uid=b1")
+        self.assertEqual(status, 200)
+        entries = {item["uid"]: item for item in body["policy_entries"]}
+        target = entries[3]
+        self.assertTrue(target["has_state_condition"])
+        status, classified = self._post({
+            "branch_uid": "b1", "action": "classify", "uid": 3,
+            "visibility": "character", "epistemic_role": "world_fact",
+            "known_by": [],
+            "expected_version": body["state_version"],
+            "expected_revision": target["policy_revision"],
+            "expected_source_hash": target["source_hash"],
+            "reason": "test classify state-condition entry",
+        })
+        self.assertEqual(status, 200)
+        # Matching state.
+        status, body = self._post({
+            "branch_uid": "b1", "action": "dry_run", "scan_texts": ["forest"],
+            "pov_char": "Alice",
+            "state_snapshot": {"scene": {"location": "forest"}},
+            "turn": {"ordinal": 5, "identity": "b1:m:s:1:5", "history": {}},
+        })
+        self.assertEqual(status, 200)
+        entries = {e["uid"]: e for e in body["dry_run"]["entries"]}
+        self.assertTrue(entries[3]["authorized"])
+        self.assertTrue(entries[3]["activated"])
+        self.assertEqual(entries[3]["reason"], "keyword_match")
+        # Non-matching state.
+        status, body = self._post({
+            "branch_uid": "b1", "action": "dry_run", "scan_texts": ["forest"],
+            "pov_char": "Alice",
+            "state_snapshot": {"scene": {"location": "castle"}},
+            "turn": {"ordinal": 5, "identity": "b1:m:s:1:5", "history": {}},
+        })
+        self.assertEqual(status, 200)
+        entries = {e["uid"]: e for e in body["dry_run"]["entries"]}
+        self.assertTrue(entries[3]["authorized"])
+        self.assertFalse(entries[3]["activated"])
+        self.assertEqual(entries[3]["reason"], "state_condition_false_or_invalid")
+
     def test_dry_run_rejects_bad_scan_texts(self):
         status, body = self._post({
             "branch_uid": "b1", "action": "dry_run", "scan_texts": "not-a-list",
@@ -250,6 +298,14 @@ class WorldInfoDryRunHttpTests(unittest.TestCase):
         for uid, item in entries.items():
             self.assertEqual(item["source_hash"], world_info_source_digest(stored[uid]))
             self.assertRegex(item["source_hash"], r"^[0-9a-f]{64}$")
+            # Additive activation metadata (4B wiring): UI can display it without
+            # loading raw world_info content.
+            for field in ("sticky", "cooldown", "delay", "probability", "useProbability",
+                          "selective", "selectiveLogic", "excludeRecursion", "preventRecursion",
+                          "delayUntilRecursion", "depth", "caseSensitive", "matchWholeWords",
+                          "has_state_condition"):
+                self.assertIn(field, item)
+            self.assertIsNone(item["state_condition"])
 
     def test_classify_and_unclassify_http_roundtrip_uses_cas(self):
         status, body = self._get("/api/world-info?branch_uid=b1")

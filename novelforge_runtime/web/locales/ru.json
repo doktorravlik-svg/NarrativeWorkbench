@@ -758,7 +758,18 @@
         "statusUnclassified": "Не классифицирована · карантин",
         "statusStale": "Устаревшая или невалидная политика · карантин",
         "edit": "Изменить классификацию",
-        "pairRule": "Видимость author_only и роль author_knowledge должны быть выбраны вместе."
+        "pairRule": "Видимость author_only и роль author_knowledge должны быть выбраны вместе.",
+        "activationMeta": "Активация: {value}",
+        "metaProbability": "вероятность {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "exclude recursion",
+        "metaPreventRecursion": "prevent recursion",
+        "metaDelayUntilRecursion": "delay until recursion",
+        "metaDepth": "глубина сканирования {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "State condition (условие состояния)"
       },
       "dryRun": {
         "title": "Dry-run активации",
@@ -776,7 +787,16 @@
         "authorized": "разрешена",
         "unauthorized": "заблокирована политикой/POV",
         "reason": "Причина: {reason}",
-        "content": "Содержимое записи"
+        "content": "Содержимое записи",
+        "advanced": "Дополнительно: ход / snapshot состояния",
+        "advancedHint": "Необязательно. Оставьте пустым, чтобы использовать текущий ход ветки. State snapshot — JSON, который оценивается state conditions (только разрешённые пути). Identity хода управляет детерминизмом sticky/cooldown/delay.",
+        "turn": "Identity хода (необязательно)",
+        "turnPlaceholder": "например branch:msg:swipe:rev:0",
+        "turnOrdinal": "Порядковый номер хода (необязательно)",
+        "stateSnapshot": "JSON snapshot состояния (необязательно)",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "State snapshot должен быть JSON-объектом.",
+        "turnOrdinalInvalid": "Порядковый номер хода должен быть неотрицательным целым."
       },
       "dryRunReason": {
         "constant": "постоянная запись",

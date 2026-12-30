@@ -758,7 +758,18 @@
         "statusUnclassified": "Non classée · quarantaine",
         "statusStale": "Règle obsolète ou invalide · quarantaine",
         "edit": "Modifier la classification",
-        "pairRule": "La visibilité author_only et le rôle author_knowledge doivent être sélectionnés ensemble."
+        "pairRule": "La visibilité author_only et le rôle author_knowledge doivent être sélectionnés ensemble.",
+        "activationMeta": "Activation : {value}",
+        "metaProbability": "probabilité {value} %",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "exclude recursion",
+        "metaPreventRecursion": "prevent recursion",
+        "metaDelayUntilRecursion": "delay until recursion",
+        "metaDepth": "profondeur de scan {value}",
+        "metaStateCondition": "condition d'état",
+        "stateCondition": "Condition d'état (state condition)"
       },
       "dryRun": {
         "title": "Dry-run d'activation",
@@ -776,7 +787,16 @@
         "authorized": "autorisée",
         "unauthorized": "bloquée par la règle/POV",
         "reason": "Motif : {reason}",
-        "content": "Contenu de l'entrée"
+        "content": "Contenu de l'entrée",
+        "advanced": "Avancé : tour / instantané d'état",
+        "advancedHint": "Optionnel. Laisser vide pour utiliser le tour actuel de la branche. L'instantané d'état est un JSON évalué par les conditions d'état (chemins autorisés uniquement). L'identité du tour contrôle le déterminisme sticky/cooldown/delay.",
+        "turn": "Identité du tour (optionnel)",
+        "turnPlaceholder": "ex. branch:msg:swipe:rev:0",
+        "turnOrdinal": "Ordinal du tour (optionnel)",
+        "stateSnapshot": "Instantané d'état JSON (optionnel)",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "L'instantané d'état doit être un objet JSON.",
+        "turnOrdinalInvalid": "L'ordinal du tour doit être un entier non négatif."
       },
       "dryRunReason": {
         "constant": "entrée constante",

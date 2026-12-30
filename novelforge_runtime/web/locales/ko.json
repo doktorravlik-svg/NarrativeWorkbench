@@ -758,7 +758,18 @@
         "statusUnclassified": "분류되지 않음 · 격리",
         "statusStale": "오래되거나 잘못된 정책 · 격리",
         "edit": "분류 편집",
-        "pairRule": "author_only 가시성과 author_knowledge 역할은 함께 선택해야 합니다."
+        "pairRule": "author_only 가시성과 author_knowledge 역할은 함께 선택해야 합니다.",
+        "activationMeta": "활성화: {value}",
+        "metaProbability": "확률 {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "재귀 제외",
+        "metaPreventRecursion": "재귀 방지",
+        "metaDelayUntilRecursion": "재귀까지 지연",
+        "metaDepth": "스캔 깊이 {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "상태 조건 (state condition)"
       },
       "dryRun": {
         "title": "활성화 드라이런",
@@ -776,7 +787,16 @@
         "authorized": "허용됨",
         "unauthorized": "정책/POV로 차단됨",
         "reason": "이유: {reason}",
-        "content": "항목 내용"
+        "content": "항목 내용",
+        "advanced": "고급: 턴 / 상태 스냅샷",
+        "advancedHint": "선택 사항입니다. 비워 두면 현재 브랜치 턴을 사용합니다. 상태 스냅샷은 state condition이 평가하는 JSON입니다(허용된 경로만). 턴 ID는 sticky/cooldown/delay 결정성을 제어합니다.",
+        "turn": "턴 ID(선택 사항)",
+        "turnPlaceholder": "예: branch:msg:swipe:rev:0",
+        "turnOrdinal": "턴 순번(선택 사항)",
+        "stateSnapshot": "상태 스냅샷 JSON(선택 사항)",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "상태 스냅샷은 JSON 객체여야 합니다.",
+        "turnOrdinalInvalid": "턴 순번은 0 이상의 정수여야 합니다."
       },
       "dryRunReason": {
         "constant": "상시 항목",

@@ -599,11 +599,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     raw_keys = entry.get("key")
                     keys = ([k for k in raw_keys if isinstance(k, str)]
                             if isinstance(raw_keys, list) else [])
+                    secondary = entry.get("keysecondary")
+                    secondary_keys = ([k for k in secondary if isinstance(k, str)]
+                                      if isinstance(secondary, list) else [])
+                    char_filter = entry.get("characterFilter")
+                    char_filter_count = len(char_filter) if isinstance(char_filter, list) else 0
                     policy_entries.append({
                         "uid": entry.get("uid"),
                         "comment": entry.get("comment")
                         if isinstance(entry.get("comment"), str) else "",
                         "keys": keys,
+                        "keysecondary": secondary_keys,
                         "constant": bool(entry.get("constant")),
                         "disable": bool(entry.get("disable")),
                         "host_revision": host_revision,
@@ -611,6 +617,25 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         "source_hash": world_info_source_digest(entry),
                         "policy_valid": validate_world_info_policy_envelope(entry),
                         "source_policy": policy,
+                        "selective": bool(entry.get("selective")),
+                        "selectiveLogic": entry.get("selectiveLogic") if isinstance(entry.get("selectiveLogic"), int) else 0,
+                        "order": entry.get("order") if isinstance(entry.get("order"), int) else 100,
+                        "probability": entry.get("probability") if isinstance(entry.get("probability"), int) else 100,
+                        "useProbability": bool(entry.get("useProbability")),
+                        "sticky": entry.get("sticky") if isinstance(entry.get("sticky"), int) else 0,
+                        "cooldown": entry.get("cooldown") if isinstance(entry.get("cooldown"), int) else 0,
+                        "delay": entry.get("delay") if isinstance(entry.get("delay"), int) else 0,
+                        "scanDepth": entry.get("scanDepth") if isinstance(entry.get("scanDepth"), int) else None,
+                        "caseSensitive": bool(entry.get("caseSensitive")),
+                        "matchWholeWords": bool(entry.get("matchWholeWords")),
+                        "excludeRecursion": bool(entry.get("excludeRecursion")),
+                        "preventRecursion": bool(entry.get("preventRecursion")),
+                        "delayUntilRecursion": bool(entry.get("delayUntilRecursion")),
+                        "depth": entry.get("depth") if isinstance(entry.get("depth"), int) else 4,
+                        "group": entry.get("group") if isinstance(entry.get("group"), str) else "",
+                        "characterFilterCount": char_filter_count,
+                        "has_state_condition": isinstance(entry.get("state_condition"), dict),
+                        "state_condition": entry.get("state_condition") if isinstance(entry.get("state_condition"), dict) else None,
                     })
                 try:
                     state_version = adapter.get_state_version(branch_uid)

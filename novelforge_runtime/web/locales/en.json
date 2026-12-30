@@ -758,7 +758,18 @@
         "statusUnclassified": "Unclassified · quarantined",
         "statusStale": "Stale or invalid policy · quarantined",
         "edit": "Edit classification",
-        "pairRule": "author_only visibility and author_knowledge role must be selected together."
+        "pairRule": "author_only visibility and author_knowledge role must be selected together.",
+        "activationMeta": "Activation: {value}",
+        "metaProbability": "probability {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "exclude recursion",
+        "metaPreventRecursion": "prevent recursion",
+        "metaDelayUntilRecursion": "delay until recursion",
+        "metaDepth": "scan depth {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "State condition"
       },
       "dryRun": {
         "title": "Dry-run activation",
@@ -776,7 +787,16 @@
         "authorized": "authorized",
         "unauthorized": "blocked by policy/POV",
         "reason": "Reason: {reason}",
-        "content": "Entry content"
+        "content": "Entry content",
+        "advanced": "Advanced: turn / state snapshot",
+        "advancedHint": "Optional. Leave empty to use the current branch turn. State snapshot is JSON evaluated by state conditions (allowed paths only). Turn identity controls sticky/cooldown/delay determinism.",
+        "turn": "Turn identity (optional)",
+        "turnPlaceholder": "e.g. branch:msg:swipe:rev:0",
+        "turnOrdinal": "Turn ordinal (optional)",
+        "stateSnapshot": "State snapshot JSON (optional)",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "State snapshot must be a JSON object.",
+        "turnOrdinalInvalid": "Turn ordinal must be a non-negative integer."
       },
       "dryRunReason": {
         "constant": "constant",

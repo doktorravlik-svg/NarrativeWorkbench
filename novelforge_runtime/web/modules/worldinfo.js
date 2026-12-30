@@ -336,6 +336,28 @@ export function createWorldInfoFeature(deps) {
       if (entry.host_revision) metaParts.push("host rev " + entry.host_revision);
       if (entry.policy_revision) metaParts.push("policy rev " + entry.policy_revision);
       if (metaParts.length) card.appendChild(el("div", "muted", metaParts.join(" · ")));
+      const activationParts = [];
+      if (entry.useProbability && typeof entry.probability === "number" && entry.probability < 100) {
+        activationParts.push(t("navigator.worldinfo.policy.metaProbability", "probability {value}%", { value: entry.probability }));
+      }
+      if (typeof entry.sticky === "number" && entry.sticky > 0) activationParts.push(t("navigator.worldinfo.policy.metaSticky", "sticky {value}", { value: entry.sticky }));
+      if (typeof entry.cooldown === "number" && entry.cooldown > 0) activationParts.push(t("navigator.worldinfo.policy.metaCooldown", "cooldown {value}", { value: entry.cooldown }));
+      if (typeof entry.delay === "number" && entry.delay > 0) activationParts.push(t("navigator.worldinfo.policy.metaDelay", "delay {value}", { value: entry.delay }));
+      if (entry.excludeRecursion) activationParts.push(t("navigator.worldinfo.policy.metaExcludeRecursion", "exclude recursion"));
+      if (entry.preventRecursion) activationParts.push(t("navigator.worldinfo.policy.metaPreventRecursion", "prevent recursion"));
+      if (entry.delayUntilRecursion) activationParts.push(t("navigator.worldinfo.policy.metaDelayUntilRecursion", "delay until recursion"));
+      if (typeof entry.depth === "number" && entry.depth !== 4) activationParts.push(t("navigator.worldinfo.policy.metaDepth", "scan depth {value}", { value: entry.depth }));
+      if (entry.has_state_condition) activationParts.push(t("navigator.worldinfo.policy.metaStateCondition", "state condition"));
+      if (activationParts.length) card.appendChild(el("div", "muted", t("navigator.worldinfo.policy.activationMeta", "Activation: {value}", { value: activationParts.join(" · ") })));
+      if (entry.has_state_condition && entry.state_condition) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = t("navigator.worldinfo.policy.stateCondition", "State condition");
+        details.appendChild(summary);
+        const pre = el("pre", "draft", JSON.stringify(entry.state_condition, null, 2));
+        details.appendChild(pre);
+        card.appendChild(details);
+      }
       const policy = entry.source_policy && typeof entry.source_policy === "object" ? entry.source_policy : null;
       if (policy) {
         const known = Array.isArray(policy.known_by) && policy.known_by.length
@@ -624,14 +646,42 @@ export function createWorldInfoFeature(deps) {
     const pov = ($("worldInfoDryRunPov")?.value || "").trim();
     const participants = ($("worldInfoDryRunParticipants")?.value || "")
       .split(",").map(item => item.trim()).filter(Boolean);
+    const turnIdentity = ($("worldInfoDryRunTurn")?.value || "").trim();
+    const turnOrdinalRaw = ($("worldInfoDryRunTurnOrdinal")?.value || "").trim();
+    const stateRaw = ($("worldInfoDryRunState")?.value || "").trim();
+    let stateSnapshot = {};
+    if (stateRaw) {
+      try {
+        const parsed = JSON.parse(stateRaw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error(t("navigator.worldinfo.dryRun.stateSnapshotInvalid", "State snapshot must be a JSON object."));
+        }
+        stateSnapshot = parsed;
+      } catch (e) {
+        status("worldInfoDryRunStatus", e.message || t("navigator.worldinfo.dryRun.stateSnapshotInvalid", "State snapshot must be a JSON object."), true);
+        return;
+      }
+    }
     const payload = {
       branch_uid: state.branch,
       action: "dry_run",
       scan_texts: scanTexts,
-      state_snapshot: {},
+      state_snapshot: stateSnapshot,
     };
     if (pov) payload.pov_char = pov;
     if (participants.length) payload.participants = participants;
+    if (turnIdentity) {
+      const turn = { identity: turnIdentity, history: {} };
+      if (turnOrdinalRaw !== "") {
+        const ordinal = Number(turnOrdinalRaw);
+        if (!Number.isInteger(ordinal) || ordinal < 0) {
+          status("worldInfoDryRunStatus", t("navigator.worldinfo.dryRun.turnOrdinalInvalid", "Turn ordinal must be a non-negative integer."), true);
+          return;
+        }
+        turn.ordinal = ordinal;
+      }
+      payload.turn = turn;
+    }
     status("worldInfoDryRunStatus", t("navigator.worldinfo.dryRun.running", "Running dry-run…"));
     try {
       const result = await api("/api/world-info", payload);

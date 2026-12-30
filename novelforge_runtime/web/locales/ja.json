@@ -758,7 +758,18 @@
         "statusUnclassified": "未分類 · 隔離",
         "statusStale": "古い、または無効なポリシー · 隔離",
         "edit": "分類を編集",
-        "pairRule": "author_only の可視性と author_knowledge の役割は一緒に選択する必要があります。"
+        "pairRule": "author_only の可視性と author_knowledge の役割は一緒に選択する必要があります。",
+        "activationMeta": "有効化: {value}",
+        "metaProbability": "確率 {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "再帰除外",
+        "metaPreventRecursion": "再帰防止",
+        "metaDelayUntilRecursion": "再帰まで遅延",
+        "metaDepth": "スキャン深度 {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "状態条件 (state condition)"
       },
       "dryRun": {
         "title": "有効化ドライラン",
@@ -776,7 +787,16 @@
         "authorized": "許可",
         "unauthorized": "ポリシー/POV によりブロック",
         "reason": "理由: {reason}",
-        "content": "項目の内容"
+        "content": "項目の内容",
+        "advanced": "詳細: ターン / 状態スナップショット",
+        "advancedHint": "任意。空のままにすると現在のブランチのターンを使用します。状態スナップショットは state condition が評価する JSON です（許可されたパスのみ）。ターン識別子は sticky/cooldown/delay の決定性を制御します。",
+        "turn": "ターン識別子（任意）",
+        "turnPlaceholder": "例: branch:msg:swipe:rev:0",
+        "turnOrdinal": "ターン番号（任意）",
+        "stateSnapshot": "状態スナップショット JSON（任意）",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "状態スナップショットは JSON オブジェクトである必要があります。",
+        "turnOrdinalInvalid": "ターン番号は 0 以上の整数である必要があります。"
       },
       "dryRunReason": {
         "constant": "定数項目",

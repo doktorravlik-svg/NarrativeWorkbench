@@ -758,7 +758,18 @@
         "statusUnclassified": "未分类 · 隔离",
         "statusStale": "过期或无效策略 · 隔离",
         "edit": "编辑分类",
-        "pairRule": "author_only 可见性和 author_knowledge 角色必须一起选择。"
+        "pairRule": "author_only 可见性和 author_knowledge 角色必须一起选择。",
+        "activationMeta": "激活：{value}",
+        "metaProbability": "概率 {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "排除递归",
+        "metaPreventRecursion": "阻止递归",
+        "metaDelayUntilRecursion": "延迟到递归",
+        "metaDepth": "扫描深度 {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "状态条件 (state condition)"
       },
       "dryRun": {
         "title": "激活试运行",
@@ -776,7 +787,16 @@
         "authorized": "已授权",
         "unauthorized": "被策略/POV 阻止",
         "reason": "原因：{reason}",
-        "content": "条目内容"
+        "content": "条目内容",
+        "advanced": "高级：回合 / 状态快照",
+        "advancedHint": "可选。留空则使用当前分支回合。状态快照是供 state condition 评估的 JSON（仅允许的路径）。回合身份控制 sticky/cooldown/delay 的确定性。",
+        "turn": "回合身份（可选）",
+        "turnPlaceholder": "例如 branch:msg:swipe:rev:0",
+        "turnOrdinal": "回合序号（可选）",
+        "stateSnapshot": "状态快照 JSON（可选）",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "状态快照必须是 JSON 对象。",
+        "turnOrdinalInvalid": "回合序号必须是非负整数。"
       },
       "dryRunReason": {
         "constant": "常量条目",

@@ -758,7 +758,18 @@
         "statusUnclassified": "Не класифіковано · карантин",
         "statusStale": "Застаріла або недійсна політика · карантин",
         "edit": "Змінити класифікацію",
-        "pairRule": "Видимість author_only і роль author_knowledge мають бути вибрані разом."
+        "pairRule": "Видимість author_only і роль author_knowledge мають бути вибрані разом.",
+        "activationMeta": "Активація: {value}",
+        "metaProbability": "ймовірність {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "exclude recursion",
+        "metaPreventRecursion": "prevent recursion",
+        "metaDelayUntilRecursion": "delay until recursion",
+        "metaDepth": "глибина сканування {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "State condition (умова стану)"
       },
       "dryRun": {
         "title": "Dry-run активації",
@@ -776,7 +787,16 @@
         "authorized": "дозволена",
         "unauthorized": "заблокована політикою/POV",
         "reason": "Причина: {reason}",
-        "content": "Вміст запису"
+        "content": "Вміст запису",
+        "advanced": "Додатково: хід / snapshot стану",
+        "advancedHint": "Необов'язково. Залиште порожнім, щоб використати поточний хід гілки. State snapshot — JSON, який оцінюють state conditions (лише дозволені шляхи). Identity ходу керує детермінізмом sticky/cooldown/delay.",
+        "turn": "Identity ходу (необов'язково)",
+        "turnPlaceholder": "напр. branch:msg:swipe:rev:0",
+        "turnOrdinal": "Порядковий номер ходу (необов'язково)",
+        "stateSnapshot": "JSON snapshot стану (необов'язково)",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "State snapshot має бути JSON-об'єктом.",
+        "turnOrdinalInvalid": "Порядковий номер ходу має бути невід'ємним цілим числом."
       },
       "dryRunReason": {
         "constant": "постійний запис",

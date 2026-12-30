@@ -758,7 +758,18 @@
         "statusUnclassified": "Nicht klassifiziert · Quarantäne",
         "statusStale": "Veraltete oder ungültige Richtlinie · Quarantäne",
         "edit": "Klassifizierung bearbeiten",
-        "pairRule": "Sichtbarkeit author_only und Rolle author_knowledge müssen zusammen ausgewählt werden."
+        "pairRule": "Sichtbarkeit author_only und Rolle author_knowledge müssen zusammen ausgewählt werden.",
+        "activationMeta": "Aktivierung: {value}",
+        "metaProbability": "Wahrscheinlichkeit {value}%",
+        "metaSticky": "sticky {value}",
+        "metaCooldown": "cooldown {value}",
+        "metaDelay": "delay {value}",
+        "metaExcludeRecursion": "exclude recursion",
+        "metaPreventRecursion": "prevent recursion",
+        "metaDelayUntilRecursion": "delay until recursion",
+        "metaDepth": "Scan-Tiefe {value}",
+        "metaStateCondition": "state condition",
+        "stateCondition": "State condition (Zustandsbedingung)"
       },
       "dryRun": {
         "title": "Aktivierungs-Dry-Run",
@@ -776,7 +787,16 @@
         "authorized": "autorisiert",
         "unauthorized": "durch Richtlinie/POV blockiert",
         "reason": "Grund: {reason}",
-        "content": "Eintragsinhalt"
+        "content": "Eintragsinhalt",
+        "advanced": "Erweitert: Zug / Zustands-Snapshot",
+        "advancedHint": "Optional. Leer lassen, um den aktuellen Branch-Zug zu verwenden. Der State-Snapshot ist JSON, das von State Conditions ausgewertet wird (nur erlaubte Pfade). Die Zug-Identität steuert sticky/cooldown/delay-Determinismus.",
+        "turn": "Zug-Identität (optional)",
+        "turnPlaceholder": "z. B. branch:msg:swipe:rev:0",
+        "turnOrdinal": "Zug-Ordinal (optional)",
+        "stateSnapshot": "State-Snapshot JSON (optional)",
+        "stateSnapshotPlaceholder": "{\"scene\":{\"location\":\"forest\"}}",
+        "stateSnapshotInvalid": "State-Snapshot muss ein JSON-Objekt sein.",
+        "turnOrdinalInvalid": "Zug-Ordinal muss eine nicht negative ganze Zahl sein."
       },
       "dryRunReason": {
         "constant": "konstanter Eintrag",
