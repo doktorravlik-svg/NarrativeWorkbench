@@ -1,0 +1,146 @@
+import json
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from novelforge_adapter import Adapter
+from novelforge_runtime.module_context import preview_module_context
+from novelforge_runtime.web import create_server
+
+REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
+
+
+class _FakeRuntime:
+    def __init__(self, adapter):
+        self.adapter = adapter
+        self.client = None
+        self.model = "mock-model"
+        self.profile = {}
+        self.profile_name = "default"
+        self.system_prompt_lang = "en"
+        self.role_provider_factory = None
+
+    def cancel_generation(self, request_uid):
+        return False
+
+
+class ModuleContextPreviewTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        self.a.ensure_branch("b1", "story-1", "chat-1")
+        db = self.a.db.conn
+        db.execute("INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                   ("p1", "story-1", "Project", "", "{}", 1, 1))
+        db.commit()
+
+    def tearDown(self):
+        self.a.close()
+
+    def test_preview_is_dry_run_and_not_injected(self):
+        result = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={"plot_threads": True, "graph_analysis": True},
+            generation_mode="Novel",
+        )
+        self.assertTrue(result["ok"])
+        self.assertFalse(result["blocking"])
+        self.assertFalse(result["injected"])
+        self.assertTrue(result["advisory_only"])
+        self.assertIn("NOT INJECTED", result["text"])
+        self.assertEqual(result["style"], "novel")
+        self.assertEqual(result["missing_required"], [])
+        mods = {m["id"]: m for m in result["modules"]}
+        self.assertEqual(mods["plot_threads"]["status"], "preview_ok")
+        self.assertEqual(mods["plot_threads"]["source"], "audit_narrative_threads")
+        self.assertEqual(mods["graph_analysis"]["status"], "preview_ok")
+        self.assertEqual(mods["graph_analysis"]["source"], "get_knowledge_graph")
+        self.assertEqual(mods["context_inspector"]["status"], "baseline")
+        # continuity enabled by novel style but omitted (safety boundary not wired)
+        self.assertEqual(mods["continuity"]["status"], "omitted")
+        self.assertEqual(mods["continuity"]["reason"], "omitted_continuity_boundary_not_wired")
+
+    def test_rp_mode_omits_continuity_for_safety(self):
+        result = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="rp",
+            preferences={"continuity": True},  # explicitly enabled; RP safety must still omit it
+            generation_mode="RP",
+        )
+        mods = {m["id"]: m for m in result["modules"]}
+        self.assertEqual(mods["continuity"]["status"], "omitted")
+        self.assertEqual(mods["continuity"]["reason"], "omitted_for_rp_pov_safety")
+
+    def test_budget_cap_trims_block(self):
+        result = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={"plot_threads": True, "graph_analysis": True},
+            generation_mode="Novel",
+            budget_tokens=40,
+        )
+        self.assertLessEqual(result["budget"]["estimated_tokens"], 40)
+        self.assertEqual(result["budget"]["cap_tokens_used"], 40)
+
+
+class ModuleContextPreviewHttpTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        self.a.ensure_branch("b1", "story-1", "chat-1")
+        db = self.a.db.conn
+        db.execute("INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                   ("p1", "story-1", "Project", "", "{}", 1, 1))
+        db.commit()
+        self.server = create_server(self.a, _FakeRuntime(self.a), host="127.0.0.1", port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.port = self.server.server_address[1]
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+        self.a.close()
+
+    def _post(self, path, payload):
+        req = Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=10) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except HTTPError as e:
+            return e.code, json.loads(e.read().decode("utf-8"))
+
+    def test_context_preview_endpoint(self):
+        status, body = self._post("/api/module-policy/context-preview", {
+            "branch_uid": "b1",
+            "style": "novel",
+            "preferences": {"plot_threads": True},
+            "mode": "Novel",
+        })
+        self.assertEqual(status, 200)
+        preview = body.get("preview") or {}
+        self.assertTrue(preview.get("ok"))
+        self.assertFalse(preview.get("injected"))
+        self.assertTrue(preview.get("advisory_only"))
+        self.assertFalse(preview.get("blocking"))
+        self.assertIn("NOT INJECTED", preview.get("text") or "")
+
+    def test_context_preview_rejects_unknown_style(self):
+        status, body = self._post("/api/module-policy/context-preview", {
+            "branch_uid": "b1",
+            "style": "bogus",
+        })
+        self.assertEqual(status, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1340,6 +1340,53 @@ async function previewModulePolicyAction(){
   }
 }
 
+function _renderModuleContextPreview(preview){
+  const box = $("modulePolicyContextPreview");
+  if(!box) return;
+  box.replaceChildren();
+  if(!preview || typeof preview !== "object") return;
+  const title = document.createElement("div");
+  const b = document.createElement("strong");
+  b.textContent = _modulePolicyText("editor.generate.moduleProfileContextPreviewTitle", "Module context preview (dry-run, NOT injected)");
+  title.appendChild(b);
+  box.appendChild(title);
+  const meta = document.createElement("div");
+  const budget = preview.budget || {};
+  meta.textContent = `${_modulePolicyText("editor.generate.moduleProfileBudgetEstimate","Planned module-context budget (advisory)")}: ${Number(budget.estimated_tokens||0)} / ${Number(budget.cap_tokens_used||0)} tok`;
+  box.appendChild(meta);
+  const pre = document.createElement("pre");
+  pre.className = "muted";
+  pre.style.whiteSpace = "pre-wrap";
+  pre.style.margin = "6px 0 0";
+  pre.style.fontSize = "11px";
+  pre.textContent = String(preview.text || "");
+  box.appendChild(pre);
+}
+
+async function previewModuleContextAction(){
+  const btn = $("previewModuleContext");
+  const statusEl = $("modulePolicyStatus");
+  const branchUid = uiState?.branch || null;
+  if(!branchUid){
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileContextPreviewFailed", "Context preview failed");
+    return;
+  }
+  if(btn) btn.disabled = true;
+  try {
+    const style = $("modulePolicyStyle")?.value || "novel";
+    const preferences = _readModulePolicyPreferences();
+    const generation_mode = $("mode")?.value || null;
+    const data = await api("/api/module-policy/context-preview", {branch_uid: branchUid, style, preferences, mode: generation_mode});
+    _renderModuleContextPreview(data?.preview || null);
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileContextPreviewReady", "Context preview updated");
+  } catch(e) {
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileContextPreviewFailed", "Context preview failed") + (e?.message?": "+e.message:"");
+    notify(e.message, true);
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+
 async function saveModulePolicyProject(){
   const btn = $("saveModulePolicyProject");
   const statusEl = $("modulePolicyStatus");
@@ -1380,6 +1427,7 @@ window.NF_refreshModulePolicyPanel = refreshModulePolicyPanel;
 function bindModulePolicyControls(){
   _renderModulePolicyCheckboxes();
   $("previewModulePolicy")?.addEventListener("click", previewModulePolicyAction);
+  $("previewModuleContext")?.addEventListener("click", previewModuleContextAction);
   $("saveModulePolicyProject")?.addEventListener("click", saveModulePolicyProject);
   $("modulePolicyStyle")?.addEventListener("change", () => {
     // No auto-save; preview is explicit.

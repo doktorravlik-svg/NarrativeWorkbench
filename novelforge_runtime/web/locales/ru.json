@@ -1593,7 +1593,11 @@
       "moduleProfileWouldBlock": "Блокировало бы при enforcement",
       "moduleProfileInjectableNow": "Инжектируется сейчас",
       "moduleProfileAvailableNotInjectable": "Доступно, но пока не инжектируется",
-      "moduleProfileBudgetEstimate": "Плановый бюджет module-context (advisory)"
+      "moduleProfileBudgetEstimate": "Плановый бюджет module-context (advisory)",
+      "moduleProfileContextPreview": "Preview блока контекста (dry-run)",
+      "moduleProfileContextPreviewTitle": "Превью module-context (dry-run, НЕ инжектится)",
+      "moduleProfileContextPreviewReady": "Context preview обновлён",
+      "moduleProfileContextPreviewFailed": "Не удалось построить context preview"
     },
     "couldNotLoadCandidates": "Не удалось загрузить кандидатов",
     "noCandidatesYet": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

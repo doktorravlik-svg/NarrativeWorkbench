@@ -1593,7 +1593,11 @@
       "moduleProfileWouldBlock": "Würde bei Durchsetzung blockieren",
       "moduleProfileInjectableNow": "Jetzt injizierbar",
       "moduleProfileAvailableNotInjectable": "Verfügbar, aber noch nicht injizierbar",
-      "moduleProfileBudgetEstimate": "Geplantes Modul-Kontext-Budget (beratend)"
+      "moduleProfileBudgetEstimate": "Geplantes Modul-Kontext-Budget (beratend)",
+      "moduleProfileContextPreview": "Kontextblock-Vorschau (Dry-Run)",
+      "moduleProfileContextPreviewTitle": "Modulkontext-Vorschau (Dry-Run, NICHT injiziert)",
+      "moduleProfileContextPreviewReady": "Kontextvorschau aktualisiert",
+      "moduleProfileContextPreviewFailed": "Kontextvorschau fehlgeschlagen"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

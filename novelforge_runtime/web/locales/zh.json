@@ -1593,7 +1593,11 @@
       "moduleProfileWouldBlock": "若强制执行是否会阻断",
       "moduleProfileInjectableNow": "当前可注入",
       "moduleProfileAvailableNotInjectable": "可用但尚不可注入",
-      "moduleProfileBudgetEstimate": "计划模块上下文预算（建议性）"
+      "moduleProfileBudgetEstimate": "计划模块上下文预算（建议性）",
+      "moduleProfileContextPreview": "预览上下文块（dry-run）",
+      "moduleProfileContextPreviewTitle": "模块上下文预览（dry-run，未注入）",
+      "moduleProfileContextPreviewReady": "上下文预览已更新",
+      "moduleProfileContextPreviewFailed": "上下文预览失败"
     },
     "couldNotLoadCandidates": "无法加载候选",
     "noCandidatesYet": "尚无候选。请在上方编写指令并生成，或创建手动修订。",

@@ -1593,7 +1593,11 @@
       "moduleProfileWouldBlock": "강제 적용 시 차단 여부",
       "moduleProfileInjectableNow": "현재 주입 가능",
       "moduleProfileAvailableNotInjectable": "사용 가능하지만 아직 주입 불가",
-      "moduleProfileBudgetEstimate": "예정 모듈 컨텍스트 예산(권고)"
+      "moduleProfileBudgetEstimate": "예정 모듈 컨텍스트 예산(권고)",
+      "moduleProfileContextPreview": "컨텍스트 블록 미리보기(dry-run)",
+      "moduleProfileContextPreviewTitle": "모듈 컨텍스트 미리보기(dry-run, 주입되지 않음)",
+      "moduleProfileContextPreviewReady": "컨텍스트 미리보기가 업데이트되었습니다",
+      "moduleProfileContextPreviewFailed": "컨텍스트 미리보기에 실패했습니다"
     },
     "couldNotLoadCandidates": "후보를 불러올 수 없습니다",
     "noCandidatesYet": "아직 후보가 없습니다. 위에 지침을 작성해 생성하거나 수동 수정을 만드세요.",

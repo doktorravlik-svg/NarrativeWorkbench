@@ -1593,7 +1593,11 @@
       "moduleProfileWouldBlock": "Блокувало б при enforcement",
       "moduleProfileInjectableNow": "Інжектується зараз",
       "moduleProfileAvailableNotInjectable": "Доступно, але ще не інжектується",
-      "moduleProfileBudgetEstimate": "Плановий бюджет module-context (advisory)"
+      "moduleProfileBudgetEstimate": "Плановий бюджет module-context (advisory)",
+      "moduleProfileContextPreview": "Preview блоку контексту (dry-run)",
+      "moduleProfileContextPreviewTitle": "Превʼю module-context (dry-run, НЕ інжектується)",
+      "moduleProfileContextPreviewReady": "Context preview оновлено",
+      "moduleProfileContextPreviewFailed": "Не вдалося побудувати context preview"
     },
     "couldNotLoadCandidates": "Не вдалося завантажити кандидатів",
     "noCandidatesYet": "Ще немає кандидатів. Напишіть інструкцію вище і згенеруйте, або створіть ручну правку.",

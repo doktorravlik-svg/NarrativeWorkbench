@@ -1595,7 +1595,11 @@
       "moduleProfileWouldBlock": "Would block if enforced",
       "moduleProfileInjectableNow": "Injectable now",
       "moduleProfileAvailableNotInjectable": "Available but not injectable yet",
-      "moduleProfileBudgetEstimate": "Planned module-context budget (advisory)"
+      "moduleProfileBudgetEstimate": "Planned module-context budget (advisory)",
+      "moduleProfileContextPreview": "Preview context block (dry-run)",
+      "moduleProfileContextPreviewTitle": "Module context preview (dry-run, NOT injected)",
+      "moduleProfileContextPreviewReady": "Context preview updated",
+      "moduleProfileContextPreviewFailed": "Context preview failed"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

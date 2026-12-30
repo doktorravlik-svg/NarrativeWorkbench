@@ -38,6 +38,7 @@ from .core_prompt import build_core_prompt
 from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore, inspect_narrative_style
 from .module_policy import MODULE_IDS, STYLE_POLICIES
 from .module_policy_host import preview_module_policy
+from .module_context import preview_module_context
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -2676,6 +2677,43 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if preferences is not None and not isinstance(preferences, dict):
                         raise ValueError("preferences must be an object or null")
                     result = preview_module_policy(style=style.strip(), preferences=preferences or {})
+                    self._send(200, {"ok": True, "preview": result})
+                elif self.path == "/api/module-policy/context-preview":
+                    branch_uid = data.get("branch_uid")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    style = data.get("style")
+                    preferences = data.get("preferences")
+                    generation_mode = data.get("mode")
+                    pov_char = data.get("pov_char")
+                    participants = data.get("participants")
+                    max_seq = data.get("max_seq")
+                    budget_tokens = data.get("budget_tokens")
+                    if not isinstance(style, str) or not style.strip():
+                        raise ValueError("style is required")
+                    if preferences is not None and not isinstance(preferences, dict):
+                        raise ValueError("preferences must be an object or null")
+                    if generation_mode is not None and not isinstance(generation_mode, str):
+                        raise ValueError("mode must be text")
+                    if pov_char is not None and not isinstance(pov_char, str):
+                        raise ValueError("pov_char must be text")
+                    if participants is not None and (not isinstance(participants, list) or any(not isinstance(x, str) for x in participants)):
+                        raise ValueError("participants must be a list of strings")
+                    if max_seq is not None and (isinstance(max_seq, bool) or not isinstance(max_seq, int) or max_seq < 0):
+                        raise ValueError("max_seq must be a non-negative integer")
+                    if budget_tokens is not None and (isinstance(budget_tokens, bool) or not isinstance(budget_tokens, int)):
+                        raise ValueError("budget_tokens must be an integer")
+                    result = preview_module_context(
+                        adapter,
+                        branch_uid=branch_uid.strip(),
+                        style=style.strip(),
+                        preferences=preferences or {},
+                        generation_mode=generation_mode,
+                        pov_char=pov_char,
+                        participants=participants,
+                        max_seq=max_seq,
+                        budget_tokens=budget_tokens,
+                    )
                     self._send(200, {"ok": True, "preview": result})
                 elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",
                                    "/api/narrative-style-presets/delete", "/api/narrative-style-presets/export",
