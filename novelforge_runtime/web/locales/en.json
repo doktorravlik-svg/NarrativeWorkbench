@@ -1591,7 +1591,11 @@
         "travel": "Travel",
         "lexicon": "Lexicon",
         "graph_analysis": "Graph analysis"
-      }
+      },
+      "moduleProfileWouldBlock": "Would block if enforced",
+      "moduleProfileInjectableNow": "Injectable now",
+      "moduleProfileAvailableNotInjectable": "Available but not injectable yet",
+      "moduleProfileBudgetEstimate": "Planned module-context budget (advisory)"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

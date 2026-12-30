@@ -1589,7 +1589,11 @@
         "travel": "Переміщення",
         "lexicon": "Лексикон",
         "graph_analysis": "Граф / аналіз"
-      }
+      },
+      "moduleProfileWouldBlock": "Блокувало б при enforcement",
+      "moduleProfileInjectableNow": "Інжектується зараз",
+      "moduleProfileAvailableNotInjectable": "Доступно, але ще не інжектується",
+      "moduleProfileBudgetEstimate": "Плановий бюджет module-context (advisory)"
     },
     "couldNotLoadCandidates": "Не вдалося завантажити кандидатів",
     "noCandidatesYet": "Ще немає кандидатів. Напишіть інструкцію вище і згенеруйте, або створіть ручну правку.",

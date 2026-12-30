@@ -1589,7 +1589,11 @@
         "travel": "Reisen",
         "lexicon": "Lexikon",
         "graph_analysis": "Graph-Analyse"
-      }
+      },
+      "moduleProfileWouldBlock": "Würde bei Durchsetzung blockieren",
+      "moduleProfileInjectableNow": "Jetzt injizierbar",
+      "moduleProfileAvailableNotInjectable": "Verfügbar, aber noch nicht injizierbar",
+      "moduleProfileBudgetEstimate": "Geplantes Modul-Kontext-Budget (beratend)"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

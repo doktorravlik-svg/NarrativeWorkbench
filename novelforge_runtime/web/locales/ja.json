@@ -1589,7 +1589,11 @@
         "travel": "移動",
         "lexicon": "語彙",
         "graph_analysis": "グラフ分析"
-      }
+      },
+      "moduleProfileWouldBlock": "強制時にブロックされるか",
+      "moduleProfileInjectableNow": "現在注入可能",
+      "moduleProfileAvailableNotInjectable": "利用可能だが未注入",
+      "moduleProfileBudgetEstimate": "モジュール文脈の予定予算（助言）"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",

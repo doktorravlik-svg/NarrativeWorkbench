@@ -1589,7 +1589,11 @@
         "travel": "Déplacements",
         "lexicon": "Lexique",
         "graph_analysis": "Analyse de graphe"
-      }
+      },
+      "moduleProfileWouldBlock": "Bloquerait si appliqué",
+      "moduleProfileInjectableNow": "Injectable maintenant",
+      "moduleProfileAvailableNotInjectable": "Disponible mais pas encore injectable",
+      "moduleProfileBudgetEstimate": "Budget module-contexte prévu (consultatif)"
     },
     "couldNotLoadCandidates": "Impossible de charger les candidats",
     "noCandidatesYet": "Aucun candidat pour le moment. Rédigez une instruction ci-dessus et générez, ou créez une révision manuelle.",

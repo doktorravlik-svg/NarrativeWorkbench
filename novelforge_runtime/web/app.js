@@ -1280,9 +1280,19 @@ function _renderModulePolicyPreview(preview){
   add(_modulePolicyText("editor.generate.moduleProfileStyle", "Module profile"), preview.style || "");
   add(_modulePolicyText("editor.generate.moduleProfileReady", "Ready"), preview.ready ? _modulePolicyText("editor.generate.moduleProfileYes","yes") : _modulePolicyText("editor.generate.moduleProfileNo","no"));
   add(_modulePolicyText("editor.generate.moduleProfileBlocking", "Generation blocking"), _modulePolicyText("editor.generate.moduleProfileNoBlocking","no (advisory preview only)"));
+  add(_modulePolicyText("editor.generate.moduleProfileWouldBlock", "Would block if enforced"), preview.would_block_if_enforced ? _modulePolicyText("editor.generate.moduleProfileYes","yes") : _modulePolicyText("editor.generate.moduleProfileNo","no"));
   add(_modulePolicyText("editor.generate.moduleProfileMissing", "Missing required"), (preview.missing_required || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
   add(_modulePolicyText("editor.generate.moduleProfileEnabled", "Enabled"), (preview.enabled || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
   add(_modulePolicyText("editor.generate.moduleProfileRecommended", "Recommended"), (preview.recommended || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
+  add(_modulePolicyText("editor.generate.moduleProfileInjectableNow", "Injectable now"), (preview.enabled_injectable || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
+  add(_modulePolicyText("editor.generate.moduleProfileAvailableNotInjectable", "Available but not injectable yet"), (preview.enabled_available_not_injectable_yet || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
+  const budget = preview.budget_estimate;
+  if(budget && typeof budget === "object"){
+    const total = Number(budget.enabled_available_total_tokens || 0);
+    const cap = Number(budget.default_cap_tokens || 0);
+    const after = Number(budget.estimated_tokens_after_default_cap || 0);
+    add(_modulePolicyText("editor.generate.moduleProfileBudgetEstimate", "Planned module-context budget (advisory)"), `${total} tok planned / cap ${cap} tok / after cap ${after} tok`);
+  }
   const mods = Array.isArray(preview.modules) ? preview.modules : [];
   if(mods.length){
     const head = document.createElement("div");
@@ -1297,8 +1307,10 @@ function _renderModulePolicyPreview(preview){
       if(m.required) flags.push("required");
       if(m.recommended) flags.push("recommended");
       if(m.enabled) flags.push("enabled");
-      if(!m.available) flags.push("unavailable");
-      row.textContent = `${m.id} [${flags.join(", ") || "optional"}] — ${m.reason || ""}`;
+      if(m.available) flags.push("available"); else flags.push("unavailable");
+      if(m.injectable) flags.push("injectable"); else flags.push(m.injection_status || "not_injectable");
+      const note = m.injection_note ? ` — ${m.injection_note}` : (m.reason ? ` — ${m.reason}` : "");
+      row.textContent = `${m.id} [${flags.join(", ")}]${note}`;
       box.appendChild(row);
     }
   }
