@@ -213,3 +213,61 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertIn("[graph_analysis]", text)
         self.assertTrue(meta.get("injected"))
         self.assertIn("graph_analysis", meta.get("enabled_injectable") or [])
+
+    def test_enabled_injectable_mentions_builds_block(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {"mentions": True},
+        })
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}, {"id": "villain", "label": "Villain"}],
+            "locations": [{"id": "loc1", "label": "Secret Tower"}],
+            "events": [],
+            "facts": [{"id": "f1", "label": "Hidden fact"}],
+        }
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsInstance(text, str)
+        self.assertIn("[Module Context]", text)
+        self.assertIn("[mentions]", text)
+        self.assertIn("Hero", text)
+        self.assertIn("Villain", text)
+        self.assertTrue(meta.get("injected"))
+        self.assertIn("mentions", meta.get("enabled_injectable") or [])
+
+    def test_mentions_pov_filter_only_known_actors(self):
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}, {"id": "villain", "label": "Villain"}],
+            "locations": [{"id": "loc1", "label": "Secret Tower"}],
+            "events": [{"id": "e1", "label": "Hidden event"}],
+            "facts": [{"id": "f1", "label": "Hidden fact"}],
+        }
+        preview = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={"mentions": True},
+            generation_mode="Novel",
+            pov_char="hero",
+        )
+        mods = {m["id"]: m for m in preview["modules"]}
+        mentions = mods["mentions"]
+        self.assertEqual(mentions["status"], "preview_ok")
+        joined = "\n".join(mentions.get("lines") or [])
+        self.assertIn("Hero", joined)
+        self.assertNotIn("Villain", joined)
+        self.assertNotIn("Secret Tower", joined)
+        self.assertNotIn("Hidden event", joined)
+        self.assertNotIn("Hidden fact", joined)
+
+    def test_mentions_rp_without_pov_omitted(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {"mentions": True},
+        })
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [], "events": [], "facts": [],
+        }
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="RP")
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))

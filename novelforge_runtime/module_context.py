@@ -204,6 +204,10 @@ def build_generation_module_context(
             built = _preview_plot_threads(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=5)
         elif mid == "graph_analysis":
             built = _preview_graph_analysis(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=5)
+        elif mid == "mentions":
+            built = _preview_mentions(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+            if built.get("status") == "omitted":
+                continue
         else:
             continue
         lines = [f"[{mid}]"] + list(built.get("lines") or [])
@@ -235,6 +239,100 @@ def build_generation_module_context(
     meta["injected"] = True
     meta["estimated_tokens"] = _estimate_tokens(text)
     return text, meta
+
+def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    """Bounded explicit mention-target summary from the continuity index.
+
+    POV/participants safety: when a POV or participants are given, only
+    character mention targets matching those actors are included; locations,
+    events and facts are omitted (author-declared continuity metadata must not
+    leak into limited-POV context). In RP-like mode with no POV/participants,
+    the item list is omitted to avoid leaking author-only continuity.
+    """
+    getter = getattr(adapter, "get_continuity_index", None)
+    if getter is None:
+        raise RuntimeError("continuity index capability is unavailable")
+    index = getter(branch_uid)
+    if not isinstance(index, dict):
+        index = {}
+
+    def _items(key: str) -> list[dict[str, Any]]:
+        raw = index.get(key)
+        return [x for x in raw if isinstance(x, dict)] if isinstance(raw, list) else []
+
+    chars = _items("characters")
+    locations = _items("locations")
+    events = _items("events")
+    facts = _items("facts")
+
+    allowed: set[str] = set()
+    if isinstance(pov_char, str) and pov_char.strip():
+        allowed.add(pov_char.strip())
+    if isinstance(participants, list):
+        for p in participants:
+            if isinstance(p, str) and p.strip():
+                allowed.add(p.strip())
+
+    rp_like = _is_rp_like(generation_mode)
+    if rp_like and not allowed:
+        return {
+            "status": "omitted",
+            "reason": "omitted_for_rp_pov_safety",
+            "lines": [],
+            "source": "get_continuity_index",
+            "items_total": 0,
+            "items_included": 0,
+            "trimmed_items": 0,
+        }
+
+    lines: list[str] = []
+    if allowed:
+        matched = []
+        for item in sorted(chars, key=lambda x: str(x.get("id") or x.get("label") or "")):
+            ident = str(item.get("id") or "").strip()
+            label = str(item.get("label") or ident).strip()
+            if ident in allowed or label in allowed:
+                matched.append(f"- [character] {label or ident}")
+        total = len(matched)
+        lines.append(f"pov_safe_character_mentions={total}")
+        for line in matched[:item_limit]:
+            lines.append(line)
+        trimmed = max(0, total - min(total, item_limit))
+        if trimmed:
+            lines.append(f"- ... trimmed {trimmed} more item(s)")
+        return {
+            "status": "ok",
+            "lines": lines,
+            "source": "get_continuity_index",
+            "items_total": total,
+            "items_included": min(total, item_limit),
+            "trimmed_items": trimmed,
+        }
+
+    # No POV/participants restriction: include a bounded mix of explicit targets.
+    pool: list[tuple[str, str]] = []
+    for kind, items in (("character", chars), ("location", locations), ("event", events), ("fact", facts)):
+        for item in sorted(items, key=lambda x: str(x.get("id") or x.get("label") or "")):
+            ident = str(item.get("id") or "").strip()
+            label = str(item.get("label") or ident).strip()
+            if label or ident:
+                pool.append((kind, label or ident))
+    total = len(pool)
+    lines = [f"explicit_mentions={total}"]
+    for kind, label in pool[:item_limit]:
+        lines.append(f"- [{kind}] {label}")
+    trimmed = max(0, total - min(total, item_limit))
+    if trimmed:
+        lines.append(f"- ... trimmed {trimmed} more item(s)")
+    return {
+        "status": "ok",
+        "lines": lines,
+        "source": "get_continuity_index",
+        "items_total": total,
+        "items_included": min(total, item_limit),
+        "trimmed_items": trimmed,
+    }
+
 
 def preview_module_context(
     adapter,
@@ -329,7 +427,7 @@ def preview_module_context(
             modules.append(entry)
             continue
 
-        if mid not in ("plot_threads", "graph_analysis"):
+        if mid not in ("plot_threads", "graph_analysis", "mentions"):
             entry["reason"] = "preview_not_implemented_yet"
             omitted.append({"id": mid, "reason": entry["reason"]})
             modules.append(entry)
@@ -339,11 +437,19 @@ def preview_module_context(
             item_limit = 5
             if mid == "plot_threads":
                 built = _preview_plot_threads(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=item_limit)
-            else:
+            elif mid == "graph_analysis":
                 built = _preview_graph_analysis(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=item_limit)
+            else:
+                built = _preview_mentions(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
         except Exception as e:
             entry["reason"] = "preview_error"
             entry["error"] = str(e)
+            omitted.append({"id": mid, "reason": entry["reason"]})
+            modules.append(entry)
+            continue
+
+        if built.get("status") == "omitted":
+            entry["reason"] = built.get("reason") or "omitted"
             omitted.append({"id": mid, "reason": entry["reason"]})
             modules.append(entry)
             continue

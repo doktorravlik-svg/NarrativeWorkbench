@@ -42,10 +42,10 @@ HOST_MODULE_CAPABILITIES: dict[str, dict[str, Any]] = {
     },
     "mentions": {
         "available": True,
-        "injectable": False,
+        "injectable": True,
         "label": "Mentions",
-        "reason": "Mention parsing/search and lore surfaces exist.",
-        "injection_note": "Not injectable yet: target-scoped mention summary and token cap not wired.",
+        "reason": "Continuity index with explicitly declared mention targets exists (get_continuity_index).",
+        "injection_note": "Bounded explicit mention-target summary; POV/participants filter to known actors; RP without POV/participants omitted.",
         "planned_budget_tokens": 180,
     },
     "plot_threads": {
