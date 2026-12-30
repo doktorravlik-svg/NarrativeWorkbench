@@ -789,7 +789,8 @@ class WritingMixin:
         """
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
                    "canon_extract_ask_on_accept", "pinned_facts", "world_info",
-                   "preset_uid", "preset_by_role", "narrative_style", "narrative_style_by_branch"}
+                   "preset_uid", "preset_by_role", "narrative_style", "narrative_style_by_branch",
+                   "module_style", "module_preferences"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -875,6 +876,23 @@ class WritingMixin:
                             ci = bv.get("custom_instruction")
                             if ci is not None and (not isinstance(ci, str) or len(ci) > 1200):
                                 raise StorageError(key + " entry.custom_instruction must be text of at most 1200 characters or null")
+            elif key == "module_style":
+                _known_styles = {"novel", "descriptive", "co_writer", "rp", "analysis", "revision"}
+                if value is not None and (not isinstance(value, str) or value not in _known_styles):
+                    raise StorageError(key + " must be a known module style or null")
+            elif key == "module_preferences":
+                _known_modules = {"context_inspector", "continuity", "timeline", "mentions", "plot_threads",
+                                  "character_arcs", "voice", "pacing", "travel", "lexicon", "graph_analysis"}
+                if value is not None and not isinstance(value, dict):
+                    raise StorageError(key + " must be an object or null")
+                if isinstance(value, dict):
+                    if len(value) > 40:
+                        raise StorageError(key + " has too many entries")
+                    for mk, mv in value.items():
+                        if not isinstance(mk, str) or mk not in _known_modules:
+                            raise StorageError(key + " keys must be known module ids")
+                        if type(mv) is not bool:
+                            raise StorageError(key + " values must be booleans")
             elif value is not None and not isinstance(value, str):
                 raise StorageError(key + " must be text or null")
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))

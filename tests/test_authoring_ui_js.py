@@ -1388,6 +1388,18 @@ for _id in [
 ]:
     assert f'id="{_id}"' in _index_html, f"Narrative style DOM node missing: {_id}"
 
+# Module profile (3C advisory) DOM + contract.
+for _id in [
+    "modulePolicyControls", "modulePolicyStyle", "modulePolicyStatus",
+    "modulePolicyModules", "previewModulePolicy", "saveModulePolicyProject",
+    "modulePolicySource", "modulePolicyPreview",
+]:
+    assert f'id="{_id}"' in _index_html, f"Module policy DOM node missing: {_id}"
+assert 'api("/api/module-policy/preview"' in _app_js
+assert 'module_style' in _app_js
+assert 'module_preferences' in _app_js
+assert 'NF_refreshModulePolicyPanel' in _app_js
+
 # All 11 dimension sliders must exist.
 for _dim in [
     "pov_distance", "description_density", "dialogue_density", "sentence_rhythm",

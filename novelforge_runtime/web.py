@@ -36,6 +36,8 @@ from .runtime import (GenerationInProgress, resolve_output_lang, output_language
                        apply_author_note)
 from .core_prompt import build_core_prompt
 from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore, inspect_narrative_style
+from .module_policy import MODULE_IDS, STYLE_POLICIES
+from .module_policy_host import preview_module_policy
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -2172,7 +2174,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
                                 "pinned_facts", "world_info", "preset_uid",
                                 "preset_by_role", "preset_mode", "preset_rules",
-                                "narrative_style", "narrative_style_by_branch")
+                                "narrative_style", "narrative_style_by_branch",
+                                "module_style", "module_preferences")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -2255,6 +2258,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                         if set(bv) - allowed_ns:
                                             raise ValueError(key + " entry contains unsupported keys")
                                         compose_narrative_guidance(**bv)
+                        elif key == "module_style":
+                            if value is not None and (not isinstance(value, str) or value not in STYLE_POLICIES):
+                                raise ValueError("module_style must be a known module style or null")
+                        elif key == "module_preferences":
+                            if value is not None and not isinstance(value, dict):
+                                raise ValueError("module_preferences must be an object or null")
+                            if isinstance(value, dict):
+                                if set(value) - set(MODULE_IDS):
+                                    raise ValueError("module_preferences contains unknown module ids")
+                                if any(type(v) is not bool for v in value.values()):
+                                    raise ValueError("module_preferences values must be booleans")
                         elif value is not None and (not isinstance(value, str) or len(value) > 20000):
                             raise ValueError(key + " must be text of at most 20000 characters")
                     result = adapter.update_project_metadata(branch_uid, fields, expected)
@@ -2653,6 +2667,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if pov_char is not None and not isinstance(pov_char, str):
                         raise ValueError("pov_char must be text")
                     result = inspect_narrative_style(settings or {}, generation_mode=mode, pov_char=pov_char)
+                    self._send(200, {"ok": True, "preview": result})
+                elif self.path == "/api/module-policy/preview":
+                    style = data.get("style")
+                    preferences = data.get("preferences")
+                    if not isinstance(style, str) or not style.strip():
+                        raise ValueError("style is required")
+                    if preferences is not None and not isinstance(preferences, dict):
+                        raise ValueError("preferences must be an object or null")
+                    result = preview_module_policy(style=style.strip(), preferences=preferences or {})
                     self._send(200, {"ok": True, "preview": result})
                 elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",
                                    "/api/narrative-style-presets/delete", "/api/narrative-style-presets/export",

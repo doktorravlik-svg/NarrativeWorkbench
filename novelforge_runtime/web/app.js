@@ -240,10 +240,10 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,featureRegistry,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
 let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 const _loadHierarchy = loadHierarchy;
-loadHierarchy = async (...args) => { const r = await _loadHierarchy(...args); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} return r; };
+loadHierarchy = async (...args) => { const r = await _loadHierarchy(...args); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} return r; };
 const _selectHierarchyTarget=selectHierarchyTarget;
 const _selectDocument=selectDocument;
-selectHierarchyTarget=(t,u)=>{ const r = _selectHierarchyTarget(t,u); plannerVectorsClear(); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} return r; };
+selectHierarchyTarget=(t,u)=>{ const r = _selectHierarchyTarget(t,u); plannerVectorsClear(); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} return r; };
 selectDocument=(u)=>{ _selectDocument(u); plannerVectorsClear(); };
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
@@ -1211,6 +1211,170 @@ function bindNarrativeStyleControls(){
   refreshNarrativeStylePresets().catch(() => {});
 }
 bindNarrativeStyleControls();
+
+// --- Module profile (3C advisory, no generation blocking) ---
+const MODULE_POLICY_IDS = [
+  "context_inspector","continuity","timeline","mentions","plot_threads",
+  "character_arcs","voice","pacing","travel","lexicon","graph_analysis"
+];
+
+function _modulePolicyText(key, fallback){
+  return window.NF_I18N?.t(key) || fallback;
+}
+
+function _renderModulePolicyCheckboxes(){
+  const box = $("modulePolicyModules");
+  if(!box) return;
+  box.replaceChildren();
+  for(const id of MODULE_POLICY_IDS){
+    const label = document.createElement("label");
+    label.className = "muted";
+    label.style.display = "inline-flex";
+    label.style.alignItems = "center";
+    label.style.gap = "6px";
+    label.style.marginRight = "10px";
+    label.style.marginBottom = "4px";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.dataset.modulePref = id;
+    label.appendChild(cb);
+    const span = document.createElement("span");
+    span.textContent = _modulePolicyText(`editor.generate.moduleProfileMods.${id}`, id);
+    label.appendChild(span);
+    box.appendChild(label);
+  }
+}
+
+function _readModulePolicyPreferences(){
+  const prefs = {};
+  for(const node of document.querySelectorAll("[data-module-pref]")){
+    const id = node.dataset.modulePref;
+    if(!id) continue;
+    if(node.checked) prefs[id] = true;
+  }
+  return prefs;
+}
+
+function _applyModulePolicySettings(moduleStyle, preferences){
+  const sel = $("modulePolicyStyle");
+  if(sel && moduleStyle && Array.from(sel.options).some(o => o.value === moduleStyle)) sel.value = moduleStyle;
+  for(const node of document.querySelectorAll("[data-module-pref]")){
+    const id = node.dataset.modulePref;
+    node.checked = !!(preferences && typeof preferences === "object" && preferences[id] === true);
+  }
+}
+
+function _renderModulePolicyPreview(preview){
+  const box = $("modulePolicyPreview");
+  if(!box) return;
+  box.replaceChildren();
+  if(!preview || typeof preview !== "object") return;
+  const add = (label, value) => {
+    const row = document.createElement("div");
+    const b = document.createElement("strong");
+    b.textContent = String(label) + ": ";
+    row.appendChild(b);
+    row.appendChild(document.createTextNode(String(value ?? "")));
+    box.appendChild(row);
+  };
+  add(_modulePolicyText("editor.generate.moduleProfileStyle", "Module profile"), preview.style || "");
+  add(_modulePolicyText("editor.generate.moduleProfileReady", "Ready"), preview.ready ? _modulePolicyText("editor.generate.moduleProfileYes","yes") : _modulePolicyText("editor.generate.moduleProfileNo","no"));
+  add(_modulePolicyText("editor.generate.moduleProfileBlocking", "Generation blocking"), _modulePolicyText("editor.generate.moduleProfileNoBlocking","no (advisory preview only)"));
+  add(_modulePolicyText("editor.generate.moduleProfileMissing", "Missing required"), (preview.missing_required || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
+  add(_modulePolicyText("editor.generate.moduleProfileEnabled", "Enabled"), (preview.enabled || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
+  add(_modulePolicyText("editor.generate.moduleProfileRecommended", "Recommended"), (preview.recommended || []).join(", ") || _modulePolicyText("editor.generate.moduleProfileNone","none"));
+  const mods = Array.isArray(preview.modules) ? preview.modules : [];
+  if(mods.length){
+    const head = document.createElement("div");
+    const b = document.createElement("strong");
+    b.textContent = _modulePolicyText("editor.generate.moduleProfileModules", "Modules") + ":";
+    head.appendChild(b);
+    box.appendChild(head);
+    for(const m of mods){
+      if(!m || typeof m !== "object") continue;
+      const row = document.createElement("div");
+      const flags = [];
+      if(m.required) flags.push("required");
+      if(m.recommended) flags.push("recommended");
+      if(m.enabled) flags.push("enabled");
+      if(!m.available) flags.push("unavailable");
+      row.textContent = `${m.id} [${flags.join(", ") || "optional"}] — ${m.reason || ""}`;
+      box.appendChild(row);
+    }
+  }
+  const notes = Array.isArray(preview.notes) ? preview.notes : [];
+  for(const n of notes){
+    const row = document.createElement("div");
+    row.textContent = String(n);
+    box.appendChild(row);
+  }
+}
+
+async function previewModulePolicyAction(){
+  const btn = $("previewModulePolicy");
+  const statusEl = $("modulePolicyStatus");
+  if(btn) btn.disabled = true;
+  try {
+    const style = $("modulePolicyStyle")?.value || "novel";
+    const preferences = _readModulePolicyPreferences();
+    const data = await api("/api/module-policy/preview", {style, preferences});
+    _renderModulePolicyPreview(data?.preview || null);
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfilePreviewReady", "Preview updated");
+  } catch(e) {
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfilePreviewFailed", "Preview failed") + (e?.message?": "+e.message:"");
+    notify(e.message, true);
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+
+async function saveModulePolicyProject(){
+  const btn = $("saveModulePolicyProject");
+  const statusEl = $("modulePolicyStatus");
+  const branchUid = uiState?.branch || null;
+  if(!branchUid){ if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileSaveFailed","Could not save module preferences"); return; }
+  if(btn) btn.disabled = true;
+  try {
+    const version = getStateVersion();
+    const style = $("modulePolicyStyle")?.value || "novel";
+    const preferences = _readModulePolicyPreferences();
+    await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{module_style: style, module_preferences: preferences}});
+    try { await loadHierarchy(); } catch {}
+    refreshModulePolicyPanel();
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileSaved", "Saved module preferences");
+  } catch(e) {
+    if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileSaveFailed", "Could not save module preferences") + (e?.message?": "+e.message:"");
+    notify(e.message, true);
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+
+function refreshModulePolicyPanel(){
+  try {
+    const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
+    let meta = h.project?.metadata;
+    if(typeof meta === "string"){ try { meta = JSON.parse(meta); } catch { meta = {}; } }
+    if(!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+    const style = typeof meta.module_style === "string" ? meta.module_style : "novel";
+    const prefs = (meta.module_preferences && typeof meta.module_preferences === "object" && !Array.isArray(meta.module_preferences)) ? meta.module_preferences : {};
+    _applyModulePolicySettings(style, prefs);
+    const src = $("modulePolicySource");
+    if(src) src.textContent = (meta.module_style || meta.module_preferences) ? _modulePolicyText("editor.generate.moduleProfileSourceProject","Source: project") : _modulePolicyText("editor.generate.moduleProfileSourceNone","No saved module preferences");
+  } catch {}
+}
+window.NF_refreshModulePolicyPanel = refreshModulePolicyPanel;
+
+function bindModulePolicyControls(){
+  _renderModulePolicyCheckboxes();
+  $("previewModulePolicy")?.addEventListener("click", previewModulePolicyAction);
+  $("saveModulePolicyProject")?.addEventListener("click", saveModulePolicyProject);
+  $("modulePolicyStyle")?.addEventListener("change", () => {
+    // No auto-save; preview is explicit.
+  });
+  refreshModulePolicyPanel();
+}
+bindModulePolicyControls();
 
 function effectiveGenerateValues(targetType){
   const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;

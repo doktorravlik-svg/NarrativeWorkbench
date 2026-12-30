@@ -262,6 +262,8 @@
 
 ### 3C. Интеграция `module_policy.py` с генерацией и UI (`docs/MODULE_STYLE_POLICY.md` — «not wired to generation or UI»)
 
+Прогресс 2026-12-30 (advisory slice, без блокировки генерации): добавлен `novelforge_runtime/module_policy_host.py` (консервативный host capability registry + `preview_module_policy()` dry-run), `POST /api/module-policy/preview`, сохранение `module_style`/`module_preferences` в project metadata (web + adapter validation, CAS). UI: отдельная панель "Module profile (advisory)" в Generate (не смешивается с Narrative Style / sampling profiles), preview/save, refresh после `loadHierarchy()`. Тесты: `tests/test_module_policy_host.py` (6 pass). **Ключевое решение ещё не принято:** generation blocking при `missing_required` НЕ включён (preview возвращает `blocking:false`); перед wiring в `/api/generate` нужно подтвердить семантику availability/required (context_inspector+continuity доступны как host capabilities; timeline/character_arcs/voice/pacing/travel/lexicon помечены unavailable).
+
 Важно: есть **три разных понятия «стиль»**, которые планируем явно развести в коде и UI (не смешивать!):
 1. `module_policy.py` — 6 «module styles» (`novel`, `descriptive`, `co_writer`, `rp`, `analysis`, `revision`) выбирающих аналитические модули (`context_inspector`, `continuity`, `timeline`, `mentions`, `plot_threads`, `character_arcs`, `voice`, `pacing`, `travel`, `lexicon`, `graph_analysis`).
 2. `narrative_style.py` — 15 литературных стилей `STYLE_IDS` (`style_restrained_literary`, …) для текста прозы.
