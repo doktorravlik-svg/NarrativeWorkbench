@@ -117,5 +117,92 @@ class MentionProjectionContractTests(unittest.TestCase):
         self.assertEqual(result["scope"], "explicit_scene_metadata_and_author_declared_continuity")
 
 
+
+class MentionProjectionScaleTests(unittest.TestCase):
+    def setUp(self):
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        handle.close()
+        self.path = handle.name
+        self.a = Adapter(self.path, REGISTRY)
+        self.a.ensure_branch("b1", "s1", "chat")
+        self.a.create_writing_object("b1", "project", "Novel")
+        self.book = self.a.create_writing_object("b1", "book", "Book")
+        chapter = self.a.create_writing_object("b1", "chapter", "Chapter", self.book["book_uid"])
+        self.chapter_uid = chapter["chapter_uid"]
+        self.scenes = []
+        for i in range(220):
+            scene = self.a.create_writing_object("b1", "scene", f"Scene {i}", self.chapter_uid)
+            self.scenes.append(scene)
+            self.a.db.exec(
+                "INSERT INTO writing_object_state "
+                "(branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at) "
+                "VALUES (?,'scene',?,'drafting','',?,?) "
+                "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET metadata=excluded.metadata",
+                ("b1", scene["scene_uid"], json.dumps({"continuity_review": {
+                    "requires": [{"character_uid": f"char_{i % 15}", "fact_id": f"fact_{i % 25}"}],
+                    "establishes": [{"character_uid": f"char_{i % 15}", "fact_id": f"fact_{(i+1) % 25}"}],
+                    "event_links": [{"event_id": f"evt_{i % 30}", "character_uid": f"char_{i % 15}", "location_uid": f"loc_{i % 10}"}],
+                }}), 1))
+        self.a.db.commit()
+
+    def tearDown(self):
+        self.a.close()
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.path + suffix)
+            except OSError:
+                pass
+
+    def test_large_projection_is_deterministic_and_complete(self):
+        import time
+        t0 = time.perf_counter()
+        p1 = project_mentions(self.a, "b1", author_access=True)
+        dt1 = time.perf_counter() - t0
+        t1 = time.perf_counter()
+        p2 = project_mentions(self.a, "b1", author_access=True)
+        dt2 = time.perf_counter() - t1
+        # Deterministic rebuild-on-read.
+        self.assertEqual(p1["characters"], p2["characters"])
+        self.assertEqual(p1["locations"], p2["locations"])
+        self.assertEqual(p1["events"], p2["events"])
+        self.assertEqual(p1["facts"], p2["facts"])
+        self.assertEqual(p1["state_version"], p2["state_version"])
+        # Completeness / stable ordering.
+        self.assertEqual(len(p1["characters"]), 15)
+        self.assertEqual(len(p1["locations"]), 10)
+        self.assertEqual(len(p1["events"]), 30)
+        self.assertEqual(len(p1["facts"]), 25)
+        self.assertEqual([x["id"] for x in p1["characters"]], sorted(x["id"] for x in p1["characters"]))
+        # Sanity guard against accidental catastrophic slowdown (not a microbenchmark claim).
+        self.assertLess(dt1, 5.0)
+        self.assertLess(dt2, 5.0)
+        print(f"mention_projection 220 scenes: first={dt1*1000:.2f}ms second={dt2*1000:.2f}ms")
+
+    def test_large_projection_excludes_tombstoned_scene(self):
+        # Tombstone one scene that is the only source of a unique target.
+        unique_scene = self.scenes[0]
+        self.a.db.exec(
+            "INSERT INTO writing_object_state (branch_uid,object_type,object_uid,status,outline_text,metadata,updated_at,lifecycle_state) "
+            "VALUES (?,'scene',?,'archived','',?,?,'active') "
+            "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET metadata=excluded.metadata,lifecycle_state='active'",
+            ("b1", unique_scene["scene_uid"], json.dumps({"continuity_review": {
+                "establishes": [{"character_uid": "char_unique", "fact_id": "fact_unique"}],
+                "event_links": [{"event_id": "evt_unique", "location_uid": "loc_unique"}],
+            }}), 3))
+        self.a.db.commit()
+        before = project_mentions(self.a, "b1", author_access=True)
+        self.assertIn("char_unique", {x["id"] for x in before["characters"]})
+        self.a.db.exec(
+            "UPDATE writing_object_state SET lifecycle_state='tombstoned' "
+            "WHERE branch_uid=? AND object_type='scene' AND object_uid=?",
+            ("b1", unique_scene["scene_uid"]))
+        self.a.db.commit()
+        after = project_mentions(self.a, "b1", author_access=True)
+        self.assertNotIn("char_unique", {x["id"] for x in after["characters"]})
+        self.assertNotIn("fact_unique", {x["id"] for x in after["facts"]})
+        self.assertNotIn("evt_unique", {x["id"] for x in after["events"]})
+        self.assertNotIn("loc_unique", {x["id"] for x in after["locations"]})
+
+
 if __name__ == "__main__":
     unittest.main()
