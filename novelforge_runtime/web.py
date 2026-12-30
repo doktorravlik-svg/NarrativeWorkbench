@@ -2176,7 +2176,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                 "pinned_facts", "world_info", "preset_uid",
                                 "preset_by_role", "preset_mode", "preset_rules",
                                 "narrative_style", "narrative_style_by_branch",
-                                "module_style", "module_preferences")
+                                "module_style", "module_preferences",
+                                "continuity_filter_by_branch")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -2259,6 +2260,28 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                         if set(bv) - allowed_ns:
                                             raise ValueError(key + " entry contains unsupported keys")
                                         compose_narrative_guidance(**bv)
+                        elif key == "continuity_filter_by_branch":
+                            if value is not None and not isinstance(value, dict):
+                                raise ValueError(key + " must be an object or null")
+                            if isinstance(value, dict):
+                                if len(value) > 200:
+                                    raise ValueError(key + " has too many entries")
+                                for bk, bv in value.items():
+                                    if not isinstance(bk, str) or not bk.strip() or len(bk) > 120:
+                                        raise ValueError(key + " keys must be branch ids")
+                                    if bv is not None and not isinstance(bv, dict):
+                                        raise ValueError(key + " values must be objects or null")
+                                    if isinstance(bv, dict):
+                                        allowed_cf = {"blocked_uids", "blocked_actors", "enabled_sections", "pinned_uids"}
+                                        if set(bv) - allowed_cf:
+                                            raise ValueError(key + " entry contains unsupported keys")
+                                        for list_key in ("blocked_uids", "blocked_actors", "pinned_uids"):
+                                            lv = bv.get(list_key)
+                                            if lv is not None and (not isinstance(lv, list) or any(not isinstance(x, str) or len(x) > 200 for x in lv)):
+                                                raise ValueError(key + " entry." + list_key + " must be a list of strings")
+                                        es = bv.get("enabled_sections")
+                                        if es is not None and (not isinstance(es, list) or any(x not in ("facts", "events", "locations") for x in es)):
+                                            raise ValueError(key + " entry.enabled_sections has invalid values")
                         elif key == "module_style":
                             if value is not None and (not isinstance(value, str) or value not in STYLE_POLICIES):
                                 raise ValueError("module_style must be a known module style or null")
@@ -2379,6 +2402,22 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                             raise ValueError("target_counts must be an object")
                         result = adapter.save_writing_target_count(branch_uid, target_type, target_uid,
                             target_counts, expected)
+                    elif action == "continuity_filter":
+                        cf = data.get("continuity_filter")
+                        if cf is not None and not isinstance(cf, dict):
+                            raise ValueError("continuity_filter must be an object or null")
+                        if isinstance(cf, dict):
+                            allowed_cf = {"blocked_uids", "blocked_actors", "enabled_sections", "pinned_uids"}
+                            if set(cf) - allowed_cf:
+                                raise ValueError("continuity_filter contains unsupported keys")
+                            for list_key in ("blocked_uids", "blocked_actors", "pinned_uids"):
+                                lv = cf.get(list_key)
+                                if lv is not None and (not isinstance(lv, list) or any(not isinstance(x, str) or len(x) > 200 for x in lv)):
+                                    raise ValueError("continuity_filter." + list_key + " must be a list of strings")
+                            es = cf.get("enabled_sections")
+                            if es is not None and (not isinstance(es, list) or any(x not in ("facts", "events", "locations") for x in es)):
+                                raise ValueError("continuity_filter.enabled_sections has invalid values")
+                        result = adapter.update_writing_continuity_filter(branch_uid, target_type, target_uid, cf, expected)
                     elif action == "continuity" and target_type == "scene":
                         result = adapter.save_continuity_metadata(branch_uid, target_uid,
                             data.get("continuity", {}), expected)
@@ -2689,6 +2728,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     participants = data.get("participants")
                     max_seq = data.get("max_seq")
                     budget_tokens = data.get("budget_tokens")
+                    scene_uid = data.get("scene_uid")
                     if not isinstance(style, str) or not style.strip():
                         raise ValueError("style is required")
                     if preferences is not None and not isinstance(preferences, dict):
@@ -2703,6 +2743,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         raise ValueError("max_seq must be a non-negative integer")
                     if budget_tokens is not None and (isinstance(budget_tokens, bool) or not isinstance(budget_tokens, int)):
                         raise ValueError("budget_tokens must be an integer")
+                    if scene_uid is not None and not isinstance(scene_uid, str):
+                        raise ValueError("scene_uid must be text")
                     result = preview_module_context(
                         adapter,
                         branch_uid=branch_uid.strip(),
@@ -2713,6 +2755,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         participants=participants,
                         max_seq=max_seq,
                         budget_tokens=budget_tokens,
+                        scene_uid=scene_uid,
                     )
                     self._send(200, {"ok": True, "preview": result})
                 elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",

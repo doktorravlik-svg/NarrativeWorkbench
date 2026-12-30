@@ -790,7 +790,7 @@ class WritingMixin:
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
                    "canon_extract_ask_on_accept", "pinned_facts", "world_info",
                    "preset_uid", "preset_by_role", "narrative_style", "narrative_style_by_branch",
-                   "module_style", "module_preferences"}
+                   "module_style", "module_preferences", "continuity_filter_by_branch"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -876,6 +876,30 @@ class WritingMixin:
                             ci = bv.get("custom_instruction")
                             if ci is not None and (not isinstance(ci, str) or len(ci) > 1200):
                                 raise StorageError(key + " entry.custom_instruction must be text of at most 1200 characters or null")
+            elif key == "continuity_filter_by_branch":
+                if value is not None and not isinstance(value, dict):
+                    raise StorageError(key + " must be an object or null")
+                if isinstance(value, dict):
+                    if len(value) > 200:
+                        raise StorageError(key + " has too many entries")
+                    for bk, bv in value.items():
+                        if not isinstance(bk, str) or not bk.strip() or len(bk) > 120:
+                            raise StorageError(key + " keys must be branch ids")
+                        if bv is not None and not isinstance(bv, dict):
+                            raise StorageError(key + " values must be objects or null")
+                        if isinstance(bv, dict):
+                            allowed_cf = {"blocked_uids", "blocked_actors", "enabled_sections", "pinned_uids"}
+                            if set(bv) - allowed_cf:
+                                raise StorageError(key + " entry contains unsupported keys")
+                            for list_key in ("blocked_uids", "blocked_actors", "pinned_uids"):
+                                lv = bv.get(list_key)
+                                if lv is not None:
+                                    if not isinstance(lv, list) or any(not isinstance(x, str) or len(x) > 200 for x in lv):
+                                        raise StorageError(key + " entry." + list_key + " must be a list of strings")
+                            es = bv.get("enabled_sections")
+                            if es is not None:
+                                if not isinstance(es, list) or any(x not in ("facts", "events", "locations") for x in es):
+                                    raise StorageError(key + " entry.enabled_sections has invalid values")
             elif key == "module_style":
                 _known_styles = {"novel", "descriptive", "co_writer", "rp", "analysis", "revision"}
                 if value is not None and (not isinstance(value, str) or value not in _known_styles):
@@ -1498,6 +1522,56 @@ class WritingMixin:
             if self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
                             (branch_uid, expected_version)).rowcount != 1:
                 raise VersionConflict("branch state changed while saving narrative style")
+            result = self.get_writing_target(branch_uid, object_type, object_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def update_writing_continuity_filter(self, branch_uid, object_type, object_uid, continuity_filter, expected_version):
+        """Merge/clear continuity_filter in scene/chapter metadata (CAS by branch version)."""
+        if object_type not in ("chapter", "scene"):
+            raise StorageError("continuity_filter scope must be chapter or scene")
+        if not self._writing_object_belongs(branch_uid, object_type, object_uid):
+            raise StorageError("writing object does not belong to branch story")
+        if continuity_filter is not None and not isinstance(continuity_filter, dict):
+            raise StorageError("continuity_filter must be an object or null")
+        if isinstance(continuity_filter, dict):
+            allowed_cf = {"blocked_uids", "blocked_actors", "enabled_sections", "pinned_uids"}
+            if set(continuity_filter) - allowed_cf:
+                raise StorageError("continuity_filter contains unsupported keys")
+            for list_key in ("blocked_uids", "blocked_actors", "pinned_uids"):
+                lv = continuity_filter.get(list_key)
+                if lv is not None and (not isinstance(lv, list) or any(not isinstance(x, str) or len(x) > 200 for x in lv)):
+                    raise StorageError("continuity_filter." + list_key + " must be a list of strings")
+            es = continuity_filter.get("enabled_sections")
+            if es is not None and (not isinstance(es, list) or any(x not in ("facts", "events", "locations") for x in es)):
+                raise StorageError("continuity_filter.enabled_sections has invalid values")
+        table, key = (("writing_chapters", "chapter_uid") if object_type == "chapter"
+                      else ("writing_scenes", "scene_uid"))
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            rows = self.db.query("SELECT metadata FROM %s WHERE %s=?" % (table, key), (object_uid,))
+            if not rows:
+                raise StorageError("writing object not found")
+            try:
+                metadata = json.loads(rows[0]["metadata"] or "{}")
+            except Exception:
+                metadata = {}
+            if not isinstance(metadata, dict):
+                metadata = {}
+            if continuity_filter is None:
+                metadata.pop("continuity_filter", None)
+            else:
+                metadata["continuity_filter"] = continuity_filter
+            self.db.exec("UPDATE %s SET metadata=?,updated_at=? WHERE %s=?" % (table, key),
+                         (json.dumps(metadata, ensure_ascii=False), now_ts(), object_uid))
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed while saving continuity filter")
             result = self.get_writing_target(branch_uid, object_type, object_uid)
             self.db.commit()
             return result

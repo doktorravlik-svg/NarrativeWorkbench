@@ -5,6 +5,9 @@ into generation. No DB mutation, no generation blocking, no prompt injection.
 """
 from __future__ import annotations
 
+import json
+import logging
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from .module_policy import MODULE_IDS, STYLE_POLICIES, resolve_modules
@@ -46,6 +49,111 @@ def _normalize_preferences(raw: Any) -> dict[str, bool]:
 
 def _is_rp_like(mode: Any) -> bool:
     return str(mode or "").strip().lower() in {"rp", "roleplay"}
+
+
+VALID_CONTINUITY_SECTIONS = frozenset({"facts", "events", "locations"})
+CONTINUITY_DROP_REASONS = ("not_found", "inactive", "acl_denied", "actor_mismatch", "user_blocked")
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class ContinuityFilterConfig:
+    """User-side continuity filters (branch default + optional scene override).
+
+    Pipeline hierarchy: System ACL/fail-closed ALWAYS wins over user overrides.
+    """
+    blocked_uids: set[str] = field(default_factory=set)
+    blocked_actors: set[str] = field(default_factory=set)
+    enabled_sections: set[str] = field(default_factory=lambda: set(VALID_CONTINUITY_SECTIONS))
+    pinned_uids: list[str] = field(default_factory=list)
+
+
+def _clean_str_set(raw: Any, *, max_items: int = 500) -> set[str]:
+    if isinstance(raw, (list, tuple, set, frozenset)):
+        out = {str(x).strip() for x in raw if isinstance(x, str) and x.strip()}
+        return set(sorted(out)[:max_items])
+    return set()
+
+
+def normalize_continuity_filter(raw: Any) -> ContinuityFilterConfig:
+    if not isinstance(raw, dict):
+        return ContinuityFilterConfig()
+    blocked_uids = _clean_str_set(raw.get("blocked_uids"))
+    blocked_actors = _clean_str_set(raw.get("blocked_actors"))
+    if "enabled_sections" in raw:
+        sections = _clean_str_set(raw.get("enabled_sections")) & VALID_CONTINUITY_SECTIONS
+    else:
+        sections = set(VALID_CONTINUITY_SECTIONS)
+    pinned_raw = raw.get("pinned_uids")
+    pinned: list[str] = []
+    if isinstance(pinned_raw, (list, tuple)):
+        pinned = [str(x).strip() for x in pinned_raw if isinstance(x, str) and x.strip()][:500]
+    return ContinuityFilterConfig(
+        blocked_uids=blocked_uids,
+        blocked_actors=blocked_actors,
+        enabled_sections=sections,
+        pinned_uids=pinned,
+    )
+
+
+def _parse_meta(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "{}")
+        except Exception:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def resolve_continuity_filter(adapter, branch_uid: str, scene_uid: Any = None) -> ContinuityFilterConfig:
+    """Resolve continuity filter config: scene override > branch config > defaults."""
+    base = ContinuityFilterConfig()
+    hierarchy = None
+    getter = getattr(adapter, "get_writing_hierarchy", None)
+    if callable(getter):
+        try:
+            hierarchy = getter(branch_uid) or {}
+        except Exception:
+            hierarchy = None
+    if isinstance(hierarchy, dict):
+        project = hierarchy.get("project") or {}
+        metadata = _parse_meta(project.get("metadata") if isinstance(project, dict) else None)
+        by_branch = metadata.get("continuity_filter_by_branch")
+        if isinstance(by_branch, dict):
+            base = normalize_continuity_filter(by_branch.get(branch_uid))
+    if isinstance(scene_uid, str) and scene_uid.strip():
+        target_getter = getattr(adapter, "get_writing_target", None)
+        if callable(target_getter):
+            try:
+                target = target_getter(branch_uid, "scene", scene_uid)
+                obj = target.get("object") if isinstance(target, dict) else None
+                s_meta = _parse_meta(obj.get("metadata") if isinstance(obj, dict) else None)
+                if isinstance(s_meta.get("continuity_filter"), dict):
+                    return normalize_continuity_filter(s_meta.get("continuity_filter"))
+            except Exception:
+                pass
+    return base
+
+
+def _empty_drop_counts() -> dict[str, int]:
+    return {reason: 0 for reason in CONTINUITY_DROP_REASONS}
+
+
+def _safe_id_prefix(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    return text[:4] + "..." if len(text) > 4 else text[:2] + "..."
+
+
+def _resolve_fact_record_uid(fact_id: str) -> str | None:
+    """Seam for future legacy fact id -> ledger record_uid mapping.
+
+    Current contract: fact_id is the ledger record_uid (passthrough).
+    """
+    if not isinstance(fact_id, str) or not fact_id.strip():
+        return None
+    return fact_id.strip()
 
 
 def _preview_plot_threads(adapter, *, branch_uid: str, pov_char: Any, participants: Any, max_seq: Any, item_limit: int) -> dict[str, Any]:
@@ -154,6 +262,7 @@ def build_generation_module_context(
     pov_char: Any = None,
     participants: Any = None,
     max_seq: Any = None,
+    scene_uid: Any = None,
 ):
     """Build bounded module-context text for real generation (opt-in).
 
@@ -173,6 +282,7 @@ def build_generation_module_context(
     if not style:
         return None, meta
 
+    continuity_filter = resolve_continuity_filter(adapter, branch_uid, scene_uid)
     available = host_available_modules()
     injectable = host_injectable_modules()
     selection = resolve_modules(style, prefs, available)
@@ -210,9 +320,13 @@ def build_generation_module_context(
             if built.get("status") == "omitted":
                 continue
         elif mid == "continuity":
-            built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+            built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5, filter_config=continuity_filter)
             if built.get("status") == "omitted":
                 continue
+            if built.get("dropped_links_total"):
+                agg = meta.setdefault("dropped_links_total", {})
+                for k, v in (built.get("dropped_links_total") or {}).items():
+                    agg[k] = int(agg.get(k, 0)) + int(v or 0)
         else:
             continue
         lines = [f"[{mid}]"] + list(built.get("lines") or [])
@@ -350,7 +464,7 @@ def _ledger_record(adapter, branch_uid: str, record_uid: str):
         return None
     try:
         rows = db.query(
-            "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=? AND lifecycle_state='active'",
+            "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?",
             (branch_uid, record_uid),
         )
     except Exception:
@@ -408,17 +522,33 @@ def _event_ledger_allows(adapter, branch_uid: str, event_uid: str, pov_char: Any
     return True
 
 
-def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
-    """POV-safe continuity signal slice (conservative, deterministic).
+def _preview_continuity(
+    adapter,
+    *,
+    branch_uid: str,
+    generation_mode: Any,
+    pov_char: Any,
+    participants: Any,
+    item_limit: int,
+    filter_config: ContinuityFilterConfig | None = None,
+) -> dict[str, Any]:
+    """POV-safe continuity signal slice with user overrides + observability.
 
-    Allowed signal sources in this first slice:
-    - character labels explicitly declared in the continuity index that match
-      the allowed actors (pov_char + participants);
-    - with no allowed actors (non-RP only) only aggregate counts per category.
+    Contract:
+    - fact_id in continuity metadata == ledger.record_uid (see _resolve_fact_record_uid seam).
+    - Rule hierarchy: System ACL/fail-closed > User overrides (blocklists/pins).
+    - User pinned_uids can only prioritize; never bypass ACL.
 
-    Author-only continuity notes/review metadata and non-allowed names are
-    never included. RP-like mode without allowed actors is omitted.
+    Pipeline:
+      1. RP-guard: RP-like without allowed actors -> omitted.
+      2. User category/blocklist (enabled_sections, blocked_actors, blocked_uids).
+      3. System ACL & fail-closed (existence, active status, can_inject + can_narrate).
+      4. Prioritization (pinned first) and item/budget caps.
     """
+    config = filter_config or ContinuityFilterConfig()
+    dropped = _empty_drop_counts()
+    sample_ids: list[str] = []
+
     getter = getattr(adapter, "get_continuity_index", None)
     if getter is None:
         raise RuntimeError("continuity index capability is unavailable")
@@ -443,6 +573,13 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
             if isinstance(p, str) and p.strip():
                 allowed.add(p.strip())
 
+    blocked_actors_present = allowed & config.blocked_actors
+    if blocked_actors_present:
+        allowed -= config.blocked_actors
+        dropped["user_blocked"] += len(blocked_actors_present)
+        for a in sorted(blocked_actors_present)[:3]:
+            sample_ids.append(_safe_id_prefix(a))
+
     if _is_rp_like(generation_mode) and not allowed:
         return {
             "status": "omitted",
@@ -453,18 +590,32 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
             "items_total": 0,
             "items_included": 0,
             "trimmed_items": 0,
+            "dropped_links_total": dropped,
         }
 
+    sections = set(config.enabled_sections or set())
     counts = (
-        f"declared_targets: characters={len(chars)} locations={len(locations)} "
-        f"events={len(events)} facts={len(facts)}"
+        f"declared_targets: characters={len(chars)} "
+        f"locations={len(locations) if 'locations' in sections else 0} "
+        f"events={len(events) if 'events' in sections else 0} "
+        f"facts={len(facts) if 'facts' in sections else 0}"
     )
+
+    def _drop(reason: str, ident: str) -> None:
+        dropped[reason] = int(dropped.get(reason, 0)) + 1
+        if len(sample_ids) < 5 and ident:
+            sample_ids.append(_safe_id_prefix(ident))
+
+    pinned_set = set(config.pinned_uids)
 
     if allowed:
         matched = []
         for item in sorted(chars, key=lambda x: str(x.get("id") or x.get("label") or "")):
             ident = str(item.get("id") or "").strip()
             label = str(item.get("label") or ident).strip()
+            if ident in config.blocked_uids:
+                _drop("user_blocked", ident)
+                continue
             if ident in allowed or label in allowed:
                 matched.append(label or ident)
         total = len(matched)
@@ -473,63 +624,95 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
         for label in matched[:item_limit]:
             lines.append(f"- {label}")
 
-        # ACL-validated fact refs (ledger-backed). Missing/denied -> dropped.
+        # ACL-validated fact refs (ledger-backed), pinned first.
         fact_lines = []
-        for item in sorted(facts, key=lambda x: str(x.get("id") or x.get("label") or "")):
-            fid = str(item.get("id") or "").strip()
-            if not fid:
-                continue
-            rec = _ledger_record(adapter, branch_uid, fid)
-            if not rec:
-                continue
-            if not _acl_allows(adapter, rec, pov_char, participants):
-                continue
-            value = _clip_text(rec.get("now_value"), 120)
-            fact_lines.append(f"- [fact] {value or fid}")
-            if len(fact_lines) >= item_limit:
-                break
+        if "facts" in sections:
+            def _fact_sort(item: dict[str, Any]):
+                fid = str(item.get("id") or item.get("label") or "").strip()
+                return (0 if fid in pinned_set else 1, fid)
+
+            for item in sorted(facts, key=_fact_sort):
+                fid = str(item.get("id") or item.get("label") or "").strip()
+                if not fid:
+                    continue
+                if fid in config.blocked_uids:
+                    _drop("user_blocked", fid)
+                    continue
+                record_uid = _resolve_fact_record_uid(fid)
+                if not record_uid:
+                    _drop("not_found", fid)
+                    continue
+                rec = _ledger_record(adapter, branch_uid, record_uid)
+                if not rec:
+                    _drop("not_found", fid)
+                    continue
+                if rec.get("lifecycle_state") != "active":
+                    _drop("inactive", fid)
+                    continue
+                if not _acl_allows(adapter, rec, pov_char, participants):
+                    _drop("acl_denied", fid)
+                    continue
+                value = _clip_text(rec.get("now_value"), 120)
+                fact_lines.append(f"- [fact] {value or fid}")
+                if len(fact_lines) >= item_limit:
+                    break
         if fact_lines:
             lines.append("acl_validated_facts:")
             lines.extend(fact_lines)
 
-        # ACL/actor-gated event refs.
+        # ACL/actor-gated event refs, pinned first.
         event_lines = []
-        for item in sorted(events, key=lambda x: str(x.get("id") or x.get("label") or "")):
-            eid = str(item.get("id") or "").strip()
-            if not eid:
-                continue
-            erow = _event_row(adapter, branch_uid, eid)
-            if not erow:
-                continue
-            actors_txt = str(erow.get("actors") or "")
-            if allowed and not any(a and a in actors_txt for a in allowed):
-                continue
-            if not _event_ledger_allows(adapter, branch_uid, eid, pov_char, participants):
-                continue
-            label = _clip_text(erow.get("action") or erow.get("outcome") or eid, 100)
-            event_lines.append(f"- [event] {label or eid}")
-            if len(event_lines) >= item_limit:
-                break
+        if "events" in sections:
+            def _event_sort(item: dict[str, Any]):
+                eid = str(item.get("id") or item.get("label") or "").strip()
+                return (0 if eid in pinned_set else 1, eid)
+
+            for item in sorted(events, key=_event_sort):
+                eid = str(item.get("id") or item.get("label") or "").strip()
+                if not eid:
+                    continue
+                if eid in config.blocked_uids:
+                    _drop("user_blocked", eid)
+                    continue
+                erow = _event_row(adapter, branch_uid, eid)
+                if not erow:
+                    _drop("not_found", eid)
+                    continue
+                if erow.get("lifecycle_state") != "active":
+                    _drop("inactive", eid)
+                    continue
+                actors_txt = str(erow.get("actors") or "")
+                if allowed and not any(a and a in actors_txt for a in allowed):
+                    _drop("actor_mismatch", eid)
+                    continue
+                if not _event_ledger_allows(adapter, branch_uid, eid, pov_char, participants):
+                    _drop("acl_denied", eid)
+                    continue
+                label = _clip_text(erow.get("action") or erow.get("outcome") or eid, 100)
+                event_lines.append(f"- [event] {label or eid}")
+                if len(event_lines) >= item_limit:
+                    break
         if event_lines:
             lines.append("acl_validated_events:")
             lines.extend(event_lines)
 
         # Character location continuity (current_locations via explicit declarations).
         loc_lines = []
-        get_loc = getattr(adapter, "get_character_location_timeline", None)
-        if callable(get_loc):
-            for actor in sorted(allowed)[:3]:
-                try:
-                    tl = get_loc(branch_uid, actor)
-                except Exception:
-                    continue
-                if not isinstance(tl, dict):
-                    continue
-                locs = tl.get("current_locations")
-                if isinstance(locs, list) and locs:
-                    rendered = ", ".join(_clip_text(x, 60) for x in locs[:3] if isinstance(x, str))
-                    if rendered:
-                        loc_lines.append(f"- location[{actor}]: {rendered}")
+        if "locations" in sections:
+            get_loc = getattr(adapter, "get_character_location_timeline", None)
+            if callable(get_loc):
+                for actor in sorted(allowed)[:3]:
+                    try:
+                        tl = get_loc(branch_uid, actor)
+                    except Exception:
+                        continue
+                    if not isinstance(tl, dict):
+                        continue
+                    locs = tl.get("current_locations")
+                    if isinstance(locs, list) and locs:
+                        rendered = ", ".join(_clip_text(x, 60) for x in locs[:3] if isinstance(x, str))
+                        if rendered:
+                            loc_lines.append(f"- location[{actor}]: {rendered}")
         if loc_lines:
             lines.append("character_location_current:")
             lines.extend(loc_lines)
@@ -537,6 +720,11 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
         trimmed = max(0, total - min(total, item_limit))
         if trimmed:
             lines.append(f"- ... trimmed {trimmed} more item(s)")
+
+        logger.debug(
+            "continuity_link_dropped_total branch_uid=%s counts=%s sample=%s",
+            branch_uid, dropped, sample_ids,
+        )
         return {
             "status": "ok",
             "lines": lines,
@@ -545,8 +733,13 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
             "items_total": total,
             "items_included": min(total, item_limit),
             "trimmed_items": trimmed,
+            "dropped_links_total": dropped,
         }
 
+    logger.debug(
+        "continuity_link_dropped_total branch_uid=%s counts=%s sample=%s",
+        branch_uid, dropped, sample_ids,
+    )
     return {
         "status": "ok",
         "lines": [counts],
@@ -555,6 +748,7 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
         "items_total": len(chars) + len(locations) + len(events) + len(facts),
         "items_included": 0,
         "trimmed_items": 0,
+        "dropped_links_total": dropped,
     }
 
 
@@ -569,6 +763,7 @@ def preview_module_context(
     participants: Any = None,
     max_seq: Any = None,
     budget_tokens: Any = None,
+    scene_uid: Any = None,
 ) -> dict[str, Any]:
     """Build a would-be module-context block (preview only, not injected)."""
     if not isinstance(branch_uid, str) or not branch_uid.strip():
@@ -589,6 +784,8 @@ def preview_module_context(
         if budget_tokens < 0 or budget_tokens > PLANNED_MODULE_CONTEXT_BUDGET_TOKENS:
             raise ValueError(f"budget_tokens must be between 0 and {PLANNED_MODULE_CONTEXT_BUDGET_TOKENS}")
         cap = budget_tokens
+
+    continuity_filter = resolve_continuity_filter(adapter, branch_uid, scene_uid)
 
     header = [
         "[Module Context | advisory preview only | NOT INJECTED]",
@@ -654,7 +851,7 @@ def preview_module_context(
             elif mid == "mentions":
                 built = _preview_mentions(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
             else:
-                built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+                built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit, filter_config=continuity_filter)
         except Exception as e:
             entry["reason"] = "preview_error"
             entry["error"] = str(e)
@@ -702,6 +899,8 @@ def preview_module_context(
         entry["trimmed_items"] = built.get("trimmed_items", 0)
         if "pov_filtered" in built:
             entry["pov_filtered"] = built.get("pov_filtered")
+        if built.get("dropped_links_total"):
+            entry["dropped_links_total"] = built.get("dropped_links_total")
         body_blocks.append(block)
         remaining = max(0, remaining - est)
         modules.append(entry)

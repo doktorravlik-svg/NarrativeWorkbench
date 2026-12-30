@@ -750,6 +750,7 @@ class NovelForgeRuntime:
                 generation_mode=mode,
                 pov_char=pov_char,
                 participants=participants or [],
+                scene_uid=(target_uid if target_type == "scene" else None),
             )
         except Exception as exc:
             diagnostic("runtime_module_context_failed", error_type=type(exc).__name__, error=str(exc))

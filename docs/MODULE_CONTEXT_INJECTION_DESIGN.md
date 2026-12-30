@@ -257,3 +257,11 @@ Only data that is already visible to the POV/participants, or that passes the ex
 2. How to expose author-only continuity review notes to the author UI without making them injectable? (Keep separate author-facing surface.)
 3. Should continuity signals be limited to the current scene window only, or include previous scene? (Recommendation: current scene only for first slice.)
 4. Which ACL helper is authoritative for candidate facts: `can_inject` + `can_narrate` (as in `audit_narrative_threads`) — confirm reuse.
+
+### 11.8 User overrides + observability (implemented)
+
+- `ContinuityFilterConfig`: `blocked_uids`, `blocked_actors`, `enabled_sections` (`facts`/`events`/`locations`), `pinned_uids`.
+- Storage: branch defaults in project metadata `continuity_filter_by_branch[branch_uid]`; scene override in scene metadata `continuity_filter` (via `Adapter.update_writing_continuity_filter`, CAS by branch version; also `/api/writing/save` action `continuity_filter`).
+- Pipeline: RP-guard -> user category/blocklist -> ACL fail-closed -> pinned-first prioritization -> budget cap.
+- Metrics: per-call `dropped_links_total` with reasons `not_found`, `inactive`, `acl_denied`, `actor_mismatch`, `user_blocked`; returned in preview/injection meta and emitted via DEBUG aggregate log (`branch_uid`, counts, safe id prefixes only).
+- Fact id seam: `_resolve_fact_record_uid(fact_id)` is passthrough today (`fact_id == ledger.record_uid`); future legacy mappings can be added without touching the loop.

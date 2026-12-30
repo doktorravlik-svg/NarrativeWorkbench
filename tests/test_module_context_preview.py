@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from novelforge_adapter import Adapter
-from novelforge_runtime.module_context import preview_module_context, build_generation_module_context
+from novelforge_runtime.module_context import preview_module_context, build_generation_module_context, resolve_continuity_filter
 from novelforge_runtime.web import create_server
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
@@ -387,3 +387,69 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
         joined = "\n".join(continuity.get("lines") or [])
         self.assertIn("location[hero]: harbor", joined)
+
+    def test_continuity_pinned_author_only_fact_still_dropped(self):
+        self._insert_ledger_fact("f1", "Author secret", visibility="author_only")
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {},
+            "continuity_filter_by_branch": {"b1": {"pinned_uids": ["f1"]}},
+        })
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [], "events": [], "facts": [{"id": "f1", "label": "F1"}],
+        }
+        preview = preview_module_context(
+            self.a, branch_uid="b1", style="novel", preferences={},
+            generation_mode="Novel", pov_char="hero",
+        )
+        continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
+        joined = "\n".join(continuity.get("lines") or [])
+        self.assertNotIn("Author secret", joined)
+        dropped = continuity.get("dropped_links_total") or {}
+        self.assertGreaterEqual(dropped.get("acl_denied", 0), 1)
+
+    def test_continuity_user_blocklist_blocks_fact_and_counts(self):
+        self._insert_ledger_fact("f1", "Blocked fact")
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {},
+            "continuity_filter_by_branch": {"b1": {"blocked_uids": ["f1"]}},
+        })
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [], "events": [], "facts": [{"id": "f1", "label": "F1"}],
+        }
+        preview = preview_module_context(
+            self.a, branch_uid="b1", style="novel", preferences={},
+            generation_mode="Novel", pov_char="hero",
+        )
+        continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
+        joined = "\n".join(continuity.get("lines") or [])
+        self.assertNotIn("Blocked fact", joined)
+        dropped = continuity.get("dropped_links_total") or {}
+        self.assertGreaterEqual(dropped.get("user_blocked", 0), 1)
+
+    def test_continuity_rp_guard_wins_over_user_settings(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {},
+            "continuity_filter_by_branch": {"b1": {"pinned_uids": ["f1"]}},
+        })
+        preview = preview_module_context(
+            self.a, branch_uid="b1", style="novel", preferences={},
+            generation_mode="RP",
+        )
+        continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
+        self.assertEqual(continuity["status"], "omitted")
+        self.assertEqual(continuity["reason"], "omitted_for_rp_pov_safety")
+
+    def test_continuity_filter_scene_override(self):
+        self._set_project_meta({
+            "continuity_filter_by_branch": {"b1": {"blocked_uids": ["branch-fact"]}},
+        })
+        self.a.get_writing_target = lambda b, t, u: {
+            "object": {"metadata": json.dumps({"continuity_filter": {"blocked_uids": ["scene-fact"]}})},
+        }
+        cfg = resolve_continuity_filter(self.a, "b1", "scene-1")
+        self.assertEqual(cfg.blocked_uids, {"scene-fact"})
