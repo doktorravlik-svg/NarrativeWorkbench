@@ -791,7 +791,8 @@ class WritingMixin:
                    "canon_extract_ask_on_accept", "pinned_facts", "world_info",
                    "preset_uid", "preset_by_role", "narrative_style", "narrative_style_by_branch",
                    "module_style", "module_preferences", "continuity_filter_by_branch",
-                   "agent_report_retention_days", "agent_report_retention_max"}
+                   "agent_report_retention_days", "agent_report_retention_max",
+                   "reveal_rules_by_branch"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -925,6 +926,31 @@ class WritingMixin:
                             raise StorageError(key + " keys must be known module ids")
                         if type(mv) is not bool:
                             raise StorageError(key + " values must be booleans")
+            elif key == "reveal_rules_by_branch":
+                if value is not None and not isinstance(value, dict):
+                    raise StorageError(key + " must be an object or null")
+                if isinstance(value, dict):
+                    if len(value) > 200:
+                        raise StorageError(key + " has too many branches")
+                    from .reveal_conditions import validate_reveal_rule, RevealConditionValidationError
+                    for bk, bv in value.items():
+                        if not isinstance(bk, str) or not bk.strip() or len(bk) > 120:
+                            raise StorageError(key + " keys must be branch ids")
+                        if bv is None:
+                            continue
+                        if not isinstance(bv, dict):
+                            raise StorageError(key + " values must be objects or null")
+                        if len(bv) > 1000:
+                            raise StorageError(key + " has too many rules for one branch")
+                        for rid, rule in bv.items():
+                            if not isinstance(rid, str) or not rid.strip() or len(rid) > 200:
+                                raise StorageError(key + " record ids must be non-empty strings")
+                            if rule is None:
+                                continue
+                            try:
+                                validate_reveal_rule(rule)
+                            except RevealConditionValidationError as exc:
+                                raise StorageError(f"{key} rule for {rid} is invalid: {exc}") from exc
             elif value is not None and not isinstance(value, str):
                 raise StorageError(key + " must be text or null")
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))

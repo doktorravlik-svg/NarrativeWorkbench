@@ -2295,7 +2295,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                 "narrative_style", "narrative_style_by_branch",
                                 "module_style", "module_preferences",
                                 "continuity_filter_by_branch",
-                                "agent_report_retention_days", "agent_report_retention_max")
+                                "agent_report_retention_days", "agent_report_retention_max",
+                                "reveal_rules_by_branch")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -2418,6 +2419,31 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                     raise ValueError("module_preferences contains unknown module ids")
                                 if any(type(v) is not bool for v in value.values()):
                                     raise ValueError("module_preferences values must be booleans")
+                        elif key == "reveal_rules_by_branch":
+                            if value is not None and not isinstance(value, dict):
+                                raise ValueError(key + " must be an object or null")
+                            if isinstance(value, dict):
+                                if len(value) > 200:
+                                    raise ValueError(key + " has too many branches")
+                                from novelforge_adapter.reveal_conditions import validate_reveal_rule, RevealConditionValidationError
+                                for bk, bv in value.items():
+                                    if not isinstance(bk, str) or not bk.strip() or len(bk) > 120:
+                                        raise ValueError(key + " keys must be branch ids")
+                                    if bv is None:
+                                        continue
+                                    if not isinstance(bv, dict):
+                                        raise ValueError(key + " values must be objects or null")
+                                    if len(bv) > 1000:
+                                        raise ValueError(key + " has too many rules for one branch")
+                                    for rid, rule in bv.items():
+                                        if not isinstance(rid, str) or not rid.strip() or len(rid) > 200:
+                                            raise ValueError(key + " record ids must be non-empty strings")
+                                        if rule is None:
+                                            continue
+                                        try:
+                                            validate_reveal_rule(rule)
+                                        except RevealConditionValidationError as exc:
+                                            raise ValueError(f"{key} rule for {rid} is invalid: {exc}") from exc
                         elif value is not None and (not isinstance(value, str) or len(value) > 20000):
                             raise ValueError(key + " must be text of at most 20000 characters")
                     result = adapter.update_project_metadata(branch_uid, fields, expected)

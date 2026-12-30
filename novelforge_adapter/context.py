@@ -38,6 +38,62 @@ class ContextMixin:
         except Exception:
             return set()
 
+    def _reveal_rules_for_branch(self, branch_uid):
+        """Return {record_uid: reveal_rule} for a branch, or empty dict.
+
+        Rules are stored in project metadata (writing_projects.metadata) under
+        reveal_rules_by_branch[branch_uid]. Missing/malformed data fails closed
+        per-rule at evaluation time; loader itself is tolerant.
+        """
+        try:
+            rows = self.db.query(
+                "SELECT p.metadata FROM writing_projects p "
+                "JOIN branches b ON b.story_uid=p.story_uid "
+                "WHERE b.branch_uid=? LIMIT 1",
+                (branch_uid,))
+        except Exception:
+            return {}
+        if not rows:
+            return {}
+        raw = rows[0]["metadata"] if isinstance(rows[0], dict) else rows[0][0]
+        if isinstance(raw, dict):
+            meta = raw
+        else:
+            try:
+                meta = json.loads(raw or "{}")
+            except Exception:
+                return {}
+        if not isinstance(meta, dict):
+            return {}
+        by_branch = meta.get("reveal_rules_by_branch")
+        if not isinstance(by_branch, dict):
+            return {}
+        rules = by_branch.get(branch_uid)
+        if not isinstance(rules, dict):
+            return {}
+        out = {}
+        for rid, rule in rules.items():
+            if isinstance(rid, str) and rid and isinstance(rule, dict):
+                out[rid] = rule
+        return out
+
+    def _active_reveal_event_rows(self, branch_uid):
+        try:
+            return self.db.query(
+                "SELECT event_uid, seq FROM events WHERE branch_uid=? AND lifecycle_state='active'",
+                (branch_uid,))
+        except Exception:
+            return []
+
+    @staticmethod
+    def _reveal_rule_allows(rule, record_uid, fact_rows, event_rows):
+        """Fail-closed reveal-rule evaluation for one record."""
+        from .reveal_conditions import evaluate_reveal_rule
+        try:
+            return bool(evaluate_reveal_rule(rule, fact_rows=fact_rows, event_rows=event_rows))
+        except Exception:
+            return False
+
     def build_context(self, branch_uid, pov_char, participants, budget=2650, tokenizer=None):
         """Build context from one stable SQLite read snapshot."""
         with self.db.read_snapshot():
@@ -164,6 +220,9 @@ class ContextMixin:
         hidden_author_only = bool(author_only_rows) or bool(summary_taint["active"])
         hidden_knowledge = hidden_author_only
         pinned_keys = self._pinned_fact_keys(branch_uid)
+        reveal_rules = self._reveal_rules_for_branch(branch_uid)
+        reveal_event_rows = self._active_reveal_event_rows(branch_uid) if reveal_rules else []
+        reveal_fact_rows = None
         for row in ledger_rows:
             rec = dict(row)
             is_knowledge = (rec["rec_type"] in ("secret", "knowledge", "clue") or
@@ -189,6 +248,19 @@ class ContextMixin:
                 if rec.get("visibility") == "author_only" or rec.get("epistemic_role") == "author_knowledge":
                     hidden_author_only = True
                 continue
+            reveal_rule = reveal_rules.get(rec.get("record_uid"))
+            if isinstance(reveal_rule, dict):
+                if reveal_fact_rows is None:
+                    reveal_fact_rows = []
+                    for rr in ledger_rows:
+                        rd = dict(rr)
+                        if str(rd.get("lifecycle_state")) == "active" and str(rd.get("assertion_status")) == "active":
+                            reveal_fact_rows.append(rd)
+                if not self._reveal_rule_allows(reveal_rule, rec.get("record_uid"), reveal_fact_rows, reveal_event_rows):
+                    dropped.append((rec["record_uid"], "reveal_condition_blocked"))
+                    if restricted_visibility:
+                        hidden_knowledge = True
+                    continue
             layer = "L4" if is_knowledge else "L3"
             pinned = self._ledger_fact_key(rec) in pinned_keys
             priority = 940 if is_knowledge else (780 if rec["rec_type"] in NEVER_DROP else 740)
