@@ -1545,7 +1545,9 @@
       "narrativePreviewGuidance": "Guidance-Vorschau",
       "narrativePreviewEmpty": "(kein Stil-Hinweis)",
       "narrativePreviewReady": "Vorschau aktualisiert",
-      "narrativePreviewFailed": "Vorschau fehlgeschlagen"
+      "narrativePreviewFailed": "Vorschau fehlgeschlagen",
+      "narrativeSourceShadows": "überschreibt geerbten Bereich",
+      "narrativePresetOverwriteConfirm": "Eine Vorlage mit dieser ID existiert bereits. Überschreiben?"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

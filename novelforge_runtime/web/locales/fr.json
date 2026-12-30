@@ -1545,7 +1545,9 @@
       "narrativePreviewGuidance": "Aperçu du guidage",
       "narrativePreviewEmpty": "(aucun guidage de style)",
       "narrativePreviewReady": "Aperçu mis à jour",
-      "narrativePreviewFailed": "Échec de l'aperçu"
+      "narrativePreviewFailed": "Échec de l'aperçu",
+      "narrativeSourceShadows": "masque la portée héritée",
+      "narrativePresetOverwriteConfirm": "Un préréglage avec cet ID existe déjà. L'écraser ?"
     },
     "couldNotLoadCandidates": "Impossible de charger les candidats",
     "noCandidatesYet": "Aucun candidat pour le moment. Rédigez une instruction ci-dessus et générez, ou créez une révision manuelle.",

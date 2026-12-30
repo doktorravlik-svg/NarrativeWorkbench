@@ -1545,7 +1545,9 @@
       "narrativePreviewGuidance": "ガイダンスプレビュー",
       "narrativePreviewEmpty": "（文体ガイダンスなし）",
       "narrativePreviewReady": "プレビューを更新しました",
-      "narrativePreviewFailed": "プレビューに失敗しました"
+      "narrativePreviewFailed": "プレビューに失敗しました",
+      "narrativeSourceShadows": "継承されたスコープを上書きしています",
+      "narrativePresetOverwriteConfirm": "このIDのプリセットは既に存在します。上書きしますか？"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",

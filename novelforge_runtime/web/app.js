@@ -725,7 +725,16 @@ function _setNarrativeStyleSource(source){
     none: ["editor.generate.narrativeSourceNone", "No style override"],
   };
   const m = map[_narrativeStyleSource] || map.none;
-  el.textContent = _narrativeStyleText(m[0], m[1]);
+  let text = _narrativeStyleText(m[0], m[1]);
+  if(_narrativeStyleSource === "device"){
+    try {
+      const inherited = _resolveNarrativeStyleInherited();
+      if(inherited && inherited.value && inherited.source && inherited.source !== "none"){
+        text += " — " + _narrativeStyleText("editor.generate.narrativeSourceShadows", "shadows inherited scope");
+      }
+    } catch {}
+  }
+  el.textContent = text;
 }
 function _applyNarrativeStyleSettings(value){
   const v = (value && typeof value === "object" && !Array.isArray(value)) ? value : {};
@@ -1065,7 +1074,22 @@ function bindNarrativeStyleControls(){
           if(allowedTop.has(k)) clean[k] = raw[k];
         }
         const payload = JSON.parse(JSON.stringify(clean));
-        const data = await api("/api/narrative-style-presets/import", {payload, overwrite: false});
+        let data;
+        try {
+          data = await api("/api/narrative-style-presets/import", {payload, overwrite: false});
+        } catch(err) {
+          const msg = String(err?.message || "");
+          if(msg.includes("preset uid already exists")){
+            const ok = await askConfirm({
+              title: _narrativeStyleText("editor.generate.narrativePresetImport", "Import"),
+              message: _narrativeStyleText("editor.generate.narrativePresetOverwriteConfirm", "A preset with this ID already exists. Overwrite it?"),
+            });
+            if(!ok) throw err;
+            data = await api("/api/narrative-style-presets/import", {payload, overwrite: true});
+          } else {
+            throw err;
+          }
+        }
         const imported = data?.preset || null;
         await refreshNarrativeStylePresets(imported?.uid || "");
         if(imported?.name && _nsPresetNameInput()) _nsPresetNameInput().value = String(imported.name);

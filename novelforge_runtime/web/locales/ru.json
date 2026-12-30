@@ -1545,7 +1545,9 @@
       "narrativePreviewGuidance": "Предпросмотр guidance",
       "narrativePreviewEmpty": "(нет стилевой подсказки)",
       "narrativePreviewReady": "Preview обновлён",
-      "narrativePreviewFailed": "Не удалось построить preview"
+      "narrativePreviewFailed": "Не удалось построить preview",
+      "narrativeSourceShadows": "перекрывает унаследованную область",
+      "narrativePresetOverwriteConfirm": "Пресет с таким ID уже существует. Перезаписать его?"
     },
     "couldNotLoadCandidates": "Не удалось загрузить кандидатов",
     "noCandidatesYet": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

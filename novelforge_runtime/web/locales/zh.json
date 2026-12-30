@@ -1545,7 +1545,9 @@
       "narrativePreviewGuidance": "指导预览",
       "narrativePreviewEmpty": "（无叙事指导）",
       "narrativePreviewReady": "预览已更新",
-      "narrativePreviewFailed": "预览失败"
+      "narrativePreviewFailed": "预览失败",
+      "narrativeSourceShadows": "覆盖继承的范围",
+      "narrativePresetOverwriteConfirm": "具有此 ID 的预设已存在。要覆盖吗？"
     },
     "couldNotLoadCandidates": "无法加载候选",
     "noCandidatesYet": "尚无候选。请在上方编写指令并生成，或创建手动修订。",

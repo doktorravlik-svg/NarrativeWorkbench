@@ -1547,7 +1547,9 @@
       "narrativePreviewGuidance": "Guidance preview",
       "narrativePreviewEmpty": "(no narrative guidance)",
       "narrativePreviewReady": "Preview updated",
-      "narrativePreviewFailed": "Preview failed"
+      "narrativePreviewFailed": "Preview failed",
+      "narrativeSourceShadows": "shadows inherited scope",
+      "narrativePresetOverwriteConfirm": "A preset with this ID already exists. Overwrite it?"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",
