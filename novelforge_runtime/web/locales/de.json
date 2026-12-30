@@ -2953,5 +2953,28 @@
     "stakesPlaceholder": "Kosten, Frist, Risiko, Enthüllung oder Komplikation…",
     "nextStepTitle": "Einen kleinen nächsten Schritt wählen",
     "stale": "Der ausgewählte Branch oder das Ziel wurde geändert. Erstellen Sie vor dem Kopieren ein neues Arbeitsblatt."
+  },
+  "retrieval": {
+    "title": "Retrieval-Vorschau",
+    "subtitle": "Schreibgeschützte Source Map · lexikalische Kanäle",
+    "mode": "Modus",
+    "modeAuto": "Auto",
+    "modeOff": "Aus",
+    "modeStructured": "Strukturiert",
+    "modeLexical": "Lexikalisch",
+    "modeSemantic": "Semantisch (degradiert)",
+    "modeHybrid": "Hybrid (degradiert)",
+    "query": "Abfrage",
+    "pov": "POV (optional)",
+    "run": "Vorschau starten",
+    "hint": "Nur Dry-Run: Ergebnisse werden nicht in die Generierung injiziert. Semantischer/Vektor-Kanal ist nicht verfügbar; Hybrid nutzt lexikalische Kanäle mit expliziter Degradation.",
+    "effectiveMode": "Modus",
+    "degraded": "degradiert",
+    "dropped": "Verworfen",
+    "empty": "Keine Retrieval-Ergebnisse.",
+    "selectBranch": "Zuerst einen Branch auswählen.",
+    "running": "Retrieval-Vorschau läuft…",
+    "ready": "Vorschau bereit",
+    "error": "Retrieval-Vorschau fehlgeschlagen."
   }
 }

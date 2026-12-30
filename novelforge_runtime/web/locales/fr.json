@@ -2953,5 +2953,28 @@
     "stakesPlaceholder": "Coût, délai, risque, révélation ou complication…",
     "nextStepTitle": "Choisir une petite prochaine étape",
     "stale": "La branche ou la cible sélectionnée a changé. Créez une nouvelle fiche avant de la copier."
+  },
+  "retrieval": {
+    "title": "Aperçu de récupération",
+    "subtitle": "Source Map en lecture seule · canaux lexicaux",
+    "mode": "Mode",
+    "modeAuto": "Auto",
+    "modeOff": "Désactivé",
+    "modeStructured": "Structuré",
+    "modeLexical": "Lexical",
+    "modeSemantic": "Sémantique (dégrade)",
+    "modeHybrid": "Hybride (dégrade)",
+    "query": "Requête",
+    "pov": "POV (facultatif)",
+    "run": "Lancer l'aperçu",
+    "hint": "Dry-run uniquement : les résultats ne sont pas injectés dans la génération. Le canal sémantique/vecteur est indisponible ; l'hybride utilise des canaux lexicaux avec dégradation explicite.",
+    "effectiveMode": "Mode",
+    "degraded": "dégradé",
+    "dropped": "Écartés",
+    "empty": "Aucun résultat de récupération.",
+    "selectBranch": "Sélectionnez d'abord une branche.",
+    "running": "Aperçu de récupération en cours…",
+    "ready": "Aperçu prêt",
+    "error": "Échec de l'aperçu de récupération."
   }
 }

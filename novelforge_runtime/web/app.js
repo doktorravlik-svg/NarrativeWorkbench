@@ -34,6 +34,7 @@ import { createWriterBlockFeature } from "./modules/writerblock.js";
 import { createRelationshipMatrixFeature } from "./modules/relationshipmatrix.js";
 import { createTensionCurveFeature } from "./modules/tensioncurve.js";
 import { createSemanticSearchFeature } from "./modules/semanticsearch.js";
+import { createRetrievalFeature } from "./modules/retrieval.js";
 import { createExportReadinessFeature } from "./modules/exportreadiness.js";
 import { createChronologyFeature } from "./modules/chronology.js";
 
@@ -373,6 +374,8 @@ const tensionCurveFeature = createTensionCurveFeature({ $, api, state: uiState, 
 featureRegistry.register("tension-curve", tensionCurveFeature); activateFeature("tension-curve");
 const semanticSearchFeature = createSemanticSearchFeature({ $, api, state: uiState, status, esc });
 featureRegistry.register("semantic-search", semanticSearchFeature); activateFeature("semantic-search");
+const retrievalFeature = createRetrievalFeature({ $, api, state: uiState, status, esc });
+featureRegistry.register("retrieval-preview", retrievalFeature); activateFeature("retrieval-preview");
 // Phase 5: pre-export readiness checklist (read-only).
 const exportReadinessFeature = createExportReadinessFeature({ $, api, state: uiState, status, esc });
 featureRegistry.register("export-readiness", exportReadinessFeature); activateFeature("export-readiness");

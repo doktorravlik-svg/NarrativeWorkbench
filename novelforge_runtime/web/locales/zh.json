@@ -2953,5 +2953,28 @@
     "stakesPlaceholder": "代价、期限、风险、揭露或意外变量…",
     "nextStepTitle": "选择一个小的下一步",
     "stale": "所选分支或目标已更改。请先重新生成工作表，再进行复制。"
+  },
+  "retrieval": {
+    "title": "检索预览",
+    "subtitle": "只读 Source Map · 词汇通道",
+    "mode": "模式",
+    "modeAuto": "自动",
+    "modeOff": "关闭",
+    "modeStructured": "结构化",
+    "modeLexical": "词汇",
+    "modeSemantic": "语义（降级）",
+    "modeHybrid": "混合（降级）",
+    "query": "查询",
+    "pov": "POV（可选）",
+    "run": "运行预览",
+    "hint": "仅 dry-run：结果不会注入生成。语义/向量通道不可用；混合模式使用词汇通道并明确降级。",
+    "effectiveMode": "模式",
+    "degraded": "降级",
+    "dropped": "已丢弃",
+    "empty": "没有检索结果。",
+    "selectBranch": "请先选择分支。",
+    "running": "正在运行检索预览…",
+    "ready": "预览就绪",
+    "error": "检索预览失败。"
   }
 }

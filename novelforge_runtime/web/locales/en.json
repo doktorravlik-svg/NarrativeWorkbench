@@ -2953,5 +2953,28 @@
     "stakesPlaceholder": "A cost, deadline, risk, reveal, or complication…",
     "nextStepTitle": "Choose one small next step",
     "stale": "The selected branch or target changed. Generate a fresh worksheet before copying."
+  },
+  "retrieval": {
+    "title": "Retrieval preview",
+    "subtitle": "Read-only Source Map · lexical channels",
+    "mode": "Mode",
+    "modeAuto": "Auto",
+    "modeOff": "Off",
+    "modeStructured": "Structured",
+    "modeLexical": "Lexical",
+    "modeSemantic": "Semantic (degrades)",
+    "modeHybrid": "Hybrid (degrades)",
+    "query": "Query",
+    "pov": "POV (optional)",
+    "run": "Run preview",
+    "hint": "Dry-run only: results are not injected into generation. Semantic/vector channel is unavailable; hybrid uses lexical channels with explicit degradation.",
+    "effectiveMode": "Mode",
+    "degraded": "degraded",
+    "dropped": "Dropped",
+    "empty": "No retrieval results.",
+    "selectBranch": "Select a branch first.",
+    "running": "Running retrieval preview…",
+    "ready": "Preview ready",
+    "error": "Retrieval preview failed."
   }
 }

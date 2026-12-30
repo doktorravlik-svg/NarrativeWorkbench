@@ -2953,5 +2953,28 @@
     "stakesPlaceholder": "代償、期限、リスク、発覚、障害…",
     "nextStepTitle": "小さな次の一歩を選ぶ",
     "stale": "選択中のブランチまたは対象が変更されました。コピーする前にワークシートを再生成してください。"
+  },
+  "retrieval": {
+    "title": "検索・取得プレビュー",
+    "subtitle": "読み取り専用 Source Map · 字句チャネル",
+    "mode": "モード",
+    "modeAuto": "自動",
+    "modeOff": "オフ",
+    "modeStructured": "構造化",
+    "modeLexical": "字句",
+    "modeSemantic": "セマンティック（劣化）",
+    "modeHybrid": "ハイブリッド（劣化）",
+    "query": "クエリ",
+    "pov": "POV（任意）",
+    "run": "プレビュー実行",
+    "hint": "ドライランのみ：結果は生成に注入されません。セマンティック/ベクトルチャネルは利用不可。ハイブリッドは字句チャネルを使用し、明示的に劣化します。",
+    "effectiveMode": "モード",
+    "degraded": "劣化",
+    "dropped": "除外",
+    "empty": "取得結果がありません。",
+    "selectBranch": "先にブランチを選択してください。",
+    "running": "取得プレビューを実行中…",
+    "ready": "プレビュー完了",
+    "error": "取得プレビューに失敗しました。"
   }
 }

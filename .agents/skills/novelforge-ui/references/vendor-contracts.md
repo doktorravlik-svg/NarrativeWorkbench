@@ -59,3 +59,10 @@ Every existing and future module in `novelforge_runtime/web/modules/` must obey 
   * `modules/modern-layer.js` + `modern-layer.css` (`NF_TOAST` toast stack kinds `good|info|bad` with optional `{label, onClick}` action, `NF_MODERN_LAYER.openShortcuts`, shortcuts `<dialog closedby="any">`).
   * `modules/companion.js` + `companion.css` (Pulse productivity dock + Text Lens + compact TTS listen panel merged into `nf-companion-*`; `window.NF_COMPANION = {toggleTab, open, close, isOpen}`; status-bar chip, `nf-pulse-v1` / `nf-lens-v1` `localStorage` state, `.an-editable` input observation, native reset-confirm `<dialog>`).
   * Both are registered in `_STATIC_FILES`, degrade gracefully when absent, use only `NF_I18N.t('companion.*' / 'shortcuts.*')` keys across all 8 locales, build DOM/SVG via `createElement` / `textContent` (zero `innerHTML` sinks), and never mutate `app.js` internals. Legacy prototype files `ui-pulse.*`, `ui-lens.*`, and `ui-proof.*` were removed and must not be loaded.
+
+### `modules/retrieval.js` (4A retrieval preview)
+
+- Public export: `createRetrievalFeature({ $, api, state, status, esc }) → { bind }`.
+- DOM hooks: `#retrievalPanel`, `#retrievalMode`, `#retrievalQuery`, `#retrievalPov`, `#retrievalRun`, `#retrievalStatus`, `#retrievalResults`.
+- Read-only preview: `POST /api/retrieval/preview` (`mode` off/structured/lexical/semantic/hybrid/auto); renders results via `textContent`/DOM builders only; semantic/hybrid explicitly degrade when vector store is unavailable.
+- The module is optional and degrades gracefully when any mount element is missing.

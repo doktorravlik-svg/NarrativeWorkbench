@@ -477,6 +477,21 @@
 <div id="findReplacePreview"><div class="empty" data-i18n="findReplace.previewEmpty">No accepted text matches. Nothing to preview.</div></div>
 <p class="muted" data-i18n="findReplace.hint">Global apply creates one new child Candidate per scene — accepted text is never edited in place. Local replace touches only the editor buffer (no server write); save explicitly as a new Candidate to keep it.</p>
 </section>
+<section class="panel stack" id="retrievalPanel">
+<div class="topline"><h2 data-i18n="retrieval.title">Retrieval preview</h2><span class="muted" data-i18n="retrieval.subtitle">Read-only Source Map · lexical channels</span></div>
+<label for="retrievalMode"><span data-i18n="retrieval.mode">Mode</span>
+<select id="retrievalMode"><option value="auto" data-i18n="retrieval.modeAuto">Auto</option><option value="off" data-i18n="retrieval.modeOff">Off</option><option value="structured" data-i18n="retrieval.modeStructured">Structured</option><option value="lexical" data-i18n="retrieval.modeLexical">Lexical</option><option value="semantic" data-i18n="retrieval.modeSemantic">Semantic (degrades)</option><option value="hybrid" data-i18n="retrieval.modeHybrid">Hybrid (degrades)</option></select>
+</label>
+<label for="retrievalQuery"><span data-i18n="retrieval.query">Query</span>
+<input id="retrievalQuery" type="text" autocomplete="off" spellcheck="false" placeholder="Search query…">
+</label>
+<label for="retrievalPov"><span data-i18n="retrieval.pov">POV (optional)</span>
+<input id="retrievalPov" type="text" autocomplete="off" spellcheck="false" placeholder="pov_char">
+</label>
+<div class="toolbar"><button type="button" class="secondary" id="retrievalRun" data-i18n="retrieval.run">Run preview</button><span id="retrievalStatus" class="status" role="status" aria-live="polite"></span></div>
+<div id="retrievalResults" class="stack" aria-live="polite"></div>
+<p class="muted" data-i18n="retrieval.hint">Dry-run only: results are not injected into generation. Semantic/vector channel is unavailable; hybrid uses lexical channels with explicit degradation.</p>
+</section>
 <section class="panel stack" id="knowledgeGraphPanel">
 <div class="topline"><h2 data-i18n="knowledgeGraph.title">Knowledge graph</h2><button type="button" class="secondary icon-btn quiet" id="refreshKnowledgeGraph" aria-label="Refresh" title="Refresh" data-i18n="app.writingViews.timeline.refresh" data-i18n-attr="aria-label" data-i18n-title="app.writingViews.timeline.refresh"><span aria-hidden="true">↻</span></button></div>
 <p class="muted" data-i18n="knowledgeGraph.subtitle">Who knows whose secrets (Ledger + known_by). Read-only; open a character for the quick-look card.</p>
