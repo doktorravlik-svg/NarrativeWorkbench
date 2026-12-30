@@ -1382,6 +1382,8 @@ for _id in [
     "narrativeIntensity", "narrativeIntensityValue", "narrativeCustom", "narrativeCustomCount",
     "narrativeEnabled", "resetNarrativeStyle", "narrativeStyleStatus",
     "narrativeStyleSource", "narrativeScopeSelect", "saveNarrativeStyleScope",
+    "narrativeStylePresetSelect", "narrativeStylePresetName", "saveNarrativeStylePreset",
+    "deleteNarrativeStylePreset", "exportNarrativeStylePreset", "importNarrativeStylePreset",
 ]:
     assert f'id="{_id}"' in _index_html, f"Narrative style DOM node missing: {_id}"
 

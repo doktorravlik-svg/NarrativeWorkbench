@@ -915,6 +915,171 @@ function bindNarrativeStyleControls(){
       if(btn) btn.disabled=false;
     }
   });
+
+  // --- Custom named narrative style presets (3B) ---
+  let _nsPresets = [];
+  let _nsPresetSelectedUid = "";
+
+  function _nsPresetStatus(msg){ const el=$("narrativeStyleStatus"); if(el) el.textContent=msg; }
+  function _nsPresetNameInput(){ return $("narrativeStylePresetName"); }
+
+  function _renderNarrativeStylePresetSelect(){
+    const sel = $("narrativeStylePresetSelect");
+    if(!sel) return;
+    const keep = _nsPresetSelectedUid;
+    while(sel.options.length > 1) sel.remove(1);
+    for(const p of _nsPresets){
+      if(!p || typeof p !== "object") continue;
+      const opt = document.createElement("option");
+      opt.value = String(p.uid || "");
+      opt.textContent = String(p.name || p.uid || "Preset");
+      sel.appendChild(opt);
+    }
+    sel.value = keep && _nsPresets.some(p => p && p.uid === keep) ? keep : "";
+    _nsPresetSelectedUid = sel.value;
+  }
+
+  async function refreshNarrativeStylePresets(selectUid){
+    try {
+      const data = await api("/api/narrative-style-presets/list", {});
+      const list = Array.isArray(data?.presets) ? data.presets : (Array.isArray(data?.result) ? data.result : []);
+      _nsPresets = list.filter(p => p && typeof p === "object" && typeof p.uid === "string");
+      if(typeof selectUid === "string") _nsPresetSelectedUid = selectUid;
+      _renderNarrativeStylePresetSelect();
+    } catch(e) {
+      // no-op: presets are optional
+    }
+  }
+
+  function _selectedNarrativeStylePreset(){
+    const uid = _nsPresetSelectedUid || $("narrativeStylePresetSelect")?.value || "";
+    return _nsPresets.find(p => p && p.uid === uid) || null;
+  }
+
+  $("narrativeStylePresetSelect")?.addEventListener("change", () => {
+    const sel = $("narrativeStylePresetSelect");
+    _nsPresetSelectedUid = sel?.value || "";
+    const preset = _selectedNarrativeStylePreset();
+    if(preset && preset.settings && typeof preset.settings === "object"){
+      applyNarrativeStyleSettings(preset.settings);
+      const ni = _nsPresetNameInput();
+      if(ni) ni.value = String(preset.name || "");
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetApplied", "Preset applied"));
+    } else {
+      const ni = _nsPresetNameInput();
+      if(ni && !_nsPresetSelectedUid) ni.value = "";
+    }
+  });
+
+  $("saveNarrativeStylePreset")?.addEventListener("click", async () => {
+    const btn = $("saveNarrativeStylePreset");
+    const name = (_nsPresetNameInput()?.value || "").trim();
+    if(!name){
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetNameRequired", "Preset name is required"));
+      return;
+    }
+    const settings = getNarrativeStyleSettings() || {enabled:false};
+    const selected = _selectedNarrativeStylePreset();
+    const payload = {name, settings};
+    if(selected && selected.uid){
+      payload.uid = selected.uid;
+      payload.base_revision = Number(selected.revision || 1);
+    }
+    if(btn) btn.disabled = true;
+    try {
+      const data = await api("/api/narrative-style-presets/save", payload);
+      const saved = data?.preset || null;
+      await refreshNarrativeStylePresets(saved?.uid || "");
+      if(saved?.name && _nsPresetNameInput()) _nsPresetNameInput().value = String(saved.name);
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetSaved", "Preset saved"));
+    } catch(e) {
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetSaveFailed", "Could not save preset") + (e?.message?": "+e.message:""));
+      notify(e.message, true);
+    } finally {
+      if(btn) btn.disabled = false;
+    }
+  });
+
+  $("deleteNarrativeStylePreset")?.addEventListener("click", async () => {
+    const selected = _selectedNarrativeStylePreset();
+    if(!selected){ _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetNoneSelected", "No preset selected")); return; }
+    const name = String(selected.name || selected.uid || "preset");
+    const ok = await askConfirm({
+      title: _narrativeStyleText("editor.generate.narrativePresetDelete", "Delete"),
+      message: _narrativeStyleText("editor.generate.narrativePresetDeleteConfirm", "Delete preset?") + "\n" + name,
+    });
+    if(!ok) return;
+    const btn = $("deleteNarrativeStylePreset");
+    if(btn) btn.disabled = true;
+    try {
+      await api("/api/narrative-style-presets/delete", {uid: selected.uid});
+      _nsPresetSelectedUid = "";
+      if(_nsPresetNameInput()) _nsPresetNameInput().value = "";
+      await refreshNarrativeStylePresets("");
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetDeleted", "Preset deleted"));
+    } catch(e) {
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetDeleteFailed", "Could not delete preset") + (e?.message?": "+e.message:""));
+      notify(e.message, true);
+    } finally {
+      if(btn) btn.disabled = false;
+    }
+  });
+
+  $("exportNarrativeStylePreset")?.addEventListener("click", async () => {
+    const selected = _selectedNarrativeStylePreset();
+    if(!selected){ _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetNoneSelected", "No preset selected")); return; }
+    try {
+      const data = await api("/api/narrative-style-presets/export", {uid: selected.uid});
+      const payload = data?.export || data;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+      const a = document.createElement("a");
+      const safeName = String(selected.name || "narrative-style-preset").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 64) || "narrative-style-preset";
+      a.href = URL.createObjectURL(blob);
+      a.download = safeName + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetExported", "Preset exported"));
+    } catch(e) {
+      _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetExportFailed", "Could not export preset") + (e?.message?": "+e.message:""));
+      notify(e.message, true);
+    }
+  });
+
+  $("importNarrativeStylePreset")?.addEventListener("click", () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if(!file) return;
+      try {
+        const text = await file.text();
+        const raw = JSON.parse(text);
+        if(!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid preset file");
+        // Client-side prototype-pollution guard: only pass allowed top-level keys.
+        const allowedTop = new Set(["format","preset"]);
+        const clean = Object.create(null);
+        for(const k of Object.keys(raw)){
+          if(allowedTop.has(k)) clean[k] = raw[k];
+        }
+        const payload = JSON.parse(JSON.stringify(clean));
+        const data = await api("/api/narrative-style-presets/import", {payload, overwrite: false});
+        const imported = data?.preset || null;
+        await refreshNarrativeStylePresets(imported?.uid || "");
+        if(imported?.name && _nsPresetNameInput()) _nsPresetNameInput().value = String(imported.name);
+        _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetImported", "Preset imported"));
+      } catch(e) {
+        _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetImportFailed", "Could not import preset") + (e?.message?": "+e.message:""));
+        notify(e.message, true);
+      }
+    }, {once:true});
+    input.click();
+  });
+
+  // Initial load (best-effort).
+  refreshNarrativeStylePresets().catch(() => {});
 }
 bindNarrativeStyleControls();
 

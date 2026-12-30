@@ -35,7 +35,7 @@ from .runtime import (GenerationInProgress, resolve_output_lang, output_language
                        resolve_author_voice_sample, resolve_author_note_for_generation,
                        apply_author_note)
 from .core_prompt import build_core_prompt
-from .narrative_style import compose_narrative_guidance
+from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -138,6 +138,21 @@ def _preset_store_for(handler):
                 str(catalog),
                 user_data)
         handler.server._preset_store = store
+    return store
+
+
+def _narrative_style_preset_store_for(handler):
+    store = getattr(handler.server, "_narrative_style_preset_store", None)
+    if store is None:
+        package_dir = Path(__file__).resolve().parent
+        repo_root = package_dir.parent
+        if (repo_root / "pyproject.toml").is_file():
+            data_dir = repo_root / "data"
+        else:
+            user_data = os.environ.get("NOVELFORGE_DATA_DIR")
+            data_dir = Path(user_data) if user_data else (Path.home() / ".novelforge")
+        store = NarrativeStylePresetStore(data_dir / "narrative_style_presets.json")
+        handler.server._narrative_style_preset_store = store
     return store
 
 
@@ -2627,6 +2642,34 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                                    name_override=name_override,
                                                    storage_format=fmt)
                         self._send(200, {"ok": True, "result": result})
+                elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",
+                                   "/api/narrative-style-presets/delete", "/api/narrative-style-presets/export",
+                                   "/api/narrative-style-presets/import"):
+                    store = _narrative_style_preset_store_for(self)
+                    if self.path == "/api/narrative-style-presets/list":
+                        self._send(200, {"ok": True, "presets": store.list_presets()})
+                    elif self.path == "/api/narrative-style-presets/save":
+                        name = data.get("name")
+                        settings = data.get("settings")
+                        uid = data.get("uid")
+                        base_revision = data.get("base_revision")
+                        result = store.save_preset(uid=uid, name=name, settings=settings, base_revision=base_revision)
+                        self._send(200, {"ok": True, "preset": result})
+                    elif self.path == "/api/narrative-style-presets/delete":
+                        uid = data.get("uid")
+                        result = store.delete_preset(uid)
+                        self._send(200, {"ok": True, **result})
+                    elif self.path == "/api/narrative-style-presets/export":
+                        uid = data.get("uid")
+                        result = store.export_preset(uid)
+                        self._send(200, {"ok": True, "export": result})
+                    elif self.path == "/api/narrative-style-presets/import":
+                        payload = data.get("payload")
+                        overwrite = bool(data.get("overwrite", False))
+                        if not isinstance(payload, dict):
+                            raise ValueError("payload must be an object")
+                        result = store.import_preset(payload, overwrite=overwrite)
+                        self._send(200, {"ok": True, "preset": result})
                 elif self.path in ("/api/presets/save", "/api/presets/delete",
                                    "/api/presets/mix", "/api/presets/preview",
                                    "/api/presets/import"):

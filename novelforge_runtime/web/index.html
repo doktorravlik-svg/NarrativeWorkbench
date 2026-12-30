@@ -563,6 +563,16 @@
   </div>
   <div class="split"><div><label for="narrativeIntensity"><span data-i18n="editor.generate.narrativeIntensity">Guidance intensity</span> <output id="narrativeIntensityValue">50</output>/100</label><input id="narrativeIntensity" type="range" min="0" max="100" value="50"></div>
     <div><label for="narrativeCustom" data-i18n="editor.generate.narrativeCustom">Custom author style note</label><textarea id="narrativeCustom" rows="2" maxlength="1200" placeholder="Optional prose guidance (max 1200 characters)"></textarea><span id="narrativeCustomCount" class="muted" style="font-size:11px;margin-left:6px">0 / 1200</span></div></div>
+  <div class="split">
+    <div><label for="narrativeStylePresetSelect" data-i18n="editor.generate.narrativePreset">Custom style preset</label><select id="narrativeStylePresetSelect"><option value="" data-i18n="editor.generate.narrativePresetNone">— No custom preset —</option></select></div>
+    <div><label for="narrativeStylePresetName" data-i18n="editor.generate.narrativePresetName">Preset name</label><input id="narrativeStylePresetName" type="text" maxlength="120" placeholder="My style preset" data-i18n="editor.generate.narrativePresetNamePlaceholder" data-i18n-attr="placeholder"></div>
+  </div>
+  <div class="toolbar">
+    <button type="button" class="secondary" id="saveNarrativeStylePreset" data-i18n="editor.generate.narrativePresetSave">Save preset</button>
+    <button type="button" class="secondary" id="deleteNarrativeStylePreset" data-i18n="editor.generate.narrativePresetDelete">Delete</button>
+    <button type="button" class="secondary" id="exportNarrativeStylePreset" data-i18n="editor.generate.narrativePresetExport">Export</button>
+    <button type="button" class="secondary" id="importNarrativeStylePreset" data-i18n="editor.generate.narrativePresetImport">Import</button>
+  </div>
   <details><summary data-i18n="editor.generate.narrativeDimensions">Fine-tune prose dimensions</summary>
     <p class="muted" data-i18n="editor.generate.narrativeDimensionsHint">Literary guidance, not hard counters.</p>
     <div class="split"><label><span data-i18n="editor.generate.dim.pov_distance">POV distance</span> <input data-style-dimension="pov_distance" type="range" min="0" max="100" value="50"></label><label><span data-i18n="editor.generate.dim.description_density">Description density</span> <input data-style-dimension="description_density" type="range" min="0" max="100" value="50"></label><label><span data-i18n="editor.generate.dim.dialogue_density">Dialogue density</span> <input data-style-dimension="dialogue_density" type="range" min="0" max="100" value="50"></label></div>
