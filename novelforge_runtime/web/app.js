@@ -240,10 +240,10 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,featureRegistry,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
 let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
 const _loadHierarchy = loadHierarchy;
-loadHierarchy = async (...args) => { const r = await _loadHierarchy(...args); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} return r; };
+loadHierarchy = async (...args) => { const r = await _loadHierarchy(...args); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} try { window.NF_refreshContinuityFilterPanel?.(); } catch {} return r; };
 const _selectHierarchyTarget=selectHierarchyTarget;
 const _selectDocument=selectDocument;
-selectHierarchyTarget=(t,u)=>{ const r = _selectHierarchyTarget(t,u); plannerVectorsClear(); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} return r; };
+selectHierarchyTarget=(t,u)=>{ const r = _selectHierarchyTarget(t,u); plannerVectorsClear(); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} try { window.NF_refreshContinuityFilterPanel?.(); } catch {} return r; };
 selectDocument=(u)=>{ _selectDocument(u); plannerVectorsClear(); };
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
@@ -1435,6 +1435,120 @@ function bindModulePolicyControls(){
   refreshModulePolicyPanel();
 }
 bindModulePolicyControls();
+
+// --- Continuity filter overrides (3C, POV-safe continuity) ---
+function _continuityFilterText(key, fallback){ return window.NF_I18N?.t(key) || fallback; }
+function _parseUidList(value){
+  return String(value || "").split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+}
+function _readContinuityFilterFromUI(){
+  const enabled = [];
+  if($("continuitySecFacts")?.checked) enabled.push("facts");
+  if($("continuitySecEvents")?.checked) enabled.push("events");
+  if($("continuitySecLocations")?.checked) enabled.push("locations");
+  return {
+    blocked_uids: _parseUidList($("continuityBlockedUids")?.value),
+    blocked_actors: _parseUidList($("continuityBlockedActors")?.value),
+    enabled_sections: enabled,
+    pinned_uids: _parseUidList($("continuityPinnedUids")?.value),
+  };
+}
+function _continuityConfigIsDefault(cfg){
+  return (cfg.blocked_uids||[]).length===0 && (cfg.blocked_actors||[]).length===0 && (cfg.pinned_uids||[]).length===0
+    && (cfg.enabled_sections||[]).length===3;
+}
+function _applyContinuityFilterToUI(cfg){
+  cfg = cfg && typeof cfg === "object" ? cfg : {};
+  const sections = Array.isArray(cfg.enabled_sections) ? cfg.enabled_sections : ["facts","events","locations"];
+  const f=$("continuitySecFacts"), e=$("continuitySecEvents"), l=$("continuitySecLocations");
+  if(f) f.checked = sections.includes("facts");
+  if(e) e.checked = sections.includes("events");
+  if(l) l.checked = sections.includes("locations");
+  const join = (arr) => Array.isArray(arr) ? arr.join("\n") : "";
+  const bu=$("continuityBlockedUids"); if(bu) bu.value = join(cfg.blocked_uids);
+  const ba=$("continuityBlockedActors"); if(ba) ba.value = join(cfg.blocked_actors);
+  const pu=$("continuityPinnedUids"); if(pu) pu.value = join(cfg.pinned_uids);
+}
+function _hierarchyProjectMetadata(){
+  const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
+  let meta = h.project?.metadata;
+  if(typeof meta === "string"){ try { meta = JSON.parse(meta); } catch { meta = {}; } }
+  if(!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+  return meta;
+}
+function refreshContinuityFilterPanel(){
+  try{
+    const meta = _hierarchyProjectMetadata();
+    const branchUid = uiState?.branch || null;
+    const map = (meta.continuity_filter_by_branch && typeof meta.continuity_filter_by_branch === "object" && !Array.isArray(meta.continuity_filter_by_branch)) ? meta.continuity_filter_by_branch : {};
+    const branchCfg = (branchUid && map[branchUid]) ? map[branchUid] : {};
+    const scope = $("continuityFilterScope")?.value || "branch";
+    let cfg = branchCfg;
+    const src = $("continuityFilterSource");
+    if(scope === "scene"){
+      const targetUid = uiState?.targetUid || null;
+      const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
+      const scene = (h.scenes || []).find(s => s && s.scene_uid === targetUid) || null;
+      let smeta = scene?.metadata;
+      if(typeof smeta === "string"){ try { smeta = JSON.parse(smeta); } catch { smeta = {}; } }
+      if(smeta && typeof smeta === "object" && !Array.isArray(smeta) && smeta.continuity_filter && typeof smeta.continuity_filter === "object"){
+        cfg = smeta.continuity_filter;
+        if(src) src.textContent = _continuityFilterText("editor.generate.continuityFilterSourceScene","Source: scene override");
+      } else {
+        cfg = branchCfg;
+        if(src) src.textContent = _continuityFilterText("editor.generate.continuityFilterSourceBranch","Source: branch default");
+      }
+    } else if(src){
+      src.textContent = (branchUid && map[branchUid]) ? _continuityFilterText("editor.generate.continuityFilterSourceBranch","Source: branch default") : _continuityFilterText("editor.generate.continuityFilterSourceNone","No continuity filter saved");
+    }
+    _applyContinuityFilterToUI(cfg);
+  } catch {}
+}
+async function saveContinuityFilterAction(clear){
+  const btn = $("saveContinuityFilter");
+  const statusEl = $("continuityFilterStatus");
+  const branchUid = uiState?.branch || null;
+  const scope = $("continuityFilterScope")?.value || "branch";
+  if(!branchUid){ if(statusEl) statusEl.textContent = _continuityFilterText("editor.generate.continuityFilterSaveFailed","Could not save continuity filter"); return; }
+  if(btn) btn.disabled = true;
+  try{
+    const version = getStateVersion();
+    if(scope === "scene"){
+      const targetType = uiState?.targetType || null;
+      const targetUid = uiState?.targetUid || null;
+      if(targetType !== "scene" || !targetUid) throw new Error("No scene target");
+      const cfg = clear ? null : _readContinuityFilterFromUI();
+      await api("/api/writing/save", {branch_uid:branchUid, target_type:"scene", target_uid:targetUid, action:"continuity_filter", continuity_filter:cfg, expected_version:version});
+    } else {
+      const meta = _hierarchyProjectMetadata();
+      const map = (meta.continuity_filter_by_branch && typeof meta.continuity_filter_by_branch === "object" && !Array.isArray(meta.continuity_filter_by_branch)) ? {...meta.continuity_filter_by_branch} : {};
+      if(clear){ delete map[branchUid]; }
+      else {
+        const cfg = _readContinuityFilterFromUI();
+        if(_continuityConfigIsDefault(cfg)) delete map[branchUid]; else map[branchUid] = cfg;
+      }
+      await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{continuity_filter_by_branch: map}});
+    }
+    try{ await loadHierarchy(); } catch {}
+    refreshContinuityFilterPanel();
+    if(statusEl) statusEl.textContent = clear
+      ? _continuityFilterText("editor.generate.continuityFilterCleared","Cleared")
+      : _continuityFilterText("editor.generate.continuityFilterSaved","Saved continuity filter");
+  } catch(e){
+    if(statusEl) statusEl.textContent = _continuityFilterText("editor.generate.continuityFilterSaveFailed","Could not save continuity filter") + (e?.message?": "+e.message:"");
+    notify(e.message, true);
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+function bindContinuityFilterControls(){
+  $("saveContinuityFilter")?.addEventListener("click", () => saveContinuityFilterAction(false));
+  $("resetContinuityFilter")?.addEventListener("click", () => saveContinuityFilterAction(true));
+  $("continuityFilterScope")?.addEventListener("change", () => refreshContinuityFilterPanel());
+  refreshContinuityFilterPanel();
+}
+window.NF_refreshContinuityFilterPanel = refreshContinuityFilterPanel;
+bindContinuityFilterControls();
 
 function effectiveGenerateValues(targetType){
   const pov=(targetType==="scene"||targetType==="chapter")?($("generatePov")?.value.trim()||$("metaPov")?.value.trim()||null):null;

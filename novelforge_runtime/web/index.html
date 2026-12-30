@@ -601,6 +601,28 @@
   <div id="modulePolicyPreview" class="muted" style="font-size:12px;white-space:pre-wrap;"></div>
   <div id="modulePolicyContextPreview" class="muted" style="font-size:12px;white-space:pre-wrap;"></div>
 </details>
+<details id="continuityFilterControls" class="nf-narrative-controls"><summary data-i18n="editor.generate.continuityFilterTitle">Continuity filter (POV-safe)</summary>
+  <p class="muted" data-i18n="editor.generate.continuityFilterHint">User overrides apply on top of system ACL. ACL always wins; pins only prioritize and can never include hidden/author-only facts. Facts use fact_id == ledger record_uid.</p>
+  <div class="split">
+    <div><label for="continuityFilterScope" data-i18n="editor.generate.continuityFilterScope">Scope</label><select id="continuityFilterScope">
+      <option value="branch" data-i18n="editor.generate.continuityFilterScopeBranch">Branch default</option>
+      <option value="scene" data-i18n="editor.generate.continuityFilterScopeScene">Scene override</option>
+    </select></div>
+    <div><label data-i18n="editor.generate.continuityFilterStatusLabel">Status</label><div id="continuityFilterStatus" class="muted" role="status" aria-live="polite"></div></div>
+  </div>
+  <div class="split">
+    <label><input type="checkbox" id="continuitySecFacts" checked> <span data-i18n="editor.generate.continuityFilterSecFacts">Facts</span></label>
+    <label><input type="checkbox" id="continuitySecEvents" checked> <span data-i18n="editor.generate.continuityFilterSecEvents">Events</span></label>
+    <label><input type="checkbox" id="continuitySecLocations" checked> <span data-i18n="editor.generate.continuityFilterSecLocations">Locations</span></label>
+  </div>
+  <label for="continuityBlockedUids" data-i18n="editor.generate.continuityFilterBlockedUids">Blocked fact/event UIDs (comma or newline separated)</label>
+  <textarea id="continuityBlockedUids" rows="2"></textarea>
+  <label for="continuityBlockedActors" data-i18n="editor.generate.continuityFilterBlockedActors">Blocked actors (comma or newline separated)</label>
+  <textarea id="continuityBlockedActors" rows="2"></textarea>
+  <label for="continuityPinnedUids" data-i18n="editor.generate.continuityFilterPinnedUids">Pinned fact/event UIDs (priority first, ACL still applies)</label>
+  <textarea id="continuityPinnedUids" rows="2"></textarea>
+  <div class="toolbar"><button type="button" class="secondary" id="saveContinuityFilter" data-i18n="editor.generate.continuityFilterSave">Save continuity filter</button><button type="button" class="secondary" id="resetContinuityFilter" data-i18n="editor.generate.continuityFilterReset">Clear override</button><span id="continuityFilterSource" class="muted" style="font-size:11px;"></span></div>
+</details>
 <div id="generateEffective" class="muted" aria-live="polite"></div>
 <div id="plannerVectors" class="stack" hidden>
   <div class="topline"><button type="button" id="plannerVectorsRun" class="secondary" data-i18n="editor.generate.plannerVectors.run">Planner vectors</button><span id="plannerVectorsStatus" class="muted" aria-live="polite"></span></div>

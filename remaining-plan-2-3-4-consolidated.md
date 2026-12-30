@@ -280,6 +280,8 @@
 
   - **2026-12-30 (3C continuity v3: observability + user overrides):** добавлены `ContinuityFilterConfig` (`blocked_uids`, `blocked_actors`, `enabled_sections`, `pinned_uids`), storage (project metadata `continuity_filter_by_branch[branch_uid]` + scene override `continuity_filter` через `Adapter.update_writing_continuity_filter` / `/api/writing/save action=continuity_filter`), pipeline RP-guard -> user category/blocklist -> ACL fail-closed -> pinned-first -> budget; `dropped_links_total` по причинам (not_found/inactive/acl_denied/actor_mismatch/user_blocked), DEBUG aggregate log с безопасными префиксами id; seam `_resolve_fact_record_uid`; docstring/documentation обновлены. Тесты: `tests/test_module_context_preview.py` (+4, всего 27 passed с policy_host).
 
+  - **2026-12-30 (3C continuity filter UI):** добавлена панель "Continuity filter (POV-safe)" в Generate (scope branch/scene, section checkboxes, blocked_uids/actors, pinned_uids, save/clear), i18n во всех 8 locale, hooks refresh при loadHierarchy/select target. UI использует существующие endpoints (`/api/project/metadata` для `continuity_filter_by_branch`, `/api/writing/save action=continuity_filter` для scene override). Static UI contract test обновлён.
+
 Важно: есть **три разных понятия «стиль»**, которые планируем явно развести в коде и UI (не смешивать!):
 1. `module_policy.py` — 6 «module styles» (`novel`, `descriptive`, `co_writer`, `rp`, `analysis`, `revision`) выбирающих аналитические модули (`context_inspector`, `continuity`, `timeline`, `mentions`, `plot_threads`, `character_arcs`, `voice`, `pacing`, `travel`, `lexicon`, `graph_analysis`).
 2. `narrative_style.py` — 15 литературных стилей `STYLE_IDS` (`style_restrained_literary`, …) для текста прозы.

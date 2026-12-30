@@ -1402,6 +1402,18 @@ assert 'module_style' in _app_js
 assert 'module_preferences' in _app_js
 assert 'NF_refreshModulePolicyPanel' in _app_js
 
+# Continuity filter (3C user overrides) DOM + contract.
+for _id in [
+    "continuityFilterControls", "continuityFilterScope", "continuityFilterStatus",
+    "continuitySecFacts", "continuitySecEvents", "continuitySecLocations",
+    "continuityBlockedUids", "continuityBlockedActors", "continuityPinnedUids",
+    "saveContinuityFilter", "resetContinuityFilter", "continuityFilterSource",
+]:
+    assert f'id="{_id}"' in _index_html, f"Continuity filter DOM node missing: {_id}"
+assert 'action:"continuity_filter"' in _app_js
+assert 'continuity_filter_by_branch' in _app_js
+assert 'NF_refreshContinuityFilterPanel' in _app_js
+
 # All 11 dimension sliders must exist.
 for _dim in [
     "pov_distance", "description_density", "dialogue_density", "sentence_rhythm",
