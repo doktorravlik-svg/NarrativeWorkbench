@@ -67,11 +67,26 @@ class SourcePolicyMixin:
             if row is None:
                 return None
             policies = self.db.query(
-                "SELECT policy_revision,source_hash FROM writing_source_policies "
-                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", (branch_uid, kind, uid))
-            return {"source_hash": source_digest(row),
-                    "policy_revision": policies[0]["policy_revision"] if policies else 0,
-                    "classified": bool(policies and policies[0]["source_hash"] == source_digest(row))}
+                "SELECT policy_revision,source_hash,visibility,epistemic_role,known_by,changed_by,changed_at "
+                "FROM writing_source_policies WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+                (branch_uid, kind, uid))
+            current = dict(policies[0]) if policies else None
+            digest = source_digest(row)
+            classified = bool(current and current["source_hash"] == digest)
+            result = {"source_hash": digest,
+                      "policy_revision": current["policy_revision"] if current else 0,
+                      "classified": classified}
+            if current:
+                result["visibility"] = current.get("visibility")
+                result["epistemic_role"] = current.get("epistemic_role")
+                try:
+                    result["known_by"] = json.loads(current.get("known_by") or "[]")
+                except Exception:
+                    result["known_by"] = []
+                result["changed_by"] = current.get("changed_by")
+                result["changed_at"] = current.get("changed_at")
+                result["policy_source_hash"] = current.get("source_hash")
+            return result
 
     def set_source_policy(self, branch_uid, kind, uid, *, visibility, epistemic_role,
                           known_by, actor, expected_revision, expected_source_hash,
