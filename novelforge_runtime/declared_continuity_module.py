@@ -22,13 +22,40 @@ LIMITATIONS = (
     "no_canon_mutation",
 )
 
+BRANCH_LINT_LIMITATIONS = (
+    "deterministic_ledger_rules_only",
+    "no_natural_language_inference",
+    "no_pov_acl_secret_reasoning",
+    "no_auto_fix",
+    "no_canon_mutation",
+    "no_prose_excerpt",
+)
+
 
 class StaleAnalysisError(RuntimeError):
     """The branch changed while analysis was running."""
 
 
-def declared_continuity_protocol() -> dict[str, Any]:
+def declared_continuity_protocol(*, scope: str = "scene") -> dict[str, Any]:
     """Stable public description of the read-only continuity lint protocol."""
+    scope_name = scope if scope in ("scene", "branch") else "scene"
+    if scope_name == "branch":
+        limitations = list(BRANCH_LINT_LIMITATIONS)
+        input_spec = {
+            "branch_uid": "required",
+            "scope": "branch",
+            "pov_char": "optional (echoed, not used by deterministic ledger rules)",
+            "expected_version": "optional optimistic snapshot pin",
+        }
+    else:
+        limitations = list(LIMITATIONS)
+        input_spec = {
+            "branch_uid": "required",
+            "scene_uid": "required (scope=scene)",
+            "scope": "scene",
+            "pov_char": "optional (echoed, not used by metadata-only rules)",
+            "expected_version": "optional optimistic snapshot pin",
+        }
     return {
         "module_id": MODULE_ID,
         "schema_version": SCHEMA_VERSION,
@@ -39,13 +66,8 @@ def declared_continuity_protocol() -> dict[str, Any]:
         "pov_required": False,
         "natural_language_inference": False,
         "severity_levels": list(SEVERITY_LEVELS),
-        "limitations": list(LIMITATIONS),
-        "input": {
-            "branch_uid": "required",
-            "scene_uid": "required",
-            "pov_char": "optional (echoed, not used by metadata-only rules)",
-            "expected_version": "optional optimistic snapshot pin",
-        },
+        "limitations": limitations,
+        "input": input_spec,
         "finding_fields": [
             "rule_id",
             "code",
@@ -81,6 +103,175 @@ def _normalize_finding(item: dict[str, Any], *, scene_uid: str) -> dict[str, Any
         "rule_version": RULE_VERSION,
         "confidence_basis": "deterministic_declared_metadata",
         "limitations": list(LIMITATIONS),
+    }
+
+
+def _normalize_branch_finding(*, code: str, severity: str, message: str,
+                              source_refs: dict[str, Any], evidence: dict[str, Any]) -> dict[str, Any]:
+    sev = severity if severity in SEVERITY_LEVELS else "info"
+    return {
+        "rule_id": code,
+        "code": code,
+        "severity": sev,
+        "message": message,
+        "evidence": evidence,
+        "source_refs": source_refs,
+        "rule_version": RULE_VERSION,
+        "confidence_basis": "deterministic_ledger_rule",
+        "limitations": list(BRANCH_LINT_LIMITATIONS),
+    }
+
+
+def _ledger_entity_id(idempotency_key: Any) -> str:
+    key = str(idempotency_key or "")
+    parts = key.split("|")
+    if len(parts) >= 2 and ":" in parts[1]:
+        return parts[1].split(":", 1)[1]
+    return ""
+
+
+def lint_branch_ledger(
+    adapter,
+    branch_id: str,
+    *,
+    author_access: bool,
+    expected_version: Any = None,
+    pov_char: Any = None,
+) -> dict[str, Any]:
+    """Deterministic read-only ledger lint for one branch (advisory only)."""
+    if author_access is not True:
+        raise PermissionError("Author access is required")
+    if not isinstance(branch_id, str) or not branch_id.strip():
+        raise ValueError("branch_uid is required")
+    if pov_char is not None and not isinstance(pov_char, str):
+        raise ValueError("pov_char must be text")
+    if expected_version is not None and (isinstance(expected_version, bool) or not isinstance(expected_version, int)):
+        raise ValueError("expected_version must be an integer")
+
+    before = adapter.get_state_version(branch_id)
+    if expected_version is not None and expected_version != before:
+        raise StaleAnalysisError("Branch changed before continuity lint")
+
+    with adapter.db.read_snapshot():
+        rows = [dict(r) for r in adapter.db.query(
+            "SELECT l.record_uid,l.idempotency_key,l.rec_type,l.field_path,l.scope,"
+            "l.ref_event_uid,l.entity_uid,l.certainty,l.assertion_status,l.lifecycle_state,"
+            "l.visibility,l.epistemic_role,l.record_version "
+            "FROM ledger l WHERE l.branch_uid=? "
+            "ORDER BY l.rec_type,l.field_path,l.record_uid",
+            (branch_id,))]
+
+    after = adapter.get_state_version(branch_id)
+    if after != before:
+        raise StaleAnalysisError("Branch changed during continuity analysis")
+
+    findings: list[dict[str, Any]] = []
+    seen: set[tuple[Any, ...]] = set()
+
+    def add(code: str, severity: str, message: str, source_refs: dict[str, Any], evidence: dict[str, Any]) -> None:
+        key = (code, tuple(sorted((k, str(v)) for k, v in source_refs.items())))
+        if key in seen:
+            return
+        seen.add(key)
+        findings.append(_normalize_branch_finding(code=code, severity=severity, message=message,
+                                                 source_refs=source_refs, evidence=evidence))
+
+    # Deterministic per-row checks.
+    confirmed_active: dict[tuple[str, str, str], dict[str, Any]] = {}
+    disproved_active: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for row in rows:
+        rec_type = str(row.get("rec_type") or "")
+        entity_id = _ledger_entity_id(row.get("idempotency_key")) or str(row.get("entity_uid") or "")
+        field_path = str(row.get("field_path") or "")
+        lifecycle = str(row.get("lifecycle_state") or "")
+        assertion = str(row.get("assertion_status") or "")
+        certainty = str(row.get("certainty") or "")
+        record_uid = str(row.get("record_uid") or "")
+        source_refs = {
+            "branch_uid": branch_id,
+            "record_uid": record_uid,
+            "rec_type": rec_type,
+            "entity_id": entity_id,
+            "field_path": field_path,
+        }
+        evidence = {
+            "lifecycle_state": lifecycle,
+            "assertion_status": assertion,
+            "certainty": certainty,
+            "visibility": row.get("visibility"),
+            "epistemic_role": row.get("epistemic_role"),
+        }
+
+        if lifecycle == "active" and assertion in ("superseded", "retracted"):
+            add(
+                "ledger_active_assertion_retracted_or_superseded",
+                "warning",
+                "Ledger row is lifecycle-active but assertion_status is superseded/retracted.",
+                source_refs,
+                evidence,
+            )
+        if assertion == "active" and lifecycle in ("superseded", "retracted"):
+            add(
+                "ledger_assertion_active_but_lifecycle_not_active",
+                "warning",
+                "Ledger row is assertion-active but lifecycle_state is superseded/retracted.",
+                source_refs,
+                evidence,
+            )
+
+        epistemic_role = row.get("epistemic_role")
+        visibility = row.get("visibility")
+        if epistemic_role == "author_knowledge" and visibility != "author_only":
+            add(
+                "ledger_author_knowledge_visibility_mismatch",
+                "warning",
+                "Ledger row is marked author_knowledge but visibility is not author_only.",
+                source_refs,
+                evidence,
+            )
+
+        fact_key = (rec_type, entity_id, field_path)
+        if lifecycle == "active" and assertion == "active" and entity_id and field_path:
+            if certainty == "confirmed":
+                confirmed_active.setdefault(fact_key, source_refs)
+            if certainty == "disproved":
+                disproved_active.setdefault(fact_key, source_refs)
+
+    for fact_key, confirmed_ref in confirmed_active.items():
+        disproved_ref = disproved_active.get(fact_key)
+        if not disproved_ref:
+            continue
+        add(
+            "ledger_disproved_confirmed_conflict",
+            "warning",
+            "Same branch has active confirmed and active disproved ledger rows for the same (type,id,field).",
+            {
+                "branch_uid": branch_id,
+                "rec_type": fact_key[0],
+                "entity_id": fact_key[1],
+                "field_path": fact_key[2],
+            },
+            {
+                "confirmed_record_uid": confirmed_ref.get("record_uid"),
+                "disproved_record_uid": disproved_ref.get("record_uid"),
+            },
+        )
+
+    return {
+        "ok": True,
+        "schema_version": SCHEMA_VERSION,
+        "protocol": declared_continuity_protocol(scope="branch"),
+        "branch_uid": branch_id,
+        "scope": "branch_ledger_deterministic",
+        "pov_char": pov_char if isinstance(pov_char, str) and pov_char.strip() else None,
+        "state_version": before,
+        "natural_language_inference": False,
+        "limitations": list(BRANCH_LINT_LIMITATIONS),
+        "findings": findings,
+        "summary": {
+            "checked_records": len(rows),
+            "finding_count": len(findings),
+        },
     }
 
 
@@ -126,7 +317,8 @@ def lint_author_declared_continuity(
     ]
     return {
         "ok": True,
-        "protocol": declared_continuity_protocol(),
+        "schema_version": SCHEMA_VERSION,
+        "protocol": declared_continuity_protocol(scope="scene"),
         "branch_uid": branch_id,
         "scene_uid": scene_id,
         "pov_char": pov_char if isinstance(pov_char, str) and pov_char.strip() else None,

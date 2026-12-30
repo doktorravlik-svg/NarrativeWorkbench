@@ -44,6 +44,7 @@ from .declared_continuity_module import (
     StaleAnalysisError as DeclaredContinuityStaleError,
     declared_continuity_protocol,
     lint_author_declared_continuity,
+    lint_branch_ledger,
 )
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
@@ -2836,26 +2837,36 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     branch_uid = data.get("branch_uid")
                     if not isinstance(branch_uid, str) or not branch_uid.strip():
                         raise ValueError("branch_uid is required")
-                    scene_uid = data.get("scene_uid")
-                    if not isinstance(scene_uid, str) or not scene_uid.strip():
-                        raise ValueError("scene_uid is required")
                     scope = data.get("scope", "scene")
-                    if not isinstance(scope, str) or scope.strip() not in ("scene",):
-                        raise ValueError("scope must be 'scene'")
+                    if not isinstance(scope, str) or scope.strip() not in ("scene", "branch"):
+                        raise ValueError("scope must be 'scene' or 'branch'")
+                    scope = scope.strip()
                     pov_char = data.get("pov_char")
                     if pov_char is not None and not isinstance(pov_char, str):
                         raise ValueError("pov_char must be text")
                     expected_version = data.get("expected_version")
                     if expected_version is not None and (isinstance(expected_version, bool) or not isinstance(expected_version, int)):
                         raise ValueError("expected_version must be an integer")
-                    result = lint_author_declared_continuity(
-                        adapter,
-                        branch_uid.strip(),
-                        scene_uid.strip(),
-                        author_access=True,
-                        expected_version=expected_version,
-                        pov_char=pov_char,
-                    )
+                    if scope == "branch":
+                        result = lint_branch_ledger(
+                            adapter,
+                            branch_uid.strip(),
+                            author_access=True,
+                            expected_version=expected_version,
+                            pov_char=pov_char,
+                        )
+                    else:
+                        scene_uid = data.get("scene_uid")
+                        if not isinstance(scene_uid, str) or not scene_uid.strip():
+                            raise ValueError("scene_uid is required")
+                        result = lint_author_declared_continuity(
+                            adapter,
+                            branch_uid.strip(),
+                            scene_uid.strip(),
+                            author_access=True,
+                            expected_version=expected_version,
+                            pov_char=pov_char,
+                        )
                     self._send(200, result)
                 elif self.path == "/api/retrieval/preview":
                     branch_uid = data.get("branch_uid")

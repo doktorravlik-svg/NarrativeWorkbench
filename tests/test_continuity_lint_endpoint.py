@@ -151,6 +151,33 @@ class ContinuityLintEndpointTests(unittest.TestCase):
         after = self.a.get_state_version("b1")
         self.assertEqual(before, after)
 
+    def test_lint_endpoint_branch_scope_returns_ledger_findings(self):
+        # deterministic contradiction: active lifecycle + retracted assertion
+        self.a.db.exec(
+            "INSERT INTO ledger (record_uid,branch_uid,entity_uid,idempotency_key,rec_type,field_path,scope,ref_event_uid,was_value,now_value,cause,when_day,when_clock,certainty,assertion_status,lifecycle_state,known_by,links,source,reveal_condition,visibility,epistemic_role,record_version,source_message_uid,source_swipe_uid,source_revision,source_state_version,content_hash) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("rec-x", "b1", None, "b1|character:alice|name|E1", "character", "name", "mutable", None,
+             "", "Alice", "test", None, None, "confirmed", "retracted", "active",
+             "", "", "test", "", "character", "unspecified", 1, None, None, 1, 0, "h-x"))
+        self.a.db.commit()
+        status, body = self._post("/api/continuity/lint", {"branch_uid": "b1", "scope": "branch"})
+        self.assertEqual(status, 200)
+        self.assertTrue(body.get("ok"))
+        self.assertEqual(body.get("scope"), "branch_ledger_deterministic")
+        self.assertEqual(body.get("protocol", {}).get("input", {}).get("scope"), "branch")
+        codes = {f.get("code") for f in body.get("findings", [])}
+        self.assertIn("ledger_active_assertion_retracted_or_superseded", codes)
+        finding = next(f for f in body["findings"] if f["code"] == "ledger_active_assertion_retracted_or_superseded")
+        self.assertEqual(finding["rule_version"], "declared_continuity.v1")
+        self.assertEqual(finding["confidence_basis"], "deterministic_ledger_rule")
+        self.assertNotIn("now_value", finding.get("evidence", {}))
+
+    def test_lint_endpoint_branch_scope_rejects_bad_expected_version(self):
+        status, body = self._post("/api/continuity/lint", {"branch_uid": "b1", "scope": "branch", "expected_version": 999999})
+        self.assertEqual(status, 409)
+        self.assertEqual((body.get("error") or {}).get("type"), "StaleAnalysisError")
+
+
 
 if __name__ == "__main__":
     unittest.main()
