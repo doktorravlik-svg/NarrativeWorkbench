@@ -1487,7 +1487,19 @@
         "formality": "격식",
         "emotional_restraint": "감정 절제",
         "show_tell_balance": "보여주기/말하기 균형"
-      }
+      },
+      "saveNarrativeStyleProject": "프로젝트 기본값으로 저장",
+      "narrativeSourceDevice": "소스: 이 기기(로컬 재정의)",
+      "narrativeSourceProject": "소스: 프로젝트 기본값",
+      "narrativeSourceScene": "소스: 씬",
+      "narrativeSourceChapter": "소스: 챕터",
+      "narrativeSourceBranch": "소스: 브랜치",
+      "narrativeSourceNone": "스타일 재정의 없음",
+      "narrativeSavedProject": "프로젝트 기본값으로 저장됨",
+      "narrativeSaveProjectFailed": "프로젝트 기본값을 저장하지 못했습니다",
+      "saveNarrativeStyleTarget": "씬/챕터에 저장",
+      "narrativeSavedTarget": "현재 범위에 저장됨",
+      "narrativeSaveTargetFailed": "현재 범위에 저장하지 못했습니다"
     },
     "couldNotLoadCandidates": "후보를 불러올 수 없습니다",
     "noCandidatesYet": "아직 후보가 없습니다. 위에 지침을 작성해 생성하거나 수동 수정을 만드세요.",

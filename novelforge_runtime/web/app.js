@@ -239,9 +239,11 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 // window (#presetsDialog) via modules/presets.js.
 const settingsFeature=createSettingsFeature({$,api,status,withButtonBusy,notify,featureRegistry,onProviderChanged:(info)=>{void statusboard.refreshProviderStatus?.(info);}});
 let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
+const _loadHierarchy = loadHierarchy;
+loadHierarchy = async (...args) => { const r = await _loadHierarchy(...args); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} return r; };
 const _selectHierarchyTarget=selectHierarchyTarget;
 const _selectDocument=selectDocument;
-selectHierarchyTarget=(t,u)=>{ _selectHierarchyTarget(t,u); plannerVectorsClear(); };
+selectHierarchyTarget=(t,u)=>{ const r = _selectHierarchyTarget(t,u); plannerVectorsClear(); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} return r; };
 selectDocument=(u)=>{ _selectDocument(u); plannerVectorsClear(); };
 details.bindBoardNavigation(selectHierarchyTarget);
 details.bindTargetProgressRefresh(updateEditorWordCount);
@@ -706,27 +708,107 @@ async function saveAuthorVoiceSample(){
   finally{ authorVoiceSampleSaveInFlight=false; if(saveButton) saveButton.disabled=false; }
 }
 const NARRATIVE_STYLE_STORAGE_KEY = "nf_narrative_style_controls_v1";
-function readNarrativeStyleControls(){
+let _narrativeStyleSource = "none"; // device | project | scene | chapter | branch | none
+function _narrativeStyleText(key, fallback){
+  return window.NF_I18N?.t(key) || fallback;
+}
+function _setNarrativeStyleSource(source){
+  _narrativeStyleSource = source || "none";
+  const el = $("narrativeStyleSource");
+  if(!el) return;
+  const map = {
+    device: ["editor.generate.narrativeSourceDevice", "Source: this device (local override)"],
+    project: ["editor.generate.narrativeSourceProject", "Source: project default"],
+    scene: ["editor.generate.narrativeSourceScene", "Source: scene"],
+    chapter: ["editor.generate.narrativeSourceChapter", "Source: chapter"],
+    branch: ["editor.generate.narrativeSourceBranch", "Source: branch"],
+    none: ["editor.generate.narrativeSourceNone", "No style override"],
+  };
+  const m = map[_narrativeStyleSource] || map.none;
+  el.textContent = _narrativeStyleText(m[0], m[1]);
+}
+function _applyNarrativeStyleSettings(value){
+  const v = (value && typeof value === "object" && !Array.isArray(value)) ? value : {};
+  const set=(id,val)=>{const node=$(id); if(node) node.value = (typeof val==="string"?val:"");};
+  set("narrativeStyle", v.style_id); set("narrativeGenre", v.genre_id);
+  set("narrativeTone", v.tone_id); set("narrativeCustom", v.custom_instruction);
+  const enNode=$("narrativeEnabled"); if(enNode) enNode.checked = !!v.enabled;
+  const intensity = (Number.isInteger(v.intensity) && v.intensity>=0 && v.intensity<=100) ? v.intensity : 50;
+  const intEl = $("narrativeIntensity"); if(intEl) intEl.value = String(intensity);
+  const intOut = $("narrativeIntensityValue"); if(intOut) intOut.textContent = String(intensity);
+  const dims = (v.dimensions && typeof v.dimensions === "object" && !Array.isArray(v.dimensions)) ? v.dimensions : {};
+  for(const node of document.querySelectorAll("[data-style-dimension]")){
+    const dv = dims[node.dataset.styleDimension];
+    node.value = String((Number.isInteger(dv) && dv>=0 && dv<=100) ? dv : 50);
+  }
+  const counter=$("narrativeCustomCount");
+  if(counter) counter.textContent = String((($("narrativeCustom")?.value)||"").length) + " / 1200";
+}
+function _readNarrativeStyleLocal(){
   try {
-    const saved=JSON.parse(localStorage.getItem(NARRATIVE_STYLE_STORAGE_KEY)||"{}");
-    if(!saved||typeof saved!=="object"||Array.isArray(saved))return;
-    const set=(id,value)=>{const node=$(id);if(node&&typeof value==="string")node.value=value;};
-    set("narrativeStyle",saved.style_id);set("narrativeGenre",saved.genre_id);
-    set("narrativeTone",saved.tone_id);set("narrativeCustom",saved.custom_instruction);
-    // enabled checkbox
-    const enNode=$("narrativeEnabled");
-    if(enNode) enNode.checked = !!saved.enabled;
-    if(Number.isInteger(saved.intensity)&&saved.intensity>=0&&saved.intensity<=100){
-      $("narrativeIntensity").value=String(saved.intensity);
-      $("narrativeIntensityValue").textContent=String(saved.intensity);
+    const saved=JSON.parse(localStorage.getItem(NARRATIVE_STYLE_STORAGE_KEY)||"null");
+    if(!saved||typeof saved!=="object"||Array.isArray(saved)) return null;
+    return saved;
+  } catch { return null; }
+}
+function _resolveNarrativeStyleInherited(){
+  // Resolution: scene > chapter > branch > project > none
+  try {
+    const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
+    const targetType = uiState?.targetType || null;
+    const targetUid = uiState?.targetUid || null;
+    const parseMeta = (raw) => {
+      if (!raw) return null;
+      if (typeof raw === "object" && !Array.isArray(raw)) return raw;
+      if (typeof raw === "string") { try { const p = JSON.parse(raw); return (p && typeof p === "object" && !Array.isArray(p)) ? p : null; } catch { return null; } }
+      return null;
+    };
+    if(targetType === "scene" && targetUid){
+      const scene = (h.scenes || []).find(s => s && s.scene_uid === targetUid) || null;
+      const sceneNs = parseMeta(scene?.metadata)?.narrative_style;
+      if(sceneNs && typeof sceneNs === "object") return {value: sceneNs, source: "scene"};
+      const chapterUid = scene?.chapter_uid || null;
+      const chapter = chapterUid ? (h.chapters || []).find(c => c && c.chapter_uid === chapterUid) : null;
+      const chNs = parseMeta(chapter?.metadata)?.narrative_style;
+      if(chNs && typeof chNs === "object") return {value: chNs, source: "chapter"};
     }
-    if(saved.dimensions&&typeof saved.dimensions==="object"){
-      for(const node of document.querySelectorAll("[data-style-dimension]")){
-        const value=saved.dimensions[node.dataset.styleDimension];
-        if(Number.isInteger(value)&&value>=0&&value<=100)node.value=String(value);
-      }
+    if(targetType === "chapter" && targetUid){
+      const chapter = (h.chapters || []).find(c => c && c.chapter_uid === targetUid) || null;
+      const chNs = parseMeta(chapter?.metadata)?.narrative_style;
+      if(chNs && typeof chNs === "object") return {value: chNs, source: "chapter"};
     }
+    // branch scope (stored in project metadata map)
+    const projectMeta = parseMeta(h.project?.metadata) || {};
+    const branchUid = uiState?.branch || null;
+    const byBranch = projectMeta?.narrative_style_by_branch;
+    if(branchUid && byBranch && typeof byBranch === "object" && byBranch[branchUid] && typeof byBranch[branchUid] === "object"){
+      return {value: byBranch[branchUid], source: "branch"};
+    }
+    const projNs = projectMeta?.narrative_style;
+    if(projNs && typeof projNs === "object") return {value: projNs, source: "project"};
   } catch {}
+  return {value: null, source: "none"};
+}
+function refreshNarrativeStylePanel(){
+  const local = _readNarrativeStyleLocal();
+  if(local){
+    _applyNarrativeStyleSettings(local);
+    _setNarrativeStyleSource("device");
+    return;
+  }
+  const inherited = _resolveNarrativeStyleInherited();
+  if(inherited.value){
+    _applyNarrativeStyleSettings(inherited.value);
+    _setNarrativeStyleSource(inherited.source);
+    return;
+  }
+  _applyNarrativeStyleSettings(null);
+  _setNarrativeStyleSource("none");
+}
+window.NF_refreshNarrativeStylePanel = refreshNarrativeStylePanel;
+function readNarrativeStyleControls(){
+  // Backward-compatible name: now performs scope-aware refresh.
+  refreshNarrativeStylePanel();
 }
 function getNarrativeStyleSettings(){
   const style_id=$("narrativeStyle")?.value||null;
@@ -744,7 +826,7 @@ function getNarrativeStyleSettings(){
 }
 function bindNarrativeStyleControls(){
   const host=$("narrativeStyleControls");if(!host)return;
-  readNarrativeStyleControls();
+  refreshNarrativeStylePanel();
   const updateCustomCount=()=>{
     const el=$("narrativeCustom");
     const counter=$("narrativeCustomCount");
@@ -764,7 +846,8 @@ function bindNarrativeStyleControls(){
         .map(node=>[node.dataset.styleDimension,Number(node.value)]))
     };
     try{localStorage.setItem(NARRATIVE_STYLE_STORAGE_KEY,JSON.stringify(value));}catch{}
-    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=window.NF_I18N?.t("editor.generate.narrativeSaved")||"Saved on this device";
+    _setNarrativeStyleSource("device");
+    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaved", "Saved on this device");
     updateCustomCount();
   };
   host.querySelectorAll("select,input,textarea").forEach(node=>{
@@ -778,13 +861,61 @@ function bindNarrativeStyleControls(){
     });
   });
   $("resetNarrativeStyle")?.addEventListener("click",()=>{
-    const en=$("narrativeEnabled"); if(en) en.checked=false;
-    $("narrativeStyle").value="";$("narrativeGenre").value="";$("narrativeTone").value="";
-    $("narrativeCustom").value="";$("narrativeIntensity").value="50";$("narrativeIntensityValue").textContent="50";
-    host.querySelectorAll("[data-style-dimension]").forEach(node=>node.value="50");
+    // Reset local override and fall back to inherited scope (project/scene/chapter/branch).
     try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
-    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=window.NF_I18N?.t("editor.generate.narrativeReset")||"Reset";
-    updateCustomCount();
+    refreshNarrativeStylePanel();
+    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=_narrativeStyleText("editor.generate.narrativeReset", "Reset");
+  });
+  $("saveNarrativeStyleProject")?.addEventListener("click", async ()=>{
+    const statusEl=$("narrativeStyleStatus");
+    const btn=$("saveNarrativeStyleProject");
+    const branchUid = uiState?.branch || null;
+    const payloadSettings = getNarrativeStyleSettings();
+    if(!branchUid){
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveProjectFailed", "Could not save project default");
+      return;
+    }
+    if(btn) btn.disabled=true;
+    try{
+      const version = getStateVersion();
+      await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{narrative_style: payloadSettings}});
+      // Refresh hierarchy to pick up saved metadata, then keep local override? Clear local so project becomes source of truth.
+      try{ await loadHierarchy(); } catch {}
+      // Clear local override so the saved project default is visible as inherited source.
+      try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
+      refreshNarrativeStylePanel();
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSavedProject", "Saved as project default");
+    } catch(e){
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveProjectFailed", "Could not save project default") + (e?.message?": "+e.message:"");
+      notify(e.message, true);
+    } finally {
+      if(btn) btn.disabled=false;
+    }
+  });
+  $("saveNarrativeStyleTarget")?.addEventListener("click", async ()=>{
+    const statusEl=$("narrativeStyleStatus");
+    const btn=$("saveNarrativeStyleTarget");
+    const branchUid = uiState?.branch || null;
+    const targetType = uiState?.targetType || null;
+    const targetUid = uiState?.targetUid || null;
+    if(!branchUid || !targetUid || (targetType !== "scene" && targetType !== "chapter")){
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveTargetFailed", "Could not save to current scope");
+      return;
+    }
+    if(btn) btn.disabled=true;
+    try{
+      const version = getStateVersion();
+      await api("/api/writing/save", {branch_uid:branchUid, target_type:targetType, target_uid:targetUid, action:"narrative_style", narrative_style:getNarrativeStyleSettings(), expected_version:version});
+      try{ await loadHierarchy(); } catch {}
+      try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
+      refreshNarrativeStylePanel();
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSavedTarget", "Saved to current scope");
+    } catch(e){
+      if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveTargetFailed", "Could not save to current scope") + (e?.message?": "+e.message:"");
+      notify(e.message, true);
+    } finally {
+      if(btn) btn.disabled=false;
+    }
   });
 }
 bindNarrativeStyleControls();

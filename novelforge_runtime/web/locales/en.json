@@ -1489,7 +1489,19 @@
         "formality": "Formality",
         "emotional_restraint": "Emotional restraint",
         "show_tell_balance": "Show / tell balance"
-      }
+      },
+      "saveNarrativeStyleProject": "Save as project default",
+      "narrativeSourceDevice": "Source: this device (local override)",
+      "narrativeSourceProject": "Source: project default",
+      "narrativeSourceScene": "Source: scene",
+      "narrativeSourceChapter": "Source: chapter",
+      "narrativeSourceBranch": "Source: branch",
+      "narrativeSourceNone": "No style override",
+      "narrativeSavedProject": "Saved as project default",
+      "narrativeSaveProjectFailed": "Could not save project default",
+      "saveNarrativeStyleTarget": "Save to scene/chapter",
+      "narrativeSavedTarget": "Saved to current scope",
+      "narrativeSaveTargetFailed": "Could not save to current scope"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

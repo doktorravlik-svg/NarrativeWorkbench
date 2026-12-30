@@ -789,7 +789,7 @@ class WritingMixin:
         """
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
                    "canon_extract_ask_on_accept", "pinned_facts", "world_info",
-                   "preset_uid", "preset_by_role", "narrative_style"}
+                   "preset_uid", "preset_by_role", "narrative_style", "narrative_style_by_branch"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -852,6 +852,29 @@ class WritingMixin:
                                 raise StorageError(key + ".dimensions keys must be short strings")
                             if isinstance(dv, bool) or not isinstance(dv, int) or not 0 <= dv <= 100:
                                 raise StorageError(key + ".dimensions values must be integers from 0 to 100")
+            elif key == "narrative_style_by_branch":
+                if value is not None and not isinstance(value, dict):
+                    raise StorageError(key + " must be an object or null")
+                if isinstance(value, dict):
+                    if len(value) > 200:
+                        raise StorageError(key + " has too many entries")
+                    for bk, bv in value.items():
+                        if not isinstance(bk, str) or not bk.strip() or len(bk) > 120:
+                            raise StorageError(key + " keys must be branch ids")
+                        if bv is not None and not isinstance(bv, dict):
+                            raise StorageError(key + " values must be objects or null")
+                        if isinstance(bv, dict):
+                            allowed_ns = {"enabled", "style_id", "genre_id", "tone_id", "intensity", "dimensions", "custom_instruction"}
+                            if set(bv) - allowed_ns:
+                                raise StorageError(key + " entry contains unsupported keys")
+                            if "enabled" in bv and not isinstance(bv["enabled"], bool):
+                                raise StorageError(key + " entry.enabled must be a boolean")
+                            inten = bv.get("intensity")
+                            if inten is not None and (isinstance(inten, bool) or not isinstance(inten, int) or not 0 <= inten <= 100):
+                                raise StorageError(key + " entry.intensity must be an integer from 0 to 100")
+                            ci = bv.get("custom_instruction")
+                            if ci is not None and (not isinstance(ci, str) or len(ci) > 1200):
+                                raise StorageError(key + " entry.custom_instruction must be text of at most 1200 characters or null")
             elif value is not None and not isinstance(value, str):
                 raise StorageError(key + " must be text or null")
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))
@@ -1391,6 +1414,72 @@ class WritingMixin:
             if self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
                             (branch_uid, expected_version)).rowcount != 1:
                 raise VersionConflict("branch state changed while saving metadata")
+            result = self.get_writing_target(branch_uid, object_type, object_uid)
+            self.db.commit()
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def update_writing_narrative_style(self, branch_uid, object_type, object_uid, narrative_style, expected_version):
+        """Merge/clear narrative_style in scene/chapter metadata (CAS by branch version)."""
+        if object_type not in ("chapter", "scene"):
+            raise StorageError("narrative_style scope must be chapter or scene")
+        if not self._writing_object_belongs(branch_uid, object_type, object_uid):
+            raise StorageError("writing object does not belong to branch story")
+        if narrative_style is not None and not isinstance(narrative_style, dict):
+            raise StorageError("narrative_style must be an object or null")
+        if isinstance(narrative_style, dict):
+            allowed_ns = {"enabled", "style_id", "genre_id", "tone_id", "intensity", "dimensions", "custom_instruction"}
+            if set(narrative_style) - allowed_ns:
+                raise StorageError("narrative_style contains unsupported keys")
+            if "enabled" in narrative_style and not isinstance(narrative_style["enabled"], bool):
+                raise StorageError("narrative_style.enabled must be a boolean")
+            for s in ("style_id", "genre_id", "tone_id"):
+                sv = narrative_style.get(s)
+                if sv is not None and (not isinstance(sv, str) or len(sv) > 120):
+                    raise StorageError("narrative_style." + s + " must be text or null")
+            ci = narrative_style.get("custom_instruction")
+            if ci is not None and (not isinstance(ci, str) or len(ci) > 1200):
+                raise StorageError("narrative_style.custom_instruction must be text of at most 1200 characters or null")
+            inten = narrative_style.get("intensity")
+            if inten is not None and (isinstance(inten, bool) or not isinstance(inten, int) or not 0 <= inten <= 100):
+                raise StorageError("narrative_style.intensity must be an integer from 0 to 100")
+            dims = narrative_style.get("dimensions")
+            if dims is not None:
+                if not isinstance(dims, dict) or len(dims) > 20:
+                    raise StorageError("narrative_style.dimensions must be an object")
+                for dk, dv in dims.items():
+                    if not isinstance(dk, str) or len(dk) > 80:
+                        raise StorageError("narrative_style.dimensions keys must be short strings")
+                    if isinstance(dv, bool) or not isinstance(dv, int) or not 0 <= dv <= 100:
+                        raise StorageError("narrative_style.dimensions values must be integers from 0 to 100")
+        table, key = (("writing_chapters", "chapter_uid") if object_type == "chapter"
+                      else ("writing_scenes", "scene_uid"))
+        self.db.begin()
+        try:
+            if self.get_state_version(branch_uid) != expected_version:
+                raise VersionConflict("branch state changed")
+            rows = self.db.query("SELECT metadata FROM %s WHERE %s=?" % (table, key), (object_uid,))
+            if not rows:
+                raise StorageError("writing object not found")
+            try:
+                metadata = json.loads(rows[0]["metadata"] or "{}")
+            except Exception:
+                metadata = {}
+            if not isinstance(metadata, dict):
+                metadata = {}
+            if not isinstance(metadata, dict):
+                metadata = {}
+            if narrative_style is None:
+                metadata.pop("narrative_style", None)
+            else:
+                metadata["narrative_style"] = narrative_style
+            self.db.exec("UPDATE %s SET metadata=?,updated_at=? WHERE %s=?" % (table, key),
+                         (json.dumps(metadata, ensure_ascii=False), now_ts(), object_uid))
+            if self.db.exec("UPDATE branches SET state_version=state_version+1 WHERE branch_uid=? AND state_version=?",
+                            (branch_uid, expected_version)).rowcount != 1:
+                raise VersionConflict("branch state changed while saving narrative style")
             result = self.get_writing_target(branch_uid, object_type, object_uid)
             self.db.commit()
             return result

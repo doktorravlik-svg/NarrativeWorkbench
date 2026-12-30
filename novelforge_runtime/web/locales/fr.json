@@ -1487,7 +1487,19 @@
         "formality": "Formalité",
         "emotional_restraint": "Retenue émotionnelle",
         "show_tell_balance": "Équilibre montrer/raconter"
-      }
+      },
+      "saveNarrativeStyleProject": "Enregistrer comme défaut du projet",
+      "narrativeSourceDevice": "Source : cet appareil (remplacement local)",
+      "narrativeSourceProject": "Source : défaut du projet",
+      "narrativeSourceScene": "Source : scène",
+      "narrativeSourceChapter": "Source : chapitre",
+      "narrativeSourceBranch": "Source : branche",
+      "narrativeSourceNone": "Aucun remplacement de style",
+      "narrativeSavedProject": "Enregistré comme défaut du projet",
+      "narrativeSaveProjectFailed": "Impossible d'enregistrer le défaut du projet",
+      "saveNarrativeStyleTarget": "Enregistrer pour la scène/le chapitre",
+      "narrativeSavedTarget": "Enregistré pour la portée actuelle",
+      "narrativeSaveTargetFailed": "Impossible d'enregistrer pour la portée actuelle"
     },
     "couldNotLoadCandidates": "Impossible de charger les candidats",
     "noCandidatesYet": "Aucun candidat pour le moment. Rédigez une instruction ci-dessus et générez, ou créez une révision manuelle.",

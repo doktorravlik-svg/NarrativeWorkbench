@@ -1487,7 +1487,19 @@
         "formality": "Формальність",
         "emotional_restraint": "Емоційна стриманість",
         "show_tell_balance": "Баланс «показувати/розповідати»"
-      }
+      },
+      "saveNarrativeStyleProject": "Зберегти як дефолт проєкту",
+      "narrativeSourceDevice": "Джерело: цей пристрій (локальне перевизначення)",
+      "narrativeSourceProject": "Джерело: дефолт проєкту",
+      "narrativeSourceScene": "Джерело: сцена",
+      "narrativeSourceChapter": "Джерело: глава",
+      "narrativeSourceBranch": "Джерело: гілка",
+      "narrativeSourceNone": "Без перевизначення стилю",
+      "narrativeSavedProject": "Збережено як дефолт проєкту",
+      "narrativeSaveProjectFailed": "Не вдалося зберегти дефолт проєкту",
+      "saveNarrativeStyleTarget": "Зберегти для сцени/глави",
+      "narrativeSavedTarget": "Збережено для поточного scope",
+      "narrativeSaveTargetFailed": "Не вдалося зберегти для поточного scope"
     },
     "couldNotLoadCandidates": "Не вдалося завантажити кандидатів",
     "noCandidatesYet": "Ще немає кандидатів. Напишіть інструкцію вище і згенеруйте, або створіть ручну правку.",

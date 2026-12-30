@@ -1487,7 +1487,19 @@
         "formality": "Формальность",
         "emotional_restraint": "Эмоциональная сдержанность",
         "show_tell_balance": "Баланс «показывать/рассказывать»"
-      }
+      },
+      "saveNarrativeStyleProject": "Сохранить как дефолт проекта",
+      "narrativeSourceDevice": "Источник: это устройство (локальное переопределение)",
+      "narrativeSourceProject": "Источник: дефолт проекта",
+      "narrativeSourceScene": "Источник: сцена",
+      "narrativeSourceChapter": "Источник: глава",
+      "narrativeSourceBranch": "Источник: ветка",
+      "narrativeSourceNone": "Без переопределения стиля",
+      "narrativeSavedProject": "Сохранено как дефолт проекта",
+      "narrativeSaveProjectFailed": "Не удалось сохранить дефолт проекта",
+      "saveNarrativeStyleTarget": "Сохранить для сцены/главы",
+      "narrativeSavedTarget": "Сохранено для текущего scope",
+      "narrativeSaveTargetFailed": "Не удалось сохранить для текущего scope"
     },
     "couldNotLoadCandidates": "Не удалось загрузить кандидатов",
     "noCandidatesYet": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

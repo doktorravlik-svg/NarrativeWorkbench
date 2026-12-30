@@ -1487,7 +1487,19 @@
         "formality": "文体の形式度",
         "emotional_restraint": "感情の抑制",
         "show_tell_balance": "見せる/語るのバランス"
-      }
+      },
+      "saveNarrativeStyleProject": "プロジェクト既定として保存",
+      "narrativeSourceDevice": "ソース: このデバイス（ローカル上書き）",
+      "narrativeSourceProject": "ソース: プロジェクト既定",
+      "narrativeSourceScene": "ソース: シーン",
+      "narrativeSourceChapter": "ソース: 章",
+      "narrativeSourceBranch": "ソース: ブランチ",
+      "narrativeSourceNone": "スタイル上書きなし",
+      "narrativeSavedProject": "プロジェクト既定として保存しました",
+      "narrativeSaveProjectFailed": "プロジェクト既定を保存できませんでした",
+      "saveNarrativeStyleTarget": "シーン/章に保存",
+      "narrativeSavedTarget": "現在のスコープに保存しました",
+      "narrativeSaveTargetFailed": "現在のスコープに保存できませんでした"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",

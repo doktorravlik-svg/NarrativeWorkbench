@@ -2157,7 +2157,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
                                 "pinned_facts", "world_info", "preset_uid",
                                 "preset_by_role", "preset_mode", "preset_rules",
-                                "narrative_style")
+                                "narrative_style", "narrative_style_by_branch")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -2224,6 +2224,22 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                     raise ValueError(key + " contains unsupported keys")
                                 # Authoritative value validation (same as /api/generate).
                                 compose_narrative_guidance(**value)
+                        elif key == "narrative_style_by_branch":
+                            if value is not None and not isinstance(value, dict):
+                                raise ValueError(key + " must be an object or null")
+                            if isinstance(value, dict):
+                                if len(value) > 200:
+                                    raise ValueError(key + " has too many entries")
+                                for bk, bv in value.items():
+                                    if not isinstance(bk, str) or not bk.strip() or len(bk) > 120:
+                                        raise ValueError(key + " keys must be branch ids")
+                                    if bv is not None and not isinstance(bv, dict):
+                                        raise ValueError(key + " values must be objects or null")
+                                    if isinstance(bv, dict):
+                                        allowed_ns = {"enabled", "style_id", "genre_id", "tone_id", "intensity", "dimensions", "custom_instruction"}
+                                        if set(bv) - allowed_ns:
+                                            raise ValueError(key + " entry contains unsupported keys")
+                                        compose_narrative_guidance(**bv)
                         elif value is not None and (not isinstance(value, str) or len(value) > 20000):
                             raise ValueError(key + " must be text of at most 20000 characters")
                     result = adapter.update_project_metadata(branch_uid, fields, expected)
@@ -2316,6 +2332,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     elif action == "metadata":
                         result = adapter.update_writing_metadata(branch_uid, target_type, target_uid,
                             data.get("fields", {}), expected)
+                    elif action == "narrative_style":
+                        ns = data.get("narrative_style")
+                        if ns is not None and not isinstance(ns, dict):
+                            raise ValueError("narrative_style must be an object or null")
+                        if isinstance(ns, dict):
+                            allowed_ns = {"enabled", "style_id", "genre_id", "tone_id", "intensity", "dimensions", "custom_instruction"}
+                            if set(ns) - allowed_ns:
+                                raise ValueError("narrative_style contains unsupported keys")
+                            # Authoritative value validation (same as /api/generate).
+                            compose_narrative_guidance(**ns)
+                        result = adapter.update_writing_narrative_style(branch_uid, target_type, target_uid, ns, expected)
                     elif action == "target_count" and target_type in ("chapter", "scene"):
                         target_counts = data.get("target_counts")
                         if not isinstance(target_counts, dict):

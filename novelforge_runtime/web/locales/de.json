@@ -1487,7 +1487,19 @@
         "formality": "Formalität",
         "emotional_restraint": "Emotionale Zurückhaltung",
         "show_tell_balance": "Zeigen/Erzählen-Balance"
-      }
+      },
+      "saveNarrativeStyleProject": "Als Projektstandard speichern",
+      "narrativeSourceDevice": "Quelle: dieses Gerät (lokale Überschreibung)",
+      "narrativeSourceProject": "Quelle: Projektstandard",
+      "narrativeSourceScene": "Quelle: Szene",
+      "narrativeSourceChapter": "Quelle: Kapitel",
+      "narrativeSourceBranch": "Quelle: Branch",
+      "narrativeSourceNone": "Keine Stilüberschreibung",
+      "narrativeSavedProject": "Als Projektstandard gespeichert",
+      "narrativeSaveProjectFailed": "Projektstandard konnte nicht gespeichert werden",
+      "saveNarrativeStyleTarget": "Für Szene/Kapitel speichern",
+      "narrativeSavedTarget": "Im aktuellen Bereich gespeichert",
+      "narrativeSaveTargetFailed": "Bereich konnte nicht gespeichert werden"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

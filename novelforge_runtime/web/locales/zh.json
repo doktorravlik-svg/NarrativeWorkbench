@@ -1487,7 +1487,19 @@
         "formality": "正式程度",
         "emotional_restraint": "情感克制",
         "show_tell_balance": "展示/讲述平衡"
-      }
+      },
+      "saveNarrativeStyleProject": "保存为项目默认值",
+      "narrativeSourceDevice": "来源：此设备（本地覆盖）",
+      "narrativeSourceProject": "来源：项目默认值",
+      "narrativeSourceScene": "来源：场景",
+      "narrativeSourceChapter": "来源：章节",
+      "narrativeSourceBranch": "来源：分支",
+      "narrativeSourceNone": "无风格覆盖",
+      "narrativeSavedProject": "已保存为项目默认值",
+      "narrativeSaveProjectFailed": "无法保存项目默认值",
+      "saveNarrativeStyleTarget": "保存到场景/章节",
+      "narrativeSavedTarget": "已保存到当前范围",
+      "narrativeSaveTargetFailed": "无法保存到当前范围"
     },
     "couldNotLoadCandidates": "无法加载候选",
     "noCandidatesYet": "尚无候选。请在上方编写指令并生成，或创建手动修订。",
