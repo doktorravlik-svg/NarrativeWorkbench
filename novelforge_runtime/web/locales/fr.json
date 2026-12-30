@@ -2658,7 +2658,11 @@
     "applyConfirm": "Créer les Candidates",
     "reason": "Recherche & remplacement global : « {find} » → « {replace} »",
     "applyPartial": "{created} Candidate(s) créé(s) ; {failed} scène(s) en échec.",
-    "applyDone": "{created} nouveau(x) Candidate(s) créé(s). Vérifiez et acceptez chacun pour appliquer le changement."
+    "applyDone": "{created} nouveau(x) Candidate(s) créé(s). Vérifiez et acceptez chacun pour appliquer le changement.",
+    "searchMode": "Mode de recherche",
+    "modeMorphology": "Morphologie",
+    "modeLiteral": "Correspondance exacte",
+    "literalHint": "La correspondance exacte suit l'ordre canonique (non classée par pertinence)."
   },
   "knowledgeGraph": {
     "title": "Graphe de connaissances",

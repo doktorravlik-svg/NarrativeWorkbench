@@ -467,6 +467,10 @@
 </label>
 <label class="check-row"><input type="checkbox" id="findReplaceWholeWord"> <span data-i18n="findReplace.wholeWord">Whole word only</span></label>
 <label class="check-row"><input type="checkbox" id="findReplaceRegex"> <span data-i18n="findReplace.regexMode">Regex pattern (advanced)</span></label>
+<label for="findReplaceMode"><span data-i18n="findReplace.searchMode">Search mode</span>
+<select id="findReplaceMode"><option value="morphology" data-i18n="findReplace.modeMorphology">Morphology</option><option value="literal" data-i18n="findReplace.modeLiteral">Exact match</option></select>
+</label>
+<p class="muted" data-i18n="findReplace.literalHint">Exact match scans in canonical order (not ranked by relevance).</p>
 <label class="check-row"><input type="checkbox" id="findReplaceFreeform"> <span data-i18n="findReplace.includeFreeform">Include Freeform documents</span></label>
 <div class="toolbar"><button type="button" class="secondary" id="findReplacePreviewBtn" data-i18n="findReplace.previewRun">Preview in book</button><button type="button" class="secondary" id="findReplaceApply" disabled data-i18n="findReplace.applyRun">Create Candidates</button><button type="button" class="secondary" id="findReplaceLocal" data-i18n="findReplace.localRun">Replace in editor buffer</button></div>
 <span id="findReplaceStatus" class="status" role="status" aria-live="polite"></span>

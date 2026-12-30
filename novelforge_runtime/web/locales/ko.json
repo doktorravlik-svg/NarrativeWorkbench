@@ -2658,7 +2658,11 @@
     "applyConfirm": "Candidate 만들기",
     "reason": "전역 찾기 및 바꾸기: “{find}” → “{replace}”",
     "applyPartial": "Candidate {created}개를 만들었고, {failed}개 장은 실패했습니다.",
-    "applyDone": "새 Candidate {created}개를 만들었습니다. 각 Candidate를 검토하고 Accept하면 변경이 반영됩니다."
+    "applyDone": "새 Candidate {created}개를 만들었습니다. 각 Candidate를 검토하고 Accept하면 변경이 반영됩니다.",
+    "searchMode": "검색 모드",
+    "modeMorphology": "형태소",
+    "modeLiteral": "정확 일치",
+    "literalHint": "정확 일치는 정규 순서로 검색됩니다(관련도 순위 없음)."
   },
   "knowledgeGraph": {
     "title": "지식 그래프",

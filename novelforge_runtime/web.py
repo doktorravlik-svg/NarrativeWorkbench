@@ -1351,8 +1351,11 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if any(k not in _allowed_kinds for k in kinds):
                         raise ValueError("kinds must be a comma-separated subset of: " + ", ".join(_allowed_kinds))
                     pov_char = (query.get("pov_char") or [""])[0] or None
+                    mode = (query.get("mode") or ["morphology"])[0].strip() or "morphology"
+                    if mode not in ("morphology", "literal"):
+                        raise ValueError("mode must be morphology or literal")
                     results = adapter.search_narrative(
-                        branch_uid, needle, pov_char=pov_char, kinds=kinds or None, limit=limit)
+                        branch_uid, needle, pov_char=pov_char, kinds=kinds or None, limit=limit, mode=mode)
                     self._send(200, {"ok": True, "results": results})
                 elif parsed.path == "/api/relationships/matrix":
                     # Phase 4: character co-occurrence matrix + declared links (read-only).

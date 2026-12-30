@@ -2658,7 +2658,11 @@
     "applyConfirm": "Candidates erstellen",
     "reason": "Globales Ersetzen: „{find}“ → „{replace}“",
     "applyPartial": "{created} Candidate(s) erstellt; {failed} Szene(n) fehlgeschlagen.",
-    "applyDone": "{created} neue(r) Candidate(s) erstellt. Jeden prüfen und akzeptieren, um die Änderung zu übernehmen."
+    "applyDone": "{created} neue(r) Candidate(s) erstellt. Jeden prüfen und akzeptieren, um die Änderung zu übernehmen.",
+    "searchMode": "Suchmodus",
+    "modeMorphology": "Morphologie",
+    "modeLiteral": "Exakte Übereinstimmung",
+    "literalHint": "Die exakte Übereinstimmung läuft in kanonischer Reihenfolge (nicht nach Relevanz sortiert)."
   },
   "knowledgeGraph": {
     "title": "Wissensgraph",

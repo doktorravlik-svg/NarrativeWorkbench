@@ -138,6 +138,7 @@ export function createFindReplaceFeature(deps) {
       wholeWord: !!$("findReplaceWholeWord")?.checked,
       regexMode: !!$("findReplaceRegex")?.checked,
       includeFreeform: !!$("findReplaceFreeform")?.checked,
+      mode: $("findReplaceMode")?.value || "morphology",
     };
   }
 
@@ -198,7 +199,8 @@ export function createFindReplaceFeature(deps) {
     try {
       searchData = await api("/api/search?branch_uid=" + encodeURIComponent(context.branch)
         + "&q=" + encodeURIComponent(find)
-        + "&limit=" + SEARCH_LIMIT + "&kinds=" + kinds);
+        + "&limit=" + SEARCH_LIMIT + "&kinds=" + kinds
+        + "&mode=" + encodeURIComponent(opts.mode || "morphology"));
       if (!isNavigationContextCurrent(state, context) || seq !== previewSeq) return;
       results = Array.isArray(searchData?.results) ? searchData.results : [];
     } catch (e) {
@@ -453,7 +455,7 @@ export function createFindReplaceFeature(deps) {
     if (previewBtn) previewBtn.addEventListener("click", () => { void runPreview(); });
     if (applyBtn) applyBtn.addEventListener("click", () => { void runApply(); });
     if (localBtn) localBtn.addEventListener("click", () => runLocalReplace());
-    ["findReplaceFind", "findReplaceReplace", "findReplaceWholeWord", "findReplaceRegex", "findReplaceFreeform"].forEach(id => {
+    ["findReplaceFind", "findReplaceReplace", "findReplaceWholeWord", "findReplaceRegex", "findReplaceFreeform", "findReplaceMode"].forEach(id => {
       const input = $(id);
       if (input) input.addEventListener("input", () => {
         previewSeq += 1;

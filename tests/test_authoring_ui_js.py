@@ -1337,7 +1337,7 @@ _findreplace_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "findreplac
 assert 'Global regex preview is not supported by the FTS search endpoint' in _findreplace_js, "Global regex must fail closed rather than silently narrow regex matches through FTS"
 assert 'previewOptions = { ...opts }' in _findreplace_js and 'previewBranch = context.branch' in _findreplace_js, "Find & Replace preview must snapshot all search options and its branch"
 assert 'currentFind !== previewFind' in _findreplace_js and 'currentReplace !== previewReplace' in _findreplace_js and 'JSON.stringify(opts) !== JSON.stringify(previewOptions)' in _findreplace_js, "Apply must reject stale previews after Find/Replace/options change"
-assert '"findReplaceReplace", "findReplaceWholeWord", "findReplaceRegex", "findReplaceFreeform"' in _findreplace_js, "Every control that changes global preview semantics must invalidate the preview"
+assert '"findReplaceReplace", "findReplaceWholeWord", "findReplaceRegex", "findReplaceFreeform", "findReplaceMode"' in _findreplace_js, "Every control that changes global preview semantics must invalidate the preview"
 assert 'previewTruncated = !!searchData?.truncated || results.length >= SEARCH_LIMIT' in _findreplace_js and 'findReplace.previewTruncated' in _findreplace_js, "Find & Replace must disclose when the FTS result cap may have truncated the preview"
 assert 'if (applyInFlight) return' in _findreplace_js and 'btn.disabled = applyInFlight ||' in _findreplace_js, "Global Apply must be single-flight and keep its button disabled throughout confirmation and writes"
 assert '(regexMode ? "gu" : "gi")' in _findreplace_js, "Local regex mode must use Unicode-aware matching"

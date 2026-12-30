@@ -69,9 +69,10 @@ class _Adapter:
                 "facts": [{"id": "fact-1"}], "metadata_issues": []}
 
     def search_narrative(self, branch_uid, query, pov_char=None, participants=None,
-                         kinds=None, limit=20, lang=None):
+                         kinds=None, limit=20, lang=None, mode="morphology"):
         self.search_calls.append({"branch_uid": branch_uid, "query": query,
-                                  "pov_char": pov_char, "kinds": kinds, "limit": limit})
+                                  "pov_char": pov_char, "kinds": kinds, "limit": limit,
+                                  "mode": mode})
         return [{"branch_uid": branch_uid, "source_kind": "scene_draft",
                  "source_uid": "draft-1", "parent_uid": "scene-1",
                  "title": "Scene", "snippet": "…match…"}][:limit]
@@ -585,7 +586,7 @@ class AuthoringWebTests(unittest.TestCase):
         self.assertEqual(result["results"][0]["source_uid"], "draft-1")
         self.assertEqual(self.adapter.search_calls, [{
             "branch_uid": "b1", "query": "lantern", "pov_char": "char-1",
-            "kinds": ["scene_draft", "ledger"], "limit": 5}])
+            "kinds": ["scene_draft", "ledger"], "limit": 5, "mode": "morphology"}])
 
     def test_search_api_requires_branch_and_query(self):
         with self.assertRaises(HTTPError) as ctx:

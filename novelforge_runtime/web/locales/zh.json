@@ -2658,7 +2658,11 @@
     "applyConfirm": "创建 Candidates",
     "reason": "全局查找与替换：“{find}”→“{replace}”",
     "applyPartial": "已创建 {created} 个 Candidate；{failed} 个场景失败。",
-    "applyDone": "已创建 {created} 个新 Candidate。请逐个审阅并点 Accept 以应用更改。"
+    "applyDone": "已创建 {created} 个新 Candidate。请逐个审阅并点 Accept 以应用更改。",
+    "searchMode": "搜索模式",
+    "modeMorphology": "词形",
+    "modeLiteral": "精确匹配",
+    "literalHint": "精确匹配按规范顺序扫描（不按相关性排序）。"
   },
   "knowledgeGraph": {
     "title": "知识图谱",

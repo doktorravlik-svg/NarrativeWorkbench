@@ -2658,7 +2658,11 @@
     "applyConfirm": "Candidateを作成",
     "reason": "グローバル検索と置換：「{find}」→「{replace}」",
     "applyPartial": "{created}件のCandidateを作成、{failed}シーンは失敗しました。",
-    "applyDone": "新しいCandidateを{created}件作成しました。各Candidateを確認してAcceptすると変更が反映されます。"
+    "applyDone": "新しいCandidateを{created}件作成しました。各Candidateを確認してAcceptすると変更が反映されます。",
+    "searchMode": "検索モード",
+    "modeMorphology": "形態素",
+    "modeLiteral": "完全一致",
+    "literalHint": "完全一致は正規順で走査されます（関連度順ではありません）。"
   },
   "knowledgeGraph": {
     "title": "知識グラフ",

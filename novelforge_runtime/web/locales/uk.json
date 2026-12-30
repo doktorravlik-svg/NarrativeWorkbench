@@ -2658,7 +2658,11 @@
     "applyConfirm": "Створити Candidates",
     "reason": "Глобальна заміна: «{find}» → «{replace}»",
     "applyPartial": "Створено Candidates: {created}; сцен із помилкою: {failed}.",
-    "applyDone": "Створено нових Candidates: {created}. Перевірте і прийміть кожен (Accept), щоб заміна лягла в рукопис."
+    "applyDone": "Створено нових Candidates: {created}. Перевірте і прийміть кожен (Accept), щоб заміна лягла в рукопис.",
+    "searchMode": "Режим пошуку",
+    "modeMorphology": "Морфологія",
+    "modeLiteral": "Точний збіг",
+    "literalHint": "Точний збіг іде в канонічному порядку (без ранжування за релевантністю)."
   },
   "knowledgeGraph": {
     "title": "Граф знань",

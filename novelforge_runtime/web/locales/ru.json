@@ -2658,7 +2658,11 @@
     "applyConfirm": "Создать Candidates",
     "reason": "Глобальная замена: «{find}» → «{replace}»",
     "applyPartial": "Создано Candidates: {created}; сцен с ошибкой: {failed}.",
-    "applyDone": "Создано новых Candidates: {created}. Проверьте и примите каждый (Accept), чтобы замена легла в рукопись."
+    "applyDone": "Создано новых Candidates: {created}. Проверьте и примите каждый (Accept), чтобы замена легла в рукопись.",
+    "searchMode": "Режим поиска",
+    "modeMorphology": "Морфология",
+    "modeLiteral": "Точное вхождение",
+    "literalHint": "Точное вхождение идёт в каноническом порядке (без ранжирования по релевантности)."
   },
   "knowledgeGraph": {
     "title": "Граф знаний",

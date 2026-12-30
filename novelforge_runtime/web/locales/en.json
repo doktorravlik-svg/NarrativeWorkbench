@@ -2658,7 +2658,11 @@
     "applyConfirm": "Create Candidates",
     "reason": "Global find & replace: “{find}” → “{replace}”",
     "applyPartial": "Created {created} Candidate(s); {failed} scene(s) failed.",
-    "applyDone": "Created {created} new Candidate(s). Review and Accept each one to land the change."
+    "applyDone": "Created {created} new Candidate(s). Review and Accept each one to land the change.",
+    "searchMode": "Search mode",
+    "modeMorphology": "Morphology",
+    "modeLiteral": "Exact match",
+    "literalHint": "Exact match scans in canonical order (not ranked by relevance)."
   },
   "knowledgeGraph": {
     "title": "Knowledge graph",
