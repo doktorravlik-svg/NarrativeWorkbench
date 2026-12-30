@@ -1404,7 +1404,17 @@
         "sensory": "Add sensory details",
         "compress": "Compress the paragraph"
       },
-      "sceneTags": "シーンタグ (カンマ区切り)"
+      "sceneTags": "シーンタグ (カンマ区切り)",
+      "narrativeStyle": "Literary style",
+      "narrativeGenre": "Genre",
+      "narrativeTone": "Tone",
+      "narrativeIntensity": "Guidance intensity",
+      "narrativeCustom": "Custom author style note",
+      "resetNarrativeStyle": "Reset style controls",
+      "narrativeSaved": "Saved on this device",
+      "narrativeReset": "Reset",
+      "narrativeEnabled": "Enable narrative style guidance",
+      "narrativeEnabledHint": "(default: off; does not change prompt when cleared)"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",

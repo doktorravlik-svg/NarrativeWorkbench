@@ -1406,7 +1406,17 @@
         "sensory": "Add sensory details",
         "compress": "Compress the paragraph"
       },
-      "sceneTags": "Scene tags (comma-separated)"
+      "sceneTags": "Scene tags (comma-separated)",
+      "narrativeStyle": "Literary style",
+      "narrativeGenre": "Genre",
+      "narrativeTone": "Tone",
+      "narrativeIntensity": "Guidance intensity",
+      "narrativeCustom": "Custom author style note",
+      "resetNarrativeStyle": "Reset style controls",
+      "narrativeSaved": "Saved on this device",
+      "narrativeReset": "Reset",
+      "narrativeEnabled": "Enable narrative style guidance",
+      "narrativeEnabledHint": "(default: off; does not change prompt when cleared)"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

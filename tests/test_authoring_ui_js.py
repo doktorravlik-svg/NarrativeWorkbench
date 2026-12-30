@@ -1370,3 +1370,56 @@ assert "let pendingBufferRestoreContext = null" in _editor_lifecycle_js, "Editor
 assert "pendingBufferRestoreContext = context" in _editor_lifecycle_js and "void attemptRestoreEditorBuffer(pending)" in _editor_lifecycle_js, "After a stale restore prompt closes, retry the current target's buffer restore"
 assert "let hierarchyLoadSeq = 0" in _navigator_lifecycle_js and "loadSeq !== hierarchyLoadSeq || state.branch !== branchSnapshot" in _navigator_lifecycle_js, "Older hierarchy responses must not overwrite a newer hierarchy refresh on the same branch"
 assert 'book => book.book_uid === bookUid' in _navigator_lifecycle_js, "Book goal must be rejected if its book disappeared while the prompt was open"
+
+# Stage 3A: Narrative Style/Genre panel contract (index.html ↔ app.js).
+# Prevents the "JS exists, HTML missing" regression.
+_index_html = (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8")
+_app_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+_narrative_style_py = (ROOT / "novelforge_runtime" / "narrative_style.py").read_text(encoding="utf-8")
+
+for _id in [
+    "narrativeStyleControls", "narrativeStyle", "narrativeGenre", "narrativeTone",
+    "narrativeIntensity", "narrativeIntensityValue", "narrativeCustom", "narrativeCustomCount",
+    "narrativeEnabled", "resetNarrativeStyle", "narrativeStyleStatus",
+]:
+    assert f'id="{_id}"' in _index_html, f"Narrative style DOM node missing: {_id}"
+
+# All 11 dimension sliders must exist.
+for _dim in [
+    "pov_distance", "description_density", "dialogue_density", "sentence_rhythm",
+    "pacing", "sensory_detail", "internal_thought", "metaphor_density",
+    "formality", "emotional_restraint", "show_tell_balance",
+]:
+    assert f'data-style-dimension="{_dim}"' in _index_html, f"Narrative dimension slider missing: {_dim}"
+
+# Genre options must cover all GENRE_IDS from narrative_style.py.
+import re as _re
+_genre_ids = set(_re.findall(r'"(\w+)"', _re.search(r'GENRE_IDS\s*=\s*frozenset\(\{(.*?)\}\)', _narrative_style_py, _re.DOTALL).group(1)))
+_genre_select_match = _re.search(r'<select id="narrativeGenre">(.*?)</select>', _index_html, _re.DOTALL)
+assert _genre_select_match, "narrativeGenre select not found"
+_html_genres = set(_re.findall(r'value="([^"]+)"', _genre_select_match.group(1))) - {""}
+assert _html_genres == _genre_ids, f"Genre options mismatch: missing={sorted(_genre_ids-_html_genres)} extra={sorted(_html_genres-_genre_ids)}"
+
+# Style options must cover all STYLE_IDS.
+_style_ids = set(_re.findall(r'"(\w+)"', _re.search(r'STYLE_IDS\s*=\s*frozenset\(\{(.*?)\}\)', _narrative_style_py, _re.DOTALL).group(1)))
+_style_select_match = _re.search(r'<select id="narrativeStyle">(.*?)</select>', _index_html, _re.DOTALL)
+assert _style_select_match, "narrativeStyle select not found"
+_html_styles = set(_re.findall(r'value="([^"]+)"', _style_select_match.group(1))) - {""}
+assert _html_styles == _style_ids, f"Style options mismatch: missing={sorted(_style_ids-_html_styles)} extra={sorted(_html_styles-_style_ids)}"
+
+# Tone options must cover all TONE_IDS.
+_tone_ids = set(_re.findall(r'"(\w+)"', _re.search(r'TONE_IDS\s*=\s*frozenset\(\{(.*?)\}\)', _narrative_style_py, _re.DOTALL).group(1)))
+_tone_select_match = _re.search(r'<select id="narrativeTone">(.*?)</select>', _index_html, _re.DOTALL)
+assert _tone_select_match, "narrativeTone select not found"
+_html_tones = set(_re.findall(r'value="([^"]+)"', _tone_select_match.group(1))) - {""}
+assert _html_tones == _tone_ids, f"Tone options mismatch: missing={sorted(_tone_ids-_html_tones)} extra={sorted(_html_tones-_tone_ids)}"
+
+# JS must read enabled, save enabled, and send narrative_settings.
+assert 'narrativeEnabled' in _app_js, "JS must reference narrativeEnabled checkbox"
+assert 'narrative_settings' in _app_js, "JS must send narrative_settings in generate payload"
+assert 'getNarrativeStyleSettings()' in _app_js, "JS must define/use getNarrativeStyleSettings()"
+# Status strings must go through i18n t() (fallback after || is acceptable).
+assert 'window.NF_I18N?.t("editor.generate.narrativeSaved")' in _app_js
+assert 'window.NF_I18N?.t("editor.generate.narrativeReset")' in _app_js
+# enabled must default off (no checked attribute on the checkbox in HTML).
+assert 'id="narrativeEnabled" checked' not in _index_html, "narrativeEnabled must default to unchecked"

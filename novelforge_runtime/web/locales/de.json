@@ -1404,7 +1404,17 @@
         "sensory": "Add sensory details",
         "compress": "Compress the paragraph"
       },
-      "sceneTags": "Szenen-Tags (durch Kommas getrennt)"
+      "sceneTags": "Szenen-Tags (durch Kommas getrennt)",
+      "narrativeStyle": "Literary style",
+      "narrativeGenre": "Genre",
+      "narrativeTone": "Tone",
+      "narrativeIntensity": "Guidance intensity",
+      "narrativeCustom": "Custom author style note",
+      "resetNarrativeStyle": "Reset style controls",
+      "narrativeSaved": "Saved on this device",
+      "narrativeReset": "Reset",
+      "narrativeEnabled": "Enable narrative style guidance",
+      "narrativeEnabledHint": "(default: off; does not change prompt when cleared)"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

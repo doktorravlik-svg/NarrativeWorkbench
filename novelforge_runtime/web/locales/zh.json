@@ -1404,7 +1404,17 @@
         "sensory": "Add sensory details",
         "compress": "Compress the paragraph"
       },
-      "sceneTags": "场景标签（逗号分隔）"
+      "sceneTags": "场景标签（逗号分隔）",
+      "narrativeStyle": "Literary style",
+      "narrativeGenre": "Genre",
+      "narrativeTone": "Tone",
+      "narrativeIntensity": "Guidance intensity",
+      "narrativeCustom": "Custom author style note",
+      "resetNarrativeStyle": "Reset style controls",
+      "narrativeSaved": "Saved on this device",
+      "narrativeReset": "Reset",
+      "narrativeEnabled": "Enable narrative style guidance",
+      "narrativeEnabledHint": "(default: off; does not change prompt when cleared)"
     },
     "couldNotLoadCandidates": "无法加载候选",
     "noCandidatesYet": "尚无候选。请在上方编写指令并生成，或创建手动修订。",

@@ -1404,7 +1404,17 @@
         "sensory": "Добавить сенсорных деталей",
         "compress": "Сжать абзац"
       },
-      "sceneTags": "Теги сцены (через запятую)"
+      "sceneTags": "Теги сцены (через запятую)",
+      "narrativeStyle": "Literary style",
+      "narrativeGenre": "Genre",
+      "narrativeTone": "Tone",
+      "narrativeIntensity": "Guidance intensity",
+      "narrativeCustom": "Custom author style note",
+      "resetNarrativeStyle": "Reset style controls",
+      "narrativeSaved": "Saved on this device",
+      "narrativeReset": "Reset",
+      "narrativeEnabled": "Enable narrative style guidance",
+      "narrativeEnabledHint": "(default: off; does not change prompt when cleared)"
     },
     "couldNotLoadCandidates": "Не удалось загрузить кандидатов",
     "noCandidatesYet": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

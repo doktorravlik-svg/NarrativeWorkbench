@@ -713,6 +713,9 @@ function readNarrativeStyleControls(){
     const set=(id,value)=>{const node=$(id);if(node&&typeof value==="string")node.value=value;};
     set("narrativeStyle",saved.style_id);set("narrativeGenre",saved.genre_id);
     set("narrativeTone",saved.tone_id);set("narrativeCustom",saved.custom_instruction);
+    // enabled checkbox
+    const enNode=$("narrativeEnabled");
+    if(enNode) enNode.checked = !!saved.enabled;
     if(Number.isInteger(saved.intensity)&&saved.intensity>=0&&saved.intensity<=100){
       $("narrativeIntensity").value=String(saved.intensity);
       $("narrativeIntensityValue").textContent=String(saved.intensity);
@@ -737,13 +740,21 @@ function getNarrativeStyleSettings(){
     if(Number.isInteger(value)&&value!==50)dimensions[node.dataset.styleDimension]=value;
   }
   if(!style_id&&!genre_id&&!tone_id&&!custom_instruction&&!Object.keys(dimensions).length)return null;
-  return {enabled:true,style_id,genre_id,tone_id,intensity,dimensions,custom_instruction};
+  return {enabled:$("narrativeEnabled")?.checked??false,style_id,genre_id,tone_id,intensity,dimensions,custom_instruction};
 }
 function bindNarrativeStyleControls(){
   const host=$("narrativeStyleControls");if(!host)return;
   readNarrativeStyleControls();
+  const updateCustomCount=()=>{
+    const el=$("narrativeCustom");
+    const counter=$("narrativeCustomCount");
+    if(el&&counter)counter.textContent=String((el.value||"").length)+" / 1200";
+  };
+  updateCustomCount();
+  $("narrativeCustom")?.addEventListener("input", updateCustomCount);
   const save=()=>{
     const value={
+      enabled:$("narrativeEnabled")?.checked??false,
       style_id:$("narrativeStyle")?.value||"",
       genre_id:$("narrativeGenre")?.value||"",
       tone_id:$("narrativeTone")?.value||"",
@@ -753,21 +764,27 @@ function bindNarrativeStyleControls(){
         .map(node=>[node.dataset.styleDimension,Number(node.value)]))
     };
     try{localStorage.setItem(NARRATIVE_STYLE_STORAGE_KEY,JSON.stringify(value));}catch{}
-    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent="Saved on this device";
+    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=window.NF_I18N?.t("editor.generate.narrativeSaved")||"Saved on this device";
+    updateCustomCount();
   };
   host.querySelectorAll("select,input,textarea").forEach(node=>{
     node.addEventListener("change",save);
     if(node.type==="range")node.addEventListener("input",()=>{
-      if(node.id==="narrativeIntensity")$("narrativeIntensityValue").textContent=node.value;
+      if(node.id==="narrativeIntensity"){
+        const el=$("narrativeIntensityValue");
+        if(el)el.textContent=node.value;
+      }
       save();
     });
   });
   $("resetNarrativeStyle")?.addEventListener("click",()=>{
+    const en=$("narrativeEnabled"); if(en) en.checked=false;
     $("narrativeStyle").value="";$("narrativeGenre").value="";$("narrativeTone").value="";
     $("narrativeCustom").value="";$("narrativeIntensity").value="50";$("narrativeIntensityValue").textContent="50";
     host.querySelectorAll("[data-style-dimension]").forEach(node=>node.value="50");
     try{localStorage.removeItem(NARRATIVE_STYLE_STORAGE_KEY);}catch{}
-    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent="Reset";
+    const statusEl=$("narrativeStyleStatus");if(statusEl)statusEl.textContent=window.NF_I18N?.t("editor.generate.narrativeReset")||"Reset";
+    updateCustomCount();
   });
 }
 bindNarrativeStyleControls();
