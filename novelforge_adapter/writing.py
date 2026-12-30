@@ -789,7 +789,7 @@ class WritingMixin:
         """
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
                    "canon_extract_ask_on_accept", "pinned_facts", "world_info",
-                   "preset_uid", "preset_by_role"}
+                   "preset_uid", "preset_by_role", "narrative_style"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -824,6 +824,34 @@ class WritingMixin:
                     for entry in entries:
                         if not isinstance(entry, dict) or "content" not in entry:
                             raise StorageError(key + " entries must be objects with content")
+            elif key == "narrative_style":
+                if value is not None and not isinstance(value, dict):
+                    raise StorageError(key + " must be an object or null")
+                if isinstance(value, dict):
+                    allowed_ns = {"enabled", "style_id", "genre_id", "tone_id", "intensity", "dimensions", "custom_instruction"}
+                    if set(value) - allowed_ns:
+                        raise StorageError(key + " contains unsupported keys")
+                    if "enabled" in value and not isinstance(value["enabled"], bool):
+                        raise StorageError(key + ".enabled must be a boolean")
+                    for s in ("style_id", "genre_id", "tone_id"):
+                        sv = value.get(s)
+                        if sv is not None and (not isinstance(sv, str) or len(sv) > 120):
+                            raise StorageError(key + "." + s + " must be text or null")
+                    ci = value.get("custom_instruction")
+                    if ci is not None and (not isinstance(ci, str) or len(ci) > 1200):
+                        raise StorageError(key + ".custom_instruction must be text of at most 1200 characters or null")
+                    inten = value.get("intensity")
+                    if inten is not None and (isinstance(inten, bool) or not isinstance(inten, int) or not 0 <= inten <= 100):
+                        raise StorageError(key + ".intensity must be an integer from 0 to 100")
+                    dims = value.get("dimensions")
+                    if dims is not None:
+                        if not isinstance(dims, dict) or len(dims) > 20:
+                            raise StorageError(key + ".dimensions must be an object")
+                        for dk, dv in dims.items():
+                            if not isinstance(dk, str) or len(dk) > 80:
+                                raise StorageError(key + ".dimensions keys must be short strings")
+                            if isinstance(dv, bool) or not isinstance(dv, int) or not 0 <= dv <= 100:
+                                raise StorageError(key + ".dimensions values must be integers from 0 to 100")
             elif value is not None and not isinstance(value, str):
                 raise StorageError(key + " must be text or null")
         branches = self.db.query("SELECT story_uid FROM branches WHERE branch_uid=?", (branch_uid,))

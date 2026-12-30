@@ -2156,7 +2156,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     _allowed = ("output_lang", "author_voice_sample",
                                 "canon_extract_after_accept", "canon_extract_ask_on_accept",
                                 "pinned_facts", "world_info", "preset_uid",
-                                "preset_by_role", "preset_mode", "preset_rules")
+                                "preset_by_role", "preset_mode", "preset_rules",
+                                "narrative_style")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -2214,6 +2215,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         elif key == "world_info":
                             if value is not None:
                                 fields[key] = normalize_world_info(value)
+                        elif key == "narrative_style":
+                            if value is not None and not isinstance(value, dict):
+                                raise ValueError(key + " must be an object or null")
+                            if isinstance(value, dict):
+                                allowed_ns = {"enabled", "style_id", "genre_id", "tone_id", "intensity", "dimensions", "custom_instruction"}
+                                if set(value) - allowed_ns:
+                                    raise ValueError(key + " contains unsupported keys")
+                                # Authoritative value validation (same as /api/generate).
+                                compose_narrative_guidance(**value)
                         elif value is not None and (not isinstance(value, str) or len(value) > 20000):
                             raise ValueError(key + " must be text of at most 20000 characters")
                     result = adapter.update_project_metadata(branch_uid, fields, expected)
