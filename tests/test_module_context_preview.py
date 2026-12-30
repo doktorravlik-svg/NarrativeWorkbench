@@ -315,3 +315,75 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertIn("[continuity]", text)
         self.assertNotIn("Hero", text)
         self.assertEqual(meta.get("injected_modules"), ["continuity"])
+
+    def _insert_ledger_fact(self, record_uid, now_value, visibility="character", ref_event_uid=None, known_by="hero", rec_type="fact"):
+        db = self.a.db.conn
+        db.execute(
+            "INSERT INTO ledger (record_uid,branch_uid,rec_type,field_path,scope,"
+            "assertion_status,lifecycle_state,now_value,known_by,visibility,epistemic_role,"
+            "record_version,idempotency_key,cause,certainty,content_hash,ref_event_uid) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (record_uid, "b1", rec_type, record_uid, "mutable", "active", "active",
+             now_value, known_by, visibility, "unspecified", 1, record_uid, "test",
+             "certain", "h-" + record_uid, ref_event_uid),
+        )
+        db.commit()
+
+    def _insert_event(self, event_uid, actors, action):
+        db = self.a.db.conn
+        seq = db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM events WHERE branch_uid='b1'").fetchone()[0]
+        db.execute(
+            "INSERT INTO events (event_uid,branch_uid,seq,actors,action,outcome,lifecycle_state,content_hash) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (event_uid, "b1", seq, actors, action, "ok", "active", "h-" + event_uid),
+        )
+        db.commit()
+
+    def test_continuity_acl_validated_facts_and_events(self):
+        self._insert_ledger_fact("f1", "Visible alliance")
+        self._insert_ledger_fact("f2", "Author secret", visibility="author_only")
+        self._insert_ledger_fact("f3", "Hidden from POV", known_by="villain", rec_type="secret")
+        self._insert_event("e1", "hero", "Arrival at harbor")
+        self._insert_event("e2", "hero", "Secret ambush")
+        self._insert_ledger_fact("f4", "secret event fact", visibility="author_only", ref_event_uid="e2")
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [],
+            "events": [{"id": "e1", "label": "Arrival"}, {"id": "e2", "label": "Ambush"}],
+            "facts": [{"id": "f1", "label": "F1"}, {"id": "f2", "label": "F2"}, {"id": "f3", "label": "F3"}],
+        }
+        preview = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={},
+            generation_mode="Novel",
+            pov_char="hero",
+        )
+        continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
+        joined = "\n".join(continuity.get("lines") or [])
+        self.assertIn("Visible alliance", joined)
+        self.assertNotIn("Author secret", joined)
+        self.assertNotIn("Hidden from POV", joined)
+        self.assertIn("Arrival at harbor", joined)
+        self.assertNotIn("Secret ambush", joined)
+
+    def test_continuity_character_location_current(self):
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [], "events": [], "facts": [],
+        }
+        self.a.get_character_location_timeline = lambda branch_uid, character_uid, book_uid=None: {
+            "current_locations": ["harbor"],
+        }
+        preview = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={},
+            generation_mode="Novel",
+            pov_char="hero",
+        )
+        continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
+        joined = "\n".join(continuity.get("lines") or [])
+        self.assertIn("location[hero]: harbor", joined)

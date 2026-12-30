@@ -344,6 +344,70 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
     }
 
 
+def _ledger_record(adapter, branch_uid: str, record_uid: str):
+    db = getattr(adapter, "db", None)
+    if db is None:
+        return None
+    try:
+        rows = db.query(
+            "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=? AND lifecycle_state='active'",
+            (branch_uid, record_uid),
+        )
+    except Exception:
+        return None
+    return dict(rows[0]) if rows else None
+
+
+def _acl_allows(adapter, rec: dict, pov_char: Any, participants: Any) -> bool:
+    acl = getattr(adapter, "acl", None)
+    if acl is None:
+        return False
+    acl_record = {
+        "rec_type": rec.get("rec_type"),
+        "known_by": rec.get("known_by"),
+        "visibility": rec.get("visibility", "character"),
+        "epistemic_role": rec.get("epistemic_role", "unspecified"),
+    }
+    try:
+        ok, _ = acl.can_inject(acl_record, pov_char, participants)
+        if not ok:
+            return False
+        return bool(acl.can_narrate(acl_record, pov_char))
+    except Exception:
+        return False
+
+
+def _event_row(adapter, branch_uid: str, event_uid: str):
+    db = getattr(adapter, "db", None)
+    if db is None:
+        return None
+    try:
+        rows = db.query(
+            "SELECT * FROM events WHERE branch_uid=? AND event_uid=?",
+            (branch_uid, event_uid),
+        )
+    except Exception:
+        return None
+    return dict(rows[0]) if rows else None
+
+
+def _event_ledger_allows(adapter, branch_uid: str, event_uid: str, pov_char: Any, participants: Any) -> bool:
+    db = getattr(adapter, "db", None)
+    if db is None:
+        return False
+    try:
+        rows = db.query(
+            "SELECT * FROM ledger WHERE branch_uid=? AND ref_event_uid=? AND lifecycle_state='active'",
+            (branch_uid, event_uid),
+        )
+    except Exception:
+        return False
+    for row in rows:
+        if not _acl_allows(adapter, dict(row), pov_char, participants):
+            return False
+    return True
+
+
 def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
     """POV-safe continuity signal slice (conservative, deterministic).
 
@@ -408,6 +472,68 @@ def _preview_continuity(adapter, *, branch_uid: str, generation_mode: Any, pov_c
         lines.append(f"declared_character_targets={total}")
         for label in matched[:item_limit]:
             lines.append(f"- {label}")
+
+        # ACL-validated fact refs (ledger-backed). Missing/denied -> dropped.
+        fact_lines = []
+        for item in sorted(facts, key=lambda x: str(x.get("id") or x.get("label") or "")):
+            fid = str(item.get("id") or "").strip()
+            if not fid:
+                continue
+            rec = _ledger_record(adapter, branch_uid, fid)
+            if not rec:
+                continue
+            if not _acl_allows(adapter, rec, pov_char, participants):
+                continue
+            value = _clip_text(rec.get("now_value"), 120)
+            fact_lines.append(f"- [fact] {value or fid}")
+            if len(fact_lines) >= item_limit:
+                break
+        if fact_lines:
+            lines.append("acl_validated_facts:")
+            lines.extend(fact_lines)
+
+        # ACL/actor-gated event refs.
+        event_lines = []
+        for item in sorted(events, key=lambda x: str(x.get("id") or x.get("label") or "")):
+            eid = str(item.get("id") or "").strip()
+            if not eid:
+                continue
+            erow = _event_row(adapter, branch_uid, eid)
+            if not erow:
+                continue
+            actors_txt = str(erow.get("actors") or "")
+            if allowed and not any(a and a in actors_txt for a in allowed):
+                continue
+            if not _event_ledger_allows(adapter, branch_uid, eid, pov_char, participants):
+                continue
+            label = _clip_text(erow.get("action") or erow.get("outcome") or eid, 100)
+            event_lines.append(f"- [event] {label or eid}")
+            if len(event_lines) >= item_limit:
+                break
+        if event_lines:
+            lines.append("acl_validated_events:")
+            lines.extend(event_lines)
+
+        # Character location continuity (current_locations via explicit declarations).
+        loc_lines = []
+        get_loc = getattr(adapter, "get_character_location_timeline", None)
+        if callable(get_loc):
+            for actor in sorted(allowed)[:3]:
+                try:
+                    tl = get_loc(branch_uid, actor)
+                except Exception:
+                    continue
+                if not isinstance(tl, dict):
+                    continue
+                locs = tl.get("current_locations")
+                if isinstance(locs, list) and locs:
+                    rendered = ", ".join(_clip_text(x, 60) for x in locs[:3] if isinstance(x, str))
+                    if rendered:
+                        loc_lines.append(f"- location[{actor}]: {rendered}")
+        if loc_lines:
+            lines.append("character_location_current:")
+            lines.extend(loc_lines)
+
         trimmed = max(0, total - min(total, item_limit))
         if trimmed:
             lines.append(f"- ... trimmed {trimmed} more item(s)")

@@ -199,7 +199,7 @@ When implementation starts, place code so it survives planned splits:
 
 ## 11. POV-safe continuity signals design (v1 implemented, conservative slice)
 
-Status: **implemented as a conservative first slice** (`_preview_continuity()` in `novelforge_runtime/module_context.py`, `continuity` marked `injectable=true`). Implemented now: allowed-actor character targets from `get_continuity_index` + aggregate category counts; RP-like without POV/participants omitted; other categories' names, author-only notes and ACL-unproven facts/events are not injected. Remaining ACL-validated fact/event signal sources from 11.1 stay future work.
+Status: **implemented (conservative slice + ACL-validated facts/events + location)** (`_preview_continuity()` in `novelforge_runtime/module_context.py`, `continuity` marked `injectable=true`). Implemented: allowed-actor character targets from `get_continuity_index` + aggregate category counts; RP-like without POV/participants omitted; ACL-validated ledger-backed fact refs (`can_inject`+`can_narrate`, missing/denied dropped); event refs gated by actors + ACL of any ledger rows referencing the event; current character location(s) via `get_character_location_timeline` for allowed actors (max 3). Author-only notes and names of non-allowed locations/events/facts are never injected.
 
 Goal: allow the `continuity` module to contribute a bounded, deterministic, **POV-safe** signal block without leaking author-only continuity notes, secrets, or future plot knowledge into RP/POV context.
 
