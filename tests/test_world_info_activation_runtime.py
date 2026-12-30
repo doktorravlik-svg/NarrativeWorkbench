@@ -231,6 +231,69 @@ class WorldInfoDryRunHttpTests(unittest.TestCase):
         })
         self.assertEqual(status, 400)
 
+    def _get(self, path):
+        with urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=10) as r:
+            return r.status, json.loads(r.read().decode("utf-8"))
+
+    def test_get_exposes_policy_entries_with_digest_and_state_version(self):
+        status, body = self._get("/api/world-info?branch_uid=b1")
+        self.assertEqual(status, 200)
+        self.assertIsInstance(body["state_version"], int)
+        entries = {item["uid"]: item for item in body["policy_entries"]}
+        self.assertEqual(set(entries), {1, 2})
+        self.assertTrue(entries[1]["policy_valid"])
+        self.assertEqual(entries[1]["source_policy"]["visibility"], "character")
+        self.assertEqual(entries[1]["policy_revision"], 1)
+        self.assertFalse(entries[2]["policy_valid"])
+        self.assertIsNone(entries[2]["source_policy"])
+        stored = {item["uid"]: item for item in body["world_info"]["entries"]}
+        for uid, item in entries.items():
+            self.assertEqual(item["source_hash"], world_info_source_digest(stored[uid]))
+            self.assertRegex(item["source_hash"], r"^[0-9a-f]{64}$")
+
+    def test_classify_and_unclassify_http_roundtrip_uses_cas(self):
+        status, body = self._get("/api/world-info?branch_uid=b1")
+        entries = {item["uid"]: item for item in body["policy_entries"]}
+        target = entries[2]
+        classify_payload = {
+            "branch_uid": "b1", "action": "classify", "uid": 2,
+            "visibility": "character", "epistemic_role": "character_belief",
+            "known_by": ["Alice"],
+            "expected_version": body["state_version"],
+            "expected_revision": target["policy_revision"],
+            "expected_source_hash": target["source_hash"],
+            "reason": "UI classification",
+        }
+        status, classified = self._post(classify_payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(classified["policy_revision"], 1)
+        self.assertEqual(classified["state_version"], body["state_version"] + 1)
+        self.assertEqual(classified["host_revision"], target["host_revision"] + 1)
+        # Stale CAS must conflict rather than overwrite.
+        status, conflict = self._post(classify_payload)
+        self.assertEqual(status, 409)
+        self.assertEqual(conflict["error"]["type"], "VersionConflict")
+        # Reload and clear the classification; host revision advances.
+        status, fresh = self._get("/api/world-info?branch_uid=b1")
+        cleared_entry = {item["uid"]: item for item in fresh["policy_entries"]}[2]
+        self.assertTrue(cleared_entry["policy_valid"])
+        status, cleared = self._post({
+            "branch_uid": "b1", "action": "unclassify", "uid": 2,
+            "expected_version": fresh["state_version"],
+            "expected_revision": cleared_entry["policy_revision"],
+            "expected_source_hash": cleared_entry["source_hash"],
+            "reason": "UI clear",
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(cleared["policy_revision"], cleared_entry["policy_revision"] + 1)
+        self.assertEqual(cleared["host_revision"], target["host_revision"] + 2)
+        status, after = self._get("/api/world-info?branch_uid=b1")
+        after_entry = {item["uid"]: item for item in after["policy_entries"]}[2]
+        self.assertIsNone(after_entry["source_policy"])
+        self.assertFalse(after_entry["policy_valid"])
+        self.assertEqual(after_entry["host_revision"], cleared["host_revision"])
+        self.assertEqual(after_entry["policy_revision"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

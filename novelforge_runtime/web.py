@@ -579,7 +579,46 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 except Exception as exc:
                     self._error(exc)
                     return
-                self._send(200, {"ok": True, "world_info": stored})
+                from novelforge_adapter.world_info import (
+                    validate_world_info_policy_envelope,
+                    world_info_source_digest,
+                )
+                policy_entries = []
+                for entry in (stored or {}).get("entries") or []:
+                    if not isinstance(entry, dict):
+                        continue
+                    policy = entry.get("source_policy")
+                    policy = dict(policy) if isinstance(policy, dict) else None
+                    host_revision = entry.get("host_revision")
+                    if type(host_revision) is not int or host_revision < 0:
+                        host_revision = 0
+                    policy_revision = (policy.get("policy_revision")
+                                       if isinstance(policy, dict) else 0)
+                    if type(policy_revision) is not int or policy_revision < 0:
+                        policy_revision = 0
+                    raw_keys = entry.get("key")
+                    keys = ([k for k in raw_keys if isinstance(k, str)]
+                            if isinstance(raw_keys, list) else [])
+                    policy_entries.append({
+                        "uid": entry.get("uid"),
+                        "comment": entry.get("comment")
+                        if isinstance(entry.get("comment"), str) else "",
+                        "keys": keys,
+                        "constant": bool(entry.get("constant")),
+                        "disable": bool(entry.get("disable")),
+                        "host_revision": host_revision,
+                        "policy_revision": policy_revision,
+                        "source_hash": world_info_source_digest(entry),
+                        "policy_valid": validate_world_info_policy_envelope(entry),
+                        "source_policy": policy,
+                    })
+                try:
+                    state_version = adapter.get_state_version(branch_uid)
+                except Exception:
+                    state_version = None
+                self._send(200, {"ok": True, "world_info": stored,
+                                 "state_version": state_version,
+                                 "policy_entries": policy_entries})
                 return
 
             query = parse_qs(parsed.query)

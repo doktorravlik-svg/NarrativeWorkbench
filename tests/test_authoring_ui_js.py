@@ -839,6 +839,13 @@ assert 'id="worldInfoFile"' in html and 'id="worldInfoReason"' in html and 'id="
 assert 'createWorldInfoFeature' in scripts[0] and 'featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration"' in scripts[0] and 'activateFeature("world-info")' in scripts[0], "App entry must wire the world info feature"
 assert '"/modules/worldinfo.js": ("modules/worldinfo.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "World Info module must be registered in the static whitelist"
 assert 'function refresh()' in worldinfo_js, "World Info feature must expose a refresh() alias"
+assert 'id="worldInfoPolicyDetails"' in html and 'id="worldInfoPolicyList"' in html and 'id="worldInfoPolicyEntry"' in html and 'id="worldInfoPolicyVisibility"' in html and 'id="worldInfoPolicyRole"' in html and 'id="worldInfoPolicyKnownBy"' in html and 'id="worldInfoPolicyReason"' in html and 'id="worldInfoPolicyClassify"' in html and 'id="worldInfoPolicyUnclassify"' in html, "Lore tab must expose World Info classification controls"
+assert 'id="worldInfoDryRunScan"' in html and 'id="worldInfoDryRunPov"' in html and 'id="worldInfoDryRunParticipants"' in html and 'id="worldInfoDryRunRun"' in html and 'id="worldInfoDryRunOutput"' in html, "Lore tab must expose World Info dry-run inputs and output"
+assert '/api/world-info?branch_uid=' in worldinfo_js and 'action: "dry_run"' in worldinfo_js and 'submitPolicyChange("classify"' in worldinfo_js and 'submitPolicyChange("unclassify"' in worldinfo_js, "World Info module must load stored policy entries, classify/unclassify and dry-run through /api/world-info"
+assert 'expected_source_hash' in worldinfo_js and 'expected_revision' in worldinfo_js and 'expected_version' in worldinfo_js, "World Info classification must send CAS fields"
+assert 'author_only' in worldinfo_js and 'author_knowledge' in worldinfo_js and 'known_by' in worldinfo_js and 'character_belief' in worldinfo_js and 'rumor' in worldinfo_js, "World Info classification must enforce the author-only/author-knowledge pair and known_by rules"
+assert 'VersionConflict' in worldinfo_js and 'preserveForm: true' in worldinfo_js, "World Info classification conflicts must reload and preserve form input"
+assert 'innerHTML' not in worldinfo_js and 'eval(' not in worldinfo_js, "World Info policy UI must render via DOM builders only"
 assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id="authorNoteRole"' in html and 'id="saveAuthorNote"' in html and 'id="clearAuthorNote"' in html, "Details form must expose Author's Note text/depth/role fields with save/clear controls"
 
 # --- §6.2: Prompt presets panel + module wiring -----
