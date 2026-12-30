@@ -110,12 +110,47 @@ class AgentReportMixin:
         item["stale_reasons"] = list(stale_reasons or [])
         return item
 
+    def _agent_report_retention(self, branch_uid):
+        """Read Agent Report retention policy from project metadata (days, max)."""
+        try:
+            hierarchy = self.get_writing_hierarchy(branch_uid) or {}
+        except Exception:
+            return 0, 0
+        project = hierarchy.get("project") or {}
+        if not isinstance(project, dict):
+            return 0, 0
+        metadata = project.get("metadata") or {}
+        if isinstance(metadata, str):
+            try:
+                metadata = json.loads(metadata or "{}")
+            except Exception:
+                metadata = {}
+        if not isinstance(metadata, dict):
+            return 0, 0
+        def _int(key):
+            v = metadata.get(key)
+            if isinstance(v, bool) or not isinstance(v, int):
+                return 0
+            return max(0, v)
+        return _int("agent_report_retention_days"), _int("agent_report_retention_max")
+
+    def _agent_report_within_retention(self, branch_uid, row):
+        days, _ = self._agent_report_retention(branch_uid)
+        if days <= 0:
+            return True
+        created = row.get("created_at")
+        if not isinstance(created, int):
+            return True
+        return created >= (now_ts() - days * 86400)
+
     def get_agent_report(self, branch_uid, report_uid):
         rows = self.db.query("SELECT * FROM agent_reports WHERE branch_uid=? AND report_uid=?",
                              (branch_uid, report_uid))
         if not rows:
             raise NotFoundError("unknown Agent Report for this branch")
         row = dict(rows[0])
+        if not self._agent_report_within_retention(branch_uid, row):
+            raise NotFoundError("Agent Report is outside the retention policy window")
         reasons = self._agent_report_stale_reasons(branch_uid, row)
         return self._decode_agent_report(row, stale=bool(reasons), stale_reasons=reasons)
 
@@ -129,11 +164,17 @@ class AgentReportMixin:
         if role_id:
             sql += " AND role_id=?"
             params.append(role_id)
-        sql += " ORDER BY created_at DESC,report_uid DESC LIMIT ?"
-        params.append(limit)
+        sql += " ORDER BY created_at DESC,report_uid DESC"
+        rows = [dict(raw) for raw in self.db.query(sql, tuple(params))]
+        days, max_count = self._agent_report_retention(branch_uid)
+        if days > 0:
+            cutoff = now_ts() - days * 86400
+            rows = [row for row in rows if not isinstance(row.get("created_at"), int) or row["created_at"] >= cutoff]
+        if max_count > 0:
+            rows = rows[:max_count]
+        rows = rows[:limit]
         result = []
-        for raw in self.db.query(sql, tuple(params)):
-            row = dict(raw)
+        for row in rows:
             reasons = self._agent_report_stale_reasons(branch_uid, row)
             result.append(self._decode_agent_report(row, stale=bool(reasons), stale_reasons=reasons))
         return result

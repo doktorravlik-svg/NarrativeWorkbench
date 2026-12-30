@@ -790,7 +790,8 @@ class WritingMixin:
         allowed = {"output_lang", "author_voice_sample", "canon_extract_after_accept",
                    "canon_extract_ask_on_accept", "pinned_facts", "world_info",
                    "preset_uid", "preset_by_role", "narrative_style", "narrative_style_by_branch",
-                   "module_style", "module_preferences", "continuity_filter_by_branch"}
+                   "module_style", "module_preferences", "continuity_filter_by_branch",
+                   "agent_report_retention_days", "agent_report_retention_max"}
         if not isinstance(fields, dict) or not fields or set(fields) - allowed:
             raise StorageError("invalid project metadata update")
         for key, value in fields.items():
@@ -876,6 +877,13 @@ class WritingMixin:
                             ci = bv.get("custom_instruction")
                             if ci is not None and (not isinstance(ci, str) or len(ci) > 1200):
                                 raise StorageError(key + " entry.custom_instruction must be text of at most 1200 characters or null")
+            elif key in ("agent_report_retention_days", "agent_report_retention_max"):
+                if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+                    raise StorageError(key + " must be an integer or null")
+                if isinstance(value, int):
+                    upper = 3650 if key.endswith("_days") else 10000
+                    if value < 0 or value > upper:
+                        raise StorageError(key + " is out of range")
             elif key == "continuity_filter_by_branch":
                 if value is not None and not isinstance(value, dict):
                     raise StorageError(key + " must be an object or null")

@@ -265,3 +265,13 @@ Only data that is already visible to the POV/participants, or that passes the ex
 - Pipeline: RP-guard -> user category/blocklist -> ACL fail-closed -> pinned-first prioritization -> budget cap.
 - Metrics: per-call `dropped_links_total` with reasons `not_found`, `inactive`, `acl_denied`, `actor_mismatch`, `user_blocked`; returned in preview/injection meta and emitted via DEBUG aggregate log (`branch_uid`, counts, safe id prefixes only).
 - Fact id seam: `_resolve_fact_record_uid(fact_id)` is passthrough today (`fact_id == ledger.record_uid`); future legacy mappings can be added without touching the loop.
+
+### 11.9 All module injectors implemented (bounded, opt-in)
+
+- `timeline`: `get_event_link_timeline` (POV/participants filter by character).
+- `character_arcs`: `get_character_arc` for allowed actors only.
+- `voice`: project metadata `author_voice_sample` presence/length only (no duplicate content).
+- `pacing`: `get_branch_manuscript_stats` deterministic summary.
+- `travel`: `get_character_location_timeline` transitions for allowed actors only.
+- `lexicon`: World Info keyword terms via `resolve_world_info` (keys only, no entry bodies).
+- RP/limited-POV safety: sensitive modules omit when RP without POV/participants; all remain bounded by shared module-context budget.

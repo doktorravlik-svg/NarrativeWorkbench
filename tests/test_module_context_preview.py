@@ -489,3 +489,17 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         }
         cfg = resolve_continuity_filter(self.a, "b1", "scene-1")
         self.assertEqual(cfg.blocked_uids, {"scene-fact"})
+
+    def test_previously_unavailable_modules_build_blocks(self):
+        self._set_project_meta({
+            "module_style": "novel",
+            "module_preferences": {
+                "timeline": True, "character_arcs": True, "voice": True,
+                "pacing": True, "travel": True, "lexicon": True,
+            },
+        })
+        text, meta = build_generation_module_context(self.a, branch_uid="b1", generation_mode="Novel")
+        self.assertIsInstance(text, str)
+        for mid in ("timeline", "character_arcs", "voice", "pacing", "travel", "lexicon"):
+            self.assertIn(f"[{mid}]", text)
+            self.assertIn(mid, meta.get("injected_modules") or [])

@@ -37,9 +37,8 @@ class ModulePolicyHostPreviewTests(unittest.TestCase):
         self.assertIn("context_inspector", result["enabled"])
         self.assertIn("continuity", result["enabled"])
         self.assertIn("plot_threads", result["enabled"])  # requested and available
-        self.assertNotIn("travel", result["enabled"])  # unavailable (cannot be enabled)
-        # travel is neither required nor recommended for novel style; it stays unavailable.
-        self.assertIn("travel", result["unavailable_selected"])
+        self.assertIn("travel", result["enabled"])  # requested and now available/injectable
+        self.assertNotIn("travel", result["unavailable_selected"])
         self.assertIn("plot_threads", result["enabled_injectable"])  # plot_threads injector is implemented (opt-in)
         self.assertNotIn("plot_threads", result["enabled_available_not_injectable_yet"])
         budget = result["budget_estimate"]

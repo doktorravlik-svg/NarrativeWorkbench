@@ -165,3 +165,16 @@ class AgentReportPersistenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_retention_policy_limits_report_listing(self):
+        import json
+        self.adapter.save_agent_report(make_report(self.adapter, request_uid="request-1"))
+        self.adapter.save_agent_report(make_report(self.adapter, request_uid="request-2"))
+        db = self.adapter.db.conn
+        db.execute("INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                   ("p1", "story-1", "Project", "", "{}", 1, 1))
+        db.execute("UPDATE writing_projects SET metadata=? WHERE story_uid='story-1'",
+                   (json.dumps({"agent_report_retention_max": 1}),))
+        db.commit()
+        listed = self.adapter.list_agent_reports("branch-1")
+        self.assertEqual(len(listed), 1)

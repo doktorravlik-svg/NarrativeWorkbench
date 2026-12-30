@@ -357,6 +357,24 @@ def build_generation_module_context(
                 agg = meta.setdefault("dropped_links_total", {})
                 for k, v in (built.get("dropped_links_total") or {}).items():
                     agg[k] = int(agg.get(k, 0)) + int(v or 0)
+        elif mid == "timeline":
+            built = _preview_timeline(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+            if built.get("status") == "omitted":
+                continue
+        elif mid == "character_arcs":
+            built = _preview_character_arcs(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+            if built.get("status") == "omitted":
+                continue
+        elif mid == "voice":
+            built = _preview_voice(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+        elif mid == "pacing":
+            built = _preview_pacing(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+        elif mid == "travel":
+            built = _preview_travel(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
+            if built.get("status") == "omitted":
+                continue
+        elif mid == "lexicon":
+            built = _preview_lexicon(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=5)
         else:
             continue
         lines = [f"[{mid}]"] + list(built.get("lines") or [])
@@ -782,6 +800,179 @@ def _preview_continuity(
     }
 
 
+def _allowed_actors(pov_char: Any, participants: Any) -> set[str]:
+    allowed: set[str] = set()
+    if isinstance(pov_char, str) and pov_char.strip():
+        allowed.add(pov_char.strip())
+    if isinstance(participants, list):
+        for p in participants:
+            if isinstance(p, str) and p.strip():
+                allowed.add(p.strip())
+    return allowed
+
+
+def _preview_timeline(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    getter = getattr(adapter, "get_event_link_timeline", None)
+    if getter is None:
+        raise RuntimeError("event timeline capability is unavailable")
+    result = getter(branch_uid)
+    links = result.get("links") if isinstance(result, dict) else []
+    if not isinstance(links, list):
+        links = []
+    allowed = _allowed_actors(pov_char, participants)
+    if _is_rp_like(generation_mode) and not allowed:
+        return {"status": "omitted", "reason": "omitted_for_rp_pov_safety", "lines": [], "source": "get_event_link_timeline", "items_total": 0, "items_included": 0, "trimmed_items": 0}
+    filtered = []
+    for link in links:
+        if not isinstance(link, dict):
+            continue
+        if allowed:
+            if link.get("character_uid") not in allowed:
+                continue
+        filtered.append(link)
+    lines = [f"links_total={len(filtered)}"]
+    for link in filtered[:item_limit]:
+        eid = _clip_text(link.get("event_id"), 60)
+        ltype = _clip_text(link.get("link_type"), 40)
+        lines.append(f"- event {eid} [{ltype}]")
+    trimmed = max(0, len(filtered) - min(len(filtered), item_limit))
+    if trimmed:
+        lines.append(f"- ... trimmed {trimmed} more item(s)")
+    return {"status": "ok", "lines": lines, "source": "get_event_link_timeline", "pov_filtered": bool(allowed), "items_total": len(filtered), "items_included": min(len(filtered), item_limit), "trimmed_items": trimmed}
+
+
+def _preview_character_arcs(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    allowed = _allowed_actors(pov_char, participants)
+    if _is_rp_like(generation_mode) and not allowed:
+        return {"status": "omitted", "reason": "omitted_for_rp_pov_safety", "lines": [], "source": "get_character_arc", "items_total": 0, "items_included": 0, "trimmed_items": 0}
+    if not allowed:
+        return {"status": "ok", "lines": ["character_arcs: requires_pov_or_participants"], "source": "get_character_arc", "pov_filtered": False, "items_total": 0, "items_included": 0, "trimmed_items": 0}
+    getter = getattr(adapter, "get_character_arc", None)
+    if getter is None:
+        raise RuntimeError("character arc capability is unavailable")
+    lines = [f"allowed_actors={len(allowed)}"]
+    included = 0
+    for actor in sorted(allowed)[:3]:
+        try:
+            arc = getter(branch_uid, actor)
+        except Exception:
+            continue
+        arc = arc if isinstance(arc, dict) else {}
+        parts = []
+        for key in ("ghost", "lie", "truth", "want", "need"):
+            v = _clip_text(arc.get(key), 40)
+            if v:
+                parts.append(f"{key}={v}")
+        if parts:
+            lines.append(f"- arc[{actor}]: " + "; ".join(parts))
+            included += 1
+        else:
+            lines.append(f"- arc[{actor}]: (empty)")
+    return {"status": "ok", "lines": lines, "source": "get_character_arc", "pov_filtered": True, "items_total": included, "items_included": included, "trimmed_items": 0}
+
+
+def _preview_voice(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    # Do not duplicate the Author Voice Sample block; report only its presence/length.
+    hierarchy = None
+    getter = getattr(adapter, "get_writing_hierarchy", None)
+    if callable(getter):
+        try:
+            hierarchy = getter(branch_uid) or {}
+        except Exception:
+            hierarchy = None
+    sample = None
+    if isinstance(hierarchy, dict):
+        project = hierarchy.get("project") or {}
+        meta = _parse_meta(project.get("metadata") if isinstance(project, dict) else None)
+        sample = meta.get("author_voice_sample")
+    if isinstance(sample, str) and sample.strip():
+        return {"status": "ok", "lines": [f"author_voice_sample_chars={len(sample.strip())}"], "source": "project_metadata", "pov_filtered": False, "items_total": 1, "items_included": 1, "trimmed_items": 0}
+    return {"status": "ok", "lines": ["author_voice_sample_chars=0"], "source": "project_metadata", "pov_filtered": False, "items_total": 0, "items_included": 0, "trimmed_items": 0}
+
+
+def _preview_pacing(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    getter = getattr(adapter, "get_branch_manuscript_stats", None)
+    if getter is None:
+        raise RuntimeError("manuscript stats capability is unavailable")
+    stats = getter(branch_uid)
+    total = stats.get("total") if isinstance(stats, dict) else None
+    if not isinstance(total, dict):
+        total = {}
+    words = int(total.get("words") or 0)
+    sentences = int(total.get("sentences") or 0)
+    scenes = int(total.get("scenes") or 0)
+    avg = round(words / scenes, 1) if scenes else 0
+    lines = [f"words={words} sentences={sentences} scenes={scenes} avg_words_per_scene={avg}"]
+    return {"status": "ok", "lines": lines, "source": "get_branch_manuscript_stats", "pov_filtered": False, "items_total": 0, "items_included": 0, "trimmed_items": 0}
+
+
+def _preview_travel(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    allowed = _allowed_actors(pov_char, participants)
+    if _is_rp_like(generation_mode) and not allowed:
+        return {"status": "omitted", "reason": "omitted_for_rp_pov_safety", "lines": [], "source": "get_character_location_timeline", "items_total": 0, "items_included": 0, "trimmed_items": 0}
+    if not allowed:
+        return {"status": "ok", "lines": ["travel: requires_pov_or_participants"], "source": "get_character_location_timeline", "pov_filtered": False, "items_total": 0, "items_included": 0, "trimmed_items": 0}
+    getter = getattr(adapter, "get_character_location_timeline", None)
+    if getter is None:
+        raise RuntimeError("character location timeline capability is unavailable")
+    lines = [f"allowed_actors={len(allowed)}"]
+    included = 0
+    for actor in sorted(allowed)[:3]:
+        try:
+            tl = getter(branch_uid, actor)
+        except Exception:
+            continue
+        if not isinstance(tl, dict):
+            continue
+        entries = tl.get("timeline")
+        seq = []
+        if isinstance(entries, list):
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                locs = entry.get("locations_after_scene")
+                if isinstance(locs, list) and locs:
+                    seq.append(",".join(str(x) for x in locs[:3] if isinstance(x, str) and x))
+        if seq:
+            lines.append(f"- travel[{actor}]: " + " -> ".join(seq[-3:]))
+            included += 1
+        else:
+            cur = tl.get("current_locations")
+            if isinstance(cur, list) and cur:
+                lines.append(f"- travel[{actor}]: current=" + ",".join(str(x) for x in cur[:3] if isinstance(x, str) and x))
+                included += 1
+    return {"status": "ok", "lines": lines, "source": "get_character_location_timeline", "pov_filtered": True, "items_total": included, "items_included": included, "trimmed_items": 0}
+
+
+def _preview_lexicon(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
+    getter = getattr(adapter, "resolve_world_info", None)
+    if getter is None:
+        raise RuntimeError("world info capability is unavailable")
+    wi = getter(branch_uid)
+    entries = wi.get("entries") if isinstance(wi, dict) else None
+    terms: list[str] = []
+    seen: set[str] = set()
+    if isinstance(entries, list):
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            for k in ("key", "keysecondary"):
+                vals = entry.get(k)
+                if isinstance(vals, list):
+                    for v in vals:
+                        if isinstance(v, str) and v.strip() and v.strip() not in seen:
+                            seen.add(v.strip())
+                            terms.append(v.strip())
+    total = len(terms)
+    lines = [f"lexicon_terms={total}"]
+    for term in terms[:item_limit]:
+        lines.append(f"- {_clip_text(term, 40)}")
+    trimmed = max(0, total - min(total, item_limit))
+    if trimmed:
+        lines.append(f"- ... trimmed {trimmed} more item(s)")
+    return {"status": "ok", "lines": lines, "source": "resolve_world_info", "pov_filtered": False, "items_total": total, "items_included": min(total, item_limit), "trimmed_items": trimmed}
+
+
 def preview_module_context(
     adapter,
     *,
@@ -866,7 +1057,7 @@ def preview_module_context(
             modules.append(entry)
             continue
 
-        if mid not in ("plot_threads", "graph_analysis", "mentions", "continuity"):
+        if mid not in ("plot_threads", "graph_analysis", "mentions", "continuity", "timeline", "character_arcs", "voice", "pacing", "travel", "lexicon"):
             entry["reason"] = "preview_not_implemented_yet"
             omitted.append({"id": mid, "reason": entry["reason"]})
             modules.append(entry)
@@ -880,8 +1071,20 @@ def preview_module_context(
                 built = _preview_graph_analysis(adapter, branch_uid=branch_uid, pov_char=pov_char, participants=participants, max_seq=max_seq, item_limit=item_limit)
             elif mid == "mentions":
                 built = _preview_mentions(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
-            else:
+            elif mid == "continuity":
                 built = _preview_continuity(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit, filter_config=continuity_filter)
+            elif mid == "timeline":
+                built = _preview_timeline(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+            elif mid == "character_arcs":
+                built = _preview_character_arcs(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+            elif mid == "voice":
+                built = _preview_voice(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+            elif mid == "pacing":
+                built = _preview_pacing(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+            elif mid == "travel":
+                built = _preview_travel(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
+            else:
+                built = _preview_lexicon(adapter, branch_uid=branch_uid, generation_mode=generation_mode, pov_char=pov_char, participants=participants, item_limit=item_limit)
         except Exception as e:
             entry["reason"] = "preview_error"
             entry["error"] = str(e)

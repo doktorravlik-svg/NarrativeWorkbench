@@ -2177,7 +2177,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                 "preset_by_role", "preset_mode", "preset_rules",
                                 "narrative_style", "narrative_style_by_branch",
                                 "module_style", "module_preferences",
-                                "continuity_filter_by_branch")
+                                "continuity_filter_by_branch",
+                                "agent_report_retention_days", "agent_report_retention_max")
                     if set(fields) - set(_allowed):
                         raise ValueError("fields contains unsupported keys")
                     for key in _allowed:
@@ -2260,6 +2261,13 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                         if set(bv) - allowed_ns:
                                             raise ValueError(key + " entry contains unsupported keys")
                                         compose_narrative_guidance(**bv)
+                        elif key in ("agent_report_retention_days", "agent_report_retention_max"):
+                            if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+                                raise ValueError(key + " must be an integer or null")
+                            if isinstance(value, int):
+                                upper = 3650 if key.endswith("_days") else 10000
+                                if value < 0 or value > upper:
+                                    raise ValueError(key + " is out of range")
                         elif key == "continuity_filter_by_branch":
                             if value is not None and not isinstance(value, dict):
                                 raise ValueError(key + " must be an object or null")

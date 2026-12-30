@@ -160,7 +160,7 @@ Accessibility, performance, responsive behavior, Windows launcher workflow, Kobo
 - [ ] Impact classification should distinguish direct source, explicit context reference, later downstream Candidate source, unknown stale dependency and not-stale (not re-verified in 3D docs sync).
 - [ ] Malformed persisted continuity metadata must be surfaced; absence of parseable declarations is not proof of an unmet prerequisite (not re-verified in 3D docs sync).
 - [x] Malformed Agent Role request fields validated before starting a worker; deterministic error mapping — implemented and covered by `test_agent_role_run_rejects_malformed_typed_fields_before_queueing`.
-- [x] Agent Role report export/copy implemented in UI (`agents.js`); retention cleanup still not implemented (reports are immutable/append-only).
+- [x] Agent Role report export/copy implemented in UI (`agents.js`); retention policy enforced at list/get visibility window (`agent_report_retention_days/max`, project metadata); report rows remain immutable/append-only.
 
 
 ## 7. Stabilized three-pane authoring UI
