@@ -1,0 +1,123 @@
+import json
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from novelforge_adapter import Adapter
+from novelforge_runtime.retrieval_orchestrator import preview_retrieval
+from novelforge_runtime.web import create_server
+
+REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
+
+
+class _FakeRuntime:
+    def __init__(self, adapter):
+        self.adapter = adapter
+        self.client = None
+        self.model = "mock-model"
+        self.profile = {}
+        self.profile_name = "default"
+        self.system_prompt_lang = "en"
+        self.role_provider_factory = None
+
+    def cancel_generation(self, request_uid):
+        return False
+
+
+def _seed(adapter):
+    adapter.ensure_branch("b1", "story-1", "chat-1")
+    adapter.db.conn.execute(
+        "INSERT INTO ledger (record_uid,branch_uid,rec_type,field_path,scope,"
+        "assertion_status,lifecycle_state,now_value,known_by,visibility,epistemic_role,"
+        "record_version,idempotency_key,cause,certainty,content_hash) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        ("r1", "b1", "fact", "f1", "mutable", "active", "active",
+         "lantern in the fog", "hero", "character", "unspecified", 1,
+         "r1", "test", "certain", "hash-1"),
+    )
+    adapter.db.conn.commit()
+
+
+class RetrievalPreviewTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        _seed(self.a)
+
+    def tearDown(self):
+        self.a.close()
+
+    def test_off_and_empty_query(self):
+        r = preview_retrieval(self.a, branch_uid="b1", query="lantern", mode="off")
+        self.assertEqual(r["effective_mode"], "off")
+        self.assertEqual(r["results"], [])
+        r2 = preview_retrieval(self.a, branch_uid="b1", query=" ", mode="auto")
+        self.assertEqual(r2["results"], [])
+
+    def test_auto_returns_lexical_results(self):
+        r = preview_retrieval(self.a, branch_uid="b1", query="lantern", mode="auto")
+        self.assertEqual(r["effective_mode"], "lexical")
+        self.assertFalse(r["degraded"])
+        self.assertTrue(r["results"])
+        first = r["results"][0]
+        self.assertEqual(first["source_kind"], "ledger")
+        self.assertIn("morphology", first["channels"])
+
+    def test_semantic_degrades_explicitly(self):
+        r = preview_retrieval(self.a, branch_uid="b1", query="lantern", mode="semantic")
+        self.assertTrue(r["degraded"])
+        self.assertEqual(r["degraded_reason"], "vector_store_unavailable")
+        self.assertEqual(r["effective_mode"], "lexical_degraded")
+        self.assertTrue(r["results"])
+
+    def test_invalid_mode(self):
+        with self.assertRaises(ValueError):
+            preview_retrieval(self.a, branch_uid="b1", query="x", mode="bogus")
+
+
+class RetrievalPreviewHttpTests(unittest.TestCase):
+    def setUp(self):
+        self.a = Adapter(":memory:", REGISTRY)
+        _seed(self.a)
+        self.server = create_server(self.a, _FakeRuntime(self.a), host="127.0.0.1", port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.port = self.server.server_address[1]
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+        self.a.close()
+
+    def _post(self, path, payload):
+        req = Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=10) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except HTTPError as e:
+            return e.code, json.loads(e.read().decode("utf-8"))
+
+    def test_preview_endpoint(self):
+        status, body = self._post("/api/retrieval/preview", {
+            "branch_uid": "b1", "query": "lantern", "mode": "auto",
+        })
+        self.assertEqual(status, 200)
+        preview = body.get("preview") or {}
+        self.assertEqual(preview.get("effective_mode"), "lexical")
+        self.assertTrue(preview.get("results"))
+
+    def test_preview_rejects_bad_mode(self):
+        status, body = self._post("/api/retrieval/preview", {
+            "branch_uid": "b1", "query": "x", "mode": "bogus",
+        })
+        self.assertEqual(status, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

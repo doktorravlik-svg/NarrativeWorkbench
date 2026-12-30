@@ -39,6 +39,7 @@ from .narrative_style import compose_narrative_guidance, NarrativeStylePresetSto
 from .module_policy import MODULE_IDS, STYLE_POLICIES
 from .module_policy_host import preview_module_policy
 from .module_context import preview_module_context, module_policy_readiness
+from .retrieval_orchestrator import preview_retrieval
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
@@ -2725,6 +2726,33 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     if pov_char is not None and not isinstance(pov_char, str):
                         raise ValueError("pov_char must be text")
                     result = inspect_narrative_style(settings or {}, generation_mode=mode, pov_char=pov_char)
+                    self._send(200, {"ok": True, "preview": result})
+                elif self.path == "/api/retrieval/preview":
+                    branch_uid = data.get("branch_uid")
+                    if not isinstance(branch_uid, str) or not branch_uid.strip():
+                        raise ValueError("branch_uid is required")
+                    query = data.get("query") or data.get("q") or ""
+                    if not isinstance(query, str):
+                        raise ValueError("query must be text")
+                    mode = data.get("mode", "auto")
+                    if not isinstance(mode, str):
+                        raise ValueError("mode must be text")
+                    pov_char = data.get("pov_char")
+                    if pov_char is not None and not isinstance(pov_char, str):
+                        raise ValueError("pov_char must be text")
+                    participants = data.get("participants")
+                    if participants is not None and (not isinstance(participants, list) or any(not isinstance(x, str) for x in participants)):
+                        raise ValueError("participants must be a list of strings")
+                    limit = data.get("limit", 10)
+                    if isinstance(limit, bool) or not isinstance(limit, int):
+                        raise ValueError("limit must be an integer")
+                    budget_tokens = data.get("budget_tokens")
+                    if budget_tokens is not None and (isinstance(budget_tokens, bool) or not isinstance(budget_tokens, int)):
+                        raise ValueError("budget_tokens must be an integer")
+                    result = preview_retrieval(
+                        adapter, branch_uid=branch_uid.strip(), query=query, mode=mode,
+                        pov_char=pov_char, participants=participants,
+                        limit=limit, budget_tokens=budget_tokens)
                     self._send(200, {"ok": True, "preview": result})
                 elif self.path == "/api/search/fts-repair":
                     branch_uid = data.get("branch_uid")
