@@ -1018,6 +1018,27 @@ class WritingMixin:
             return {}
         return parsed if isinstance(parsed, dict) else {}
 
+    def world_info_turn_snapshot(self, branch_uid):
+        """Derive a canonical accepted-turn descriptor from branch messages.
+
+        The identity uses the accepted message/swipe/revision triple plus the
+        ordinal in branch order. It is stable across regeneration of the same
+        accepted turn and changes on swipe/edit/branch forks.
+        """
+        if not isinstance(branch_uid, str) or not branch_uid.strip():
+            return None
+        rows = self.db.query(
+            "SELECT message_uid, current_swipe_uid, current_revision FROM messages "
+            "WHERE branch_uid=? ORDER BY rowid", (branch_uid,))
+        if not rows:
+            return None
+        ordinal = len(rows) - 1
+        last = rows[-1]
+        identity = "%s:%s:%s:%s:%d" % (
+            branch_uid, last["message_uid"], last["current_swipe_uid"] or "",
+            last["current_revision"], ordinal)
+        return {"identity": identity, "ordinal": ordinal, "history": {}}
+
     def resolve_world_info(self, branch_uid):
         """Normalized SillyTavern lorebook from project metadata, or ``None``.
 

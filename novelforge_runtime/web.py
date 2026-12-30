@@ -2979,8 +2979,83 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     action = data.get("action") or "preview"
                     if not isinstance(branch_uid, str) or not branch_uid.strip():
                         raise ValueError("branch_uid is required")
-                    if action not in ("preview", "confirm", "export", "classify", "unclassify"):
-                        raise ValueError("action must be preview, confirm, export, classify or unclassify")
+                    if action not in ("preview", "confirm", "export", "classify", "unclassify", "dry_run"):
+                        raise ValueError("action must be preview, confirm, export, classify, unclassify or dry_run")
+                    if action == "dry_run":
+                        from novelforge_adapter.world_info import (
+                            authorize_world_info_entry,
+                            dry_run_world_info,
+                            validate_world_info_policy_envelope,
+                        )
+                        stored = adapter.resolve_world_info(branch_uid)
+                        if stored is None:
+                            raise NotFoundError("no world info stored for this branch")
+                        scan_texts = data.get("scan_texts", [])
+                        if (not isinstance(scan_texts, list) or len(scan_texts) > 200
+                                or any(not isinstance(x, str) or len(x) > 20000 for x in scan_texts)):
+                            raise ValueError("scan_texts must be a list of up to 200 strings")
+                        pov_char = data.get("pov_char")
+                        if pov_char is not None and (not isinstance(pov_char, str) or len(pov_char) > 500):
+                            raise ValueError("pov_char must be text")
+                        participants = data.get("participants")
+                        if participants is not None and (not isinstance(participants, list)
+                                                         or any(not isinstance(x, str) for x in participants)):
+                            raise ValueError("participants must be a list of strings")
+                        state_snapshot = data.get("state_snapshot")
+                        if state_snapshot is None:
+                            state_snapshot = {}
+                        if not isinstance(state_snapshot, dict):
+                            raise ValueError("state_snapshot must be an object")
+                        turn = data.get("turn")
+                        if turn is not None:
+                            if not isinstance(turn, dict):
+                                raise ValueError("turn must be an object")
+                            state_snapshot = {**state_snapshot, "turn": turn}
+                        elif "turn" not in state_snapshot:
+                            derived = adapter.world_info_turn_snapshot(branch_uid)
+                            if derived is not None:
+                                state_snapshot = {**state_snapshot, "turn": derived}
+                        allowed_paths = data.get("allowed_paths")
+                        if allowed_paths is None:
+                            allowed_paths = frozenset([
+                                "scene.location", "scene.region", "scene.when_day",
+                                "knowledge.secret", "knowledge.knowledge", "knowledge.clue",
+                                "canon.appearance", "canon.atmosphere",
+                            ])
+                        else:
+                            if (not isinstance(allowed_paths, list) or len(allowed_paths) > 200
+                                    or any(not isinstance(x, str) or not x for x in allowed_paths)):
+                                raise ValueError("allowed_paths must be a list of strings")
+                            allowed_paths = frozenset(allowed_paths)
+                        decisions = dry_run_world_info(
+                            stored, scan_texts, state_snapshot=state_snapshot,
+                            allowed_paths=allowed_paths)
+                        by_uid = {}
+                        for entry in stored.get("entries") or []:
+                            if isinstance(entry, dict):
+                                by_uid[(type(entry.get("uid")), entry.get("uid"))] = entry
+                        out = []
+                        for decision in decisions:
+                            entry = by_uid.get((type(decision.get("uid")), decision.get("uid")))
+                            authorized = bool(
+                                entry is not None and isinstance(pov_char, str)
+                                and pov_char.strip()
+                                and authorize_world_info_entry(
+                                    entry, adapter.acl, pov_char, participants))
+                            if not authorized:
+                                out.append({
+                                    "uid": decision["uid"], "order": decision["order"],
+                                    "activated": False,
+                                    "reason": ("pov_filtered" if entry is not None
+                                               and validate_world_info_policy_envelope(entry)
+                                               else "source_policy_denied"),
+                                    "content": "", "authorized": False,
+                                })
+                            else:
+                                out.append({**decision, "authorized": True})
+                        self._send(200, {"ok": True, "dry_run": {
+                            "branch_uid": branch_uid, "entries": out}})
+                        return
                     if action == "export":
                         stored = adapter.resolve_world_info(branch_uid)
                         if stored is None:

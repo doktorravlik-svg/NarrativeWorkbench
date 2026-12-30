@@ -5,9 +5,11 @@ in the existing project ``metadata.world_info`` (no new table, no schema
 migration). Unknown ST fields are never dropped silently: they are preserved
 under ``extensions`` (``_novelforge_unknown``) and reported in the preview,
 and the export merges them back so a round-trip is lossless for fields this
-runtime does not interpret. Fields that NovelForge activation does not use
-(probability, sticky/cooldown/delay, recursion controls, insertion position)
-are likewise preserved and listed as ignored semantics in the preview.
+runtime does not interpret. Turn-scoped activation semantics (probability, sticky/cooldown/delay) and
+recursion controls are preserved and interpreted by the Adapter activation
+evaluator. Fields that activation still does not use (insertion position,
+group scoring, vectorization, automation id) are preserved and listed as
+ignored semantics in the preview.
 
 This module never touches the DB. Storage goes through
 Adapter.update_project_metadata(); activation lives in the Adapter context
@@ -54,10 +56,10 @@ _INT_FIELDS = {
 }
 _STR_FIELDS = ("comment", "group", "automationId")
 # Preserved on round-trip but not interpreted by NovelForge activation.
+# Turn-scoped probability/sticky/cooldown/delay and recursion controls are
+# interpreted in novelforge_adapter/world_info.py and are intentionally absent.
 IGNORED_SEMANTICS_FIELDS = (
-    "probability", "useProbability", "sticky", "cooldown", "delay",
-    "vectorized", "excludeRecursion", "preventRecursion",
-    "delayUntilRecursion", "position", "groupOverride", "useGroupScoring",
+    "vectorized", "position", "groupOverride", "useGroupScoring",
     "automationId",
 )
 _TOP_LEVEL_FIELDS = {

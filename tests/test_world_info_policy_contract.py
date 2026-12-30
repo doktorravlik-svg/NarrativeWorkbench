@@ -69,6 +69,7 @@ def test_production_selection_never_activates_unauthorized_constant_or_keyword()
     from novelforge_adapter.world_info import select_authorized_world_info_entries
     public = _entry("character", "world_fact", [])
     public.update(constant=True, order=1)
+    public["source_policy"]["source_hash"] = world_info_source_digest(public)
     private = _entry(known_by=["other"])
     private["uid"] = "private"
     private["source_policy"]["source_uid"] = "private"

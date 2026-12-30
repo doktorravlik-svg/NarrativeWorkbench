@@ -28,7 +28,7 @@ class StateConditionTests(unittest.TestCase):
             value = ["x"] if op in ("in", "not_in") else "x"
             result = evaluate_state_condition(
                 {"op": op, "path": "scene.missing", "value": value},
-                self.snapshot, self.allowed)
+                self.snapshot, self.allowed | {"scene.missing"})
             self.assertFalse(result["matched"])
 
     def test_missing_path_cannot_be_inverted_or_double_negated(self):

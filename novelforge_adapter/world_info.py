@@ -91,55 +91,204 @@ def _entry_matches(entry, book_scan_depth, scan_texts):
     return any(hits)  # AND_ANY (default)
 
 
+RECURSION_MAX_DEPTH = 4
+
+
+def _turn_state(state_snapshot):
+    """Extract an explicit accepted-turn descriptor (never inferred from prose)."""
+    if not isinstance(state_snapshot, dict):
+        return None
+    turn = state_snapshot.get("turn")
+    if not isinstance(turn, dict):
+        return None
+    ordinal = turn.get("ordinal")
+    if isinstance(ordinal, bool) or not isinstance(ordinal, int) or ordinal < 0:
+        ordinal = None
+    seed = turn.get("seed") or turn.get("identity") or turn.get("turn_id")
+    if not isinstance(seed, str) or not seed.strip():
+        seed = None
+    history = turn.get("history")
+    hist = {}
+    if isinstance(history, dict):
+        for key, value in history.items():
+            last = value.get("last_activated") if isinstance(value, dict) else value
+            if isinstance(last, bool) or not isinstance(last, int) or last < 0:
+                continue
+            hist[str(key)] = last
+    return {"ordinal": ordinal, "seed": seed, "history": hist}
+
+
+def _turn_gate(entry, uid, turn, *, matched):
+    """Deterministic delay/sticky/cooldown/probability gating.
+
+    Returns (decision_override, reason) where decision_override is True/False
+    when the turn state decides activation, or None when normal matching wins.
+    """
+    if turn is None:
+        return None, None
+    ordinal = turn["ordinal"]
+
+    def _nonneg(value):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            return 0
+        return value
+
+    sticky = _nonneg(entry.get("sticky"))
+    cooldown = _nonneg(entry.get("cooldown"))
+    delay = _nonneg(entry.get("delay"))
+    if matched and ordinal is not None and delay and ordinal < delay:
+        return False, "delayed"
+    last = turn["history"].get(str(uid))
+    if last is not None and ordinal is not None and ordinal > last:
+        delta = ordinal - last
+        if sticky and delta <= sticky:
+            return True, "sticky_active"
+        if cooldown and delta <= sticky + cooldown:
+            return False, "cooldown"
+    if matched and entry.get("useProbability"):
+        probability = _nonneg(entry.get("probability"))
+        if probability < 100:
+            seed = turn.get("seed")
+            if seed is not None:
+                digest = hashlib.sha256(("%s|%s" % (seed, uid)).encode("utf-8")).digest()
+                roll = int.from_bytes(digest[:4], "big") % 100
+                if roll >= probability:
+                    return False, "probability_roll"
+    return None, None
+
+
+def _static_block(entry, state_snapshot, allowed_paths):
+    uid = entry.get("uid")
+    if not evaluate_character_filter(
+            entry.get("characterFilter"),
+            character=state_snapshot.get("character", "") if isinstance(state_snapshot, dict) else "",
+            tags=state_snapshot.get("tags", ()) if isinstance(state_snapshot, dict) else (),
+            persona=state_snapshot.get("persona", "") if isinstance(state_snapshot, dict) else ""):
+        return "character_filter_mismatch"
+    if entry.get("disable"):
+        return "disabled"
+    if not isinstance(entry.get("content"), str) or not entry.get("content").strip():
+        return "empty_content"
+    if "state_condition" in entry:
+        try:
+            ok = evaluate_state_condition(
+                entry.get("state_condition"),
+                {} if state_snapshot is None else state_snapshot,
+                allowed_paths)["matched"]
+        except (ConditionValidationError, TypeError, ValueError):
+            ok = False
+        if not ok:
+            return "state_condition_false_or_invalid"
+    return None
+
+
 def evaluate_world_info_activation(world_info, scan_texts, *, state_snapshot=None, allowed_paths=frozenset()):
-    """Return deterministic per-entry dry-run decisions without mutating input."""
+    """Return deterministic per-entry dry-run decisions without mutating input.
+
+    Turn-scoped semantics (delay/sticky/cooldown/probability) are evaluated only
+    when the caller supplies an explicit accepted-turn descriptor under
+    ``state_snapshot["turn"]``. Recursion is evaluated only when the book sets
+    ``recursiveScanning``; depth is bounded and cycles are stopped by an
+    activated-set visited guard.
+    """
     if not isinstance(world_info, dict) or not isinstance(world_info.get("entries"), list):
         return []
     texts = [str(item) for item in (scan_texts or [])]
     book_depth = world_info.get("scanDepth")
     if isinstance(book_depth, bool) or not isinstance(book_depth, int):
         book_depth = 4
-    decisions = []
     entries = [entry for entry in world_info["entries"] if isinstance(entry, dict)]
     entries.sort(key=lambda entry: (
         entry.get("order", 100)
         if isinstance(entry.get("order"), int) and not isinstance(entry.get("order"), bool)
         else 100
     ))
-    for entry in entries:
+    turn = _turn_state(state_snapshot)
+    recursive = bool(world_info.get("recursiveScanning"))
+    max_depth = world_info.get("recursionDepth")
+    if isinstance(max_depth, bool) or not isinstance(max_depth, int) or not 0 <= max_depth <= 100:
+        max_depth = RECURSION_MAX_DEPTH
+    static = [_static_block(entry, state_snapshot, allowed_paths) for entry in entries]
+    pending = {i for i, reason in enumerate(static) if reason is None}
+    activated = {}
+    blocked = {}
+    pass_texts = list(texts)
+    boundary_texts = []
+    for depth in range(0, max_depth + 1):
+        if not pending:
+            break
+        added_texts = []
+        progressed = False
+        for idx in sorted(pending, key=lambda i: (
+                entries[i].get("order", 100)
+                if isinstance(entries[i].get("order"), int) and not isinstance(entries[i].get("order"), bool)
+                else 100)):
+            entry = entries[idx]
+            uid = entry.get("uid")
+            if depth == 0 and entry.get("delayUntilRecursion"):
+                continue
+            if depth > 0 and entry.get("excludeRecursion"):
+                continue
+            matched_reason = None
+            if entry.get("constant"):
+                if depth == 0:
+                    matched_reason = "constant"
+            elif _entry_matches(entry, book_depth, pass_texts):
+                matched_reason = "keyword_match" if depth == 0 else "recursion_match"
+            override, gate_reason = _turn_gate(entry, uid, turn, matched=bool(matched_reason))
+            if override is False:
+                blocked[idx] = gate_reason
+                pending.discard(idx)
+                progressed = True
+                continue
+            if override is True:
+                activated[idx] = gate_reason
+                pending.discard(idx)
+                progressed = True
+                if recursive and not entry.get("preventRecursion"):
+                    content = str(entry.get("content") or "")
+                    (added_texts if depth < max_depth else boundary_texts).append(content)
+                continue
+            if matched_reason:
+                activated[idx] = matched_reason
+                pending.discard(idx)
+                progressed = True
+                if recursive and not entry.get("preventRecursion"):
+                    content = str(entry.get("content") or "")
+                    (added_texts if depth < max_depth else boundary_texts).append(content)
+        if added_texts:
+            pass_texts.extend(added_texts)
+        if depth > 0 and not progressed and not added_texts:
+            break
+    boundary_scan = pass_texts + boundary_texts
+    decisions = []
+    for idx, entry in enumerate(entries):
         uid = entry.get("uid")
-        condition = entry.get("state_condition")
-        condition_ok = True
-        if "state_condition" in entry:
-            try:
-                condition_ok = evaluate_state_condition(condition, {} if state_snapshot is None else state_snapshot, allowed_paths)["matched"]
-            except (ConditionValidationError, TypeError, ValueError):
-                condition_ok = False
-        if not evaluate_character_filter(
-                entry.get("characterFilter"),
-                character=state_snapshot.get("character", "") if isinstance(state_snapshot, dict) else "",
-                tags=state_snapshot.get("tags", ()) if isinstance(state_snapshot, dict) else (),
-                persona=state_snapshot.get("persona", "") if isinstance(state_snapshot, dict) else ""):
-            reason = "character_filter_mismatch"
-        elif entry.get("disable"):
-            reason = "disabled"
-        elif not isinstance(entry.get("content"), str) or not entry["content"].strip():
-            reason = "empty_content"
-        elif not condition_ok:
-            reason = "state_condition_false_or_invalid"
-        elif entry.get("constant"):
-            reason = "constant"
-        elif _entry_matches(entry, book_depth, texts):
-            reason = "keyword_match"
+        if idx in activated:
+            reason = activated[idx]
+            activated_flag = True
+        elif idx in blocked:
+            reason = blocked[idx]
+            activated_flag = False
+        elif static[idx] is not None:
+            reason = static[idx]
+            activated_flag = False
         else:
-            reason = "no_match"
+            # Recursion depth cap: the entry would match text produced at the
+            # last permitted pass, so report the cap instead of silently hiding.
+            if (recursive and not entry.get("excludeRecursion")
+                    and _entry_matches(entry, book_depth, boundary_scan)):
+                reason = "recursion_cap"
+            else:
+                reason = "no_match"
+            activated_flag = False
         decisions.append({
             "uid": uid,
             "order": entry.get("order") if isinstance(entry.get("order"), int)
                      and not isinstance(entry.get("order"), bool) else 100,
-            "activated": reason in ("constant", "keyword_match"),
+            "activated": activated_flag,
             "reason": reason,
-            "content": entry.get("content", "") if reason in ("constant", "keyword_match") else "",
+            "content": entry.get("content", "") if activated_flag else "",
         })
     return decisions
 
@@ -158,20 +307,35 @@ def dry_run_world_info(world_info, scan_texts, **state):
 
 
 def world_info_source_digest(entry):
-    """Hash the host-owned identity and exact text covered by its ACL envelope."""
+    """Hash the host-owned identity and all activation-relevant entry fields.
+
+    The ACL envelope binds the exact content, keys and activation metadata
+    (state_condition, probability, sticky/cooldown/delay, recursion controls,
+    order/filters). The envelope itself and the host-owned revision counter are
+    excluded so that classifying an entry can compute its own content digest.
+    """
+    if not isinstance(entry, dict):
+        return None
     uid = entry.get("uid")
-    content = entry.get("content")
     if (isinstance(uid, bool) or not isinstance(uid, (str, int))
             or (isinstance(uid, int) and abs(uid) > 9007199254740991)
-            or (isinstance(uid, str) and not uid.strip()) or not isinstance(content, str)):
+            or (isinstance(uid, str) and not uid.strip())
+            or not isinstance(entry.get("content"), str)):
         return None
-    payload = json.dumps([uid, content], ensure_ascii=False, separators=(",", ":"))
+    resource = {key: value for key, value in entry.items()
+                if key not in ("source_policy", "host_revision")}
+    try:
+        payload = json.dumps(
+            {"uid": uid, "resource": resource},
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError):
+        return None
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
-    """Validate a host-supplied per-entry ACL envelope; never infer legacy access."""
-    if not isinstance(entry, dict) or acl is None or not isinstance(pov_uid, str) or not pov_uid.strip():
+def validate_world_info_policy_envelope(entry):
+    """Return True only for a current, host-shaped, hash-bound policy envelope."""
+    if not isinstance(entry, dict):
         return False
     policy = entry.get("source_policy")
     if not isinstance(policy, dict):
@@ -195,7 +359,16 @@ def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
         return False
     if visibility == "author_only" or (role in ("character_belief", "rumor") and not known_by):
         return False
-    record = dict(policy, rec_type="writing_source")
+    return True
+
+
+def authorize_world_info_entry(entry, acl, pov_uid, participants=None):
+    """Validate a host-supplied per-entry ACL envelope; never infer legacy access."""
+    if not isinstance(entry, dict) or acl is None or not isinstance(pov_uid, str) or not pov_uid.strip():
+        return False
+    if not validate_world_info_policy_envelope(entry):
+        return False
+    record = dict(entry["source_policy"], rec_type="writing_source")
     try:
         allowed, _ = acl.can_inject(record, pov_uid, participants)
         return bool(allowed and acl.can_narrate(record, pov_uid))

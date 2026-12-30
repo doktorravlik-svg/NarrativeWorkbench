@@ -197,7 +197,8 @@ class MapperTests(unittest.TestCase):
         self.assertEqual(report["entry_count"], 3)
         self.assertEqual(report["unknown_top_level_fields"], ["fooTop"])
         self.assertIn("customField", report["entries"][0]["unknown_fields"])
-        self.assertIn("probability", report["entries"][0]["ignored_fields"])
+        # probability is interpreted by 4B turn-scoped activation, not ignored.
+        self.assertNotIn("probability", report["entries"][0]["ignored_fields"])
         exported = build_world_info_export(normalized)
         self.assertEqual(exported["entries"]["0"]["content"],
                          "Alice guards the gate.")
@@ -1044,7 +1045,9 @@ class NativeWorldInfoBatchContractTests(unittest.TestCase):
     def test_prefilter_suppresses_denied_sentinel_before_scan(self):
         from novelforge_adapter.world_info import select_world_info_entries
         entries = [self.entry(1, "allowed", ["alice"]), self.entry("1", "DENIED_SENTINEL", ["bob"])]
-        entries[0]["constant"] = entries[1]["constant"] = True
+        for entry in entries:
+            entry["constant"] = True
+            entry["source_policy"]["source_hash"] = self.digest(entry)
         result = self.call([{"name": "book", "entries": entries}], [self.snapshot("book", entries)])
         self.assertTrue(result["allowed"])
         self.assertEqual(result["pov_uid"], "alice")

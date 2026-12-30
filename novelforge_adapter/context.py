@@ -306,6 +306,9 @@ class ContextMixin:
                 ["scene." + field for field in self.WORLD_INFO_SCENE_FIELDS]
                 + list(self.WORLD_INFO_KNOWLEDGE_PATHS)
                 + ["canon." + field for field in self.WORLD_INFO_CANON_FIELDS])
+            turn_snapshot = self.world_info_turn_snapshot(branch_uid)
+            if turn_snapshot is not None:
+                state_snapshot["turn"] = turn_snapshot
             # Production selector always authorizes before evaluating activation.
             for decision in select_authorized_world_info_entries(
                 world_info, scan_texts, acl=self.acl, pov_uid=pov_char,
