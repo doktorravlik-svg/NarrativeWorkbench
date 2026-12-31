@@ -6,11 +6,14 @@ Covers preset catalog/get/export (GET) and png/save/delete/preview/import/mix
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import uuid
+from datetime import datetime, timezone
 from urllib.parse import parse_qs, quote
 
 from .preset_png import export_preset_png, import_preset_png, preview_preset_png
-from .presets import PresetNotFoundError, UID_RE
+from .presets import PresetNotFoundError, PresetStore, UID_RE
 from .runtime_helpers import read_project_metadata
 from .web_helpers import _preset_store_for
 
@@ -236,3 +239,104 @@ def handle_presets_mutation_post(handler, data) -> None:
         handler._send(201, {"ok": True, "result": result})
     else:
         _handle_preset_mix(handler, data, store)
+
+
+def handle_presets_undo_post(handler, adapter, data) -> None:
+    branch_uid = data.get("branch_uid")
+    if not isinstance(branch_uid, str) or not branch_uid.strip():
+        raise ValueError("branch_uid is required")
+    hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
+    project = hierarchy.get("project") or {}
+    metadata = project.get("metadata") if isinstance(project, dict) else {}
+    if isinstance(metadata, str):
+        metadata = json.loads(metadata or "{}")
+    if not isinstance(metadata, dict):
+        metadata = {}
+    journal = metadata.get("preset_change_journal")
+    journal = list(journal) if isinstance(journal, list) else []
+    latest = journal[-1] if journal and isinstance(journal[-1], dict) else None
+    if latest is None or latest.get("action") != "auto_switch":
+        raise ValueError("There is no automatic preset switch to undo")
+    expected_current = latest.get("new_uid")
+    current_config = {key: metadata.get(key) for key in
+                      ("preset_mode", "preset_uid", "preset_by_role", "preset_rules")}
+    current_hash = hashlib.sha256(json.dumps(
+        current_config, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":")).encode("utf-8")).hexdigest()
+    if current_hash != latest.get("project_config_hash"):
+        raise ValueError("Project preset settings changed after this journal entry; refresh before undo")
+    previous_uid = latest.get("old_uid") or "builtin_default"
+    version = adapter.get_state_version(branch_uid)
+    restored_config = dict(current_config)
+    restored_config["preset_mode"] = "manual"
+    restored_config["preset_uid"] = previous_uid
+    restored_hash = hashlib.sha256(json.dumps(
+        restored_config, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":")).encode("utf-8")).hexdigest()
+    undo_entry = {
+        "event_id": "preset-" + uuid.uuid4().hex,
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "old_uid": expected_current,
+        "new_uid": previous_uid,
+        "project_default_uid": str(metadata.get("preset_uid") or "")[:80],
+        "project_config_hash": restored_hash,
+        "reason": "Undo automatic preset switch",
+        "mode": "manual",
+        "scene_tags": list(latest.get("scene_tags") or [])[:20],
+        "action": "undo",
+    }
+    journal.append(undo_entry)
+    result = adapter.update_project_metadata(branch_uid, {
+        "preset_uid": previous_uid,
+        "preset_mode": "manual",
+        "preset_change_journal": journal[-100:],
+    }, version)
+    handler._send(200, {"ok": True, "preset_uid": previous_uid,
+                        "preset_mode": "manual", "undo": undo_entry,
+                        "hierarchy": result,
+                        "state_version": adapter.get_state_version(branch_uid)})
+
+
+def handle_presets_dry_run_post(handler, adapter, data) -> None:
+    store = _preset_store_for(handler)
+    branch_uid = data.get("branch_uid")
+    prompt = data.get("prompt", "")
+    scene_tags = data.get("scene_tags", [])
+    role_id = data.get("role_id")
+    if not isinstance(branch_uid, str) or not branch_uid.strip():
+        raise ValueError("branch_uid is required")
+    if not isinstance(prompt, str) or len(prompt) > 20000:
+        raise ValueError("prompt must be text of at most 20000 characters")
+    if (not isinstance(scene_tags, list) or len(scene_tags) > 20
+            or any(not isinstance(tag, str) or not tag.strip() for tag in scene_tags)):
+        raise ValueError("scene_tags must be an array of at most 20 non-empty strings")
+    if role_id is not None and (not isinstance(role_id, str) or len(role_id) > 80):
+        raise ValueError("role_id must be text of at most 80 characters")
+    auto_match_tags = data.get("auto_match_tags", False)
+    if not isinstance(auto_match_tags, bool):
+        raise ValueError("auto_match_tags must be a boolean")
+    payload = {"branch_uid": branch_uid, "prompt": prompt}
+    if data.get("preset_uid") is not None:
+        payload["preset_uid"] = data.get("preset_uid")
+    uid, reason, resolved, sampling = handler._resolve_preset_for(
+        payload, role_id=role_id, scene_tags=scene_tags,
+        auto_match_tags=auto_match_tags)
+    if not uid or resolved is None:
+        raise PresetNotFoundError("Resolved preset is unavailable: " + str(uid))
+    order = PresetStore._extract_flat_order(resolved.get("prompt_order", []))
+    active = [item["identifier"] for item in order if item.get("enabled")]
+    inactive = [item["identifier"] for item in order if not item.get("enabled")]
+    metadata = (adapter.get_writing_hierarchy(branch_uid) or {}).get("project", {}).get("metadata", {})
+    if isinstance(metadata, str):
+        metadata = json.loads(metadata or "{}")
+    handler._send(200, {"ok": True, "dry_run": {
+        "preset_uid": uid, "reason": reason,
+        "mode": (metadata or {}).get("preset_mode", "semi_auto") if isinstance(metadata, dict) else "semi_auto",
+        "scene_tags": scene_tags, "active_modules": active,
+        "inactive_modules": inactive, "sampling": sampling or {},
+        "estimated_tokens": store.render_system_preview(resolved).get("estimated_tokens")
+            if hasattr(store, "render_system_preview") else None,
+        "journal_entries": len((metadata or {}).get("preset_change_journal", []))
+            if isinstance(metadata, dict) else 0,
+        "mutated_project": False, "generation_started": False,
+    }})
