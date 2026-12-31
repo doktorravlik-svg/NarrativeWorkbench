@@ -54,7 +54,7 @@ class SummaryTaintTests(unittest.TestCase):
             "b1",uid,version,1,actor="author",reason="approved privacy purge",now=100)
 
     def test_schema_and_append_only_audit(self):
-        self.assertEqual(SCHEMA_VERSION,"0.2.10")
+        self.assertEqual(SCHEMA_VERSION,"0.2.11")
         self.assertEqual(self.adapter.db.query(
             "SELECT COUNT(*) AS n FROM branch_summary_taint")[0]["n"],0)
         self.add_author_only()

@@ -6,7 +6,7 @@ SCHEMA_VERSION / ADAPTER_RELEASE ниже. Тесты: python -m unittest discov
 import re, os, json, hashlib, sqlite3, time, uuid, threading, importlib.util
 from novelforge_maintenance import MaintenanceLease
 
-SCHEMA_VERSION = "0.2.10"
+SCHEMA_VERSION = "0.2.11"
 ADAPTER_RELEASE = "0.2.3.0-rc1"
 CORE_COMPAT = ">=2.2.4,<2.3"
 ROLLBACK_MAX_RETRIES = 3
@@ -46,6 +46,23 @@ def sha256(obj):
 
 def now_ts():
     return int(time.time())
+
+
+def sqlite_variable_limit(db):
+    """Return SQLite host-parameter limit for one connection (fallback 999)."""
+    try:
+        value = db.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
+    except (AttributeError, TypeError):
+        value = 999
+    value = int(value or 999)
+    return max(1, value)
+
+
+def chunk_size_for_sqlite(db, reserve=2):
+    """Safe IN-list chunk size below SQLite host-parameter limit."""
+    limit = sqlite_variable_limit(db)
+    reserve = max(0, int(reserve))
+    return max(1, min(400, (limit - reserve) // 2))
 
 def parse_known(text):
     """known_by как массив. Поддержка JSON-массива, строки через запятую и готового списка."""

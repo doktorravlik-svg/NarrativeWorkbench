@@ -12,7 +12,7 @@ Covers:
 - Stress fixture with chunking and limit_reached
 - NetworkX parity cross-check
 - HTTP routes: GET /api/impact optional params and POST /api/impact/context-pack
-- No schema migration; SCHEMA_VERSION stays 0.2.10
+- Impact graph itself requires no schema migration; current SCHEMA_VERSION is 0.2.11
 """
 import json
 import os
@@ -597,7 +597,7 @@ class TestSchemaVersionAndContract(ImpactGraphTestBase):
 
     def test_schema_version_no_migration_0_2_10(self):
         from novelforge_adapter.common import SCHEMA_VERSION
-        self.assertEqual(SCHEMA_VERSION, "0.2.10")
+        self.assertEqual(SCHEMA_VERSION, "0.2.11")
 
     def test_impact_graph_contract_explicit_refs_only(self):
         self.assertIn("explicit-refs-only", IMPACT_GRAPH_CONTRACT)

@@ -450,8 +450,13 @@ class WritingMixin:
                          "VALUES (?,?,?,'drafting',?,'{}',?) ON CONFLICT(branch_uid,object_type,object_uid) "
                          "DO UPDATE SET outline_text=excluded.outline_text,updated_at=excluded.updated_at",
                          (branch_uid, object_type, object_uid, outline_text, now_ts()))
-            # writing_object_state triggers own the version bump for this mutation;
-            # verify the exact delta rather than incrementing the branch a second time.
+            # writing_object_state triggers bump version when tracked columns change.
+            # If the UPSERT is a same-second no-op, the trigger does not fire; this
+            # conditional bump matches only the pre-trigger version, so the total
+            # delta is always exactly +1.
+            self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                         "WHERE branch_uid=? AND state_version=?",
+                         (branch_uid, expected_version))
             if self.get_state_version(branch_uid) != expected_version + 1:
                 raise VersionConflict("branch state changed while saving outline")
             result = self.get_writing_target(branch_uid, object_type, object_uid)
@@ -507,6 +512,10 @@ class WritingMixin:
                 "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
                 "metadata=excluded.metadata,updated_at=excluded.updated_at",
                 (branch_uid, object_type, object_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
+            # writing_object_state triggers bump version when tracked columns change.
+            # If the UPSERT is a same-second no-op, the trigger does not fire; this
+            # conditional bump matches only the pre-trigger version, so the total
+            # delta is always exactly +1.
             self.db.exec("UPDATE branches SET state_version=state_version+1 "
                          "WHERE branch_uid=? AND state_version=?",
                          (branch_uid, expected_version))
@@ -1476,6 +1485,13 @@ class WritingMixin:
                 "ON CONFLICT(branch_uid,object_type,object_uid) DO UPDATE SET "
                 "metadata=excluded.metadata,updated_at=excluded.updated_at",
                 (branch_uid, scene_uid, json.dumps(metadata, ensure_ascii=False), now_ts()))
+            # writing_object_state triggers bump version when tracked columns change.
+            # If the UPSERT is a same-second no-op, the trigger does not fire; this
+            # conditional bump matches only the pre-trigger version, so the total
+            # delta is always exactly +1.
+            self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                         "WHERE branch_uid=? AND state_version=?",
+                         (branch_uid, expected_version))
             if self.get_state_version(branch_uid) != expected_version + 1:
                 raise VersionConflict("branch state changed while saving scene structure")
             result = self.get_writing_target(branch_uid, "scene", scene_uid)

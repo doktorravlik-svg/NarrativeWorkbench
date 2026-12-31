@@ -706,19 +706,18 @@ class LedgerMixin:
             source_revision = rows[0]["current_revision"] if rows else 1
         if not isinstance(source_revision, int) or source_revision < 1:
             raise StorageError("source_revision must be a positive integer")
-        # staging вне транзакции (только чтение/валидация)
-        staged = self._stage(branch_uid, records, message_uid, swipe_uid, user_correction,
-                             source_revision, expected_version)
-
         txid = str(uuid.uuid4())
 
-        # --- единая транзакция БД ---
+        # --- begin atomic commit ---
         self.db.begin()
         try:
             current = self.get_state_version(branch_uid)
             if current != expected_version:
                 self.db.rollback()
                 raise VersionConflict("expected %d, got %d" % (expected_version, current))
+            # Stage inside the transaction so quarantine writes and dedupe reads are atomic.
+            staged = self._stage(branch_uid, records, message_uid, swipe_uid, user_correction,
+                                 source_revision, expected_version)
 
             if not staged:
                 # Internal finalizers (e.g. Canon Proposal state transition) must

@@ -126,10 +126,6 @@ class BranchMixin:
             tables["summaries"] = []
             tables["memory_summaries"] = []
             tables["memory_summary_lineage"] = []
-            if "memory_outbox" in tables:
-                tables["memory_outbox"] = [
-                    row for row in tables["memory_outbox"]
-                    if row.get("task_type") not in ("generate_summary", "generate_chapter_summary_rollup")]
         deps = self.db.query(
             "SELECT d.* FROM record_deps d JOIN ledger p ON p.record_uid=d.parent_record_uid "
             "JOIN ledger c ON c.record_uid=d.child_record_uid WHERE p.branch_uid=? AND c.branch_uid=? "
@@ -431,13 +427,19 @@ class BranchMixin:
                 ") SELECT record_uid FROM component ORDER BY record_uid",
                 (record_uid,))
             component_uids = [r["record_uid"] for r in component_rows]
-            placeholders = ",".join("?" for _ in component_uids)
-            source_rows = [dict(r) for r in self.db.query(
-                "SELECT * FROM ledger WHERE record_uid IN (" + placeholders + ") "
-                "ORDER BY record_uid", tuple(component_uids))]
-            by_uid = {r["record_uid"]: r for r in source_rows}
+            by_uid = {}
+            chunk = chunk_size_for_sqlite(self.db, reserve=1)
+            for offset in range(0, len(component_uids), chunk):
+                batch = component_uids[offset:offset + chunk]
+                placeholders = ",".join("?" for _ in batch)
+                rows = self.db.query(
+                    "SELECT * FROM ledger WHERE record_uid IN (" + placeholders + ") "
+                    "ORDER BY record_uid", tuple(batch))
+                for row in rows:
+                    by_uid[row["record_uid"]] = dict(row)
             if set(by_uid) != set(component_uids):
                 raise StorageError("ledger dependency component contains a missing endpoint")
+            source_rows = [by_uid[uid] for uid in component_uids]
             for uid, row in by_uid.items():
                 if row["branch_uid"] != source_uid:
                     raise StorageError(
@@ -446,12 +448,23 @@ class BranchMixin:
                     raise StorageError(
                         "ledger dependency component contains inactive record %s" % uid)
 
-            deps = [dict(r) for r in self.db.query(
-                "SELECT parent_record_uid,child_record_uid FROM record_deps "
-                "WHERE parent_record_uid IN (" + placeholders + ") "
-                "AND child_record_uid IN (" + placeholders + ") "
-                "ORDER BY parent_record_uid,child_record_uid",
-                tuple(component_uids) + tuple(component_uids))]
+            deps = []
+            seen_deps = set()
+            for offset in range(0, len(component_uids), chunk):
+                batch = component_uids[offset:offset + chunk]
+                placeholders = ",".join("?" for _ in batch)
+                rows = self.db.query(
+                    "SELECT parent_record_uid,child_record_uid FROM record_deps "
+                    "WHERE parent_record_uid IN (" + placeholders + ") "
+                    "ORDER BY parent_record_uid,child_record_uid",
+                    tuple(batch))
+                for row in rows:
+                    key = (row["parent_record_uid"], row["child_record_uid"])
+                    if key in seen_deps:
+                        continue
+                    seen_deps.add(key)
+                    deps.append(dict(row))
+            deps.sort(key=lambda d: (d["parent_record_uid"], d["child_record_uid"]))
             if any(d["parent_record_uid"] not in by_uid or
                    d["child_record_uid"] not in by_uid for d in deps):
                 raise StorageError("ledger dependency closure is incomplete")
@@ -792,6 +805,16 @@ class BranchMixin:
                     version = self.get_state_version(target_uid)
                     for kind in ("one_line", "detailed"):
                         self._schedule_chapter_rollup_in_transaction(target_uid, chapter[0]["chapter_uid"], version, kind)
+            # object_state delete+insert and note/beat inserts bump version via triggers.
+            expected_target_version = (
+                target_version
+                + len(notes)
+                + len(beats)
+                + (1 if source_state else 0)
+                + (1 if (source_state and bool(target_rows)) else 0)
+            )
+            if self.get_state_version(target_uid) != expected_target_version:
+                raise VersionConflict("unexpected target branch version delta during scene cherry-pick")
             result = {"scene_uid": scene_uid, "drafts": len(drafts),
                       "notes": len(notes), "beats": len(beats),
                       "source_branch_uid": source_uid, "target_branch_uid": target_uid,

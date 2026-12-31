@@ -125,6 +125,7 @@ class SchemaMixin(ChapterRollupArchiveMixin):
                 ("0.2.8", self._mig_028),
                 ("0.2.9", self._mig_029),
                 ("0.2.10", self._mig_0210),
+                ("0.2.11", self._mig_0211),
             ]
             for ver, fn in steps:
                 if prev is None or self._ver_tuple(prev) < self._ver_tuple(ver):
@@ -625,6 +626,23 @@ END"""
             SELECT RAISE(ABORT,'scene delete receipts are append-only'); END""")
         if self.db.query("PRAGMA foreign_key_check"):
             raise StorageError("foreign_key_check failed after schema 0.2.10 migration")
+
+    def _mig_0211(self):
+        """Schema 0.2.11: resync FTS note title when note_type changes."""
+        self.db.exec("DROP TRIGGER IF EXISTS trg_fts_scene_note_update")
+        self.db.exec(
+            """CREATE TRIGGER trg_fts_scene_note_update AFTER UPDATE OF lifecycle_state,content,note_type ON writing_scene_notes
+               BEGIN
+               DELETE FROM fts_narrative WHERE source_kind='scene_note' AND source_uid=NEW.note_uid;
+               INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body)
+               SELECT NEW.branch_uid,'scene_note',NEW.note_uid,NEW.scene_uid,NEW.note_type,NEW.content
+               WHERE NEW.lifecycle_state='active';
+               END""")
+        self.db.exec("DELETE FROM fts_narrative WHERE source_kind='scene_note'")
+        self.db.exec(
+            "INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body) "
+            "SELECT branch_uid,'scene_note',note_uid,scene_uid,note_type,content "
+            "FROM writing_scene_notes WHERE lifecycle_state='active'")
 
     def _verify_book_lifecycle_and_scene_delete_schema(self):
         ddl = self.db.query("SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_object_state'")

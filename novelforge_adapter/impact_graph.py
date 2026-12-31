@@ -294,17 +294,11 @@ class ImpactGraphMixin:
 
     @staticmethod
     def _impact_variable_limit(db):
-        try:
-            value = db.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
-        except (AttributeError, TypeError):
-            value = 999
-        value = int(value or 999)
-        return max(1, value)
+        return sqlite_variable_limit(db)
 
     def _impact_chunk_size(self, reserve=2):
         # Keep well below SQLite's host-parameter limit (fallback 999).
-        limit = self._impact_variable_limit(self.db)
-        return max(1, min(400, (limit - reserve) // 2))
+        return chunk_size_for_sqlite(self.db, reserve=reserve)
 
     @staticmethod
     def _impact_scene_summary(row, role=None):
