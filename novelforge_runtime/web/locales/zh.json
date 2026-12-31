@@ -42,7 +42,8 @@
       "providerOffline": "提供商离线",
       "providerUnchecked": "提供商尚未检查",
       "providerBadgeTitle": "推理提供商: {label}。数据库: 本地 SQLite。运行诊断和提供商状态。",
-      "runtimeDiagnostics": "运行时诊断"
+      "runtimeDiagnostics": "运行时诊断",
+      "runtimeUnavailable": "Runtime status unavailable"
     },
     "diagnostics": {
       "summary": "运行时诊断",

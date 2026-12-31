@@ -42,7 +42,8 @@
       "providerOffline": "Fournisseur hors ligne",
       "providerUnchecked": "Fournisseur pas encore vérifié",
       "providerBadgeTitle": "Fournisseur d'inférence : {label}. Base de données : SQLite local. Lancez Diagnostics et le statut du fournisseur.",
-      "runtimeDiagnostics": "Diagnostics d'exécution"
+      "runtimeDiagnostics": "Diagnostics d'exécution",
+      "runtimeUnavailable": "Runtime status unavailable"
     },
     "diagnostics": {
       "summary": "Diagnostics d'exécution",

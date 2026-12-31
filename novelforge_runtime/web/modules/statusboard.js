@@ -40,7 +40,9 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     $("connection").classList.add("status", p.ok ? "good" : "bad");
     // An idle, unreachable local endpoint is a neutral Offline state. Reserve the
     // red/error state for an explicit provider test or failed generation.
-    renderProviderBadge(p.ok ? true : null, p.id, p.ok ? (window.NF_I18N?.t("app.status.providerOnline") || "Online · " + p.id) : "Offline · " + p.id);
+    const onlineLabel = (window.NF_I18N?.t("app.status.providerOnline") || "Online") + " · " + p.id;
+    const offlineLabel = (window.NF_I18N?.t("app.status.providerOffline") || "Offline") + " · " + p.id;
+    renderProviderBadge(p.ok ? true : null, p.id, p.ok ? onlineLabel : offlineLabel);
     $("diagnosticsOutput").textContent = (h.diagnostics?.events || []).slice(-100).map(x => JSON.stringify(x)).join("\n") || (window.NF_I18N?.t("status.noRuntimeRequests") || "No Runtime requests recorded yet.");
   }
 
@@ -76,13 +78,15 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const p = h.provider || h.koboldcpp || {};
       const providerId = p.id || info?.provider || "unknown";
       const model = info?.model || p.model || "";
+      const offlineSuffix = p.ok ? "" : " · " + (window.NF_I18N?.t("app.status.providerOffline") || "Offline");
       renderProviderBadge(Boolean(p.ok), providerId,
-        providerId + (model ? " · " + model : "") + (p.ok ? "" : " · Offline"));
+        providerId + (model ? " · " + model : "") + offlineSuffix);
       return !!p.ok;
     } catch (e) {
       if (seq !== providerStatusSeq) return false;
-      renderProviderBadge(null, info?.provider || "koboldcpp",
-        window.NF_I18N?.t("app.status.providerOffline") || "Provider offline");
+      const providerId = info?.provider || "koboldcpp";
+      renderProviderBadge(null, providerId,
+        (window.NF_I18N?.t("app.status.providerOffline") || "Provider offline") + " · " + providerId);
       return false;
     }
   }
@@ -100,8 +104,8 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       $("connection").textContent = e.message;
       $("connection").classList.remove("good");
       $("connection").classList.add("status", "bad");
-      renderProviderBadge(null, "koboldcpp", "Offline · koboldcpp");
-      $("workspaceStatus").textContent = "Database: local SQLite · Runtime status unavailable";
+      renderProviderBadge(null, "koboldcpp", (window.NF_I18N?.t("app.status.providerOffline") || "Offline") + " · koboldcpp");
+      $("workspaceStatus").textContent = (window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite") + " · " + (window.NF_I18N?.t("app.status.runtimeUnavailable") || "Runtime status unavailable");
     }
   }
 
@@ -110,7 +114,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const h = await api("/api/health");
       renderWorkspaceStatus(h);
     } catch (e) {
-      $("workspaceStatus").textContent = "Database: local SQLite · Runtime status unavailable";
+      $("workspaceStatus").textContent = (window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite") + " · " + (window.NF_I18N?.t("app.status.runtimeUnavailable") || "Runtime status unavailable");
     }
   }
 

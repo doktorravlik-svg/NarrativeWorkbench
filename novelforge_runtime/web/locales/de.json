@@ -42,7 +42,8 @@
       "providerOffline": "Anbieter offline",
       "providerUnchecked": "Anbieter noch nicht geprüft",
       "providerBadgeTitle": "Inference-Anbieter: {label}. Datenbank: lokales SQLite. Führen Sie Diagnose und Anbieterstatus aus.",
-      "runtimeDiagnostics": "Laufzeitdiagnose"
+      "runtimeDiagnostics": "Laufzeitdiagnose",
+      "runtimeUnavailable": "Runtime status unavailable"
     },
     "diagnostics": {
       "summary": "Laufzeitdiagnose",

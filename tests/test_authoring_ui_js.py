@@ -418,7 +418,7 @@ assert ".doc-card{min-width:0}" in css and "#documents{min-width:0}" in css and 
 assert "#editor + .an-container .an-toolbar .an-select{" in css and "background-color:var(--panel2)" in css, "AutumnNote toolbar selects must follow the bar surface in every app theme"
 # (G) revision row used align-items:end, pinning the Parent helper to the
 # input baseline; center alignment pairs it with the field and the button.
-assert '#writingViewEditor .revision-row{\n  flex:none;\n  margin-top:8px;\n  display:flex;\n  flex-wrap:wrap;\n  align-items:center;\n  gap:6px 8px;\n}' in css, "Revision row is a compact center-aligned wrapping grid"
+assert '#writingViewEditor .revision-row{\n  flex:none;\n  margin-top:8px;\n  display:flex;\n  flex-wrap:wrap;\n  align-items:center;\n  gap:8px 12px;\n}' in css, "Revision row is a compact center-aligned wrapping grid"
 # (D) icon buttons were measured a true 28x28 in the probe (the 'oval' was
 # the clipped refresh button from bug B); keep the strict contract asserted.
 assert ".icon-btn{\n  width:32px;min-width:32px;height:32px;min-height:32px;padding:0;" in css and "flex:0 0 auto" in css, "Icon buttons must stay strict non-shrinking targets (32px box, multiline token block)"
@@ -446,7 +446,7 @@ assert "#toggleNavigator,#toggleInspector{" in css and "width:2rem" in css and "
 # viewport height, and AutumnNote toolbar icons scale with em.
 assert "#writingViewEditor .an-container{" in css and "overflow:hidden" in css and "#editor + .an-container .an-editable{\n  flex:1 1 auto;min-height:45vh;overflow-y:auto;" in css and '#writingViewEditor .revision-row label[for="editReason"]{\n  margin:0;\n  white-space:nowrap;\n}' in css, "Editor container must clip to its flex slot and scroll only inside .an-editable so it never overlaps the Revision reason label"
 assert 'class="nav-heading"' in html and html.index('class="nav-heading"') < html.index(">Story branches<"), "Navigator collapse button must live in its own .nav-heading above the Story branches card"
-assert ".nav-heading{\n  display:flex" in css and "position:sticky;top:-12px;z-index:15" in css and ".nav-pane>.panel:first-child{position:sticky" not in css, "Only .nav-heading sticks in the navigator; the Story branches card scrolls normally"
+assert ".nav-heading{\n  display:flex" in css and "position:sticky;top:0;z-index:15" in css and "margin-top:-0.75rem" in css and ".nav-pane>.panel:first-child{position:sticky" not in css, "Only .nav-heading sticks in the navigator; the Story branches card scrolls normally"
 assert "body{\n  margin:0;" in css and "height:100dvh;" in css and "body>main.workspace-grid{flex:1 1 auto;min-height:0;height:auto}" in css, "Body must own the 100dvh column so the workspace-status footer is never clipped"
 assert "#editor + .an-container .an-toolbar svg{color:var(--text);width:1.125em" in css and "width:1.875em" not in css, "AutumnNote toolbar SVG icons scale with em; the removed fixed-em button sizing must not return (vendor sizes win)"
 # 2026-12-09 layout follow-up 3: AutumnNote isolation block, Zen/both-
@@ -766,14 +766,14 @@ assert "#panelGenerate .toolbar button{flex:0 1 auto;width:auto;max-width:100%;w
 # 430px, 155px -> 149px at the default 346px, no clipped labels at
 # 280-430px in RU/EN. The<=240px single-column rule (5 rows) is removed;
 # compact tab padding lands after the rem block so it actually wins.
-assert "padding-top:12px;padding-bottom:6px;border-bottom:1px solid var(--line)" in css and "border-bottom:1px solid var(--line);padding-bottom:4px" in css, "Inspector heading/tab bar must keep compact bottom padding (chatty chrome above the card)"
+assert ".inspector-sticky-head{" in css and "position:sticky;top:0;z-index:12" in css and "padding-top:4px;padding-bottom:6px;border-bottom:1px solid var(--line)" in css and "border-bottom:1px solid var(--line);padding:4px 0" in css, "Inspector heading/tab bar must keep compact bottom padding (chatty chrome above the card)"
 assert "@container (max-width:280px){\n  .inspector-tabs{flex-wrap:wrap}" in css, "Tabs wrap at <=280px container width, one row above it"
 assert "@container (max-width:240px)" not in css and "grid-template-columns:minmax(0,1fr)}\n}" not in css, "The single-column five-row tab stack must stay removed"
 # Chrome round 5 (three screenshots): the heading stuck alone while the
 # tab bar scrolled underneath it (probe: tab gap -280px after scroll),
 # long single-word tab labels spilled out of their buttons, and the
 # narrow pane could grow a horizontal scrollbar from wide cards.
-assert "position:sticky;top:-12px;z-index:11" in css and "position:sticky;top:calc(var(--inspector-head-h) - 6px);z-index:11" in css, "Inspector heading and tab bar must stick as one unit while the pane scrolls"
+assert 'class="inspector-sticky-head"' in html and ".inspector-sticky-head{" in css and "position:sticky;top:0;z-index:12" in css and "margin-top:-0.75rem;padding-top:0.75rem" in css, "Inspector heading and tab bar must stick as one unit while the pane scrolls"
 assert ".inspector-tabs button{" in css and "min-width:0" in css and "white-space:nowrap" in css and "text-overflow:ellipsis" in css and "overflow:hidden" in css, "Tab labels must truncate with ellipsis inside the button instead of spilling out"
 assert ".inspector-pane{display:flex;flex-direction:column;gap:.625rem;overflow-x:clip}" in css and ".inspector-pane>.inspector-panel,.inspector-pane>.inspector-panel .panel{min-width:0}" in css, "Inspector pane must clip horizontal overflow and block children must shrink below content"
 # Chrome round 6 (user audit of three screenshots): normalization pass.
@@ -782,7 +782,7 @@ assert ".inspector-pane{display:flex;flex-direction:column;gap:.625rem;overflow-
 # offset derives from --inspector-head-h, tab labels wrap by word with a
 # 3+2 fallback at <=400px, and the provider status truncates in the header.
 assert 'class="inspector-title"' in html and ".inspector-heading .inspector-title{display:flex" in css and ".inspector-heading #toggleInspector{order:-1" in css, "Inspector heading must group title+caption and push the toggle right"
-assert "--inspector-head-h:51px" in css and "top:calc(var(--inspector-head-h) - 6px)" in css, "Sticky tabbar offset must derive from the --inspector-head-h token, not a magic 51px"
+assert "--inspector-head-h:51px" in css and ".inspector-sticky-head{" in css and "position:sticky;top:0" in css, "Inspector sticky head uses a single wrapper (no hardcoded tab offset) while --inspector-head-h remains for pane scroll-padding"
 assert ".header-controls #providerTestStatus{" in css and "text-overflow:ellipsis" in css, "Provider test status must truncate with ellipsis instead of stretching the header"
 assert ".inspector-tabs button{" in css and "font-size:12px" in css and "white-space:nowrap" in css and "text-overflow:ellipsis" in css and "@container (max-width:280px)" in css, "Tab labels must truncate with ellipsis (no mid-word breaks) at compact sizes"
 assert 'id="btnEditorStyle"' in html and 'style="margin-left:auto"' not in html.split('id="btnEditorStyle"', 1)[1].split(">", 1)[0], "Sheet style Aa must not carry an inline margin (CSS owns its alignment)"

@@ -42,7 +42,8 @@
       "providerOffline": "Провайдер недоступний",
       "providerUnchecked": "Провайдер ще не перевірено",
       "providerBadgeTitle": "Провайдер інференсу: {label}. База даних: локальна SQLite. Запустіть «Діагностику» та статус провайдера.",
-      "runtimeDiagnostics": "Діагностика середовища"
+      "runtimeDiagnostics": "Діагностика середовища",
+      "runtimeUnavailable": "Статус runtime недоступний"
     },
     "diagnostics": {
       "summary": "Діагностика середовища",

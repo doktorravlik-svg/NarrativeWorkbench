@@ -42,7 +42,8 @@
       "providerOffline": "Provider offline",
       "providerUnchecked": "Provider not checked yet",
       "providerBadgeTitle": "Inference provider: {label}. Database: local SQLite. Runs Diagnostics and provider status.",
-      "runtimeDiagnostics": "Runtime diagnostics"
+      "runtimeDiagnostics": "Runtime diagnostics",
+      "runtimeUnavailable": "Runtime status unavailable"
     },
     "diagnostics": {
       "summary": "Runtime diagnostics",

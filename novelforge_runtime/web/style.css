@@ -662,8 +662,8 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 /* ---------- 5. Navigator Pane ---------- */
 .nav-heading{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  position:sticky;top:-12px;z-index:15;background:var(--panel);
-  padding:8px 0;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:15;background:var(--panel);
+  margin-top:-0.75rem;padding:calc(8px + 0.75rem) 0 8px;border-bottom:1px solid var(--line);
 }
 .nav-heading h2{margin:0;font-size:.875rem}
 
@@ -835,7 +835,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  gap:6px 8px;
+  gap:8px 12px;
 }
 #writingViewEditor .revision-row label[for="editReason"]{
   margin:0;
@@ -859,6 +859,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
   white-space:normal;
   overflow-wrap:anywhere;
   font-size:12px;
+  padding-inline-start:2px;
 }
 .revision-row .swipe-picker{
   flex:0 0 auto;
@@ -1126,10 +1127,14 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 
 /* ---------- 7. Inspector Pane & Tabs ---------- */
 #inspectorPane{container-type:inline-size;scroll-padding-top:calc(var(--inspector-head-h) + 44px)}
+.inspector-sticky-head{
+  position:sticky;top:0;z-index:12;background:var(--panel);
+  margin-top:-0.75rem;padding-top:0.75rem;
+}
 .inspector-heading{
   display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;
-  position:sticky;top:-12px;z-index:11;background:var(--panel);
-  padding-top:12px;padding-bottom:6px;border-bottom:1px solid var(--line);
+  background:var(--panel);
+  padding-top:4px;padding-bottom:6px;border-bottom:1px solid var(--line);
 }
 .inspector-heading .inspector-title{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1 1 auto}
 .inspector-heading .inspector-title h2{margin:0}
@@ -1137,9 +1142,9 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .inspector-heading>span{min-width:0;overflow-wrap:anywhere}
 
 .inspector-tabs{
-  display:flex;gap:4px;
-  border-bottom:1px solid var(--line);padding-bottom:4px;
-  position:sticky;top:calc(var(--inspector-head-h) - 6px);z-index:11;background:var(--panel);
+  display:flex;gap:4px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding:4px 0;
+  background:var(--panel);
 }
 .inspector-tabs button{
   flex:1 1 auto;min-width:0;min-height:28px;padding:4px 8px;
@@ -2016,21 +2021,16 @@ header.header-compact #providerTestStatus.bad{
 .inspector-pane > section,
 .inspector-pane > .inspector-panel,
 .inspector-panel,
+.inspector-sticky-head,
 .inspector-tabs,
 .scene-save-row {
   min-width: 0;
   max-width: 100%;
-  overflow-x: hidden;
-}
-.inspector-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  overflow-x: clip;
 }
 .inspector-tabs button {
   min-width: 0;
   max-width: 100%;
-  flex: 0 1 auto;
 }
 .scene-save-buttons {
   display: flex;

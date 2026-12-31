@@ -42,7 +42,8 @@
       "providerOffline": "プロバイダー オフライン",
       "providerUnchecked": "プロバイダー未確認",
       "providerBadgeTitle": "推論プロバイダー: {label}。データベース: ローカル SQLite。診断とプロバイダー状態を実行します。",
-      "runtimeDiagnostics": "ランタイム診断"
+      "runtimeDiagnostics": "ランタイム診断",
+      "runtimeUnavailable": "Runtime status unavailable"
     },
     "diagnostics": {
       "summary": "ランタイム診断",

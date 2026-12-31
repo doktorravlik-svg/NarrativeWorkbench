@@ -42,7 +42,8 @@
       "providerOffline": "공급자 오프라인",
       "providerUnchecked": "공급자 아직 확인 안 됨",
       "providerBadgeTitle": "추론 공급자: {label}. 데이터베이스: 로컬 SQLite. Diagnostics 및 공급자 상태를 실행합니다.",
-      "runtimeDiagnostics": "런타임 진단"
+      "runtimeDiagnostics": "런타임 진단",
+      "runtimeUnavailable": "Runtime status unavailable"
     },
     "diagnostics": {
       "summary": "런타임 진단",
