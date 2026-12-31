@@ -35,6 +35,7 @@ from .runtime import (GenerationInProgress, resolve_output_lang, output_language
                        resolve_author_voice_sample, resolve_author_note_for_generation,
                        apply_author_note)
 from .runtime_helpers import resolve_adapter_db_path, read_project_metadata
+from .web_jobs import WebJobs
 from .core_prompt import build_core_prompt
 from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore, inspect_narrative_style
 from .module_policy import MODULE_IDS, STYLE_POLICIES
@@ -194,18 +195,19 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
 
     providers_path = getattr(runtime, "providers_path", None)
 
-    agent_report_cache = {}
-    agent_report_cache_lock = threading.Lock()
-    agent_role_jobs = {}
-    agent_role_threads = {}
-    agent_role_jobs_lock = threading.Lock()
-    canon_extract_jobs = {}
-    canon_extract_threads = {}
-    canon_extract_jobs_lock = threading.Lock()
+    jobs = WebJobs()
+    agent_report_cache = jobs.agent_report_cache
+    agent_report_cache_lock = jobs.agent_report_cache_lock
+    agent_role_jobs = jobs.agent_role_jobs
+    agent_role_threads = jobs.agent_role_threads
+    agent_role_jobs_lock = jobs.agent_role_jobs_lock
+    canon_extract_jobs = jobs.canon_extract_jobs
+    canon_extract_threads = jobs.canon_extract_threads
+    canon_extract_jobs_lock = jobs.canon_extract_jobs_lock
     MAX_CANON_EXTRACT_JOBS = 20
-    rewrite_jobs = {}
-    rewrite_threads = {}
-    rewrite_jobs_lock = threading.Lock()
+    rewrite_jobs = jobs.rewrite_jobs
+    rewrite_threads = jobs.rewrite_threads
+    rewrite_jobs_lock = jobs.rewrite_jobs_lock
     MAX_REWRITE_JOBS = 20
 
     class Handler(BaseHTTPRequestHandler):
@@ -3987,45 +3989,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 self._close_owned_runtime_observer()
 
         def shutdown(self):
-            with agent_role_jobs_lock:
-                active = [(uid, job) for uid, job in agent_role_jobs.items()
-                          if job.get("state") not in ("completed", "failed", "cancelled")]
-                for _uid, job in active:
-                    job["cancel_requested"] = True
-                    job["cancel_event"].set()
-            for uid, _job in active:
-                try:
-                    runtime.cancel_generation(uid)
-                except Exception:
-                    pass
-            with canon_extract_jobs_lock:
-                canon_active = [(uid, job) for uid, job in canon_extract_jobs.items()
-                                if job.get("state") not in ("completed", "failed", "cancelled")]
-                for _uid, job in canon_active:
-                    job["cancel_requested"] = True
-                    job["cancel_event"].set()
-            with rewrite_jobs_lock:
-                rewrite_active = [(uid, job) for uid, job in rewrite_jobs.items()
-                                  if job.get("state") not in ("completed", "failed", "cancelled")]
-                for _uid, job in rewrite_active:
-                    job["cancel_requested"] = True
-                    job["cancel_event"].set()
+            jobs.request_cancel_all(runtime)
             super().shutdown()
-            with rewrite_jobs_lock:
-                rewrite_workers = list(rewrite_threads.values())
-            for worker in rewrite_workers:
-                if worker is not threading.current_thread():
-                    worker.join(timeout=2.0)
-            with canon_extract_jobs_lock:
-                canon_workers = list(canon_extract_threads.values())
-            for worker in canon_workers:
-                if worker is not threading.current_thread():
-                    worker.join(timeout=2.0)
-            with agent_role_jobs_lock:
-                workers = list(agent_role_threads.values())
-            for worker in workers:
-                if worker is not threading.current_thread():
-                    worker.join(timeout=2.0)
+            jobs.join_workers(timeout=2.0)
             self._close_owned_runtime_observer()
 
     try:
