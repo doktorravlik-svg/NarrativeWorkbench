@@ -385,3 +385,33 @@ def handle_narrative_style_presets_post(handler, data) -> None:
             raise ValueError("payload must be an object")
         result = store.import_preset(payload, overwrite=overwrite)
         handler._send(200, {"ok": True, "preset": result})
+
+_NARRATIVE_STYLE_PRESET_PATHS = {
+    "/api/narrative-style-presets/list",
+    "/api/narrative-style-presets/save",
+    "/api/narrative-style-presets/delete",
+    "/api/narrative-style-presets/export",
+    "/api/narrative-style-presets/import",
+}
+_PRESET_MUTATION_PATHS = {
+    "/api/presets/save",
+    "/api/presets/delete",
+    "/api/presets/mix",
+    "/api/presets/preview",
+    "/api/presets/import",
+}
+
+
+def handle_presets_family_post(handler, data) -> bool:
+    """Dispatch preset/narrative-style preset POST routes.
+
+    Returns True when the path was handled, False so the caller can continue
+    dispatching. Path matching is identical to the previous inline web.py chain.
+    """
+    if handler.path in _NARRATIVE_STYLE_PRESET_PATHS:
+        handle_narrative_style_presets_post(handler, data)
+        return True
+    if handler.path in _PRESET_MUTATION_PATHS:
+        handle_presets_mutation_post(handler, data)
+        return True
+    return False

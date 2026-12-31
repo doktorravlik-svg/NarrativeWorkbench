@@ -35,13 +35,12 @@ from .web_config import (
 )
 
 from .web_presets import (
-    handle_narrative_style_presets_post,
     handle_narrative_style_preview_post,
     handle_presets_dry_run_post,
     handle_presets_export_get,
+    handle_presets_family_post,
     handle_presets_get,
     handle_presets_list_get,
-    handle_presets_mutation_post,
     handle_presets_png_post,
     handle_presets_undo_post,
 )
@@ -627,14 +626,8 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     handle_module_policy_preview_post(self, data)
                 elif self.path == "/api/module-policy/context-preview":
                     handle_module_policy_context_preview_post(self, adapter, data)
-                elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",
-                                   "/api/narrative-style-presets/delete", "/api/narrative-style-presets/export",
-                                   "/api/narrative-style-presets/import"):
-                    handle_narrative_style_presets_post(self, data)
-                elif self.path in ("/api/presets/save", "/api/presets/delete",
-                                   "/api/presets/mix", "/api/presets/preview",
-                                   "/api/presets/import"):
-                    handle_presets_mutation_post(self, data)
+                elif handle_presets_family_post(self, data):
+                    pass
                 elif self.path == "/api/import":
                     handle_import_post(self, adapter, data)
                 elif self.path == "/api/world-info":
