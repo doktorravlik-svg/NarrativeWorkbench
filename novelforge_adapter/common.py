@@ -90,6 +90,20 @@ def parse_known(text):
 def dump_known(items):
     return json.dumps(list(items), ensure_ascii=False)
 
+
+def parse_ledger_entity_id(idempotency_key):
+    """Extract the entity id from a ledger idempotency key.
+
+    Expected shape: "<branch>|<type>:<id>|...".
+    Returns the parsed id (possibly "") when the entity segment is present,
+    or None when the key is malformed/missing that segment. Callers keep their
+    own fallback logic.
+    """
+    parts = str(idempotency_key or "").split("|")
+    if len(parts) >= 2 and ":" in parts[1]:
+        return parts[1].split(":", 1)[1]
+    return None
+
 class ParseError(Exception): pass
 class ValidationError(Exception): pass
 class StorageError(Exception): pass

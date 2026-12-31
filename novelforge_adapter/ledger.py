@@ -569,9 +569,9 @@ class LedgerMixin:
             (branch_uid, rec_type))
         ids = set()
         for row in rows:
-            parts = row["idempotency_key"].split("|")
-            if len(parts) >= 2 and ":" in parts[1]:
-                ids.add(parts[1].split(":", 1)[1])
+            entity_id = parse_ledger_entity_id(row["idempotency_key"])
+            if entity_id is not None:
+                ids.add(entity_id)
         return ids
 
     def _resolve_entity_id(self, branch_uid, rec_type, raw_id, type_ids_cache=None):
@@ -1089,11 +1089,9 @@ class LedgerMixin:
         out = []
         for row in rows:
             item = dict(row)
-            key = item.get("idempotency_key") or ""
-            parts = key.split("|")
-            entity_id = ""
-            if len(parts) >= 2 and ":" in parts[1]:
-                entity_id = parts[1].split(":", 1)[1]
+            entity_id = parse_ledger_entity_id(item.get("idempotency_key"))
+            if entity_id is None:
+                entity_id = ""
             item["entity_id"] = entity_id
             item["id"] = entity_id
             item["type"] = item.get("rec_type")

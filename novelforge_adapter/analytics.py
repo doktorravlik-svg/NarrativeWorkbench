@@ -154,10 +154,8 @@ class AnalyticsMixin:
             "AND assertion_status='active' ORDER BY record_version DESC",
             (branch_uid,))
         for row in rows:
-            ident = ""
-            parts = (row["idempotency_key"] or "").split("|")
-            if len(parts) >= 2 and ":" in parts[1]:
-                ident = parts[1].split(":", 1)[1].strip()
+            parsed = parse_ledger_entity_id(row["idempotency_key"])
+            ident = parsed.strip() if parsed is not None else ""
             if not ident:
                 ident = (row["entity_uid"] or "").strip()
             value = (row["now_value"] or "").strip()
@@ -532,9 +530,9 @@ class AnalyticsMixin:
         for row in self.db.query(
             "SELECT idempotency_key FROM ledger WHERE branch_uid=? AND rec_type='character' "
             "AND lifecycle_state='active' AND assertion_status='active'", (branch_uid,)):
-            parts = row["idempotency_key"].split("|")
-            if len(parts) >= 2 and ":" in parts[1]:
-                names.add(parts[1].split(":", 1)[1])
+            entity_id = parse_ledger_entity_id(row["idempotency_key"])
+            if entity_id is not None:
+                names.add(entity_id)
         for row in self.db.query(
             "SELECT entity_id FROM init_cards WHERE branch_uid=? AND card_type='character' "
             "AND lifecycle_state='active'", (branch_uid,)):
@@ -982,10 +980,8 @@ class AnalyticsMixin:
                 "AND l.lifecycle_state='active' AND l.assertion_status='active' "
                 "AND (? IS NULL OR e.seq<=?)",
                 (branch_uid, max_seq, max_seq)):
-            parts = (row["idempotency_key"] or "").split("|")
-            ident = ""
-            if len(parts) >= 2 and ":" in parts[1]:
-                ident = parts[1].split(":", 1)[1].strip()
+            parsed = parse_ledger_entity_id(row["idempotency_key"])
+            ident = parsed.strip() if parsed is not None else ""
             ident = ident or (row["entity_uid"] or "").strip()
             if ident:
                 _ensure_node(ident)
@@ -1015,9 +1011,9 @@ class AnalyticsMixin:
                 if actors:
                     owner = actors[0].strip()
             if not owner:
-                parts = (row["idempotency_key"] or "").split("|")
-                if len(parts) >= 2 and ":" in parts[1]:
-                    owner = parts[1].split(":", 1)[1].strip()
+                parsed = parse_ledger_entity_id(row["idempotency_key"])
+                if parsed is not None:
+                    owner = parsed.strip()
             knowers = parse_known(row["known_by"])
             for knower in knowers:
                 if not knower or knower == owner:
