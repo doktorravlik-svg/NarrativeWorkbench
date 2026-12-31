@@ -64,7 +64,7 @@ class SillyTavernPreInjectionPatchTests(unittest.TestCase):
     def test_field_and_world_info_policy_registries_use_distinct_paths(self):
         root = Path(__file__).resolve().parents[1]
         plugin = (root / "sillytavern-server-plugin/index.mjs").read_text(encoding="utf-8")
-        adapter = (root / "novelforge_adapter/writing.py").read_text(encoding="utf-8")
+        adapter = (root / "novelforge_adapter/writing_project_config.py").read_text(encoding="utf-8")
         self.assertIn("NOVELFORGE_REGISTRY_PATH: fieldRegistryPath", plugin)
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH: worldInfoPolicyRegistryPath", plugin)
         self.assertIn("NOVELFORGE_WORLD_INFO_POLICY_REGISTRY_PATH", adapter)

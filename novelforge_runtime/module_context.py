@@ -10,6 +10,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from novelforge_adapter.common import parse_known
+
 from .module_policy import MODULE_IDS, STYLE_POLICIES, resolve_modules
 from .module_policy_host import (
     HOST_MODULE_CAPABILITIES,
@@ -729,8 +731,8 @@ def _preview_continuity(
                 if erow.get("lifecycle_state") != "active":
                     _drop("inactive", eid)
                     continue
-                actors_txt = str(erow.get("actors") or "")
-                if allowed and not any(a and a in actors_txt for a in allowed):
+                actors = [str(a).strip() for a in parse_known(erow.get("actors")) if str(a).strip()]
+                if allowed and not any(a in actors for a in allowed):
                     _drop("actor_mismatch", eid)
                     continue
                 if not _event_ledger_allows(adapter, branch_uid, eid, pov_char, participants):

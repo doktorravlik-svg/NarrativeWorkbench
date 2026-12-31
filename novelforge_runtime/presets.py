@@ -1221,7 +1221,7 @@ class PresetStore:
         )
         if use_clean:
             warnings = list(result.get("warnings") or [])
-            for ident, match in _detect_st_conflicts(incoming_prompts):
+            for ident, match in conflicts:
                 warnings.append(
                     f"ST conflict in '{ident}': '{match}' — [NovelForge Override] appended "
                     f"to {_ST_OVERRIDE_ID}; disable that module if unintended.")

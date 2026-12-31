@@ -337,6 +337,39 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertNotIn("Hidden event", joined)
         self.assertNotIn("Hidden fact", joined)
 
+    def test_continuity_actor_match_uses_parsed_actor_list_not_substring(self):
+        # Regression: "ann" must NOT match "annabelle" via raw JSON/text substring.
+        self._insert_event("e_ann", json.dumps(["ann"]), "Ann-only event")
+        self._insert_event("e_annabelle", json.dumps(["annabelle"]), "Annabelle-only event")
+        self._insert_event("e_both", json.dumps(["ann", "annabelle"]), "Shared event")
+        self._insert_event("e_badjson", "not-json-annabelle", "Malformed actors payload")
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "ann", "label": "Ann"}, {"id": "annabelle", "label": "Annabelle"}],
+            "locations": [],
+            "events": [
+                {"id": "e_ann", "label": "A1"},
+                {"id": "e_annabelle", "label": "A2"},
+                {"id": "e_both", "label": "A3"},
+                {"id": "e_badjson", "label": "A4"},
+            ],
+            "facts": [],
+        }
+        preview = preview_module_context(
+            self.a,
+            branch_uid="b1",
+            style="novel",
+            preferences={},
+            generation_mode="Novel",
+            pov_char="ann",
+        )
+        continuity = {m["id"]: m for m in preview["modules"]}["continuity"]
+        joined = "\n".join(continuity.get("lines") or [])
+        self.assertIn("Ann-only event", joined)
+        self.assertIn("Shared event", joined)
+        self.assertNotIn("Annabelle-only event", joined)
+        # Malformed actors text is fail-soft (no crash) and must not match by substring.
+        self.assertNotIn("Malformed actors payload", joined)
+
     def test_continuity_counts_only_without_pov(self):
         self._set_project_meta({
             "module_style": "novel",
