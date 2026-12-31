@@ -275,7 +275,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
 
         def _error(self, exc):
             name = type(exc).__name__
-            status = (404 if isinstance(exc, NotFoundError) else
+            status = (404 if isinstance(exc, (NotFoundError, PresetNotFoundError)) else
                       409 if name in ("VersionConflict", "StaleAnalysisError") else
                       403 if name == "PresetReadOnlyError" else
                       422 if name in ("StorageError", "ValidationError") else

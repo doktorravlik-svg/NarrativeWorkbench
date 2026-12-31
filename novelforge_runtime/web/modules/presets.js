@@ -1068,14 +1068,11 @@ function el(tag, className, text) {
       });
     }
 
-    // Close buttons (both header X and original)
-    const closeBtns = ["presetsClose", "presetsCloseHeader"];
-    closeBtns.forEach(id => {
-      const btn = $(id);
-      if (btn) btn.addEventListener("click", () => {
-        const dialog = $("presetsDialog");
-        if (dialog) dialog.close();
-      });
+    // Close button
+    const btn = $("presetsClose");
+    if (btn) btn.addEventListener("click", () => {
+      const dialog = $("presetsDialog");
+      if (dialog) dialog.close();
     });
 
     const sel = $("presetSelect");

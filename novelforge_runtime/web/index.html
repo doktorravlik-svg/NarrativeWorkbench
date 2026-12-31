@@ -618,7 +618,7 @@
     <div class="split"><label><span data-i18n="editor.generate.dim.internal_thought">Internal thought</span> <input data-style-dimension="internal_thought" type="range" min="0" max="100" value="50"></label><label><span data-i18n="editor.generate.dim.metaphor_density">Metaphor density</span> <input data-style-dimension="metaphor_density" type="range" min="0" max="100" value="50"></label><label><span data-i18n="editor.generate.dim.formality">Formality</span> <input data-style-dimension="formality" type="range" min="0" max="100" value="50"></label></div>
     <div class="split"><label><span data-i18n="editor.generate.dim.emotional_restraint">Emotional restraint</span> <input data-style-dimension="emotional_restraint" type="range" min="0" max="100" value="50"></label><label><span data-i18n="editor.generate.dim.show_tell_balance">Show / tell balance</span> <input data-style-dimension="show_tell_balance" type="range" min="0" max="100" value="50"></label></div>
   </details>
-  <div class="toolbar"><button type="button" class="secondary" id="resetNarrativeStyle" data-i18n="editor.generate.resetNarrativeStyle">Reset style controls</button><label class="muted" style="font-size:12px;" for="narrativeScopeSelect" data-i18n="editor.generate.narrativeScope">Scope</label><select id="narrativeScopeSelect" style="width:auto;min-width:120px;"><option value="project" data-i18n="editor.generate.narrativeScopeProject">Project</option><option value="branch" data-i18n="editor.generate.narrativeScopeBranch">Branch</option><option value="chapter" data-i18n="editor.generate.narrativeScopeChapter">Chapter</option><option value="scene" data-i18n="editor.generate.narrativeScopeScene">Scene</option></select><button type="button" class="secondary" id="saveNarrativeStyleScope" data-i18n="editor.generate.saveNarrativeStyleScope">Save to scope</button><button type="button" class="secondary" id="previewNarrativeStyle" data-i18n="editor.generate.narrativePreview">Preview conflicts</button><span id="narrativeStyleSource" class="muted" style="font-size:11px;"></span><span id="narrativeStyleStatus" class="muted" role="status" aria-live="polite"></span></div>
+  <div class="toolbar"><button type="button" class="secondary" id="resetNarrativeStyle" data-i18n="editor.generate.resetNarrativeStyle">Reset style controls</button><label class="muted narrative-scope-label" for="narrativeScopeSelect" data-i18n="editor.generate.narrativeScope">Scope</label><select id="narrativeScopeSelect" class="narrative-scope-select"><option value="project" data-i18n="editor.generate.narrativeScopeProject">Project</option><option value="branch" data-i18n="editor.generate.narrativeScopeBranch">Branch</option><option value="chapter" data-i18n="editor.generate.narrativeScopeChapter">Chapter</option><option value="scene" data-i18n="editor.generate.narrativeScopeScene">Scene</option></select><button type="button" class="secondary" id="saveNarrativeStyleScope" data-i18n="editor.generate.saveNarrativeStyleScope">Save to scope</button><button type="button" class="secondary" id="previewNarrativeStyle" data-i18n="editor.generate.narrativePreview">Preview conflicts</button><span id="narrativeStyleSource" class="muted field-hint"></span><span id="narrativeStyleStatus" class="muted" role="status" aria-live="polite"></span></div>
   <div id="narrativeStylePreview" class="muted" style="font-size:12px;white-space:pre-wrap;"></div>
 </details>
 <details id="modulePolicyControls" class="nf-narrative-controls"><summary data-i18n="editor.generate.moduleProfileTitle">Module profile (advisory)</summary>
@@ -838,14 +838,13 @@
   </div>
   <div class="preset-header-actions">
     <div id="presetBudget" class="muted preset-budget" role="status" aria-live="polite"></div>
-    <button type="button" class="secondary icon-btn" id="presetsCloseHeader" aria-label="Close presets" data-i18n="settings.close" data-i18n-attr="aria-label" title="Close presets"><span aria-hidden="true">×</span></button>
   </div>
 </div>
 
 <!-- Tab list (WAI-ARIA) -->
 <div class="presets-tabs" role="tablist" aria-label="Preset editor sections">
   <button id="presetTabModules" type="button" role="tab" aria-selected="true" aria-controls="panelModules" data-tab="modules" data-i18n="navigator.presets.tabs.modules">Модули</button>
-  <button id="tabEditor" type="button" role="tab" aria-selected="false" aria-controls="panelEditor" tabindex="-1" data-tab="editor" data-i18n="navigator.presets.tabs.editor">Редактор</button>
+  <button id="presetTabEditor" type="button" role="tab" aria-selected="false" aria-controls="panelEditor" tabindex="-1" data-tab="editor" data-i18n="navigator.presets.tabs.editor">Редактор</button>
   <button id="tabMixer" type="button" role="tab" aria-selected="false" aria-controls="panelMixer" tabindex="-1" data-tab="mixer" data-i18n="navigator.presets.tabs.mixer">Микшер</button>
   <button id="tabBindings" type="button" role="tab" aria-selected="false" aria-controls="panelBindings" tabindex="-1" data-tab="bindings" data-i18n="navigator.presets.tabs.bindings">Привязка</button>
 </div>
@@ -870,7 +869,7 @@
   </section>
 
   <!-- Tab 2: Редактор -->
-  <section id="panelEditor" role="tabpanel" aria-labelledby="tabEditor" data-tab-panel="editor" hidden>
+  <section id="panelEditor" role="tabpanel" aria-labelledby="presetTabEditor" data-tab-panel="editor" hidden>
     <div class="preset-identity stack">
       <div><label for="presetName" data-i18n="navigator.presets.nameLabel">Name for save</label><input id="presetName" type="text" autocomplete="off" spellcheck="false" placeholder="My preset" data-i18n="navigator.presets.namePlaceholder" data-i18n-attr="placeholder"></div>
       <div class="split">
@@ -978,32 +977,32 @@
       <!-- Kind-specific fields (shown/hidden via updateKindSpecificFields) -->
       <div class="row" id="loreKindSpecificFields">
         <div class="split">
-          <div id="loreFieldOwner" style="display:none;">
+          <div id="loreFieldOwner" hidden>
             <label for="loreEntityOwner" data-i18n="navigator.lore.entityForm.owner">Owner</label>
             <input id="loreEntityOwner" type="text" list="uidCharacters" autocomplete="off" spellcheck="false" placeholder="Owner character E-id…">
             
           </div>
-          <div id="loreFieldCondition" style="display:none;">
+          <div id="loreFieldCondition" hidden>
             <label for="loreEntityCondition" data-i18n="navigator.lore.entityForm.condition">Condition</label>
             <input id="loreEntityCondition" type="text" autocomplete="off" spellcheck="false" placeholder="Condition…">
           </div>
-          <div id="loreFieldLocation" style="display:none;">
+          <div id="loreFieldLocation" hidden>
             <label for="loreEntityLocation" data-i18n="navigator.lore.entityForm.location">Location (E-id)</label>
             <input id="loreEntityLocation" type="text" list="uidLocations" autocomplete="off" spellcheck="false" placeholder="Location E-id…">
             
           </div>
-          <div id="loreFieldWhen" style="display:none;">
+          <div id="loreFieldWhen" hidden>
             <label for="loreEntityWhen" data-i18n="navigator.lore.entityForm.when">When</label>
             <input id="loreEntityWhen" type="text" autocomplete="off" spellcheck="false" placeholder="Day N, HH:MM">
           </div>
-          <div id="loreFieldDetails" style="display:none;">
+          <div id="loreFieldDetails" hidden>
             <label for="loreEntityDetails" data-i18n="navigator.lore.entityForm.details">Details</label>
             <textarea id="loreEntityDetails" rows="3" spellcheck="true" placeholder="Additional details…"></textarea>
           </div>
-          <div id="loreFieldVoiceMarkers" style="display:none;">
+          <div id="loreFieldVoiceMarkers" hidden>
             <label for="loreEntityVoiceMarkers" data-i18n="navigator.lore.entityForm.voiceMarkers">Voice markers</label>
             <textarea id="loreEntityVoiceMarkers" rows="2" spellcheck="true" placeholder="Distinctive speech patterns, tics, recurring phrases…"></textarea>
-            <span class="muted" style="font-size:11px;margin-left:6px" data-i18n="navigator.lore.entityForm.voiceMarkersHint">Stored on the character card; used for voice consistency across drafts.</span>
+            <span class="muted field-hint" data-i18n="navigator.lore.entityForm.voiceMarkersHint">Stored on the character card; used for voice consistency across drafts.</span>
           </div>
         </div>
       </div>
@@ -1024,6 +1023,7 @@
         <button type="submit" class="primary" id="loreEntityFormSave" data-i18n="navigator.lore.entityForm.save">Create proposal</button>
         <button type="button" class="secondary" id="loreEntityFormCancel" data-i18n="common.cancel">Cancel</button>
       </div>
+      <div id="loreEntityFormStatus" class="status" role="status" aria-live="polite"></div>
     </form>
   </div>
 </dialog>

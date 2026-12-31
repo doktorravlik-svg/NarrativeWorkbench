@@ -718,6 +718,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   async function openLoreEntityForm(entity) {
     const fail = (msg) => { status?.("loreEntityFormStatus", msg, true); notify?.(msg, true); };
     const isEdit = !!entity && !!entity.id;
+    const stEl = $("loreEntityFormStatus");
+    if (stEl) { stEl.textContent = ""; stEl.classList.remove("good", "bad"); }
     // Reset kind-specific fields to avoid stale values leaking from a previous edit/create.
     for (const fieldId of ["loreEntitySubcategory", "loreEntityOwner", "loreEntityCondition", "loreEntityLocation", "loreEntityWhen", "loreEntityDetails", "loreEntityVoiceMarkers"]) {
       const el = $(fieldId);
@@ -797,33 +799,30 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   // Show/hide kind-specific form fields.
   function updateKindSpecificFields(kind) {
     // Reset all first
-    $("loreKindSpecificFields").style.display = "block";
-    $("loreFieldOwner").style.display = "none";
-    $("loreFieldCondition").style.display = "none";
-    $("loreFieldLocation").style.display = "none";
-    $("loreFieldWhen").style.display = "none";
-    $("loreFieldDetails").style.display = "none";
-    $("loreFieldVoiceMarkers").style.display = "none";
+    const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
+    const container = $("loreKindSpecificFields");
+    if (container) container.hidden = false;
+    for (const id of ["loreFieldOwner","loreFieldCondition","loreFieldLocation","loreFieldWhen","loreFieldDetails","loreFieldVoiceMarkers"]) show(id, false);
 
     switch (kind) {
       case "characters":
-        $("loreFieldLocation").style.display = "";
-        $("loreFieldDetails").style.display = "";
-        $("loreFieldVoiceMarkers").style.display = "";
+        show("loreFieldLocation", true);
+        show("loreFieldDetails", true);
+        show("loreFieldVoiceMarkers", true);
         // characters can reference a location and have description details + voice markers
         break;
       case "locations":
-        $("loreFieldLocation").style.display = "";
+        show("loreFieldLocation", true);
         break;
       case "items":
-        $("loreFieldOwner").style.display = "";
-        $("loreFieldCondition").style.display = "";
+        show("loreFieldOwner", true);
+        show("loreFieldCondition", true);
         break;
       case "events":
-        $("loreFieldWhen").style.display = "";
+        show("loreFieldWhen", true);
         break;
       case "facts":
-        $("loreFieldDetails").style.display = "";
+        show("loreFieldDetails", true);
         break;
     }
   }

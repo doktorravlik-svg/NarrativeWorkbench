@@ -2040,10 +2040,6 @@ $("presetsClose")?.addEventListener("click", () => {
   const d = $("presetsDialog");
   if (d) d.close?.();
 });
-$("presetsCloseHeader")?.addEventListener("click", () => {
-  const d = $("presetsDialog");
-  if (d) d.close?.();
-});
 featureRegistry.validateGraph();
 window.NF_FEATURE_REGISTRY = featureRegistry;
 workspace.loadUIPrefs();

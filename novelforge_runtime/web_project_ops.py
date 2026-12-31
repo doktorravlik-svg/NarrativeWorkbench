@@ -280,7 +280,6 @@ def handle_branches_cherry_pick_post(handler, adapter, data) -> None:
     try:
         from .rolling_backup import (
             RollingBackupUnavailable, ensure_rolling_backup_for)
-        from .token_usage import usage_path as _usage_path_for_db
         _db_file = resolve_adapter_db_path(adapter)
         if _db_file:
             ensure_rolling_backup_for(

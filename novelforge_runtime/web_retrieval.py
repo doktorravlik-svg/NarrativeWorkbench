@@ -69,7 +69,9 @@ def handle_context_preview_get(handler, adapter, runtime, query) -> None:
         raise ValueError("target_type must be freeform, scene or chapter")
     mode = (query.get("mode") or ["Universal"])[0]
     mode = {"novel": "Novel", "co_writer": "Co-writer",
-            "universal": "Universal"}.get(mode, mode)
+            "universal": "Universal", "rp": "RP"}.get(mode.lower(), mode)
+    if mode not in ("Novel", "Co-writer", "Universal", "RP"):
+        raise ValueError("mode must be Novel, Co-writer, Universal or RP")
     budget = handler._query_int(query, "budget", 6000, 1, 100000)
     include_notes = (query.get("include_notes") or ["1"])[0] == "1"
     include_beats = (query.get("include_beats") or ["0"])[0] == "1"
@@ -85,8 +87,10 @@ def handle_context_preview_get(handler, adapter, runtime, query) -> None:
         include_beats, 1)
     if context.get("fail_closed"):
         raise ValueError(context.get("reason", "context preview failed"))
-    kept = [b for b in context.get("blocks", [])
-            if not (b.get("_source_id") or b.get("record_uid") or b.get("field_path")) in muted]
+    kept = [
+        b for b in context.get("blocks", [])
+        if str(b.get("_source_id") or b.get("record_uid") or b.get("field_path") or "") not in muted
+    ]
     # Assemble system-message parts exactly as runtime.generate() does.
     core_source = getattr(runtime, "core_source", None)
     system_parts = [build_core_prompt(core_source, mode=mode)]
