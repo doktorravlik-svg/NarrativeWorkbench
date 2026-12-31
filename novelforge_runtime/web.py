@@ -40,6 +40,11 @@ from .web_presets import (
     handle_presets_png_post,
     handle_presets_undo_post,
 )
+
+from .web_narrative_style import (
+    handle_narrative_style_presets_post,
+    handle_narrative_style_preview_post,
+)
 from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
                        parse_manuscript, preview_manuscript)
 from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
@@ -2298,17 +2303,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 elif self.path == "/api/presets/png":
                     handle_presets_png_post(self, data)
                 elif self.path == "/api/narrative-style/preview":
-                    settings = data.get("settings")
-                    if settings is not None and not isinstance(settings, dict):
-                        raise ValueError("settings must be an object or null")
-                    mode = data.get("mode")
-                    if mode is not None and (not isinstance(mode, str) or not mode.strip()):
-                        raise ValueError("mode must be text")
-                    pov_char = data.get("pov_char")
-                    if pov_char is not None and not isinstance(pov_char, str):
-                        raise ValueError("pov_char must be text")
-                    result = inspect_narrative_style(settings or {}, generation_mode=mode, pov_char=pov_char)
-                    self._send(200, {"ok": True, "preview": result})
+                    handle_narrative_style_preview_post(self, data)
                 elif self.path == "/api/continuity/lint":
                     branch_uid = data.get("branch_uid")
                     if not isinstance(branch_uid, str) or not branch_uid.strip():
@@ -2439,31 +2434,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 elif self.path in ("/api/narrative-style-presets/list", "/api/narrative-style-presets/save",
                                    "/api/narrative-style-presets/delete", "/api/narrative-style-presets/export",
                                    "/api/narrative-style-presets/import"):
-                    store = _narrative_style_preset_store_for(self)
-                    if self.path == "/api/narrative-style-presets/list":
-                        self._send(200, {"ok": True, "presets": store.list_presets()})
-                    elif self.path == "/api/narrative-style-presets/save":
-                        name = data.get("name")
-                        settings = data.get("settings")
-                        uid = data.get("uid")
-                        base_revision = data.get("base_revision")
-                        result = store.save_preset(uid=uid, name=name, settings=settings, base_revision=base_revision)
-                        self._send(200, {"ok": True, "preset": result})
-                    elif self.path == "/api/narrative-style-presets/delete":
-                        uid = data.get("uid")
-                        result = store.delete_preset(uid)
-                        self._send(200, {"ok": True, **result})
-                    elif self.path == "/api/narrative-style-presets/export":
-                        uid = data.get("uid")
-                        result = store.export_preset(uid)
-                        self._send(200, {"ok": True, "export": result})
-                    elif self.path == "/api/narrative-style-presets/import":
-                        payload = data.get("payload")
-                        overwrite = bool(data.get("overwrite", False))
-                        if not isinstance(payload, dict):
-                            raise ValueError("payload must be an object")
-                        result = store.import_preset(payload, overwrite=overwrite)
-                        self._send(200, {"ok": True, "preset": result})
+                    handle_narrative_style_presets_post(self, data)
                 elif self.path in ("/api/presets/save", "/api/presets/delete",
                                    "/api/presets/mix", "/api/presets/preview",
                                    "/api/presets/import"):
