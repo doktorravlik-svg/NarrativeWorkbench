@@ -95,6 +95,23 @@ from .web_writing import (
     handle_quick_ideas_post,
     handle_writing_save_post,
 )
+
+from .web_maintenance import (
+    handle_event_actor_resolutions_get,
+    handle_event_actor_resolutions_post,
+    handle_ledger_purge_author_only_post,
+    handle_ledger_purge_preview_get,
+    handle_ledger_records_get,
+    handle_source_policy_get,
+    handle_source_policy_post,
+    handle_summary_taint_clear_post,
+    handle_summary_taint_get,
+    handle_summary_taint_manifest_get,
+    handle_writing_lifecycle_post,
+    handle_writing_lifecycle_preview_get,
+    handle_writing_permanent_delete_post,
+    handle_writing_permanent_delete_preview_get,
+)
 from .presets import (PresetError, PresetNotFoundError, PresetReadOnlyError, PresetStore,
                       resolve_bound_preset_uid)
 from .providers import (ProviderConfigError, ProviderError, create_direct_provider,
@@ -109,8 +126,7 @@ from .declared_continuity_module import declared_continuity_protocol
 from .token_usage import load_usage_summary, usage_path as _token_usage_path
 from .worldinfo import (MAX_WORLD_INFO_ENTRIES, build_world_info_export,
                         normalize_world_info, preview_world_info)
-from novelforge_adapter.common import (LedgerPurgeBlocked, NotFoundError,
-                                       SceneDeleteBlocked)
+from novelforge_adapter.common import NotFoundError
 
 
 from .web_helpers import (  # noqa: F401
@@ -539,27 +555,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         branch_uid, record_uid, expected_version, limit=limit)
                     self._send(200, {"ok": True, "preview": preview})
                 elif parsed.path == "/api/event-actor-resolutions":
-                    # Explicit author decisions for ambiguous Event actor refs.
-                    # Author mode (no pov_char) shows every stored decision with
-                    # its live staleness; POV mode omits decisions bound to
-                    # Events invisible to that POV (generic omission).
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    event_uid = (query.get("event_uid") or [""])[0].strip() or None
-                    pov_char = (query.get("pov_char") or [""])[0].strip() or None
-                    raw_participants = (query.get("participants") or [""])[0].strip()
-                    participants = []
-                    if raw_participants:
-                        participants = [item.strip() for item in raw_participants.split(",")]
-                        if any(not item for item in participants):
-                            raise ValueError(
-                                "participants must be non-empty comma-separated identifiers")
-                    if not branch_uid:
-                        raise ValueError("branch_uid is required")
-                    if participants and not pov_char:
-                        raise ValueError("participants requires pov_char")
-                    resolutions = adapter.list_event_actor_resolutions(
-                        branch_uid, event_uid, pov_char=pov_char, participants=participants)
-                    self._send(200, {"ok": True, "resolutions": resolutions})
+                    handle_event_actor_resolutions_get(self, adapter, query)
                 elif parsed.path == "/api/state/version":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     if not branch_uid:
@@ -659,23 +655,9 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                             branch_uid, target_type, target_uid)
                     self._send(200, {"ok": True, "impact": impact})
                 elif parsed.path == "/api/writing/permanent-delete-preview":
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    scene_uid = (query.get("scene_uid") or [""])[0]
-                    if not branch_uid or not scene_uid:
-                        raise ValueError("branch_uid and scene_uid are required")
-                    self._send(200, {"ok": True, "preview":
-                                     adapter.preview_scene_permanent_delete(branch_uid, scene_uid)})
+                    handle_writing_permanent_delete_preview_get(self, adapter, query)
                 elif parsed.path == "/api/writing/lifecycle-preview":
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    target_type = (query.get("target_type") or [""])[0]
-                    target_uid = (query.get("target_uid") or [""])[0]
-                    action = (query.get("action") or ["archive"])[0]
-                    if not branch_uid or not target_uid or target_type not in ("scene", "chapter", "book"):
-                        raise ValueError("branch_uid, target_type (scene/chapter/book) and target_uid are required")
-                    if action not in ("archive", "restore"):
-                        raise ValueError("action must be archive or restore")
-                    self._send(200, {"ok": True, "preview": adapter.preview_writing_lifecycle(
-                        branch_uid, target_type, target_uid, action)})
+                    handle_writing_lifecycle_preview_get(self, adapter, query)
                 elif parsed.path == "/api/writing/timeline":
                     branch_uid = (query.get("branch_uid") or [""])[0]
                     chapter_uid = (query.get("chapter_uid") or [""])[0]
@@ -774,69 +756,15 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         branch_uid, object_type, target_uid, min_stem_len=min_stem_len,
                         audience=audience, pov_char=pov_char)})
                 elif parsed.path == "/api/source-policy":
-                    # Explicit Source Policy inspection: revision and digest
-                    # only (never source text). Mutations go through POST with
-                    # compare-and-swap (expected_revision + expected_source_hash).
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    source_kind = (query.get("source_kind") or [""])[0]
-                    source_uid = (query.get("source_uid") or [""])[0]
-                    if not branch_uid or not source_kind or not source_uid:
-                        raise ValueError("branch_uid, source_kind and source_uid are required")
-                    policy = adapter.inspect_source_policy(branch_uid, source_kind, source_uid)
-                    if policy is None:
-                        raise NotFoundError("source policy target not found")
-                    self._send(200, {"ok": True, "policy": policy})
+                    handle_source_policy_get(self, adapter, query)
                 elif parsed.path == "/api/summary-taint":
-                    # Read-only branch Summary taint state: generation, purge
-                    # audit sources (UIDs/hashes/reasons only, never author-only
-                    # content), tainted-set counts and trusted-rebuild readiness.
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    if not branch_uid:
-                        raise ValueError("branch_uid is required")
-                    self._send(200, {"ok": True,
-                                     "taint": adapter.get_summary_taint_status(branch_uid)})
+                    handle_summary_taint_get(self, adapter, query)
                 elif parsed.path == "/api/summary-taint/manifest":
-                    # Signed (generation + source hashes) manifest of accepted
-                    # sources the author must revalidate before clear.
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    raw_version = (query.get("expected_version") or [""])[0]
-                    if not branch_uid:
-                        raise ValueError("branch_uid is required")
-                    if not raw_version:
-                        raise ValueError("expected_version is required")
-                    try:
-                        expected_version = int(raw_version)
-                    except (TypeError, ValueError):
-                        raise ValueError("expected_version must be a non-negative integer") from None
-                    if expected_version < 0:
-                        raise ValueError("expected_version must be a non-negative integer")
-                    manifest = adapter.build_summary_rebuild_manifest(branch_uid, expected_version)
-                    self._send(200, {"ok": True, "manifest": manifest["manifest"],
-                                     "manifest_hash": manifest["manifest_hash"]})
+                    handle_summary_taint_manifest_get(self, adapter, query)
                 elif parsed.path == "/api/ledger/records":
-                    # Read-only Ledger record list for policy inspection/editing.
-                    # Returns active rows with policy fields and enough metadata to
-                    # build a policy-change Canon Proposal (never mutates Ledger).
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    if not branch_uid:
-                        raise ValueError("branch_uid is required")
-                    lifecycle_state = (query.get("lifecycle_state") or ["active"])[0]
-                    if lifecycle_state not in ("active", "tombstoned", "superseded", "retracted"):
-                        raise ValueError("lifecycle_state must be active, tombstoned, superseded or retracted")
-                    limit = self._query_int(query, "limit", 200, 1, 1000)
-                    rows = adapter.list_ledger_records(branch_uid, lifecycle_state=lifecycle_state, limit=limit)
-                    self._send(200, {"ok": True, "records": rows})
+                    handle_ledger_records_get(self, adapter, query)
                 elif parsed.path == "/api/ledger/purge-preview":
-                    # Read-only purge eligibility with structured blockers; no
-                    # author-only content is returned.
-                    branch_uid = (query.get("branch_uid") or [""])[0]
-                    record_uid = (query.get("record_uid") or [""])[0]
-                    if not branch_uid:
-                        raise ValueError("branch_uid is required")
-                    if not record_uid:
-                        raise ValueError("record_uid is required")
-                    self._send(200, {"ok": True, "preview": adapter.preview_author_only_ledger_purge(
-                        branch_uid, record_uid)})
+                    handle_ledger_purge_preview_get(self, adapter, query)
                 elif parsed.path == "/api/context":
                     handle_context_get(self, adapter, runtime, query)
                 elif parsed.path == "/api/context/preview":
@@ -1124,190 +1052,17 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                      "source_version": adapter.get_state_version(source_uid),
                                      "target_version": adapter.get_state_version(target_uid)})
                 elif self.path == "/api/writing/lifecycle":
-                    branch_uid = data.get("branch_uid")
-                    target_type = data.get("target_type")
-                    target_uid = data.get("target_uid")
-                    action = data.get("action")
-                    expected = data.get("expected_version")
-                    digest = data.get("preview_digest")
-                    reason = data.get("reason")
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    if target_type not in ("scene", "chapter", "book"):
-                        raise ValueError("target_type must be scene, chapter or book")
-                    if not isinstance(target_uid, str) or not target_uid.strip():
-                        raise ValueError("target_uid is required")
-                    if action not in ("archive", "restore"):
-                        raise ValueError("action must be archive or restore")
-                    if isinstance(expected, bool) or not isinstance(expected, int):
-                        raise ValueError("expected_version must be an integer")
-                    if not isinstance(digest, str) or len(digest) != 64:
-                        raise ValueError("preview_digest must be a SHA-256 digest")
-                    if not isinstance(reason, str) or not reason.strip():
-                        raise ValueError("reason is required")
-                    result = adapter.set_writing_lifecycle(
-                        branch_uid, target_type, target_uid, action, expected, digest, reason)
-                    self._send(200, {"ok": True, "result": result})
+                    handle_writing_lifecycle_post(self, adapter, data)
                 elif self.path == "/api/writing/permanent-delete":
-                    branch_uid = data.get("branch_uid")
-                    scene_uid = data.get("scene_uid")
-                    expected = data.get("expected_version")
-                    digest = data.get("preview_digest")
-                    idempotency_key = data.get("idempotency_key")
-                    explicit = data.get("explicit_confirmation")
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    if not isinstance(scene_uid, str) or not scene_uid.strip():
-                        raise ValueError("scene_uid is required")
-                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
-                        raise ValueError("expected_version must be a non-negative integer")
-                    if not isinstance(digest, str) or len(digest) != 64:
-                        raise ValueError("preview_digest must be a SHA-256 digest")
-                    if (not isinstance(idempotency_key, str) or not idempotency_key.strip()
-                            or len(idempotency_key) > 128):
-                        raise ValueError("idempotency_key must be 1-128 characters")
-                    if explicit is not True:
-                        raise ValueError("explicit_confirmation must be true")
-                    reason = data.get("reason", "explicit scene permanent delete")
-                    actor = data.get("actor", "author")
-                    if not isinstance(reason, str) or not reason.strip() or len(reason) > 2000:
-                        raise ValueError("reason must be 1-2000 characters")
-                    if not isinstance(actor, str) or not actor.strip():
-                        raise ValueError("actor must be non-empty text")
-                    try:
-                        result = adapter.delete_scene_permanently(
-                            branch_uid, scene_uid, expected, digest, idempotency_key,
-                            explicit_confirmation=True, actor=actor, reason=reason)
-                    except SceneDeleteBlocked as exc:
-                        self._send(409, {"ok": False,
-                                         "error": {"type": "SceneDeleteBlocked", "message": str(exc)},
-                                         "blockers": exc.blockers})
-                    else:
-                        self._send(200, {"ok": True, "result": result})
+                    handle_writing_permanent_delete_post(self, adapter, data)
                 elif self.path == "/api/summary-taint/clear":
-                    # Trusted rebuild gate: clear requires the signed manifest
-                    # of accepted sources, a clean branch (no remaining
-                    # author-only Ledger rows, no ready/tombstoned summaries,
-                    # no active summary tasks) and compare-and-swap on
-                    # expected_version; otherwise fail closed.
-                    branch_uid = data.get("branch_uid")
-                    expected = data.get("expected_version")
-                    manifest_hash = data.get("expected_manifest_hash")
-                    actor = data.get("actor")
-                    reason = data.get("reason")
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
-                        raise ValueError("expected_version must be a non-negative integer")
-                    if not isinstance(manifest_hash, str) or len(manifest_hash) != 64:
-                        raise ValueError("expected_manifest_hash must be a SHA-256 digest")
-                    if not isinstance(actor, str) or not actor.strip():
-                        raise ValueError("actor is required")
-                    if not isinstance(reason, str) or not reason.strip():
-                        raise ValueError("reason is required")
-                    result = adapter.clear_summary_taint_after_rebuild(
-                        branch_uid, expected, manifest_hash, actor, reason)
-                    self._send(200, {"ok": True, "result": result,
-                                     "state_version": adapter.get_state_version(branch_uid)})
+                    handle_summary_taint_clear_post(self, adapter, data)
                 elif self.path == "/api/ledger/purge-author-only":
-                    # Author-trusted physical purge of one author-only Ledger
-                    # row with atomic Summary taint. Dependency history blocks
-                    # the purge with structured blockers (HTTP 409); there is
-                    # no silent dependency cascade.
-                    branch_uid = data.get("branch_uid")
-                    record_uid = data.get("record_uid")
-                    expected = data.get("expected_version")
-                    expected_record_version = data.get("expected_record_version")
-                    actor = data.get("actor")
-                    reason = data.get("reason")
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    if not isinstance(record_uid, str) or not record_uid.strip():
-                        raise ValueError("record_uid is required")
-                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
-                        raise ValueError("expected_version must be a non-negative integer")
-                    if (isinstance(expected_record_version, bool)
-                            or not isinstance(expected_record_version, int)
-                            or expected_record_version < 1):
-                        raise ValueError("expected_record_version must be a positive integer")
-                    if not isinstance(actor, str) or not actor.strip():
-                        raise ValueError("actor is required")
-                    if not isinstance(reason, str) or not reason.strip():
-                        raise ValueError("reason is required")
-                    try:
-                        result = adapter.purge_author_only_ledger_record(
-                            branch_uid, record_uid, expected, expected_record_version,
-                            actor, reason)
-                    except LedgerPurgeBlocked as exc:
-                        self._send(409, {"ok": False,
-                                         "error": {"type": "LedgerPurgeBlocked", "message": str(exc)},
-                                         "blockers": exc.blockers})
-                    else:
-                        self._send(200, {"ok": True, "result": result})
+                    handle_ledger_purge_author_only_post(self, adapter, data)
                 elif self.path == "/api/source-policy":
-                    # Explicit author classification with compare-and-swap.
-                    # The core method records append-only audit history
-                    # (changed_by = actor, reason = author-supplied rationale).
-                    branch_uid = data.get("branch_uid")
-                    source_kind = data.get("source_kind")
-                    source_uid = data.get("source_uid")
-                    actor = data.get("actor")
-                    reason = data.get("reason")
-                    expected_revision = data.get("expected_revision")
-                    expected_source_hash = data.get("expected_source_hash")
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    if not isinstance(source_kind, str) or not source_kind.strip():
-                        raise ValueError("source_kind is required")
-                    if not isinstance(source_uid, str) or not source_uid.strip():
-                        raise ValueError("source_uid is required")
-                    if not isinstance(actor, str) or not actor.strip():
-                        raise ValueError("actor is required")
-                    if not isinstance(reason, str) or not reason.strip():
-                        raise ValueError("reason is required")
-                    if (isinstance(expected_revision, bool)
-                            or not isinstance(expected_revision, int)
-                            or expected_revision < 0):
-                        raise ValueError("expected_revision must be a non-negative integer")
-                    if not isinstance(expected_source_hash, str) or len(expected_source_hash) != 64:
-                        raise ValueError("expected_source_hash must be a SHA-256 digest")
-                    result = adapter.set_source_policy(
-                        branch_uid, source_kind, source_uid,
-                        visibility=data.get("visibility"),
-                        epistemic_role=data.get("epistemic_role"),
-                        known_by=data.get("known_by", []),
-                        actor=actor,
-                        reason=reason,
-                        expected_revision=expected_revision,
-                        expected_source_hash=expected_source_hash)
-                    self._send(200, {"ok": True, "policy": result})
+                    handle_source_policy_post(self, adapter, data)
                 elif self.path == "/api/event-actor-resolutions":
-                    # Explicit, CAS-fenced author resolution for one ambiguous
-                    # Event actor ref; bound to the Event digest and recorded
-                    # in append-only event_actor_resolution_audit.
-                    branch_uid = data.get("branch_uid")
-                    event_uid = data.get("event_uid")
-                    actor_ref = data.get("actor_ref")
-                    entity_uid = data.get("entity_uid")
-                    reason = data.get("reason")
-                    actor = data.get("actor")
-                    expected = data.get("expected_version")
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    for key, value in (("event_uid", event_uid), ("actor_ref", actor_ref),
-                                       ("entity_uid", entity_uid), ("reason", reason),
-                                       ("actor", actor)):
-                        if not isinstance(value, str) or not value.strip():
-                            raise ValueError(key + " is required")
-                    if len(reason) > 2000:
-                        raise ValueError("reason exceeds 2000 characters")
-                    if isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
-                        raise ValueError("expected_version must be a non-negative integer")
-                    result = adapter.set_event_actor_resolution(
-                        branch_uid, event_uid, actor_ref, entity_uid,
-                        reason=reason, actor=actor, expected_version=expected)
-                    self._send(200, {"ok": True, "resolution": result,
-                                     "state_version": adapter.get_state_version(branch_uid)})
+                    handle_event_actor_resolutions_post(self, adapter, data)
                 elif self.path == "/api/canon-proposals":
                     handle_canon_proposals_post(self, adapter, data)
                 elif self.path == "/api/canon-extract":
