@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from novelforge_adapter.common import parse_known
+from .runtime_helpers import read_project_metadata
 
 from .module_policy import MODULE_IDS, STYLE_POLICIES, resolve_modules
 from .module_policy_host import (
@@ -110,16 +111,8 @@ def _parse_meta(raw: Any) -> dict[str, Any]:
 def resolve_continuity_filter(adapter, branch_uid: str, scene_uid: Any = None) -> ContinuityFilterConfig:
     """Resolve continuity filter config: scene override > branch config > defaults."""
     base = ContinuityFilterConfig()
-    hierarchy = None
-    getter = getattr(adapter, "get_writing_hierarchy", None)
-    if callable(getter):
-        try:
-            hierarchy = getter(branch_uid) or {}
-        except Exception:
-            hierarchy = None
-    if isinstance(hierarchy, dict):
-        project = hierarchy.get("project") or {}
-        metadata = _parse_meta(project.get("metadata") if isinstance(project, dict) else None)
+    metadata = read_project_metadata(adapter, branch_uid, default={})
+    if isinstance(metadata, dict):
         by_branch = metadata.get("continuity_filter_by_branch")
         if isinstance(by_branch, dict):
             base = normalize_continuity_filter(by_branch.get(branch_uid))
@@ -222,23 +215,7 @@ def _preview_graph_analysis(adapter, *, branch_uid: str, pov_char: Any, particip
 
 def resolve_module_policy_settings(adapter, branch_uid):
     """Read module_style/module_preferences from project metadata (fail-soft)."""
-    getter = getattr(adapter, "get_writing_hierarchy", None)
-    if getter is None:
-        return None, {}
-    try:
-        hierarchy = getter(branch_uid) or {}
-    except Exception:
-        return None, {}
-    project = hierarchy.get("project") or {}
-    if not isinstance(project, dict):
-        return None, {}
-    metadata = project.get("metadata") or {}
-    if isinstance(metadata, str):
-        try:
-            import json as _json
-            metadata = _json.loads(metadata or "{}")
-        except Exception:
-            return None, {}
+    metadata = read_project_metadata(adapter, branch_uid, default={})
     if not isinstance(metadata, dict):
         return None, {}
     style = metadata.get("module_style")
@@ -875,18 +852,8 @@ def _preview_character_arcs(adapter, *, branch_uid: str, generation_mode: Any, p
 
 def _preview_voice(adapter, *, branch_uid: str, generation_mode: Any, pov_char: Any, participants: Any, item_limit: int) -> dict[str, Any]:
     # Do not duplicate the Author Voice Sample block; report only its presence/length.
-    hierarchy = None
-    getter = getattr(adapter, "get_writing_hierarchy", None)
-    if callable(getter):
-        try:
-            hierarchy = getter(branch_uid) or {}
-        except Exception:
-            hierarchy = None
-    sample = None
-    if isinstance(hierarchy, dict):
-        project = hierarchy.get("project") or {}
-        meta = _parse_meta(project.get("metadata") if isinstance(project, dict) else None)
-        sample = meta.get("author_voice_sample")
+    meta = read_project_metadata(adapter, branch_uid, default={})
+    sample = meta.get("author_voice_sample") if isinstance(meta, dict) else None
     if isinstance(sample, str) and sample.strip():
         return {"status": "ok", "lines": [f"author_voice_sample_chars={len(sample.strip())}"], "source": "project_metadata", "pov_filtered": False, "items_total": 1, "items_included": 1, "trimmed_items": 0}
     return {"status": "ok", "lines": ["author_voice_sample_chars=0"], "source": "project_metadata", "pov_filtered": False, "items_total": 0, "items_included": 0, "trimmed_items": 0}

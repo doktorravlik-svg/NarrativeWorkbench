@@ -14,6 +14,7 @@ from .module_context import build_generation_module_context
 from .retrieval_orchestrator import build_generation_retrieval_context
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
     GenerationInProgress, load_provider_config, provider_server_fingerprint)
+from .runtime_helpers import read_project_metadata, resolve_adapter_db_path
 
 
 # Patterns that indicate a reasoning model (DeepSeek-R1, Qwen-QwQ, o1, o3, etc.)
@@ -71,22 +72,7 @@ def resolve_output_lang(adapter, branch_uid, explicit=None):
     explicit = _validate_output_lang(explicit)
     if explicit:
         return explicit
-    getter = getattr(adapter, "get_writing_hierarchy", None)
-    if getter is None:
-        return None
-    try:
-        hierarchy = getter(branch_uid) or {}
-    except Exception:
-        return None
-    project = hierarchy.get("project") or {}
-    if not isinstance(project, dict):
-        return None
-    metadata = project.get("metadata") or {}
-    if isinstance(metadata, str):
-        try:
-            metadata = json.loads(metadata or "{}")
-        except ValueError:
-            return None
+    metadata = read_project_metadata(adapter, branch_uid, default=None)
     if not isinstance(metadata, dict):
         return None
     try:
@@ -137,22 +123,7 @@ def resolve_author_voice_sample(adapter, branch_uid):
     when the stored sample exceeds the length limit so it is never silently
     truncated.
     """
-    getter = getattr(adapter, "get_writing_hierarchy", None)
-    if getter is None:
-        return None
-    try:
-        hierarchy = getter(branch_uid) or {}
-    except Exception:
-        return None
-    project = hierarchy.get("project") or {}
-    if not isinstance(project, dict):
-        return None
-    metadata = project.get("metadata") or {}
-    if isinstance(metadata, str):
-        try:
-            metadata = json.loads(metadata or "{}")
-        except ValueError:
-            return None
+    metadata = read_project_metadata(adapter, branch_uid, default=None)
     if not isinstance(metadata, dict):
         return None
     return _validate_author_voice_sample(metadata.get("author_voice_sample"))
@@ -204,23 +175,7 @@ def resolve_bound_preset(adapter, branch_uid, explicit=None, role_id=None):
     exactly like resolve_output_lang. Returns (uid, metadata) where metadata
     is the parsed project metadata dict ({} when unavailable).
     """
-    getter = getattr(adapter, "get_writing_hierarchy", None)
-    metadata: dict = {}
-    if getter is not None:
-        try:
-            hierarchy = getter(branch_uid) or {}
-        except Exception:
-            hierarchy = {}
-        project = hierarchy.get("project") or {}
-        if isinstance(project, dict):
-            raw = project.get("metadata")
-            if isinstance(raw, str):
-                try:
-                    raw = json.loads(raw or "{}")
-                except ValueError:
-                    raw = {}
-            if isinstance(raw, dict):
-                metadata = raw
+    metadata = read_project_metadata(adapter, branch_uid, default={})
     bound = None
     if role_id:
         by_role = metadata.get("preset_by_role")
@@ -612,13 +567,7 @@ class NovelForgeRuntime:
         """
         try:
             from .token_usage import normalize_usage, record_usage, usage_path
-            db_path = None
-            conn = getattr(getattr(self.adapter, "db", None), "conn", None)
-            if conn is not None:
-                for row in conn.execute("PRAGMA database_list"):
-                    if row[1] == "main" and row[2]:
-                        db_path = row[2]
-                        break
+            db_path = resolve_adapter_db_path(self.adapter)
             if not db_path:
                 return None
             usage = normalize_usage(getattr(client, "last_usage", None))

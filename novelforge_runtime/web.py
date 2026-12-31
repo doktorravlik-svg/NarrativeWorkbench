@@ -34,6 +34,7 @@ from .profiles import (ProfileError, load_profiles, save_profile, delete_profile
 from .runtime import (GenerationInProgress, resolve_output_lang, output_language_directive,
                        resolve_author_voice_sample, resolve_author_note_for_generation,
                        apply_author_note)
+from .runtime_helpers import resolve_adapter_db_path, read_project_metadata
 from .core_prompt import build_core_prompt
 from .narrative_style import compose_narrative_guidance, NarrativeStylePresetStore, inspect_narrative_style
 from .module_policy import MODULE_IDS, STYLE_POLICIES
@@ -519,12 +520,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     bound_uid = None
                     bound_reason = None
                     if branch_uid:
-                        try:
-                            hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
-                            project = hierarchy.get("project") or {}
-                            metadata = project.get("metadata") if isinstance(project, dict) else None
-                        except Exception:
-                            metadata = None
+                        metadata = read_project_metadata(adapter, branch_uid, default=None)
                         bound_uid, bound_reason = store.resolve_active_preset(metadata)
                     self._send(200, {"ok": True, "presets": store.list_presets(),
                                      "genre_mixer": catalog.get("genre_mixer") or {},
@@ -816,16 +812,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                 elif parsed.path == "/api/token-usage":
                     # Phase 6 slice 9: local token-usage aggregates (read-only).
                     # The journal lives next to the database; no network calls.
-                    try:
-                        db_file = ""
-                        conn = getattr(getattr(adapter, "db", None), "conn", None)
-                        if conn is not None:
-                            for row in conn.execute("PRAGMA database_list"):
-                                if row[1] == "main" and row[2]:
-                                    db_file = row[2]
-                                    break
-                    except Exception:
-                        db_file = ""
+                    db_file = resolve_adapter_db_path(adapter)
                     journal = _token_usage_path(db_file) if db_file else None
                     summary = (load_usage_summary(journal) if journal is not None
                                else {"path": "", "entries": 0, "providers": []})
@@ -841,16 +828,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     import os as _os
                     import tempfile as _tempfile
                     from datetime import datetime as _datetime
-                    db_file = ""
-                    try:
-                        conn = getattr(getattr(adapter, "db", None), "conn", None)
-                        if conn is not None:
-                            for row in conn.execute("PRAGMA database_list"):
-                                if row[1] == "main" and row[2]:
-                                    db_file = row[2]
-                                    break
-                    except Exception:
-                        db_file = ""
+                    db_file = resolve_adapter_db_path(adapter)
                     if not db_file:
                         raise ValueError("database path is unavailable")
                     stamp = _datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -1718,13 +1696,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         from .rolling_backup import (
                             RollingBackupUnavailable, ensure_rolling_backup_for)
                         from .token_usage import usage_path as _usage_path_for_db
-                        _conn = getattr(getattr(adapter, "db", None), "conn", None)
-                        _db_file = ""
-                        if _conn is not None:
-                            for _row in _conn.execute("PRAGMA database_list"):
-                                if _row[1] == "main" and _row[2]:
-                                    _db_file = _row[2]
-                                    break
+                        _db_file = resolve_adapter_db_path(adapter)
                         if _db_file:
                             ensure_rolling_backup_for(
                                 _db_file, "cherry_pick", branch_uid=target_uid)
