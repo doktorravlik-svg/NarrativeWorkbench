@@ -15,15 +15,14 @@ from urllib.error import URLError
 from .agent_roles import AgentRoleRunner
 from .canon_extract import (CANON_EXTRACT_LANGS, extract_after_accept,
                             run_llm_canon_extract)
-from .exporter import (EXPORT_FORMATS, build_markdown, list_export_presets,
-                       render_export, resolve_export_preset)
+from .web_export_backup import (handle_backup_download_get, handle_export_post,
+                                handle_export_presets_get)
 from .importer import (IMPORT_MODES, MAX_IMPORT_CHARS, MAX_IMPORT_PARTS,
                        parse_manuscript, preview_manuscript)
 from .preset_png import (export_preset_png, import_preset_png,
                          preview_preset_png)
 from .rewrite import (REWRITE_DIALS, run_inline_rewrite,
                       validate_rewrite_request)
-from .backup import create_backup as _create_db_backup
 from .presets import (PresetError, PresetNotFoundError, PresetReadOnlyError, PresetStore,
                       UID_RE, resolve_bound_preset_uid)
 from .providers import (ProviderConfigError, ProviderError, create_direct_provider,
@@ -470,8 +469,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
 
             # Export preset catalog (Phase 6 Compile/Export).
             if parsed.path == "/api/export/presets":
-                self._send(200, {"ok": True, "presets": list_export_presets(),
-                                 "formats": list(EXPORT_FORMATS)})
+                handle_export_presets_get(self)
                 return
 
             # Stored World Info lorebook (Phase 6 slice 5): read-only view of
@@ -723,38 +721,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                                else {"path": "", "entries": 0, "providers": []})
                     self._send(200, {"ok": True, "usage": summary})
                 elif parsed.path == "/api/backup/download":
-                    # Phase 6 slice 11: download a verified project backup
-                    # (.db). Thin wrapper over create_backup: the snapshot
-                    # is written to a temp file beside the live database,
-                    # streamed as an attachment, then removed. Restore is
-                    # deliberately NOT offered here — it stays a CLI-only
-                    # operation on a closed application (restore_backup
-                    # refuses to run under -wal/-shm sidecars).
-                    import os as _os
-                    import tempfile as _tempfile
-                    from datetime import datetime as _datetime
-                    db_file = resolve_adapter_db_path(adapter)
-                    if not db_file:
-                        raise ValueError("database path is unavailable")
-                    stamp = _datetime.now().strftime("%Y%m%d-%H%M%S")
-                    filename = "novelforge-backup-%s.db" % stamp
-                    fd, tmp_path = _tempfile.mkstemp(
-                        prefix=".novelforge-backup-", suffix=".tmp",
-                        dir=str(Path(db_file).parent))
-                    _os.close(fd)
-                    try:
-                        _create_db_backup(db_file, tmp_path)
-                        with open(tmp_path, "rb") as stream:
-                            payload = stream.read()
-                    finally:
-                        try:
-                            _os.unlink(tmp_path)
-                        except OSError:
-                            pass
-                    disposition = ("attachment; filename=\"" + filename + "\"; "
-                                   "filename*=UTF-8''" + quote(filename))
-                    self._send(200, payload, "application/octet-stream",
-                               headers={"Content-Disposition": disposition})
+                    handle_backup_download_get(self, adapter)
                 elif parsed.path == "/api/plot-grid":
                     # Phase 8.3: branch Plot Grid aggregate (read-only).
                     branch_uid = (query.get("branch_uid") or [""])[0]
@@ -2578,98 +2545,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     self._send(200, {"ok": True, "result": result, "state_version": adapter.get_state_version(branch_uid)})
 
                 elif self.path == "/api/export":
-                    # Phase 6 Compile/Export: read-only compile of one branch.
-                    # preview -> JSON (markdown for md/txt downloads of the same
-                    # options is rendered client-side-free: the same payload
-                    # returns rendered bytes for download and markdown text for
-                    # preview). Validation happens BEFORE any adapter access.
-                    branch_uid = data.get("branch_uid")
-                    preset_key = None
-                    preset = {}
-                    if data.get("preset") is not None:
-                        preset_key, preset = resolve_export_preset(data.get("preset"))
-                    export_format = data.get("format") or preset.get("format") or "md"
-                    mode = data.get("mode") or preset.get("mode") or "accepted"
-                    action = data.get("action") or "download"
-                    if not isinstance(branch_uid, str) or not branch_uid.strip():
-                        raise ValueError("branch_uid is required")
-                    if export_format not in EXPORT_FORMATS:
-                        raise ValueError("format must be one of: "
-                                         + ", ".join(EXPORT_FORMATS))
-                    if mode not in ("accepted", "latest", "freeform"):
-                        raise ValueError("mode must be accepted, latest or freeform")
-                    if action not in ("preview", "download"):
-                        raise ValueError("action must be preview or download")
-                    chapter_uid = data.get("chapter_uid") or None
-                    document_uid = data.get("document_uid") or None
-                    for name, value in (("chapter_uid", chapter_uid),
-                                        ("document_uid", document_uid)):
-                        if value is not None and (not isinstance(value, str)
-                                                  or not value.strip()):
-                            raise ValueError(name + " must be a non-empty string or null")
-                    if chapter_uid and document_uid:
-                        raise ValueError("chapter_uid and document_uid cannot be combined")
-                    if document_uid and mode != "freeform":
-                        raise ValueError("document_uid requires freeform mode")
-                    if chapter_uid and mode == "freeform":
-                        raise ValueError("chapter_uid requires a manuscript mode")
-                    bool_fields = {}
-                    for name, default in (("include_titles", True),
-                                          ("mark_missing", False),
-                                          ("expand_mentions", False),
-                                          ("include_provenance", False)):
-                        raw = data.get(name)
-                        fallback = preset.get(name) if name != "include_provenance" \
-                            else preset.get("include_provenance")
-                        value = raw if raw is not None else (
-                            fallback if fallback is not None else default)
-                        if not isinstance(value, bool):
-                            raise ValueError(name + " must be a boolean")
-                        bool_fields[name] = value
-                    separator = data.get("scene_separator")
-                    if separator is None:
-                        separator = preset.get("scene_separator", "\n\n***\n\n")
-                    if not isinstance(separator, str) or len(separator) > 64:
-                        raise ValueError(
-                            "scene_separator must be text of at most 64 characters")
-                    pov_char = data.get("pov_char")
-                    if not isinstance(pov_char, str) or not pov_char.strip():
-                        raise ValueError("pov_char is required for narrative export")
-                    model = adapter.compile_branch(
-                        branch_uid, mode=mode, chapter_uid=chapter_uid,
-                        document_uid=document_uid,
-                        include_titles=bool_fields["include_titles"],
-                        mark_missing=bool_fields["mark_missing"],
-                        expand_mentions=bool_fields["expand_mentions"],
-                        scene_separator=separator, audience="narrative",
-                        pov_char=pov_char)
-                    payload, filename, content_type, meta = render_export(
-                        model, export_format,
-                        include_provenance=bool_fields["include_provenance"])
-                    meta["preset"] = preset_key
-                    meta["action"] = action
-                    if action == "preview":
-                        preview = {}
-                        if bool_fields["include_provenance"] \
-                                and export_format != "epub":
-                            # ZIP package: preview the manuscript markdown
-                            # (the rendered bytes are binary, not text).
-                            preview["markdown"] = build_markdown(model)
-                        elif export_format in ("md", "txt"):
-                            preview["text"] = payload.decode("utf-8")
-                        else:
-                            preview["markdown"] = build_markdown(model)
-                        self._send(200, {"ok": True, "export": meta,
-                                         "preview": preview,
-                                         "model": model})
-                    else:
-                        ascii_name = filename.encode("ascii", "replace").decode("ascii")
-                        disposition = ("attachment; filename=\"" + ascii_name
-                                       + "\"; filename*=UTF-8''"
-                                       + quote(filename))
-                        self._send(200, payload, content_type,
-                                   headers={"Content-Disposition": disposition,
-                                            "X-Export-Format": export_format})
+                    handle_export_post(self, adapter, data)
                 elif self.path == "/api/presets/png":
                     # Phase 6 slice 8: preset PNG cards (transport only).
                     # export -> PNG download of a stored USER preset;
