@@ -101,15 +101,74 @@ class ContextMixin:
 
     def _build_context_in_snapshot(self, branch_uid, pov_char, participants, budget=2650, tokenizer=None):
         """Build an ACL-aware L1-L5 context pack without dumping the full branch history."""
+        collected = self._collect_base_context_candidates(branch_uid, pov_char, participants)
+        if collected.get("fail_closed"):
+            return collected["result"]
+        blocks = collected["candidates"]
+        dropped = list(collected["dropped"])
+        hidden_knowledge = collected["hidden_knowledge"]
+        hidden_author_only = collected["hidden_author_only"]
+        wi_budget = collected["wi_budget"]
+        sources = []
+
+        def rank(rec):
+            return (rec.get("_layer_priority", 0),
+                    rec.get("_event_priority", 0),
+                    rec.get("record_version", 0))
+
+        blocks.sort(key=rank, reverse=True)
+        kept, used, world_info_used = [], 0, 0
+        for rec in blocks:
+            cost = self._token_cost(rec, tokenizer)
+            layer = rec.get("_layer")
+            rec_type = rec.get("rec_type")
+            if rec_type == "world_info" and wi_budget is not None and world_info_used + cost > wi_budget:
+                dropped.append((rec.get("_source_id") or rec.get("field_path"), "world_info_budget_dropped"))
+                continue
+            if layer == "L1" or rec_type in NEVER_DROP or rec.get("_pinned"):
+                kept.append(rec)
+                used += cost
+                if rec_type == "world_info":
+                    world_info_used += cost
+            elif used + cost <= budget:
+                kept.append(rec)
+                used += cost
+                if rec_type == "world_info":
+                    world_info_used += cost
+            else:
+                dropped.append((rec.get("_source_id") or rec.get("record_uid") or rec.get("field_path"),
+                                "budget_dropped"))
+
+        layer_counts = {}
+        # KV-cache deterministic serialization: static canon/lore first,
+        # dynamic/current-scene last, so the provider KV-cache prefix is stable.
+        kept.sort(key=lambda x: (
+            x.get("_kv_order", 999),
+            x.get("_world_info_order", 100) if x.get("rec_type") == "world_info" else 0,
+            _stable_context_key(x)))
+        for rec in kept:
+            layer = rec.get("_layer", "unknown")
+            layer_counts[layer] = layer_counts.get(layer, 0) + 1
+            sources.append({"layer": layer, "source_id": rec.get("_source_id") or rec.get("record_uid")})
+        return {"blocks": kept, "fail_closed": False, "dropped": dropped,
+                "est_tokens": used, "layers": layer_counts, "sources": sources,
+                "hidden_knowledge": hidden_knowledge, "hidden_author_only": hidden_author_only}
+    def _collect_base_context_candidates(self, branch_uid, pov_char, participants):
+        """Collect ACL/reveal-filtered L1-L6 candidates without main-budget cut.
+
+        Returns the candidate blocks (with ranking metadata) plus dropped entries
+        and hidden-knowledge flags. Caller applies main/wi budget as needed.
+        """
         if branch_uid is None:
-            return {"blocks": [], "fail_closed": True, "dropped": [], "est_tokens": 0,
-                    "layers": {}, "sources": [], "hidden_knowledge": False}
+            return {"fail_closed": True,
+                    "result": {"blocks": [], "fail_closed": True, "dropped": [], "est_tokens": 0,
+                               "layers": {}, "sources": [], "hidden_knowledge": False}}
 
         participants = list(participants or [])
         allowed_actors = set(str(x) for x in participants if x)
         if pov_char:
             allowed_actors.add(str(pov_char))
-        blocks, dropped, sources = [], [], []
+        blocks, dropped = [], []
 
         def add_block(block, layer, priority, source_id):
             block["_layer"] = layer
@@ -396,51 +455,13 @@ class ContextMixin:
                          "_world_info_order": entry_order}
                 add_block(block, "L6", 120, "world_info:%s" % uid)
 
-        def rank(rec):
-            return (rec.get("_layer_priority", 0),
-                    rec.get("_event_priority", 0),
-                    rec.get("record_version", 0))
-
-        blocks.sort(key=rank, reverse=True)
-        kept, used, world_info_used = [], 0, 0
         raw_wi_budget = (world_info or {}).get("tokenBudget") if isinstance(world_info, dict) else None
         wi_budget = (raw_wi_budget if isinstance(raw_wi_budget, int)
                      and not isinstance(raw_wi_budget, bool) and raw_wi_budget >= 0 else None)
-        for rec in blocks:
-            cost = self._token_cost(rec, tokenizer)
-            layer = rec.get("_layer")
-            rec_type = rec.get("rec_type")
-            if rec_type == "world_info" and wi_budget is not None and world_info_used + cost > wi_budget:
-                dropped.append((rec.get("_source_id") or rec.get("field_path"), "world_info_budget_dropped"))
-                continue
-            if layer == "L1" or rec_type in NEVER_DROP or rec.get("_pinned"):
-                kept.append(rec)
-                used += cost
-                if rec_type == "world_info":
-                    world_info_used += cost
-            elif used + cost <= budget:
-                kept.append(rec)
-                used += cost
-                if rec_type == "world_info":
-                    world_info_used += cost
-            else:
-                dropped.append((rec.get("_source_id") or rec.get("record_uid") or rec.get("field_path"),
-                                "budget_dropped"))
+        return {"fail_closed": False, "candidates": blocks, "dropped": dropped,
+                "hidden_knowledge": hidden_knowledge, "hidden_author_only": hidden_author_only,
+                "wi_budget": wi_budget}
 
-        layer_counts = {}
-        # KV-cache deterministic serialization: static canon/lore first,
-        # dynamic/current-scene last, so the provider KV-cache prefix is stable.
-        kept.sort(key=lambda x: (
-            x.get("_kv_order", 999),
-            x.get("_world_info_order", 100) if x.get("rec_type") == "world_info" else 0,
-            _stable_context_key(x)))
-        for rec in kept:
-            layer = rec.get("_layer", "unknown")
-            layer_counts[layer] = layer_counts.get(layer, 0) + 1
-            sources.append({"layer": layer, "source_id": rec.get("_source_id") or rec.get("record_uid")})
-        return {"blocks": kept, "fail_closed": False, "dropped": dropped,
-                "est_tokens": used, "layers": layer_counts, "sources": sources,
-                "hidden_knowledge": hidden_knowledge, "hidden_author_only": hidden_author_only}
 
     def _token_cost(self, rec, tokenizer):
         payload = json.dumps({k: rec.get(k) for k in ("rec_type","field_path","was_value","now_value","cause")}, ensure_ascii=False)
@@ -471,9 +492,8 @@ class ContextMixin:
             raise StorageError("unknown writing mode")
         if not isinstance(scene_window, int) or scene_window < 0 or scene_window > 3:
             raise StorageError("scene_window must be an integer from 0 to 3")
-        base_budget = budget if mode == "rp" else max(budget + 12000, budget * 3)
-        base = self.build_context(branch_uid, pov_char, participants, budget=base_budget, tokenizer=tokenizer)
         if mode == "rp":
+            base = self.build_context(branch_uid, pov_char, participants, budget=budget, tokenizer=tokenizer)
             return {**base, "mode": mode, "writing": None, "writing_context": False,
                     "sources": list(base.get("sources", [])),
                     "source_map": [{"source_id": x.get("source_id"), "layer": x.get("layer"),
@@ -484,6 +504,19 @@ class ContextMixin:
                                                "L5":"recent_summary"}.get(x.get("layer"), "existing_narrative_context"),
                                     "token_cost": None}
                                    for x in base.get("sources", [])]}
+        collected = self._collect_base_context_candidates(branch_uid, pov_char, participants)
+        if collected.get("fail_closed"):
+            base_blocks = []
+            base_dropped = list(collected.get("result", {}).get("dropped", []))
+            hidden_knowledge = False
+            hidden_author_only = False
+            base_wi_budget = None
+        else:
+            base_blocks = list(collected.get("candidates", []))
+            base_dropped = list(collected.get("dropped", []))
+            hidden_knowledge = bool(collected.get("hidden_knowledge"))
+            hidden_author_only = bool(collected.get("hidden_author_only"))
+            base_wi_budget = collected.get("wi_budget")
         if object_type not in ("scene", "chapter", "freeform") or not object_uid:
             return {"blocks": [], "fail_closed": True, "reason": "writing target is required",
                     "dropped": [], "est_tokens": 0, "layers": {}, "sources": [],
@@ -561,7 +594,7 @@ class ContextMixin:
             state = dict(state_rows[0]) if state_rows else None
 
         blocks = []
-        dropped = list(base.get("dropped", []))
+        dropped = list(base_dropped)
         source_map = []
         def add_writing_block(rec_type, field_path, value, layer, priority, source_id, reason, required=False):
             block = {"rec_type": rec_type, "field_path": field_path, "branch_uid": branch_uid,
@@ -760,8 +793,8 @@ class ContextMixin:
             # Summary text has no per-fact known_by metadata. If L4 contains
             # knowledge hidden from this POV, neither new nor legacy summaries
             # may be injected: they could paraphrase a filtered secret.
-            summary_context_blocked = bool(base.get("hidden_author_only")) or (
-                bool(base.get("hidden_knowledge")) and self.acl.pov_mode != "omniscient")
+            summary_context_blocked = bool(hidden_author_only) or (
+                bool(hidden_knowledge) and self.acl.pov_mode != "omniscient")
             if summary_context_blocked:
                 dropped.append((object_uid + ":summary", "pov_filtered_summary"))
 
@@ -878,7 +911,7 @@ class ContextMixin:
             # Drop hits already present in the pack (L1-L4 / W0-W4) to avoid
             # injecting the same note or Canon fact twice and wasting budget.
             seen_ids = set()
-            for item in base.get("blocks", []):
+            for item in base_blocks:
                 seen_ids.add(item.get("_source_id") or item.get("record_uid") or item.get("field_path"))
             for item in blocks:
                 sid = item.get("_source_id")
@@ -899,10 +932,10 @@ class ContextMixin:
                         "L4":"knowledge_acl_approved",
                         "L5":"recent_summary",
                         "L6":"world_info_keyword_or_constant"}
-        for base_item in base.get("blocks", []):
+        for base_item in base_blocks:
             base_item["_selection_reason"] = base_reasons.get(base_item.get("_layer"), "existing_narrative_context")
             base_item["_kv_order"] = _kv_order_for(base_item)
-        candidates = list(base.get("blocks", [])) + blocks
+        candidates = list(base_blocks) + blocks
         for item in candidates:
             item["_required"] = item.get("_required", False) or item.get("_layer") == "L1" or item.get("rec_type") in NEVER_DROP or bool(item.get("_pinned"))
             item["_selection_reason"] = item.get("_selection_reason", "existing_narrative_context")
@@ -910,6 +943,8 @@ class ContextMixin:
             item["_cost"] = self._token_cost(item, tokenizer)
         candidates.sort(key=lambda x: (-int(x.get("_required", False)),
                                        -x.get("_layer_priority", 0),
+                                       -int(x.get("_event_priority", 0) or 0),
+                                       -int(x.get("record_version", 0) or 0),
                                        _stable_context_key(x)))
         required_cost = sum(x["_cost"] for x in candidates if x["_required"])
         if required_cost > budget:
@@ -918,13 +953,19 @@ class ContextMixin:
                     "dropped": dropped, "est_tokens": required_cost, "layers": {},
                     "sources": [], "source_map": [], "mode": mode, "writing_context": True,
                     "required_tokens": required_cost, "budget": budget}
-        kept_items, used, layers, sources = [], 0, {}, []
+        kept_items, used, world_info_used, layers, sources = [], 0, 0, {}, []
         for item in candidates:
             cost = item["_cost"]
             source_id = item["_source_id"]
+            rec_type = item.get("rec_type")
+            if rec_type == "world_info" and base_wi_budget is not None and world_info_used + cost > base_wi_budget:
+                dropped.append((source_id, "world_info_budget_dropped"))
+                continue
             if item["_required"] or used + cost <= budget:
                 kept_items.append(item)
                 used += cost
+                if rec_type == "world_info":
+                    world_info_used += cost
                 layer = item.get("_layer","unknown")
                 layers[layer] = layers.get(layer,0)+1
                 sources.append({"source_id": source_id, "layer": layer,
