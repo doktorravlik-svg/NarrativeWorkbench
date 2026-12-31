@@ -101,7 +101,7 @@ Exact asset SHA-256 hashes and byte sizes are recorded in `vendor-manifest.json`
   `vendor-manifest.json` entries: Literata 80836 bytes, Inter 98544 bytes).
 - All four files are registered in `vendor/vendor-manifest.json` (`loading: eager`,
   `runtime_imports: []`, `bundled_dependencies: []`, `style_mode: null`) and whitelisted in
-  `novelforge_runtime/web.py` `_STATIC_FILES`; `tests/test_standalone_web.py` asserts HTTP 200,
+  `novelforge_runtime/web_helpers.py` `_STATIC_FILES` (re-exported by `novelforge_runtime/web.py`); `tests/test_standalone_web.py` asserts HTTP 200,
   `font/woff2` content type, `wOF2` magic, manifest size/SHA-256, and that the CSS references
   each file with a Cyrillic-inclusive `unicode-range`.
 - Upstream verification (2026-12-18): standalone variable TTFs fetched from the google/fonts

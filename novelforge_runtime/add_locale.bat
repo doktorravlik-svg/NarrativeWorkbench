@@ -74,7 +74,7 @@ echo ========================================================
 echo ГОТОВО! Осталось сделать 4 шага вручную:
 echo ========================================================
 echo 1. Переведите строки внутри файла: %TARGET_PATH%
-echo 2. Добавьте в _STATIC_FILES файла web.py:
+echo 2. Добавьте в _STATIC_FILES файла novelforge_runtime/web_helpers.py (реэкспортируется из web.py):
 echo    "/vendor/%TARGET_LANG%.umd.js": ("vendor/%TARGET_LANG%.umd.js", "text/javascript; charset=utf-8"),
 echo 3. В app.js поменяйте lang: "uk" на lang: "%TARGET_LANG%" в initEditor()
 echo 4. В web\index.html добавьте в <select id="cfgEditorLang">:
