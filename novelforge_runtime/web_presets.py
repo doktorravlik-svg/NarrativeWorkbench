@@ -1,7 +1,8 @@
-"""Preset-management HTTP handlers extracted from web.py (R4d).
+"""Preset/style-management HTTP handlers extracted from web.py (R4d/R4e/R4f).
 
-Covers preset catalog/get/export (GET) and png/save/delete/preview/import/mix
-(POST). Route semantics are preserved; handlers take explicit dependencies.
+Covers prompt-preset catalog/get/export/PNG/undo/dry-run/mutations and
+narrative-style preview/presets. Route semantics are preserved; handlers take
+explicit dependencies.
 """
 from __future__ import annotations
 
@@ -12,10 +13,11 @@ import uuid
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, quote
 
+from .narrative_style import inspect_narrative_style
 from .preset_png import export_preset_png, import_preset_png, preview_preset_png
 from .presets import PresetNotFoundError, PresetStore, UID_RE
 from .runtime_helpers import read_project_metadata
-from .web_helpers import _preset_store_for
+from .web_helpers import _narrative_style_preset_store_for, _preset_store_for
 
 
 def handle_presets_list_get(handler, adapter, parsed) -> None:
@@ -340,3 +342,46 @@ def handle_presets_dry_run_post(handler, adapter, data) -> None:
             if isinstance(metadata, dict) else 0,
         "mutated_project": False, "generation_started": False,
     }})
+
+
+def handle_narrative_style_preview_post(handler, data) -> None:
+    settings = data.get("settings")
+    if settings is not None and not isinstance(settings, dict):
+        raise ValueError("settings must be an object or null")
+    mode = data.get("mode")
+    if mode is not None and (not isinstance(mode, str) or not mode.strip()):
+        raise ValueError("mode must be text")
+    pov_char = data.get("pov_char")
+    if pov_char is not None and not isinstance(pov_char, str):
+        raise ValueError("pov_char must be text")
+    result = inspect_narrative_style(settings or {}, generation_mode=mode, pov_char=pov_char)
+    handler._send(200, {"ok": True, "preview": result})
+
+
+def handle_narrative_style_presets_post(handler, data) -> None:
+    store = _narrative_style_preset_store_for(handler)
+    path = handler.path
+    if path == "/api/narrative-style-presets/list":
+        handler._send(200, {"ok": True, "presets": store.list_presets()})
+    elif path == "/api/narrative-style-presets/save":
+        name = data.get("name")
+        settings = data.get("settings")
+        uid = data.get("uid")
+        base_revision = data.get("base_revision")
+        result = store.save_preset(uid=uid, name=name, settings=settings, base_revision=base_revision)
+        handler._send(200, {"ok": True, "preset": result})
+    elif path == "/api/narrative-style-presets/delete":
+        uid = data.get("uid")
+        result = store.delete_preset(uid)
+        handler._send(200, {"ok": True, **result})
+    elif path == "/api/narrative-style-presets/export":
+        uid = data.get("uid")
+        result = store.export_preset(uid)
+        handler._send(200, {"ok": True, "export": result})
+    elif path == "/api/narrative-style-presets/import":
+        payload = data.get("payload")
+        overwrite = bool(data.get("overwrite", False))
+        if not isinstance(payload, dict):
+            raise ValueError("payload must be an object")
+        result = store.import_preset(payload, overwrite=overwrite)
+        handler._send(200, {"ok": True, "preset": result})
