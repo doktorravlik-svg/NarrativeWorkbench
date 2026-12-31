@@ -196,45 +196,54 @@ class CanonProposalMixin:
 
     def _insert_canon_proposals(self, branch_uid, target_type, target_uid, draft_uid,
                                 indexed_records, expected_version, actor, rationale, transaction_open=False):
-        """Shared insertion core; can join an outer atomic queue-completion transaction."""
-        if not transaction_open:
-            self.db.begin()
+        """Shared insertion core; compat wrapper (transaction_open kept for callers)."""
+        if transaction_open:
+            return self._insert_canon_proposals_in_current_tx(
+                branch_uid, target_type, target_uid, draft_uid,
+                indexed_records, expected_version, actor, rationale)
+        self.db.begin()
         try:
-            if self.get_state_version(branch_uid) != expected_version:
-                raise VersionConflict("branch state changed")
-            created = []
-            new_count = 0
-            for index, record in indexed_records:
-                proposal_uid = "cprop-" + uuid.uuid4().hex
-                record_json = json.dumps(record, ensure_ascii=False, sort_keys=True)
-                source_hash = sha256({"draft": draft_uid, "index": index, "record": record})
-                duplicate = self.db.query(
-                    "SELECT proposal_uid FROM writing_canon_proposals WHERE branch_uid=? "
-                    "AND source_draft_uid=? AND source_hash=?", (branch_uid, draft_uid, source_hash))
-                if duplicate:
-                    created.append(duplicate[0]["proposal_uid"])
-                    continue
-                self.db.exec(
-                    "INSERT INTO writing_canon_proposals "
-                    "(proposal_uid,branch_uid,target_type,target_uid,source_draft_uid,source_hash,"
-                    "proposed_record,rationale,status,created_by,created_at) "
-                    "VALUES (?,?,?,?,?,?,?,?, 'pending',?,?)",
-                    (proposal_uid, branch_uid, target_type, target_uid, draft_uid, source_hash,
-                     record_json, rationale, actor, now_ts()))
-                self._canon_proposal_audit(proposal_uid, branch_uid, "created", actor, "")
-                created.append(proposal_uid)
-                new_count += 1
-            if new_count and self.db.exec("UPDATE branches SET state_version=state_version+1 "
-                            "WHERE branch_uid=? AND state_version=?",
-                            (branch_uid, expected_version)).rowcount != 1:
-                raise VersionConflict("branch state changed while creating Canon Proposals")
-            if not transaction_open:
-                self.db.commit()
-            return {"created": created, "count": new_count, "existing": len(created) - new_count}
+            result = self._insert_canon_proposals_in_current_tx(
+                branch_uid, target_type, target_uid, draft_uid,
+                indexed_records, expected_version, actor, rationale)
+            self.db.commit()
+            return result
         except Exception:
-            if not transaction_open:
-                self.db.rollback()
+            self.db.rollback()
             raise
+
+    def _insert_canon_proposals_in_current_tx(self, branch_uid, target_type, target_uid, draft_uid,
+                                indexed_records, expected_version, actor, rationale):
+        """Insert Canon Proposals inside an already-open transaction."""
+        if self.get_state_version(branch_uid) != expected_version:
+            raise VersionConflict("branch state changed")
+        created = []
+        new_count = 0
+        for index, record in indexed_records:
+            proposal_uid = "cprop-" + uuid.uuid4().hex
+            record_json = json.dumps(record, ensure_ascii=False, sort_keys=True)
+            source_hash = sha256({"draft": draft_uid, "index": index, "record": record})
+            duplicate = self.db.query(
+                "SELECT proposal_uid FROM writing_canon_proposals WHERE branch_uid=? "
+                "AND source_draft_uid=? AND source_hash=?", (branch_uid, draft_uid, source_hash))
+            if duplicate:
+                created.append(duplicate[0]["proposal_uid"])
+                continue
+            self.db.exec(
+                "INSERT INTO writing_canon_proposals "
+                "(proposal_uid,branch_uid,target_type,target_uid,source_draft_uid,source_hash,"
+                "proposed_record,rationale,status,created_by,created_at) "
+                "VALUES (?,?,?,?,?,?,?,?, 'pending',?,?)",
+                (proposal_uid, branch_uid, target_type, target_uid, draft_uid, source_hash,
+                 record_json, rationale, actor, now_ts()))
+            self._canon_proposal_audit(proposal_uid, branch_uid, "created", actor, "")
+            created.append(proposal_uid)
+            new_count += 1
+        if new_count and self.db.exec("UPDATE branches SET state_version=state_version+1 "
+                        "WHERE branch_uid=? AND state_version=?",
+                        (branch_uid, expected_version)).rowcount != 1:
+            raise VersionConflict("branch state changed while creating Canon Proposals")
+        return {"created": created, "count": new_count, "existing": len(created) - new_count}
 
     def _canon_proposal_audit(self, proposal_uid, branch_uid, action, actor, reason):
         self.db.exec(

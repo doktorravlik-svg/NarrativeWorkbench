@@ -1121,13 +1121,13 @@ class MemoryQueueMixin:
                 # The projection API fences the current branch version, while the
                 # outbox retains the original version as immutable provenance.
                 current_version = self.get_state_version(task["branch_uid"])
-                projection = self.put_summary_projection(
+                projection = self._put_summary_projection_in_current_tx(
                     task["branch_uid"], task["target_type"], task["target_uid"],
                     result["summary_kind"], task["source_draft_uid"],
                     task["source_draft_hash"], current_version,
                     result["summary_text"], generator_version=task["model_id"],
                     profile_version=task["profile_version"], now=now,
-                    transaction_open=True)
+                    schedule_rollup=False)
                 completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
                 if completed.rowcount != 1: raise VersionConflict("lease changed during Summary completion")
                 if task["target_type"] == "scene":
@@ -1146,7 +1146,7 @@ class MemoryQueueMixin:
                 return {"status": "completed", "task_uid": task_uid, "summary": projection}
             draft = self._proposal_source_draft(task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"])
             if draft["content_hash"] != task["source_draft_hash"] or hashlib.sha256(draft["content"].encode("utf-8")).hexdigest() != task["source_draft_hash"]: raise StorageError("Candidate changed or failed its immutable content hash")
-            proposals = self._insert_canon_proposals(task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"], list(enumerate(result["records"])), int(task["source_state_version"]), "memory-worker", str(result.get("rationale") or "Extracted from immutable Candidate")[:1000], transaction_open=True)
+            proposals = self._insert_canon_proposals_in_current_tx(task["branch_uid"], task["target_type"], task["target_uid"], task["source_draft_uid"], list(enumerate(result["records"])), int(task["source_state_version"]), "memory-worker", str(result.get("rationale") or "Extracted from immutable Candidate")[:1000])
             completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
             if completed.rowcount != 1: raise VersionConflict("lease changed during completion")
             self.db.commit()

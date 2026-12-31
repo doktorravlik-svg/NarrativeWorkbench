@@ -949,101 +949,103 @@ class LedgerMixin:
             # lock. The initial scan is only a hint, never authority to replay.
             self.db.begin()
             try:
-                last = self._tx_last_state(txid)
-                if last in ("committed", "rolled_back", "needs_manual"):
-                    self.db.commit()
-                    continue
-                entries = self.db.query("SELECT * FROM wal WHERE txid=? ORDER BY seq", (txid,))
-                branch = entries[0]["branch_uid"] if entries else None
-                try:
-                    payload = self._tx_payload(txid)
-                    staged = payload.get("staged", {})
-                    pre_image = payload.get("pre_image", {})
-                    expected = payload.get("expected_version")
-                    if not isinstance(staged, dict) or not isinstance(pre_image, dict):
-                        raise StorageError("WAL staged/pre_image fields must be JSON objects")
-                    required_staged = ("record_uid", "content_hash", "source_message_uid",
-                                       "source_swipe_uid", "source_revision", "source_state_version")
-                    if any(not isinstance(key, str) or not key or
-                           not isinstance(rec, dict) or
-                           any(field not in rec for field in required_staged)
-                           for key, rec in staged.items()):
-                        raise StorageError("malformed staged WAL record")
-                    if any(not isinstance(key, str) or not key or
-                           (prev is not None and not isinstance(prev, dict))
-                           for key, prev in pre_image.items()):
-                        raise StorageError("malformed WAL pre-image record")
-                    if any(isinstance(prev, dict) and
-                           (prev.get("branch_uid") != branch or
-                            prev.get("idempotency_key") != key)
-                           for key, prev in pre_image.items()):
-                        raise StorageError("WAL pre-image identity mismatch")
-                    if staged and set(staged) != set(pre_image):
-                        raise StorageError("WAL staged/pre-image coverage mismatch")
-                    if not branch or self.get_state_version(branch) is None:
-                        raise StorageError("WAL recovery branch is missing")
-                    if expected is not None and (isinstance(expected, bool) or not isinstance(expected, int)):
-                        raise StorageError("WAL expected_version must be an integer")
-                except (StorageError, AttributeError, TypeError, ValueError):
-                    self._wal(txid, "needs_manual", branch,
-                              {"reason": "malformed WAL payload"})
-                    self.db.commit()
-                    continue
-
-                if last == "prepared":
-                    current = self.get_state_version(branch) if branch else None
-                    if ((expected is None and pre_image) or
-                            (expected is not None and current != expected)):
-                        self._wal(txid, "needs_manual", branch,
-                                  {"reason": "prepared recovery version mismatch",
-                                   "cur": current, "expected": expected})
-                        self.db.commit()
-                        continue
-                    try:
-                        self._rollback(pre_image)
-                        self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
-                    except StorageError:
-                        self._wal(txid, "needs_manual", branch,
-                                  {"pre_image": pre_image, "reason": "rollback failed"})
-                    # Every terminal recovery record must be committed before
-                    # leaving this iteration; otherwise the next BEGIN nests.
-                    self.db.commit()
-                    continue
-
-                if last in ("applied", "verified"):
-                    # Never replay or restore an old pre-image over a newer branch.
-                    current = self.get_state_version(branch)
-                    if expected is None or current != expected:
-                        self._wal(txid, "needs_manual", branch,
-                                  {"reason": "recovery version mismatch",
-                                   "cur": current, "expected": expected})
-                        self.db.commit()
-                        continue
-                    all_present = bool(staged) and self._verify_staged(branch, staged)
-                    if all_present:
-                        # данные записаны; версия могла не успеть обновиться
-                        cur = self.get_state_version(branch) if branch else None
-                        if expected is not None and cur == expected:
-                            self.db.exec("UPDATE branches SET state_version = state_version + 1 WHERE branch_uid=? AND state_version=?",
-                                         (branch, expected))
-                            self._wal(txid, "committed", branch, {"pre_image": pre_image})
-                        else:
-                            # Версия уже изменена другой транзакцией — не помечаем committed,
-                            # иначе последующие транзакции увидят устаревшую версию.
-                            self._wal(txid, "needs_manual", branch,
-                                      {"pre_image": pre_image, "reason": "version mismatch", "cur": cur, "expected": expected})
-                    else:
-                        try:
-                            self._rollback(pre_image)
-                            self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
-                        except StorageError:
-                            self._wal(txid, "needs_manual", branch,
-                                      {"pre_image": pre_image, "reason": "rollback failed"})
-
+                self._recover_single_tx(txid)
                 self.db.commit()
             except Exception:
                 self.db.rollback()
                 raise
+
+    def _recover_single_tx(self, txid):
+        """Recover one WAL txid inside an already-open transaction.
+
+        Caller owns transaction boundaries (commit on return, rollback on error)
+        so a missing commit-before-continue cannot nest BEGIN.
+        """
+        last = self._tx_last_state(txid)
+        if last in ("committed", "rolled_back", "needs_manual"):
+            return
+        entries = self.db.query("SELECT * FROM wal WHERE txid=? ORDER BY seq", (txid,))
+        branch = entries[0]["branch_uid"] if entries else None
+        try:
+            payload = self._tx_payload(txid)
+            staged = payload.get("staged", {})
+            pre_image = payload.get("pre_image", {})
+            expected = payload.get("expected_version")
+            if not isinstance(staged, dict) or not isinstance(pre_image, dict):
+                raise StorageError("WAL staged/pre_image fields must be JSON objects")
+            required_staged = ("record_uid", "content_hash", "source_message_uid",
+                               "source_swipe_uid", "source_revision", "source_state_version")
+            if any(not isinstance(key, str) or not key or
+                   not isinstance(rec, dict) or
+                   any(field not in rec for field in required_staged)
+                   for key, rec in staged.items()):
+                raise StorageError("malformed staged WAL record")
+            if any(not isinstance(key, str) or not key or
+                   (prev is not None and not isinstance(prev, dict))
+                   for key, prev in pre_image.items()):
+                raise StorageError("malformed WAL pre-image record")
+            if any(isinstance(prev, dict) and
+                   (prev.get("branch_uid") != branch or
+                    prev.get("idempotency_key") != key)
+                   for key, prev in pre_image.items()):
+                raise StorageError("WAL pre-image identity mismatch")
+            if staged and set(staged) != set(pre_image):
+                raise StorageError("WAL staged/pre-image coverage mismatch")
+            if not branch or self.get_state_version(branch) is None:
+                raise StorageError("WAL recovery branch is missing")
+            if expected is not None and (isinstance(expected, bool) or not isinstance(expected, int)):
+                raise StorageError("WAL expected_version must be an integer")
+        except (StorageError, AttributeError, TypeError, ValueError):
+            self._wal(txid, "needs_manual", branch,
+                      {"reason": "malformed WAL payload"})
+            return
+
+        if last == "prepared":
+            current = self.get_state_version(branch) if branch else None
+            if ((expected is None and pre_image) or
+                    (expected is not None and current != expected)):
+                self._wal(txid, "needs_manual", branch,
+                          {"reason": "prepared recovery version mismatch",
+                           "cur": current, "expected": expected})
+                return
+            try:
+                self._rollback(pre_image)
+                self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
+            except StorageError:
+                self._wal(txid, "needs_manual", branch,
+                          {"pre_image": pre_image, "reason": "rollback failed"})
+            # Every terminal recovery record must be committed before
+            # leaving this iteration; otherwise the next BEGIN nests.
+            return
+
+        if last in ("applied", "verified"):
+            # Never replay or restore an old pre-image over a newer branch.
+            current = self.get_state_version(branch)
+            if expected is None or current != expected:
+                self._wal(txid, "needs_manual", branch,
+                          {"reason": "recovery version mismatch",
+                           "cur": current, "expected": expected})
+                return
+            all_present = bool(staged) and self._verify_staged(branch, staged)
+            if all_present:
+                # ����� ����ᠭ�; ����� ����� �� �ᯥ�� ����������
+                cur = self.get_state_version(branch) if branch else None
+                if expected is not None and cur == expected:
+                    self.db.exec("UPDATE branches SET state_version = state_version + 1 WHERE branch_uid=? AND state_version=?",
+                                 (branch, expected))
+                    self._wal(txid, "committed", branch, {"pre_image": pre_image})
+                else:
+                    # ����� 㦥 �������� ��㣮� �࠭���樥� - �� ����砥� committed,
+                    # ���� ��᫥���騥 �࠭���樨 㢨��� ���ॢ��� �����.
+                    self._wal(txid, "needs_manual", branch,
+                              {"pre_image": pre_image, "reason": "version mismatch", "cur": cur, "expected": expected})
+            else:
+                try:
+                    self._rollback(pre_image)
+                    self._wal(txid, "rolled_back", branch, {"pre_image": pre_image})
+                except StorageError:
+                    self._wal(txid, "needs_manual", branch,
+                              {"pre_image": pre_image, "reason": "rollback failed"})
 
     # ---------- lifecycle (transactional across every source projection) ----------
 

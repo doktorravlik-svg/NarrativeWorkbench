@@ -17,7 +17,8 @@ class SummaryProjectionMixin:
 
     def put_summary_projection(self, branch_uid, target_type, target_uid, summary_kind,
                                source_draft_uid, source_content_hash, expected_version,
-                               summary_text, generator_version="1", profile_version="1", now=None, transaction_open=False, reconcile_rollup=True):
+                               summary_text, generator_version="1", profile_version="1", now=None,
+                               transaction_open=False, reconcile_rollup=True):
         if target_type not in ("scene", "chapter"):
             raise StorageError("summary target_type must be scene or chapter")
         if summary_kind not in ("one_line", "detailed"):
@@ -25,74 +26,92 @@ class SummaryProjectionMixin:
         if not isinstance(summary_text, str) or not summary_text.strip() or len(summary_text) > self.SUMMARY_MAX_CHARS:
             raise StorageError("summary_text must contain 1..24000 characters")
         now = now_ts() if now is None else int(now)
-        if not transaction_open:
-            self.db.begin()
+        if transaction_open:
+            return self._put_summary_projection_in_current_tx(
+                branch_uid, target_type, target_uid, summary_kind,
+                source_draft_uid, source_content_hash, expected_version,
+                summary_text, generator_version=generator_version, profile_version=profile_version,
+                now=now, schedule_rollup=False, reconcile_rollup=reconcile_rollup)
+        self.db.begin()
         try:
-            if self.get_state_version(branch_uid) != int(expected_version):
-                raise VersionConflict("branch state changed before summary persistence")
-            if self._summary_taint_blocks(branch_uid, int(expected_version)):
-                raise StorageError("Summary publication is blocked by branch Summary taint")
-            table, owner = (("writing_scene_drafts", "scene_uid") if target_type == "scene"
-                            else ("writing_chapter_drafts", "chapter_uid"))
-            rows = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner),
-                                 (branch_uid, target_uid, source_draft_uid))
-            if not rows:
-                raise StorageError("summary source draft not found")
-            draft = rows[0]
-            actual_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
-            accepted_state = self.db.query(
-                "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
-                "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
-                (branch_uid, target_type, target_uid))
-            current_accepted_uid = accepted_state[0]["accepted_draft_uid"] if accepted_state else None
-            if (draft["status"] != "accepted" or current_accepted_uid != source_draft_uid
-                    or actual_hash != source_content_hash or draft["content_hash"] != source_content_hash):
-                raise VersionConflict("summary source is not the current accepted source revision")
-            found = self.db.query("SELECT summary_uid,summary_text,generator_version,profile_version,status FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? AND source_draft_uid=? AND source_content_hash=?",
-                                  (branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash))
-            uid = found[0]["summary_uid"] if found else "nfsum-" + uuid.uuid4().hex
-            if found:
-                previous = found[0]
-                if (previous["summary_text"] != summary_text.strip()
-                    or previous["generator_version"] != str(generator_version)[:80]
-                    or previous["profile_version"] != str(profile_version)[:80]
-                    or previous["status"] != "ready"):
-                    self._invalidate_summary_ancestors(uid, now)
-                self.db.exec("UPDATE memory_summaries SET summary_text=?,source_state_version=?,generator_version=?,profile_version=?,status='ready',updated_at=? WHERE summary_uid=?",
-                             (summary_text.strip(),int(expected_version),str(generator_version)[:80],str(profile_version)[:80],now,uid))
-            else:
-                self.db.exec("INSERT INTO memory_summaries(summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,source_state_version,generator_version,profile_version,summary_text,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'ready',?,?)",
-                             (uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,int(expected_version),str(generator_version)[:80],str(profile_version)[:80],summary_text.strip(),now,now))
-            # Direct/manual scene publication owns its transaction here. Worker
-            # callers already reconcile after marking their task completed.
-            # Keep deterministic publication atomic with this projection write.
-            if target_type == "scene" and reconcile_rollup:
-                if self._has_scene_placements():
-                    parent = self.db.query(
-                        "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
-                        (branch_uid,target_uid))
-                    if len(parent) != 1:
-                        raise StorageError("scene placement missing or ambiguous in branch")
-                else:
-                    parent = self.db.query(
-                        "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
-                if parent:
-                    chapter_uid = parent[0]["chapter_uid"]
-                    if not transaction_open:
-                        self._schedule_chapter_rollup_in_transaction(
-                            branch_uid, chapter_uid, int(expected_version), summary_kind)
-                    # The synopsis is a separate optional LLM job; its immutable
-                    # manifest is built from all ready scene projections in this
-                    # same transaction, so no partial chapter task can escape.
-                    self._maybe_auto_enqueue_chapter_llm_synopsis_in_transaction(
-                        branch_uid, chapter_uid, summary_kind)
-            if not transaction_open:
-                self.db.commit()
-            return {"summary_uid":uid,"status":"ready","summary_kind":summary_kind}
+            result = self._put_summary_projection_in_current_tx(
+                branch_uid, target_type, target_uid, summary_kind,
+                source_draft_uid, source_content_hash, expected_version,
+                summary_text, generator_version=generator_version, profile_version=profile_version,
+                now=now, schedule_rollup=True, reconcile_rollup=reconcile_rollup)
+            self.db.commit()
+            return result
         except Exception:
-            if not transaction_open:
-                self.db.rollback()
+            self.db.rollback()
             raise
+
+    def _put_summary_projection_in_current_tx(self, branch_uid, target_type, target_uid, summary_kind,
+                               source_draft_uid, source_content_hash, expected_version,
+                               summary_text, generator_version="1", profile_version="1", now=None,
+                               schedule_rollup=True, reconcile_rollup=True):
+        """Core summary projection write; caller owns transaction boundaries."""
+        if not isinstance(summary_text, str) or not summary_text.strip() or len(summary_text) > self.SUMMARY_MAX_CHARS:
+            raise StorageError("summary_text must contain 1..24000 characters")
+        now = now_ts() if now is None else int(now)
+        if self.get_state_version(branch_uid) != int(expected_version):
+            raise VersionConflict("branch state changed before summary persistence")
+        if self._summary_taint_blocks(branch_uid, int(expected_version)):
+            raise StorageError("Summary publication is blocked by branch Summary taint")
+        table, owner = (("writing_scene_drafts", "scene_uid") if target_type == "scene"
+                        else ("writing_chapter_drafts", "chapter_uid"))
+        rows = self.db.query("SELECT content,content_hash,status FROM %s WHERE branch_uid=? AND %s=? AND draft_uid=?" % (table, owner),
+                             (branch_uid, target_uid, source_draft_uid))
+        if not rows:
+            raise StorageError("summary source draft not found")
+        draft = rows[0]
+        actual_hash = hashlib.sha256(draft["content"].encode("utf-8")).hexdigest()
+        accepted_state = self.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type=? AND object_uid=? AND lifecycle_state='active'",
+            (branch_uid, target_type, target_uid))
+        current_accepted_uid = accepted_state[0]["accepted_draft_uid"] if accepted_state else None
+        if (draft["status"] != "accepted" or current_accepted_uid != source_draft_uid
+                or actual_hash != source_content_hash or draft["content_hash"] != source_content_hash):
+            raise VersionConflict("summary source is not the current accepted source revision")
+        found = self.db.query("SELECT summary_uid,summary_text,generator_version,profile_version,status FROM memory_summaries WHERE branch_uid=? AND target_type=? AND target_uid=? AND summary_kind=? AND source_draft_uid=? AND source_content_hash=?",
+                              (branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash))
+        uid = found[0]["summary_uid"] if found else "nfsum-" + uuid.uuid4().hex
+        if found:
+            previous = found[0]
+            if (previous["summary_text"] != summary_text.strip()
+                or previous["generator_version"] != str(generator_version)[:80]
+                or previous["profile_version"] != str(profile_version)[:80]
+                or previous["status"] != "ready"):
+                self._invalidate_summary_ancestors(uid, now)
+            self.db.exec("UPDATE memory_summaries SET summary_text=?,source_state_version=?,generator_version=?,profile_version=?,status='ready',updated_at=? WHERE summary_uid=?",
+                         (summary_text.strip(),int(expected_version),str(generator_version)[:80],str(profile_version)[:80],now,uid))
+        else:
+            self.db.exec("INSERT INTO memory_summaries(summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,source_state_version,generator_version,profile_version,summary_text,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'ready',?,?)",
+                         (uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,source_content_hash,int(expected_version),str(generator_version)[:80],str(profile_version)[:80],summary_text.strip(),now,now))
+        # Direct/manual scene publication owns its transaction here. Worker
+        # callers already reconcile after marking their task completed.
+        # Keep deterministic publication atomic with this projection write.
+        if target_type == "scene" and reconcile_rollup:
+            if self._has_scene_placements():
+                parent = self.db.query(
+                    "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
+                    (branch_uid,target_uid))
+                if len(parent) != 1:
+                    raise StorageError("scene placement missing or ambiguous in branch")
+            else:
+                parent = self.db.query(
+                    "SELECT chapter_uid FROM writing_scenes WHERE scene_uid=?", (target_uid,))
+            if parent:
+                chapter_uid = parent[0]["chapter_uid"]
+                if schedule_rollup:
+                    self._schedule_chapter_rollup_in_transaction(
+                        branch_uid, chapter_uid, int(expected_version), summary_kind)
+                # The synopsis is a separate optional LLM job; its immutable
+                # manifest is built from all ready scene projections in this
+                # same transaction, so no partial chapter task can escape.
+                self._maybe_auto_enqueue_chapter_llm_synopsis_in_transaction(
+                    branch_uid, chapter_uid, summary_kind)
+        return {"summary_uid":uid,"status":"ready","summary_kind":summary_kind}
 
     def _get_summary_projection_rows(self, branch_uid, target_type, target_uid, summary_kind):
         if self._summary_taint_blocks(branch_uid):
