@@ -15,6 +15,10 @@ class WritingMixin:
         return bool(self.db.query(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
 
+    def _has_scene_placements(self):
+        """Alias for placement-table availability (0.2.11 bootstrap guarantees it)."""
+        return self._branch_placements_enabled()
+
     def _branch_scene_placement(self, branch_uid, scene_uid):
         if not self._branch_placements_enabled():
             return None

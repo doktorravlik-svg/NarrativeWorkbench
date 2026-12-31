@@ -358,7 +358,7 @@ class DeclaredContinuityMixin:
             if not belongs:
                 raise StorageError("book does not belong to branch story")
             book_filter = " AND b.book_uid=?"
-        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+        if self._has_scene_placements():
             params = [branch_uid]
             if book_uid:
                 params.append(book_uid)
@@ -592,8 +592,7 @@ class DeclaredContinuityMixin:
                 (branch_uid, target_uid))
             if parent_rows and parent_rows[0]["parent_lifecycle_state"] == "tombstoned":
                 raise StorageError("parent book is archived in this branch")
-        has_placements = bool(self.db.query(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+        has_placements = bool(self._has_scene_placements())
         if has_placements:
             if target_type == "scene":
                 scene_rows = self.db.query(
@@ -803,8 +802,7 @@ class DeclaredContinuityMixin:
             if fresh["expected_version"] != expected_version or fresh["preview_digest"] != preview_digest:
                 raise VersionConflict("lifecycle impact preview is stale; refresh before confirming")
             target_state = "tombstoned" if action == "archive" else "active"
-            has_placements = bool(self.db.query(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
+            has_placements = bool(self._has_scene_placements())
             changed_chapters = 0
             changed_children = 0
 

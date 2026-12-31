@@ -28,7 +28,7 @@ class BranchMixin:
             if parent is None:
                 self.db.exec("INSERT INTO branches (branch_uid,story_uid,chat_uid,parent_branch_uid,created_at,state_version) "
                              "VALUES (?,?,?,NULL,?,0)", (branch_uid,story_uid,chat_uid,now_ts()))
-                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                if self._has_scene_placements():
                     from .placement_backfill import initialize_branch_placements
                     initialize_branch_placements(self.db, branch_uid)
                 self.db.commit()
@@ -57,7 +57,7 @@ class BranchMixin:
             self._verify_materialized_snapshot(branch_uid,snapshot)
             # Rebuild derived archives only from child-local projections and drafts.
             # The parent archive and its outbox are deliberately not copied.
-            if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+            if self._has_scene_placements():
                 chapters = self.db.query(
                     "SELECT DISTINCT chapter_uid FROM writing_scene_placements "
                     "WHERE branch_uid=? AND visibility_state='active' ORDER BY chapter_uid",
@@ -86,7 +86,7 @@ class BranchMixin:
                       "writing_object_state","writing_scene_notes","writing_scene_beats",
                       "writing_scene_drafts","writing_chapter_drafts","writing_audit",
                       "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs")
-        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+        if self._has_scene_placements():
             snapshot_tables += ("writing_scene_placements",)
         for table in snapshot_tables:
             if table == "entities":
@@ -274,7 +274,7 @@ class BranchMixin:
                       "writing_object_state","writing_scene_notes","writing_scene_beats","writing_scene_drafts","writing_chapter_drafts","writing_audit",
                       "writing_freeform_state","writing_freeform_drafts","writing_freeform_audit","writing_character_arcs",
                       "memory_summaries") + (("writing_scene_placements",)
-                          if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'")
+                          if self._has_scene_placements()
                           and "writing_scene_placements" in expected else ()):
             count = self.db.query("SELECT COUNT(*) AS n FROM %s WHERE branch_uid=?" % table,(child_uid,))[0]["n"]
             if count != len(expected.get(table,[])):
@@ -795,7 +795,7 @@ class BranchMixin:
             # No explicit bump: object-state/notes/beats inserts already
             # advanced the target version via triggers (fork-style).
             if source_state and source_state.get("lifecycle_state") == "active":
-                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                if self._has_scene_placements():
                     chapter = self.db.query(
                         "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
                         (target_uid,scene_uid))
@@ -920,7 +920,7 @@ class BranchMixin:
             # rollups in this same transaction; never use target_version + 1.
             resulting_version = self.get_state_version(target_uid)
             if object_type == "scene":
-                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                if self._has_scene_placements():
                     chapter_rows = self.db.query(
                         "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
                         (target_uid,object_uid))

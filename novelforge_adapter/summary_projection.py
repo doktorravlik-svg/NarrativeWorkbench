@@ -67,7 +67,7 @@ class SummaryProjectionMixin:
             # callers already reconcile after marking their task completed.
             # Keep deterministic publication atomic with this projection write.
             if target_type == "scene" and reconcile_rollup:
-                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                if self._has_scene_placements():
                     parent = self.db.query(
                         "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
                         (branch_uid,target_uid))
@@ -178,7 +178,7 @@ class SummaryProjectionMixin:
                 (parent_summary_uid, child_summary_uid))
             if details[0]["parent_type"] != "chapter" or details[0]["child_type"] != "scene":
                 raise StorageError("summary lineage currently requires chapter parent and scene child")
-            if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+            if self._has_scene_placements():
                 belongs = self.db.query(
                     "SELECT 1 FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=? AND chapter_uid=? "
                     "AND visibility_state<>'tombstoned'",

@@ -177,7 +177,7 @@ class MemoryQueueMixin:
 
     def _chapter_summary_scene_rows(self, branch_uid, chapter_uid):
         """Ordered source scenes for a branch-local Chapter Summary."""
-        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+        if self._has_scene_placements():
             return self.db.query(
                 "SELECT s.scene_uid,"
                 "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,pl.scene_uid)-1 AS order_index,"
@@ -1131,7 +1131,7 @@ class MemoryQueueMixin:
                 completed = self.db.exec("UPDATE memory_outbox SET status='completed',result_payload=?,result_hash=?,completed_at=?,lease_token=NULL,lease_expires_at=NULL,hard_deadline_at=NULL,heartbeat_at=NULL,updated_at=? WHERE task_uid=? AND status='leased' AND lease_token=?", (encoded.decode("utf-8"), result_hash, now, now, task_uid, lease_token))
                 if completed.rowcount != 1: raise VersionConflict("lease changed during Summary completion")
                 if task["target_type"] == "scene":
-                    if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                    if self._has_scene_placements():
                         parent = self.db.query(
                             "SELECT chapter_uid FROM writing_scene_placements WHERE branch_uid=? AND scene_uid=?",
                             (task["branch_uid"],task["target_uid"]))

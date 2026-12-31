@@ -274,7 +274,7 @@ class AnalyticsMixin:
                 chapters = [c for c in chapters if c["chapter_uid"] == chapter_uid]
             chapters_out = []
             for chapter in chapters:
-                if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+                if self._has_scene_placements():
                     scenes = self.db.query(
                         "SELECT s.scene_uid,s.title,"
                         "ROW_NUMBER() OVER(ORDER BY pl.sort_key COLLATE BINARY,s.scene_uid) AS scene_number "
@@ -560,7 +560,7 @@ class AnalyticsMixin:
         """
         if not self.db.query("SELECT 1 FROM branches WHERE branch_uid=?", (branch_uid,)):
             raise StorageError("unknown branch")
-        if self.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"):
+        if self._has_scene_placements():
             rows = self.db.query(
                 "SELECT b.book_uid,b.title AS book_title,c.chapter_uid,"
                 "c.chapter_number,c.title AS chapter_title,s.scene_uid,"
