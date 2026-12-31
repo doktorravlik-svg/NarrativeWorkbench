@@ -259,10 +259,9 @@ def upgrade_fixed_width_placement_table(db):
 def prepare_placement_table(db):
     """Create, convert and verify the canonical placement projection.
 
-    The caller owns the write transaction. Production schema upgrades call this
-    from _mig_020; explicit callers in migration tests must use the same
-    serialized transaction boundary. Existing projections are verified, never
-    silently rebuilt from legacy global order.
+    The caller owns the write transaction. Used by tests/helpers for explicit
+    placement projection setup; fresh 0.2.11 bootstrap already contains the table.
+    Existing projections are verified, never silently rebuilt from legacy global order.
     """
     existed = bool(db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='writing_scene_placements'"))
     if existed:

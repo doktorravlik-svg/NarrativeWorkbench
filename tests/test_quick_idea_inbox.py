@@ -178,66 +178,28 @@ def test_quick_idea_archive_cannot_archive_accepted_pointer():
         cleanup(adapter, path)
 
 
-def test_schema_0119_migrates_existing_freeform_audit_rows():
+def test_old_schema_version_rejected_fail_closed():
     adapter, path = setup()
     try:
-        captured = adapter.capture_quick_idea(
-            "branch-a", "Migration marker", "Keep the historical audit rows.",
-            expected_version=adapter.get_state_version("branch-a"))
-        draft_uid = captured["draft"]["draft_uid"]
-        old_count = adapter.db.query(
-            "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"]
-        # Recreate the pre-0.1.19 audit CHECK exactly, then let Adapter startup
-        # perform the real forward migration against an existing database.
-        adapter.db.exec("DROP INDEX IF EXISTS idx_freeform_audit_branch_document")
-        adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_update")
-        adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_audit_immutable_delete")
-        adapter.db.exec("DROP TRIGGER IF EXISTS trg_freeform_draft_status_transition")
-        adapter.db.exec(
-            "CREATE TABLE writing_freeform_audit_legacy ("
-            "audit_uid TEXT PRIMARY KEY,branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,"
-            "document_uid TEXT NOT NULL REFERENCES writing_freeform_documents(document_uid) ON DELETE RESTRICT,"
-            "draft_uid TEXT,action TEXT NOT NULL CHECK(action IN "
-            "('document_created','candidate_created','patch_created','reviewed','rejected','accepted','fork_baseline')),"
-            "before_hash TEXT,after_hash TEXT,reason TEXT NOT NULL DEFAULT '',actor TEXT NOT NULL DEFAULT 'user',"
-            "source_message_uid TEXT,source_swipe_uid TEXT,source_revision INTEGER,"
-            "is_baseline INTEGER NOT NULL DEFAULT 0 CHECK(is_baseline IN (0,1)),created_at INTEGER NOT NULL,"
-            "FOREIGN KEY(branch_uid,document_uid,draft_uid) REFERENCES "
-            "writing_freeform_drafts(branch_uid,document_uid,draft_uid) ON DELETE RESTRICT)")
-        adapter.db.exec(
-            "INSERT INTO writing_freeform_audit_legacy SELECT * FROM writing_freeform_audit")
-        adapter.db.exec("DROP TABLE writing_freeform_audit")
-        adapter.db.exec("ALTER TABLE writing_freeform_audit_legacy RENAME TO writing_freeform_audit")
-        # Simulate a genuine 0.1.18 schema: placement table, migration-owned
-        # sync/owner/identity triggers and projection index did not exist yet.
-        for trigger in (
-            "trg_writing_scene_placement_state_ai",
-            "trg_writing_scene_placement_state_au",
-            "trg_writing_scene_placement_owner_insert",
-            "trg_writing_scene_placement_owner_update",
-            "trg_writing_scene_placement_identity_immutable",
-        ):
-            adapter.db.exec("DROP TRIGGER IF EXISTS " + trigger)
-        adapter.db.exec("DROP INDEX IF EXISTS idx_writing_scene_placements_branch_chapter_order")
-        adapter.db.exec("DROP TABLE writing_scene_placements")
-        adapter.db.exec("DROP TABLE chapter_rollup_sources")
-        adapter.db.exec("DROP TABLE chapter_rollup_projections")
         adapter.db.exec("UPDATE meta SET value='0.1.18' WHERE key='schema_version'")
+        adapter.db.commit()
         adapter.close()
-        adapter = Adapter(path, REGISTRY)
-        assert adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION
-        assert adapter.db.query(
-            "SELECT COUNT(*) AS n FROM writing_freeform_audit")[0]["n"] == old_count
-        assert adapter.db.query(
-            "SELECT COUNT(*) AS n FROM writing_freeform_audit WHERE draft_uid=? AND action='candidate_created'",
-            (draft_uid,))[0]["n"] == 1
-        migrated = adapter.archive_quick_idea(
-            "branch-a", draft_uid, adapter.get_state_version("branch-a"))
-        assert migrated["archived"] and migrated["draft"]["status"] == "archived"
-        assert not adapter.db.query("PRAGMA foreign_key_check")
+        reopened = None
+        try:
+            reopened = Adapter(path, REGISTRY)
+            failed = False
+        except StorageError as exc:
+            failed = "unsupported schema version" in str(exc)
+        finally:
+            if reopened is not None:
+                reopened.close()
+        assert failed
     finally:
-        cleanup(adapter, path)
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(path + suffix)
+            except OSError:
+                pass
 
 
 def test_quick_idea_capture_serializes_across_independent_adapter_connections():

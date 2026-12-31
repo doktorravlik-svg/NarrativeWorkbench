@@ -1427,8 +1427,7 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                         return
                     limit = self._query_int(query, "limit", 20, 1, 100)
                     kinds = [k.strip() for k in (query.get("kinds") or [""])[0].split(",") if k.strip()]
-                    # Whitelist the FTS source_kind values the triggers in
-                    # schema.py (_mig_0114/_mig_0115) can produce; the adapter
+                    # Whitelist the FTS source_kind values the schema triggers can produce; the adapter
                     # itself does not validate kinds, so an unknown value must
                     # fail fast with 400 instead of a silent empty result set.
                     _allowed_kinds = ("scene_draft", "chapter_draft", "freeform_draft", "scene_note", "ledger")

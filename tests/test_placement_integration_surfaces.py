@@ -239,13 +239,6 @@ class PlacementSurfaceIntegrationTests(unittest.TestCase):
         self.assertEqual(source_scene["chapter_uid"], self.chapter_uid)
 
     def test_reorder_flows_through_summary_audit_compile_export_and_nested_fork(self):
-        self.adapter.db.begin()
-        try:
-            self.adapter._mig_020()
-            self.adapter.db.commit()
-        except Exception:
-            self.adapter.db.rollback()
-            raise
         self.adapter._verify_scene_placements()
 
         first, second = self.scene_uids

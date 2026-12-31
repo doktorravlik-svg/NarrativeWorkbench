@@ -870,87 +870,14 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertEqual(len(self.adapter.db.query(
             "SELECT projection_uid FROM chapter_rollup_projections")), 2)
 
-    def test_populated_0127_upgrade_preserves_real_accepted_scene_sources(self):
-        version = self._archive_ready()
-        db = self.adapter.db
-        # Populate real queue records before simulating an upgrade.  A migration
-        # must preserve both an outstanding lease and a separate pending request.
-        replay_source = self.adapter.enqueue_chapter_llm_synopsis(
-            "b1", "ch1", version, profile_version="migration-replay")
-        replay_lease = self.adapter.claim_memory_task()
-        self.assertEqual(replay_lease["task_uid"], replay_source["task_uid"])
-        invalid_result = self._synopsis_result(replay_lease)
-        invalid_result["source_manifest_hash"] = "0" * 64
-        quarantined = self.adapter.complete_memory_task(
-            replay_lease["task_uid"], replay_lease["lease_token"], invalid_result)
-        self.assertEqual(quarantined["status"], "quarantined")
-        replay = self.adapter.replay_quarantined_memory_task(
-            replay_source["task_uid"], actor="migration-test")
-        original_row = dict(db.query(
-            "SELECT * FROM memory_outbox WHERE task_uid=?",
-            (replay_source["task_uid"],))[0])
-        # Replay is the oldest pending generation; claim it explicitly before
-        # enqueuing the independent pending fixture.
-        leased_request = replay
-        leased = self.adapter.claim_memory_task()
-        self.assertEqual(leased["task_uid"], leased_request["task_uid"])
-        replay_row = dict(db.query(
-            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0])
-        self.assertEqual(replay_row["status"], "leased")
-        self.assertEqual(replay_row["replay_of_task_uid"], replay_source["task_uid"])
-        self.assertEqual(replay_row["replay_actor"], "migration-test")
-        self.assertEqual(replay_row["pin_policy"], "strict")
-        for field in ("provider_id", "provider_type", "model_id", "config_fingerprint",
-                      "provider_config_version", "input_hash", "source_content_hash"):
-            self.assertEqual(replay_row[field], original_row[field])
-        pending = self.adapter.enqueue_chapter_llm_synopsis(
-            "b1", "ch1", version, profile_version="migration-pending")
-        tables = ("branches", "writing_chapters", "writing_scenes",
-                  "writing_scene_drafts", "writing_object_state",
-                  "memory_summaries", "memory_summary_lineage", "memory_outbox")
-        def snapshot(database):
-            return {name: [dict(row) for row in database.query(
-                "SELECT * FROM " + name + " ORDER BY rowid")] for name in tables}
-        before = snapshot(db)
-        self.assertTrue(before["memory_outbox"])
-        self.assertEqual(
-            db.query("SELECT lease_token FROM memory_outbox WHERE task_uid=?",
-                     (leased["task_uid"],))[0]["lease_token"], leased["lease_token"])
-        self.assertEqual(
-            db.query("SELECT status FROM memory_outbox WHERE task_uid=?",
-                     (pending["task_uid"],))[0]["status"], "pending")
-        db.exec("DROP TABLE chapter_rollup_sources")
-        db.exec("DROP TABLE chapter_rollup_projections")
-        db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
-        db.commit()
+    def test_old_schema_version_rejected_fail_closed(self):
+        self.adapter.db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
+        self.adapter.db.commit()
         self.adapter.close()
-        self.adapter = Adapter(self.path, REGISTRY)
-        db = self.adapter.db
-        self.assertEqual(before, snapshot(db))
-        self.assertFalse(db.query("PRAGMA foreign_key_check"))
-        self.assertEqual(db.query("PRAGMA integrity_check")[0][0], "ok")
-        # Reopening an already migrated populated database must be idempotent.
-        self.adapter.close()
-        self.adapter = Adapter(self.path, REGISTRY)
-        db = self.adapter.db
-        self.assertEqual(before, snapshot(db))
-        self.assertFalse(db.query("PRAGMA foreign_key_check"))
-        self.assertEqual(db.query("PRAGMA integrity_check")[0][0], "ok")
-        self.assertEqual(dict(db.query(
-            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay["task_uid"],))[0]),
-            replay_row)
-        self.assertEqual(dict(db.query(
-            "SELECT * FROM memory_outbox WHERE task_uid=?", (replay_source["task_uid"],))[0]),
-            original_row)
-        self.assertEqual(
-            db.query("SELECT lease_token FROM memory_outbox WHERE task_uid=?",
-                     (leased["task_uid"],))[0]["lease_token"], leased["lease_token"])
-        self.assertEqual(
-            db.query("SELECT status FROM memory_outbox WHERE task_uid=?",
-                     (pending["task_uid"],))[0]["status"], "pending")
-        snapshot = self.adapter.build_chapter_scene_summary_rollup_manifest("b1","ch1",version)
-        self.assertEqual(len(snapshot["manifest"]["scenes"]), 2)
-        self.assertEqual(self.adapter.persist_chapter_scene_summary_rollup("b1","ch1",version)["status"],"created")
+        with self.assertRaises(Exception) as ctx:
+            self.adapter = Adapter(self.path, REGISTRY)
+        self.assertIn("unsupported schema version", str(ctx.exception))
+
 
     def test_legacy_synopsis_replay_rebinds_only_on_explicit_request(self):
         from unittest.mock import patch

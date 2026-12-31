@@ -108,19 +108,19 @@ def test_branch_story_ownership_and_optional_beats():
         c.commit()
     finally: cleanup(a,p)
 
-def test_017_to_019_migration_and_idempotency():
+def test_old_schema_version_rejected_fail_closed():
     f=tempfile.NamedTemporaryFile(suffix=".db",delete=False); f.close()
     try:
         a=Adapter(f.name,REGISTRY); a.close()
         c=sqlite3.connect(f.name)
-        for t in ("chapter_rollup_sources","chapter_rollup_projections","writing_scene_beats","writing_scene_notes","writing_object_state"): c.execute("DROP TABLE "+t)
         c.execute("UPDATE meta SET value='0.1.7' WHERE key='schema_version'")
         c.commit(); c.close()
-        a=Adapter(f.name,REGISTRY)
+        failed=False
         try:
-            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]==SCHEMA_VERSION
-            a._migrate(); a._verify_structure()
-        finally: a.close()
+            Adapter(f.name,REGISTRY)
+        except Exception as e:
+            failed='unsupported schema version' in str(e)
+        assert failed
     finally:
         for suffix in ("","-wal","-shm"):
             try: os.unlink(f.name+suffix)

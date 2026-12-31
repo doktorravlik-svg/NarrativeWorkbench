@@ -1215,7 +1215,7 @@ assert 'action in ("archive", "restore")' in _web_py, "Quick Idea Archive/Restor
 assert 'data-quick-idea-lifecycle="archive"' in _inbox_js and 'data-quick-idea-lifecycle="restore"' in _inbox_js, "Inbox cards must expose explicit Archive and Restore controls"
 assert '$$("[data-promote-quick-idea]", output)' in _inbox_js and '$$("[data-quick-idea-lifecycle]", output)' in _inbox_js, "Quick Idea action handlers must bind every matching card button"
 assert 'last_lifecycle_action' in _freeform_adapter and 'ORDER BY a.created_at DESC,a.audit_uid DESC' in _freeform_adapter, "Restore eligibility must be tied to the latest append-only lifecycle event"
-assert "_mig_0119" in _schema_py and '"0.1.19"' in _schema_py, "Schema 0.1.19 must migrate the audit action CHECK forward"
+assert "def _migrate(" in _schema_py and "unsupported schema version" in _schema_py, "Schema must fail closed on unsupported schema versions (squashed bootstrap)"
 
 
 # Author Notes Audit marker coverage and rendering must remain localized and read-only.

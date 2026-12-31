@@ -1,4 +1,4 @@
-"""Tests for _mig_0113 (freeform draft integrity triggers) and _mig_0114 (FTS5 search).
+"""Tests for freeform draft integrity triggers and FTS5 search (0.2.11 bootstrap).
 
 Covers: freeform no-delete, status machine, accepted-pointer validation, and
 SearchMixin branch isolation + POV ACL (no secret leakage).

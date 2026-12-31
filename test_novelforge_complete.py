@@ -14,27 +14,6 @@ import os, sys, json, tempfile, shutil, threading, hashlib, sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-LEGACY_SCHEMA_012 = (
-    (BASE_DIR / "tests" / "fixtures" / "novelforge_adapter_0.1.4.sql")
-    .read_text(encoding="utf-8")
-    .replace("    actors TEXT, action TEXT", "    action TEXT")
-    .replace("known_by TEXT, links TEXT, source TEXT", "known_by TEXT, source TEXT")
-)
-
-
-def create_legacy_db(path, version):
-    con = sqlite3.connect(path)
-    con.executescript(LEGACY_SCHEMA_012)
-    ver = tuple(int(x) for x in version.split("."))
-    if ver < (0, 1, 2):
-        con.execute("DROP TABLE IF EXISTS init_cards")
-    if ver >= (0, 1, 3):
-        con.execute("ALTER TABLE events ADD COLUMN actors TEXT")
-    if ver >= (0, 1, 4):
-        con.execute("ALTER TABLE ledger ADD COLUMN links TEXT")
-    con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?)", (version,))
-    con.commit()
-    con.close()
 
 
 # --- импортируем тестируемый адаптер (должен лежать рядом) ---
@@ -326,14 +305,26 @@ def run_infrastructure():
     S.check("22 orchestrate atomic cycle",
             out["commit"] == "committed" and evc == 1 and ledc == 1 and sumc == 1); cleanup(a, p)
 
-    # 23. migration adds links column to a legacy DB and bumps version
-    f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
-    create_legacy_db(f.name, "0.1.2")
-    a = Adapter(f.name, {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}})
-    cols = [r["name"] for r in a.db.query("PRAGMA table_info(ledger)")]
+    # 23. squashed schema: fresh install is 0.2.11 and old/missing version is fail-closed
+    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
     ver = a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-    S.check("23 migration adds links + bumps version",
-            "links" in cols and ver == SCHEMA_VERSION); cleanup(a, f.name)
+    fk = a.db.query("PRAGMA foreign_key_check")
+    cleanup(a, p)
+    old_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False); old_db.close()
+    create_old = sqlite3.connect(old_db.name)
+    create_old.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    create_old.execute("INSERT INTO meta(key,value) VALUES('schema_version','0.1.4')")
+    create_old.commit(); create_old.close()
+    rejected_old = False
+    try:
+        Adapter(old_db.name, {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}})
+    except StorageError as exc:
+        rejected_old = "unsupported schema version" in str(exc)
+    for suffix in ("", "-wal", "-shm"):
+        try: os.unlink(old_db.name + suffix)
+        except OSError: pass
+    S.check("23 fresh 0.2.11 schema + old version rejected",
+            ver == SCHEMA_VERSION and fk == [] and rejected_old)
 
     # 24. full rollback restores every field of an existing record
     a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
@@ -658,17 +649,24 @@ def run_integration():
     S.check("O separate-process crash -> recovered",
             res.returncode == 0 and nn == 1 and vn == 1); cleanup(a2, p.name)
 
-    # P. migrations from several source versions (0.1.1 / 0.1.2 / 0.1.3)
-    all_mig = True
-    for ver in ("0.1.1", "0.1.2", "0.1.3"):
+    # P. schema gate rejects old/missing versions fail-closed (squashed bootstrap)
+    gate_ok = True
+    for ver in ("0.1.1", "0.1.2", "0.1.3", None):
         f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
-        create_legacy_db(f.name, ver)
-        a = Adapter(f.name, _reg2)
-        cols = [r["name"] for r in a.db.query("PRAGMA table_info(ledger)")]
-        vv = a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-        all_mig = all_mig and ("links" in cols) and (vv == SCHEMA_VERSION)
-        cleanup(a, f.name)
-    S.check("P migrations from 0.1.1/0.1.2/0.1.3", all_mig)
+        con = sqlite3.connect(f.name)
+        con.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        if ver is not None:
+            con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?)", (ver,))
+        con.commit(); con.close()
+        try:
+            Adapter(f.name, _reg2)
+            gate_ok = False
+        except StorageError as exc:
+            gate_ok = gate_ok and ("unsupported schema version" in str(exc))
+        for suffix in ("", "-wal", "-shm"):
+            try: os.unlink(f.name + suffix)
+            except OSError: pass
+    S.check("P old/missing schema versions rejected fail-closed", gate_ok)
 
     return S.summary()
 

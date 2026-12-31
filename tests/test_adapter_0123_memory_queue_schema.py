@@ -113,7 +113,7 @@ def test_fresh_and_upgrade_schema():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.2.11", "Adapter schema version is 0.2.10")
+            check(SCHEMA_VERSION == "0.2.11", "Adapter schema version is 0.2.11")
             version = adapter.db.query(
                 "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
             check(version == SCHEMA_VERSION, "fresh database records current schema version")
@@ -127,63 +127,17 @@ def test_fresh_and_upgrade_schema():
             check({"provider_id","provider_type","model_id","config_fingerprint","provider_config_version","pin_policy"}.issubset(pin_cols), "memory outbox stores immutable provider pin identity")
             check(bool(adapter.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_summaries'")), "one-line/detailed summary projection table exists")
             check(bool(adapter.db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_summary_lineage'")), "summary lineage table exists")
-            # Reconstruct a genuine 0.1.27 archive boundary before rewinding further.
-            # Child first: SQLite foreign-key enforcement stays enabled.
-            adapter.db.exec("DROP TABLE chapter_rollup_sources")
-            adapter.db.exec("DROP TABLE chapter_rollup_projections")
-            adapter.db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
-            adapter.db.commit()
-            adapter._ensure_schema()
-            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
-                  "0.1.27 to current schema upgrade records current marker")
-            adapter._verify_rollup_archive()
-            check(not adapter.db.query("PRAGMA foreign_key_check"),
-                  "0.1.27 to current schema upgrade preserves foreign keys")
-            adapter._ensure_schema()
+            # Reopen is idempotent on a current DB.
+            adapter.close()
+            adapter = Adapter(path, REGISTRY)
             check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION, "current schema reopen preserves version")
-            # Remove the archive again before simulating the older schema.
-            adapter.db.exec("DROP TABLE chapter_rollup_sources")
-            adapter.db.exec("DROP TABLE chapter_rollup_projections")
-            # Simulate an existing 0.1.22 DB by removing only the new objects and lowering the marker.
-            adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
-            adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
-            adapter.db.exec("DROP TRIGGER trg_memory_outbox_source_owner_insert")
-            for index in ("idx_memory_outbox_claim","idx_memory_outbox_lease",
-                          "idx_memory_outbox_source","idx_memory_outbox_branch_status","idx_memory_outbox_replay"):
-                adapter.db.exec("DROP INDEX " + index)
-            adapter.db.exec("DROP TABLE IF EXISTS memory_summary_lineage")
-            adapter.db.exec("DROP TABLE IF EXISTS memory_summaries")
-            adapter.db.exec("DROP TABLE memory_outbox")
-            adapter.db.exec("UPDATE meta SET value='0.1.22' WHERE key='schema_version'")
-            adapter.db.commit()
-            adapter._migrate()
             adapter._verify_structure()
-            version = adapter.db.query(
-                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-            check(version == "0.1.22", "direct _migrate keeps marker ownership with _ensure_schema")
-            # Direct _migrate already applied every migration through the current
-            # release. Publish that marker before exercising repeated initialization;
-            # never relabel a current physical schema as 0.1.23.
-            adapter.db.exec("UPDATE meta SET value=? WHERE key='schema_version'", (SCHEMA_VERSION,))
-            adapter.db.commit()
-            check(bool(adapter.db.query(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_outbox'")),
-                "0.1.22 to 0.1.23 migration recreates outbox")
-            # _migrate deliberately leaves marker ownership to _ensure_schema.
-            # Exercise the actual initialization lifecycle for repeat opens.
-            adapter._ensure_schema()
-            check(adapter.db.query(
-                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
-                "repeated initialization retains current schema version")
-            adapter._verify_rollup_archive()
-            check(not adapter.db.query("PRAGMA foreign_key_check"),
-                  "repeated initialization preserves archive foreign keys")
-            adapter._ensure_schema()
-            check(True, "current migration is idempotent through _ensure_schema")
+            check(not adapter.db.query("PRAGMA foreign_key_check"), "reopen preserves foreign keys")
         finally:
             adapter.close()
     finally:
         cleanup(path)
+
 
 
 def test_owner_identity_and_fk_guards():
@@ -279,48 +233,6 @@ def test_state_machine_and_payload_limits():
             adapter.close()
     finally:
         cleanup(path)
-
-
-def test_migration_failure_rolls_back():
-    path = temp_db()
-    try:
-        adapter = Adapter(path, REGISTRY)
-        try:
-            drop_0128_archive_for_legacy_fixture(adapter)
-            adapter.db.exec("DROP TRIGGER trg_memory_outbox_status_transition")
-            adapter.db.exec("DROP TRIGGER trg_memory_outbox_identity_immutable")
-            adapter.db.exec("DROP TRIGGER trg_memory_outbox_source_owner_insert")
-            for index in ("idx_memory_outbox_claim","idx_memory_outbox_lease",
-                          "idx_memory_outbox_source","idx_memory_outbox_branch_status"):
-                adapter.db.exec("DROP INDEX " + index)
-            adapter.db.exec("DROP TABLE memory_outbox")
-            adapter.db.exec("UPDATE meta SET value='0.1.22' WHERE key='schema_version'")
-            adapter.db.commit()
-
-            original = adapter._mig_0123
-            def fail_after_ddl():
-                original()
-                raise StorageError("injected 0.1.23 failure")
-            adapter._mig_0123 = fail_after_ddl
-            failed = False
-            try:
-                adapter._migrate()
-            except StorageError as exc:
-                failed = "injected 0.1.23 failure" in str(exc)
-            tables = {r["name"] for r in adapter.db.query(
-                "SELECT name FROM sqlite_master WHERE type='table'")}
-            marker = adapter.db.query(
-                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-            check(failed and "memory_outbox" not in tables,
-                  "failed 0.1.23 migration rolls back table and indexes")
-            check(marker == "0.1.22", "failed migration preserves prior version marker")
-            check("chapter_rollup_projections" not in tables and "chapter_rollup_sources" not in tables,
-                  "failed legacy migration leaves no partially installed archive")
-        finally:
-            adapter.close()
-    finally:
-        cleanup(path)
-
 
 
 
@@ -657,182 +569,6 @@ def test_lifecycle_swipe_delete_cancels_leased_task():
 
 def test_lifecycle_delete_cancels_leased_task():
     _assert_lifecycle_cancels_leased_task(lambda a: a.on_delete("m1"), "on_delete")
-
-
-def test_populated_0125_to_0126_preserves_replay_lease_and_provider_pin():
-    path = temp_db()
-    try:
-        adapter = Adapter(path, REGISTRY)
-        try:
-            # Recreate the actual 0.1.25 outbox definition from its historical
-            # migrations (0.1.23 + provider-pin migration 0.1.24), not a
-            # current table with its version marker merely lowered.
-            for trigger in ("trg_memory_outbox_source_owner_insert",
-                            "trg_memory_outbox_identity_immutable",
-                            "trg_memory_outbox_status_transition",
-                            "trg_memory_outbox_terminal_immutable"):
-                adapter.db.exec("DROP TRIGGER IF EXISTS " + trigger)
-            for index in ("idx_memory_outbox_claim", "idx_memory_outbox_lease",
-                          "idx_memory_outbox_source", "idx_memory_outbox_branch_status",
-                          "idx_memory_outbox_replay"):
-                adapter.db.exec("DROP INDEX IF EXISTS " + index)
-            adapter.db.exec("DROP TABLE memory_outbox")
-            adapter._mig_0123()
-            adapter._mig_0124()
-            setup_candidate(adapter)
-
-            pin = {"provider_id": "provider-a", "provider_type": "openai-compatible",
-                   "model_id": "model-pinned", "config_fingerprint": "f" * 64,
-                   "provider_config_version": 7, "pin_policy": "strict"}
-            insert_task(adapter, task_uid="parent", status="quarantined",
-                        quarantine_reason="provider response invalid",
-                        idempotency_key="1" * 64, **pin)
-            insert_task(adapter, task_uid="replay", replay_of_task_uid="parent",
-                        replay_actor="operator", idempotency_key="2" * 64, **pin)
-            insert_task(adapter, task_uid="leased", status="leased", attempts=1,
-                        lease_token="lease-token", lease_expires_at=220,
-                        hard_deadline_at=1000, heartbeat_at=120,
-                        idempotency_key="3" * 64, **pin)
-            drop_0128_archive_for_legacy_fixture(adapter)
-            adapter.db.exec("UPDATE meta SET value='0.1.25' WHERE key='schema_version'")
-            adapter.db.commit()
-
-            adapter._migrate()
-            rows = {r["task_uid"]: dict(r) for r in adapter.db.query(
-                "SELECT * FROM memory_outbox ORDER BY task_uid")}
-            check(set(rows) == {"parent", "replay", "leased"},
-                  "0.1.25 populated migration preserves all outbox rows")
-            check(rows["replay"]["replay_of_task_uid"] == "parent"
-                  and rows["replay"]["replay_actor"] == "operator",
-                  "0.1.25 migration preserves replay lineage")
-            check(rows["leased"]["status"] == "leased"
-                  and rows["leased"]["lease_token"] == "lease-token"
-                  and rows["leased"]["heartbeat_at"] == 120
-                  and rows["leased"]["hard_deadline_at"] == 1000,
-                  "0.1.25 migration preserves active lease and deadline")
-            for row in rows.values():
-                check(row["provider_id"] == "provider-a"
-                      and row["provider_type"] == "openai-compatible"
-                      and row["model_id"] == "model-pinned"
-                      and row["config_fingerprint"] == "f" * 64
-                      and row["provider_config_version"] == 7
-                      and row["pin_policy"] == "strict",
-                      "0.1.25 migration preserves immutable provider pin for " + row["task_uid"])
-            check(not adapter.db.query("PRAGMA foreign_key_check"),
-                  "0.1.25 populated migration leaves no foreign-key violations")
-            adapter._verify_structure()
-        finally:
-            adapter.close()
-    finally:
-        cleanup(path)
-
-
-
-def test_0126_to_0127_preserves_existing_outbox_rows_and_lease_identity():
-    path = temp_db()
-    try:
-        adapter = Adapter(path, REGISTRY)
-        try:
-            pin = {"provider_id": "provider-a", "provider_type": "openai-compatible",
-                   "model_id": "model-pinned", "config_fingerprint": "f" * 64,
-                   "provider_config_version": 7, "pin_policy": "strict"}
-            setup_candidate(adapter)
-            insert_task(adapter, task_uid="parent", idempotency_key="1" * 64, **pin)
-            insert_task(adapter, task_uid="replay", replay_of_task_uid="parent",
-                        replay_actor="migration-test", idempotency_key="2" * 64, **pin)
-            insert_task(adapter, task_uid="leased", status="leased", attempts=1,
-                        lease_token="lease-token", lease_expires_at=220,
-                        hard_deadline_at=1000, heartbeat_at=120,
-                        idempotency_key="3" * 64, **pin)
-            adapter.db.begin()
-            adapter._mig_0126()
-            adapter.db.commit()
-            drop_0128_archive_for_legacy_fixture(adapter)
-            adapter.db.exec("UPDATE meta SET value='0.1.26' WHERE key='schema_version'")
-            adapter.db.commit()
-            adapter._migrate()
-            rows = {r["task_uid"]: dict(r) for r in adapter.db.query(
-                "SELECT * FROM memory_outbox ORDER BY task_uid")}
-            check(set(rows) == {"parent", "replay", "leased"},
-                  "0.1.26 to 0.1.27 migration preserves all outbox rows")
-            check(rows["replay"]["replay_of_task_uid"] == "parent"
-                  and rows["replay"]["replay_actor"] == "migration-test",
-                  "0.1.27 migration preserves replay lineage")
-            check(rows["leased"]["status"] == "leased"
-                  and rows["leased"]["lease_token"] == "lease-token"
-                  and rows["leased"]["heartbeat_at"] == 120
-                  and rows["leased"]["hard_deadline_at"] == 1000,
-                  "0.1.27 migration preserves active lease and deadline")
-            for row in rows.values():
-                check(row["provider_id"] == "provider-a"
-                      and row["provider_type"] == "openai-compatible"
-                      and row["model_id"] == "model-pinned"
-                      and row["config_fingerprint"] == "f" * 64
-                      and row["provider_config_version"] == 7
-                      and row["pin_policy"] == "strict",
-                      "0.1.27 migration preserves provider pin for " + row["task_uid"])
-            check(not adapter.db.query("PRAGMA foreign_key_check"),
-                  "0.1.27 migration leaves no foreign-key violations")
-            adapter._verify_structure()
-        finally:
-            adapter.close()
-    finally:
-        cleanup(path)
-
-
-
-
-def test_populated_0127_to_0128_preserves_exact_rows_after_reopen():
-    path = temp_db()
-    adapter = None
-    tables = ("branches", "messages", "message_revisions", "writing_freeform_drafts",
-              "memory_outbox", "memory_summaries", "memory_summary_lineage")
-    def snapshot(a):
-        return {t: [tuple(r) for r in a.db.query("SELECT * FROM " + t + " ORDER BY rowid")]
-                for t in tables}
-    try:
-        adapter = Adapter(path, REGISTRY)
-        setup_candidate(adapter)
-        pin = {"provider_id": "provider-a", "provider_type": "openai-compatible",
-               "model_id": "model-pinned", "config_fingerprint": "f" * 64,
-               "provider_config_version": 7, "pin_policy": "strict"}
-        insert_task(adapter, task_uid="parent", idempotency_key="1" * 64, **pin)
-        insert_task(adapter, task_uid="replay", replay_of_task_uid="parent",
-                    replay_actor="migration-test", idempotency_key="2" * 64, **pin)
-        insert_task(adapter, task_uid="leased", status="leased", attempts=1,
-                    lease_token="lease-token", lease_expires_at=220,
-                    hard_deadline_at=1000, heartbeat_at=120, idempotency_key="3" * 64, **pin)
-        for uid, kind in (("summary-one", "one_line"), ("summary-detail", "detailed")):
-            adapter.db.exec("""INSERT INTO memory_summaries
-                (summary_uid,branch_uid,target_type,target_uid,summary_kind,source_draft_uid,
-                 source_content_hash,source_state_version,generator_version,profile_version,
-                 summary_text,status,created_at,updated_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (uid,"b1","scene","historical-scene",kind,"draft1","a"*64,
-                 adapter.get_state_version("b1"),"1","1",uid,"ready",1,1))
-        adapter.db.exec("INSERT INTO memory_summary_lineage VALUES(?,?,?)",
-                        ("summary-one","summary-detail",1))
-        # Reconstruct the pre-archive schema, keeping every populated legacy row.
-        adapter.db.exec("DROP TABLE chapter_rollup_sources")
-        adapter.db.exec("DROP TABLE chapter_rollup_projections")
-        adapter.db.exec("UPDATE meta SET value='0.1.27' WHERE key='schema_version'")
-        adapter.db.commit()
-        before = snapshot(adapter)
-        adapter.close()
-        adapter = None
-        adapter = Adapter(path, REGISTRY)
-        check(snapshot(adapter) == before, "0.1.27 to 0.1.28 preserves populated legacy rows byte-for-byte")
-        check(not adapter.db.query("PRAGMA foreign_key_check"), "populated upgrade has no foreign-key violations")
-        adapter._verify_rollup_archive()
-        adapter.close()
-        adapter = None
-        adapter = Adapter(path, REGISTRY)
-        check(snapshot(adapter) == before, "populated 0.1.28 survives second reopen unchanged")
-        adapter._verify_rollup_archive()
-    finally:
-        if adapter is not None:
-            adapter.close()
-        cleanup(path)
 
 
 def test_corrupt_quarantined_input_cannot_be_replayed():

@@ -119,29 +119,15 @@ class AgentReportPersistenceTests(unittest.TestCase):
         self.assertEqual(len(self.adapter.list_agent_reports("branch-1")), 1)
         self.assertEqual(self.adapter.list_agent_reports("branch-child"), [])
 
-    def test_0111_database_upgrades_additively_to_current(self):
+    def test_old_schema_version_rejected_fail_closed(self):
         self.adapter.close()
         connection = sqlite3.connect(self.path)
-        connection.execute("DROP TRIGGER trg_agent_reports_immutable_update")
-        connection.execute("DROP TRIGGER trg_agent_reports_immutable_delete")
-        connection.execute("DROP INDEX idx_agent_reports_branch_created")
-        connection.execute("DROP INDEX idx_agent_reports_branch_role_created")
-        connection.execute("DROP TABLE agent_reports")
-        # Reconstruct the actual pre-0.1.28 schema before replaying migrations.
-        # Merely lowering meta leaves the 0.1.28 objects behind and is not an upgrade fixture.
-        connection.execute("DROP TABLE chapter_rollup_sources")
-        connection.execute("DROP TABLE chapter_rollup_projections")
         connection.execute("UPDATE meta SET value='0.1.11' WHERE key='schema_version'")
         connection.commit()
         connection.close()
-        self.adapter = Adapter(self.path, REGISTRY)
-        self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], SCHEMA_VERSION)
-        tables = {row["name"] for row in self.adapter.db.query(
-            "SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({"agent_reports", "chapter_rollup_projections", "chapter_rollup_sources"} <= tables)
-        self.assertEqual(self.adapter.db.query("PRAGMA foreign_key_check"), [])
-        self.assertEqual(self.adapter.get_state_version("branch-1"), 0)
+        with self.assertRaises(Exception) as ctx:
+            self.adapter = Adapter(self.path, REGISTRY)
+        self.assertIn("unsupported schema version", str(ctx.exception))
 
     def test_backup_restore_retains_agent_reports(self):
         self.adapter.save_agent_report(make_report(self.adapter))

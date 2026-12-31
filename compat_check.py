@@ -123,29 +123,22 @@ def main():
     # --- SQL schema: tables, constraints, init_cards and 0.1.15 provenance ---
     for t in ("meta","branches","messages","entities","events","ledger",
               "record_deps","wal","quarantine","summaries","init_cards","scene_state","message_revisions"):
-        check("sql table %s" % t, re.search(r"CREATE TABLE IF NOT EXISTS %s\b" % t, sql) is not None)
+        check("sql table %s" % t, re.search(r"CREATE TABLE (?:IF NOT EXISTS )?%s\b" % t, sql) is not None)
     check("sql ledger unique idempotency",
           "UNIQUE (branch_uid, idempotency_key)" in sql)
     check("sql events unique seq", "UNIQUE (branch_uid, seq)" in sql)
     check("sql source provenance", all(x in sql for x in ("source_swipe_uid", "source_revision", "source_state_version")))
-    check("sql revision registry", "CREATE TABLE IF NOT EXISTS message_revisions" in sql)
-    # 0.2.0 placement DDL is migration-owned, not part of the 0.1.28 fresh
-    # baseline SQL. Verify the ordered migration calls the canonical table
-    # builder instead of requiring the table in the static SQL bootstrap.
+    check("sql revision registry", re.search(r"CREATE TABLE (?:IF NOT EXISTS )?message_revisions\b", sql) is not None)
+    # 0.2.11 schema is squashed into the bootstrap SQL (no historical _mig_* path).
     if tuple(map(int, ad.SCHEMA_VERSION.split("."))) >= (0, 2, 0):
-        migration_registered = (
-            '("0.2.0", self._mig_020)' in migration_source
-            and "def _mig_020(self)" in migration_source
-            and "prepare_placement_table(self.db)" in migration_source)
         placement_ddl = (
-            "def prepare_placement_table" in placement_source
-            and "CREATE TABLE IF NOT EXISTS writing_scene_placements" in placement_source)
-        check("adapter branch-local placement migration registered",
-              migration_registered and placement_ddl)
+            re.search(r"CREATE TABLE (?:IF NOT EXISTS )?writing_scene_placements\b", sql) is not None
+            and "def prepare_placement_table" in placement_source)
+        check("sql/bootstrap contains branch-local scene placements",
+              placement_ddl)
     if tuple(map(int, ad.SCHEMA_VERSION.split("."))) >= (0, 2, 1):
-        check("adapter optional CJK trigram migration registered",
-              '("0.2.1", self._mig_021)' in migration_source
-              and "def _mig_021(self)" in migration_source
+        check("adapter runtime trigram ensure registered",
+              "def _ensure_trigram_search(self)" in migration_source
               and "tokenize='trigram'" in migration_source
               and "search_trigram_mode" in migration_source)
     check("sql summaries last_event_id not null",

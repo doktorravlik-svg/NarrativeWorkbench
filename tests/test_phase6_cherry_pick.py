@@ -83,31 +83,17 @@ class SummaryIndexVerificationTests(unittest.TestCase):
         self.fx.adapter._verify_structure()
         self.assertEqual(self.fx.adapter.db.query("PRAGMA foreign_key_check"), [])
 
-    def test_missing_summary_index_fails_closed_then_0125_repairs(self):
+    def test_missing_summary_index_fails_closed(self):
         a = self.fx.adapter
         expected = {"idx_memory_summaries_lookup", "idx_memory_summary_lineage_child"}
         a.db.exec("DROP INDEX idx_memory_summary_lineage_child")
         with self.assertRaisesRegex(StorageError, "idx_memory_summary_lineage_child"):
             a._verify_structure()
-        a.db.begin()
-        try:
-            a._mig_0125()
-            a._verify_structure()
-            a.db.commit()
-        except Exception:
-            a.db.rollback()
-            raise
+        # Manual repair (squashed schema has no migration repair path).
+        a.db.exec("CREATE INDEX IF NOT EXISTS idx_memory_summary_lineage_child ON memory_summary_lineage(child_summary_uid,parent_summary_uid)")
+        a._verify_structure()
         self.assertTrue(expected.issubset(self.indexes()))
         self.assertEqual(a.db.query("PRAGMA foreign_key_check"), [])
-        # Migration repair is idempotent.
-        a.db.begin()
-        try:
-            a._mig_0125()
-            a.db.commit()
-        except Exception:
-            a.db.rollback()
-            raise
-        self.assertTrue(expected.issubset(self.indexes()))
 
 
 class LedgerRecoveryStatusTests(unittest.TestCase):

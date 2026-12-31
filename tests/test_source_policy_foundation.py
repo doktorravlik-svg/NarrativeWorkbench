@@ -159,31 +159,11 @@ class SourcePolicyFoundationTests(unittest.TestCase):
         self.assertFalse(self.adapter.can_read_writing_source(
             "fork", "scene_note", fork_uid, "pov"))
 
-    def test_schema_028_preserves_existing_registry_rows_and_extends_kinds(self):
-        self.adapter.db.exec("DROP TABLE writing_source_policies")
-        self.adapter.db.exec("""
-            CREATE TABLE writing_source_policies (
-                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid),
-                source_kind TEXT NOT NULL CHECK(source_kind IN
-                    ('scene_draft','chapter_draft','freeform_draft','scene_note')),
-                source_uid TEXT NOT NULL CHECK(length(source_uid)>0),
-                visibility TEXT NOT NULL CHECK(visibility IN ('character','author_only')),
-                epistemic_role TEXT NOT NULL CHECK(epistemic_role IN
-                    ('unspecified','world_fact','character_belief','rumor','author_knowledge')),
-                known_by TEXT NOT NULL CHECK(json_valid(known_by) AND json_type(known_by)='array'),
-                policy_revision INTEGER NOT NULL CHECK(policy_revision>0),
-                changed_by TEXT NOT NULL CHECK(length(trim(changed_by))>0),
-                changed_at TEXT NOT NULL, source_hash TEXT,
-                PRIMARY KEY(branch_uid,source_kind,source_uid),
-                CHECK((visibility='author_only')=(epistemic_role='author_knowledge'))
-            ) WITHOUT ROWID
-        """)
-        self.adapter.db.exec("INSERT INTO writing_source_policies VALUES('main','scene_note','legacy-note','character','world_fact','[]',1,'author','now',?)",("a"*64,))
-        self.adapter._mig_028()
-        row=self.adapter.db.query("SELECT source_kind,source_uid,policy_revision,source_hash FROM writing_source_policies WHERE branch_uid='main' AND source_uid='legacy-note'")
-        self.assertEqual(tuple(row[0]),("scene_note","legacy-note",1,"a"*64))
+    def test_fresh_schema_source_policy_registry_supports_extended_kinds(self):
+        self.adapter._verify_source_policy_registry()
         ddl=self.adapter.db.query("SELECT sql FROM sqlite_master WHERE type='table' AND name='writing_source_policies'")[0]["sql"]
-        for kind in ("scene_beat","scene_outline","chapter_outline","scene_structure","character_arc"): self.assertIn("'"+kind+"'",ddl)
+        for kind in ("scene_beat","scene_outline","chapter_outline","scene_structure","character_arc"):
+            self.assertIn("'"+kind+"'",ddl)
         self.assertFalse(self.adapter.db.query("PRAGMA foreign_key_check"))
 
     def test_extended_sources_share_hash_and_fail_closed_policy_resolver(self):

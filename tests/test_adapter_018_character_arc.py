@@ -86,30 +86,18 @@ def test_character_arc_in_selected_pov_context_only():
         assert not any(b.get("rec_type")=="writing_character_arc" for b in other.get("blocks",[]))
     finally: cleanup(a,p)
 
-def test_017_to_018_migration_is_idempotent():
+def test_old_schema_version_rejected_fail_closed():
     a,p=setup(); a.close()
     try:
         c=sqlite3.connect(p)
-        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_state_ai")
-        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_state_au")
-        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_owner_insert")
-        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_owner_update")
-        c.execute("DROP TRIGGER IF EXISTS trg_writing_scene_placement_identity_immutable")
-        c.execute("DROP INDEX IF EXISTS idx_writing_scene_placements_branch_chapter_order")
-        c.execute("DROP TABLE writing_scene_placements")
-        c.execute("DROP TABLE chapter_rollup_sources")
-        c.execute("DROP TABLE chapter_rollup_projections")
-        c.execute("DROP TABLE writing_character_arcs")
-        c.execute("DROP INDEX IF EXISTS idx_writing_character_arcs_branch")
         c.execute("UPDATE meta SET value='0.1.17' WHERE key='schema_version'")
         c.commit(); c.close()
-        a=Adapter(p,REGISTRY)
+        failed=False
         try:
-            assert a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]==SCHEMA_VERSION
-            a._ensure_schema(); a._verify_structure(); a._verify_rollup_archive()
-            assert not a.db.query("PRAGMA foreign_key_check")
-            assert a.db.query("SELECT COUNT(*) AS n FROM writing_character_arcs")[0]["n"]==0
-        finally: a.close()
+            Adapter(p,REGISTRY)
+        except Exception as e:
+            failed='unsupported schema version' in str(e)
+        assert failed
     finally:
         for x in ("","-wal","-shm"):
             try: os.unlink(p+x)
@@ -118,10 +106,4 @@ def test_017_to_018_migration_is_idempotent():
 
 
 
-
-from helpers import make_load_tests
-load_tests = make_load_tests()
-
-if __name__ == "__main__":
-    import unittest
-    unittest.main(verbosity=2)
+load_tests = __import__("helpers").make_load_tests()

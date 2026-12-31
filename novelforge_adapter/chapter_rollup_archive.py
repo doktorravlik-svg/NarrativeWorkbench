@@ -5,38 +5,6 @@ import json
 import uuid
 
 class ChapterRollupArchiveMixin:
-    def _mig_0128(self):
-        statements = [
-            """CREATE TABLE chapter_rollup_projections (
-                projection_uid TEXT PRIMARY KEY,
-                branch_uid TEXT NOT NULL REFERENCES branches(branch_uid) ON DELETE RESTRICT,
-                chapter_uid TEXT NOT NULL REFERENCES writing_chapters(chapter_uid) ON DELETE RESTRICT,
-                summary_kind TEXT NOT NULL CHECK(summary_kind IN ('one_line','detailed')),
-                source_state_version INTEGER NOT NULL CHECK(source_state_version>=0),
-                manifest_hash TEXT NOT NULL CHECK(length(manifest_hash)=64),
-                manifest_json TEXT NOT NULL CHECK(json_valid(manifest_json)),
-                source_content TEXT NOT NULL CHECK(length(trim(source_content))>0),
-                created_at INTEGER NOT NULL,
-                UNIQUE(branch_uid,chapter_uid,summary_kind,manifest_hash))""",
-            """CREATE TABLE chapter_rollup_sources (
-                projection_uid TEXT NOT NULL REFERENCES chapter_rollup_projections(projection_uid) ON DELETE RESTRICT,
-                position INTEGER NOT NULL CHECK(position>=0),
-                scene_uid TEXT NOT NULL REFERENCES writing_scenes(scene_uid) ON DELETE RESTRICT,
-                order_index INTEGER NOT NULL,
-                draft_uid TEXT NOT NULL REFERENCES writing_scene_drafts(draft_uid) ON DELETE RESTRICT,
-                draft_hash TEXT NOT NULL CHECK(length(draft_hash)=64),
-                summary_uid TEXT NOT NULL REFERENCES memory_summaries(summary_uid) ON DELETE RESTRICT,
-                summary_hash TEXT NOT NULL CHECK(length(summary_hash)=64),
-                PRIMARY KEY(projection_uid,position), UNIQUE(projection_uid,scene_uid))""",
-            "CREATE INDEX idx_rollup_lookup ON chapter_rollup_projections(branch_uid,chapter_uid,summary_kind,manifest_hash)",
-        ]
-        for sql in statements:
-            self.db.exec(sql)
-        for table in ("chapter_rollup_projections","chapter_rollup_sources"):
-            for action in ("UPDATE","DELETE"):
-                self.db.exec("CREATE TRIGGER "+table+"_no_"+action.lower()+" BEFORE "+action+
-                    " ON "+table+" BEGIN SELECT RAISE(ABORT,'Chapter rollup archive is immutable'); END")
-
     def _verify_rollup_archive(self):
         expected = {
             "chapter_rollup_projections": {"projection_uid","branch_uid","chapter_uid","summary_kind","source_state_version","manifest_hash","manifest_json","source_content","created_at"},

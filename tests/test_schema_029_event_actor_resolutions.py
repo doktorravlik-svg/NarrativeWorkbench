@@ -61,46 +61,6 @@ class Schema029Tests(unittest.TestCase):
         audit_cols = {r["name"] for r in self.adapter.db.query(
             "PRAGMA table_info(writing_source_policy_audit)")}
         self.assertIn("reason", audit_cols)
-        # Build a 0.2.8-shaped database with one existing policy audit row, then reopen.
-        path = str(Path(self.tmp.name) / "upgrade.db")
-        old = Adapter(path, REGISTRY)
-        try:
-            old.ensure_branch("main", "story-main", "chat-main")
-            project = old.create_writing_object("main", "project", "Story")
-            book = old.create_writing_object("main", "book", "Book", project["project_uid"])
-            chapter = old.create_writing_object("main", "chapter", "Chapter", book["book_uid"])
-            scene = old.create_writing_object("main", "scene", "Scene", chapter["chapter_uid"])
-            note = old.add_scene_note("main", scene["scene_uid"], "continuity",
-                                      "Legacy note", old.get_state_version("main"))
-            info = old.inspect_source_policy("main", "scene_note", note["note_uid"])
-            old.set_source_policy("main", "scene_note", note["note_uid"],
-                                  visibility="character", epistemic_role="world_fact",
-                                  known_by=[], actor="author", expected_revision=0,
-                                  expected_source_hash=info["source_hash"])
-            old.db.exec("DROP TRIGGER trg_event_actor_resolution_audit_no_update")
-            old.db.exec("DROP TRIGGER trg_event_actor_resolution_audit_no_delete")
-            old.db.exec("DROP TABLE event_actor_resolution_audit")
-            old.db.exec("DROP TABLE event_actor_resolutions")
-            old.db.exec("ALTER TABLE writing_source_policy_audit DROP COLUMN reason")
-            old.db.exec("UPDATE meta SET value='0.2.8' WHERE key='schema_version'")
-            old.db.commit()
-        finally:
-            old.close()
-        upgraded = Adapter(path, REGISTRY)
-        try:
-            self.assertEqual(upgraded.db.query(
-                "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.11")
-            audit_rows = upgraded.db.query(
-                "SELECT policy_revision,changed_by,reason FROM writing_source_policy_audit "
-                "WHERE branch_uid='main' AND source_uid=?", (note["note_uid"],))
-            self.assertEqual([(r["policy_revision"], r["changed_by"], r["reason"]) for r in audit_rows],
-                             [(1, "author", "")])
-            self.assertEqual(upgraded.db.query("PRAGMA foreign_key_check"), [])
-            tables = {r["name"] for r in upgraded.db.query(
-                "SELECT name FROM sqlite_master WHERE type='table'")}
-            self.assertTrue({"event_actor_resolutions", "event_actor_resolution_audit"}.issubset(tables))
-        finally:
-            upgraded.close()
 
     def test_source_policy_audit_records_reason(self):
         project = self.adapter.create_writing_object("main", "project", "Story")

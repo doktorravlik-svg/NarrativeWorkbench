@@ -1,10 +1,9 @@
 import os
-import sqlite3
 import tempfile
 import unittest
 
 from novelforge_adapter import Adapter
-from novelforge_adapter.common import SCHEMA_VERSION
+from novelforge_adapter.common import SCHEMA_VERSION, StorageError
 
 
 REGISTRY = {
@@ -69,51 +68,24 @@ class FtsSceneNoteTypeSyncTests(unittest.TestCase):
         self.assertEqual([row["source_uid"] for row in by_new], [note["note_uid"]])
         self.assertEqual([row["source_uid"] for row in by_old], [])
 
-    def test_migration_0211_resyncs_drifted_note_title(self):
-        version = self.adapter.get_state_version("main")
-        note = self.adapter.add_scene_note(
-            "main", self.scene_uid, "goal", "Find the hidden map.", version)
-        note_uid = note["note_uid"]
+    def test_fresh_0211_schema_has_note_type_in_scene_note_fts_trigger(self):
+        row = self.adapter.db.query(
+            "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_fts_scene_note_update'")
+        self.assertTrue(row)
+        sql = (row[0]["sql"] or "").lower()
+        self.assertIn("note_type", sql)
+        self.assertIn("after update of", sql)
 
-        # Simulate a pre-0.2.11 DB: old trigger body (without note_type in UPDATE OF)
-        # and a drifted FTS row where note_type changed but title was never resynced.
-        self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_fts_scene_note_update")
-        self.adapter.db.exec(
-            """CREATE TRIGGER trg_fts_scene_note_update AFTER UPDATE OF lifecycle_state,content ON writing_scene_notes
-               BEGIN
-               DELETE FROM fts_narrative WHERE source_kind='scene_note' AND source_uid=NEW.note_uid;
-               INSERT INTO fts_narrative(branch_uid,source_kind,source_uid,parent_uid,title,body)
-               SELECT NEW.branch_uid,'scene_note',NEW.note_uid,NEW.scene_uid,NEW.note_type,NEW.content
-               WHERE NEW.lifecycle_state='active';
-               END""")
-        self.adapter.db.exec(
-            "UPDATE writing_scene_notes SET note_type=? WHERE note_uid=?",
-            ("mood", note_uid))
-        # Old trigger did not fire on note_type-only change, so FTS title is stale.
-        self.assertEqual(self._fts_note_titles(note_uid), [("goal", "Find the hidden map.")])
-
-        # Mark schema as pre-0.2.11 and reopen so Adapter runs migration automatically.
+    def test_old_schema_version_is_rejected_fail_closed(self):
         self.adapter.db.exec("UPDATE meta SET value='0.2.10' WHERE key='schema_version'")
         self.adapter.db.commit()
         self.adapter.close()
 
-        self.adapter = Adapter(self.path, REGISTRY)
+        with self.assertRaises(StorageError) as ctx:
+            self.adapter = Adapter(self.path, REGISTRY)
+        self.assertIn("unsupported schema version", str(ctx.exception))
+        self.assertIn("0.2.10", str(ctx.exception))
         self.assertEqual(SCHEMA_VERSION, "0.2.11")
-        meta = self.adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-        self.assertEqual(meta, "0.2.11")
-        rows = self.adapter.db.query(
-            "SELECT title, body FROM fts_narrative WHERE source_kind='scene_note' AND source_uid=?",
-            (note_uid,))
-        self.assertEqual([(row["title"], row["body"]) for row in rows], [("mood", "Find the hidden map.")])
-
-        # After migration the recreated trigger must keep note_type in sync.
-        self.adapter.db.exec(
-            "UPDATE writing_scene_notes SET note_type=? WHERE note_uid=?",
-            ("foreshadowing", note_uid))
-        rows = self.adapter.db.query(
-            "SELECT title FROM fts_narrative WHERE source_kind='scene_note' AND source_uid=?",
-            (note_uid,))
-        self.assertEqual([row["title"] for row in rows], ["foreshadowing"])
 
 
 if __name__ == "__main__":

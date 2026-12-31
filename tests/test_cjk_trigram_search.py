@@ -51,89 +51,93 @@ class CJKTrigramSearchTests(unittest.TestCase):
             self.adapter.get_state_version("main"))
         return draft
 
-    def test_migration_dry_run_rolls_back_version_and_derived_state(self):
-        if self.mode != "trigram":
-            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("Україна 東京駅")
-        identity = ("main", "scene_draft", draft["draft_uid"])
-        self.adapter.db.exec(
-            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)
-        # Model the real 0.2.1 table layout before injecting a version-marker failure.
-        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN visibility")
-        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN epistemic_role")
-        self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
-        before = [(r["name"], r["sql"]) for r in self.adapter.db.query(
-            "SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")]
-        self.assertTrue(self.adapter._migrate(write_version=True, dry_run=True))
-        self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.1")
-        self.assertEqual(self.adapter.db.query(
-            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
-        self.assertEqual([(r["name"], r["sql"]) for r in self.adapter.db.query(
-            "SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name")], before)
-        self.assertTrue(self.adapter._migrate(write_version=True))
-        self.assertEqual(self.adapter.db.query(
-            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 1)
-        self.assertFalse(self.adapter._migrate(write_version=True))
 
-    def test_version_write_failure_rolls_back_real_migration(self):
+    def test_ensure_trigram_search_is_idempotent_and_preserves_rows(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("Україна 東京駅")
+        draft = self._accept_scene("?????????????")
         identity = ("main", "scene_draft", draft["draft_uid"])
-        self.adapter.db.exec(
-            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)
-        # Start from the true 0.2.1 Ledger layout so rollback must remove added columns.
-        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN visibility")
-        self.adapter.db.exec("ALTER TABLE ledger DROP COLUMN epistemic_role")
-        self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
-        self.adapter.db.exec(
-            "CREATE TEMP TRIGGER fail_on_version_write BEFORE INSERT ON meta "
-            "WHEN NEW.key='schema_version' AND NEW.value='0.2.11' "
-            "BEGIN SELECT RAISE(ABORT,'injected_version_write_failure'); END")
-        try:
-            with self.assertRaisesRegex(Exception, "injected_version_write_failure"):
-                self.adapter._migrate(write_version=True)
-        finally:
-            self.adapter.db.exec("DROP TRIGGER fail_on_version_write")
-        self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.1")
-        self.assertEqual(self.adapter.db.query(
-            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
-        ledger_columns = {row["name"] for row in self.adapter.db.query("PRAGMA table_info(ledger)")}
-        self.assertNotIn("visibility", ledger_columns)
-        self.assertNotIn("epistemic_role", ledger_columns)
-        self.assertTrue(self.adapter._migrate(write_version=True))
+        before = self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            identity)[0]["n"]
+        self.assertEqual(before, 1)
+        # Re-running ensure must not duplicate or drop indexed rows.
+        self.adapter._ensure_trigram_search()
+        self.adapter._ensure_trigram_search()
         self.adapter._verify_trigram_search_index()
+        after = self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            identity)[0]["n"]
+        self.assertEqual(after, 1)
 
-    def test_forward_repair_backfills_canonical_rows_and_is_idempotent(self):
+    def test_trigram_drift_is_fail_closed_but_recreate_recovers(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        draft = self._accept_scene("?????????????")
+        identity = ("main", "scene_draft", draft["draft_uid"])
         self.adapter.db.exec(
             "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
-            ("main", "scene_draft", draft["draft_uid"]))
-        with self.assertRaises(Exception):
+            identity)
+        with self.assertRaisesRegex(Exception, "semantic parity|canonical semantic parity"):
             self.adapter._verify_trigram_search_index()
-        self.adapter.db.begin()
-        try:
-            self.adapter._mig_022()
-            self.adapter._verify_trigram_search_index()
-            self.adapter._mig_022()
-            self.adapter._verify_trigram_search_index()
-            rows = self.adapter.db.query(
-                "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
-                ("main", "scene_draft", draft["draft_uid"]))
-            self.assertEqual(rows[0]["n"], 1)
-            self.adapter.db.commit()
-        except Exception:
-            self.adapter.db.rollback()
-            raise
+        # Recovery path: drop the derived index objects; ensure_trigram_search()
+        # recreates and backfills when the table is missing.
+        for kind in ("scene_draft", "chapter_draft", "freeform_draft", "scene_note", "ledger"):
+            for suffix in ("_insert", "_update", "_delete"):
+                self.adapter.db.exec("DROP TRIGGER IF EXISTS trg_fts_trigram_" + kind + suffix)
+        self.adapter.db.exec("DROP TABLE IF EXISTS fts_narrative_trigram")
+        self.adapter.db.exec("DELETE FROM meta WHERE key='search_trigram_mode'")
+        self.adapter._ensure_trigram_search()
+        self.adapter._verify_trigram_search_index()
+        rows = self.adapter.db.query(
+            "SELECT COUNT(*) AS n FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
+            identity)
+        self.assertEqual(rows[0]["n"], 1)
+
+    def test_unsupported_tokenizer_removes_only_derived_trigram_objects(self):
+        if self.mode != "trigram":
+            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
+        import sqlite3
+        from unittest.mock import patch
+        draft = self._accept_scene("?????????????")
+        original_exec = self.adapter.db.exec
+
+        def without_trigram(sql, *args, **kwargs):
+            if "CREATE VIRTUAL TABLE temp.nf_fts5_trigram_probe" in sql:
+                raise sqlite3.OperationalError("no such tokenizer: trigram")
+            return original_exec(sql, *args, **kwargs)
+
+        with patch.object(self.adapter.db, "exec", side_effect=without_trigram):
+            self.adapter._ensure_trigram_search()
+            self.assertEqual(self.adapter.db.query(
+                "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"],
+                "unicode61_fallback")
+            self.assertFalse(self.adapter.db.query(
+                "SELECT name FROM sqlite_master WHERE name='fts_narrative_trigram' "
+                "OR name LIKE 'trg_fts_trigram_%'"))
+            self.assertTrue(self.adapter.db.query(
+                "SELECT source_uid FROM fts_narrative WHERE source_uid=?",
+                (draft["draft_uid"],)))
+
+        # Re-probe restores trigram mode and backfills (idempotent recovery).
+        self.adapter._ensure_trigram_search()
+        self.adapter._verify_trigram_search_index()
+        self.assertEqual(self.adapter.db.query(
+            "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"], "trigram")
+
+    def test_old_schema_version_rejected_fail_closed(self):
+        self.adapter.db.exec("UPDATE meta SET value='0.2.10' WHERE key='schema_version'")
+        self.adapter.db.commit()
+        self.adapter.close()
+        from novelforge_adapter.common import StorageError
+        with self.assertRaises(StorageError) as ctx:
+            self.adapter = Adapter(self.path, REGISTRY)
+        self.assertIn("unsupported schema version", str(ctx.exception))
 
     def test_trigram_verifier_ignores_independent_unicode61_drift(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        draft = self._accept_scene("?????????????")
         self.adapter.db.begin()
         try:
             self.adapter.db.exec(
@@ -151,102 +155,19 @@ class CJKTrigramSearchTests(unittest.TestCase):
     def test_trigram_verifier_rejects_equal_count_semantic_drift(self):
         if self.mode != "trigram":
             self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("旅人は古い手紙を見つけた。")
+        draft = self._accept_scene("?????????????")
         self.adapter.db.begin()
         try:
             self.adapter.db.exec(
                 "UPDATE fts_narrative_trigram SET body=? WHERE branch_uid=? "
                 "AND source_kind='scene_draft' AND source_uid=?",
-                ("別の物語", "main", draft["draft_uid"]))
+                ("????", "main", draft["draft_uid"]))
             with self.assertRaisesRegex(Exception, "semantic parity"):
                 self.adapter._verify_trigram_search_index()
         finally:
             self.adapter.db.rollback()
         self.adapter._verify_trigram_search_index()
 
-    def test_forward_repair_rolls_back_backfill_and_trigger_ddl(self):
-        if self.mode != "trigram":
-            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("旅人は古い手紙を見つけた。")
-        identity = ("main", "scene_draft", draft["draft_uid"])
-        self.adapter.db.exec(
-            "DELETE FROM fts_narrative_trigram WHERE branch_uid=? AND source_kind=? AND source_uid=?",
-            identity)
-        before = [(r["name"], r["sql"]) for r in self.adapter.db.query(
-            "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
-            "AND name LIKE 'trg_fts_trigram_%' ORDER BY name")]
-        self.adapter.db.begin()
-        try:
-            self.adapter._mig_022()
-            self.assertEqual(self.adapter.db.query(
-                "SELECT COUNT(*) AS n FROM fts_narrative_trigram "
-                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 1)
-        finally:
-            self.adapter.db.rollback()
-        self.assertEqual(self.adapter.db.query(
-            "SELECT COUNT(*) AS n FROM fts_narrative_trigram "
-            "WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity)[0]["n"], 0)
-        after = [(r["name"], r["sql"]) for r in self.adapter.db.query(
-            "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
-            "AND name LIKE 'trg_fts_trigram_%' ORDER BY name")]
-        self.assertEqual(after, before)
-        self.adapter.db.begin()
-        try:
-            self.adapter._mig_022()
-            self.adapter._verify_trigram_search_index()
-            self.adapter.db.commit()
-        except Exception:
-            self.adapter.db.rollback()
-            raise
-
-    def test_unsupported_downgrade_removes_only_derived_trigram_objects(self):
-        if self.mode != "trigram":
-            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        import sqlite3
-        from unittest.mock import patch
-        draft = self._accept_scene("旅人は古い手紙を見つけた。")
-        original_exec = self.adapter.db.exec
-
-        def without_trigram(sql, *args, **kwargs):
-            if "CREATE VIRTUAL TABLE temp.nf_fts5_trigram_probe" in sql:
-                raise sqlite3.OperationalError("no such tokenizer: trigram")
-            return original_exec(sql, *args, **kwargs)
-
-        with patch.object(self.adapter.db, "exec", side_effect=without_trigram):
-            self.adapter.db.begin()
-            try:
-                self.adapter._mig_022()
-                self.assertEqual(self.adapter.db.query(
-                    "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"],
-                    "unicode61_fallback")
-                self.assertFalse(self.adapter.db.query(
-                    "SELECT name FROM sqlite_master WHERE name='fts_narrative_trigram' "
-                    "OR name LIKE 'trg_fts_trigram_%'"))
-                self.assertTrue(self.adapter.db.query(
-                    "SELECT source_uid FROM fts_narrative WHERE source_uid=?",
-                    (draft["draft_uid"],)))
-            finally:
-                self.adapter.db.rollback()
-        self.adapter._verify_trigram_search_index()
-        self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"], "trigram")
-
-    def test_forward_repair_reprobes_historical_fallback_marker(self):
-        if self.mode != "trigram":
-            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        self.adapter.db.exec(
-            "UPDATE meta SET value='unicode61_fallback' WHERE key='search_trigram_mode'")
-        self.adapter.db.begin()
-        try:
-            self.adapter._mig_022()
-            self.assertEqual(self.adapter.db.query(
-                "SELECT value FROM meta WHERE key='search_trigram_mode'")[0]["value"],
-                "trigram")
-            self.adapter._verify_trigram_search_index()
-            self.adapter.db.commit()
-        except Exception:
-            self.adapter.db.rollback()
-            raise
 
     def test_migration_records_runtime_capability_and_index_parity(self):
         self.assertIn(self.mode, ("trigram", "unicode61_fallback"))
@@ -444,54 +365,6 @@ class CJKTrigramSearchTests(unittest.TestCase):
                 self.assertIn("afterupdateofbranch_uid," + uid, update)
                 self.assertIn("where", update)
 
-    def test_process_exit_during_real_migration_preserves_marker_and_derived_rows(self):
-        """Kill after the real migration clears FTS; reopen must see no partial state."""
-        if self.mode != "trigram":
-            self.skipTest("SQLite FTS5 trigram tokenizer unavailable")
-        draft = self._accept_scene("Міграція 東京 crash recovery")
-        identity = ("main", "scene_draft", draft["draft_uid"])
-        self.adapter.db.exec("UPDATE meta SET value='0.2.1' WHERE key='schema_version'")
-        self.adapter.close()
-        script = """
-import os, sys
-from novelforge_adapter import Adapter
-a = Adapter(sys.argv[1], {"default_scope_policy":"quarantine","dynamic_path_rules":[],"fields":{}})
-original = a.db.exec
-def crash_after_delete(sql, *args, **kwargs):
-    result = original(sql, *args, **kwargs)
-    if sql == "DELETE FROM fts_narrative_trigram":
-        os._exit(73)
-    return result
-a.db.exec = crash_after_delete
-a._migrate(write_version=True)
-os._exit(74)
-"""
-        # Opening Adapter would auto-migrate the downgraded marker. Patch the
-        # migration entry point before construction, then invoke it explicitly.
-        script = script.replace(
-            "a = Adapter(sys.argv[1],",
-            "from novelforge_adapter.schema import SchemaMixin\n"
-            "original_migrate = SchemaMixin._migrate\n"
-            "SchemaMixin._migrate = lambda self, **kwargs: False\n"
-            "a = Adapter(sys.argv[1],").replace(
-            "original = a.db.exec",
-            "SchemaMixin._migrate = original_migrate\noriginal = a.db.exec")
-        result = subprocess.run(
-            [sys.executable, "-c", script, self.path], capture_output=True,
-            text=True, timeout=30)
-        self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
-        with sqlite3.connect(self.path) as db:
-            self.assertEqual(db.execute(
-                "SELECT value FROM meta WHERE key='schema_version'").fetchone()[0], "0.2.1")
-            self.assertEqual(db.execute(
-                "SELECT count(*) FROM fts_narrative_trigram "
-                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", identity).fetchone()[0], 1)
-            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
-        self.adapter = Adapter(self.path, REGISTRY)
-        self.assertEqual(self.adapter.db.query(
-            "SELECT value FROM meta WHERE key='schema_version'")[0]["value"], "0.2.11")
-        self.adapter._verify_trigram_search_index()
-        self.assertFalse(self.adapter._migrate(write_version=True))
 
     def test_short_cjk_queries_keep_unicode61_semantics(self):
         self.assertIsNone(self.adapter._cjk_trigram_query("手紙"))
