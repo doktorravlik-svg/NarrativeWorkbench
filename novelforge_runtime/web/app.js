@@ -1,6 +1,6 @@
 import { api } from "./modules/api.js";
 import { createFeatureRegistry } from "./modules/feature-registry.js";
-import { state as uiState, UI_STORAGE_KEY, readUIPreferences, writeUIPreferences, captureNavigationContext, isNavigationContextCurrent, advanceNavigationContext } from "./modules/state.js";
+import { state as uiState, UI_STORAGE_KEY, readUIPreferences, writeUIPreferences, captureNavigationContext, isNavigationContextCurrent, advanceNavigationContext, parseMetadata, getProjectMetadata } from "./modules/state.js";
 import { createNavigator } from "./modules/navigator.js";
 import { createEditor } from "./modules/editor.js";
 import { createAgentFeature } from "./modules/agents.js";
@@ -659,15 +659,11 @@ const createDocumentBtn = $("createDocument"); if (createDocumentBtn) createDocu
   } catch (e) { notify(e.message, true); }
 });
 function projectOutputLangDefault(){
-  const metadata=uiState.hierarchyCache?.project?.metadata;
-  let parsed={};
-  try{ parsed=typeof metadata==="string"?JSON.parse(metadata||"{}"):(metadata||{}); }catch{ parsed={}; }
+  const parsed = getProjectMetadata(uiState);
   return String(parsed.output_lang||"").trim()||null;
 }
 function projectAuthorVoiceSample(){
-  const metadata=uiState.hierarchyCache?.project?.metadata;
-  let parsed={};
-  try{ parsed=typeof metadata==="string"?JSON.parse(metadata||"{}"):(metadata||{}); }catch{ parsed={}; }
+  const parsed = getProjectMetadata(uiState);
   return String(parsed.author_voice_sample||"").trim();
 }
 function authorVoiceSampleCounter(){
@@ -769,28 +765,22 @@ function _resolveNarrativeStyleInherited(){
     const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
     const targetType = uiState?.targetType || null;
     const targetUid = uiState?.targetUid || null;
-    const parseMeta = (raw) => {
-      if (!raw) return null;
-      if (typeof raw === "object" && !Array.isArray(raw)) return raw;
-      if (typeof raw === "string") { try { const p = JSON.parse(raw); return (p && typeof p === "object" && !Array.isArray(p)) ? p : null; } catch { return null; } }
-      return null;
-    };
     if(targetType === "scene" && targetUid){
       const scene = (h.scenes || []).find(s => s && s.scene_uid === targetUid) || null;
-      const sceneNs = parseMeta(scene?.metadata)?.narrative_style;
+      const sceneNs = parseMetadata(scene?.metadata)?.narrative_style;
       if(sceneNs && typeof sceneNs === "object") return {value: sceneNs, source: "scene"};
       const chapterUid = scene?.chapter_uid || null;
       const chapter = chapterUid ? (h.chapters || []).find(c => c && c.chapter_uid === chapterUid) : null;
-      const chNs = parseMeta(chapter?.metadata)?.narrative_style;
+      const chNs = parseMetadata(chapter?.metadata)?.narrative_style;
       if(chNs && typeof chNs === "object") return {value: chNs, source: "chapter"};
     }
     if(targetType === "chapter" && targetUid){
       const chapter = (h.chapters || []).find(c => c && c.chapter_uid === targetUid) || null;
-      const chNs = parseMeta(chapter?.metadata)?.narrative_style;
+      const chNs = parseMetadata(chapter?.metadata)?.narrative_style;
       if(chNs && typeof chNs === "object") return {value: chNs, source: "chapter"};
     }
     // branch scope (stored in project metadata map)
-    const projectMeta = parseMeta(h.project?.metadata) || {};
+    const projectMeta = parseMetadata(h.project?.metadata) || {};
     const branchUid = uiState?.branch || null;
     const byBranch = projectMeta?.narrative_style_by_branch;
     if(branchUid && byBranch && typeof byBranch === "object" && byBranch[branchUid] && typeof byBranch[branchUid] === "object"){
@@ -891,14 +881,11 @@ function bindNarrativeStyleControls(){
     if(scope === "chapter" && !(targetType === "chapter" || targetType === "scene")){ if(statusEl) statusEl.textContent=_narrativeStyleText("editor.generate.narrativeSaveScopeFailed","Could not save to scope"); return; }
     if(btn) btn.disabled=true;
     try{
-      const version = getStateVersion();
+      const { state_version: version } = await api("/api/state/version?branch_uid=" + encodeURIComponent(branchUid));
       if(scope === "project"){
         await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{narrative_style: payloadSettings}});
       } else if(scope === "branch"){
-        const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
-        let meta = h.project?.metadata;
-        if(typeof meta === "string"){ try { meta = JSON.parse(meta); } catch { meta = {}; } }
-        if(!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+        const meta = getProjectMetadata(uiState);
         const byBranch = (meta.narrative_style_by_branch && typeof meta.narrative_style_by_branch === "object" && !Array.isArray(meta.narrative_style_by_branch)) ? {...meta.narrative_style_by_branch} : {};
         if(payloadSettings === null) delete byBranch[branchUid]; else byBranch[branchUid] = payloadSettings;
         await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{narrative_style_by_branch: byBranch}});
@@ -973,7 +960,7 @@ function bindNarrativeStyleControls(){
     _nsPresetSelectedUid = sel?.value || "";
     const preset = _selectedNarrativeStylePreset();
     if(preset && preset.settings && typeof preset.settings === "object"){
-      applyNarrativeStyleSettings(preset.settings);
+      _applyNarrativeStyleSettings(preset.settings);
       const ni = _nsPresetNameInput();
       if(ni) ni.value = String(preset.name || "");
       _nsPresetStatus(_narrativeStyleText("editor.generate.narrativePresetApplied", "Preset applied"));
@@ -1397,7 +1384,7 @@ async function saveModulePolicyProject(){
   if(!branchUid){ if(statusEl) statusEl.textContent = _modulePolicyText("editor.generate.moduleProfileSaveFailed","Could not save module preferences"); return; }
   if(btn) btn.disabled = true;
   try {
-    const version = getStateVersion();
+    const { state_version: version } = await api("/api/state/version?branch_uid=" + encodeURIComponent(branchUid));
     const style = $("modulePolicyStyle")?.value || "novel";
     const preferences = _readModulePolicyPreferences();
     await api("/api/project/metadata", {branch_uid:branchUid, expected_version:version, fields:{module_style: style, module_preferences: preferences}});
@@ -1414,10 +1401,7 @@ async function saveModulePolicyProject(){
 
 function refreshModulePolicyPanel(){
   try {
-    const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
-    let meta = h.project?.metadata;
-    if(typeof meta === "string"){ try { meta = JSON.parse(meta); } catch { meta = {}; } }
-    if(!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
+    const meta = getProjectMetadata(uiState);
     const style = typeof meta.module_style === "string" ? meta.module_style : "novel";
     const prefs = (meta.module_preferences && typeof meta.module_preferences === "object" && !Array.isArray(meta.module_preferences)) ? meta.module_preferences : {};
     _applyModulePolicySettings(style, prefs);
@@ -1473,11 +1457,7 @@ function _applyContinuityFilterToUI(cfg){
   const pu=$("continuityPinnedUids"); if(pu) pu.value = join(cfg.pinned_uids);
 }
 function _hierarchyProjectMetadata(){
-  const h = uiState?.hierarchyCache || uiState?.hierarchy || {};
-  let meta = h.project?.metadata;
-  if(typeof meta === "string"){ try { meta = JSON.parse(meta); } catch { meta = {}; } }
-  if(!meta || typeof meta !== "object" || Array.isArray(meta)) meta = {};
-  return meta;
+  return getProjectMetadata(uiState);
 }
 function refreshContinuityFilterPanel(){
   try{
@@ -1515,7 +1495,7 @@ async function saveContinuityFilterAction(clear){
   if(!branchUid){ if(statusEl) statusEl.textContent = _continuityFilterText("editor.generate.continuityFilterSaveFailed","Could not save continuity filter"); return; }
   if(btn) btn.disabled = true;
   try{
-    const version = getStateVersion();
+    const { state_version: version } = await api("/api/state/version?branch_uid=" + encodeURIComponent(branchUid));
     if(scope === "scene"){
       const targetType = uiState?.targetType || null;
       const targetUid = uiState?.targetUid || null;

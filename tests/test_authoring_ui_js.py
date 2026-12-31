@@ -821,7 +821,7 @@ assert 'export function createExportFeature' in export_js and '"/api/export"' in
 assert 'id="exportPanel"' in html and 'id="exportPreset"' in html and 'id="exportFormat"' in html and 'id="exportMode"' in html and 'id="exportPreview"' in html and 'id="exportDownload"' in html and 'id="exportPreviewOutput"' in html, "Navigator must expose the Compile/Export panel with preset/format/mode/preview/download controls"
 assert 'id="exportIncludeTitles"' in html and 'id="exportMarkMissing"' in html and 'id="exportExpandMentions"' in html and 'id="exportIncludeProvenance"' in html, "Export panel must expose titles/missing/mentions/provenance toggles"
 assert 'createExportFeature' in scripts[0] and 'featureRegistry.register("export", exportFeature)' in scripts[0] and 'activateFeature("export")' in scripts[0], "App entry must wire the export feature"
-assert '"/modules/export.js": ("modules/export.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Export module must be registered in the static whitelist"
+assert '"/modules/export.js": ("modules/export.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Export module must be registered in the static whitelist"
 assert 'function refresh()' in export_js, "Export feature must expose a refresh() alias"
 
 # --- Phase 6 slice 4: Import panel + module wiring ---
@@ -829,7 +829,7 @@ import_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "import.js").read
 assert 'export function createImportFeature' in import_js and '"/api/import"' in import_js and 'askConfirm' in import_js, "Import module must call /api/import behind an explicit confirmation"
 assert 'id="importPanel"' in html and 'id="importFile"' in html and 'id="importMode"' in html and 'id="importReason"' in html and 'id="importPreview"' in html and 'id="importConfirm"' in html and 'id="importPreviewOutput"' in html, "Navigator must expose the Import panel with file/mode/reason/preview/confirm controls"
 assert 'createImportFeature' in scripts[0] and 'featureRegistry.register("import", importFeature)' in scripts[0] and 'activateFeature("import")' in scripts[0], "App entry must wire the import feature"
-assert '"/modules/import.js": ("modules/import.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Import module must be registered in the static whitelist"
+assert '"/modules/import.js": ("modules/import.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Import module must be registered in the static whitelist"
 assert 'function refresh()' in import_js, "Import feature must expose a refresh() alias"
 
 # --- Phase 6 slice 5: SillyTavern World Info (Lore tab panel) + Author's Note (Details) ---
@@ -837,7 +837,7 @@ worldinfo_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "worldinfo.js"
 assert 'export function createWorldInfoFeature' in worldinfo_js and '"/api/world-info"' in worldinfo_js and 'askConfirm' in worldinfo_js, "World Info module must call /api/world-info behind an explicit confirmation"
 assert 'id="worldInfoFile"' in html and 'id="worldInfoReason"' in html and 'id="worldInfoPreview"' in html and 'id="worldInfoConfirm"' in html and 'id="worldInfoExport"' in html and 'id="worldInfoPreviewOutput"' in html, "Lore tab must expose the World Info panel with file/reason/preview/confirm/export controls"
 assert 'createWorldInfoFeature' in scripts[0] and 'featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration"' in scripts[0] and 'activateFeature("world-info")' in scripts[0], "App entry must wire the world info feature"
-assert '"/modules/worldinfo.js": ("modules/worldinfo.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "World Info module must be registered in the static whitelist"
+assert '"/modules/worldinfo.js": ("modules/worldinfo.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "World Info module must be registered in the static whitelist"
 assert 'function refresh()' in worldinfo_js, "World Info feature must expose a refresh() alias"
 assert 'id="worldInfoPolicyDetails"' in html and 'id="worldInfoPolicyList"' in html and 'id="worldInfoPolicyEntry"' in html and 'id="worldInfoPolicyVisibility"' in html and 'id="worldInfoPolicyRole"' in html and 'id="worldInfoPolicyKnownBy"' in html and 'id="worldInfoPolicyReason"' in html and 'id="worldInfoPolicyClassify"' in html and 'id="worldInfoPolicyUnclassify"' in html, "Lore tab must expose World Info classification controls"
 assert 'id="worldInfoDryRunScan"' in html and 'id="worldInfoDryRunPov"' in html and 'id="worldInfoDryRunParticipants"' in html and 'id="worldInfoDryRunRun"' in html and 'id="worldInfoDryRunOutput"' in html, "Lore tab must expose World Info dry-run inputs and output"
@@ -854,7 +854,13 @@ assert 'innerHTML' not in worldinfo_js and 'eval(' not in worldinfo_js, "World I
 lore_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
 canon_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8")
 dom_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "dom.js").read_text(encoding="utf-8")
-web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+) + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+)
 assert 'id="ledgerPolicyDetails"' in html and 'id="ledgerPolicyRefresh"' in html and 'id="ledgerPolicyRecord"' in html and 'id="ledgerPolicyVisibility"' in html and 'id="ledgerPolicyRole"' in html and 'id="ledgerPolicyKnownBy"' in html and 'id="ledgerPolicyReason"' in html and 'id="ledgerPolicyAuthorCorrection"' in html and 'id="ledgerPolicyPropose"' in html and 'id="ledgerPolicyStatus"' in html and 'id="ledgerPolicyCurrent"' in html and 'id="ledgerPolicyWarning"' in html, "Lore tab must expose Ledger policy proposal controls"
 assert '/api/ledger/records?branch_uid=' in lore_js and 'propose_ledger_policy' in lore_js and 'user_correction: true' in lore_js, "Lore module must load Ledger records and create policy proposals via Canon Proposal API"
 assert 'author_only' in lore_js and 'author_knowledge' in lore_js and 'known_by' in lore_js and 'character_belief' in lore_js and 'rumor' in lore_js, "Lore Ledger policy UI must enforce author_only/author_knowledge pair and known_by rules"
@@ -883,7 +889,7 @@ assert 'id="mixPrimary"' in html and 'id="mixWeirdness"' in html and 'id="mixMod
 assert 'id="presetFile"' in html and 'id="presetStExport"' in html and 'id="presetStImport"' in html and 'id="presetRole"' in html and 'id="presetBind"' in html and 'id="presetUnbind"' in html, "SillyTavern exchange and binding controls must be present"
 assert 'id="generatePreset"' in html and 'id="presetRoleGenerate"' in html, "Generate form must expose the preset select and binding-role select"
 assert 'createPresetsFeature' in scripts[0] and 'featureRegistry.register("presets", presetsFeature)' in scripts[0] and 'activateFeature("presets")' in scripts[0], "App entry must wire the presets feature"
-assert '"/modules/presets.js": ("modules/presets.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Presets module must be registered in the static whitelist"
+assert '"/modules/presets.js": ("modules/presets.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Presets module must be registered in the static whitelist"
 assert 'function refresh()' in presets_js and 'getSelectedUid' in presets_js, "Presets feature must expose refresh() and getSelectedUid()"
 assert "preset_uid" in scripts[0] and "generatePreset" in scripts[0], "Generate payload must forward preset_uid from the Generate select"
 assert "preset_uid" in scripts[7] and "roleGenerateValues" in scripts[7], "Agent Roles must forward preset_uid through roleGenerateValues"
@@ -924,7 +930,7 @@ assert 'export function createBranchCompareFeature' in bc_js and '"/api/drafts/m
 assert 'innerHTML' not in bc_js, "Cross-Branch Compare must render through DOM builders/textContent only (LLM/manuscript text is untrusted)"
 assert 'el("del", "diff-tok-del"' in bc_js and 'el("ins", "diff-tok-ins"' in bc_js and 'aria-pressed' in bc_js, "Word-level parts must render as <del>/<ins> DOM nodes and paragraph picks must be aria-pressed toggles"
 assert 'diffTokens' in scripts[1] and 'diffRich' in scripts[1] and 'MAX_TOKEN_STEPS=2000' in scripts[1], "web/diff.js must expose the token-level diffRich built on the shared Myers core"
-assert '"/modules/branchcompare.js": ("modules/branchcompare.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Branch compare module must be registered in the static whitelist"
+assert '"/modules/branchcompare.js": ("modules/branchcompare.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Branch compare module must be registered in the static whitelist"
 assert '.branch-compare{' in css and '.diff-change-block{' in css and '.diff-tok-del{' in css and '.diff-tok-ins{' in css and '.diff-hunk-actions button[aria-pressed="true"]{' in css and '.diff-tok-del,.diff-tok-ins{text-decoration:underline wavy HighlightText}' in css, "Cross-Branch diff needs the change-block/toggle styles plus forced-colors rules (never color alone: markers + del/ins semantics)"
 
 # --- Phase 7: Alt+↑/↓ neighbour-scene stepping ---------------------------------
@@ -998,7 +1004,7 @@ assert 'showModal' in help_js and 'closedby' in help_js and 'returnFocus' in hel
 assert 'nfShortcutsBtn' in help_js and 'help.openShortcuts' in help_js, "Shortcuts section must delegate to the modern-layer hotkeys dialog"
 assert 'innerHTML' not in help_js, "Help copy must render through textContent/DOM builders only"
 assert 'createHelpFeature' in scripts[0] and 'featureRegistry.register("help", helpFeature' in scripts[0] and 'activateFeature("help")' in scripts[0], "App entry must wire the help feature"
-assert '"/modules/help.js": ("modules/help.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "Help module must be registered in the static whitelist"
+assert '"/modules/help.js": ("modules/help.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Help module must be registered in the static whitelist"
 assert '.help-dialog{' in css and '.help-dialog-inner{' in css and '.help-body{' in css and '.help-section{' in css, "Help dialog styles must live in style.css with theme tokens"
 
 # --- Phase 7 remaining items: Quick Switcher, blueprints, furigana, HUD,
@@ -1037,7 +1043,7 @@ assert 'regex_post_rules:regexPostRules' in scripts[0] and 'regex_postprocessing
 assert 'reader' in blueprint_js and 'line_editor' in blueprint_js and 'Paragraph map' in blueprint_js, "Critique checklists cover reader + line_editor with a deterministic paragraph map"
 markdown_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "markdown.js").read_text(encoding="utf-8")
 assert '"ruby", "rt", "rp"' in markdown_js and 'validatedRubySequences' in markdown_js and 'restoreRubyMarkup' in markdown_js, "Markdown preview must carry strict ruby annotations through the fail-closed pipeline"
-assert '"/modules/sceneblueprint.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") and '"/modules/scenehud.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") and '"/modules/regexpost.js"' in (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8"), "New Phase 7 modules must be registered in the static whitelist"
+assert '"/modules/sceneblueprint.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8") and '"/modules/scenehud.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8") and '"/modules/regexpost.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "New Phase 7 modules must be registered in the static whitelist"
 # --- Phase 4 backlog: reasoning parser (<think> split into metadata.reasoning) ---
 assert "function reasoningForDraft" in editor_js and "function attachReasoningSpoilers" in editor_js and "attachReasoningSpoilers()" in editor_js, "Candidate cards must attach a collapsed reasoning spoiler after loadDrafts"
 assert 'meta.reasoning' in editor_js and "details.className = \"reasoning-spoiler\"" in editor_js and "body.textContent = reasoning" in editor_js, "Reasoning must render through textContent/DOM builders only, never innerHTML"
@@ -1058,7 +1064,10 @@ assert "navigator.lore.audit.similarCharacterNames" in _lore_js and "Canon" in _
 # Static ES-module delivery is intentionally allowlisted in web.py (CSP/local-only).
 # Keep app imports and the HTTP asset map in sync so a newly extracted module
 # cannot silently work in tests but fail with 404 in the standalone UI.
-web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+)
 app_js = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
 module_imports = re.findall(r'(?:from\s+|import\s*)["\'](\./[^"\']+)["\']', app_js)
 assert module_imports, "App entry must expose its relative ES-module imports"
@@ -1139,9 +1148,18 @@ if NODE is not None:
 
 
 # Scene / Sequel + Value Shift stays branch-scoped planning metadata, not Canon or accepted prose.
-_scene_adapter = (ROOT / "novelforge_adapter" / "writing.py").read_text(encoding="utf-8")
+_scene_adapter = (ROOT / "novelforge_adapter" / "writing.py").read_text(encoding="utf-8") + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_adapter").glob("writing_*.py"))
+)
 _schema_py = (ROOT / "novelforge_adapter" / "schema.py").read_text(encoding="utf-8")
-_web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+_web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+) + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+)
 _details_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8")
 assert "def save_scene_structure(" in _scene_adapter and '"scene_structure"' in _scene_adapter, "Scene structure must persist through the existing writing_object_state metadata"
 assert 'writing_scene_structure' in (ROOT / "novelforge_adapter" / "context.py").read_text(encoding="utf-8"), "Scene / Sequel planning metadata must be passed to the writing Context Builder"
@@ -1492,7 +1510,13 @@ assert 'id="narrativeEnabled" checked' not in _index_html, "narrativeEnabled mus
 
 # --- §4A: Retrieval Source Map / dry-run UI ---------------------------------
 _retrieval_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "retrieval.js").read_text(encoding="utf-8")
-_web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8")
+_web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+) + "\n" + "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
+)
 assert 'id="retrievalPanel"' in _index_html and 'id="retrievalRun"' in _index_html and 'id="retrievalResults"' in _index_html, "Retrieval panel controls must exist"
 assert 'id="retrievalFilterLayer"' in _index_html and 'id="retrievalFilterReason"' in _index_html, "Retrieval Source Map must expose layer/reason filters"
 assert 'id="retrievalStrictPov"' in _index_html and 'id="retrievalBudget"' in _index_html and 'id="retrievalLimit"' in _index_html, "Retrieval panel must expose strict_pov/budget/limit controls"

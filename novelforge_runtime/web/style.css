@@ -1665,7 +1665,6 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 /* Built-in help dialog (modules/help.js): wider than prompt dialogs,
    own scroll region; sections reuse .advanced-details accordions. */
 
-.prompt-dialog::backdrop{background:rgb(0 0 0/.45)}
 .help-dialog{width:min(44rem,calc(100vw - 2rem))}
 .help-dialog-inner{display:grid;gap:.625rem;padding:1rem;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
 .help-dialog-inner h2{margin:0;font-size:1rem}
@@ -1868,7 +1867,6 @@ header.header-compact #providerTestStatus.bad{
 #styleProfileName{width:100%}
 .style-profiles .toolbar{gap:6px;margin-top:6px;flex-wrap:wrap}
 .style-profiles .status{font-size:.75rem}
-.preset-module-row{flex-wrap:wrap}
 .preset-module-row .preset-module-content{
   flex:1 1 100%;box-sizing:border-box;margin-top:6px;
   min-height:96px;resize:vertical;

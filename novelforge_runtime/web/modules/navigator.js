@@ -309,7 +309,7 @@ export function createNavigator(deps) {
     }
     const raw = String(answer).trim();
     const parsed = Number(raw);
-    if (!/^\\d+$/.test(raw) || !Number.isSafeInteger(parsed) || parsed < 0 || parsed > 100000000) {
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(parsed) || parsed < 0 || parsed > 100000000) {
       notify(mt("navigator.bookProgress.invalidGoal", "Enter a whole number from 0 to 100,000,000."), true);
       return;
     }

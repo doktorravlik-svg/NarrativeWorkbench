@@ -6,6 +6,7 @@
 // only ever become NEW user presets through /api/presets/save.
 // All untrusted text (preset names, module names, prompt contents) renders
 // through textContent/DOM builders only — zero raw HTML sinks here.
+import { getProjectMetadata } from "./state.js";
 const MAX_PRESET_FILE_BYTES = 2 * 1024 * 1024;
 const SAMPLING_PROFILES = {
   stable: { temperature: 0.75, top_p: 0.9 },
@@ -825,12 +826,7 @@ function el(tag, className, text) {
 
 
   function projectMetadata() {
-    const metadata = state.hierarchyCache?.project?.metadata;
-    let parsed = {};
-    try {
-      parsed = typeof metadata === "string" ? JSON.parse(metadata || "{}") : (metadata || {});
-    } catch { parsed = {}; }
-    return parsed && typeof parsed === "object" ? parsed : {};
+    return getProjectMetadata(state);
   }
 
   async function savePresetRuntimeSettings() {

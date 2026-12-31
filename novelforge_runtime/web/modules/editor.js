@@ -1,5 +1,6 @@
 // Editor/Candidate feature module. Candidate state is private to this domain.
 import { findWordMatches } from "./dom.js";
+import { getProjectMetadata } from "./state.js";
 export function createEditor(deps) {
   const { api, $, $$, esc, status, notify, state, captureNavigationContext, isNavigationContextCurrent, diff, getEditorContent, setEditorContent, withLock, toolbarLangFor, onCandidateAccepted } = deps;
   let drafts = [];
@@ -392,13 +393,7 @@ export function createEditor(deps) {
       const t = (k, fb, vars) => { const v = window.NF_I18N?.t(k, vars); return typeof v === "string" && v && v !== k ? v : fb; };
       let canonExtract = false;
       if (action === "accept" && typeof onCandidateAccepted === "function") {
-        const meta = (() => {
-          try {
-            const raw = state.hierarchyCache?.project?.metadata;
-            const parsed = typeof raw === "string" ? JSON.parse(raw || "{}") : (raw || {});
-            return parsed && typeof parsed === "object" ? parsed : {};
-          } catch { return {}; }
-        })();
+        const meta = getProjectMetadata(state);
         if (meta.canon_extract_after_accept === true) {
           canonExtract = true;
         } else if (meta.canon_extract_ask_on_accept === true) {

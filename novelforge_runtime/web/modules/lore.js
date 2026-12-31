@@ -718,6 +718,11 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   async function openLoreEntityForm(entity) {
     const fail = (msg) => { status?.("loreEntityFormStatus", msg, true); notify?.(msg, true); };
     const isEdit = !!entity && !!entity.id;
+    // Reset kind-specific fields to avoid stale values leaking from a previous edit/create.
+    for (const fieldId of ["loreEntitySubcategory", "loreEntityOwner", "loreEntityCondition", "loreEntityLocation", "loreEntityWhen", "loreEntityDetails", "loreEntityVoiceMarkers"]) {
+      const el = $(fieldId);
+      if (el) el.value = "";
+    }
     // Note: sourceDraft check moved to submitLoreEntityForm (auto-anchor logic)
     // If editing, fetch entity-state to restore form fields
     if (isEdit && entity.id) {
@@ -917,6 +922,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
         });
         sourceDraft = createdDraft?.draft?.draft_uid || createdDraft?.draft_uid;
+        await loadDrafts?.();
       } else {
         // Target exists but has 0 drafts: create initial Candidate
         const confirmed = await askConfirm({
@@ -934,6 +940,7 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
           reason: t("navigator.lore.ooc.initialAnchor", "Initial lore anchor"),
         });
         sourceDraft = createdDraft?.draft?.draft_uid || createdDraft?.draft_uid;
+        await loadDrafts?.();
       }
       if (!sourceDraft) {
         return fail(t("navigator.lore.ooc.noSourceDraft", "Select a Candidate first; a proposal needs an immutable source Candidate."));

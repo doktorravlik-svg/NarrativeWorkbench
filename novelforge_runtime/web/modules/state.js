@@ -101,3 +101,22 @@ export function isNavigationContextCurrent(current, snapshot) {
     && current.targetType === snapshot.targetType
     && current.targetUid === snapshot.targetUid;
 }
+
+export function parseMetadata(raw) {
+  if (!raw) return null;
+  if (typeof raw === "object" && !Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function getProjectMetadata(state) {
+  const raw = state?.hierarchyCache?.project?.metadata ?? state?.hierarchy?.project?.metadata;
+  return parseMetadata(raw) || {};
+}
