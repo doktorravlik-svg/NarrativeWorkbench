@@ -643,6 +643,17 @@ class AnalyticsMixin:
         return {"branch_uid": branch_uid, "scope": "accepted_text_only",
                 "totals": total, "chapters": order}
 
+    def _acl_allows_record(self, rec, pov_char, participants=None):
+        """Return True when POV ACL allows reading this ledger record.
+
+        No POV means no POV filter (author/editor context). The helper combines
+        can_inject + can_narrate; callers keep any record-type-specific guards.
+        """
+        if pov_char is None:
+            return True
+        ok, _ = self.acl.can_inject(rec, pov_char, participants)
+        return bool(ok) and bool(self.acl.can_narrate(rec, pov_char))
+
     def get_entity_state_at_event(self, branch_uid, entity_id, max_seq,
                                   pov_char=None, participants=None):
         """Reconstruct latest field values for an entity up to a given event seq.
@@ -669,11 +680,8 @@ class AnalyticsMixin:
             (branch_uid, entity_id, entity_id, max_seq))
         state = {}
         for row in rows:
-            if pov_char is not None and row["rec_type"] in ("secret", "knowledge", "clue"):
-                rec = dict(row)
-                ok, _ = self.acl.can_inject(rec, pov_char, participants)
-                if not ok or not self.acl.can_narrate(rec, pov_char):
-                    continue
+            if row["rec_type"] in ("secret", "knowledge", "clue") and not self._acl_allows_record(dict(row), pov_char, participants):
+                continue
             key = (row["rec_type"], row["field_path"])
             if key not in state:
                 state[key] = {"rec_type": row["rec_type"], "field": row["field_path"],
@@ -708,11 +716,8 @@ class AnalyticsMixin:
             " ORDER BY e.seq", tuple(params))
         unpaid = []
         for row in rows:
-            if pov_char is not None and row["rec_type"] in ("secret", "knowledge", "clue"):
-                rec = dict(row)
-                ok, _ = self.acl.can_inject(rec, pov_char, participants)
-                if not ok or not self.acl.can_narrate(rec, pov_char):
-                    continue
+            if row["rec_type"] in ("secret", "knowledge", "clue") and not self._acl_allows_record(dict(row), pov_char, participants):
+                continue
             if row["deps"] == 0:
                 unpaid.append(dict(row))
         return {"branch_uid": branch_uid, "total": len(rows), "unpaid": unpaid}
@@ -997,10 +1002,8 @@ class AnalyticsMixin:
             "ORDER BY l.record_version DESC", (branch_uid, max_seq, max_seq))
         for row in rows:
             rec = dict(row)
-            if pov_char is not None:
-                ok, _ = self.acl.can_inject(rec, pov_char, participants)
-                if not ok or not self.acl.can_narrate(rec, pov_char):
-                    continue
+            if not self._acl_allows_record(rec, pov_char, participants):
+                continue
             # Owner resolution: explicit entity_uid wins; otherwise the
             # record's authoring event actor (events.actors[0]) — the
             # idempotency key only carries the record id (vault_code),
