@@ -1,6 +1,6 @@
 # Scene Permanent Delete Contract v1
 
-Status: proposed branch-local contract. Physical purge remains disabled.
+Status: implemented branch-local scene permanent-delete contract (introduced in Schema 0.2.10 and carried forward in 0.2.11).
 
 ## Scope
 
@@ -32,7 +32,7 @@ Archive and restore change only branch-local lifecycle. Permanent delete is a di
 - blocked: protected references, shared hierarchy or incomplete inventory
 - invalid: malformed request or missing confirmation
 
-No operation may physically delete shared rows or immutable history. No schema migration or purge is authorized by this document alone. A separate migration review and explicit approval are required before enabling the command.
+No operation may physically delete shared rows or immutable history. This contract authorizes only the branch-local scene purge described below; author-only Ledger purge is a separate operation with its own preview and blocker contract.
 
 ## Acceptance gates
 
@@ -47,7 +47,7 @@ No operation may physically delete shared rows or immutable history. No schema m
 - WAL crash/reopen matrix before destructive enablement
 
 
-## Implemented in Schema 0.2.10 - 2026-12-29
+## Implemented in Schema 0.2.10 and retained in 0.2.11 — 2026-12-29
 
 The contract is enforced by `Adapter.delete_scene_permanently(...)` and `POST /api/writing/permanent-delete`; the preview (`preview_scene_permanent_delete`, `GET /api/writing/permanent-delete-preview`) returns `inventory_complete: True`, the full reference inventory and deterministic `blockers`:
 
