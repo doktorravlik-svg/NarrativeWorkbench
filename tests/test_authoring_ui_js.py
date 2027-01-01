@@ -1539,3 +1539,46 @@ assert 'innerHTML' not in _retrieval_js, "Retrieval module must not use innerHTM
 assert '/modules/retrieval.js' in _web_py and '/api/retrieval/preview' in _web_py, "Web server must whitelist retrieval module and expose preview route"
 assert 'strict_pov' in _web_py and 'budget_tokens' in _web_py, "Retrieval preview route must accept strict_pov/budget_tokens"
 
+# --- Author selection context menu (modules/selectionmenu.js) ---
+_selectionmenu_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "selectionmenu.js").read_text(encoding="utf-8")
+assert 'import { createSelectionMenuFeature } from "./modules/selectionmenu.js";' in scripts[0], "App entry must import the selection context menu module"
+assert 'createSelectionMenuFeature({' in scripts[0] and 'featureRegistry.register("selection-menu", selectionMenuFeature, ["editor"]);' in scripts[0] and 'activateFeature("selection-menu");' in scripts[0], "Selection context menu must be wired through the Feature Registry"
+assert 'export function createSelectionMenuFeature' in _selectionmenu_js, "Selection context menu must expose createSelectionMenuFeature(deps)"
+assert 'document.addEventListener("contextmenu", openMenu, true)' in _selectionmenu_js, "Context menu interceptor must listen in capture phase before AutumnNote"
+_no_selection_guard = 'if (!selectionExists && !event.shiftKey) return;'
+assert _no_selection_guard in _selectionmenu_js and _selectionmenu_js.index(_no_selection_guard) < _selectionmenu_js.index('event.preventDefault();', _selectionmenu_js.index('function openMenu(event)')), "Plain right-click with no selection must stay untouched"
+assert 'event.stopImmediatePropagation()' in _selectionmenu_js and 'event.shiftKey' in _selectionmenu_js, "Custom menu must open on Shift+right-click and suppress vendor context menu only when intercepting"
+assert 'const pointerRange = (event.clientX || event.clientY)' in _selectionmenu_js and 'caretRangeFromPoint' in _selectionmenu_js and 'snapshot.pointerRange' in _selectionmenu_js, "Right-click should resolve the caret at the pointer so Split uses the click position"
+for _action in ("cut", "copy", "pastePlain", "replaceSynonym", "rewrite", "findAcrossBook", "addToLore", "addSceneNote", "toIdeaBank", "splitHere", "selectAll"):
+    assert f'action: "{_action}"' in _selectionmenu_js, f"Selection context menu missing action: {_action}"
+for _kind in ("characters", "locations", "items", "events", "facts"):
+    assert f'kind: "{_kind}"' in _selectionmenu_js, f"Lore submenu missing category: {_kind}"
+assert 'className = "nf-context-menu"' in _selectionmenu_js and 'className = "nf-context-submenu"' in _selectionmenu_js, "Selection context menu must use .nf-context-menu and .nf-context-submenu"
+assert 'role", "menu"' in _selectionmenu_js and 'role", "menuitem"' in _selectionmenu_js and 'role", "separator"' in _selectionmenu_js, "Selection menu must expose ARIA menu/menuitem/separator semantics"
+assert 'isComposing' in _selectionmenu_js and 'keyCode === 229' in _selectionmenu_js, "Menu keyboard handling must ignore IME composition keys"
+for _key in ("Escape", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Tab"):
+    assert f'"{_key}"' in _selectionmenu_js, f"Selection menu keyboard navigation missing {_key}"
+assert 'applySynonymReplace' in _selectionmenu_js and 'runRewrite' in _selectionmenu_js and 'runSplit' in _selectionmenu_js, "Menu actions must reuse existing synonym/rewrite/split features"
+assert 'openLoreEntityForm' in _selectionmenu_js and 'saveWriting?.("note"' in _selectionmenu_js and '"/api/quick-ideas"' in _selectionmenu_js and 'loadQuickIdeas' in _selectionmenu_js, "Menu actions must reuse Lore, scene note and Quick Idea APIs"
+assert '"findReplaceFind"' in _selectionmenu_js and 'setInspectorTab?.("checks")' in _selectionmenu_js, "Find across whole book must prefill the existing Find & Replace panel"
+assert 'innerHTML' not in _selectionmenu_js and 'onclick=' not in _selectionmenu_js and '<style' not in _selectionmenu_js and 'eval(' not in _selectionmenu_js and 'new Function' not in _selectionmenu_js, "Selection menu must use safe DOM builders, no raw HTML sinks or CSP violations"
+assert '.nf-context-menu,' in css and '.nf-context-submenu{' in css and 'background:var(--panel)' in css and 'border:1px solid var(--line)' in css and 'outline:2px solid var(--accent)' in css, "Context menu styles must live in style.css and use theme tokens"
+assert 'max-height:calc(100dvh - 24px)' in css and 'overflow-y:auto' in css and 'overscroll-behavior:contain' in css, "Context menu must stay viewport-safe and scrollable"
+assert '@media (forced-colors:active)' in css and 'CanvasText' in css and '@media (prefers-contrast:more)' in css and '@media (prefers-reduced-motion:reduce)' in css, "Context menu needs forced-colors, high-contrast and reduced-motion handling"
+assert '/modules/selectionmenu.js' in _web_py, "Web server static whitelist must serve selectionmenu.js"
+_selectionmenu_keys = (
+    "title", "cut", "copy", "pastePlain", "replaceSynonym", "rewriteSelection",
+    "findAcrossBook", "addToLore", "loreCharacters", "loreLocations", "loreItems",
+    "loreEvents", "loreFacts", "addToSceneNotes", "toIdeaBank", "splitHere", "selectAll",
+    "requiresSelection", "selectionRequired", "noteSceneOnly", "noteAdded", "ideaCaptured",
+    "ideaFallbackTitle", "branchRequired", "copyFailed", "cutFailed", "pasteFailed",
+    "pasteUnavailable", "synonymReplaced",
+)
+for _loc in ("de", "en", "fr", "ja", "ko", "ru", "uk", "zh"):
+    _loca = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / (_loc + ".json")).read_text(encoding="utf-8"))
+    _sm = _loca.get("selectionMenu", {})
+    _missing = [k for k in _selectionmenu_keys if not str(_sm.get(k, "")).strip()]
+    assert not _missing, f"{_loc}.json missing selectionMenu keys: {_missing}"
+_editor_copy = (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8")
+assert 'document.querySelector("#editor + .an-container .an-editable")' in _editor_copy.split("function getSelectionText()")[1][:600], "Editor selection text must resolve the live AutumnNote editable sibling"
+

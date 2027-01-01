@@ -27,6 +27,7 @@ import { createCorkboardFeature } from "./modules/corkboard.js";
 import { createPlotGridFeature } from "./modules/plotgrid.js";
 import { createReceiptFeature } from "./modules/receipts.js";
 import { createFindReplaceFeature } from "./modules/findreplace.js";
+import { createSelectionMenuFeature } from "./modules/selectionmenu.js";
 import { createBranchGraphFeature } from "./modules/branchgraph.js";
 import { createHelpFeature } from "./modules/help.js";
 import { createSceneBlueprintFeature } from "./modules/sceneblueprint.js";
@@ -294,6 +295,13 @@ featureRegistry.register("receipts", receipts, ["mentions", "editor"]); activate
 // late-bound arrow, so creation order here is safe.
 const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectHierarchyTarget,selectDocument,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
 featureRegistry.register("find-replace", findReplaceFeature, ["editor"]); activateFeature("find-replace");
+const selectionMenuFeature = createSelectionMenuFeature({
+  $, api, state: uiState, status, notify, editor, highlights, rewriteFeature,
+  sceneSplitMergeFeature, loreFeature, details, workspace,
+  loadQuickIdeas: () => navigatorFeature?.loadQuickIdeas?.(),
+});
+featureRegistry.register("selection-menu", selectionMenuFeature, ["editor"]);
+activateFeature("selection-menu");
 const projectFindReplaceBtn = $("projectMenuFindReplace");
 if (projectFindReplaceBtn) {
   projectFindReplaceBtn.addEventListener("click", () => {

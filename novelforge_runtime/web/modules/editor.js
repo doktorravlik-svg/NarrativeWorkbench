@@ -969,7 +969,10 @@ export function createEditor(deps) {
       const sel = window.getSelection?.();
       if (!sel || !sel.rangeCount || sel.isCollapsed) return "";
       const range = sel.getRangeAt(0);
-      const host = $("editor");
+      // AutumnNote mounts its editable sheet as a sibling after #editor, so
+      // accept a selection inside either live sheet or the original host.
+      const editable = document.querySelector("#editor + .an-container .an-editable");
+      const host = editable || $("editor");
       if (!host || (range.commonAncestorContainer !== host
         && !(range.commonAncestorContainer instanceof Node
           && host.contains(range.commonAncestorContainer)))) return "";

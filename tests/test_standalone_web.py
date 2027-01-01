@@ -639,6 +639,7 @@ class AuthoringWebTests(unittest.TestCase):
             ("/modules/palette.js", "text/javascript", "export function createPaletteFeature"),
             ("/modules/continuity.js", "text/javascript", "export function createContinuityFeature"),
             ("/modules/highlights.js", "text/javascript", "export function createHighlightFeature"),
+            ("/modules/selectionmenu.js", "text/javascript", "export function createSelectionMenuFeature"),
             ("/modules/details.js", "text/javascript", "export function createDetailsFeature"),
             ("/modules/statusboard.js", "text/javascript", "export function createStatusBoardFeature"),
             ("/vendor/marked-18.4.0.umd.js", "text/javascript", "marked v18.4.0"),
