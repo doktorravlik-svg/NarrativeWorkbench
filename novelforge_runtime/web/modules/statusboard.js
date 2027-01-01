@@ -46,11 +46,52 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     $("diagnosticsOutput").textContent = (h.diagnostics?.events || []).slice(-100).map(x => JSON.stringify(x)).join("\n") || (window.NF_I18N?.t("status.noRuntimeRequests") || "No Runtime requests recorded yet.");
   }
 
-  function renderWorkspaceStatus() {
-    // Footer reports storage only; inference/provider state lives in the
-    // header badge (#providerBadge) + #providerTestStatus, not duplicated here.
-    $("workspaceStatus").textContent = window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite";
+  function renderWorkspaceStatus(h) {
+    // Footer is driven only by the Adapter storage probe. Provider/model state
+    // remains in the header badge and can never turn SQLite green or red.
+    const t = (key, fallback) => window.NF_I18N?.t(key) || fallback;
+    const el = $("workspaceStatus");
+    if (!el) return;
+    const storage = h?.storage;
+    if (storage && storage.kind === "sqlite" && storage.ok === true) {
+      el.textContent = "● " + t("app.databaseReady", "SQLite: ready");
+      el.className = "workspace-status storage-ready";
+      el.title = t("app.databaseReadyTitle", "Local SQLite storage is responding to Adapter reads.");
+      el.setAttribute("role", "status");
+      return;
+    }
+    if (storage && storage.kind === "sqlite" && storage.ok === false) {
+      el.textContent = "● " + t("app.databaseUnavailable", "SQLite: unavailable");
+      el.className = "workspace-status storage-unavailable";
+      el.title = t("app.databaseUnavailableTitle", "Adapter could not read the local SQLite database.");
+      el.setAttribute("role", "status");
+      return;
+    }
+    // Legacy payloads may only expose adapter=ready. That value is accepted
+    // as a compatibility fallback, but an absent/unknown payload is not green.
+    if (h?.adapter === "ready") {
+      el.textContent = "● " + t("app.databaseReady", "SQLite: ready");
+      el.className = "workspace-status storage-ready";
+      el.title = t("app.databaseReadyTitle", "Adapter reports ready (legacy health payload).");
+      el.setAttribute("role", "status");
+      return;
+    }
+    el.textContent = "○ " + t("app.databaseUnknown", "SQLite: status unknown");
+    el.className = "workspace-status storage-unknown";
+    el.title = t("app.databaseUnknownTitle", "The Runtime health response did not confirm SQLite status.");
+    el.setAttribute("role", "status");
   }
+
+  function renderWorkspaceChecking() {
+    const el = $("workspaceStatus");
+    if (!el) return;
+    el.textContent = "◷ " + (window.NF_I18N?.t("app.databaseChecking") || "Checking SQLite…");
+    el.className = "workspace-status storage-checking";
+    el.title = "";
+    el.setAttribute("role", "status");
+  }
+
+  let workspaceStatusSeq = 0;
 
   // A late startup /api/health response must never overwrite a newer
   // provider/model selection. Every badge-affecting probe shares this sequence.
@@ -94,27 +135,45 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
   // Both indicators read the same /api/health payload — fetch it once.
   async function health() {
     const seq = ++providerStatusSeq;
+    const storageSeq = ++workspaceStatusSeq;
+    renderWorkspaceChecking();
     try {
       const h = await api("/api/health");
       if (seq !== providerStatusSeq) return;
       renderConnectionStatus(h);
-      renderWorkspaceStatus(h);
+      if (storageSeq === workspaceStatusSeq) renderWorkspaceStatus(h);
     } catch (e) {
       if (seq !== providerStatusSeq) return;
       $("connection").textContent = e.message;
       $("connection").classList.remove("good");
       $("connection").classList.add("status", "bad");
       renderProviderBadge(null, "koboldcpp", (window.NF_I18N?.t("app.status.providerOffline") || "Offline") + " · koboldcpp");
-      $("workspaceStatus").textContent = (window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite") + " · " + (window.NF_I18N?.t("app.status.runtimeUnavailable") || "Runtime status unavailable");
+      if (storageSeq === workspaceStatusSeq) {
+        const el = $("workspaceStatus");
+        if (el) {
+          el.textContent = "○ " + (window.NF_I18N?.t("app.databaseUnknown") || "SQLite: status unknown");
+          el.className = "workspace-status storage-unknown";
+          el.title = window.NF_I18N?.t("app.databaseRuntimeUnavailable") || "Runtime unavailable; SQLite state could not be checked.";
+        }
+      }
     }
   }
 
   async function refreshWorkspaceStatus() {
+    const seq = ++workspaceStatusSeq;
+    renderWorkspaceChecking();
     try {
       const h = await api("/api/health");
+      if (seq !== workspaceStatusSeq) return;
       renderWorkspaceStatus(h);
     } catch (e) {
-      $("workspaceStatus").textContent = (window.NF_I18N?.t("app.databaseStatus") || "Database: local SQLite") + " · " + (window.NF_I18N?.t("app.status.runtimeUnavailable") || "Runtime status unavailable");
+      if (seq !== workspaceStatusSeq) return;
+      const el = $("workspaceStatus");
+      if (el) {
+        el.textContent = "○ " + (window.NF_I18N?.t("app.databaseUnknown") || "SQLite: status unknown");
+        el.className = "workspace-status storage-unknown";
+        el.title = window.NF_I18N?.t("app.databaseRuntimeUnavailable") || "Runtime unavailable; SQLite state could not be checked.";
+      }
     }
   }
 
