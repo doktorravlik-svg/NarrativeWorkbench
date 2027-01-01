@@ -93,8 +93,12 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
 
   let workspaceStatusSeq = 0;
 
-  // A late startup /api/health response must never overwrite a newer
-  // provider/model selection. Every badge-affecting probe shares this sequence.
+  // Health requests have their own lifecycle. Provider refreshes must not
+  // invalidate the storage result from an otherwise-current /api/health call.
+  let healthRequestSeq = 0;
+
+  // A late health response must never overwrite a newer provider/model
+  // selection. This fence applies only to the provider badge.
   let providerStatusSeq = 0;
 
   // After a provider/model change: re-validate with /api/health and surface
@@ -134,20 +138,25 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
 
   // Both indicators read the same /api/health payload — fetch it once.
   async function health() {
-    const seq = ++providerStatusSeq;
+    const healthSeq = ++healthRequestSeq;
+    const providerSeq = ++providerStatusSeq;
     const storageSeq = ++workspaceStatusSeq;
     renderWorkspaceChecking();
     try {
       const h = await api("/api/health");
-      if (seq !== providerStatusSeq) return;
-      renderConnectionStatus(h);
+      if (healthSeq !== healthRequestSeq) return;
+      // Provider and storage are independent: a newer provider-only refresh
+      // must not leave the footer stuck at "Checking SQLite…".
+      if (providerSeq === providerStatusSeq) renderConnectionStatus(h);
       if (storageSeq === workspaceStatusSeq) renderWorkspaceStatus(h);
     } catch (e) {
-      if (seq !== providerStatusSeq) return;
-      $("connection").textContent = e.message;
-      $("connection").classList.remove("good");
-      $("connection").classList.add("status", "bad");
-      renderProviderBadge(null, "koboldcpp", (window.NF_I18N?.t("app.status.providerOffline") || "Offline") + " · koboldcpp");
+      if (healthSeq !== healthRequestSeq) return;
+      if (providerSeq === providerStatusSeq) {
+        $("connection").textContent = e.message;
+        $("connection").classList.remove("good");
+        $("connection").classList.add("status", "bad");
+        renderProviderBadge(null, "koboldcpp", (window.NF_I18N?.t("app.status.providerOffline") || "Offline") + " · koboldcpp");
+      }
       if (storageSeq === workspaceStatusSeq) {
         const el = $("workspaceStatus");
         if (el) {
