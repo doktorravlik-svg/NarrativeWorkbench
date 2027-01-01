@@ -270,3 +270,153 @@ def verify_fold_diacritics_guard() -> dict[str, bool]:
         "cyrillic_latin_not_transliterated": fold_diacritics("Артем") != fold_diacritics("Artem"),
         "cjk_unchanged": fold_diacritics("東京") == "東京",
     }
+
+
+
+def _build_synthetic_adapter(adapter: Adapter, *, documents: int = 32) -> dict[str, str]:
+    """Create an isolated, authorized synthetic corpus for reproducible P2 measurements."""
+    branch_uid = "p2-benchmark"
+    adapter.ensure_branch(branch_uid, "p2-benchmark-story", "p2-benchmark-chat")
+    project = adapter.create_writing_object(branch_uid, "project", "P2 benchmark")
+    book = adapter.create_writing_object(
+        branch_uid, "book", "Synthetic corpus", project["project_uid"])
+    chapter = adapter.create_writing_object(
+        branch_uid, "chapter", "Benchmark chapter", book["book_uid"])
+    samples = [
+        ("ru", "Воин поднял мечом рассёк туман и защитил древний город.", "мечом"),
+        ("en", "The running warrior crossed the valley before sunrise.", "running"),
+        ("de", "Der Läufer ging durch den dunklen Wald und fand den Weg.", "Läufer"),
+        ("fr", "Le voyageur traversait la vallée près de la vieille cité.", "voyageur"),
+        ("es", "El viajero encontró el camino hacia la ciudad antigua.", "viajero"),
+        ("uk", "Людина побачила давній шлях і покликала людей додому.", "людина"),
+        ("ja", "旅人は東京駅で古い手紙を見つけた。", "東京駅"),
+        ("zh", "旅人来到北京车站，寻找一封古老的信。", "北京"),
+        ("ko", "여행자는 서울역에서 오래된 편지를 발견했다.", "서울역"),
+        ("ru", "Ян увидел башню над рекой и остановился.", "Ян"),
+    ]
+    source_uids: dict[str, str] = {}
+    for index in range(max(documents, len(samples))):
+        lang, body, token = samples[index % len(samples)]
+        scene = adapter.create_writing_object(
+            branch_uid, "scene", f"Scene {index + 1:03d}", chapter["chapter_uid"])
+        draft = adapter.create_draft(
+            branch_uid, "scene", scene["scene_uid"], body,
+            adapter.get_state_version(branch_uid), source_type="manual")
+        adapter.accept_draft(
+            branch_uid, "scene", scene["scene_uid"], draft["draft_uid"],
+            adapter.get_state_version(branch_uid))
+        policy = adapter.inspect_source_policy(branch_uid, "scene_draft", draft["draft_uid"])
+        adapter.set_source_policy(
+            branch_uid, "scene_draft", draft["draft_uid"],
+            visibility="character", epistemic_role="world_fact", known_by=[],
+            actor="p2-benchmark", expected_revision=0,
+            expected_source_hash=policy["source_hash"],
+            reason="Synthetic benchmark fixture; no manuscript data.",
+        )
+        source_uids[f"{lang}:{index}"] = draft["draft_uid"]
+    return source_uids
+
+
+def run_benchmark(*, documents: int = 32) -> dict:
+    """Run isolated Lane A/B comparisons against a real temporary Adapter database."""
+    registry = {
+        "default_scope_policy": "quarantine",
+        "dynamic_path_rules": [],
+        "fields": {"character.name": "mutable", "location.name": "mutable"},
+    }
+    with tempfile.TemporaryDirectory(prefix="nf-p2-benchmark-") as temp_dir:
+        db_path = str(Path(temp_dir) / "p2-benchmark.sqlite")
+        adapter = Adapter(db_path, registry)
+        try:
+            _build_synthetic_adapter(adapter, documents=documents)
+            pov = "benchmark-protagonist"
+            results: list[dict] = []
+
+            lane_a_queries = (("ru", "меча"), ("en", "running"))
+            for lang, query in lane_a_queries:
+                expected = {
+                    row["source_uid"] for row in adapter.db.query(
+                        "SELECT d.draft_uid AS source_uid FROM writing_scene_drafts d "
+                        "JOIN writing_source_policies p ON p.branch_uid=d.branch_uid "
+                        "AND p.source_kind='scene_draft' AND p.source_uid=d.draft_uid "
+                        "WHERE d.branch_uid='p2-benchmark' AND d.status='accepted' "
+                        "AND p.visibility='character' AND p.epistemic_role='world_fact' "
+                        "AND d.content LIKE ?",
+                        ("%" + ("мечом" if lang == "ru" else "running") + "%",))
+                }
+                results.append(asdict(_measure_adapter_search(
+                    adapter, lane="lane_a_morphology", variant="builtin_morphology",
+                    search_path="fts5_morphology", branch_uid="p2-benchmark",
+                    query=query, lang=lang, expected_uids=expected, pov_char=pov)))
+                original_query_builder = getattr(adapter, "_fts_query", None)
+                try:
+                    adapter._fts_query = lambda raw, lang=None: _build_snowball_fts_query(raw, lang)
+                    results.append(asdict(_measure_adapter_search(
+                        adapter, lane="lane_a_morphology", variant="snowball_query_expansion",
+                        search_path="fts5_snowball", branch_uid="p2-benchmark",
+                        query=query, lang=lang, expected_uids=expected, pov_char=pov)))
+                finally:
+                    if original_query_builder is None:
+                        delattr(adapter, "_fts_query")
+                    else:
+                        adapter._fts_query = original_query_builder
+
+            lane_b_queries = (("ja", "京駅", "東京駅"), ("zh", "北京", "北京"), ("ru", "Ян", "Ян"))
+            for lang, query, needle in lane_b_queries:
+                expected = {
+                    row["draft_uid"] for row in adapter.db.query(
+                        "SELECT draft_uid FROM writing_scene_drafts "
+                        "WHERE branch_uid='p2-benchmark' AND status='accepted' AND content LIKE ?",
+                        ("%" + needle + "%",))
+                }
+                results.append(asdict(_measure_adapter_search(
+                    adapter, lane="lane_b_short_cjk", variant="fts5_morphology",
+                    search_path="fts5_morphology", branch_uid="p2-benchmark",
+                    query=query, lang=lang, expected_uids=expected, pov_char=pov)))
+                results.append(asdict(_measure_adapter_search(
+                    adapter, lane="lane_b_short_cjk", variant="canonical_literal",
+                    search_path="literal_canonical", branch_uid="p2-benchmark",
+                    query=query, lang=lang, expected_uids=expected, pov_char=pov,
+                    mode="literal")))
+                results.append(asdict(run_bounded_literal_prototype(
+                    adapter, branch_uid="p2-benchmark", query=query, lang=lang,
+                    expected_uids=expected, pov_char=pov, max_scanned_rows=256)))
+
+            return {
+                "benchmark": "p2_morphology_and_short",
+                "synthetic_only": True,
+                "documents_requested": documents,
+                "environment": {
+                    "python": platform.python_version(),
+                    "platform": platform.platform(),
+                    "sqlite": sqlite3.sqlite_version,
+                    "snowballstemmer_available": snowballstemmer is not None,
+                },
+                "diacritics_guards": verify_fold_diacritics_guard(),
+                "lane_c_native_candidates": probe_lane_c_native_candidates(),
+                "results": results,
+            }
+        finally:
+            adapter.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--documents", type=int, default=32,
+                        help="number of synthetic accepted scene drafts (minimum 10)")
+    parser.add_argument("--output", type=Path,
+                        help="optional JSON report path; stdout is always printed")
+    args = parser.parse_args(argv)
+    if args.documents < 10 or args.documents > 5000:
+        parser.error("--documents must be between 10 and 5000")
+    report = run_benchmark(documents=args.documents)
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
