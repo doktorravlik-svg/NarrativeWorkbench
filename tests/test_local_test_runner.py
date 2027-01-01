@@ -146,6 +146,7 @@ class LocalTestRunnerTests(unittest.TestCase):
             "tests/test_adapter_019_writing_drafts.py",
             "tests/test_adapter_0110_writing_context.py",
             "tests/test_adapter_015_provenance.py",
+            "tests/test_quick_idea_inbox.py",
         )
         for relative in paths:
             source = (ROOT / relative).read_text(encoding="utf-8")
