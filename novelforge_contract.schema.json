@@ -5,6 +5,8 @@
  "scope": {"enum": ["immutable", "mutable", "transient"]},
  "certainty": {"enum": ["confirmed", "inferred", "rumor", "unknown", "disputed", "disproved"]},
  "assertion_status": {"enum": ["active", "superseded", "retracted"]},
+ "visibility": {"enum": ["character", "author_only"]},
+ "epistemic_role": {"enum": ["unspecified", "world_fact", "character_belief", "rumor", "author_knowledge"]},
  "event_type": {"enum": ["character","location","item","relationship","secret","knowledge","clue","quest","faction","wound","resource","promise","thread","seed","timeline","parallel"]},
  "event": {
  "type": "object",
@@ -35,10 +37,18 @@
  "links": {"type": "array", "items": {"type": "string"}},
  "source": {"type": "string"},
  "reveal_condition": {"type": "string"},
- "known_by": {"type": "array", "items": {"type": "string"}}
+ "known_by": {"type": "array", "items": {"type": "string"}},
+ "visibility": {"$ref": "#/definitions/visibility", "default": "character"},
+ "epistemic_role": {"$ref": "#/definitions/epistemic_role", "default": "unspecified"}
  },
  "allOf": [
  {"if": {"properties": {"type": {"enum": ["secret","knowledge","clue"]}}}, "then": {"required": ["source"]}},
+ {"if": {"properties": {"visibility": {"const": "author_only"}}, "required": ["visibility"]},
+  "then": {"required": ["epistemic_role"], "properties": {"epistemic_role": {"const": "author_knowledge"}}}},
+ {"if": {"properties": {"epistemic_role": {"const": "author_knowledge"}}, "required": ["epistemic_role"]},
+  "then": {"required": ["visibility"], "properties": {"visibility": {"const": "author_only"}}}},
+ {"if": {"properties": {"epistemic_role": {"enum": ["character_belief","rumor"]}}, "required": ["epistemic_role"]},
+  "then": {"required": ["known_by"], "properties": {"known_by": {"type": "array", "minItems": 1}}}},
  {"if": {"properties": {"type": {"const": "secret"}}}, "then": {"required": ["source", "reveal_condition", "known_by"]}}
  ]
  },
