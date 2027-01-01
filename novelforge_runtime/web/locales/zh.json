@@ -219,7 +219,7 @@
     "generating": "正在生成…",
     "continuing": "正在继续…",
     "ready": "就绪",
-    "databaseChecking": "数据库：本地 SQLite · 正在检查推理提供商…",
+    "databaseChecking": "Checking SQLite…",
     "untitledManuscript": "未命名手稿",
     "editorPlaceholder": "选择候选以查看或编辑其文本…",
     "editorUnavailable": "编辑器不可用：",
@@ -244,7 +244,14 @@
       "backup": "Download backup (.db)",
       "findReplace": "Find & Replace",
       "findReplaceHint": "在“检查”选项卡中打开查找和替换"
-    }
+    },
+    "databaseReady": "SQLite: ready",
+    "databaseUnavailable": "SQLite: unavailable",
+    "databaseUnknown": "SQLite: status unknown",
+    "databaseReadyTitle": "Local SQLite storage is responding to Adapter reads.",
+    "databaseUnavailableTitle": "Adapter could not read the local SQLite database.",
+    "databaseUnknownTitle": "The Runtime health response did not confirm SQLite status.",
+    "databaseRuntimeUnavailable": "Runtime unavailable; SQLite state could not be checked."
   },
   "navigator": {
     "branches": {
