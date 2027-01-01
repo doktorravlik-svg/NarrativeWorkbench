@@ -484,10 +484,13 @@ def test_kv_cache_deterministic_prompt_prefix():
 
 if __name__=="__main__":
     test_novel_context_selects_relevant_manuscript_data()
+    test_context_drops_unclassified_outline_structure_arc_and_beats()
     test_summary_projection_is_injected_into_novel_context_and_prefers_detailed()
+    test_summary_projection_getter_requires_explicit_pov_authorization()
     test_summary_projection_can_join_callers_atomic_transaction()
     test_stale_summary_projection_is_not_injected_into_novel_context()
     test_summary_projection_is_filtered_when_l4_contains_hidden_knowledge()
+    test_non_pov_init_cards_filter_agenda_and_motive_fields()
     test_revision_injects_only_explicit_selected_draft()
     test_freeform_revision_injects_only_explicit_same_branch_draft()
     test_rp_has_no_unsolicited_manuscript_context_and_missing_outline_is_ok()
@@ -495,6 +498,7 @@ if __name__=="__main__":
     test_scene_window_validation_fails_closed()
     test_budget_fail_closed_for_required_revision_and_branch_scope()
     test_kv_cache_deterministic_block_order()
+    test_kv_cache_deterministic_prompt_prefix()
     test_context_stable_sort_key_prefers_idempotency_over_random_record_uid()
     print("All P1.7-D Writing Context tests passed.")
 
