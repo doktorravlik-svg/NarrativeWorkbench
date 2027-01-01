@@ -1,0 +1,136 @@
+# PLANUI — интерфейс, связи компонентов и проверка рабочих сценариев
+
+**Рабочая ветка:** `work/novelforge-output-contract-e1-e8`  
+**Базовый HEAD аудита:** `4411bea1034890752fa3c649c63a80e3cb100f4f`  
+**Создано:** 2027-01-02  
+**Назначение:** отдельный исполняемый план UI-работ. Не заменяет PLAN3/PLAN4 и не объявляет существующие функции завершёнными только по наличию DOM или файлов.
+
+## Статусы и правила доказательства
+
+- **DONE / no recheck** — проверено на указанном HEAD, повторная проверка не нужна до изменения зависимостей.
+- **DONE / recheck on HEAD** — ранее проходило, требуется прогон на актуальном HEAD.
+- **PARTIAL** — часть связей или логики существует, но полный пользовательский сценарий не доказан.
+- **NOT RUN** — проверка ещё не запускалась.
+- **BLOCKED** — для проверки нужен локальный браузер, Windows/SillyTavern или внешний runtime.
+- **REGRESSION** — обнаружено конкретное несоответствие, которое нужно исправить.
+
+Нельзя ставить DONE только за наличие элемента, обработчика, API или теста. Для интерактивного сценария нужны: DOM target → импорт/создание модуля → registry registration/dependencies → activation/bind → обработчик → API/state → UI result → test.
+
+## UI-0. Текущая инвентаризация
+
+| Область | Статус | Наблюдение / доказательство | Следующий шаг |
+|---|---|---|---|
+| App module imports | DONE / recheck on HEAD | `tests/test_web_module_import_contract.py` проверяет factory imports и локальные module targets/exports; тест ранее прошёл в CI run #53210291597 | Повторить на текущем HEAD |
+| Feature Registry | PARTIAL | `modules/feature-registry.js`, `tests/test_feature_registry.mjs`; проверяются dependency order, activation и cascade disable | Проверить все реальные регистрации app.js на пропущенные/лишние зависимости |
+| Feature DOM preflight | PARTIAL | Browser E2E `test_feature_registry_preflights_mandatory_module_bind_targets` проверяет missing requiredElements | Запустить visual E2E и проверить каждый feature snapshot |
+| Navigator tabs | PARTIAL | `workspace.js` связывает `data-nav-tab` с `data-nav-panel`, roving tabindex, клавиатурой и UIPrefs | Проверить соответствие всех tab/panel IDs, состояния после reload и мобильную ширину |
+| Inspector tabs | PARTIAL | Пять значений scene/agents/candidates/checks/generate управляются через `setInspectorTab`; панели скрываются через `hidden` | Проверить все пять вкладок, контекстную загрузку, клавиатуру и сохранение |
+| DB footer status | REGRESSION | `statusboard.js::renderWorkspaceStatus()` игнорирует health payload и всегда показывает статичное `app.databaseStatus`; catch сообщает Runtime unavailable, но не устанавливает отдельный DB state | Определить точный Adapter/SQLite readiness contract; восстановить достоверный индикатор |
+| Provider badge | PARTIAL | Отдельно рендерится из `h.provider`; есть sequence fence от устаревшего health response | Проверить независимость от DB status при offline provider / API failure |
+| Left/right pane layout | PARTIAL | Три колонки, resize/collapse и prefs уже есть; tab labels на Inspector переносятся в несколько строк | Спроектировать компактную навигацию без удаления функций |
+| Localization | PARTIAL | Есть RU/EN/UK ресурсы и `tests/test_ui_i18n.py` | Проверить новые labels, tooltips, aria-labels и fallback во всех языках |
+| Browser visual acceptance | NOT RUN | Backend/contract tests не заменяют визуальную проверку | Запустить Playwright E2E на desktop и узком viewport |
+
+## UI-1. Достоверный статус SQLite / Adapter
+
+Цель: в нижнем левом углу показывать фактическое состояние локального хранилища, не смешивая его с доступностью модели.
+
+Требования:
+1. Разделить состояния **Adapter/DB ready**, **checking**, **unavailable/error**, **unknown**.
+2. Не выводить «подключена» на основании только статической строки или доступности provider.
+3. Сначала зафиксировать контракт `/api/health`: `adapter`, `ok`, recovery status и при необходимости отдельный безопасный storage probe. Если `adapter: ready` гарантирует открытое рабочее SQLite-соединение, явно задокументировать гарантию; иначе добавить read-only проверку БД.
+4. Не раскрывать секреты и абсолютные пути без необходимости; путь можно показать в title/tooltip, если он безопасно доступен.
+5. Health failure не должен автоматически приравниваться к доказанной поломке файла БД: различать «Runtime недоступен» и «DB недоступна».
+6. Состояние DB не должно зависеть от `provider.ok`; проверка модели и SQLite — отдельные статусы.
+7. При старте показывать checking, после ответа — результат; повторная проверка не должна затирать более свежий ответ (sequence/request fencing).
+8. Добавить unit/contract tests: adapter ready, adapter unavailable, health network failure, provider offline + DB ready, provider online + DB error, stale response ordering, отсутствующие поля legacy adapter.
+9. Сохранить существующие ID/ARIA и i18n; проверить контраст и текстовую альтернативу цветной точке.
+
+## UI-2. Компактная структура панелей
+
+### Navigator (слева)
+- Сохранить верхние основные разделы «Рукопись» и «Мир».
+- Внутри использовать короткие сворачиваемые группы и ограниченные scroll regions.
+- Не выводить все команды/карточки одновременно; контекстные действия показывать при выборе объекта.
+- Сохранить быстрые действия, поиск и текущие ссылки на scene/document/entity selection.
+
+### Inspector (справа)
+- Сократить видимые верхнеуровневые пункты до смысловых групп: «Сцена», «Материалы», «Проверки», «Ещё».
+- Существующие Agents, Candidates, Checks, Generate и все вложенные инструменты сохранить; менять только способ навигации.
+- Не делать длинный горизонтальный список вкладок или многострочную ленту основным механизмом.
+- При выборе группы открывать прежний panel/controller, не создавать параллельную реализацию тех же функций.
+- Для длинных списков использовать внутреннюю прокрутку, sticky header и разумные max-height.
+
+### Общие правила
+- Редактор получает приоритет по ширине; боковые панели могут сворачиваться и восстанавливаться.
+- Узкие экраны: выдвижные панели/оверлеи, без сжатия редактора до нечитаемой ширины.
+- Сохранять вкладку, раскрытые группы, ширины и collapse state в существующем UIPrefs механизме.
+- Все элементы управления должны иметь keyboard navigation, focus-visible, aria-expanded/controls/selected и RU/UK/EN переводы.
+- Не менять backend/API и смысл команд в рамках чисто визуальной перестройки без отдельного обоснования.
+
+## UI-3. Проверка связей и рабочих сценариев
+
+Для каждого feature составить матрицу:
+- HTML target IDs/selectors существуют и уникальны.
+- app.js импортирует правильный factory из существующего файла.
+- factory export существует и совпадает по имени.
+- dependencies зарегистрированы до активации и соответствуют фактическому использованию.
+- activateFeature выполняется один раз; optional/required политика соответствует назначению.
+- bind() подключает все ожидаемые handlers без дублирования после enable/disable.
+- обработчик вызывает правильный API/команду, валидирует состояние/контекст и обрабатывает ошибки.
+- UI отображает loading/success/empty/error; stale responses не перезаписывают новый selection.
+- все переходы между Navigator, Inspector, Editor, Lore, Entity Popover, Palette и Corkboard/Plot Grid используют общие selection APIs.
+- tests покрывают happy path, empty state, failure, cancellation/disable/re-enable, keyboard and persistence.
+- нет мёртвых controls, отсутствующих listeners, битых selectors, дублирующихся IDs и несогласованных ARIA references.
+
+Особое внимание:
+- Navigator selection → selected target → details/editor/drafts/canon refresh.
+- Lore card ↔ Entity Popover ↔ Open in Lore (late-bound cycle).
+- Inspector tabs ↔ соответствующие panels и lazy loaders.
+- Command Palette → selectHierarchyTarget/selectDocument/setWritingView/setInspectorTab.
+- Corkboard/Plot Grid/Branch Graph → open scene → editor and Inspector context.
+- Feature Registry disable/enable → destroy/rebind without duplicate handlers.
+- Footer DB status ↔ health contract, независимо от Provider badge.
+
+## UI-4. Автоматические проверки
+
+Обязательные:
+- `tests/test_web_module_import_contract.py`
+- `tests/test_feature_registry.mjs`
+- `tests/test_authoring_ui_js.py`
+- `tests/test_authoring_ui_visual_e2e.py`
+- `tests/test_ui_i18n.py`
+- `tests/test_workspace_shortcuts.py`
+- `tests/test_standalone_web.py`
+
+Добавить при реализации:
+- статическую проверку уникальности ID и соответствия tab → panel / aria-controls → aria-labelledby;
+- проверку каждого зарегистрированного feature requiredElements + dependency graph;
+- DB/provider independence contract tests;
+- Playwright сценарии desktop, 1280px, 1024px и mobile/narrow;
+- persistence/reload, keyboard-only, disabled optional feature и API error scenarios.
+
+CI PASS не заменяет локальную проверку в установленном браузере и SillyTavern.
+
+## UI-5. Этапы и критерии закрытия
+
+| Этап | Работа | Статус |
+|---|---|---|
+| UI-0 | Инвентаризация и фиксация найденного DB status regression | PARTIAL — этот план фиксирует исходное состояние |
+| UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | NOT DONE |
+| UI-2 | Перестроить панели без удаления функциональности | NOT DONE |
+| UI-3 | Аудит всех feature links, handlers, API и state transitions | PARTIAL — начат source audit, полного графа ещё нет |
+| UI-4 | Автоматические тесты, CI и visual E2E | NOT RUN |
+| UI-5 | Локальная проверка Windows/browser/SillyTavern | BLOCKED — требуется пользовательская среда |
+
+### Definition of Done
+- Все интерактивные controls имеют подтверждённую рабочую цепочку от DOM до результата.
+- Все feature dependencies разрешены; required DOM targets существуют; нет дублирующих handlers.
+- SQLite status показывает фактическое состояние и не зависит от модели.
+- Боковые панели компактны, не теряют функции и сохраняют состояние.
+- RU/UK/EN, keyboard, accessibility, responsive и reload сценарии проверены.
+- Тесты и CI PASS зафиксированы на точном SHA.
+- Отдельно перечислены локальные проверки, которые CI не может выполнить.
+
+## Журнал изменений
+- 2027-01-02: создан план по результатам source inspection HEAD `4411bea1034890752fa3c649c63a80e3cb100f4f`. Зафиксирована конкретная проблема: `renderWorkspaceStatus()` игнорирует health payload и возвращает статическую подпись. UI implementation и full connection audit ещё не заявлены выполненными.
