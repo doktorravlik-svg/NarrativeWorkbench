@@ -63,7 +63,7 @@ The 2026-12-28 Phase 1 note above is historical and is superseded by the current
 |---|---|---|
 | Core style presets | PARTIAL | 15 style IDs and generation composer in narrative_style.py | Recheck catalog-to-runtime consistency and visual acceptance |
 | Genre catalog | PARTIAL | 22 genre IDs; advisory style/module mapping in inspect_narrative_style | One genre selector only; no primary/secondary genre or full genre engine activation |
-| Style Policy | DONE / recheck on HEAD for literary guidance | Project/branch/chapter/scene scope resolver, preview, generation API and runtime composer; see narrative_style_scope and generate_e2e tests | Exact-HEAD full suite and browser scope acceptance |
+| Narrative style scope + generation | DONE / recheck on HEAD | Project/branch/chapter/scene scope resolver, preview, generation API and runtime composer; see narrative_style_scope and generate_e2e tests | Exact-HEAD full suite and browser scope acceptance |
 | Custom author styles | PARTIAL | NarrativeStylePresetStore CRUD, revision/base_revision conflict, import/export; tests/test_narrative_style_presets.py | Dedicated duplicate action and exact-HEAD acceptance |
 | Genre/tone composition | PARTIAL | Single genre, 12 tones, intensity and advisory conflict preview | Primary/secondary genre composition and actual genre-engine activation |
 | UI selectors/settings | PARTIAL | Device override plus project/branch/chapter/scene scopes; style-policy-controls.js | Exact-HEAD browser/mobile/keyboard and full RU/UK/EN locale acceptance |
