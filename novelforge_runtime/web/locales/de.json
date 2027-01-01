@@ -219,7 +219,7 @@
     "generating": "Wird generiert…",
     "continuing": "Wird fortgesetzt…",
     "ready": "bereit",
-    "databaseChecking": "Datenbank: lokales SQLite · Inferenzanbieter wird geprüft…",
+    "databaseChecking": "Checking SQLite…",
     "untitledManuscript": "Unbenanntes Manuskript",
     "editorPlaceholder": "Wählen Sie einen Kandidaten aus, um seinen Text zu prüfen oder zu bearbeiten…",
     "editorUnavailable": "Editor nicht verfügbar: ",
@@ -244,7 +244,14 @@
       "backup": "Download backup (.db)",
       "findReplace": "Find & Replace",
       "findReplaceHint": "Suchen und Ersetzen unter „Prüfungen“ öffnen"
-    }
+    },
+    "databaseReady": "SQLite: ready",
+    "databaseUnavailable": "SQLite: unavailable",
+    "databaseUnknown": "SQLite: status unknown",
+    "databaseReadyTitle": "Local SQLite storage is responding to Adapter reads.",
+    "databaseUnavailableTitle": "Adapter could not read the local SQLite database.",
+    "databaseUnknownTitle": "The Runtime health response did not confirm SQLite status.",
+    "databaseRuntimeUnavailable": "Runtime unavailable; SQLite state could not be checked."
   },
   "navigator": {
     "branches": {
