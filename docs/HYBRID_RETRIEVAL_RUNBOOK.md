@@ -124,3 +124,15 @@ Latency p50/p95 (ms, 28 queries): FTS 0.066/0.091; Blink 0.040/0.048; Shimmer 0.
 Per-category metrics are emitted under `metrics_by_category` by both `scripts/benchmark_retrieval_models.py` and `scripts/evaluate_retrieval.py`.
 
 Limitation: synthetic smoke-scale corpus; do not change defaults or promote a ranker from these numbers alone.
+
+
+## P2 morphology and short-query benchmark
+
+Run the isolated Adapter-backed synthetic benchmark from the repository root:
+
+    python scripts/benchmark_p2_morphology_and_short.py --documents 32
+    python scripts/benchmark_p2_morphology_and_short.py --documents 256 --output benchmarks/retrieval/results/p2-morphology-local.json
+
+The harness creates a temporary SQLite database and synthetic accepted scene drafts, classifies each source as a non-restricted world fact, and measures the real Adapter search paths. Lane A compares built-in morphology with optional Snowball query expansion for Russian and English. Lane B compares FTS morphology, canonical literal search and the bounded literal fallback for short/CJK queries. Lane C reports whether optional native candidates are installed and their local package footprint/license metadata. The report includes latency, SQLite VM steps, authorization checks, hit count, precision, recall, budget cap status, runtime versions and Unicode folding guards.
+
+This is a reproducibility and regression benchmark, not a representative manuscript-quality or production-scale performance claim. The corpus is synthetic, repeated samples are needed for stable p50/p95, and native-candidate discovery is an environment probe only. Do not change production search defaults or add native dependencies based on this result alone. CI runs a 24-document smoke benchmark to validate the harness; local larger runs are the performance evidence.
