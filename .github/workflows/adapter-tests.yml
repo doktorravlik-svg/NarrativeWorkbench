@@ -283,7 +283,7 @@ jobs:
           PYTHONPATH=. python tests/test_event_actor_resolutions_http.py
       - name: Test Impact Graph, blast radius and Impact Context Pack (Stage 2B)
         run: |
-          PYTHONPATH=. python -m pytest tests/test_impact_graph.py -q
+          PYTHONPATH=. python tests/test_impact_graph.py
       - name: Test branch-local placement migration and integration
         run: |
           PYTHONPATH=. python tests/test_placement_backfill.py
