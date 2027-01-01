@@ -55,14 +55,14 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     const storage = h?.storage;
     if (storage && storage.kind === "sqlite" && storage.ok === true) {
       el.textContent = "● " + t("app.databaseReady", "SQLite: ready");
-      el.className = "workspace-status storage-ready";
+      el.className = "workspace-db-status storage-ready";
       el.title = t("app.databaseReadyTitle", "Local SQLite storage is responding to Adapter reads.");
       el.setAttribute("role", "status");
       return;
     }
     if (storage && storage.kind === "sqlite" && storage.ok === false) {
       el.textContent = "● " + t("app.databaseUnavailable", "SQLite: unavailable");
-      el.className = "workspace-status storage-unavailable";
+      el.className = "workspace-db-status storage-unavailable";
       el.title = t("app.databaseUnavailableTitle", "Adapter could not read the local SQLite database.");
       el.setAttribute("role", "status");
       return;
@@ -71,13 +71,13 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     // as a compatibility fallback, but an absent/unknown payload is not green.
     if (h?.adapter === "ready") {
       el.textContent = "● " + t("app.databaseReady", "SQLite: ready");
-      el.className = "workspace-status storage-ready";
+      el.className = "workspace-db-status storage-ready";
       el.title = t("app.databaseReadyTitle", "Adapter reports ready (legacy health payload).");
       el.setAttribute("role", "status");
       return;
     }
     el.textContent = "○ " + t("app.databaseUnknown", "SQLite: status unknown");
-    el.className = "workspace-status storage-unknown";
+    el.className = "workspace-db-status storage-unknown";
     el.title = t("app.databaseUnknownTitle", "The Runtime health response did not confirm SQLite status.");
     el.setAttribute("role", "status");
   }
@@ -86,7 +86,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
     const el = $("workspaceStatus");
     if (!el) return;
     el.textContent = "◷ " + (window.NF_I18N?.t("app.databaseChecking") || "Checking SQLite…");
-    el.className = "workspace-status storage-checking";
+    el.className = "workspace-db-status storage-checking";
     el.title = "";
     el.setAttribute("role", "status");
   }
@@ -152,7 +152,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
         const el = $("workspaceStatus");
         if (el) {
           el.textContent = "○ " + (window.NF_I18N?.t("app.databaseUnknown") || "SQLite: status unknown");
-          el.className = "workspace-status storage-unknown";
+          el.className = "workspace-db-status storage-unknown";
           el.title = window.NF_I18N?.t("app.databaseRuntimeUnavailable") || "Runtime unavailable; SQLite state could not be checked.";
         }
       }
@@ -171,7 +171,7 @@ export function createStatusBoardFeature({ $, api, state, esc, status, saveUIPre
       const el = $("workspaceStatus");
       if (el) {
         el.textContent = "○ " + (window.NF_I18N?.t("app.databaseUnknown") || "SQLite: status unknown");
-        el.className = "workspace-status storage-unknown";
+        el.className = "workspace-db-status storage-unknown";
         el.title = window.NF_I18N?.t("app.databaseRuntimeUnavailable") || "Runtime unavailable; SQLite state could not be checked.";
       }
     }
