@@ -4,6 +4,10 @@
 // server-rendered bytes as a Blob. No manuscript/Canon state changes here.
 import { renderMarkdownFragment } from "./markdown.js";
 
+// Module-level HTML escaper for safe DOM construction
+const escHtml = (value) => String(value ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 const EXPORT_PRESETS = {
   beta_readers: { format: "md", mode: "accepted", include_titles: true, mark_missing: true, expand_mentions: false, include_provenance: false },
   manuscript: { format: "html", mode: "accepted", include_titles: true, mark_missing: false, expand_mentions: false, include_provenance: false },
@@ -180,8 +184,6 @@ export function createExportFeature(deps) {
     const stats = d.stats || {};
     const totals = stats.totals || {};
     const chapters = stats.chapters || [];
-    const escHtml = (value) => String(value ?? "")
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const parts = [];
     parts.push('<div class="item"><b>' + escHtml(t("navigator.export.statsTotals", "Branch totals")) +
       '</b><p class="muted">' + escHtml(t("navigator.export.statsTotalsLine",
@@ -271,9 +273,9 @@ export function createExportFeature(deps) {
           if (!scene.has_accepted) continue;
           const sceneUid = scene.scene_uid;
           const sceneTitle = scene.title || sceneUid;
-          const sceneResp = await api("/api/writing/scene?branch_uid=" + encodeURIComponent(state.branch)
-            + "&scene_uid=" + encodeURIComponent(sceneUid));
-          const content = sceneResp?.accepted_content || "";
+          const sceneResp = await api("/api/writing/details?branch_uid=" + encodeURIComponent(state.branch)
+            + "&target_type=scene&target_uid=" + encodeURIComponent(sceneUid));
+          const content = sceneResp?.details?.object?.content || "";
           const mentionMatches = content.match(/@([\w_]+)/g) || [];
           const sceneMentions = [];
           for (const match of mentionMatches) {

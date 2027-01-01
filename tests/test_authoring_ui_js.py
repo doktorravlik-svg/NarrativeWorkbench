@@ -18,6 +18,8 @@ def _node(*args):
 html = (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8")
 css = (ROOT / "novelforge_runtime" / "web" / "style.css").read_text(encoding="utf-8")
 companion_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "companion.js").read_text(encoding="utf-8")
+style_policy_controls_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "style-policy-controls.js").read_text(encoding="utf-8")
+synopsis_runner_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "synopsis-runner.js").read_text(encoding="utf-8")
 scripts = [(ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "diff.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "api.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "dom.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "state.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "agents.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "markdown.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "diagnostics-bootstrap.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "shortcuts.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "mentions.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "workspace.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "palette.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "continuity.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "details.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "statusboard.js").read_text(encoding="utf-8"), (ROOT / "novelforge_runtime" / "web" / "modules" / "writerblock.js").read_text(encoding="utf-8")]
 assert scripts[0], "authoring UI app.js is empty"
 ids = re.findall(r"""\bid=["']([^"']+)["']""", html)
@@ -876,6 +878,7 @@ assert 'innerHTML' not in worldinfo_js and 'eval(' not in worldinfo_js, "World I
 
 # --- §4B: Ledger fact policy (visibility/epistemic_role) via Canon Proposal -----
 lore_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
+policy_gov_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "policy-governance.js").read_text(encoding="utf-8")
 canon_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "canon.js").read_text(encoding="utf-8")
 dom_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "dom.js").read_text(encoding="utf-8")
 web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") + "\n" + "\n".join(
@@ -886,9 +889,9 @@ web_py = (ROOT / "novelforge_runtime" / "web.py").read_text(encoding="utf-8") + 
     for path in sorted((ROOT / "novelforge_runtime").glob("web_*.py"))
 )
 assert 'id="ledgerPolicyDetails"' in html and 'id="ledgerPolicyRefresh"' in html and 'id="ledgerPolicyRecord"' in html and 'id="ledgerPolicyVisibility"' in html and 'id="ledgerPolicyRole"' in html and 'id="ledgerPolicyKnownBy"' in html and 'id="ledgerPolicyReason"' in html and 'id="ledgerPolicyAuthorCorrection"' in html and 'id="ledgerPolicyPropose"' in html and 'id="ledgerPolicyStatus"' in html and 'id="ledgerPolicyCurrent"' in html and 'id="ledgerPolicyWarning"' in html, "Lore tab must expose Ledger policy proposal controls"
-assert '/api/ledger/records?branch_uid=' in lore_js and 'propose_ledger_policy' in lore_js and 'user_correction: true' in lore_js, "Lore module must load Ledger records and create policy proposals via Canon Proposal API"
-assert 'author_only' in lore_js and 'author_knowledge' in lore_js and 'known_by' in lore_js and 'character_belief' in lore_js and 'rumor' in lore_js, "Lore Ledger policy UI must enforce author_only/author_knowledge pair and known_by rules"
-assert 'loadLedgerPolicyRecords' in lore_js and 'proposeLedgerPolicyChange' in lore_js and 'bindLedgerPolicy' in lore_js, "Lore module must expose Ledger policy helpers"
+assert ('/api/ledger/records?branch_uid=' in policy_gov_js and 'propose_ledger_policy' in policy_gov_js and 'user_correction: true' in policy_gov_js), "Policy governance module must load Ledger records and create policy proposals via Canon Proposal API"
+assert ('author_only' in policy_gov_js and 'author_knowledge' in policy_gov_js and 'known_by' in policy_gov_js and 'character_belief' in policy_gov_js and 'rumor' in policy_gov_js), "Policy governance module must enforce author_only/author_knowledge pair and known_by rules"
+assert ('loadLedgerPolicyRecords' in policy_gov_js and 'proposeLedgerPolicyChange' in policy_gov_js and 'bindLedgerPolicy' in policy_gov_js), "Policy governance module must expose Ledger policy helpers"
 assert 'visibility' in dom_js and 'epistemic_role' in dom_js and 'known_by' in dom_js and 'dom.visibility' in dom_js and 'dom.epistemicRole' in dom_js and 'dom.knownBy' in dom_js, "Canon record markup must display visibility/epistemic_role/known_by"
 assert 'user_correction' in canon_js and 'canon.applyPolicyTitle' in canon_js and 'canon.applyPolicyMessage' in canon_js, "Canon apply flow must confirm explicit author correction for policy proposals"
 assert 'propose_ledger_policy' in web_py and 'user_correction' in web_py and '/api/ledger/records' in web_py, "Web API must expose ledger records read endpoint and policy proposal action"
@@ -897,9 +900,9 @@ assert 'propose_ledger_policy' in web_py and 'user_correction' in web_py and '/a
 assert 'id="sourcePolicyDetails"' in html and 'id="sourcePolicyKind"' in html and 'id="sourcePolicyUid"' in html and 'id="sourcePolicyLoad"' in html and 'id="sourcePolicySave"' in html and 'id="sourcePolicyVisibility"' in html and 'id="sourcePolicyRole"' in html and 'id="sourcePolicyKnownBy"' in html and 'id="sourcePolicyReason"' in html and 'id="sourcePolicyStatus"' in html and 'id="sourcePolicyCurrent"' in html and 'id="sourcePolicyWarning"' in html, "Lore tab must expose Source Policy controls"
 assert 'id="summaryTaintDetails"' in html and 'id="summaryTaintRefresh"' in html and 'id="summaryTaintManifest"' in html and 'id="summaryTaintClear"' in html and 'id="summaryTaintStatus"' in html and 'id="summaryTaintOutput"' in html and 'id="summaryTaintReason"' in html, "Lore tab must expose Summary taint controls"
 assert 'id="ledgerPurgeRecord"' in html and 'id="ledgerPurgeReason"' in html and 'id="ledgerPurgeConfirm"' in html and 'id="ledgerPurgePreview"' in html and 'id="ledgerPurgeRun"' in html and 'id="ledgerPurgeOutput"' in html, "Lore tab must expose author-only Ledger purge controls"
-assert 'loadSourcePolicy' in lore_js and 'saveSourcePolicy' in lore_js and 'bindSourcePolicy' in lore_js and '/api/source-policy?branch_uid=' in lore_js and 'expected_source_hash' in lore_js and 'expected_revision' in lore_js, "Lore module must expose Source Policy load/save with CAS"
-assert 'loadSummaryTaintStatus' in lore_js and 'loadSummaryTaintManifest' in lore_js and 'clearSummaryTaint' in lore_js and '/api/summary-taint?branch_uid=' in lore_js and '/api/summary-taint/manifest?branch_uid=' in lore_js and '/api/summary-taint/clear' in lore_js, "Lore module must expose Summary taint status/manifest/clear flow"
-assert 'previewAuthorOnlyPurge' in lore_js and 'runAuthorOnlyPurge' in lore_js and '/api/ledger/purge-preview?branch_uid=' in lore_js and '/api/ledger/purge-author-only' in lore_js and 'expected_record_version' in lore_js, "Lore module must expose author-only purge preview/run flow"
+assert 'loadSourcePolicy' in policy_gov_js and 'saveSourcePolicy' in policy_gov_js and 'bindSourcePolicy' in policy_gov_js and '/api/source-policy?branch_uid=' in policy_gov_js and 'expected_source_hash' in policy_gov_js and 'expected_revision' in policy_gov_js, "Policy governance module must expose Source Policy load/save with CAS"
+assert 'loadSummaryTaintStatus' in policy_gov_js and 'loadSummaryTaintManifest' in policy_gov_js and 'clearSummaryTaint' in policy_gov_js and '/api/summary-taint?branch_uid=' in policy_gov_js and '/api/summary-taint/manifest?branch_uid=' in policy_gov_js and '/api/summary-taint/clear' in policy_gov_js, "Policy governance module must expose Summary taint status/manifest/clear flow"
+assert 'previewAuthorOnlyPurge' in policy_gov_js and 'runAuthorOnlyPurge' in policy_gov_js and '/api/ledger/purge-preview?branch_uid=' in policy_gov_js and '/api/ledger/purge-author-only' in policy_gov_js and 'expected_record_version' in policy_gov_js, "Policy governance module must expose author-only purge preview/run flow"
 assert 'sourcePolicy.authorOnlyWarning' in html or 'author_only' in html, "Source Policy UI must warn about author_only consequences"
 assert 'target_record_uid' in web_py and 'expected_version' in web_py, "Ledger policy proposal API must require target record identity and expected_version"
 assert 'id="authorNoteText"' in html and 'id="authorNoteDepth"' in html and 'id="authorNoteRole"' in html and 'id="saveAuthorNote"' in html and 'id="clearAuthorNote"' in html, "Details form must expose Author's Note text/depth/role fields with save/clear controls"
@@ -1514,11 +1517,11 @@ for _id in [
     "modulePolicyContextPreview",
 ]:
     assert f'id="{_id}"' in _index_html, f"Module policy DOM node missing: {_id}"
-assert 'api("/api/module-policy/preview"' in _app_js
-assert 'api("/api/module-policy/context-preview"' in _app_js
-assert 'module_style' in _app_js
-assert 'module_preferences' in _app_js
-assert 'NF_refreshModulePolicyPanel' in _app_js
+assert 'api("/api/module-policy/preview"' in style_policy_controls_js
+assert 'api("/api/module-policy/context-preview"' in style_policy_controls_js
+assert 'module_style' in style_policy_controls_js
+assert 'module_preferences' in style_policy_controls_js
+assert 'NF_refreshModulePolicyPanel' in style_policy_controls_js
 
 # Continuity filter (3C user overrides) DOM + contract.
 for _id in [
@@ -1528,9 +1531,9 @@ for _id in [
     "saveContinuityFilter", "resetContinuityFilter", "continuityFilterSource",
 ]:
     assert f'id="{_id}"' in _index_html, f"Continuity filter DOM node missing: {_id}"
-assert 'action:"continuity_filter"' in _app_js
-assert 'continuity_filter_by_branch' in _app_js
-assert 'NF_refreshContinuityFilterPanel' in _app_js
+assert 'action: "continuity_filter"' in style_policy_controls_js
+assert 'continuity_filter_by_branch' in style_policy_controls_js
+assert 'NF_refreshContinuityFilterPanel' in style_policy_controls_js
 
 # All 11 dimension sliders must exist.
 for _dim in [
@@ -1567,10 +1570,10 @@ assert 'narrativeEnabled' in _app_js, "JS must reference narrativeEnabled checkb
 assert 'narrative_settings' in _app_js, "JS must send narrative_settings in generate payload"
 assert 'getNarrativeStyleSettings()' in _app_js, "JS must define/use getNarrativeStyleSettings()"
 # Status strings must go through i18n t() (fallback after || is acceptable).
-assert 'editor.generate.narrativeSaved' in _app_js
-assert 'editor.generate.narrativeReset' in _app_js
-assert 'editor.generate.narrativeSavedScope' in _app_js
-assert 'editor.generate.narrativeSaveScopeFailed' in _app_js
+assert 'editor.generate.narrativeSaved' in style_policy_controls_js
+assert 'editor.generate.narrativeReset' in style_policy_controls_js
+assert 'editor.generate.narrativeSavedScope' in style_policy_controls_js
+assert 'editor.generate.narrativeSaveScopeFailed' in style_policy_controls_js
 # enabled must default off (no checked attribute on the checkbox in HTML).
 assert 'id="narrativeEnabled" checked' not in _index_html, "narrativeEnabled must default to unchecked"
 

@@ -422,13 +422,15 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
         const reason = reasonInput?.value?.trim();
         if (!selected || !reason) return;
         try {
+          const versionResp = await api("/api/state/version?branch_uid=" + encodeURIComponent(state.branch));
+          const expectedVersion = versionResp?.state_version ?? 0;
           await api("/api/event-actor-resolutions", {
             branch_uid: state.branch,
             event_uid: selected.event_uid,
             actor_uid: actorUid,
             resolution: { entity_uid: selected.entity_uid, name: selected.name, alias: selected.alias },
             reason,
-            expected_version: state.branchVersion || 0,
+            expected_version: expectedVersion,
           });
           notify(i18n.t("inspector.checks.impact.actorSubmitted", "Actor resolution submitted."));
           void runImpactAnalysis();

@@ -138,7 +138,19 @@ Verification: `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 
 - Все рендеринг через DOM builders (без innerHTML), inline handlers отсутствуют.
 Verification: `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 passed + 11 subtests; `tools/lint_gate.py` OK (175); `python tests/test_authoring_ui_js.py` PASS; `python test_novelforge_complete.py` PASS (30/30, 24/24, 14/14).
 
-**Next (2027-01-01):** Stage 6.2 complete. Remaining Stage 6 items: 6.3 Generate panel improvements, 6.4 low-risk audits (KV-cache deterministic prefix test, `question` edge cases, Quick Switcher ARIA/two-pane spec), 6.5 visual matrix, 6.6 translation debt cleanup, 6.7 Help/Accessibility, 6.8 README/archive sync. D-blocked remains: D-4, D-6, D-7, D-8, D-9, D-10, D-11. Before layout-heavy UI follow-up run relevant Playwright E2E or record NOT RUN.
+**Maintenance (2027-01-01 18:50, Stage 6.2 regression fixes):** исправлены критические регрессии после завершения Stage 6.2:
+1. **ES Module import внутри функций** (SyntaxError в браузере): перенесены `import { createPolicyGovernance }` в `modules/lore.js:1` и `import { createSynopsisRunner }` в `modules/settings.js:1` на верхний уровень файлов.
+2. **Дубликат кода в app.js** после выноса style-policy-controls.js: удалены старые функции `bindNarrativeStyleControls`, `bindModulePolicyControls`, `bindContinuityFilterControls`, `refreshNarrativeStylePanel`, `refreshModulePolicyPanel`, `refreshContinuityFilterPanel` и связанные хелперы (строки ~971-1711). Вызовы `getNarrativeStyleSettings()` в generate payload заменены на `stylePolicyControls.getNarrativeStyleSettings()`.
+3. **localStorage key mismatch** в style-policy-controls.js: возвращен канонический ключ `nf_narrative_style_controls_v1` вместо `nf_narrative_style_local` для сохранения пользовательских настроек.
+4. **prompt/confirm вместо askText/askConfirm** в synopsis-runner.js: добавлены `askText`, `askConfirm` в депенденсии и заменены нативные диалоги.
+5. **export.js runAliasPreview() регрессия**: исправлен несуществующий эндпоинт `/api/writing/scene` на `/api/writing/details?target_type=scene&target_uid=...`, `escHtml` вынесен на модульный уровень.
+6. **synopsis-runner.js ID mismatch**: `status("settingsQueueStatus", ...)` заменен на `status("settingsQueueStatusMsg", ...)` чтобы не перезаписывать `<select>`.
+7. **continuity.js branchVersion**: добавлен fetch `/api/state/version` перед POST `/api/event-actor-resolutions` для корректного expected_version.
+8. **test_authoring_ui_js.py**: обновлены проверки для style-policy-controls.js и synopsis-runner.js.
+Verification: все gates green.
+
+**Next (2027-01-01):** Stage 6.2 complete with regression fixes. Remaining Stage 6 items: 6.3 Generate panel improvements, 6.4 low-risk audits (KV-cache deterministic prefix test, `question` edge cases, Quick Switcher ARIA/two-pane spec), 6.5 visual matrix, 6.6 translation debt cleanup, 6.7 Help/Accessibility, 6.8 README/archive sync. D-blocked remains: D-4, D-6, D-7, D-8, D-9, D-10, D-11. Before layout-heavy UI follow-up run relevant Playwright E2E or record NOT RUN.
+
 
 
 
@@ -153,6 +165,16 @@ Verification: `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 
 Verification: `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 passed + 11 subtests; `tools/lint_gate.py` OK (175); `python tests/test_authoring_ui_js.py` PASS; `python test_novelforge_complete.py` PASS (30/30, 24/24, 14/14).
 
 **Maintenance (2027-01-01 18:40, Stage 6.2–6.8 audit + 6.3/6.4 unblocked slice):** started requested 6.2–6.8 pass on `work/novelforge-output-contract-e1-e8` (subagents for parallel audit were unavailable due quota; manual code audit used). Implemented unblocked 6.3 compact Generate panel: `#generateCompactToggle` (`aria-pressed`, localized Full/Compact label) in `index.html`, `nf_generate_compact` localStorage state + `setLang` refresh in `app.js`, `.generate-compact [data-generate-secondary="1"]` CSS in `style.css` hiding secondary blocks (`#narrativeStyleControls`, `#modulePolicyControls`, `#continuityFilterControls`, `#plannerVectors`) while keeping primary generate controls visible; added 2 locale keys in all 8 locale JSONs (`editor.generate.compactToggle/compactToggleOn`). Implemented 6.4 prompt-history UX fix: ArrowUp/Down history navigation now only at text boundaries or with Alt+Arrow (multiline cursor movement preserved) plus IME composition guard on the prompt keydown handler; clear button/existing 15-record dedupe/localStorage-only key confirmed. Confirmed 6.4 `output_lang/prompt_lang` isolation on HEAD (`test_ui_i18n.py -k prompt_language_isolation_from_ui_lang` PASS). Did NOT claim blocked/large items: D-6 Ghost Mode, D-7 slash commands, D-8 CI auto-run, D-9 CSP probe, Prompt Inspector dry-run endpoint/UI, continue-on-truncation contract-safe merge semantics, Quick Switcher two-pane/ARIA upgrade, full `<think>` edge-case matrix, furigana/pinyin round-trip audit, KV-cache byte-identical prefix test, 6.2 backend-dependent panels, 6.5 full visual matrix, 6.6 translation debt cleanup, 6.8 Help/README/archive sync. Verification: `python tests/test_authoring_ui_js.py` PASS; `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 passed, 11 subtests; `tools/lint_gate.py` OK (175 test files); `python test_novelforge_complete.py` PASS (30/30, 24/24, 14/14); targeted Playwright `tests/test_authoring_ui_visual_e2e.py -k responsive_layout_and_key_controls` 1 passed.
+
+... 14/14); targeted Playwright `tests/test_authoring_ui_visual_e2e.py -k responsive_layout_and_key_controls` 1 passed.
+
+**Maintenance (2027-01-01, UI modular extraction — synopsis runner, policy governance, style-policy controls):** three clean ES module extractions from monolithic UI files on `work/novelforge-output-contract-e1-e8`, registered in `web_helpers.py` `_STATIC_FILES` and covered by HTTP 200 tests.
+
+- **`modules/synopsis-runner.js` from `settings.js`** (~160 lines): extracted Synopsis/Memory Runner. Fixed real bug — replaced global `document.addEventListener("click", ...)` with local delegation on `$("settingsQueueList")` eliminating handler leak/duplication on repeated `createSettingsFeature()` calls. Fixed API signature: 4 POST calls now use correct `api(path, payload)` format instead of fetch options object. Updated `app.js` to pass `state: uiState` (was missing, causing `state?.branch` undefined).
+- **`modules/policy-governance.js` from `lore.js`** (~680 lines): extracted Ledger fact policy, Source Policy, Summary taint & author-only purge. Shared `ledgerPolicyRows` state stays in closure; injected `getCharacters: () => items().filter(x => x.kind === "characters")`. Exports 9 public methods re-exported by `lore.js` for test compatibility. Updated `test_authoring_ui_js.py` to verify new module.
+- **`modules/style-policy-controls.js` from `app.js`**: extracted 3 declarative controllers (Narrative style & genre 3B, Module profile 3C, Continuity filter 3C). Exports `bind()`, `getNarrativeStyleSettings()`, `refreshNarrativeStylePanel()`, `refreshModulePolicyPanel()`, `refreshContinuityFilterPanel()`; sets `window.NF_refresh*Panel` hooks for cross-refresh from `app.js`.
+
+Verification: `test_standalone_web.py` 78 passed + 11 subtests; `test_novelforge_complete.py` All PASS; `tools/lint_gate.py` OK (175); `test_authoring_ui_js.py` PASS.
 
 ## 0. Базовая линия и правила сверки
 
