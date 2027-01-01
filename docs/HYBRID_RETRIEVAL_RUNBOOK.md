@@ -128,8 +128,9 @@ Limitation: synthetic smoke-scale corpus; do not change defaults or promote a ra
 
 ## P2 morphology and short-query benchmark
 
-Run the isolated Adapter-backed synthetic benchmark from the repository root:
+Run the isolated Adapter-backed synthetic benchmark from the repository root. For the Snowball comparison install the optional benchmark-only package (it is not a runtime dependency):
 
+    python -m pip install snowballstemmer
     python scripts/benchmark_p2_morphology_and_short.py --documents 32
     python scripts/benchmark_p2_morphology_and_short.py --documents 256 --output benchmarks/retrieval/results/p2-morphology-local.json
 
