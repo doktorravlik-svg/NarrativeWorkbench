@@ -40,15 +40,33 @@ def handle_health_get(handler, adapter, runtime) -> None:
                             provider_version=version_info.get("version"),
                             provider_capabilities=",".join(enabled))
     diagnostic_state = diagnostics.snapshot(12) if diagnostics else {"events": []}
+    # A successful read through the Adapter is the storage readiness probe.
+    # Keep it independent from provider health: inference may be offline while
+    # the local SQLite database remains fully usable.
+    storage_status = {"kind": "sqlite", "ok": False, "status": "unavailable"}
+    adapter_status = "unavailable"
+    branch_count = None
+    try:
+        branch_count = len(adapter.list_branches())
+        storage_status = {"kind": "sqlite", "ok": True, "status": "ready"}
+        adapter_status = "ready"
+    except Exception as exc:
+        # Do not expose paths, SQL, or exception messages in the public health payload.
+        storage_status["error_type"] = type(exc).__name__
     recovery_reader = getattr(adapter, "get_recovery_status", None)
     if callable(recovery_reader):
-        recovery_status = recovery_reader(limit=20)
+        try:
+            recovery_status = recovery_reader(limit=20)
+        except Exception as exc:
+            recovery_status = {"available": True, "ok": False,
+                               "reason": "recovery_diagnostics_error",
+                               "error_type": type(exc).__name__}
     else:
         # Lightweight/legacy adapters may not expose Ledger WAL diagnostics.
-        # Health must remain available; absence is explicit, never reported as clean.
         recovery_status = {"available": False, "ok": None,
                            "reason": "recovery_diagnostics_unavailable"}
-    payload = {"ok": True, "adapter": "ready", "branches": len(adapter.list_branches()),
+    payload = {"ok": True, "adapter": adapter_status, "storage": storage_status,
+        "branches": branch_count,
         "provider": {"id": provider_name, **provider_status}, "model": runtime.model,
         "profile": getattr(runtime, "profile_name", "custom"), "diagnostics": diagnostic_state,
         "adapter_recovery": recovery_status}
