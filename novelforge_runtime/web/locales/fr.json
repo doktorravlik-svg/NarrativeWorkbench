@@ -1855,7 +1855,9 @@
       "continuityFilterSourceNone": "Aucun filtre enregistré",
       "continuityFilterSaved": "Filtre enregistré",
       "continuityFilterCleared": "Effacé",
-      "continuityFilterSaveFailed": "Impossible d'enregistrer le filtre"
+      "continuityFilterSaveFailed": "Impossible d'enregistrer le filtre",
+      "compactToggle": "Panneau compact",
+      "compactToggleOn": "Panneau complet"
     },
     "couldNotLoadCandidates": "Impossible de charger les candidats",
     "noCandidatesYet": "Aucun candidat pour le moment. Rédigez une instruction ci-dessus et générez, ou créez une révision manuelle.",

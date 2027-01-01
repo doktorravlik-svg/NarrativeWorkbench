@@ -1857,7 +1857,9 @@
       "continuityFilterSourceNone": "No continuity filter saved",
       "continuityFilterSaved": "Saved continuity filter",
       "continuityFilterCleared": "Cleared",
-      "continuityFilterSaveFailed": "Could not save continuity filter"
+      "continuityFilterSaveFailed": "Could not save continuity filter",
+      "compactToggle": "Compact panel",
+      "compactToggleOn": "Full panel"
     },
     "couldNotLoadCandidates": "Could not load Candidates",
     "noCandidatesYet": "No Candidates yet. Write an instruction above and generate, or create a manual revision.",

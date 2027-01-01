@@ -825,6 +825,19 @@ assert "updateGenerateEffectiveHint" in scripts[0], "app.js must render the effe
 assert "effectiveGenerateValues" in scripts[7] and "roleGenerateValues" in scripts[7] and "pov_char" in scripts[7] and "output_lang" in scripts[7], "Agent Roles must share the Generate POV/language selection (freeform forced to null pov)"
 assert "pov_char" in scripts[17] and "output_lang" in scripts[17], "Context preview must include pov_char/output_lang"
 
+# --- Stage 6.3: compact Generate panel (localStorage toggle, no inline handlers) ---
+assert 'id="generateCompactToggle"' in html, "Generate panel compact toggle missing"
+assert 'data-generate-secondary="1"' in html, "Generate panel secondary blocks must be marked for compact mode"
+assert 'nf_generate_compact' in scripts[0], "Generate compact mode must persist in localStorage"
+assert 'generate-compact' in css, "Generate compact mode CSS hook missing"
+assert 'applyGenerateCompact(generateCompactEnabled)' in scripts[0], "Language switch must refresh compact toggle label"
+
+# --- Stage 6.4: prompt history ArrowUp/Down only at boundaries (or Alt) for multiline cursor movement ---
+assert "promptHistoryNavigate(-1)" in scripts[0] and "promptHistoryNavigate(1)" in scripts[0]
+assert "atStart" in scripts[0] and "atEnd" in scripts[0]
+assert "e.altKey || atStart" in scripts[0] and "e.altKey || atEnd" in scripts[0]
+assert "e.isComposing || e.keyCode === 229" in scripts[0].split("promptHistoryNavigate(-1)",1)[0][-600:], "Prompt history keydown must guard IME composition"
+
 load_tests = __import__("helpers").make_load_tests()
 # --- Phase 6 slice 3: Compile/Export panel + module wiring ---
 export_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "export.js").read_text(encoding="utf-8")

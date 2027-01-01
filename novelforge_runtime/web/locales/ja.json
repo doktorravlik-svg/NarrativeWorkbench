@@ -1855,7 +1855,9 @@
       "continuityFilterSourceNone": "フィルタ未保存",
       "continuityFilterSaved": "フィルタを保存しました",
       "continuityFilterCleared": "クリアしました",
-      "continuityFilterSaveFailed": "フィルタを保存できませんでした"
+      "continuityFilterSaveFailed": "フィルタを保存できませんでした",
+      "compactToggle": "コンパクトパネル",
+      "compactToggleOn": "フルパネル"
     },
     "couldNotLoadCandidates": "候補を読み込めませんでした",
     "noCandidatesYet": "候補はまだありません。上に指示を書いて生成するか、手動改訂を作成してください。",

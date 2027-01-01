@@ -1353,8 +1353,11 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 #panelGenerate .panel{position:static}
 #panelGenerate .toolbar{position:static;background:transparent;padding-top:8px}
 #panelGenerate .topline{gap:8px;flex-wrap:wrap}
+#panelGenerate .generate-topline-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;min-width:0;max-width:100%}
 #panelGenerate #targetInfo{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:right}
 #panelGenerate .toolbar button{flex:0 1 auto;width:auto;max-width:100%;white-space:nowrap}
+#panelGenerate #generateCompactToggle{min-width:28px;min-height:28px;flex:0 0 auto}
+#panelGenerate.generate-compact [data-generate-secondary="1"]{display:none !important}
 #prompt,#agentPrompt{min-height:96px;resize:vertical}
 
 .advanced-details{border:1px solid var(--field-line);border-radius:8px;background:var(--panel2);padding:0 10px}

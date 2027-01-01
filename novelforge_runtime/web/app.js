@@ -447,6 +447,7 @@ async function setLang(lang) {
   }
   i18n.refresh();
   document.documentElement.lang = i18n.getLang();
+  applyGenerateCompact(generateCompactEnabled);
   continuityDefinitions = continuity.buildContinuityDefinitions();
   if (uiState.details) {
     // Re-render from the live form so unsaved rows survive a language switch.
@@ -2022,15 +2023,53 @@ function promptQuickRender(){
 }
 
 // Arrow Up/Down inside #prompt cycles history (does not grab editor shortcuts).
+// Guard: only navigate history at text boundaries so normal multiline cursor
+// movement keeps working (Stage 6.4). Alt+ArrowUp/Down also navigates.
 $("prompt")?.addEventListener("keydown", (e) => {
-  if(e.key === "ArrowUp" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
-    e.preventDefault(); promptHistoryNavigate(-1);
-  } else if(e.key === "ArrowDown" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
-    e.preventDefault(); promptHistoryNavigate(1);
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const prompt = $("prompt");
+  if (!prompt) return;
+  const atStart = prompt.selectionStart === 0 && prompt.selectionEnd === 0;
+  const atEnd = prompt.selectionStart === prompt.value.length && prompt.selectionEnd === prompt.value.length;
+  if (e.key === "ArrowUp" && (e.altKey || atStart)) {
+    e.preventDefault();
+    promptHistoryNavigate(-1);
+  } else if (e.key === "ArrowDown" && (e.altKey || atEnd)) {
+    e.preventDefault();
+    promptHistoryNavigate(1);
   }
 });
 
 $("promptHistoryClear")?.addEventListener("click", promptHistoryClear);
+
+const GENERATE_COMPACT_KEY = "nf_generate_compact";
+let generateCompactEnabled = false;
+function applyGenerateCompact(enabled) {
+  generateCompactEnabled = !!enabled;
+  const panel = $("panelGenerate");
+  if (panel) panel.classList.toggle("generate-compact", generateCompactEnabled);
+  const btn = $("generateCompactToggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", generateCompactEnabled ? "true" : "false");
+    const t = window.NF_I18N?.t?.bind(window.NF_I18N);
+    btn.textContent = generateCompactEnabled
+      ? (t?.("editor.generate.compactToggleOn") || "Full panel")
+      : (t?.("editor.generate.compactToggle") || "Compact panel");
+  }
+}
+function initGenerateCompact() {
+  const btn = $("generateCompactToggle");
+  let enabled = false;
+  try { enabled = localStorage.getItem(GENERATE_COMPACT_KEY) === "1"; } catch {}
+  applyGenerateCompact(enabled);
+  btn?.addEventListener("click", () => {
+    const next = !generateCompactEnabled;
+    try { localStorage.setItem(GENERATE_COMPACT_KEY, next ? "1" : "0"); } catch {}
+    applyGenerateCompact(next);
+  });
+}
+initGenerateCompact();
 
 // Context Inspector / Prompt X-Ray (Phase 4 backlog #2): per-launch ephemeral
 // mutes of context source blocks, refresh, and a Dry-Run of the assembled

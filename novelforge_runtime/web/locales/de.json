@@ -1855,7 +1855,9 @@
       "continuityFilterSourceNone": "Kein Kontinuitätsfilter gespeichert",
       "continuityFilterSaved": "Kontinuitätsfilter gespeichert",
       "continuityFilterCleared": "Geleert",
-      "continuityFilterSaveFailed": "Kontinuitätsfilter konnte nicht gespeichert werden"
+      "continuityFilterSaveFailed": "Kontinuitätsfilter konnte nicht gespeichert werden",
+      "compactToggle": "Kompaktes Panel",
+      "compactToggleOn": "Vollständiges Panel"
     },
     "couldNotLoadCandidates": "Kandidaten konnten nicht geladen werden",
     "noCandidatesYet": "Noch keine Kandidaten vorhanden. Schreiben Sie oben eine Anweisung und generieren Sie oder erstellen Sie eine manuelle Überarbeitung.",

@@ -1855,7 +1855,9 @@
       "continuityFilterSourceNone": "Фильтр не сохранён",
       "continuityFilterSaved": "Фильтр сохранён",
       "continuityFilterCleared": "Сброшено",
-      "continuityFilterSaveFailed": "Не удалось сохранить фильтр"
+      "continuityFilterSaveFailed": "Не удалось сохранить фильтр",
+      "compactToggle": "Компактная панель",
+      "compactToggleOn": "Полная панель"
     },
     "couldNotLoadCandidates": "Не удалось загрузить кандидатов",
     "noCandidatesYet": "Кандидатов пока нет. Напишите инструкцию выше и сгенерируйте, или создайте ручную правку.",

@@ -1855,7 +1855,9 @@
       "continuityFilterSourceNone": "Фільтр не збережено",
       "continuityFilterSaved": "Фільтр збережено",
       "continuityFilterCleared": "Скинуто",
-      "continuityFilterSaveFailed": "Не вдалося зберегти фільтр"
+      "continuityFilterSaveFailed": "Не вдалося зберегти фільтр",
+      "compactToggle": "Компактна панель",
+      "compactToggleOn": "Повна панель"
     },
     "couldNotLoadCandidates": "Не вдалося завантажити кандидатів",
     "noCandidatesYet": "Ще немає кандидатів. Напишіть інструкцію вище і згенеруйте, або створіть ручну правку.",

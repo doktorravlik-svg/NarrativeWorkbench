@@ -556,7 +556,7 @@
 <p class="muted" data-i18n="semanticSearch.hint">Short names expand to known character aliases (e.g. "artem" → chr_artem) so you can find references by either form. Nothing is changed.</p>
 </section>
 </section><section id="panelGenerate" class="inspector-panel" role="tabpanel" aria-labelledby="tabGenerate" data-inspector-panel="generate" hidden><section class="panel stack">
-<div class="topline"><h2 id="workTitle" data-i18n="editor.generate.title">Generation</h2><span id="targetInfo" class="pill" data-i18n="editor.generate.targetInfo">No document selected</span></div>
+<div class="topline"><h2 id="workTitle" data-i18n="editor.generate.title">Generation</h2><div class="toolbar generate-topline-actions"><span id="targetInfo" class="pill" data-i18n="editor.generate.targetInfo">No document selected</span><button type="button" id="generateCompactToggle" class="secondary" aria-pressed="false" data-i18n="editor.generate.compactToggle">Compact panel</button></div></div>
 <div><label for="prompt" data-i18n="editor.generate.instruction">Generation instruction</label><textarea id="prompt" placeholder="Describe what should happen next, the scene's purpose, tone, constraints…" data-i18n="editor.generate.instructionPlaceholder" data-i18n-attr="placeholder"></textarea></div>
 <div class="split" id="promptHistoryRow" hidden>
   <div class="stack">
@@ -621,7 +621,7 @@
   <div class="toolbar"><button type="button" class="secondary" id="resetNarrativeStyle" data-i18n="editor.generate.resetNarrativeStyle">Reset style controls</button><label class="muted narrative-scope-label" for="narrativeScopeSelect" data-i18n="editor.generate.narrativeScope">Scope</label><select id="narrativeScopeSelect" class="narrative-scope-select"><option value="project" data-i18n="editor.generate.narrativeScopeProject">Project</option><option value="branch" data-i18n="editor.generate.narrativeScopeBranch">Branch</option><option value="chapter" data-i18n="editor.generate.narrativeScopeChapter">Chapter</option><option value="scene" data-i18n="editor.generate.narrativeScopeScene">Scene</option></select><button type="button" class="secondary" id="saveNarrativeStyleScope" data-i18n="editor.generate.saveNarrativeStyleScope">Save to scope</button><button type="button" class="secondary" id="previewNarrativeStyle" data-i18n="editor.generate.narrativePreview">Preview conflicts</button><span id="narrativeStyleSource" class="muted field-hint"></span><span id="narrativeStyleStatus" class="muted" role="status" aria-live="polite"></span></div>
   <div id="narrativeStylePreview" class="muted" style="font-size:12px;white-space:pre-wrap;"></div>
 </details>
-<details id="modulePolicyControls" class="nf-narrative-controls"><summary data-i18n="editor.generate.moduleProfileTitle">Module profile (advisory)</summary>
+<details id="modulePolicyControls" class="nf-narrative-controls" data-generate-secondary="1"><summary data-i18n="editor.generate.moduleProfileTitle">Module profile (advisory)</summary>
   <p class="muted" data-i18n="editor.generate.moduleProfileHint">Separate from literary Narrative Style and from sampling profiles. Advisory preview only: module policy is not wired to generation blocking yet.</p>
   <div class="split">
     <div><label for="modulePolicyStyle" data-i18n="editor.generate.moduleProfileStyle">Module profile</label><select id="modulePolicyStyle">
@@ -639,7 +639,7 @@
   <div id="modulePolicyPreview" class="muted" style="font-size:12px;white-space:pre-wrap;"></div>
   <div id="modulePolicyContextPreview" class="muted" style="font-size:12px;white-space:pre-wrap;"></div>
 </details>
-<details id="continuityFilterControls" class="nf-narrative-controls"><summary data-i18n="editor.generate.continuityFilterTitle">Continuity filter (POV-safe)</summary>
+<details id="continuityFilterControls" class="nf-narrative-controls" data-generate-secondary="1"><summary data-i18n="editor.generate.continuityFilterTitle">Continuity filter (POV-safe)</summary>
   <p class="muted" data-i18n="editor.generate.continuityFilterHint">User overrides apply on top of system ACL. ACL always wins; pins only prioritize and can never include hidden/author-only facts. Facts use fact_id == ledger record_uid.</p>
   <div class="split">
     <div><label for="continuityFilterScope" data-i18n="editor.generate.continuityFilterScope">Scope</label><select id="continuityFilterScope">
@@ -662,7 +662,7 @@
   <div class="toolbar"><button type="button" class="secondary" id="saveContinuityFilter" data-i18n="editor.generate.continuityFilterSave">Save continuity filter</button><button type="button" class="secondary" id="resetContinuityFilter" data-i18n="editor.generate.continuityFilterReset">Clear override</button><span id="continuityFilterSource" class="muted" style="font-size:11px;"></span></div>
 </details>
 <div id="generateEffective" class="muted" aria-live="polite"></div>
-<div id="plannerVectors" class="stack" hidden>
+<div id="plannerVectors" class="stack" data-generate-secondary="1" hidden>
   <div class="topline"><button type="button" id="plannerVectorsRun" class="secondary" data-i18n="editor.generate.plannerVectors.run">Planner vectors</button><span id="plannerVectorsStatus" class="muted" aria-live="polite"></span></div>
   <div id="plannerVectorsList" class="stack"></div>
 </div>

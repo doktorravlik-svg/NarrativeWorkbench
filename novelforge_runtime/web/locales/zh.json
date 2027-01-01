@@ -1855,7 +1855,9 @@
       "continuityFilterSourceNone": "未保存连续性过滤器",
       "continuityFilterSaved": "连续性过滤器已保存",
       "continuityFilterCleared": "已清除",
-      "continuityFilterSaveFailed": "无法保存连续性过滤器"
+      "continuityFilterSaveFailed": "无法保存连续性过滤器",
+      "compactToggle": "紧凑面板",
+      "compactToggleOn": "完整面板"
     },
     "couldNotLoadCandidates": "无法加载候选",
     "noCandidatesYet": "尚无候选。请在上方编写指令并生成，或创建手动修订。",
