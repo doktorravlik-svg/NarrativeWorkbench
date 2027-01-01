@@ -1888,3 +1888,7 @@ Important reclassification: retrieval orchestration is now invoked by Runtime.ge
 The current code has moved beyond the earlier proposal-only status: scene permanent delete is implemented and covered by complete-inventory/blocker/stale-preview/idempotency/route tests; branch-local book/scene archive-restore and process-kill WAL recovery have extensive tests. Queue cancellation and late-worker-result fencing are covered across pending/retry/leased/restart scenarios. Exact-HEAD CI run #8747 passed all three jobs and all 101 Adapter steps.
 
 Do not keep these backend tasks marked NOT DONE/BLOCKED. See the corrected evidence/status in PLAN4.md. Remaining P1 gaps are production continuous Synopsis auto-dispatch, complete cross-branch move/rollback matrix, and browser/mobile UI acceptance.
+
+## Final CI checkpoint — 2027-01-01
+
+Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three jobs, including all 101 Adapter steps, pinned SillyTavern 1.20.1 native smoke and Windows cross-process/WAL/World Info lock tests. Later branch commits through ebd9f298 changed only plan/contract documentation and a test docstring, not executable behavior. The latest docs-only commits have their own push/PR CI runs queued. Playwright UI acceptance was disabled in run #8747; local Windows BAT, live KoboldCPP and user-installed ST checks remain unrun. PLAN4.md contains the complete evidence and remaining gates.
