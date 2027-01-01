@@ -1683,3 +1683,9 @@ New work now present includes R1-R4p web handler/module extraction, exporter and
 Run #8680 on that HEAD failed in two jobs: Adapter metadata assertion still expected Schema 0.2.10 instead of 0.2.11; native ST 1.20.1 smoke reached the real authorization route but the host JS digest algorithm did not match Python's full-entry policy digest. Windows cross-process storage passed. Corrections are committed and listed in PLAN4; no corrected CI result is yet available.
 
 Retrieval orchestration is now called by Runtime.generate(), but final prompt materialization still lacks a proven current-source re-read/ACL/revision fence. Module-context generation is also wired despite the advisory-only/no-runtime-wiring decision recorded in docs/MODULE_CONTEXT_INJECTION_DESIGN.md. Keep both tracks PARTIAL/BLOCKED until those issues are resolved.
+
+## 2027-01-01 follow-up audit
+
+The current source-of-truth status is PLAN4.md. Narrative Style is more advanced than the older Phase 1 notes: it now has device/project/branch/chapter/scene scopes, named preset CRUD with revisions and import/export, conflict preview and approximate token estimates. README RU/EN/UK and docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md were corrected to match.
+
+CI on the updated branch confirmed the pinned SillyTavern 1.20.1 native smoke and Windows cross-process tests PASS. Adapter progressed past package/wheel, Narrative Style, World Info, queue, schema and Source Policy checks, then exposed an undeclared pytest dependency in the Impact Graph step. That step was changed to use the test file's built-in unittest runner. Exact-head full regression is still pending; see PLAN4.md for run numbers and commit evidence.
