@@ -219,7 +219,7 @@
     "generating": "Генерація…",
     "continuing": "Продовження…",
     "ready": "готово",
-    "databaseChecking": "База даних: локальний SQLite · перевірка провайдера інференсу…",
+    "databaseChecking": "Перевірка SQLite…",
     "untitledManuscript": "Рукопис без назви",
     "editorPlaceholder": "Оберіть кандидата, щоб оглянути або відредагувати його текст…",
     "editorUnavailable": "Редактор недоступний: ",
@@ -244,7 +244,14 @@
       "backup": "Завантажити резервну копію (.db)",
       "findReplace": "Знайти і замінити",
       "findReplaceHint": "Відкрити пошук і заміну у вкладці «Перевірки»"
-    }
+    },
+    "databaseReady": "SQLite: готова",
+    "databaseUnavailable": "SQLite: недоступна",
+    "databaseUnknown": "SQLite: стан невідомий",
+    "databaseReadyTitle": "Локальна SQLite відповідає на запити читання Adapter.",
+    "databaseUnavailableTitle": "Adapter не зміг прочитати локальну базу SQLite.",
+    "databaseUnknownTitle": "Відповідь Runtime не підтвердила стан SQLite.",
+    "databaseRuntimeUnavailable": "Runtime недоступний; стан SQLite не вдалося перевірити."
   },
   "navigator": {
     "branches": {
