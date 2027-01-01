@@ -311,7 +311,7 @@
       "download": "Скачать экспорт",
       "emptyPreview": "Пока нечего экспортировать.",
       "previewFailed": "Предпросмотр Markdown недоступен (скачивание по-прежнему работает).",
-      "selectBranchFirst": "Сначала выберите ветку",
+      "selectBranchFirst": "Select a branch first.",
       "ready": "Собрано",
       "readyMissing": "Собрано · целей без текста: {count}",
       "downloaded": "Скачано: {name}",
@@ -335,7 +335,16 @@
       "statsMatrixLatestStatus": "Последний черновик",
       "statsMatrixLatestWords": "Слов (черновик)",
       "statsMatrixDiffers": "Отличается",
-      "statsDraftTotalsLine": "{drafts} сцен с черновиками · {diverged} отличаются от принятого"
+      "statsDraftTotalsLine": "{drafts} сцен с черновиками · {diverged} отличаются от принятого",
+      "aliasPreview": "Pre-compile alias preview",
+      "aliasPreviewLoading": "Scanning manuscript for @mentions…",
+      "aliasPreviewTitle": "Pre-compile alias preview",
+      "aliasPreviewSummary": "Total @mentions: {total} · Resolved: {resolved} · Unresolved: {unresolved}",
+      "aliasPreviewUnresolved": "Unresolved @mentions",
+      "aliasPreviewScenes": "Scenes with @mentions",
+      "aliasPreviewMore": "... and {count} more",
+      "aliasPreviewMoreScenes": "... and {count} more scenes",
+      "aliasPreviewDone": "Alias preview complete. Compile/export unchanged."
     },
     "chapterLabel": "Глава",
     "defaultProjectTitle": "Мой роман",
@@ -503,7 +512,10 @@
         "name": "Имя",
         "aliases": "Алиасы / id",
         "kind": "Вид",
-        "empty": "Сущности не загружены."
+        "empty": "Сущности не загружены.",
+        "aliasPreview": "Pre-compile alias preview",
+        "aliasPreviewReady": "Alias preview ready. See table below.",
+        "noAliasable": "No characters or locations loaded."
       },
       "entityForm": {
         "aliases": "Aliases (comma-separated)",

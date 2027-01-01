@@ -241,6 +241,94 @@ export function createExportFeature(deps) {
     host.innerHTML = parts.join("");
   }
 
+  // Stage 6.2: Pre-compile alias preview — scan manuscript for @mentions and show
+  // what would be expanded on export. Read-only; no server mutation.
+  async function runAliasPreview() {
+    try {
+      if (!state.branch) throw new Error(t("navigator.export.selectBranchFirst", "Select a branch first."));
+      const pov = $("generatePov")?.value?.trim();
+      if (!pov) throw new Error(t("navigator.export.povRequired", "Select a narrative POV before exporting."));
+      status("exportStatus", t("navigator.export.aliasPreviewLoading", "Scanning manuscript for @mentions…"));
+      // Fetch the continuity index for alias resolution
+      const idxResp = await api("/api/continuity/index?branch_uid=" + encodeURIComponent(state.branch));
+      const idx = idxResp?.index || {};
+      const charMap = {};
+      for (const item of idx.characters || []) {
+        charMap[item.id] = { label: item.label || item.id, refs: item.source_refs || [] };
+      }
+      for (const item of idx.locations || []) {
+        charMap[item.id] = { label: item.label || item.id, refs: item.source_refs || [] };
+      }
+      // Fetch manuscript stats to get scene list
+      const stats = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(state.branch));
+      const chapters = stats?.chapters || [];
+      let totalMentions = 0;
+      let resolvedMentions = 0;
+      const unresolved = [];
+      const sceneDetails = [];
+      for (const chapter of chapters) {
+        for (const scene of chapter.scenes || []) {
+          if (!scene.has_accepted) continue;
+          const sceneUid = scene.scene_uid;
+          const sceneTitle = scene.title || sceneUid;
+          const sceneResp = await api("/api/writing/scene?branch_uid=" + encodeURIComponent(state.branch)
+            + "&scene_uid=" + encodeURIComponent(sceneUid));
+          const content = sceneResp?.accepted_content || "";
+          const mentionMatches = content.match(/@([\w_]+)/g) || [];
+          const sceneMentions = [];
+          for (const match of mentionMatches) {
+            totalMentions++;
+            const ref = match.slice(1);
+            const entity = charMap[ref];
+            if (entity) {
+              resolvedMentions++;
+              sceneMentions.push({ mention: match, resolved: true, label: entity.label, id: ref });
+            } else {
+              sceneMentions.push({ mention: match, resolved: false, label: "—", id: ref });
+              unresolved.push({ scene: sceneTitle, sceneUid, mention: match });
+            }
+          }
+          if (sceneMentions.length) {
+            sceneDetails.push({ sceneUid, sceneTitle, mentions: sceneMentions });
+          }
+        }
+      }
+      // Render preview
+      const host = $("exportPreviewOutput");
+      if (!host) return;
+      const parts = [];
+      parts.push('<div class="item"><b>' + escHtml(t("navigator.export.aliasPreviewTitle", "Pre-compile alias preview")) + '</b></div>');
+      parts.push('<div class="item"><b>' + escHtml(t("navigator.export.aliasPreviewSummary", "Total @mentions: {total} · Resolved: {resolved} · Unresolved: {unresolved}", { total: totalMentions, resolved: resolvedMentions, unresolved: unresolved.length })) + '</b></div>');
+      if (unresolved.length) {
+        parts.push('<h4>' + escHtml(t("navigator.export.aliasPreviewUnresolved", "Unresolved @mentions")) + '</h4>');
+        parts.push('<ul>');
+        for (const u of unresolved.slice(0, 50)) {
+          parts.push('<li><code>' + escHtml(u.mention) + '</code> — ' + escHtml(u.scene) + ' (' + escHtml(u.sceneUid) + ')</li>');
+        }
+        if (unresolved.length > 50) parts.push('<li class="muted">' + escHtml(t("navigator.export.aliasPreviewMore", "... and {count} more", { count: unresolved.length - 50 })) + '</li>');
+        parts.push('</ul>');
+      }
+      if (sceneDetails.length) {
+        parts.push('<h4>' + escHtml(t("navigator.export.aliasPreviewScenes", "Scenes with @mentions")) + '</h4>');
+        for (const sd of sceneDetails.slice(0, 20)) {
+          parts.push('<details><summary>' + escHtml(sd.sceneTitle) + ' (' + escHtml(sd.sceneUid) + ')</summary>');
+          parts.push('<ul>');
+          for (const m of sd.mentions) {
+            const cls = m.resolved ? 'ok' : 'err';
+            parts.push('<li><code>' + escHtml(m.mention) + '</code> <span class="' + cls + '">' + escHtml(m.resolved ? '→ ' + m.label + ' (' + m.id + ')' : 'UNRESOLVED') + '</span></li>');
+          }
+          parts.push('</ul></details>');
+        }
+        if (sceneDetails.length > 20) parts.push('<p class="muted">' + escHtml(t("navigator.export.aliasPreviewMoreScenes", "... and {count} more scenes", { count: sceneDetails.length - 20 })) + '</p>');
+      }
+      host.innerHTML = parts.join("");
+      status("exportStatus", t("navigator.export.aliasPreviewDone", "Alias preview complete. Compile/export unchanged."));
+    } catch (e) {
+      status("exportStatus", e.message, true);
+      notify(e.message, true);
+    }
+  }
+
   async function runStats() {
     try { await loadStats(); } catch (e) { status("exportStatus", e.message, true); notify(e.message, true); }
   }
@@ -263,6 +351,13 @@ export function createExportFeature(deps) {
       });
     }
     const statsBtn = $("exportStats");
+    const aliasPreviewBtn = $("exportAliasPreview");
+    if (aliasPreviewBtn) {
+      aliasPreviewBtn.addEventListener("click", () => {
+        if (typeof withButtonBusy === "function") withButtonBusy("exportAliasPreview", runAliasPreview);
+        else runAliasPreview();
+      });
+    }
     if (statsBtn) {
       statsBtn.addEventListener("click", () => {
         if (typeof withButtonBusy === "function") withButtonBusy("exportStats", runStats);

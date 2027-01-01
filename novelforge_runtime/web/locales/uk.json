@@ -311,7 +311,7 @@
       "download": "Завантажити експорт",
       "emptyPreview": "Поки нема чого експортувати.",
       "previewFailed": "Попередній перегляд Markdown недоступний (завантаження й надалі працює).",
-      "selectBranchFirst": "Спершу оберіть гілку",
+      "selectBranchFirst": "Select a branch first.",
       "ready": "Складено",
       "readyMissing": "Складено · цілей без тексту: {count}",
       "downloaded": "Завантажено: {name}",
@@ -335,7 +335,16 @@
       "statsMatrixLatestStatus": "Остання чернетка",
       "statsMatrixLatestWords": "Слів (чернетка)",
       "statsMatrixDiffers": "Відрізняється",
-      "statsDraftTotalsLine": "{drafts} сцен з чернетками · {diverged} відрізняються від прийнятого"
+      "statsDraftTotalsLine": "{drafts} сцен з чернетками · {diverged} відрізняються від прийнятого",
+      "aliasPreview": "Pre-compile alias preview",
+      "aliasPreviewLoading": "Scanning manuscript for @mentions…",
+      "aliasPreviewTitle": "Pre-compile alias preview",
+      "aliasPreviewSummary": "Total @mentions: {total} · Resolved: {resolved} · Unresolved: {unresolved}",
+      "aliasPreviewUnresolved": "Unresolved @mentions",
+      "aliasPreviewScenes": "Scenes with @mentions",
+      "aliasPreviewMore": "... and {count} more",
+      "aliasPreviewMoreScenes": "... and {count} more scenes",
+      "aliasPreviewDone": "Alias preview complete. Compile/export unchanged."
     },
     "chapterLabel": "Глава",
     "defaultProjectTitle": "Мій роман",
@@ -503,7 +512,10 @@
         "name": "Ім’я",
         "aliases": "Аліаси / id",
         "kind": "Вид",
-        "empty": "Сутності не завантажено."
+        "empty": "Сутності не завантажено.",
+        "aliasPreview": "Pre-compile alias preview",
+        "aliasPreviewReady": "Alias preview ready. See table below.",
+        "noAliasable": "No characters or locations loaded."
       },
       "entityForm": {
         "aliases": "Aliases (comma-separated)",

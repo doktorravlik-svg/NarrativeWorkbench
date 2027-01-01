@@ -311,7 +311,7 @@
       "download": "Download export",
       "emptyPreview": "Nothing to export yet.",
       "previewFailed": "Markdown preview unavailable (the download still works).",
-      "selectBranchFirst": "Select a branch first",
+      "selectBranchFirst": "Select a branch first.",
       "ready": "Compiled",
       "readyMissing": "Compiled · {count} missing target(s)",
       "downloaded": "Downloaded {name}",
@@ -335,7 +335,16 @@
       "statsMatrixLatestStatus": "최신 초안",
       "statsMatrixLatestWords": "단어 수(초안)",
       "statsMatrixDiffers": "다름",
-      "statsDraftTotalsLine": "{drafts}개 장면에 초안 있음 · {diverged}개가 승인본과 다름"
+      "statsDraftTotalsLine": "{drafts}개 장면에 초안 있음 · {diverged}개가 승인본과 다름",
+      "aliasPreview": "Pre-compile alias preview",
+      "aliasPreviewLoading": "Scanning manuscript for @mentions…",
+      "aliasPreviewTitle": "Pre-compile alias preview",
+      "aliasPreviewSummary": "Total @mentions: {total} · Resolved: {resolved} · Unresolved: {unresolved}",
+      "aliasPreviewUnresolved": "Unresolved @mentions",
+      "aliasPreviewScenes": "Scenes with @mentions",
+      "aliasPreviewMore": "... and {count} more",
+      "aliasPreviewMoreScenes": "... and {count} more scenes",
+      "aliasPreviewDone": "Alias preview complete. Compile/export unchanged."
     },
     "chapterLabel": "챕터",
     "defaultProjectTitle": "내 소설",
@@ -503,7 +512,10 @@
         "name": "Name",
         "aliases": "Aliases / id",
         "kind": "Kind",
-        "empty": "No entities loaded."
+        "empty": "No entities loaded.",
+        "aliasPreview": "Pre-compile alias preview",
+        "aliasPreviewReady": "Alias preview ready. See table below.",
+        "noAliasable": "No characters or locations loaded."
       },
       "entityForm": {
         "aliases": "Aliases (comma-separated)",

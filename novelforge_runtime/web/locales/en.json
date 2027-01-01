@@ -311,7 +311,7 @@
       "download": "Download export",
       "emptyPreview": "Nothing to export yet.",
       "previewFailed": "Markdown preview unavailable (the download still works).",
-      "selectBranchFirst": "Select a branch first",
+      "selectBranchFirst": "Select a branch first.",
       "ready": "Compiled",
       "readyMissing": "Compiled · {count} missing target(s)",
       "downloaded": "Downloaded {name}",
@@ -335,7 +335,16 @@
       "statsMatrixLatestStatus": "Latest draft",
       "statsMatrixLatestWords": "Latest words",
       "statsMatrixDiffers": "Differs",
-      "statsDraftTotalsLine": "{drafts} scenes have drafts · {diverged} differ from accepted"
+      "statsDraftTotalsLine": "{drafts} scenes have drafts · {diverged} differ from accepted",
+      "aliasPreview": "Pre-compile alias preview",
+      "aliasPreviewLoading": "Scanning manuscript for @mentions...",
+      "aliasPreviewTitle": "Pre-compile alias preview",
+      "aliasPreviewSummary": "Total @mentions: {total} · Resolved: {resolved} · Unresolved: {unresolved}",
+      "aliasPreviewUnresolved": "Unresolved @mentions",
+      "aliasPreviewScenes": "Scenes with @mentions",
+      "aliasPreviewMore": "... and {count} more",
+      "aliasPreviewMoreScenes": "... and {count} more scenes",
+      "aliasPreviewDone": "Alias preview complete. Compile/export unchanged."
     },
     "chapterLabel": "Chapter",
     "defaultProjectTitle": "My Novel",
@@ -503,7 +512,10 @@
         "name": "Name",
         "aliases": "Aliases / id",
         "kind": "Kind",
-        "empty": "No entities loaded."
+        "empty": "No entities loaded.",
+        "aliasPreview": "Pre-compile alias preview",
+        "aliasPreviewReady": "Alias preview ready. See table below.",
+        "noAliasable": "No characters or locations loaded."
       },
       "entityForm": {
         "aliases": "Aliases (comma-separated)",

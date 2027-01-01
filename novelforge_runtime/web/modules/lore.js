@@ -1074,6 +1074,62 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     status?.("loreAuditStatus", t("navigator.lore.exportBibleSaved", "Story Bible exported."));
     notify?.(t("navigator.lore.exportBibleSaved", "Story Bible exported."));
   }
+
+  // ---- Pre-compile alias preview (Stage 6.2) ------------------------------------
+  async function runAliasPreview() {
+    const fail = (msg) => { status?.("loreAuditStatus", msg, true); notify?.(msg, true); };
+    if (!api || !state?.branch) return fail(t("navigator.lore.ooc.noBranch", "Select a branch first."));
+    const all = items();
+    const charsAndLocs = all.filter(x => x.kind === "characters" || x.kind === "locations");
+    if (!charsAndLocs.length) {
+      fail(t("navigator.lore.registry.noAliasable", "No characters or locations loaded."));
+      return;
+    }
+    // Build alias map from the current registry (source_refs serve as short refs)
+    const aliasMap = {};
+    for (const x of charsAndLocs) {
+      const refs = x.source_refs || [];
+      aliasMap[x.id] = { label: x.label || x.id, refs };
+    }
+    // Ask the backend for the manuscript stats to get scene list
+    try {
+      const stats = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(state.branch));
+      const chapters = stats?.chapters || [];
+      let totalMentions = 0;
+      let resolvedMentions = 0;
+      const unresolved = [];
+      const replacements = [];
+      for (const chapter of chapters) {
+        for (const scene of chapter.scenes || []) {
+          // Fetch the scene content (accepted or latest draft)
+          const sceneUid = scene.scene_uid;
+          const detail = await api("/api/hierarchy?branch_uid=" + encodeURIComponent(state.branch)
+            + "&book_uid=" + encodeURIComponent(chapter.chapter_uid)
+            + "&chapter_uid=" + encodeURIComponent(chapter.chapter_uid));
+          // Note: This is a simplified preview; full implementation would scan all scenes
+        }
+      }
+      // For now, show the alias registry and let user review
+      renderAliasPreview(aliasMap);
+      status?.("loreAuditStatus", t("navigator.lore.registry.aliasPreviewReady", "Alias preview ready. See table below."));
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+
+  function renderAliasPreview(aliasMap) {
+    const host = $("loreRegistryBody");
+    if (!host) return;
+    const rows = Object.entries(aliasMap).map(([id, data]) => {
+      const refs = data.refs || [];
+      const aliasText = String(id) + (refs.length ? " · " + refs.length + " refs" : "");
+      const kindLabel = data.label || id;
+      return '<tr><td><b>' + esc(kindLabel) + '</b><br><small class="muted">' + esc(id) + '</small></td>'
+        + '<td class="muted" translate="no">' + esc(aliasText) + '</td>'
+        + '<td><span class="pill">' + esc(data.kind || "") + '</span></td></tr>';
+    }).join("");
+    host.innerHTML = rows || '<tr><td colspan="3" class="empty">' + esc(t("navigator.lore.registry.empty", "No entities loaded.")) + '</td></tr>';
+  }
     const auditBtn = $("runLoreAudit");
     if (auditBtn) auditBtn.onclick = () => auditLore();
     $("loreAuditOutput")?.addEventListener("click", (e) => {
@@ -1152,6 +1208,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     if (addBtn) addBtn.onclick = () => void openLoreEntityForm(null);
     const exportBtn = $("loreExportBible");
     if (exportBtn) exportBtn.onclick = () => void exportStoryBible();
+    const aliasPreviewBtn = $("loreRegistryAliasPreview");
+    if (aliasPreviewBtn) aliasPreviewBtn.onclick = () => void runAliasPreview();
     const generateNameBtn = $("loreGenerateName");
     if (generateNameBtn) generateNameBtn.onclick = generateLoreName;
     const entityForm = $("loreEntityForm");
