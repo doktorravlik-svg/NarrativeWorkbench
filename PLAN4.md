@@ -40,6 +40,11 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 | Queue cancellation matrix | PARTIAL | lease-token fencing and selected retry tests | Pending/retry/leased/cancel/restart races |
 | Packaging | DONE / recheck on HEAD for CI; PARTIAL for live Windows | wheel checks in workflow | Disposable Windows install/backup/rollback |
 
+
+### Narrative Style / Genre status correction — 2027-01-01
+
+The 2026-12-28 Phase 1 note above is historical and is superseded by the current source audit in docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md. Later code added project/branch/chapter/scene scope persistence and inheritance, named custom preset CRUD with revision fencing and import/export, plus deterministic conflict/precedence/token-estimate preview. It is no longer accurate to say all settings are localStorage-only or that custom preset management is absent. Remaining gaps are listed in the table and the refreshed phase document.
+
 ## Hybrid Memory — required product track
 
 | Subsystem | Status | Acceptance gate |
@@ -56,14 +61,14 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 
 | Subsystem | Status | Acceptance gate |
 |---|---|---|
-| Core style presets | PARTIAL | Unique IDs, compatibility and actual generation binding |
-| Genre catalog | PARTIAL | Deduplicate IDs; every preset resolves to valid Core style |
-| Style Policy | PARTIAL | Readiness and precedence wired into generation |
-| Custom author styles | NOT DONE until verified | CRUD, scope, import/export, versioning and validation |
-| Genre/tone composition | NOT DONE until verified | Primary/secondary genre, tone/intensity and conflict resolution |
-| UI selectors/settings | NOT DONE until verified | Master toggle, presets/custom, scene override, persistence/localization |
-| Conflict inspector/token budget | NOT DONE | Explain precedence/conflicts and compare token cost |
-| Literary style dimensions | NOT DONE until verified | POV distance, description/dialogue density, rhythm, pacing, sensory detail, internal thought, metaphor, formality, restraint, show/tell |
+| Core style presets | PARTIAL | 15 style IDs and generation composer in narrative_style.py | Recheck catalog-to-runtime consistency and visual acceptance |
+| Genre catalog | PARTIAL | 22 genre IDs; advisory style/module mapping in inspect_narrative_style | One genre selector only; no primary/secondary genre or full genre engine activation |
+| Style Policy | DONE / recheck on HEAD for literary guidance | Project/branch/chapter/scene scope resolver, preview, generation API and runtime composer; see narrative_style_scope and generate_e2e tests | Exact-HEAD full suite and browser scope acceptance |
+| Custom author styles | PARTIAL | NarrativeStylePresetStore CRUD, revision/base_revision conflict, import/export; tests/test_narrative_style_presets.py | Dedicated duplicate action and exact-HEAD acceptance |
+| Genre/tone composition | PARTIAL | Single genre, 12 tones, intensity and advisory conflict preview | Primary/secondary genre composition and actual genre-engine activation |
+| UI selectors/settings | PARTIAL | Device override plus project/branch/chapter/scene scopes; style-policy-controls.js | Exact-HEAD browser/mobile/keyboard and full RU/UK/EN locale acceptance |
+| Conflict inspector/token budget | PARTIAL | Deterministic conflict warnings, precedence and approximate token estimate in inspect_narrative_style | Provider-tokenizer/full-prompt budget comparison remains open |
+| Literary style dimensions | DONE / recheck on HEAD | 11 validated prose dimensions in composer and Generate UI | Exact-HEAD suite and browser/mobile acceptance |
 
 Style policy must not override Canon/security. Sampling profiles are separate. Distinguish UI Theme, Editor Style, Narrative Style, Genre, Tone, Model Profile and Writing Profile.
 
