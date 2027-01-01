@@ -652,6 +652,10 @@ header.header-compact #testProvider:hover{border-color:var(--accent);color:var(-
   color:var(--muted);font-size:.6875rem;
 }
 .status-divider{flex:0 0 1px;align-self:stretch;min-width:1px;background:var(--line);opacity:.45;transition:opacity 160ms ease}
+#workspaceStatus.workspace-db-status{font-weight:600;white-space:nowrap}
+#workspaceStatus.storage-ready{color:var(--success,var(--good,#6fbf8f))}
+#workspaceStatus.storage-unavailable{color:var(--danger,var(--bad,#d66b6b))}
+#workspaceStatus.storage-unknown,#workspaceStatus.storage-checking{color:var(--muted)}
 .workspace-status:hover .status-divider,.workspace-status:focus-within .status-divider{opacity:1}
 body.typing .workspace-status .status-divider{opacity:.15}
 body.typing .workspace-status:hover .status-divider,body.typing .workspace-status:focus-within .status-divider{opacity:.7}
