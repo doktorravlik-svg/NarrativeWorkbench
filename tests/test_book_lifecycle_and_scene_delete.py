@@ -1,4 +1,4 @@
-"""Schema 0.2.10: book-level lifecycle cascade + irreversible scene physical delete."""
+"""Schema 0.2.11: book lifecycle cascade + irreversible scene physical delete (introduced in 0.2.10)."""
 import json
 import sqlite3
 import tempfile
