@@ -12,6 +12,7 @@ import { createWorkspaceFeature } from "./modules/workspace.js";
 import { copyTextSafe } from "./modules/dom.js";
 import { createPaletteFeature } from "./modules/palette.js";
 import { createContinuityFeature } from "./modules/continuity.js";
+import { createDetailsFeature } from "./modules/details.js";
 import { createExportFeature } from "./modules/export.js";
 import { createImportFeature } from "./modules/import.js";
 import { createWorldInfoFeature } from "./modules/worldinfo.js";
