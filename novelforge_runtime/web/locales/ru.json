@@ -328,6 +328,9 @@
       "povRequired": "Выберите POV повествования перед экспортом."
     },
     "chapterLabel": "Глава",
+    "defaultProjectTitle": "Мой роман",
+    "defaultBookTitle": "Книга 1",
+    "defaultChapterTitle": "Глава {number}",
     "sceneLabel": "Сцена",
     "selectBranchFirst": "Сначала выберите ветку",
     "nameFor": "Название для",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Причина правки",
     "saveRevision": "Сохранить как новый кандидат",
+    "saveAndAccept": "Сохранить и принять",
+    "nextChapter": "+ Следующая глава",
     "saveInfo": "Сохранение создаёт дочернего кандидата, связанного с выбранной версией. Это не меняет принятую рукопись.",
     "draftCard": {
       "version": "Версия {version}",

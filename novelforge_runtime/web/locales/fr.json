@@ -328,6 +328,9 @@
       "povRequired": "Sélectionnez un point de vue narratif avant l’exportation."
     },
     "chapterLabel": "Chapitre",
+    "defaultProjectTitle": "Mon roman",
+    "defaultBookTitle": "Tome 1",
+    "defaultChapterTitle": "Chapitre {number}",
     "sceneLabel": "Scène",
     "selectBranchFirst": "Sélectionnez d'abord une branche",
     "nameFor": "Nom pour",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Motif de révision",
     "saveRevision": "Enregistrer comme candidat",
+    "saveAndAccept": "Enregistrer et accepter",
+    "nextChapter": "+ Chapitre suivant",
     "saveInfo": "L'enregistrement crée un candidat enfant lié à la version sélectionnée. Cela ne modifie pas le manuscrit accepté.",
     "draftCard": {
       "version": "Version {version}",

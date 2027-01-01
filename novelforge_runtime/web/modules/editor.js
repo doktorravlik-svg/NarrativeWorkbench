@@ -11,6 +11,7 @@ export function createEditor(deps) {
   // saveRevision would create two identical child Candidates and a second
   // accept would fail on the already-accepted draft.
   let saveRevisionInFlight = false;
+  let saveAndAcceptInFlight = false;
   let draftActionInFlight = false;
 
   // Phase 7 slice 3: quiet draft buffer in localStorage.
@@ -220,18 +221,21 @@ export function createEditor(deps) {
     return '<span class="pill provenance prov-' + esc(p.kind) + '" title="' + esc(p.title) + '">' + esc(p.tag) + ' ' + esc(p.description) + '</span>';
   }
 
-  // Candidate actions must never look armed without a selected Candidate
-  // and editor text: extractCanon needs `selected`; saveRevision needs
-  // non-empty content (it also guards branch/target at call time). Synced
-  // here — the module owning `selected` — on every selection/load path,
-  // and re-synced after `withLock` releases `disabled` in its finally.
+  // Candidate actions must never look armed without editor text (or without
+  // a selected Candidate for extractCanon). Save actions can create a quick
+  // chapter target on demand, so they only gate on non-empty editor content.
+  // Synced here — the module owning `selected` — on every selection/load
+  // path, and re-synced after `withLock` releases `disabled` in its finally.
   function syncCandidateActions() {
     const extractBtn = $("extractCanon");
     if (extractBtn) extractBtn.disabled = !(selected && state.branch && state.targetUid);
     const llmBtn = $("extractCanonLlm");
     if (llmBtn) llmBtn.disabled = !(selected && state.branch && state.targetUid);
+    const hasText = !!getEditorContent().trim();
     const saveBtn = $("saveRevision");
-    if (saveBtn) saveBtn.disabled = !(state.branch && state.targetUid && getEditorContent().trim());
+    if (saveBtn) saveBtn.disabled = !hasText;
+    const saveAcceptBtn = $("saveAndAcceptRevision");
+    if (saveAcceptBtn) saveAcceptBtn.disabled = !hasText;
     syncEditParentLabel();
   }
 
@@ -288,6 +292,27 @@ export function createEditor(deps) {
     });
   }
 
+  // When a target loads with no active selection and no unsaved edits, open
+  // the most relevant Candidate automatically: the accepted manuscript if
+  // one exists, otherwise the latest version. Explicit selections (openDraft,
+  // save flows) set `selected` first, so this never overrides them.
+  function autoSelectLatestDraftForEditing() {
+    if (selected || state.editorDirty || !drafts.length) return null;
+    const draft = drafts.find(x => x.status === "accepted") || drafts[drafts.length - 1];
+    if (!draft) return null;
+    selected = draft.draft_uid;
+    setEditorContent(draft.content || "");
+    state.editorDirty = false;
+    updateEditorWordCount();
+    const revisionSelect = $("revision");
+    if (revisionSelect) revisionSelect.value = selected;
+    const agentSource = $("agentSourceDraft");
+    if (agentSource) agentSource.value = selected;
+    highlightSelectedDraft(selected);
+    syncCandidateActions();
+    return draft;
+  }
+
   async function loadDrafts() {
     if (!state.branch || !state.targetUid) return;
     const context = captureNavigationContext(state);
@@ -341,13 +366,14 @@ export function createEditor(deps) {
         : (window.NF_I18N?.t('editor.noCandidatesYet') || 'No Candidates yet. Write an instruction above and generate, or create a manual revision.')) + '</div>';
     $$("[data-action]", $("drafts")).forEach(b => b.onclick = () => draftAction(b.dataset.action, b.dataset.id, b));
     attachReasoningSpoilers();
+    autoSelectLatestDraftForEditing();
     deps.onDraftsLoaded?.();
     syncCandidateActions();
     updateBufferStatus();
   }
 
     const lock = deps.withLock || (async (_id, fn) => fn());
-    const runDraftAction = async (action, uid) => {
+    const runDraftAction = async (action, uid, opts = {}) => {
     try {
       if (action === "select") {
         if (state.editorDirty) {
@@ -374,7 +400,7 @@ export function createEditor(deps) {
       // accepted Candidate is archived; there is no rollback button), and
       // Reject discards the Candidate from the working set — both need an
       // explicit confirmation through the shared dialog.
-      if (action === "accept" || action === "reject") {
+      if ((action === "accept" || action === "reject") && !opts.skipConfirm) {
         const confirmed = await deps.askConfirm({
           title: action === "accept"
             ? window.NF_I18N?.t("editor.acceptConfirmTitle")
@@ -413,17 +439,19 @@ export function createEditor(deps) {
       if (!isNavigationContextCurrent(state, context)) return;
       await loadDrafts();
       if (action === "accept" && deps.loadTimeline) await deps.loadTimeline();
+      return true;
     } catch (e) {
       notify(e.message, true);
+      return false;
     }
     };
 
-    async function draftAction(action, uid, button) {
-      if (action === "select") return runDraftAction(action, uid);
+    async function draftAction(action, uid, button, opts = {}) {
+      if (action === "select") return runDraftAction(action, uid, opts);
       if (draftActionInFlight) return;
       draftActionInFlight = true;
       try {
-        return await lock(button || "drafts", () => runDraftAction(action, uid));
+        return await lock(button || "drafts", () => runDraftAction(action, uid, opts));
       } finally {
         draftActionInFlight = false;
       }
@@ -503,11 +531,13 @@ export function createEditor(deps) {
 
   const runSaveRevision = async () => {
     try {
-      if (!state.branch || !state.targetUid) throw new Error(window.NF_I18N?.t("editor.selectBranchAndTarget") || "Select a branch and writing target first");
       const content = getEditorContent();
       if (!content.trim()) throw new Error(window.NF_I18N?.t("editor.candidateTextEmpty") || "Candidate text is empty");
+      if (typeof deps.ensureQuickChapterTarget === "function") await deps.ensureQuickChapterTarget(content);
+      if (!state.branch || !state.targetUid) throw new Error(window.NF_I18N?.t("editor.selectBranchAndTarget") || "Select a branch and writing target first");
+      const activeContent = getEditorContent() || content;
       const context = captureNavigationContext(state);
-      const d = await api("/api/drafts/manual", { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, content, parent_draft_uid: selected, reason: revisionReason() });
+      const d = await api("/api/drafts/manual", { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, content: activeContent, parent_draft_uid: selected, reason: revisionReason() });
       if (!isNavigationContextCurrent(state, context)) return;
       selected = d.draft.draft_uid;
       notify(window.NF_I18N?.t("editor.newCandidateSaved") || "New immutable Candidate saved");
@@ -518,15 +548,54 @@ export function createEditor(deps) {
       await loadDrafts();
       const created = drafts.find(x => x.draft_uid === selected);
       state.editorFixedVersion = created?.version_no ?? (d.draft?.version_no ?? null);
-      setEditorContent(created?.content || content);
+      setEditorContent(created?.content || activeContent);
       updateEditorWordCount();
     } catch (e) {
       notify(e.message, true);
     }
     };
 
+  const runSaveAndAccept = async () => {
+    try {
+      const content = getEditorContent();
+      if (!content.trim()) throw new Error(window.NF_I18N?.t("editor.candidateTextEmpty") || "Candidate text is empty");
+      if (typeof deps.ensureQuickChapterTarget === "function") await deps.ensureQuickChapterTarget(content);
+      if (!state.branch || !state.targetUid) throw new Error(window.NF_I18N?.t("editor.selectBranchAndTarget") || "Select a branch and writing target first");
+      const activeContent = getEditorContent() || content;
+      const context = captureNavigationContext(state);
+      const currentDraft = drafts.find(x => x.draft_uid === selected);
+      // Reuse the selected Candidate when it is already reviewable and the
+      // buffer has no edits; otherwise save the current text as a new child
+      // Candidate first, keeping the immutable history intact.
+      const needsSave = !selected || state.editorDirty || !currentDraft || !["candidate", "review"].includes(currentDraft.status);
+      let draftUid = selected;
+      if (needsSave) {
+        const d = await api("/api/drafts/manual", { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, content: activeContent, parent_draft_uid: selected, reason: revisionReason() });
+        if (!isNavigationContextCurrent(state, context)) return;
+        draftUid = d.draft.draft_uid;
+        selected = draftUid;
+        $("editReason").value = "";
+      }
+      const accepted = await runDraftAction("accept", draftUid, { skipConfirm: true });
+      if (!accepted) {
+        if (needsSave) await loadDrafts();
+        return;
+      }
+      if (bufferSaveTimer) { clearTimeout(bufferSaveTimer); bufferSaveTimer = null; }
+      clearEditorBuffer();
+      const acceptedDraft = drafts.find(x => x.draft_uid === draftUid);
+      state.editorFixedVersion = acceptedDraft?.version_no ?? null;
+      state.editorDirty = false;
+      setEditorContent(acceptedDraft?.content || activeContent);
+      updateEditorWordCount();
+      syncCandidateActions();
+    } catch (e) {
+      notify(e.message, true);
+    }
+    };
+
     async function saveRevision() {
-      if (saveRevisionInFlight) return;
+      if (saveRevisionInFlight || saveAndAcceptInFlight) return;
       saveRevisionInFlight = true;
       try {
         return await lock("saveRevision", () => runSaveRevision());
@@ -536,12 +605,25 @@ export function createEditor(deps) {
       }
     }
 
+    async function saveAndAcceptRevision() {
+      if (saveAndAcceptInFlight || saveRevisionInFlight || draftActionInFlight) return;
+      saveAndAcceptInFlight = true;
+      try {
+        return await lock("saveAndAcceptRevision", () => runSaveAndAccept());
+      } finally {
+        saveAndAcceptInFlight = false;
+        syncCandidateActions();
+      }
+    }
+
   function bind() {
     $("compare").onclick = compareCandidates;
     $("diffMode").onchange = compareCandidates;
     $("compareA").onchange = compareCandidates;
     $("compareB").onchange = compareCandidates;
     $("saveRevision").onclick = saveRevision;
+    const saveAndAcceptBtn = $("saveAndAcceptRevision");
+    if (saveAndAcceptBtn) saveAndAcceptBtn.onclick = saveAndAcceptRevision;
     syncCandidateActions();
     syncCompareControls();
   }
@@ -1469,5 +1551,5 @@ export function createEditor(deps) {
     return apply;
   }
 
-  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getDrafts: () => drafts.slice(), getEditorContent, replaceBufferKeepingBaseline, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
+  return { loadDrafts, draftAction, renderCandidateDiff, bind, clearSelection, resetForBranch, getSelected, getSelectedDraft, getDrafts: () => drafts.slice(), getEditorContent, replaceBufferKeepingBaseline, getSelectionText, getSelectionSegments, getSelectionAnchor, getCaretAnchor, bindParagraphFocus, refreshParagraphFocus, setParagraphFocus, revealParagraphContaining, clearReceiptHighlight, segmentText, openDraft, saveRevision, saveAndAcceptRevision, updateEditorWordCount, initEditorStyleCustomizer, refreshCompareHint, attemptRestoreEditorBuffer, clearEditorBuffer, readEditorBuffer, writeEditorBuffer, updateBufferStatus, syncBufferStatusFromStorage, discardBufferForTarget };
 }

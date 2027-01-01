@@ -328,6 +328,9 @@
       "povRequired": "Wählen Sie vor dem Export einen narrativen POV aus."
     },
     "chapterLabel": "Kapitel",
+    "defaultProjectTitle": "Mein Roman",
+    "defaultBookTitle": "Band 1",
+    "defaultChapterTitle": "Kapitel {number}",
     "sceneLabel": "Szene",
     "selectBranchFirst": "Wählen Sie zuerst einen Zweig aus",
     "nameFor": "Name für",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Überarbeitungsgrund",
     "saveRevision": "Als neuen Kandidaten speichern",
+    "saveAndAccept": "Speichern & übernehmen",
+    "nextChapter": "+ Nächstes Kapitel",
     "saveInfo": "Beim Speichern wird ein untergeordneter Kandidat erstellt, der mit der ausgewählten Version verknüpft ist. Das angenommene Manuskript wird nicht geändert.",
     "draftCard": {
       "version": "Version {version}",

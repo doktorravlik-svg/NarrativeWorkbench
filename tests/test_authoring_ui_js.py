@@ -520,6 +520,17 @@ assert ".revision-row>.grow{\n  display:flex;\n  align-items:center;\n  gap:8px;
 # lines at saved widths; both rows now wrap with intrinsic button sizing.
 assert "gap:8px;flex-wrap:wrap" in css and ".inspector-heading>span{min-width:0;overflow-wrap:anywhere}" in css, "Inspector heading must keep an 8px gap and wrap the Selected target caption instead of touching the title"
 assert "#panelGenerate .topline{gap:8px;flex-wrap:wrap}" in css and "#panelGenerate #targetInfo{min-width:0;max-width:100%;overflow-wrap:anywhere" in css and "#panelGenerate .toolbar button{flex:0 1 auto;width:auto;max-width:100%;white-space:nowrap}" in css, "Generate target pill must wrap inside the panel and action buttons must keep intrinsic one-line sizing, never stretched or two-line"
+# 2027-01-01 writing UX: auto-load latest Candidate text, one-click quick
+# chapter target, separate Save / Save & Accept buttons and Next chapter.
+assert "function autoSelectLatestDraftForEditing()" in scripts[6] and 'drafts.find(x => x.status === "accepted") || drafts[drafts.length - 1]' in scripts[6] and "autoSelectLatestDraftForEditing();" in scripts[6], "Editor must auto-select the accepted/latest Candidate when a target loads clean with no selection"
+assert 'class="secondary" id="saveRevision" data-i18n="editor.saveRevision" disabled>' in html and 'id="saveAndAcceptRevision"' in html and 'data-i18n="editor.saveAndAccept"' in html and 'class="primary" id="saveAndAcceptRevision"' in html, "Candidate editor must expose secondary Save as new Candidate and primary Save & Accept buttons"
+assert "runSaveAndAccept" in scripts[6] and "opts.skipConfirm" in scripts[6] and 'lock("saveAndAcceptRevision"' in scripts[6] and "saveAndAcceptRevision" in scripts[6], "Save & Accept must reuse the accept flow without the card confirmation prompt and stay serialized"
+assert "async function ensureQuickChapterTarget(content)" in scripts[0] and "ensureQuickChapterTarget," in scripts[0] and "async function createAndOpenNextChapter()" in scripts[0] and 'id="quickNextChapter"' in html and "quickNextChapterBtn" in scripts[0] and 'data-i18n="editor.nextChapter"' in html, "Saving without a target and Next chapter must create the branch/project/book/chapter chain on demand"
+assert ".revision-row #saveAndAcceptRevision," in css and ".writing-toolbar #quickNextChapter{" in css, "New Save & Accept and Next chapter buttons must carry wrapping-safe compact styles"
+for locale_code in ("en", "ru"):
+    locale_text = (ROOT / "novelforge_runtime" / "web" / "locales" / (locale_code + ".json")).read_text(encoding="utf-8")
+    for locale_key in ('"saveAndAccept"', '"nextChapter"', '"defaultProjectTitle"', '"defaultBookTitle"', '"defaultChapterTitle"'):
+        assert locale_key in locale_text, "Missing " + locale_key + " in " + locale_code + " locale"
 for source in scripts:
     with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8", delete=False) as stream:
         stream.write(source)

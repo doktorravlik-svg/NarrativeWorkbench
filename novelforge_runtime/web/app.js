@@ -212,7 +212,7 @@ const i18n=createI18n({$,state:uiState});
 try { await i18n.init(); } catch (e) { console.warn("[i18n] init failed:", e.message); }
 window.NF_I18N=i18n;
 
-const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onDraftsLoaded:()=>sceneHudFeature?.renderSwipe?.(),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
+const editor=createEditor({api,$,$$,esc,status,notify,state:uiState,captureNavigationContext,isNavigationContextCurrent,diff:window.NovelForgeDiff,getEditorContent,setEditorContent,showEditor:()=>setWritingView("editor"),loadTimeline:()=>details.loadTimeline(),toolbarLangFor,ensureQuickChapterTarget,getEditorInstance:()=>editorInstance,withLock,askConfirm,onCandidateAccepted:(action,ce)=>canon.onCandidateAccepted(action,ce),onDraftsLoaded:()=>sceneHudFeature?.renderSwipe?.(),onEditorLangChange:(lang)=>{if(!editorInstance&&window.AutumnNote)initEditor();if(!editorInstance||uiState.editorDirty)return false;const m=$("editor");const c=getEditorContent();try{editorInstance.destroy?.()}catch{/*noop*/}editorInstance=null;if(m)m.innerHTML="";initEditor();editorStyleApply?.();setEditorContent(c);return true;}});
 const {loadDrafts,draftAction,renderCandidateDiff,updateEditorWordCount,initEditorStyleCustomizer,attemptRestoreEditorBuffer,discardBufferForTarget}=editor;
 editorStyleApply = initEditorStyleCustomizer();
 featureRegistry.register("editor", editor, [], { required: true, kind: "core", description: "Main writing surface and Candidate editor", requiredElements: ["#compare", "#diffMode", "#compareA", "#compareB", "#saveRevision"] }); activateFeature("editor");
@@ -605,6 +605,169 @@ async function selectBranch(uid, opts = {}) {
   plannerVectorsClear();
 }
 
+function uiText(key, fallback, vars) {
+  const value = window.NF_I18N?.t(key, vars);
+  return typeof value === "string" && value && value !== key ? value : fallback;
+}
+
+// Quick target creation: a save action with no branch/target must never fail
+// with "select a branch first". Pick the first existing branch (or create
+// `main`), ensure project -> book -> chapter, open that chapter, and hand the
+// typed text back to the editor so saving can proceed exactly as usual.
+async function ensureQuickChapterTarget(content) {
+  const text = typeof content === "string" ? content : getEditorContent();
+  if (!uiState.branch) {
+    let branches = [];
+    try {
+      const listed = await api("/api/branches");
+      branches = Array.isArray(listed?.branches) ? listed.branches : [];
+    } catch { branches = []; }
+    let branchUid = (branches.find(item => item && item.branch_uid) || {}).branch_uid || "";
+    if (!branchUid) {
+      branchUid = "main";
+      await api("/api/branches", { branch_uid: branchUid, story_uid: branchUid, chat_uid: "standalone" });
+      await loadBranches();
+    }
+    await selectBranch(branchUid, { assumeDirtyConfirmed: true });
+  }
+  if (uiState.targetUid) {
+    return { branch: uiState.branch, targetType: uiState.targetType, targetUid: uiState.targetUid, content: text, created: false };
+  }
+  await loadHierarchy();
+  let h = uiState.hierarchyCache || {};
+  let project = h.project || null;
+  if (!project) {
+    const createdProject = await api("/api/hierarchy", {
+      branch_uid: uiState.branch,
+      object_type: "project",
+      parent_uid: null,
+      title: uiText("navigator.defaultProjectTitle", "My Novel"),
+    });
+    project = createdProject?.object || null;
+    await loadHierarchy();
+    h = uiState.hierarchyCache || {};
+    project = h.project || project;
+  }
+  if (!project) throw new Error(uiText("navigator.noProjectYet", "No Project yet."));
+  const books = Array.isArray(h.books) ? h.books : [];
+  let book = books[0] || null;
+  if (!book) {
+    const createdBook = await api("/api/hierarchy", {
+      branch_uid: uiState.branch,
+      object_type: "book",
+      parent_uid: project.project_uid,
+      title: uiText("navigator.defaultBookTitle", "Book 1"),
+    });
+    await loadHierarchy();
+    h = uiState.hierarchyCache || {};
+    const refreshedBooks = Array.isArray(h.books) ? h.books : [];
+    book = refreshedBooks.find(item => item.book_uid === createdBook?.object?.book_uid) || refreshedBooks[0] || createdBook?.object || null;
+  }
+  if (!book) throw new Error(uiText("navigator.noProjectYet", "No Project yet."));
+  const chapters = Array.isArray(h.chapters) ? h.chapters : [];
+  const nextNumber = chapters.filter(item => item.book_uid === book.book_uid).length + 1;
+  const chapterTitle = uiText("navigator.defaultChapterTitle", "Chapter " + nextNumber, { number: nextNumber });
+  const createdChapter = await api("/api/hierarchy", {
+    branch_uid: uiState.branch,
+    object_type: "chapter",
+    parent_uid: book.book_uid,
+    title: chapterTitle,
+  });
+  const chapterUid = createdChapter?.object?.chapter_uid || "";
+  if (!chapterUid) throw new Error(uiText("navigator.noTargetSelected", "No target selected"));
+  await loadHierarchy();
+  // Preserve the typed text through the navigation reset and restore it
+  // immediately after; skip the discard prompt for this deliberate flow.
+  uiState.editorDirty = false;
+  await selectHierarchyTarget("chapter", chapterUid);
+  setEditorContent(text);
+  updateEditorWordCount();
+  return { branch: uiState.branch, targetType: uiState.targetType, targetUid: uiState.targetUid, content: text, created: true, chapterUid };
+}
+
+async function createAndOpenNextChapter() {
+  const chapterLabel = uiText("navigator.chapterLabel", "Chapter");
+  let discardConfirmed = false;
+  if (uiState.editorDirty) {
+    const ok = await askConfirm({
+      title: window.NF_I18N?.t("editor.unsavedChangesTitle"),
+      message: window.NF_I18N?.t("editor.unsavedChangesWarning") || "You have unsaved changes. Discard them?",
+      confirmText: window.NF_I18N?.t("editor.discardChanges"),
+    });
+    if (!ok) return false;
+    discardConfirmed = true;
+  }
+  const prepareNavigation = () => {
+    if (discardConfirmed) discardBufferForTarget();
+    uiState.editorDirty = false;
+  };
+  const notifyChapterCreated = () => {
+    const createdText = window.NF_I18N?.t("navigator.nodeCreated", { type: chapterLabel });
+    notify(createdText && createdText !== "navigator.nodeCreated" ? createdText : chapterLabel + " created");
+  };
+  if (!uiState.branch) {
+    prepareNavigation();
+    const result = await ensureQuickChapterTarget("");
+    if (result?.created) notifyChapterCreated();
+    return true;
+  }
+  await loadHierarchy();
+  const h = uiState.hierarchyCache || {};
+  const books = Array.isArray(h.books) ? h.books : [];
+  if (!h.project || !books.length) {
+    prepareNavigation();
+    uiState.targetUid = null;
+    uiState.targetType = "freeform";
+    uiState.documentUid = null;
+    const result = await ensureQuickChapterTarget("");
+    if (result?.created) notifyChapterCreated();
+    return true;
+  }
+  const chapters = Array.isArray(h.chapters) ? h.chapters : [];
+  const scenes = Array.isArray(h.scenes) ? h.scenes : [];
+  let activeBook = books[0];
+  if (uiState.targetType === "book") {
+    activeBook = books.find(book => book.book_uid === uiState.targetUid) || activeBook;
+  } else if (uiState.targetType === "chapter") {
+    const chapter = chapters.find(item => item.chapter_uid === uiState.targetUid);
+    if (chapter) activeBook = books.find(book => book.book_uid === chapter.book_uid) || activeBook;
+  } else if (uiState.targetType === "scene") {
+    const scene = scenes.find(item => item.scene_uid === uiState.targetUid);
+    const chapter = scene && chapters.find(item => item.chapter_uid === scene.chapter_uid);
+    if (chapter) activeBook = books.find(book => book.book_uid === chapter.book_uid) || activeBook;
+  }
+  if (!activeBook?.book_uid) {
+    prepareNavigation();
+    const result = await ensureQuickChapterTarget("");
+    if (result?.created) notifyChapterCreated();
+    return true;
+  }
+  const nextNumber = chapters.filter(item => item.book_uid === activeBook.book_uid).length + 1;
+  const defaultTitle = uiText("navigator.defaultChapterTitle", "Chapter " + nextNumber, { number: nextNumber });
+  const title = await askText({
+    title: uiText("navigator.addNode", "Add node"),
+    message: uiText("navigator.nameFor", "Name for") + " " + chapterLabel + ":",
+    label: uiText("navigator.nodeName", "Name"),
+    initial: defaultTitle,
+  });
+  if (title == null) return false;
+  const trimmedTitle = String(title).trim();
+  if (!trimmedTitle) return false;
+  const created = await api("/api/hierarchy", {
+    branch_uid: uiState.branch,
+    object_type: "chapter",
+    parent_uid: activeBook.book_uid,
+    title: trimmedTitle,
+  });
+  const chapterUid = created?.object?.chapter_uid || "";
+  if (!chapterUid) throw new Error(uiText("navigator.noTargetSelected", "No target selected"));
+  prepareNavigation();
+  await loadHierarchy();
+  await selectHierarchyTarget("chapter", chapterUid);
+  notifyChapterCreated();
+  return true;
+}
+
 const platform = window.navigator.platform || "";
 const uaPlatform = (/** @type {any} */ (window.navigator).userAgentData?.platform) || "";
 const isMac = /Mac|iPhone|iPad|iPod/.test(platform) || /mac/i.test(uaPlatform);
@@ -648,6 +811,9 @@ const createBranchBtn = $("createBranch"); if (createBranchBtn) createBranchBtn.
     await selectBranch(body.branch_uid);
     notify(window.NF_I18N?.t("forms.branchCreated") || "Branch created");
   } catch (e) { notify(e.message, true); }
+});
+const quickNextChapterBtn = $("quickNextChapter"); if (quickNextChapterBtn) quickNextChapterBtn.onclick = () => withLock("quickNextChapter", async () => {
+  try { await createAndOpenNextChapter(); } catch (e) { notify(e.message, true); }
 });
 const createDocumentBtn = $("createDocument"); if (createDocumentBtn) createDocumentBtn.onclick = () => withLock("createDocument", async () => {
   try {

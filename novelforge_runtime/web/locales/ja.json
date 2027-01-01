@@ -328,6 +328,9 @@
       "povRequired": "エクスポートする前に物語の POV を選択してください。"
     },
     "chapterLabel": "チャプター",
+    "defaultProjectTitle": "私の小説",
+    "defaultBookTitle": "第1巻",
+    "defaultChapterTitle": "第{number}章",
     "sceneLabel": "シーン",
     "selectBranchFirst": "先にブランチを選択してください",
     "nameFor": "対象の名前:",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Revision reason",
     "saveRevision": "Save as new Candidate",
+    "saveAndAccept": "保存して承認",
+    "nextChapter": "+ 次の章",
     "saveInfo": "保存すると、選択したバージョンに紐づく子候補が作成されます。受理済み原稿は変更されません。",
     "draftCard": {
       "version": "バージョン {version}",

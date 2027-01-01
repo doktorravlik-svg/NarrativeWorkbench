@@ -328,6 +328,9 @@
       "povRequired": "Select a narrative POV before exporting."
     },
     "chapterLabel": "Chapter",
+    "defaultProjectTitle": "My Novel",
+    "defaultBookTitle": "Book 1",
+    "defaultChapterTitle": "Chapter {number}",
     "sceneLabel": "Scene",
     "selectBranchFirst": "Select a branch first",
     "nameFor": "Name for",
@@ -1497,6 +1500,8 @@
     "revisionReasonPlaceholder": "manual author revision",
     "newRoot": "new root",
     "saveRevision": "Save as new Candidate",
+    "saveAndAccept": "Save & Accept",
+    "nextChapter": "+ Next chapter",
     "saveInfo": "Saving creates a child Candidate linked to the selected version. It does not change the accepted manuscript.",
     "draftCard": {
       "version": "Version {version}",

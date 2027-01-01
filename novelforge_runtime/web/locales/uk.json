@@ -328,6 +328,9 @@
       "povRequired": "Виберіть POV розповіді перед експортом."
     },
     "chapterLabel": "Глава",
+    "defaultProjectTitle": "Мій роман",
+    "defaultBookTitle": "Книга 1",
+    "defaultChapterTitle": "Розділ {number}",
     "sceneLabel": "Сцена",
     "selectBranchFirst": "Спершу оберіть гілку",
     "nameFor": "Назва для",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Причина правки",
     "saveRevision": "Зберегти як нового кандидата",
+    "saveAndAccept": "Зберегти й прийняти",
+    "nextChapter": "+ Наступний розділ",
     "saveInfo": "Збереження створює дочірнього кандидата, пов'язаного з обраною версією. Не змінює прийнятий рукопис.",
     "draftCard": {
       "version": "Версія {version}",

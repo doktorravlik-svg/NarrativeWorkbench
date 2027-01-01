@@ -328,6 +328,9 @@
       "povRequired": "导出前请选择叙事视角（POV）。"
     },
     "chapterLabel": "章",
+    "defaultProjectTitle": "我的小说",
+    "defaultBookTitle": "第 1 卷",
+    "defaultChapterTitle": "第 {number} 章",
     "sceneLabel": "场景",
     "selectBranchFirst": "请先选择分支",
     "nameFor": "名称：",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Revision reason",
     "saveRevision": "Save as new Candidate",
+    "saveAndAccept": "保存并接受",
+    "nextChapter": "+ 下一章",
     "saveInfo": "保存将创建链接到所选版本的子候选，不会更改已接受的手稿。",
     "draftCard": {
       "version": "版本 {version}",

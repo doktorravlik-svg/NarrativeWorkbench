@@ -788,6 +788,10 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 }
 .writing-toolbar #editorWordCount.bad::before{background:var(--warn,#d6a34a)}
 
+.writing-toolbar #quickNextChapter{
+  flex:0 0 auto;width:auto;padding:5px 10px;font-size:.75rem;
+  min-height:28px;white-space:nowrap;
+}
 .writing-toolbar #breadcrumb{
   flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;
   gap:6px;margin-top:2px;padding:3px 10px;border-radius:0 6px 6px 0;
@@ -864,6 +868,7 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .revision-row .swipe-picker{
   flex:0 0 auto;
 }
+.revision-row #saveAndAcceptRevision,
 .revision-row #editorSplitToggle,
 .revision-row #saveRevision{
   flex:0 0 auto;

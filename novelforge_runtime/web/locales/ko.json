@@ -328,6 +328,9 @@
       "povRequired": "내보내기 전에 서술 POV를 선택하세요."
     },
     "chapterLabel": "챕터",
+    "defaultProjectTitle": "내 소설",
+    "defaultBookTitle": "제1권",
+    "defaultChapterTitle": "제{number}장",
     "sceneLabel": "장면",
     "selectBranchFirst": "먼저 브랜치를 선택하세요",
     "nameFor": "이름 지정:",
@@ -1495,6 +1498,8 @@
     },
     "revisionReason": "Revision reason",
     "saveRevision": "Save as new Candidate",
+    "saveAndAccept": "저장 및 승인",
+    "nextChapter": "+ 다음 장",
     "saveInfo": "저장하면 선택한 버전에 연결된 하위 후보가 생성됩니다. 수락된 원고는 변경되지 않습니다.",
     "draftCard": {
       "version": "버전 {version}",
