@@ -97,6 +97,34 @@ class ManuscriptStatsTests(unittest.TestCase):
         self.assertEqual(stats["totals"]["scenes"], 2)
         self.assertEqual(stats["totals"]["gap_scenes"], 2)
 
+    def test_latest_draft_matrix_fields(self):
+        a = self.fx.adapter
+        self.fx.accept(self.fx.scene["scene_uid"], "Accepted text.")
+        # latest draft differs from accepted
+        a.create_draft("b1", "scene", self.fx.scene["scene_uid"],
+                       "Accepted text. Plus a new draft sentence.",
+                       a.get_state_version("b1"), source_type="manual")
+        # scene2 has only an unaccepted draft
+        a.create_draft("b1", "scene", self.fx.scene2["scene_uid"],
+                       "Draft only scene.",
+                       a.get_state_version("b1"), source_type="manual")
+        stats = a.get_branch_manuscript_stats("b1")
+        totals = stats["totals"]
+        self.assertEqual(totals["draft_scenes"], 2)
+        self.assertEqual(totals["draft_diverged_scenes"], 2)
+        chapter = stats["chapters"][0]
+        by_uid = {s["scene_uid"]: s for s in chapter["scenes"]}
+        s1 = by_uid[self.fx.scene["scene_uid"]]
+        self.assertTrue(s1["has_accepted"])
+        self.assertIsNotNone(s1["latest_draft"])
+        self.assertEqual(s1["latest_draft"]["status"], "candidate")
+        self.assertTrue(s1["latest_draft"]["differs_from_accepted"])
+        self.assertGreater(s1["latest_draft"]["words"], s1["words"])
+        s2 = by_uid[self.fx.scene2["scene_uid"]]
+        self.assertFalse(s2["has_accepted"])
+        self.assertTrue(s2["latest_draft"]["differs_from_accepted"])
+
+
 
 class _Client:
     provider_name = "mock-provider"

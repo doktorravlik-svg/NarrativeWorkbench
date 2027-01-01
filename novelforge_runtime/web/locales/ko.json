@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
       "statsWords": "words",
       "statsGaps": "Compile gaps",
-      "povRequired": "내보내기 전에 서술 POV를 선택하세요."
+      "povRequired": "내보내기 전에 서술 POV를 선택하세요.",
+      "statsMatrixTitle": "승인본 vs 초안 매트릭스(작성자 보기)",
+      "statsMatrixHint": "작성자용 보기입니다. Compile/export는 계속 승인된 내러티브 텍스트와 POV/ACL 규칙을 사용합니다.",
+      "statsMatrixChapter": "챕터",
+      "statsMatrixScene": "장면",
+      "statsMatrixAccepted": "승인됨",
+      "statsMatrixAcceptedWords": "단어 수(승인본)",
+      "statsMatrixLatestStatus": "최신 초안",
+      "statsMatrixLatestWords": "단어 수(초안)",
+      "statsMatrixDiffers": "다름",
+      "statsDraftTotalsLine": "{drafts}개 장면에 초안 있음 · {diverged}개가 승인본과 다름"
     },
     "chapterLabel": "챕터",
     "defaultProjectTitle": "내 소설",

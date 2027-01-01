@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
       "statsWords": "words",
       "statsGaps": "Compile gaps",
-      "povRequired": "Select a narrative POV before exporting."
+      "povRequired": "Select a narrative POV before exporting.",
+      "statsMatrixTitle": "Accepted vs draft matrix (author view)",
+      "statsMatrixHint": "Authoring view only. Compile/export still uses accepted narrative text and POV/ACL rules.",
+      "statsMatrixChapter": "Chapter",
+      "statsMatrixScene": "Scene",
+      "statsMatrixAccepted": "Accepted",
+      "statsMatrixAcceptedWords": "Accepted words",
+      "statsMatrixLatestStatus": "Latest draft",
+      "statsMatrixLatestWords": "Latest words",
+      "statsMatrixDiffers": "Differs",
+      "statsDraftTotalsLine": "{drafts} scenes have drafts · {diverged} differ from accepted"
     },
     "chapterLabel": "Chapter",
     "defaultProjectTitle": "My Novel",

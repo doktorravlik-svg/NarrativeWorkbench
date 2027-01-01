@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} слів · {sentences} речень · прийнято сцен {accepted}/{scenes} · прогалин {gaps}",
       "statsWords": "слів",
       "statsGaps": "Прогалини збірки",
-      "povRequired": "Виберіть POV розповіді перед експортом."
+      "povRequired": "Виберіть POV розповіді перед експортом.",
+      "statsMatrixTitle": "Матриця: прийнятий текст vs чернетки (вигляд автора)",
+      "statsMatrixHint": "Лише для роботи автора. Compile/export і надалі використовують прийнятий narrative-текст і правила POV/ACL.",
+      "statsMatrixChapter": "Розділ",
+      "statsMatrixScene": "Сцена",
+      "statsMatrixAccepted": "Прийнято",
+      "statsMatrixAcceptedWords": "Слів (прийнято)",
+      "statsMatrixLatestStatus": "Остання чернетка",
+      "statsMatrixLatestWords": "Слів (чернетка)",
+      "statsMatrixDiffers": "Відрізняється",
+      "statsDraftTotalsLine": "{drafts} сцен з чернетками · {diverged} відрізняються від прийнятого"
     },
     "chapterLabel": "Глава",
     "defaultProjectTitle": "Мій роман",

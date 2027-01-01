@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
       "statsWords": "words",
       "statsGaps": "Compile gaps",
-      "povRequired": "エクスポートする前に物語の POV を選択してください。"
+      "povRequired": "エクスポートする前に物語の POV を選択してください。",
+      "statsMatrixTitle": "承認済み vs 下書き マトリクス（作者ビュー）",
+      "statsMatrixHint": "作者向け表示のみ。Compile/export は引き続き承認済みのナラティブ本文と POV/ACL ルールを使用します。",
+      "statsMatrixChapter": "章",
+      "statsMatrixScene": "シーン",
+      "statsMatrixAccepted": "承認済み",
+      "statsMatrixAcceptedWords": "語数（承認済み）",
+      "statsMatrixLatestStatus": "最新の下書き",
+      "statsMatrixLatestWords": "語数（下書き）",
+      "statsMatrixDiffers": "差分あり",
+      "statsDraftTotalsLine": "{drafts} シーンに下書きあり · {diverged} 件が承認済みと異なる"
     },
     "chapterLabel": "チャプター",
     "defaultProjectTitle": "私の小説",

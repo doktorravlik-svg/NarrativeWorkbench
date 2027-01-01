@@ -158,10 +158,23 @@ class AnalyticsDiffMetricsMixin:
                 "AND ts.lifecycle_state='tombstoned') "
                 "ORDER BY b.order_index,c.order_index,c.chapter_number,s.order_index,s.scene_uid",
                 (branch_uid, branch_uid))
+        latest_rows = self.db.query(
+            "SELECT d.scene_uid,d.draft_uid,d.status,d.version_no,d.content "
+            "FROM writing_scene_drafts d "
+            "JOIN (SELECT scene_uid, MAX(version_no) AS max_v "
+            "      FROM writing_scene_drafts WHERE branch_uid=? GROUP BY scene_uid) m "
+            "ON m.scene_uid=d.scene_uid AND m.max_v=d.version_no "
+            "WHERE d.branch_uid=?",
+            (branch_uid, branch_uid))
+        latest_by_scene = {}
+        for lr in latest_rows:
+            latest_by_scene[lr["scene_uid"]] = lr
+
         chapters = {}
         order = []
         total = {"words": 0, "sentences": 0, "scenes": 0,
-                 "accepted_scenes": 0, "gap_scenes": 0}
+                 "accepted_scenes": 0, "gap_scenes": 0,
+                 "draft_scenes": 0, "draft_diverged_scenes": 0}
         for row in rows:
             chapter_key = row["chapter_uid"]
             if chapter_key not in chapters:
@@ -175,12 +188,30 @@ class AnalyticsDiffMetricsMixin:
                 order.append(chapters[chapter_key])
             words = sentences = 0
             has_text = False
+            accepted_content = ""
             if row["accepted_content"] is not None:
-                content = row["accepted_content"] or ""
-                words = len([t for t in tokenize_narrative(content)
+                accepted_content = row["accepted_content"] or ""
+                words = len([t for t in tokenize_narrative(accepted_content)
                              if not t.isdigit()])
-                sentences = len(split_narrative_sentences(content))
-                has_text = bool(content.strip())
+                sentences = len(split_narrative_sentences(accepted_content))
+                has_text = bool(accepted_content.strip())
+            latest = latest_by_scene.get(row["scene_uid"])
+            latest_info = None
+            latest_differs = False
+            if latest is not None:
+                latest_content = latest["content"] or ""
+                latest_words = len([t for t in tokenize_narrative(latest_content)
+                                    if not t.isdigit()])
+                latest_sentences = len(split_narrative_sentences(latest_content))
+                latest_differs = (latest_content != accepted_content)
+                latest_info = {
+                    "draft_uid": latest["draft_uid"],
+                    "status": latest["status"],
+                    "version_no": latest["version_no"],
+                    "words": latest_words,
+                    "sentences": latest_sentences,
+                    "differs_from_accepted": latest_differs,
+                }
             chapters[chapter_key]["words"] += words
             chapters[chapter_key]["sentences"] += sentences
             chapters[chapter_key]["scenes"].append({
@@ -190,6 +221,7 @@ class AnalyticsDiffMetricsMixin:
                 "has_accepted": has_text,
                 "words": words,
                 "sentences": sentences,
+                "latest_draft": latest_info,
             })
             total["scenes"] += 1
             total["words"] += words
@@ -198,6 +230,10 @@ class AnalyticsDiffMetricsMixin:
                 total["accepted_scenes"] += 1
             else:
                 total["gap_scenes"] += 1
+            if latest_info is not None:
+                total["draft_scenes"] += 1
+                if latest_differs:
+                    total["draft_diverged_scenes"] += 1
         return {"branch_uid": branch_uid, "scope": "accepted_text_only",
                 "totals": total, "chapters": order}
 

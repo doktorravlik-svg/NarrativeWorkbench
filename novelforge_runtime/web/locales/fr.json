@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
       "statsWords": "words",
       "statsGaps": "Compile gaps",
-      "povRequired": "Sélectionnez un point de vue narratif avant l’exportation."
+      "povRequired": "Sélectionnez un point de vue narratif avant l’exportation.",
+      "statsMatrixTitle": "Matrice : accepté vs brouillon (vue auteur)",
+      "statsMatrixHint": "Vue auteur uniquement. Compile/export utilise toujours le texte narratif accepté et les règles POV/ACL.",
+      "statsMatrixChapter": "Chapitre",
+      "statsMatrixScene": "Scène",
+      "statsMatrixAccepted": "Accepté",
+      "statsMatrixAcceptedWords": "Mots (accepté)",
+      "statsMatrixLatestStatus": "Dernier brouillon",
+      "statsMatrixLatestWords": "Mots (brouillon)",
+      "statsMatrixDiffers": "Diffère",
+      "statsDraftTotalsLine": "{drafts} scènes ont des brouillons · {diverged} diffèrent du texte accepté"
     },
     "chapterLabel": "Chapitre",
     "defaultProjectTitle": "Mon roman",

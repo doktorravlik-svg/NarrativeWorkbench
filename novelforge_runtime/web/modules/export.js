@@ -188,7 +188,13 @@ export function createExportFeature(deps) {
         "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
         { words: totals.words ?? 0, sentences: totals.sentences ?? 0,
           accepted: totals.accepted_scenes ?? 0, scenes: totals.scenes ?? 0,
-          gaps: totals.gap_scenes ?? 0 })) + "</p></div>");
+          gaps: totals.gap_scenes ?? 0 })) + '</p>'
+      + ((totals.draft_scenes ?? 0) > 0
+        ? '<p class="muted">' + escHtml(t("navigator.export.statsDraftTotalsLine",
+            "{drafts} scenes have drafts · {diverged} differ from accepted",
+            { drafts: totals.draft_scenes ?? 0, diverged: totals.draft_diverged_scenes ?? 0 })) + '</p>'
+        : '')
+      + '</div>');
     for (const chapter of chapters) {
       const gaps = (chapter.scenes || []).filter(s => !s.has_accepted)
         .map(s => escHtml(s.title || s.scene_uid));
@@ -199,6 +205,38 @@ export function createExportFeature(deps) {
           ? '<p class="muted">' + escHtml(t("navigator.export.statsGaps", "Compile gaps")) +
             ": " + gaps.join(" · ") + "</p>"
           : "") + "</div>");
+    }
+
+    const matrixRows = [];
+    for (const chapter of chapters) {
+      for (const scene of (chapter.scenes || [])) {
+        const latest = scene.latest_draft || null;
+        const latestStatus = latest ? String(latest.status || "") : "";
+        const latestWords = latest ? Number(latest.words || 0) : 0;
+        const differs = !!(latest && latest.differs_from_accepted);
+        matrixRows.push('<tr>'
+          + '<td>' + escHtml(chapter.chapter_title || chapter.chapter_uid) + '</td>'
+          + '<td>' + escHtml(scene.title || scene.scene_uid) + '</td>'
+          + '<td>' + escHtml(scene.has_accepted ? t("common.yes", "yes") : t("common.no", "no")) + '</td>'
+          + '<td>' + escHtml(String(scene.words ?? 0)) + '</td>'
+          + '<td>' + escHtml(latestStatus || "—") + '</td>'
+          + '<td>' + escHtml(latest ? String(latestWords) : "—") + '</td>'
+          + '<td>' + escHtml(differs ? t("common.yes", "yes") : t("common.no", "no")) + '</td>'
+          + '</tr>');
+      }
+    }
+    if (matrixRows.length) {
+      parts.push('<details class="advanced-details"><summary>' + escHtml(t("navigator.export.statsMatrixTitle", "Accepted vs draft matrix (author view)")) + '</summary>'
+        + '<p class="muted">' + escHtml(t("navigator.export.statsMatrixHint", "Authoring view only. Compile/export still uses accepted narrative text and POV/ACL rules.")) + '</p>'
+        + '<div class="stats-matrix-wrap"><table class="stats-matrix-table"><thead><tr>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixChapter", "Chapter")) + '</th>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixScene", "Scene")) + '</th>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixAccepted", "Accepted")) + '</th>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixAcceptedWords", "Accepted words")) + '</th>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixLatestStatus", "Latest draft")) + '</th>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixLatestWords", "Latest words")) + '</th>'
+        + '<th scope="col">' + escHtml(t("navigator.export.statsMatrixDiffers", "Differs")) + '</th>'
+        + '</tr></thead><tbody>' + matrixRows.join("") + '</tbody></table></div></details>');
     }
     host.innerHTML = parts.join("");
   }

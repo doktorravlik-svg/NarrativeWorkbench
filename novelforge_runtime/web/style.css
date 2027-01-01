@@ -1358,6 +1358,12 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 #panelGenerate .toolbar button{flex:0 1 auto;width:auto;max-width:100%;white-space:nowrap}
 #panelGenerate #generateCompactToggle{min-width:28px;min-height:28px;flex:0 0 auto}
 #panelGenerate.generate-compact [data-generate-secondary="1"]{display:none !important}
+
+/* Stage 6.2: manuscript stats accepted-vs-draft matrix (author view). */
+.stats-matrix-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.stats-matrix-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
+.stats-matrix-table th,.stats-matrix-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.stats-matrix-table th{color:var(--muted);font-weight:600;white-space:nowrap}
 #prompt,#agentPrompt{min-height:96px;resize:vertical}
 
 .advanced-details{border:1px solid var(--field-line);border-radius:8px;background:var(--panel2);padding:0 10px}

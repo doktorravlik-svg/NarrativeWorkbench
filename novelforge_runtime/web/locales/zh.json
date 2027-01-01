@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
       "statsWords": "words",
       "statsGaps": "Compile gaps",
-      "povRequired": "导出前请选择叙事视角（POV）。"
+      "povRequired": "导出前请选择叙事视角（POV）。",
+      "statsMatrixTitle": "已接受 vs 草稿矩阵（作者视图）",
+      "statsMatrixHint": "仅供作者查看。Compile/export 仍使用已接受的叙事文本和 POV/ACL 规则。",
+      "statsMatrixChapter": "章节",
+      "statsMatrixScene": "场景",
+      "statsMatrixAccepted": "已接受",
+      "statsMatrixAcceptedWords": "字词数（已接受）",
+      "statsMatrixLatestStatus": "最新草稿",
+      "statsMatrixLatestWords": "字词数（草稿）",
+      "statsMatrixDiffers": "有差异",
+      "statsDraftTotalsLine": "{drafts} 个场景有草稿 · {diverged} 个与已接受版本不同"
     },
     "chapterLabel": "章",
     "defaultProjectTitle": "我的小说",

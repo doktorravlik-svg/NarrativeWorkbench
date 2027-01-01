@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} слов · {sentences} предложений · принято сцен {accepted}/{scenes} · пробелов {gaps}",
       "statsWords": "слов",
       "statsGaps": "Пробелы сборки",
-      "povRequired": "Выберите POV повествования перед экспортом."
+      "povRequired": "Выберите POV повествования перед экспортом.",
+      "statsMatrixTitle": "Матрица: принятый текст vs черновики (вид автора)",
+      "statsMatrixHint": "Только для работы автора. Compile/export по-прежнему используют принятый narrative-текст и правила POV/ACL.",
+      "statsMatrixChapter": "Глава",
+      "statsMatrixScene": "Сцена",
+      "statsMatrixAccepted": "Принято",
+      "statsMatrixAcceptedWords": "Слов (принято)",
+      "statsMatrixLatestStatus": "Последний черновик",
+      "statsMatrixLatestWords": "Слов (черновик)",
+      "statsMatrixDiffers": "Отличается",
+      "statsDraftTotalsLine": "{drafts} сцен с черновиками · {diverged} отличаются от принятого"
     },
     "chapterLabel": "Глава",
     "defaultProjectTitle": "Мой роман",

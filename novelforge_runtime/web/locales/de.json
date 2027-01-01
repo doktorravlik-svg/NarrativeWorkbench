@@ -325,7 +325,17 @@
       "statsTotalsLine": "{words} words · {sentences} sentences · {accepted}/{scenes} scenes accepted · {gaps} gaps",
       "statsWords": "words",
       "statsGaps": "Compile gaps",
-      "povRequired": "Wählen Sie vor dem Export einen narrativen POV aus."
+      "povRequired": "Wählen Sie vor dem Export einen narrativen POV aus.",
+      "statsMatrixTitle": "Matrix: Akzeptiert vs. Entwurf (Autorensicht)",
+      "statsMatrixHint": "Nur Autorensicht. Compile/Export verwendet weiterhin akzeptierten Narrative-Text und POV/ACL-Regeln.",
+      "statsMatrixChapter": "Kapitel",
+      "statsMatrixScene": "Szene",
+      "statsMatrixAccepted": "Akzeptiert",
+      "statsMatrixAcceptedWords": "Wörter (akzeptiert)",
+      "statsMatrixLatestStatus": "Letzter Entwurf",
+      "statsMatrixLatestWords": "Wörter (Entwurf)",
+      "statsMatrixDiffers": "Abweichend",
+      "statsDraftTotalsLine": "{drafts} Szenen haben Entwürfe · {diverged} weichen vom akzeptierten Text ab"
     },
     "chapterLabel": "Kapitel",
     "defaultProjectTitle": "Mein Roman",
