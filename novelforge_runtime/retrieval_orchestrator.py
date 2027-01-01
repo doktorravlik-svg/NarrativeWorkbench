@@ -356,7 +356,7 @@ def preview_retrieval(
     if degraded:
         notes.append("Semantic/vector channel is not available; lexical channels used.")
     elif "vector" in channels:
-        notes.append("Vector channel uses local model2vec embeddings over authorized sources; text is re-materialized from canonical storage.")
+        notes.append("Vector candidates were collected from sources authorized during preview; final canonical revalidation is still required before production generation.")
     if strict_pov and isinstance(pov_used, str) and pov_used.strip():
         notes.append("Strict POV is ON: retrieval is filtered by the provided POV character and source policy/ACL.")
     elif not strict_pov:
