@@ -8,8 +8,20 @@ function digest(value) {
     return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function entryDigest(uid, content) {
-    return digest(Buffer.from(JSON.stringify([uid, content]), 'utf8'));
+function canonicalJson(value) {
+    if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+    if (value && typeof value === 'object') {
+        return '{' + Object.keys(value).sort().map(key =>
+            JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+    }
+    return JSON.stringify(value);
+}
+
+function entryDigest(entry) {
+    const uid = entry.uid;
+    const resource = Object.fromEntries(
+        Object.entries(entry).filter(([key]) => key !== 'source_policy' && key !== 'host_revision'));
+    return digest(Buffer.from(canonicalJson({ uid, resource }), 'utf8'));
 }
 
 /**
@@ -75,7 +87,7 @@ export async function readAuthoritativeWorldInfoSnapshot(worldsDirectory, worldN
             throw new Error(`World Info contains duplicate entry UID ${String(uid)}`);
         }
         seenUids.add(identity);
-        entries.push({ uid, source_hash: entryDigest(uid, value.content) });
+        entries.push({ uid, source_hash: entryDigest(value) });
     }
 
     return {
