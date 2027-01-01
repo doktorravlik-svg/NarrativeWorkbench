@@ -63,7 +63,7 @@ assert 'presetEl.value = ""' in scripts[6] and 'bind("cfgEditorParaIndent", "par
 # --- Phase 7 slice 2 (Editor highlights): toggleable CSS Custom Highlight overlays ---
 highlights_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "highlights.js").read_text(encoding="utf-8")
 assert 'id="toggleHighlightRepeats"' in html and 'id="toggleHighlightEntities"' in html and 'id="highlightsStatus"' in html and 'editor.highlights.title' in html and 'editor.highlights.repeatsToggle' in html and 'editor.highlights.entitiesToggle' in html, "Checks panel must expose the repeated-phrase and Lore-name highlight toggles with a status line (Phase 7 slice 2)"
-assert 'import { createHighlightFeature } from "./modules/highlights.js";' in scripts[0] and 'featureRegistry.register("highlights", highlights, ["mentions", "editor"]);' in scripts[0] and 'activateFeature("highlights");' in scripts[0] and 'nf-editor-content-replaced' in scripts[0], "App entry must register and activate the highlight feature through Feature Registry and signal editor content replacement for re-painting"
+assert 'import { createHighlightFeature } from "./modules/highlights.js";' in scripts[0] and 'featureRegistry.register("highlights", highlights, ["mentions", "editor"]' in scripts[0] and 'activateFeature("highlights");' in scripts[0] and 'nf-editor-content-replaced' in scripts[0], "App entry must register and activate the highlight feature through Feature Registry and signal editor content replacement for re-painting"
 assert 'export function createHighlightFeature' in highlights_js and 'CSS.highlights' in highlights_js and 'nf-repeat-highlight' in highlights_js and 'nf-entity-highlight' in highlights_js and '/api/repeated-phrases' in highlights_js, "Highlight overlays must paint through the CSS Custom Highlight API from the read-only repeated-phrases stems endpoint"
 assert '["characters", "locations"]' in highlights_js and 'getItems' in highlights_js and 'MAX_RANGES = 400' in highlights_js and 'DEBOUNCE_MS = 350' in highlights_js, "Entity highlights must come from mentions.getItems() characters/locations only, capped and debounced"
 assert 'innerHTML' not in highlights_js and 'createElement' not in highlights_js and 'el.textContent' in highlights_js, "Highlights must never inject markup into the editor DOM or serialize into the saved buffer"
@@ -831,7 +831,7 @@ export_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "export.js").read
 assert 'export function createExportFeature' in export_js and '"/api/export"' in export_js and 'renderMarkdownFragment' in export_js, "Export module must call /api/export and render previews through markdown.js"
 assert 'id="exportPanel"' in html and 'id="exportPreset"' in html and 'id="exportFormat"' in html and 'id="exportMode"' in html and 'id="exportPreview"' in html and 'id="exportDownload"' in html and 'id="exportPreviewOutput"' in html, "Navigator must expose the Compile/Export panel with preset/format/mode/preview/download controls"
 assert 'id="exportIncludeTitles"' in html and 'id="exportMarkMissing"' in html and 'id="exportExpandMentions"' in html and 'id="exportIncludeProvenance"' in html, "Export panel must expose titles/missing/mentions/provenance toggles"
-assert 'createExportFeature' in scripts[0] and 'featureRegistry.register("export", exportFeature)' in scripts[0] and 'activateFeature("export")' in scripts[0], "App entry must wire the export feature"
+assert 'createExportFeature' in scripts[0] and 'featureRegistry.register("export", exportFeature' in scripts[0] and 'activateFeature("export")' in scripts[0], "App entry must wire the export feature"
 assert '"/modules/export.js": ("modules/export.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Export module must be registered in the static whitelist"
 assert 'function refresh()' in export_js, "Export feature must expose a refresh() alias"
 
@@ -839,7 +839,7 @@ assert 'function refresh()' in export_js, "Export feature must expose a refresh(
 import_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "import.js").read_text(encoding="utf-8")
 assert 'export function createImportFeature' in import_js and '"/api/import"' in import_js and 'askConfirm' in import_js, "Import module must call /api/import behind an explicit confirmation"
 assert 'id="importPanel"' in html and 'id="importFile"' in html and 'id="importMode"' in html and 'id="importReason"' in html and 'id="importPreview"' in html and 'id="importConfirm"' in html and 'id="importPreviewOutput"' in html, "Navigator must expose the Import panel with file/mode/reason/preview/confirm controls"
-assert 'createImportFeature' in scripts[0] and 'featureRegistry.register("import", importFeature)' in scripts[0] and 'activateFeature("import")' in scripts[0], "App entry must wire the import feature"
+assert 'createImportFeature' in scripts[0] and 'featureRegistry.register("import", importFeature' in scripts[0] and 'activateFeature("import")' in scripts[0], "App entry must wire the import feature"
 assert '"/modules/import.js": ("modules/import.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Import module must be registered in the static whitelist"
 assert 'function refresh()' in import_js, "Import feature must expose a refresh() alias"
 
@@ -899,7 +899,7 @@ assert 'id="presetSave"' in html and 'id="presetDelete"' in html and 'id="preset
 assert 'id="mixPrimary"' in html and 'id="mixWeirdness"' in html and 'id="mixModel"' in html and 'id="mixFlavors"' in html and 'id="mixApply"' in html, "Genre Mixer must expose primary/weirdness/model/flavors/apply controls"
 assert 'id="presetFile"' in html and 'id="presetStExport"' in html and 'id="presetStImport"' in html and 'id="presetRole"' in html and 'id="presetBind"' in html and 'id="presetUnbind"' in html, "SillyTavern exchange and binding controls must be present"
 assert 'id="generatePreset"' in html and 'id="presetRoleGenerate"' in html, "Generate form must expose the preset select and binding-role select"
-assert 'createPresetsFeature' in scripts[0] and 'featureRegistry.register("presets", presetsFeature)' in scripts[0] and 'activateFeature("presets")' in scripts[0], "App entry must wire the presets feature"
+assert 'createPresetsFeature' in scripts[0] and 'featureRegistry.register("presets", presetsFeature' in scripts[0] and 'activateFeature("presets")' in scripts[0], "App entry must wire the presets feature"
 assert '"/modules/presets.js": ("modules/presets.js"' in (ROOT / "novelforge_runtime" / "web_helpers.py").read_text(encoding="utf-8"), "Presets module must be registered in the static whitelist"
 assert 'function refresh()' in presets_js and 'getSelectedUid' in presets_js, "Presets feature must expose refresh() and getSelectedUid()"
 assert "preset_uid" in scripts[0] and "generatePreset" in scripts[0], "Generate payload must forward preset_uid from the Generate select"
@@ -994,7 +994,7 @@ assert '"dom.receiptShow"' in receipts_js and '"dom.receiptTitle"' in receipts_j
 entities_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8")
 assert 'entity.popover.pinReference' in entities_js and 'onPinEntity' in entities_js and 'data-pin-entity' not in entities_js or 'dataset.pinEntity' in entities_js, "Entity popover must offer Pin reference through the injected onPinEntity callback"
 assert 'onPinEntity:(entity)=>receipts?.pinEntity?.(entity)' in scripts[0], "App entry must wire the entity popover pin button into the receipt feature (late-bound)"
-assert 'createReceiptFeature' in scripts[0] and 'featureRegistry.register("receipts", receipts, ["mentions", "editor"])' in scripts[0] and 'activateFeature("receipts")' in scripts[0] and 'onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()' in scripts[0], "App entry must wire receipts and re-decorate after Audit/Editorial renders"
+assert 'createReceiptFeature' in scripts[0] and 'featureRegistry.register("receipts", receipts, ["mentions", "editor"]' in scripts[0] and 'activateFeature("receipts")' in scripts[0] and 'onFindingsRendered:()=>receipts?.decorateFindingsOutput?.()' in scripts[0], "App entry must wire receipts and re-decorate after Audit/Editorial renders"
 assert '_lastReceiptData' in scripts[17] and 'card._receiptData = subjects[i]' in scripts[17] and 'card._receiptData' in receipts_js, "Receipt subjects must ride DOM node properties (details.js attaches, receipts.js reads), never markup"
 assert 'document.createElement("section")' in receipts_js and 'pinCard.replaceChildren()' in receipts_js, "Pinned card must be built with DOM builders, not markup strings"
 assert 'addEventListener("pointerdown"' in receipts_js and 'setPointerCapture' in receipts_js, "Pinned card header must drag with pointer capture"
@@ -1099,12 +1099,54 @@ assert 'requiredElements: ["#helpBtn", "#helpDialog"]' in _app_js and '"#writerB
 assert 'requiredElements: ["#connection", "#diagnosticsOutput", "#workspaceStatus", "#runtimeProfileStatus"]' in _app_js, "Status Board must preflight its unguarded status-render targets"
 assert 'requiredElements: ["#commandSearch", "#commandResults", "#commandPalette"]' in _app_js, "Command Palette must preflight its search and results surface"
 
+# 6.1 audit: every declared requiredElements selector must resolve to a real index.html node.
+_index_ids = set(re.findall(r'id="([^"]+)"', html))
+_index_data_attrs = set(re.findall(r'\b(data-[a-zA-Z0-9_:-]+)(?=[\s=>])', html))
+_app_required = []
+for _m in re.finditer(r'requiredElements\s*:\s*\[(.*?)\]', _app_js, re.S):
+    _app_required.extend([a or b for a, b in re.findall(r'"([^"]+)"|\'([^\']+)\'', _m.group(1))])
+assert _app_required, "Feature Registry requiredElements audit: no selectors parsed from app.js"
+_missing_req = []
+for _sel in _app_required:
+    if _sel.startswith('#') and not any(c in _sel for c in ' +>[].,:'):
+        if _sel[1:] not in _index_ids:
+            _missing_req.append(_sel)
+    elif _sel.startswith('[data-') and _sel.endswith(']'):
+        _attr = _sel[1:-1].split('=')[0].split(']')[0]
+        if _attr not in _index_data_attrs:
+            _missing_req.append(_sel)
+    else:
+        _id_tokens = re.findall(r'#([A-Za-z_][A-Za-z0-9_-]*)', _sel)
+        _data_tokens = re.findall(r'(data-[a-zA-Z0-9_:-]+)', _sel)
+        if _id_tokens and not all(t in _index_ids for t in _id_tokens):
+            _missing_req.append(_sel)
+        elif _data_tokens and not all(t in _index_data_attrs for t in _data_tokens):
+            _missing_req.append(_sel)
+        elif not _id_tokens and not _data_tokens:
+            _missing_req.append(_sel + " (unsupported selector shape for static audit)")
+assert not _missing_req, f"Feature Registry requiredElements selectors missing from index.html: {_missing_req}"
+# Selection menu is intentionally document-level (no static mount element); all other feature registrations declare requiredElements.
+_reg_names = re.findall(r'featureRegistry\.register\("([^"]+)"', _app_js)
+_missing_required_decl = []
+for _name in _reg_names:
+    _marker = f'featureRegistry.register("{_name}"'
+    _pos = _app_js.find(_marker)
+    if _pos < 0:
+        _missing_required_decl.append(_name + " (not found)")
+        continue
+    # registration options end at the next activate/register boundary for this block.
+    _window = _app_js[_pos:_pos + 700]
+    if "requiredElements:" not in _window and _name != "selection-menu":
+        _missing_required_decl.append(_name)
+assert not _missing_required_decl, f"Feature registrations missing requiredElements (only selection-menu may omit): {_missing_required_decl}"
+assert 'featureRegistry.register("selection-menu", selectionMenuFeature, ["editor"]);' in _app_js, "selection-menu remains document-level; if a static mount is added, declare requiredElements" 
+
 assert 'if (entry.status === "active") return entry.feature' in _registry_js, "Repeated activation must be idempotent"
 assert 'unloadable: typeof feature.destroy === "function"' in _registry_js, "Registry must not claim unload support without a real destroy() method"
 assert "window.NF_FEATURE_REGISTRY = featureRegistry" in _app_js, "Feature status snapshot must be inspectable by diagnostics"
 assert 'featureRegistry.register("editor", editor, [], { required: true, kind: "core"' in _app_js and 'activateFeature("editor")' in _app_js, "Editor startup must be registered as a required core feature"
 assert 'featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core"' in _app_js, "Details must declare its continuity dependency and remain required"
-assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"])' in _app_js, "Lore must declare its entity/mention dependencies"
+assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"]' in _app_js, "Lore must declare its entity/mention dependencies"
 
 
 # --- Feature Registry lifecycle: safe optional-module teardown and rebinding. ---

@@ -272,29 +272,29 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
   }
 },loadCanonProposals:()=>canon.loadCanonProposals?.()});
 canon.setOnApply(async () => { await mentions.loadContinuityIndex(); loreFeature?.render(); });
-featureRegistry.register("entities", entities, [], { required: true, kind: "core", description: "Entity and character references used across writing tools" }); activateFeature("entities");
-featureRegistry.register("mentions", mentions, ["entities"], { required: true, kind: "core", description: "Mention index used by Lore and editor integrations" }); activateFeature("mentions");
-featureRegistry.register("lore", loreFeature, ["mentions", "entities"]); activateFeature("lore");
-featureRegistry.register("highlights", highlights, ["mentions", "editor"]); activateFeature("highlights");
+featureRegistry.register("entities", entities, [], { required: true, kind: "core", description: "Entity and character references used across writing tools", requiredElements: ["#entityPopover"] }); activateFeature("entities");
+featureRegistry.register("mentions", mentions, ["entities"], { required: true, kind: "core", description: "Mention index used by Lore and editor integrations", requiredElements: ["#mentionMenu"] }); activateFeature("mentions");
+featureRegistry.register("lore", loreFeature, ["mentions", "entities"], { kind: "core", description: "Lore, canon audit, ledger policy and event-link surfaces", requiredElements: ["#loreAuditOutput", "#loreCount"] }); activateFeature("lore");
+featureRegistry.register("highlights", highlights, ["mentions", "editor"], { kind: "optional", description: "Cliche highlights and synonym replacement controls", requiredElements: ["#clicheList", "#highlightsStatus"] }); activateFeature("highlights");
 editor.bindParagraphFocus();
 const rewriteFeature = createRewriteFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,withLock});
-featureRegistry.register("rewrite", rewriteFeature, ["editor"]); activateFeature("rewrite");
+featureRegistry.register("rewrite", rewriteFeature, ["editor"], { kind: "optional", description: "Inline selection rewrite (AI dial)", requiredElements: ["#rewriteDial", "#rewriteSelectionBtn"] }); activateFeature("rewrite");
 const sceneSplitMergeFeature = createSceneSplitMergeFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,loadHierarchy,loadDetails,loadBranches,selectSceneFromBoard:selectHierarchyTarget,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock});
-featureRegistry.register("scene-split-merge", sceneSplitMergeFeature, ["editor"]); activateFeature("scene-split-merge");
+featureRegistry.register("scene-split-merge", sceneSplitMergeFeature, ["editor"], { kind: "optional", description: "Split and merge scene actions", requiredElements: ["#splitSceneBtn", "#mergeSceneBtn"] }); activateFeature("scene-split-merge");
 const branchCompareFeature = createBranchCompareFeature({$,api,state:uiState,status,notify,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock});
-featureRegistry.register("branch-compare", branchCompareFeature, ["editor"]); activateFeature("branch-compare");
+featureRegistry.register("branch-compare", branchCompareFeature, ["editor"], { kind: "optional", description: "Branch diff compare and merge apply", requiredElements: ["#compareBranchesBtn", "#branchDiffOutput"] }); activateFeature("branch-compare");
 const corkboardFeature = createCorkboardFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,requestMove,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 const plotGridFeature = createPlotGridFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 // Phase 8.4: contradiction receipts + Pinned Reference. `receipts` is
 // declared before entities (onPinEntity late-binds), so details.js — created
 // earlier — receives the decorate hook through this same late binding.
 const receipts = createReceiptFeature({$,api,state:uiState,editor,mentions,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid),openDraft:(uid)=>editor.openDraft(uid),captureNavigationContext,isNavigationContextCurrent});
-featureRegistry.register("receipts", receipts, ["mentions", "editor"]); activateFeature("receipts");
+featureRegistry.register("receipts", receipts, ["mentions", "editor"], { kind: "optional", description: "Receipt/editorial slices and entity pin card", requiredElements: ["#receiptSliceAudit", "#entityPinCard"] }); activateFeature("receipts");
 // Phase 8.5: Global Find & Replace (Checks) + Branch/Knowledge graphs.
 // `branchGraphFeature` is referenced by the Navigator deps above through a
 // late-bound arrow, so creation order here is safe.
 const findReplaceFeature = createFindReplaceFeature({$,api,state:uiState,esc,status,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,selectHierarchyTarget,selectDocument,selectSceneFromBoard:(uid)=>selectHierarchyTarget("scene", uid)});
-featureRegistry.register("find-replace", findReplaceFeature, ["editor"]); activateFeature("find-replace");
+featureRegistry.register("find-replace", findReplaceFeature, ["editor"], { kind: "optional", description: "Find and replace panel", requiredElements: ["#findReplaceFind", "#findReplaceReplace"] }); activateFeature("find-replace");
 const selectionMenuFeature = createSelectionMenuFeature({
   $, api, state: uiState, status, notify, editor, highlights, rewriteFeature,
   sceneSplitMergeFeature, loreFeature, details, workspace,
@@ -361,7 +361,7 @@ const sceneBlueprintFeature = createSceneBlueprintFeature({
   $, api, state: uiState, status, saveWriting,
   captureNavigationContext, isNavigationContextCurrent, withLock,
 });
-featureRegistry.register("scene-blueprint", sceneBlueprintFeature, ["editor"]); activateFeature("scene-blueprint");
+featureRegistry.register("scene-blueprint", sceneBlueprintFeature, ["editor"], { kind: "optional", description: "Scene blueprint templates and checklist", requiredElements: ["#sceneBlueprintPanel"] }); activateFeature("scene-blueprint");
 const writerBlockFeature = createWriterBlockFeature({
   $, state: uiState, i18n, status, copyTextSafe,
   captureNavigationContext, isNavigationContextCurrent,
@@ -374,39 +374,39 @@ featureRegistry.register("writer-block-helper", writerBlockFeature, [], {
 });
 activateFeature("writer-block-helper");
 const regexPostFeature = createRegexPostFeature({ $, status });
-featureRegistry.register("regex-post", regexPostFeature); activateFeature("regex-post");
+featureRegistry.register("regex-post", regexPostFeature, [], { kind: "optional", description: "Regex post-processing rules", requiredElements: ["#regexPostRules", "#regexPostAdd"] }); activateFeature("regex-post");
 // Phase 4: Relationship Matrix, Tension Curve, Semantic Search (read-only).
 const relationshipMatrixFeature = createRelationshipMatrixFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("relationship-matrix", relationshipMatrixFeature); activateFeature("relationship-matrix");
+featureRegistry.register("relationship-matrix", relationshipMatrixFeature, [], { kind: "optional", description: "Relationship matrix panel", requiredElements: ["#relationshipMatrixPanel", "#refreshRelationshipMatrix"] }); activateFeature("relationship-matrix");
 const tensionCurveFeature = createTensionCurveFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("tension-curve", tensionCurveFeature); activateFeature("tension-curve");
+featureRegistry.register("tension-curve", tensionCurveFeature, [], { kind: "optional", description: "Tension curve panel", requiredElements: ["#tensionCurvePanel", "#refreshTensionCurve"] }); activateFeature("tension-curve");
 const semanticSearchFeature = createSemanticSearchFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("semantic-search", semanticSearchFeature); activateFeature("semantic-search");
+featureRegistry.register("semantic-search", semanticSearchFeature, [], { kind: "optional", description: "Semantic search panel", requiredElements: ["#semanticSearchPanel", "#semanticSearchRun"] }); activateFeature("semantic-search");
 const retrievalFeature = createRetrievalFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("retrieval-preview", retrievalFeature); activateFeature("retrieval-preview");
+featureRegistry.register("retrieval-preview", retrievalFeature, [], { kind: "optional", description: "Retrieval preview panel", requiredElements: ["#retrievalRun", "#retrievalResults"] }); activateFeature("retrieval-preview");
 // Phase 5: pre-export readiness checklist (read-only).
 const exportReadinessFeature = createExportReadinessFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("export-readiness", exportReadinessFeature); activateFeature("export-readiness");
+featureRegistry.register("export-readiness", exportReadinessFeature, [], { kind: "optional", description: "Export readiness checklist panel", requiredElements: ["#exportReadinessPanel", "#exportReadinessRun"] }); activateFeature("export-readiness");
 // Phase 5: chronology jump warning (read-only).
 const chronologyFeature = createChronologyFeature({ $, api, state: uiState, status, esc });
-featureRegistry.register("chronology", chronologyFeature); activateFeature("chronology");
-featureRegistry.register("branch-graph", branchGraphFeature); activateFeature("branch-graph");
+featureRegistry.register("chronology", chronologyFeature, [], { kind: "optional", description: "Chronology check panel", requiredElements: ["#chronologyPanel", "#chronologyRun"] }); activateFeature("chronology");
+featureRegistry.register("branch-graph", branchGraphFeature, [], { kind: "optional", description: "Branch and knowledge graph canvases", requiredElements: ["#branchGraphCanvas", "#knowledgeGraph"] }); activateFeature("branch-graph");
 // Built-in help («?» in the header): static copy from the help.*
 // dictionary keys, rendered on first open; no backend involved.
 featureRegistry.register("help", helpFeature, [], { kind: "optional", description: "Built-in localized help dialog", requiredElements: ["#helpBtn", "#helpDialog"] }); activateFeature("help");
 featureRegistry.register("canon", canon, ["editor"], { required: true, kind: "core", description: "Canon proposal and acceptance workflow", requiredElements: ["#extractCanon", "#refreshCanon"] }); activateFeature("canon");
 featureRegistry.register("status-board", statusboard, [], { required: true, kind: "core", description: "Provider status and runtime health indicators", requiredElements: ["#connection", "#diagnosticsOutput", "#workspaceStatus", "#runtimeProfileStatus"] }); activateFeature("status-board");
 featureRegistry.register("workspace", workspace, [], { required: true, kind: "core", description: "Three-pane authoring workspace and navigation state", requiredElements: ["#workspace", "#navResize", "#inspectorResize", "[data-inspector-tab]", "[data-nav-tab]"] }); activateFeature("workspace");
-featureRegistry.register("corkboard", corkboardFeature); activateFeature("corkboard");
-featureRegistry.register("plot-grid", plotGridFeature); activateFeature("plot-grid");
+featureRegistry.register("corkboard", corkboardFeature, [], { kind: "optional", description: "Corkboard writing view", requiredElements: ["#corkboardBoard", "#refreshCorkboard"] }); activateFeature("corkboard");
+featureRegistry.register("plot-grid", plotGridFeature, [], { kind: "optional", description: "Plot grid writing view", requiredElements: ["#plotGridMatrix", "#refreshPlotGrid"] }); activateFeature("plot-grid");
 featureRegistry.register("palette", palette, ["editor"], { requiredElements: ["#commandSearch", "#commandResults", "#commandPalette"] }); activateFeature("palette");
 featureRegistry.register("continuity", continuity, [], { required: true, kind: "core", description: "Continuity definitions and review state", requiredElements: ["#loadLocationTimeline", "#locationTimelineOutput", "#loadEventLinks", "#eventLinksOutput", "#runImpactAnalysis", "#impactOutput", "#locationTimelineCharacter", "#locationTimelineBook", "#eventLinkFilter"] }); activateFeature("continuity");
 featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core", description: "Scene and chapter details", requiredElements: ["#loadDetails", "#saveMetadata", "#metaTitle", "#metaPov", "#metaLocation", "#metaTime", "#continuityEditor", "#applyContinuityJson", "#continuityJson", "#saveContinuity", "#saveOutline", "#outline", "#saveTargetCount", "#metaTargetWords", "#metaTargetChars", "#addNote", "#noteType", "#noteContent", "#addBeat", "#beatType", "#beatContent", "#runEditorialReview", "#editorialOutput", "#runAudit", "#auditOutput", "#previewContext", "#contextMode", "#contextBudget", "#contextOutput"] }); activateFeature("details");
-featureRegistry.register("export", exportFeature); activateFeature("export");
-featureRegistry.register("import", importFeature); activateFeature("import");
-featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration", description: "World Info interoperability" }); activateFeature("world-info");
-featureRegistry.register("presets", presetsFeature); activateFeature("presets");
-featureRegistry.register("settings", settingsFeature, [], { required: true, kind: "core", description: "Application and module settings" }); activateFeature("settings");
+featureRegistry.register("export", exportFeature, [], { kind: "optional", description: "Manuscript export controls", requiredElements: ["#exportDownload", "#exportPreview"] }); activateFeature("export");
+featureRegistry.register("import", importFeature, [], { kind: "optional", description: "Manuscript import controls", requiredElements: ["#importConfirm", "#importPreview"] }); activateFeature("import");
+featureRegistry.register("world-info", worldInfoFeature, [], { kind: "integration", description: "World Info interoperability", requiredElements: ["#worldInfoFile", "#worldInfoExport"] }); activateFeature("world-info");
+featureRegistry.register("presets", presetsFeature, [], { kind: "optional", description: "Preset catalog and generation preset controls", requiredElements: ["#generatePreset", "#presetName"] }); activateFeature("presets");
+featureRegistry.register("settings", settingsFeature, [], { required: true, kind: "core", description: "Application and module settings", requiredElements: ["#settingsDialog"] }); activateFeature("settings");
 document.addEventListener("keydown", e => { if (e.isComposing || e.keyCode === 229) return; handleWorkspaceShortcut(e, {
   openCommandPalette: () => palette.openCommandPalette(),
   closeCommandPalette: () => palette.closeCommandPalette(),
