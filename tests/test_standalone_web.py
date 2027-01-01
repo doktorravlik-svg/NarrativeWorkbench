@@ -1457,6 +1457,31 @@ class AuthoringWebTests(unittest.TestCase):
         _, result = self.request("/api/agent-roles/cancel", {"request_uid": "req-active"})
         self.assertTrue(result["cancelled"])
 
+    def test_health_reports_sqlite_probe_independently_of_provider(self):
+        status, body = self.request("/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["adapter"], "ready")
+        self.assertEqual(body["storage"], {
+            "kind": "sqlite", "ok": True, "status": "ready"})
+        # The mock provider health is not used as the SQLite readiness signal.
+        self.assertFalse(body["provider"]["ok"])
+
+    def test_health_reports_sqlite_read_failure_without_hiding_runtime(self):
+        original = self.adapter.list_branches
+        self.adapter.list_branches = lambda: (_ for _ in ()).throw(OSError("private db path"))
+        try:
+            status, body = self.request("/api/health")
+        finally:
+            self.adapter.list_branches = original
+        self.assertEqual(status, 200)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["adapter"], "unavailable")
+        self.assertEqual(body["storage"]["kind"], "sqlite")
+        self.assertFalse(body["storage"]["ok"])
+        self.assertEqual(body["storage"]["status"], "unavailable")
+        self.assertEqual(body["storage"]["error_type"], "OSError")
+        self.assertNotIn("private db path", json.dumps(body))
+
     def test_rejects_non_loopback_bind(self):
         with self.assertRaises(ValueError):
             create_server(self.adapter, self.runtime, host="0.0.0.0")
