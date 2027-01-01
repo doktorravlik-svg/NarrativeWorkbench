@@ -297,6 +297,9 @@ jobs:
           PYTHONPATH=. python tests/test_retrieval_writing_bridge.py
       - name: Test explicit narrative knowledge ACL policy
         run: PYTHONPATH=. python tests/test_narrative_knowledge_acl.py
+      - name: Install optional Snowball benchmark dependency
+        run: python -m pip install snowballstemmer
+
       - name: Run isolated P2 morphology and short-query benchmark
         run: python scripts/benchmark_p2_morphology_and_short.py --documents 24 --output "${{ runner.temp }}/p2-morphology-benchmark.json"
 
