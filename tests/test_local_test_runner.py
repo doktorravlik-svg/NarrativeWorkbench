@@ -149,13 +149,13 @@ class LocalTestRunnerTests(unittest.TestCase):
         )
         for relative in paths:
             source = (ROOT / relative).read_text(encoding="utf-8")
-            definitions = set(re.findall(r"(?m)^def (test_[A-Za-z0-9_]+)\\(", source))
+            definitions = set(re.findall(r"(?m)^def (test_[A-Za-z0-9_]+)\(", source))
             main_match = re.search(
-                r'(?m)^if __name__\\s*==\\s*["\\']__main__["\\']\\s*:', source)
+                r'(?m)^if __name__\s*==\s*["\']__main__["\']\s*:', source)
             self.assertIsNotNone(main_match, relative)
-            main = source[main_match.end():].split("\\nload_tests", 1)[0]
+            main = source[main_match.end():].split("\nload_tests", 1)[0]
             calls = set(re.findall(
-                r"(?m)^\\s+(test_[A-Za-z0-9_]+)\\(\\)", main))
+                r"(?m)^\s+(test_[A-Za-z0-9_]+)\(\)", main))
             self.assertEqual(definitions, calls,
                 (relative, "uninvoked", sorted(definitions - calls),
                  "undefined", sorted(calls - definitions)))
