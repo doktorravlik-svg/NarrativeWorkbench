@@ -1,654 +1,618 @@
-<!-- Generated from Git tree b49676081e8ed8e986d096fc025bce6f2a4e0239; includes tracked files and directories. -->
+# NarrativeWorkbench tracked file tree
 
-```text
-NarrativeWorkbench
+Generated from branch `work/novelforge-output-contract-e1-e8` at commit `12835ef1485adfd5b69c4e51dfab5adab4259367`.
 
-├── .agents/
-│   └── skills/
-│       ├── novelforge-adapter/
-│       │   └── SKILL.md
-│       └── novelforge-ui/
-│           ├── references/
-│           │   ├── design-tokens.md
-│           │   ├── project-structure.md
-│           │   └── vendor-contracts.md
-│           └── SKILL.md
-├── .gitattributes
-├── .github/
-│   └── workflows/
-│       ├── adapter-tests.yml
-│       └── ui-visual-e2e.yml
-├── .gitignore
-├── AGENTS.md
-├── behavioral_scenarios.json
-├── benchmarks/
-│   └── retrieval/
-│       ├── estaran_acceptance_v1.json
-│       ├── estaran_corpus_smoke.json
-│       ├── estaran_extended_v1.json
-│       └── estaran_smoke.json
-├── budget_measure.py
-├── build_portable_runtime.bat
-├── compat_check.py
-├── contract_smoke_check.py
-├── data/
-│   └── providers.example.json
-├── DETAILED_CORE_AND_ADAPTER.md
-├── docs/
-│   ├── ACTOR_RESOLUTION_BLAST_RADIUS_CONTEXT_PACK_2026-12-22.md
-│   ├── ADAPTER_0.1.5_P0_PROGRESS.md
-│   ├── ADAPTER_0.1.5_P0_SPEC.md
-│   ├── ADAPTER_0.1.5_P1_BRANCH_MANAGER_DESIGN.md
-│   ├── ADAPTER_0.1.7_CHAPTER_SCENE_ENGINE_DESIGN.md
-│   ├── ADAPTER_MODULE_MAP.md
-│   ├── AGENT_REPORT_PERSISTENCE_DESIGN.md
-│   ├── AGENT_ROLES.md
-│   ├── APP_JS_MODULE_SPLIT_PLAN.md
-│   ├── APPEARANCE_SQLITE_OPENERS.md
-│   ├── BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md
-│   ├── CANDIDATE_GENERATION_WORKFLOW.md
-│   ├── CHAPTER_SUMMARY_ROLLUP_0.1.27_CONTRACT.md
-│   ├── chapter_synopsis_contract.md
-│   ├── CONTEXT_SEARCH_SNAPSHOT_CONSISTENCY.md
-│   ├── CONTINUITY_DECLARATIONS_UI.md
-│   ├── CONTINUITY_TIMELINES_AND_IMPACT.md
-│   ├── CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md
-│   ├── DOCX_EXPORT_AND_HELP_REFRESH_2026-12-20.md
-│   ├── DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md
-│   ├── DURABLE_SUMMARY_QUEUE_0.1.26.md
-│   ├── E1_RAW_OUTPUT_VALIDATOR_NOTES.md
-│   ├── EPISTEMIC_KNOWLEDGE_CONTRACT_0.2.3.md
-│   ├── ESTARAN_REFERENCE_GUIDE_RU.md
-│   ├── ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md
-│   ├── ESTARAN_REFERENCE_PROJECT.md
-│   ├── EVENT_ACTOR_RESOLUTIONS_0.2.9.md
-│   ├── EXTERNAL_RESEARCH_REFRESH_2026-12-23.md
-│   ├── FREEFORM_MANUSCRIPT_CANDIDATES.md
-│   ├── GENRE_EXPANSION_2026-12-27.md
-│   ├── GENRE_LOCALE_SQLITE_AUDIT_2026-12-27.md
-│   ├── GRAPH_BACKEND_RESEARCH.md
-│   ├── HYBRID_NARRATIVE_MEMORY_2026-12-27.md
-│   ├── HYBRID_RETRIEVAL_RUNBOOK.md
-│   ├── ISOLATED_DEVELOPMENT_PLAN_E1_E8.md
-│   ├── KNOWLEDGE_ACL_REVEAL_AND_TEMPORAL_AUDIT_2026-12-22.md
-│   ├── LIGHTWEIGHT_UI_OPTIONS_2026-12-04.md
-│   ├── LIVE_KOBOLDCPP_BEHAVIORAL_GATE.md
-│   ├── LOCAL_ACCEPTANCE.md
-│   ├── LOCAL_ST_KOBOLD_SMOKE.md
-│   ├── LOCAL_TESTING_AND_DIAGNOSTICS_2026-12-05.md
-│   ├── LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md
-│   ├── MARKDOWN_PREVIEW_SECURITY_PLAN_2026-12-04.md
-│   ├── MEMORY_ARCHITECTURE_REVIEW_2026-12-22.md
-│   ├── MEMORY_LIFECYCLE_QUEUE_RECALL_ROADMAP_2026-12-22.md
-│   ├── MODEL_PROVIDERS.md
-│   ├── MODULE_CONTEXT_INJECTION_DESIGN.md
-│   ├── MODULE_STYLE_POLICY.md
-│   ├── NARRATIVE_KNOWLEDGE_ACL_PLAN3.md
-│   ├── NARRATIVE_STYLE_CONTROLS_PHASE1.md
-│   ├── OPTIONAL_MODULES.md
-│   ├── PERFORMANCE_DEPENDENCIES_AUDIT_2026-12-21.md
-│   ├── PLAN3_IMPLEMENTATION_PROTOTYPE_UI_AUDIT_2026-12-28.md
-│   ├── PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md
-│   ├── PROJECT_HANDOFF_2026-12-04.md
-│   ├── PROJECT_HANDOFF_2026-12-05.md
-│   ├── PROJECT_LANDSCAPE_2026-12-23.md
-│   ├── RECORD_DEPENDENCY_GRAPH_AUDIT_2026-12-21.md
-│   ├── REFERENCE_PROJECTS_REVIEW_2026-12-04.md
-│   ├── RETRIEVAL_BOUNDARY_PLAN3.md
-│   ├── RETRIEVAL_LEDGER_BRIDGE_PLAN3.md
-│   ├── RETRIEVAL_WRITING_BRIDGE_PLAN3.md
-│   ├── REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md
-│   ├── REVIEW_RECOMMENDATIONS3_AUDIT_2026-12-22.md
-│   ├── SEARCH_MORPHOLOGY_TRIGRAM_AND_VALIDATION_DEPENDENCIES_2026-12-22.md
-│   ├── SILLYTAVERN_1_19_1_INTEGRATION_AUDIT.md
-│   ├── SILLYTAVERN_1_20_1_PROVIDER_DISPATCH_AUDIT.md
-│   ├── SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md
-│   ├── SQLITE_CONNECTION_INVENTORY.md
-│   ├── STAGE2C_CONTRACT_MOVE.md
-│   ├── STANDALONE_KOBOLDCPP_QUICKSTART.md
-│   ├── STANDALONE_KOBOLDCPP_RUNTIME_PLAN.md
-│   ├── SUMMARY_QUEUE_USER_GUIDE_RU.md
-│   ├── SUMMARY_TAINT_0.2.7.md
-│   ├── UI_LIBRARIES_AND_NOVEL_PROJECTS_AUDIT_2026-12-04.md
-│   ├── UI_MODULE_AUDIT_2026-12-05.md
-│   ├── UI_STATE_INVENTORY_2026-12-04.md
-│   ├── UI_UX_AUDIT_2026-12-23.md
-│   ├── UX_UI_2_0_ARCHITECTURE.md
-│   ├── WORLD_INFO_SOURCE_POLICY_CONTRACT_0.2.8.md
-│   └── WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md
-├── examples/
-│   └── estaran_reference_project.json
-├── exported.json
-├── LICENSE
-├── local_test_runner.bat
-├── MIGRATION_0.2.0_DESIGN.md
-├── models/
-│   ├── blink-int8/
-│   │   ├── config.json
-│   │   ├── manifest.json
-│   │   ├── model.safetensors
-│   │   ├── README.md
-│   │   └── tokenizer.json
-│   └── shimmer/
-│       ├── config_sentence_transformers.json
-│       ├── config.json
-│       ├── manifest.json
-│       ├── model.safetensors
-│       ├── modules.json
-│       ├── README.md
-│       └── tokenizer.json
-├── novelforge_adapter/
-│   ├── __init__.py
-│   ├── agent_reports.py
-│   ├── analytics_diff_metrics.py
-│   ├── analytics_narrative.py
-│   ├── analytics.py
-│   ├── branches_cherry_pick.py
-│   ├── branches.py
-│   ├── candidates.py
-│   ├── canon_proposals.py
-│   ├── chapter_rollup_archive.py
-│   ├── chapter_synopsis_worker.py
-│   ├── common.py
-│   ├── context.py
-│   ├── continuity_review_index.py
-│   ├── continuity_review_lifecycle.py
-│   ├── continuity_review.py
-│   ├── contracts/
-│   │   ├── __init__.py
-│   │   └── chapter_summary.py
-│   ├── drafts.py
-│   ├── editorial_review.py
-│   ├── event_actor_resolutions.py
-│   ├── freeform.py
-│   ├── impact_graph_pack.py
-│   ├── impact_graph_visibility.py
-│   ├── impact_graph.py
-│   ├── ledger_impact_preview.py
-│   ├── ledger_purge.py
-│   ├── ledger.py
-│   ├── lifecycle.py
-│   ├── literal_search.py
-│   ├── memory_queue_rollup.py
-│   ├── memory_queue_worker.py
-│   ├── memory_queue.py
-│   ├── morphology.py
-│   ├── orchestration.py
-│   ├── ordering.py
-│   ├── placement_backfill.py
-│   ├── reveal_conditions.py
-│   ├── schema.py
-│   ├── search.py
-│   ├── source_policy.py
-│   ├── sql/
-│   │   └── novelforge_adapter.sql
-│   ├── sqlite_snapshot.py
-│   ├── state_conditions.py
-│   ├── summary_projection.py
-│   ├── synopsis_validation.py
-│   ├── tests_compat.py
-│   ├── world_info_policy_lock.py
-│   ├── world_info.py
-│   ├── writing_audit.py
-│   ├── writing_project_config.py
-│   ├── writing_scene_lifecycle.py
-│   ├── writing_scene_mutations.py
-│   ├── writing_sidecars.py
-│   └── writing.py
-├── novelforge_adapter.sql
-├── novelforge_adapter0_1_10.py
-├── novelforge_adapter0.1.4.py
-├── novelforge_contract.schema.json
-├── novelforge_fields.registry.json
-├── novelforge_maintenance.py
-├── novelforge_menu.bat
-├── novelforge_output_contract.py
-├── novelforge_runtime/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── add_locale.bat
-│   ├── agent_roles.py
-│   ├── backup.py
-│   ├── canon_extract.py
-│   ├── cli.py
-│   ├── core_prompt.py
-│   ├── data/
-│   │   ├── novelforge_fields.registry.json
-│   │   └── NovelForge_v2.2.4.json
-│   ├── declared_continuity_module.py
-│   ├── diagnostics.py
-│   ├── exporter_common.py
-│   ├── exporter_epub.py
-│   ├── exporter_office.py
-│   ├── exporter.py
-│   ├── file_lock.py
-│   ├── hybrid_retrieval.py
-│   ├── importer.py
-│   ├── koboldcpp_client.py
-│   ├── mcp_server.py
-│   ├── mention_projection.py
-│   ├── module_context.py
-│   ├── module_contracts.py
-│   ├── module_policy_host.py
-│   ├── module_policy.py
-│   ├── narrative_dna.py
-│   ├── narrative_style.py
-│   ├── observer_facade.py
-│   ├── preset_png.py
-│   ├── presets_catalog.json
-│   ├── presets_sillytavern.py
-│   ├── presets.py
-│   ├── profiles.py
-│   ├── providers.py
-│   ├── retrieval_benchmark.py
-│   ├── retrieval_boundary.py
-│   ├── retrieval_fts_baseline.py
-│   ├── retrieval_ledger_bridge.py
-│   ├── retrieval_model_ranker.py
-│   ├── retrieval_model_verify.py
-│   ├── retrieval_orchestrator.py
-│   ├── retrieval_vector_store.py
-│   ├── retrieval_writing_bridge.py
-│   ├── rewrite.py
-│   ├── rolling_backup.py
-│   ├── runtime_helpers.py
-│   ├── runtime.py
-│   ├── token_usage.py
-│   ├── web/
-│   │   ├── app.js
-│   │   ├── companion.css
-│   │   ├── diff.js
-│   │   ├── global.d.ts
-│   │   ├── index.html
-│   │   ├── jsconfig.json
-│   │   ├── locales/
-│   │   │   ├── de.json
-│   │   │   ├── en.json
-│   │   │   ├── fr.json
-│   │   │   ├── ja.json
-│   │   │   ├── ko.json
-│   │   │   ├── regions.json
-│   │   │   ├── ru.json
-│   │   │   ├── uk.json
-│   │   │   └── zh.json
-│   │   ├── modern-layer.css
-│   │   ├── modules/
-│   │   │   ├── agents.js
-│   │   │   ├── api.js
-│   │   │   ├── branchcompare.js
-│   │   │   ├── branchgraph.js
-│   │   │   ├── canon.js
-│   │   │   ├── chronology.js
-│   │   │   ├── companion.js
-│   │   │   ├── continuity.js
-│   │   │   ├── corkboard.js
-│   │   │   ├── details.js
-│   │   │   ├── diagnostics-bootstrap.js
-│   │   │   ├── dom.js
-│   │   │   ├── editor.js
-│   │   │   ├── entities.js
-│   │   │   ├── export.js
-│   │   │   ├── exportreadiness.js
-│   │   │   ├── feature-registry.js
-│   │   │   ├── findreplace.js
-│   │   │   ├── help.js
-│   │   │   ├── highlights.js
-│   │   │   ├── i18n.js
-│   │   │   ├── import.js
-│   │   │   ├── lore.js
-│   │   │   ├── markdown.js
-│   │   │   ├── mentions.js
-│   │   │   ├── modern-layer.js
-│   │   │   ├── navigator.js
-│   │   │   ├── palette.js
-│   │   │   ├── plotgrid.js
-│   │   │   ├── policy-governance.js
-│   │   │   ├── presets.js
-│   │   │   ├── receipts.js
-│   │   │   ├── regexpost.js
-│   │   │   ├── relationshipmatrix.js
-│   │   │   ├── retrieval.js
-│   │   │   ├── rewrite.js
-│   │   │   ├── sceneblueprint.js
-│   │   │   ├── scenehud.js
-│   │   │   ├── scenesplitmerge.js
-│   │   │   ├── selectionmenu.js
-│   │   │   ├── semanticsearch.js
-│   │   │   ├── settings.js
-│   │   │   ├── shortcuts.js
-│   │   │   ├── state.js
-│   │   │   ├── statusboard.js
-│   │   │   ├── style-policy-controls.js
-│   │   │   ├── synopsis-runner.js
-│   │   │   ├── tensioncurve.js
-│   │   │   ├── workspace.js
-│   │   │   ├── worldinfo.js
-│   │   │   └── writerblock.js
-│   │   ├── patch-mobile.css
-│   │   ├── style.css
-│   │   ├── theme-refinement.css
-│   │   └── vendor/
-│   │       ├── autumnnote.css
-│   │       ├── autumnnote.umd.js
-│   │       ├── fonts/
-│   │       │   └── woff2/
-│   │       │       ├── Inter-400.woff2
-│   │       │       ├── Inter-700.woff2
-│   │       │       ├── Literata-400.woff2
-│   │       │       └── Literata-700.woff2
-│   │       ├── i18n/
-│   │       │   ├── de.umd.js
-│   │       │   ├── es.umd.js
-│   │       │   ├── fr.umd.js
-│   │       │   ├── id.umd.js
-│   │       │   ├── ja.umd.js
-│   │       │   ├── ko.umd.js
-│   │       │   ├── ru.umd.js
-│   │       │   ├── uk.umd.js
-│   │       │   ├── vi.umd.js
-│   │       │   └── zh.umd.js
-│   │       ├── icons.svg
-│   │       ├── LICENSE-AutumnNote-MIT.txt
-│   │       ├── LICENSE-DOMPurify-Apache-2.0.txt
-│   │       ├── LICENSE-DOMPurify-MPL-2.0.txt
-│   │       ├── LICENSE-Lucide-ISC.txt
-│   │       ├── LICENSE-Marked-MIT.txt
-│   │       ├── LICENSE-SortableJS-MIT.txt
-│   │       ├── marked-18.4.0.umd.js
-│   │       ├── OFL-Inter.txt
-│   │       ├── OFL-Literata.txt
-│   │       ├── purify-3.5.1.min.js
-│   │       ├── sortable.min.js
-│   │       ├── THIRD_PARTY_NOTICES.md
-│   │       └── vendor-manifest.json
-│   ├── web_agent.py
-│   ├── web_config.py
-│   ├── web_exchange.py
-│   ├── web_export_backup.py
-│   ├── web_generation.py
-│   ├── web_helpers.py
-│   ├── web_jobs.py
-│   ├── web_maintenance.py
-│   ├── web_presets.py
-│   ├── web_project_ops.py
-│   ├── web_reads.py
-│   ├── web_retrieval.py
-│   ├── web_review.py
-│   ├── web_writing.py
-│   ├── web.py
-│   └── worldinfo.py
-├── NovelForge_v2.2.4.json
-├── novelforge-clean.dir-tree.md
-├── novelforge.local.bat.example
-├── patches/
-│   ├── sillytavern-1.20.1/
-│   │   ├── 0001-world-info-preinjection.patch
-│   │   └── README.md
-│   └── sillytavern-1.20.2/
-│       ├── 0001-world-info-preinjection.patch
-│       └── README.md
-├── Plan.md
-├── PLAN2.md
-├── PLAN3.md
-├── PLAN4.md
-├── pyproject.toml
-├── README.en.md
-├── README.md
-├── README.uk.md
-├── remaining-plan-2-3-4-consolidated.md
-├── REPORT_AUDIT_FIXES.md
-├── requirements-retrieval.txt
-├── run_behavioral_tests.py
-├── SCENE_PERMANENT_DELETE_CONTRACT.md
-├── scripts/
-│   ├── benchmark_p2_morphology_and_short.py
-│   ├── benchmark_retrieval_fts.py
-│   ├── benchmark_retrieval_models.py
-│   ├── download_retrieval_models.py
-│   └── evaluate_retrieval.py
-├── setup_novelforge.bat
-├── sillytavern-extension/
-│   ├── index.js
-│   ├── manifest.json
-│   ├── package.json
-│   ├── README.md
-│   ├── style.css
-│   ├── world-info-context.mjs
-│   └── world-info-preinjection.mjs
-├── sillytavern-server-plugin/
-│   ├── index.mjs
-│   ├── memory_inference.py
-│   ├── memory-runner.mjs
-│   ├── package.json
-│   ├── README.md
-│   ├── worker-lifecycle.mjs
-│   ├── worker-transport.mjs
-│   ├── worker.py
-│   ├── world-info-authorization-route.mjs
-│   ├── world-info-bridge.mjs
-│   ├── world-info-dispatch-state.mjs
-│   ├── world-info-dispatch.mjs
-│   ├── world-info-host.mjs
-│   ├── world-info-lock-owner.mjs
-│   ├── world-info-policy-registry.mjs
-│   └── world-info-provider-guard.mjs
-├── st_roundtrip.py
-├── test_novelforge_complete.py
-├── tests/
-│   ├── discovery_audit.py
-│   ├── fixtures/
-│   │   ├── novelforge_reference_project.json
-│   │   └── sillytavern-provider-wire-test/
-│   │       └── index.mjs
-│   ├── helpers.py
-│   ├── load_reference_project.py
-│   ├── stage2e_crash_child.py
-│   ├── test_adapter_0110_writing_context.py
-│   ├── test_adapter_0123_memory_queue_schema.py
-│   ├── test_adapter_0127_summary_queue.py
-│   ├── test_adapter_015_migration.py
-│   ├── test_adapter_015_provenance.py
-│   ├── test_adapter_016_branch_manager.py
-│   ├── test_adapter_017_writing_hierarchy.py
-│   ├── test_adapter_018_character_arc.py
-│   ├── test_adapter_018_writing_state.py
-│   ├── test_adapter_019_writing_drafts.py
-│   ├── test_adapter_020_placements.py
-│   ├── test_adapter_version_hygiene.py
-│   ├── test_agent_reports.py
-│   ├── test_agent_roles.py
-│   ├── test_analytics.py
-│   ├── test_author_notes_audit.py
-│   ├── test_authoring_lists.py
-│   ├── test_authoring_ui_js.py
-│   ├── test_authoring_ui_visual_e2e.py
-│   ├── test_backup_readonly.py
-│   ├── test_behavioral_runner_contract.py
-│   ├── test_block_c_lore_backup_voice.py
-│   ├── test_book_lifecycle_and_scene_delete.py
-│   ├── test_canon_extract.py
-│   ├── test_canon_proposals.py
-│   ├── test_chapter_synopsis_contract.py
-│   ├── test_cherry_pick_ledger_chunking.py
-│   ├── test_cjk_trigram_search.py
-│   ├── test_compile_source_policy_contract.py
-│   ├── test_context_search_snapshot_consistency.py
-│   ├── test_continuity_lint_endpoint.py
-│   ├── test_continuity_lint_rules.py
-│   ├── test_declared_continuity_module.py
-│   ├── test_declared_continuity.py
-│   ├── test_direct_profile_fix.py
-│   ├── test_discovery_audit.py
-│   ├── test_docx_export.py
-│   ├── test_editorial_review.py
-│   ├── test_estaran_extended_reference.py
-│   ├── test_estaran_lifecycle_e2e.py
-│   ├── test_estaran_retrieval_acceptance.py
-│   ├── test_event_actor_resolutions_http.py
-│   ├── test_exporter_metadata.py
-│   ├── test_extended_style_preset_catalog.py
-│   ├── test_feature_registry.mjs
-│   ├── test_file_lock.py
-│   ├── test_font_editor_browser.py
-│   ├── test_font_faces_browser.py
-│   ├── test_freeform_triggers_and_search.py
-│   ├── test_fts_repair.py
-│   ├── test_fts_scene_note_type_sync.py
-│   ├── test_generated_manuscript_scale.py
-│   ├── test_genre_catalog_audit.py
-│   ├── test_help_dialog_e2e.py
-│   ├── test_hybrid_retrieval.py
-│   ├── test_impact_graph.py
-│   ├── test_ledger_actor_resolution_negative.py
-│   ├── test_ledger_commit_atomicity.py
-│   ├── test_ledger_crash_recovery.py
-│   ├── test_lifecycle_cascade_edit.py
-│   ├── test_literal_search.py
-│   ├── test_local_acceptance_launcher.py
-│   ├── test_local_koboldcpp_smoke.mjs
-│   ├── test_local_test_runner.py
-│   ├── test_maintenance_lease.py
-│   ├── test_markdown_html_safe.py
-│   ├── test_markdown_preview_e2e.py
-│   ├── test_markdown_preview_security.cjs
-│   ├── test_mcp_server.py
-│   ├── test_memory_inference_synopsis.py
-│   ├── test_memory_inference.py
-│   ├── test_memory_runner.mjs
-│   ├── test_mention_projection_contract.py
-│   ├── test_module_context_preview.py
-│   ├── test_module_contracts.py
-│   ├── test_module_policy_host.py
-│   ├── test_module_policy.py
-│   ├── test_morphology.py
-│   ├── test_multilingual_search.py
-│   ├── test_narrative_dna.py
-│   ├── test_narrative_knowledge_acl.py
-│   ├── test_narrative_style_generate_e2e.py
-│   ├── test_narrative_style_presets.py
-│   ├── test_narrative_style_scope.py
-│   ├── test_narrative_style_ui_contract.py
-│   ├── test_narrative_style.py
-│   ├── test_ordering.py
-│   ├── test_output_contract_adapter.py
-│   ├── test_output_contract_raw.py
-│   ├── test_patch_compat_browser.py
-│   ├── test_pdf_export.py
-│   ├── test_phase6_autorepair.py
-│   ├── test_phase6_backup_ui.py
-│   ├── test_phase6_cherry_pick.py
-│   ├── test_phase6_export.py
-│   ├── test_phase6_import.py
-│   ├── test_phase6_preset_png.py
-│   ├── test_phase6_registry_stats.py
-│   ├── test_phase6_rolling_backup.py
-│   ├── test_phase6_routing.py
-│   ├── test_phase6_summaries.py
-│   ├── test_phase6_token_usage.py
-│   ├── test_phase6_worldinfo.py
-│   ├── test_phase7_branchcompare_e2e.py
-│   ├── test_phase7_branchcompare.py
-│   ├── test_phase7_highlights_e2e.py
-│   ├── test_phase7_regex_ruby.py
-│   ├── test_phase7_remaining_e2e.py
-│   ├── test_phase7_rewrite_e2e.py
-│   ├── test_phase7_rewrite.py
-│   ├── test_phase7_scenesplitmerge_e2e.py
-│   ├── test_phase7_scenesplitmerge.py
-│   ├── test_phase7_scenestep_e2e.py
-│   ├── test_phase7_sheet_style_e2e.py
-│   ├── test_phase8_corkboard_e2e.py
-│   ├── test_phase8_graphs_findreplace.py
-│   ├── test_phase8_nested_tree_dnd.py
-│   ├── test_phase8_plotgrid_e2e.py
-│   ├── test_phase8_receipts_e2e.py
-│   ├── test_placement_backfill.py
-│   ├── test_placement_concurrency.py
-│   ├── test_placement_integration_surfaces.py
-│   ├── test_popovers_positioning_browser.py
-│   ├── test_portable_runtime.py
-│   ├── test_presets_http.py
-│   ├── test_presets.py
-│   ├── test_profiles_and_prompt_editor.py
-│   ├── test_provider_capability_probe.py
-│   ├── test_provider_catalog_e2e.py
-│   ├── test_provider_pinning.py
-│   ├── test_provider_runtime.py
-│   ├── test_provider_streaming.py
-│   ├── test_quick_idea_inbox.py
-│   ├── test_record_dependency_ingestion.py
-│   ├── test_reference_project_fixture.py
-│   ├── test_repository_integrity_guard.py
-│   ├── test_retrieval_benchmark_input.py
-│   ├── test_retrieval_benchmark.py
-│   ├── test_retrieval_boundary.py
-│   ├── test_retrieval_fts_baseline.py
-│   ├── test_retrieval_ledger_bridge.py
-│   ├── test_retrieval_model_ranker.py
-│   ├── test_retrieval_model_verify.py
-│   ├── test_retrieval_preview.py
-│   ├── test_retrieval_sqlite_fence.py
-│   ├── test_retrieval_vector_store.py
-│   ├── test_retrieval_writing_bridge.py
-│   ├── test_reveal_condition_gate.py
-│   ├── test_runtime_diagnostics_process.py
-│   ├── test_runtime_observer_integration.py
-│   ├── test_runtime_observer_server_lifecycle.py
-│   ├── test_runtime_profiles.py
-│   ├── test_scene_steering.py
-│   ├── test_schema_029_event_actor_resolutions.py
-│   ├── test_sillytavern_preinjection_patch.py
-│   ├── test_sillytavern_worker.py
-│   ├── test_sillytavern_world_info_context.mjs
-│   ├── test_sillytavern_world_info_preinjection.mjs
-│   ├── test_source_policy_egress.py
-│   ├── test_source_policy_foundation.py
-│   ├── test_source_policy_http.py
-│   ├── test_source_policy_schema.py
-│   ├── test_sqlite_snapshot.py
-│   ├── test_sqlite_store_recovery.py
-│   ├── test_stage2e_extended_matrix.py
-│   ├── test_standalone_backup.py
-│   ├── test_standalone_runtime.py
-│   ├── test_standalone_web.py
-│   ├── test_state_conditions.py
-│   ├── test_summary_taint_http.py
-│   ├── test_summary_taint.py
-│   ├── test_swipe_integrity.py
-│   ├── test_temporal_truth_fixtures.py
-│   ├── test_tier0_pinned_target_lang.py
-│   ├── test_ui_i18n.py
-│   ├── test_web_module_import_contract.py
-│   ├── test_windows_launcher.py
-│   ├── test_worker_lifecycle.mjs
-│   ├── test_worker_transport.mjs
-│   ├── test_workspace_shortcuts.py
-│   ├── test_world_info_activation_runtime.py
-│   ├── test_world_info_authorization_route.mjs
-│   ├── test_world_info_bridge.mjs
-│   ├── test_world_info_host_snapshot.mjs
-│   ├── test_world_info_policy_contract.py
-│   ├── test_world_info_policy_lock.py
-│   ├── test_world_info_provider_guard.mjs
-│   ├── test_world_info_registry_dispatch.mjs
-│   ├── test_world_info_registry_path.mjs
-│   └── test_writing_hierarchy_api.py
-└── tools/
-    ├── _add_help_locales.py
-    ├── _add_i85_locales.py
-    ├── _add_phase7_locales.py
-    ├── apply_e9_hotfix.py
-    ├── benchmark_serializers.py
-    ├── guard_repository_integrity.py
-    ├── lint_gate.py
-    ├── local_test_runner.py
-    ├── merge_companion_locales.py
-    ├── patch_index_i18n.py
-    ├── recover_world_info_policy_lock.mjs
-    ├── run_local_acceptance.bat
-    ├── run_local_st_kobold_smoke.bat
-    ├── st_world_info_live_fixture.py
-    ├── test_local_koboldcpp.mjs
-    ├── test_sillytavern_runtime.mjs
-    └── wheel_gate_test.py
-```
+Tracked files: 612.
+
+- `.agents/skills/novelforge-adapter/SKILL.md`
+- `.agents/skills/novelforge-ui/SKILL.md`
+- `.agents/skills/novelforge-ui/references/design-tokens.md`
+- `.agents/skills/novelforge-ui/references/project-structure.md`
+- `.agents/skills/novelforge-ui/references/vendor-contracts.md`
+- `.gitattributes`
+- `.github/workflows/adapter-tests.yml`
+- `.github/workflows/ui-visual-e2e.yml`
+- `.gitignore`
+- `AGENTS.md`
+- `DETAILED_CORE_AND_ADAPTER.md`
+- `LICENSE`
+- `MIGRATION_0.2.0_DESIGN.md`
+- `NovelForge_v2.2.4.json`
+- `PLAN2.md`
+- `PLAN3.md`
+- `PLAN4.md`
+- `PLANUI.md`
+- `Plan.md`
+- `README.en.md`
+- `README.md`
+- `README.uk.md`
+- `REPORT_AUDIT_FIXES.md`
+- `SCENE_PERMANENT_DELETE_CONTRACT.md`
+- `behavioral_scenarios.json`
+- `benchmarks/retrieval/estaran_acceptance_v1.json`
+- `benchmarks/retrieval/estaran_corpus_smoke.json`
+- `benchmarks/retrieval/estaran_extended_v1.json`
+- `benchmarks/retrieval/estaran_smoke.json`
+- `budget_measure.py`
+- `build_portable_runtime.bat`
+- `compat_check.py`
+- `contract_smoke_check.py`
+- `data/providers.example.json`
+- `docs/ACTOR_RESOLUTION_BLAST_RADIUS_CONTEXT_PACK_2026-12-22.md`
+- `docs/ADAPTER_0.1.5_P0_PROGRESS.md`
+- `docs/ADAPTER_0.1.5_P0_SPEC.md`
+- `docs/ADAPTER_0.1.5_P1_BRANCH_MANAGER_DESIGN.md`
+- `docs/ADAPTER_0.1.7_CHAPTER_SCENE_ENGINE_DESIGN.md`
+- `docs/ADAPTER_MODULE_MAP.md`
+- `docs/AGENT_REPORT_PERSISTENCE_DESIGN.md`
+- `docs/AGENT_ROLES.md`
+- `docs/APPEARANCE_SQLITE_OPENERS.md`
+- `docs/APP_JS_MODULE_SPLIT_PLAN.md`
+- `docs/BRAND_ABOUT_COLOR_EXPORT_AUDIT_2026-12-20.md`
+- `docs/CANDIDATE_GENERATION_WORKFLOW.md`
+- `docs/CHAPTER_SUMMARY_ROLLUP_0.1.27_CONTRACT.md`
+- `docs/CONTEXT_SEARCH_SNAPSHOT_CONSISTENCY.md`
+- `docs/CONTINUITY_DECLARATIONS_UI.md`
+- `docs/CONTINUITY_TIMELINES_AND_IMPACT.md`
+- `docs/CROSS_DOMAIN_IMPACT_GRAPH_2026-12-22.md`
+- `docs/DOCX_EXPORT_AND_HELP_REFRESH_2026-12-20.md`
+- `docs/DURABLE_MEMORY_QUEUE_CONTRACT_PROPOSAL_2026-12-22.md`
+- `docs/DURABLE_SUMMARY_QUEUE_0.1.26.md`
+- `docs/E1_RAW_OUTPUT_VALIDATOR_NOTES.md`
+- `docs/EPISTEMIC_KNOWLEDGE_CONTRACT_0.2.3.md`
+- `docs/ESTARAN_REFERENCE_GUIDE_RU.md`
+- `docs/ESTARAN_REFERENCE_PROJECT.md`
+- `docs/ESTARAN_REFERENCE_PROJECT_NEXT_PHASE_2026-12-22.md`
+- `docs/EVENT_ACTOR_RESOLUTIONS_0.2.9.md`
+- `docs/EXTERNAL_RESEARCH_REFRESH_2026-12-23.md`
+- `docs/FREEFORM_MANUSCRIPT_CANDIDATES.md`
+- `docs/GENRE_EXPANSION_2026-12-27.md`
+- `docs/GENRE_LOCALE_SQLITE_AUDIT_2026-12-27.md`
+- `docs/GRAPH_BACKEND_RESEARCH.md`
+- `docs/HYBRID_NARRATIVE_MEMORY_2026-12-27.md`
+- `docs/HYBRID_RETRIEVAL_RUNBOOK.md`
+- `docs/ISOLATED_DEVELOPMENT_PLAN_E1_E8.md`
+- `docs/KNOWLEDGE_ACL_REVEAL_AND_TEMPORAL_AUDIT_2026-12-22.md`
+- `docs/LIGHTWEIGHT_UI_OPTIONS_2026-12-04.md`
+- `docs/LIVE_KOBOLDCPP_BEHAVIORAL_GATE.md`
+- `docs/LOCAL_ACCEPTANCE.md`
+- `docs/LOCAL_ST_KOBOLD_SMOKE.md`
+- `docs/LOCAL_TESTING_AND_DIAGNOSTICS_2026-12-05.md`
+- `docs/LORE_BACKUP_AUTHOR_VOICE_2026-12-20.md`
+- `docs/MARKDOWN_PREVIEW_SECURITY_PLAN_2026-12-04.md`
+- `docs/MEMORY_ARCHITECTURE_REVIEW_2026-12-22.md`
+- `docs/MEMORY_LIFECYCLE_QUEUE_RECALL_ROADMAP_2026-12-22.md`
+- `docs/MODEL_PROVIDERS.md`
+- `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`
+- `docs/MODULE_STYLE_POLICY.md`
+- `docs/NARRATIVE_KNOWLEDGE_ACL_PLAN3.md`
+- `docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md`
+- `docs/OPTIONAL_MODULES.md`
+- `docs/PERFORMANCE_DEPENDENCIES_AUDIT_2026-12-21.md`
+- `docs/PLAN3_IMPLEMENTATION_PROTOTYPE_UI_AUDIT_2026-12-28.md`
+- `docs/PRESET_RUNTIME_STYLES_AND_SPECIALIZED_CATALOG_2026-12-20.md`
+- `docs/PROJECT_HANDOFF_2026-12-04.md`
+- `docs/PROJECT_HANDOFF_2026-12-05.md`
+- `docs/PROJECT_LANDSCAPE_2026-12-23.md`
+- `docs/RECORD_DEPENDENCY_GRAPH_AUDIT_2026-12-21.md`
+- `docs/REFERENCE_PROJECTS_REVIEW_2026-12-04.md`
+- `docs/RETRIEVAL_BOUNDARY_PLAN3.md`
+- `docs/RETRIEVAL_LEDGER_BRIDGE_PLAN3.md`
+- `docs/RETRIEVAL_WRITING_BRIDGE_PLAN3.md`
+- `docs/REVIEW_RECOMMENDATIONS2_AUDIT_2026-12-22.md`
+- `docs/REVIEW_RECOMMENDATIONS3_AUDIT_2026-12-22.md`
+- `docs/SEARCH_MORPHOLOGY_TRIGRAM_AND_VALIDATION_DEPENDENCIES_2026-12-22.md`
+- `docs/SILLYTAVERN_1_19_1_INTEGRATION_AUDIT.md`
+- `docs/SILLYTAVERN_1_20_1_PROVIDER_DISPATCH_AUDIT.md`
+- `docs/SILLYTAVERN_1_20_1_WORLD_INFO_PREINJECTION_AUDIT.md`
+- `docs/SQLITE_CONNECTION_INVENTORY.md`
+- `docs/STAGE2C_CONTRACT_MOVE.md`
+- `docs/STANDALONE_KOBOLDCPP_QUICKSTART.md`
+- `docs/STANDALONE_KOBOLDCPP_RUNTIME_PLAN.md`
+- `docs/SUMMARY_QUEUE_USER_GUIDE_RU.md`
+- `docs/SUMMARY_TAINT_0.2.7.md`
+- `docs/UI_LIBRARIES_AND_NOVEL_PROJECTS_AUDIT_2026-12-04.md`
+- `docs/UI_MODULE_AUDIT_2026-12-05.md`
+- `docs/UI_STATE_INVENTORY_2026-12-04.md`
+- `docs/UI_UX_AUDIT_2026-12-23.md`
+- `docs/UX_UI_2_0_ARCHITECTURE.md`
+- `docs/WORLD_INFO_SOURCE_POLICY_CONTRACT_0.2.8.md`
+- `docs/WRITING_SOURCE_ACCESS_AUDIT_0.2.4.md`
+- `docs/chapter_synopsis_contract.md`
+- `examples/estaran_reference_project.json`
+- `exported.json`
+- `local_test_runner.bat`
+- `models/blink-int8/README.md`
+- `models/blink-int8/config.json`
+- `models/blink-int8/manifest.json`
+- `models/blink-int8/model.safetensors`
+- `models/blink-int8/tokenizer.json`
+- `models/shimmer/README.md`
+- `models/shimmer/config.json`
+- `models/shimmer/config_sentence_transformers.json`
+- `models/shimmer/manifest.json`
+- `models/shimmer/model.safetensors`
+- `models/shimmer/modules.json`
+- `models/shimmer/tokenizer.json`
+- `novelforge-clean.dir-tree.md`
+- `novelforge.local.bat.example`
+- `novelforge_adapter.sql`
+- `novelforge_adapter/__init__.py`
+- `novelforge_adapter/agent_reports.py`
+- `novelforge_adapter/analytics.py`
+- `novelforge_adapter/analytics_diff_metrics.py`
+- `novelforge_adapter/analytics_narrative.py`
+- `novelforge_adapter/branches.py`
+- `novelforge_adapter/branches_cherry_pick.py`
+- `novelforge_adapter/candidates.py`
+- `novelforge_adapter/canon_proposals.py`
+- `novelforge_adapter/chapter_rollup_archive.py`
+- `novelforge_adapter/chapter_synopsis_worker.py`
+- `novelforge_adapter/common.py`
+- `novelforge_adapter/context.py`
+- `novelforge_adapter/continuity_review.py`
+- `novelforge_adapter/continuity_review_index.py`
+- `novelforge_adapter/continuity_review_lifecycle.py`
+- `novelforge_adapter/contracts/__init__.py`
+- `novelforge_adapter/contracts/chapter_summary.py`
+- `novelforge_adapter/drafts.py`
+- `novelforge_adapter/editorial_review.py`
+- `novelforge_adapter/event_actor_resolutions.py`
+- `novelforge_adapter/freeform.py`
+- `novelforge_adapter/impact_graph.py`
+- `novelforge_adapter/impact_graph_pack.py`
+- `novelforge_adapter/impact_graph_visibility.py`
+- `novelforge_adapter/ledger.py`
+- `novelforge_adapter/ledger_impact_preview.py`
+- `novelforge_adapter/ledger_purge.py`
+- `novelforge_adapter/lifecycle.py`
+- `novelforge_adapter/literal_search.py`
+- `novelforge_adapter/memory_queue.py`
+- `novelforge_adapter/memory_queue_rollup.py`
+- `novelforge_adapter/memory_queue_worker.py`
+- `novelforge_adapter/morphology.py`
+- `novelforge_adapter/orchestration.py`
+- `novelforge_adapter/ordering.py`
+- `novelforge_adapter/placement_backfill.py`
+- `novelforge_adapter/reveal_conditions.py`
+- `novelforge_adapter/schema.py`
+- `novelforge_adapter/search.py`
+- `novelforge_adapter/source_policy.py`
+- `novelforge_adapter/sql/novelforge_adapter.sql`
+- `novelforge_adapter/sqlite_snapshot.py`
+- `novelforge_adapter/state_conditions.py`
+- `novelforge_adapter/summary_projection.py`
+- `novelforge_adapter/synopsis_validation.py`
+- `novelforge_adapter/tests_compat.py`
+- `novelforge_adapter/world_info.py`
+- `novelforge_adapter/world_info_policy_lock.py`
+- `novelforge_adapter/writing.py`
+- `novelforge_adapter/writing_audit.py`
+- `novelforge_adapter/writing_project_config.py`
+- `novelforge_adapter/writing_scene_lifecycle.py`
+- `novelforge_adapter/writing_scene_mutations.py`
+- `novelforge_adapter/writing_sidecars.py`
+- `novelforge_adapter0.1.4.py`
+- `novelforge_adapter0_1_10.py`
+- `novelforge_contract.schema.json`
+- `novelforge_fields.registry.json`
+- `novelforge_maintenance.py`
+- `novelforge_menu.bat`
+- `novelforge_output_contract.py`
+- `novelforge_runtime/__init__.py`
+- `novelforge_runtime/__main__.py`
+- `novelforge_runtime/add_locale.bat`
+- `novelforge_runtime/agent_roles.py`
+- `novelforge_runtime/backup.py`
+- `novelforge_runtime/canon_extract.py`
+- `novelforge_runtime/cli.py`
+- `novelforge_runtime/core_prompt.py`
+- `novelforge_runtime/data/NovelForge_v2.2.4.json`
+- `novelforge_runtime/data/novelforge_fields.registry.json`
+- `novelforge_runtime/declared_continuity_module.py`
+- `novelforge_runtime/diagnostics.py`
+- `novelforge_runtime/exporter.py`
+- `novelforge_runtime/exporter_common.py`
+- `novelforge_runtime/exporter_epub.py`
+- `novelforge_runtime/exporter_office.py`
+- `novelforge_runtime/file_lock.py`
+- `novelforge_runtime/hybrid_retrieval.py`
+- `novelforge_runtime/importer.py`
+- `novelforge_runtime/koboldcpp_client.py`
+- `novelforge_runtime/mcp_server.py`
+- `novelforge_runtime/mention_projection.py`
+- `novelforge_runtime/module_context.py`
+- `novelforge_runtime/module_contracts.py`
+- `novelforge_runtime/module_policy.py`
+- `novelforge_runtime/module_policy_host.py`
+- `novelforge_runtime/narrative_dna.py`
+- `novelforge_runtime/narrative_style.py`
+- `novelforge_runtime/observer_facade.py`
+- `novelforge_runtime/preset_png.py`
+- `novelforge_runtime/presets.py`
+- `novelforge_runtime/presets_catalog.json`
+- `novelforge_runtime/presets_sillytavern.py`
+- `novelforge_runtime/profiles.py`
+- `novelforge_runtime/providers.py`
+- `novelforge_runtime/retrieval_benchmark.py`
+- `novelforge_runtime/retrieval_boundary.py`
+- `novelforge_runtime/retrieval_fts_baseline.py`
+- `novelforge_runtime/retrieval_ledger_bridge.py`
+- `novelforge_runtime/retrieval_model_ranker.py`
+- `novelforge_runtime/retrieval_model_verify.py`
+- `novelforge_runtime/retrieval_orchestrator.py`
+- `novelforge_runtime/retrieval_vector_store.py`
+- `novelforge_runtime/retrieval_writing_bridge.py`
+- `novelforge_runtime/rewrite.py`
+- `novelforge_runtime/rolling_backup.py`
+- `novelforge_runtime/runtime.py`
+- `novelforge_runtime/runtime_helpers.py`
+- `novelforge_runtime/token_usage.py`
+- `novelforge_runtime/web.py`
+- `novelforge_runtime/web/app.js`
+- `novelforge_runtime/web/companion.css`
+- `novelforge_runtime/web/diff.js`
+- `novelforge_runtime/web/global.d.ts`
+- `novelforge_runtime/web/index.html`
+- `novelforge_runtime/web/jsconfig.json`
+- `novelforge_runtime/web/locales/de.json`
+- `novelforge_runtime/web/locales/en.json`
+- `novelforge_runtime/web/locales/fr.json`
+- `novelforge_runtime/web/locales/ja.json`
+- `novelforge_runtime/web/locales/ko.json`
+- `novelforge_runtime/web/locales/regions.json`
+- `novelforge_runtime/web/locales/ru.json`
+- `novelforge_runtime/web/locales/uk.json`
+- `novelforge_runtime/web/locales/zh.json`
+- `novelforge_runtime/web/modern-layer.css`
+- `novelforge_runtime/web/modules/agents.js`
+- `novelforge_runtime/web/modules/api.js`
+- `novelforge_runtime/web/modules/branchcompare.js`
+- `novelforge_runtime/web/modules/branchgraph.js`
+- `novelforge_runtime/web/modules/canon.js`
+- `novelforge_runtime/web/modules/chronology.js`
+- `novelforge_runtime/web/modules/companion.js`
+- `novelforge_runtime/web/modules/continuity.js`
+- `novelforge_runtime/web/modules/corkboard.js`
+- `novelforge_runtime/web/modules/details.js`
+- `novelforge_runtime/web/modules/diagnostics-bootstrap.js`
+- `novelforge_runtime/web/modules/dom.js`
+- `novelforge_runtime/web/modules/editor.js`
+- `novelforge_runtime/web/modules/entities.js`
+- `novelforge_runtime/web/modules/export.js`
+- `novelforge_runtime/web/modules/exportreadiness.js`
+- `novelforge_runtime/web/modules/feature-registry.js`
+- `novelforge_runtime/web/modules/findreplace.js`
+- `novelforge_runtime/web/modules/help.js`
+- `novelforge_runtime/web/modules/highlights.js`
+- `novelforge_runtime/web/modules/i18n.js`
+- `novelforge_runtime/web/modules/import.js`
+- `novelforge_runtime/web/modules/lore.js`
+- `novelforge_runtime/web/modules/markdown.js`
+- `novelforge_runtime/web/modules/mentions.js`
+- `novelforge_runtime/web/modules/modern-layer.js`
+- `novelforge_runtime/web/modules/navigator.js`
+- `novelforge_runtime/web/modules/palette.js`
+- `novelforge_runtime/web/modules/plotgrid.js`
+- `novelforge_runtime/web/modules/policy-governance.js`
+- `novelforge_runtime/web/modules/presets.js`
+- `novelforge_runtime/web/modules/receipts.js`
+- `novelforge_runtime/web/modules/regexpost.js`
+- `novelforge_runtime/web/modules/relationshipmatrix.js`
+- `novelforge_runtime/web/modules/retrieval.js`
+- `novelforge_runtime/web/modules/rewrite.js`
+- `novelforge_runtime/web/modules/sceneblueprint.js`
+- `novelforge_runtime/web/modules/scenehud.js`
+- `novelforge_runtime/web/modules/scenesplitmerge.js`
+- `novelforge_runtime/web/modules/selectionmenu.js`
+- `novelforge_runtime/web/modules/semanticsearch.js`
+- `novelforge_runtime/web/modules/settings.js`
+- `novelforge_runtime/web/modules/shortcuts.js`
+- `novelforge_runtime/web/modules/state.js`
+- `novelforge_runtime/web/modules/statusboard.js`
+- `novelforge_runtime/web/modules/style-policy-controls.js`
+- `novelforge_runtime/web/modules/synopsis-runner.js`
+- `novelforge_runtime/web/modules/tensioncurve.js`
+- `novelforge_runtime/web/modules/workspace.js`
+- `novelforge_runtime/web/modules/worldinfo.js`
+- `novelforge_runtime/web/modules/writerblock.js`
+- `novelforge_runtime/web/patch-mobile.css`
+- `novelforge_runtime/web/style.css`
+- `novelforge_runtime/web/theme-refinement.css`
+- `novelforge_runtime/web/vendor/LICENSE-AutumnNote-MIT.txt`
+- `novelforge_runtime/web/vendor/LICENSE-DOMPurify-Apache-2.0.txt`
+- `novelforge_runtime/web/vendor/LICENSE-DOMPurify-MPL-2.0.txt`
+- `novelforge_runtime/web/vendor/LICENSE-Lucide-ISC.txt`
+- `novelforge_runtime/web/vendor/LICENSE-Marked-MIT.txt`
+- `novelforge_runtime/web/vendor/LICENSE-SortableJS-MIT.txt`
+- `novelforge_runtime/web/vendor/OFL-Inter.txt`
+- `novelforge_runtime/web/vendor/OFL-Literata.txt`
+- `novelforge_runtime/web/vendor/THIRD_PARTY_NOTICES.md`
+- `novelforge_runtime/web/vendor/autumnnote.css`
+- `novelforge_runtime/web/vendor/autumnnote.umd.js`
+- `novelforge_runtime/web/vendor/fonts/woff2/Inter-400.woff2`
+- `novelforge_runtime/web/vendor/fonts/woff2/Inter-700.woff2`
+- `novelforge_runtime/web/vendor/fonts/woff2/Literata-400.woff2`
+- `novelforge_runtime/web/vendor/fonts/woff2/Literata-700.woff2`
+- `novelforge_runtime/web/vendor/i18n/de.umd.js`
+- `novelforge_runtime/web/vendor/i18n/es.umd.js`
+- `novelforge_runtime/web/vendor/i18n/fr.umd.js`
+- `novelforge_runtime/web/vendor/i18n/id.umd.js`
+- `novelforge_runtime/web/vendor/i18n/ja.umd.js`
+- `novelforge_runtime/web/vendor/i18n/ko.umd.js`
+- `novelforge_runtime/web/vendor/i18n/ru.umd.js`
+- `novelforge_runtime/web/vendor/i18n/uk.umd.js`
+- `novelforge_runtime/web/vendor/i18n/vi.umd.js`
+- `novelforge_runtime/web/vendor/i18n/zh.umd.js`
+- `novelforge_runtime/web/vendor/icons.svg`
+- `novelforge_runtime/web/vendor/marked-18.4.0.umd.js`
+- `novelforge_runtime/web/vendor/purify-3.5.1.min.js`
+- `novelforge_runtime/web/vendor/sortable.min.js`
+- `novelforge_runtime/web/vendor/vendor-manifest.json`
+- `novelforge_runtime/web_agent.py`
+- `novelforge_runtime/web_config.py`
+- `novelforge_runtime/web_exchange.py`
+- `novelforge_runtime/web_export_backup.py`
+- `novelforge_runtime/web_generation.py`
+- `novelforge_runtime/web_helpers.py`
+- `novelforge_runtime/web_jobs.py`
+- `novelforge_runtime/web_maintenance.py`
+- `novelforge_runtime/web_presets.py`
+- `novelforge_runtime/web_project_ops.py`
+- `novelforge_runtime/web_reads.py`
+- `novelforge_runtime/web_retrieval.py`
+- `novelforge_runtime/web_review.py`
+- `novelforge_runtime/web_writing.py`
+- `novelforge_runtime/worldinfo.py`
+- `patches/sillytavern-1.20.1/0001-world-info-preinjection.patch`
+- `patches/sillytavern-1.20.1/README.md`
+- `patches/sillytavern-1.20.2/0001-world-info-preinjection.patch`
+- `patches/sillytavern-1.20.2/README.md`
+- `pyproject.toml`
+- `remaining-plan-2-3-4-consolidated.md`
+- `requirements-retrieval.txt`
+- `run_behavioral_tests.py`
+- `scripts/benchmark_p2_morphology_and_short.py`
+- `scripts/benchmark_retrieval_fts.py`
+- `scripts/benchmark_retrieval_models.py`
+- `scripts/download_retrieval_models.py`
+- `scripts/evaluate_retrieval.py`
+- `setup_novelforge.bat`
+- `sillytavern-extension/README.md`
+- `sillytavern-extension/index.js`
+- `sillytavern-extension/manifest.json`
+- `sillytavern-extension/package.json`
+- `sillytavern-extension/style.css`
+- `sillytavern-extension/world-info-context.mjs`
+- `sillytavern-extension/world-info-preinjection.mjs`
+- `sillytavern-server-plugin/README.md`
+- `sillytavern-server-plugin/index.mjs`
+- `sillytavern-server-plugin/memory-runner.mjs`
+- `sillytavern-server-plugin/memory_inference.py`
+- `sillytavern-server-plugin/package.json`
+- `sillytavern-server-plugin/worker-lifecycle.mjs`
+- `sillytavern-server-plugin/worker-transport.mjs`
+- `sillytavern-server-plugin/worker.py`
+- `sillytavern-server-plugin/world-info-authorization-route.mjs`
+- `sillytavern-server-plugin/world-info-bridge.mjs`
+- `sillytavern-server-plugin/world-info-dispatch-state.mjs`
+- `sillytavern-server-plugin/world-info-dispatch.mjs`
+- `sillytavern-server-plugin/world-info-host.mjs`
+- `sillytavern-server-plugin/world-info-lock-owner.mjs`
+- `sillytavern-server-plugin/world-info-policy-registry.mjs`
+- `sillytavern-server-plugin/world-info-provider-guard.mjs`
+- `st_roundtrip.py`
+- `test_novelforge_complete.py`
+- `tests/discovery_audit.py`
+- `tests/fixtures/novelforge_reference_project.json`
+- `tests/fixtures/sillytavern-provider-wire-test/index.mjs`
+- `tests/helpers.py`
+- `tests/load_reference_project.py`
+- `tests/stage2e_crash_child.py`
+- `tests/test_adapter_0110_writing_context.py`
+- `tests/test_adapter_0123_memory_queue_schema.py`
+- `tests/test_adapter_0127_summary_queue.py`
+- `tests/test_adapter_015_migration.py`
+- `tests/test_adapter_015_provenance.py`
+- `tests/test_adapter_016_branch_manager.py`
+- `tests/test_adapter_017_writing_hierarchy.py`
+- `tests/test_adapter_018_character_arc.py`
+- `tests/test_adapter_018_writing_state.py`
+- `tests/test_adapter_019_writing_drafts.py`
+- `tests/test_adapter_020_placements.py`
+- `tests/test_adapter_version_hygiene.py`
+- `tests/test_agent_reports.py`
+- `tests/test_agent_roles.py`
+- `tests/test_analytics.py`
+- `tests/test_author_notes_audit.py`
+- `tests/test_authoring_lists.py`
+- `tests/test_authoring_ui_js.py`
+- `tests/test_authoring_ui_visual_e2e.py`
+- `tests/test_backup_readonly.py`
+- `tests/test_behavioral_runner_contract.py`
+- `tests/test_block_c_lore_backup_voice.py`
+- `tests/test_book_lifecycle_and_scene_delete.py`
+- `tests/test_canon_extract.py`
+- `tests/test_canon_proposals.py`
+- `tests/test_chapter_synopsis_contract.py`
+- `tests/test_cherry_pick_ledger_chunking.py`
+- `tests/test_cjk_trigram_search.py`
+- `tests/test_compile_source_policy_contract.py`
+- `tests/test_context_search_snapshot_consistency.py`
+- `tests/test_continuity_lint_endpoint.py`
+- `tests/test_continuity_lint_rules.py`
+- `tests/test_declared_continuity.py`
+- `tests/test_declared_continuity_module.py`
+- `tests/test_direct_profile_fix.py`
+- `tests/test_discovery_audit.py`
+- `tests/test_docx_export.py`
+- `tests/test_editorial_review.py`
+- `tests/test_estaran_extended_reference.py`
+- `tests/test_estaran_lifecycle_e2e.py`
+- `tests/test_estaran_retrieval_acceptance.py`
+- `tests/test_event_actor_resolutions_http.py`
+- `tests/test_exporter_metadata.py`
+- `tests/test_extended_style_preset_catalog.py`
+- `tests/test_feature_registry.mjs`
+- `tests/test_file_lock.py`
+- `tests/test_font_editor_browser.py`
+- `tests/test_font_faces_browser.py`
+- `tests/test_freeform_triggers_and_search.py`
+- `tests/test_fts_repair.py`
+- `tests/test_fts_scene_note_type_sync.py`
+- `tests/test_generated_manuscript_scale.py`
+- `tests/test_genre_catalog_audit.py`
+- `tests/test_help_dialog_e2e.py`
+- `tests/test_hybrid_retrieval.py`
+- `tests/test_impact_graph.py`
+- `tests/test_ledger_actor_resolution_negative.py`
+- `tests/test_ledger_commit_atomicity.py`
+- `tests/test_ledger_crash_recovery.py`
+- `tests/test_lifecycle_cascade_edit.py`
+- `tests/test_literal_search.py`
+- `tests/test_local_acceptance_launcher.py`
+- `tests/test_local_koboldcpp_smoke.mjs`
+- `tests/test_local_test_runner.py`
+- `tests/test_maintenance_lease.py`
+- `tests/test_markdown_html_safe.py`
+- `tests/test_markdown_preview_e2e.py`
+- `tests/test_markdown_preview_security.cjs`
+- `tests/test_mcp_server.py`
+- `tests/test_memory_inference.py`
+- `tests/test_memory_inference_synopsis.py`
+- `tests/test_memory_runner.mjs`
+- `tests/test_mention_projection_contract.py`
+- `tests/test_module_context_preview.py`
+- `tests/test_module_contracts.py`
+- `tests/test_module_policy.py`
+- `tests/test_module_policy_host.py`
+- `tests/test_morphology.py`
+- `tests/test_multilingual_search.py`
+- `tests/test_narrative_dna.py`
+- `tests/test_narrative_knowledge_acl.py`
+- `tests/test_narrative_style.py`
+- `tests/test_narrative_style_generate_e2e.py`
+- `tests/test_narrative_style_presets.py`
+- `tests/test_narrative_style_scope.py`
+- `tests/test_narrative_style_ui_contract.py`
+- `tests/test_ordering.py`
+- `tests/test_output_contract_adapter.py`
+- `tests/test_output_contract_raw.py`
+- `tests/test_patch_compat_browser.py`
+- `tests/test_pdf_export.py`
+- `tests/test_phase6_autorepair.py`
+- `tests/test_phase6_backup_ui.py`
+- `tests/test_phase6_cherry_pick.py`
+- `tests/test_phase6_export.py`
+- `tests/test_phase6_import.py`
+- `tests/test_phase6_preset_png.py`
+- `tests/test_phase6_registry_stats.py`
+- `tests/test_phase6_rolling_backup.py`
+- `tests/test_phase6_routing.py`
+- `tests/test_phase6_summaries.py`
+- `tests/test_phase6_token_usage.py`
+- `tests/test_phase6_worldinfo.py`
+- `tests/test_phase7_branchcompare.py`
+- `tests/test_phase7_branchcompare_e2e.py`
+- `tests/test_phase7_highlights_e2e.py`
+- `tests/test_phase7_regex_ruby.py`
+- `tests/test_phase7_remaining_e2e.py`
+- `tests/test_phase7_rewrite.py`
+- `tests/test_phase7_rewrite_e2e.py`
+- `tests/test_phase7_scenesplitmerge.py`
+- `tests/test_phase7_scenesplitmerge_e2e.py`
+- `tests/test_phase7_scenestep_e2e.py`
+- `tests/test_phase7_sheet_style_e2e.py`
+- `tests/test_phase8_corkboard_e2e.py`
+- `tests/test_phase8_graphs_findreplace.py`
+- `tests/test_phase8_nested_tree_dnd.py`
+- `tests/test_phase8_plotgrid_e2e.py`
+- `tests/test_phase8_receipts_e2e.py`
+- `tests/test_placement_backfill.py`
+- `tests/test_placement_concurrency.py`
+- `tests/test_placement_integration_surfaces.py`
+- `tests/test_popovers_positioning_browser.py`
+- `tests/test_portable_runtime.py`
+- `tests/test_presets.py`
+- `tests/test_presets_http.py`
+- `tests/test_profiles_and_prompt_editor.py`
+- `tests/test_provider_capability_probe.py`
+- `tests/test_provider_catalog_e2e.py`
+- `tests/test_provider_pinning.py`
+- `tests/test_provider_runtime.py`
+- `tests/test_provider_streaming.py`
+- `tests/test_quick_idea_inbox.py`
+- `tests/test_record_dependency_ingestion.py`
+- `tests/test_reference_project_fixture.py`
+- `tests/test_repository_integrity_guard.py`
+- `tests/test_retrieval_benchmark.py`
+- `tests/test_retrieval_benchmark_input.py`
+- `tests/test_retrieval_boundary.py`
+- `tests/test_retrieval_fts_baseline.py`
+- `tests/test_retrieval_ledger_bridge.py`
+- `tests/test_retrieval_model_ranker.py`
+- `tests/test_retrieval_model_verify.py`
+- `tests/test_retrieval_preview.py`
+- `tests/test_retrieval_sqlite_fence.py`
+- `tests/test_retrieval_vector_store.py`
+- `tests/test_retrieval_writing_bridge.py`
+- `tests/test_reveal_condition_gate.py`
+- `tests/test_runtime_diagnostics_process.py`
+- `tests/test_runtime_observer_integration.py`
+- `tests/test_runtime_observer_server_lifecycle.py`
+- `tests/test_runtime_profiles.py`
+- `tests/test_scene_steering.py`
+- `tests/test_schema_029_event_actor_resolutions.py`
+- `tests/test_sillytavern_preinjection_patch.py`
+- `tests/test_sillytavern_worker.py`
+- `tests/test_sillytavern_world_info_context.mjs`
+- `tests/test_sillytavern_world_info_preinjection.mjs`
+- `tests/test_source_policy_egress.py`
+- `tests/test_source_policy_foundation.py`
+- `tests/test_source_policy_http.py`
+- `tests/test_source_policy_schema.py`
+- `tests/test_sqlite_snapshot.py`
+- `tests/test_sqlite_store_recovery.py`
+- `tests/test_stage2e_extended_matrix.py`
+- `tests/test_standalone_backup.py`
+- `tests/test_standalone_runtime.py`
+- `tests/test_standalone_web.py`
+- `tests/test_state_conditions.py`
+- `tests/test_summary_taint.py`
+- `tests/test_summary_taint_http.py`
+- `tests/test_swipe_integrity.py`
+- `tests/test_temporal_truth_fixtures.py`
+- `tests/test_tier0_pinned_target_lang.py`
+- `tests/test_ui_i18n.py`
+- `tests/test_web_module_import_contract.py`
+- `tests/test_windows_launcher.py`
+- `tests/test_worker_lifecycle.mjs`
+- `tests/test_worker_transport.mjs`
+- `tests/test_workspace_shortcuts.py`
+- `tests/test_world_info_activation_runtime.py`
+- `tests/test_world_info_authorization_route.mjs`
+- `tests/test_world_info_bridge.mjs`
+- `tests/test_world_info_host_snapshot.mjs`
+- `tests/test_world_info_policy_contract.py`
+- `tests/test_world_info_policy_lock.py`
+- `tests/test_world_info_provider_guard.mjs`
+- `tests/test_world_info_registry_dispatch.mjs`
+- `tests/test_world_info_registry_path.mjs`
+- `tests/test_writing_hierarchy_api.py`
+- `tools/_add_help_locales.py`
+- `tools/_add_i85_locales.py`
+- `tools/_add_phase7_locales.py`
+- `tools/apply_e9_hotfix.py`
+- `tools/benchmark_serializers.py`
+- `tools/guard_repository_integrity.py`
+- `tools/lint_gate.py`
+- `tools/local_test_runner.py`
+- `tools/merge_companion_locales.py`
+- `tools/patch_index_i18n.py`
+- `tools/recover_world_info_policy_lock.mjs`
+- `tools/run_local_acceptance.bat`
+- `tools/run_local_st_kobold_smoke.bat`
+- `tools/st_world_info_live_fixture.py`
+- `tools/test_local_koboldcpp.mjs`
+- `tools/test_sillytavern_runtime.mjs`
+- `tools/wheel_gate_test.py`
