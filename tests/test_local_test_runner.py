@@ -137,6 +137,29 @@ class LocalTestRunnerTests(unittest.TestCase):
             self.assertTrue(result["rotated_file_included"])
             self.assertEqual([row["event"] for row in rows], ["older_event", "newer_event"])
 
+    def test_procedural_adapter_entrypoints_cover_every_test_function(self):
+        import re
+        paths = (
+            "tests/test_adapter_0123_memory_queue_schema.py",
+            "tests/test_adapter_017_writing_hierarchy.py",
+            "tests/test_adapter_018_writing_state.py",
+            "tests/test_adapter_019_writing_drafts.py",
+            "tests/test_adapter_0110_writing_context.py",
+            "tests/test_adapter_015_provenance.py",
+        )
+        for relative in paths:
+            source = (ROOT / relative).read_text(encoding="utf-8")
+            definitions = set(re.findall(r"(?m)^def (test_[A-Za-z0-9_]+)\\(", source))
+            main_match = re.search(
+                r'(?m)^if __name__\\s*==\\s*["\\']__main__["\\']\\s*:', source)
+            self.assertIsNotNone(main_match, relative)
+            main = source[main_match.end():].split("\\nload_tests", 1)[0]
+            calls = set(re.findall(
+                r"(?m)^\\s+(test_[A-Za-z0-9_]+)\\(\\)", main))
+            self.assertEqual(definitions, calls,
+                (relative, "uninvoked", sorted(definitions - calls),
+                 "undefined", sorted(calls - definitions)))
+
     def test_guided_manual_checklist_records_pass_fail_skip_and_redacted_evidence(self):
         answers = iter(["p", "UI opened", "f", "Bearer abc.def leaked", "s", ""])
         results = local_test_runner.collect_manual_results(
