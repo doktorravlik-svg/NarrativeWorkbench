@@ -1,0 +1,12 @@
+{
+  "downloaded_at_utc": "2026-12-30T12:59:20Z",
+  "repo": "minishlab/blink-multilingual-64M-int8",
+  "revision": "6221f95907a4522e78e9e7663ec65bf86edcffa7",
+  "sha256": {
+    "README.md": "d215c45b7c7730141abcb57c09e633201378d05759ab267f84b923b874a9a9ef",
+    "config.json": "829feadfefd9a20c0b23995cbc0d946b49c9b52f055580576d9f305facc55280",
+    "model.safetensors": "728507cfe6788644c6186c18d883c3804468cd14fa317d938a596c12b34df88d",
+    "tokenizer.json": "ef35c27d219591f17dede1e0c14f4c5b9ccf5240faad4b1bb24bcbf51470b97d"
+  },
+  "total_bytes": 75660361
+}

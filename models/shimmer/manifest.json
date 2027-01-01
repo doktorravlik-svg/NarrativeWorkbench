@@ -1,0 +1,14 @@
+{
+  "downloaded_at_utc": "2026-12-30T12:59:23Z",
+  "repo": "minishlab/shimmer-multilingual",
+  "revision": "b55d696f4d6b8c6b4da8387d9c736b6426aa1aaa",
+  "sha256": {
+    "README.md": "3bb943dde85402f715c34ae5832dbd82bf2e76909b8890fa21a8a3ef4cd4c424",
+    "config.json": "637f9f2dee7bdc318efdfd8c7dbb69a5590da4b04d841ffc467636cc1b9f0ac3",
+    "config_sentence_transformers.json": "7fcebadf37a4ea6c53322691fe084de6d50fc72b84e0868c50baa2530670471e",
+    "model.safetensors": "3cc6696d071b452e0fed002bde562e1fc3b9adc6325466ea59ea078cf896845d",
+    "modules.json": "ae76f0d39b6dfdfddd478a3de8b64a93c53a1af3c0b72db2d3db1791ea36e4c2",
+    "tokenizer.json": "c1cf7e62b4f7819980260544ddf58efdde3098a57239cfd80d8aa244347c8d6f"
+  },
+  "total_bytes": 33591865
+}

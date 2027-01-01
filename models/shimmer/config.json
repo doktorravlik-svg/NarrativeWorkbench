@@ -1,0 +1,15 @@
+{
+    "codebook": {
+        "n_neighbours": 15,
+        "neighbour_weight": 1.0,
+        "min_similarity": 0.4,
+        "norm_scale": 56.28042221069336
+    },
+    "max_length": 2048,
+    "k1": 0.2,
+    "norm_coefficient": 1.5,
+    "length_exponent": 0.4,
+    "pool_exponent": 0.7,
+    "length_norm": "mass",
+    "embedding_dtype": "float32"
+}
