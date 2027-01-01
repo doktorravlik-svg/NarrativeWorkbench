@@ -1,4 +1,4 @@
-<!-- Generated from Git tree 81a09dcef889b731bc6a74023c4da17dff5fbbae; includes tracked files and directories. -->
+<!-- Generated from Git tree 08c9b27bd98b6f78fc80177009b7ac851efd3e80; includes tracked files and directories. -->
 
 ```text
 NarrativeWorkbench
