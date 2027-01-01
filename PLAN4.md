@@ -147,3 +147,52 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 - Corrected-test CI run `52391207409` (run #8402) for `411a6a7109c348e9c61e713ddb3f2525c9916af3` completed: pinned SillyTavern 1.20.1 native plugin-loader smoke PASS; Windows cross-process storage PASS; Adapter job FAIL at `tests/test_local_test_runner.py::test_st_kobold_batch_routes_and_unattended_safety`. The focused style tests and prior Adapter steps passed; later Adapter steps were skipped.
 - Root cause: the test used double-escaped regex tokens (`\\s`, `\\bgoto`) in raw Python strings, so it failed to recognize valid batch labels/routes. Corrected only the test regex in commit `f1713fe48faee911fafb356aabd80b9b018128c4`; production BAT behavior was not changed.
 - Exact-HEAD CI for `f1713fe48faee911fafb356aabd80b9b018128c4`: NOT RUN / awaiting workflow creation and completion. Do not mark Adapter regression PASS until it finishes.
+
+
+## Current HEAD re-audit — 2027-01-01
+
+Audit baseline before corrections: `30d5915b32a1e902063f6206fa80cffeea9c7723` on `work/novelforge-output-contract-e1-e8`. Compared with prior checkpoint `858ce2a835823bcc8fc5290d603fcf9987cff258`: 141 commits ahead, 0 behind, 275 changed paths. No branch switch, merge, rebase or main modification.
+
+### Newly present implementation (source existence confirmed; not all runtime acceptance is complete)
+
+- Web/server decomposition R1-R4p: `novelforge_runtime/web.py` delegates to extracted feature modules; exporter split into common/EPUB/Office modules; preset SillyTavern import/export helpers extracted.
+- Stage 6.1/6.2: Feature Registry required-element audit, Generate panel compaction and prompt-history guard, author context menu, candidate auto-load/quick chapter target/Save & Accept/next chapter, manuscript accepted-vs-candidate statistics, Impact Preview clarity/responsive accordion work, Entity Registry alias management and pre-compile preview, Synopsis/Memory Runner settings and queue UI.
+- Stage 6.4/6.8 latest commit: KV-cache deterministic-prefix regression, Quick Switcher two-pane/ARIA work and Help locale updates. These source changes were present on the audited HEAD; exact-HEAD tests were blocked by earlier workflow failures and are not promoted to PASS.
+- Adapter decompositions include analytics, branch cherry-pick, continuity review, impact graph, ledger impact preview/purge, memory queue worker/rollup, and event actor resolution modules. Existing facades remain in place.
+- Schema/runtime code reports Adapter schema `0.2.11`; README metadata was updated. `pyproject.toml` and CI had stale `0.2.10` labels, corrected in this audit.
+
+### Exact-HEAD CI evidence before corrections
+
+Run #8680, SHA `30d5915b32a1e902063f6206fa80cffeea9c7723`:
+- Windows cross-process storage: PASS, including policy lock recovery and WAL snapshot/FTS identity steps.
+- Adapter tests: FAIL at “Verify editable package installation and release metadata”; the assertion hard-coded `SCHEMA_VERSION == '0.2.10'` while runtime exports `0.2.11`. Later Adapter tests were skipped; no full regression result.
+- Pinned SillyTavern 1.20.1 native plugin-loader smoke: FAIL at the real `/world-info/authorize` probe. The server started and both native plugins loaded; the Adapter-backed authorization decision was denied.
+- These failures are not historical noise and must remain in the evidence ledger until a corrected exact-HEAD run passes.
+
+### Corrections applied after run #8680
+
+- `sillytavern-server-plugin/world-info-host.mjs`: host snapshot entry digest now canonicalizes the complete activation-relevant entry (excluding only `source_policy` and `host_revision`) in the same shape as Python `world_info_source_digest()`, rather than hashing only `[uid, content]`.
+- `tests/test_world_info_host_snapshot.mjs`: added a fixed cross-runtime digest vector with activation fields; expected SHA-256 is `1d9f2406d14dc5c302e51afa02447c2a7bc0cb7233ba0ac4bf2d6444165e5a64`.
+- `pyproject.toml`: package description now names Schema 0.2.11.
+- `.github/workflows/adapter-tests.yml`: editable-install schema assertion now expects 0.2.11.
+- Fix commits: `6a1314a0af815ba8f2326b5cdfc2c7938f32e047`, `e459cc6e0c2139c90ed3a48344dfb96e3de9d17c`, `cb0d2a45d6bf6ccf04427bf8d0c4d4c2d0c672f9`, `519c9c2b9ddcc4f7ee11492587291cc742e62822`.
+- Tests have not yet run on these corrections. Do not mark either regression fixed/verified until exact-HEAD CI completes.
+
+### Reclassified tracks after source inspection
+
+- Retrieval orchestration is now called by `Runtime.generate()` through `build_generation_retrieval_context()`; it is no longer accurate to say there is no generation integration. `auto` resolves to lexical by default, semantic/hybrid are optional local-vector modes, and the default project setting is off. However, the current final materialization path reuses snippets collected earlier in `by_uid` rather than re-reading and re-authorizing every selected source at the final prompt boundary. Keep Hybrid Memory PARTIAL; add transactional current-source/ACL/revision revalidation before considering it production-safe.
+- Retrieval preview endpoint/UI, mode/budget/strict-POV metadata settings, vector sidecar, model verification and fallback code exist. Their existence does not prove browser acceptance, model quality, or zero-TOCTOU leakage. The retrieval runbook's synthetic benchmark is not production acceptance.
+- Module-context generation code is called by `Runtime.generate()` through `build_generation_module_context()`, and generation-injection tests exist. This conflicts with `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`, which records an explicit advisory-only/no-runtime-wiring decision. Treat module-context injection as BLOCKED pending reconciliation of the approved design and current code; do not describe it as merely a preview or silently treat it as approved.
+- Narrative Style/Genre controls and generation wiring remain PARTIAL: local-device persistence and generation composition exist, but profile CRUD/versioning, all requested scopes, complete genre engine activation, conflict/token inspector and full locale/browser acceptance are not demonstrated as complete.
+- Impact Preview and Synopsis/Memory Runner now have real UI modules and routes. Their end-to-end lifecycle, complete inventory, provider pinning, cancellation/retry races and live acceptance remain open.
+- Packaging is PARTIAL until the editable-install assertion and wheel-from-outside-checkout gate both pass on the corrected HEAD. The failed run did not reach the wheel gate.
+
+### Outstanding high-priority verification
+
+1. Re-run the pinned ST 1.20.1 native runtime smoke after digest parity correction; include authorized, denied, replay, host TOCTOU and provider-wire checks.
+2. Re-run editable install, wheel isolation and the complete Adapter suite after schema assertion correction.
+3. Add a test proving final retrieval materialization re-reads canonical source content, current source policy, lifecycle, branch revision and POV inside one storage snapshot immediately before prompt assembly.
+4. Resolve the module-context design/implementation conflict against the explicit advisory-only decision.
+5. Audit extracted R4 modules for package/wheel inclusion, route registration, duplicate handler behavior and import cycles; static source extraction alone is insufficient.
+6. Run current browser/mobile/keyboard/locale checks and the Windows local acceptance BAT on the user's disposable environment; these remain NOT RUN here.
+
