@@ -163,6 +163,8 @@ jobs:
         run: node --test tests/test_local_koboldcpp_smoke.mjs
       - name: Test local test runner and diagnostics export
         run: PYTHONPATH=. python tests/test_local_test_runner.py
+      - name: Test Authoring UI module import contract
+        run: PYTHONPATH=. python tests/test_web_module_import_contract.py
       - name: Test standalone Authoring UI JavaScript syntax
         if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_authoring_ui_js.py
