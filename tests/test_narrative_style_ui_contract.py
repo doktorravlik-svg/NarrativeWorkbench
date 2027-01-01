@@ -20,13 +20,14 @@ class NarrativeStyleUiContractTests(unittest.TestCase):
 
     def test_controls_persist_locally_and_are_sent_to_single_and_variant_generation(self):
         js = (ROOT / "novelforge_runtime/web/app.js").read_text(encoding="utf-8")
-        self.assertIn('localStorage.setItem(NARRATIVE_STYLE_STORAGE_KEY', js)
-        self.assertIn("narrative_settings:getNarrativeStyleSettings()", js)
-        self.assertIn("narrative_settings: getNarrativeStyleSettings()", js)
-        self.assertIn("bindNarrativeStyleControls();", js)
+        controls = (ROOT / "novelforge_runtime/web/modules/style-policy-controls.js").read_text(encoding="utf-8")
+        self.assertIn('localStorage.setItem(NARRATIVE_STYLE_STORAGE_KEY', controls)
+        self.assertIn("stylePolicyControls.bind();", js)
+        self.assertIn("stylePolicyControls.getNarrativeStyleSettings()", js)
+        self.assertGreaterEqual(js.count("narrative_settings:"), 3)
 
     def test_backend_generation_api_validates_and_forwards_settings(self):
-        web = (ROOT / "novelforge_runtime/web.py").read_text(encoding="utf-8")
+        web = (ROOT / "novelforge_runtime/web_generation.py").read_text(encoding="utf-8")
         self.assertIn("compose_narrative_guidance(**narrative_settings)", web)
         self.assertIn("narrative_settings=narrative_settings", web)
         runtime = (ROOT / "novelforge_runtime/runtime.py").read_text(encoding="utf-8")
