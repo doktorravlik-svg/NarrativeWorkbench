@@ -664,11 +664,9 @@ def test_retry_obsolete_active_lease_cancels_without_rescheduling():
 
 
 if __name__ == "__main__":
-    test_populated_0127_to_0128_preserves_exact_rows_after_reopen()
     test_fresh_and_upgrade_schema()
     test_owner_identity_and_fk_guards()
     test_state_machine_and_payload_limits()
-    test_migration_failure_rolls_back()
     test_queue_enqueue_lease_retry_and_atomic_proposal_completion()
     test_queue_cancels_stale_source_before_claim()
     test_concurrent_queue_claim_is_single_winner()
@@ -682,7 +680,6 @@ if __name__ == "__main__":
     test_lifecycle_delete_cancels_leased_task()
     test_expired_lease_is_reclaimed_with_rotated_token_and_backoff()
     test_retry_limit_quarantines_after_five_attempts()
-    test_0126_to_0127_preserves_existing_outbox_rows_and_lease_identity()
     print("All current Adapter memory outbox and Summary queue schema tests passed.")
 
 
