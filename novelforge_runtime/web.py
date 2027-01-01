@@ -101,6 +101,11 @@ from .web_maintenance import (
     handle_ledger_purge_author_only_post,
     handle_ledger_purge_preview_get,
     handle_ledger_records_get,
+    handle_memory_queue_cancel_post,
+    handle_memory_queue_replay_post,
+    handle_memory_queue_run_post,
+    handle_memory_queue_runner_get,
+    handle_memory_queue_status_get,
     handle_source_policy_get,
     handle_source_policy_post,
     handle_summary_taint_clear_post,
@@ -530,6 +535,10 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     handle_ledger_records_get(self, adapter, query)
                 elif parsed.path == "/api/ledger/purge-preview":
                     handle_ledger_purge_preview_get(self, adapter, query)
+                elif parsed.path == "/api/memory-queue/status":
+                    handle_memory_queue_status_get(self, adapter, query)
+                elif parsed.path == "/api/memory-queue/runner":
+                    handle_memory_queue_runner_get(self, adapter, query)
                 elif parsed.path == "/api/context":
                     handle_context_get(self, adapter, runtime, query)
                 elif parsed.path == "/api/context/preview":
@@ -588,6 +597,12 @@ def create_server(adapter, runtime, host="127.0.0.1", port=8765, observer_db_pat
                     handle_source_policy_post(self, adapter, data)
                 elif self.path == "/api/event-actor-resolutions":
                     handle_event_actor_resolutions_post(self, adapter, data)
+                elif self.path == "/api/memory-queue/run":
+                    handle_memory_queue_run_post(self, adapter, data)
+                elif self.path == "/api/memory-queue/replay":
+                    handle_memory_queue_replay_post(self, adapter, data)
+                elif self.path == "/api/memory-queue/cancel":
+                    handle_memory_queue_cancel_post(self, adapter, data)
                 elif self.path == "/api/canon-proposals":
                     handle_canon_proposals_post(self, adapter, data)
                 elif self.path == "/api/canon-extract":

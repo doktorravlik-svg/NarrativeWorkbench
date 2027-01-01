@@ -824,6 +824,44 @@
       </div>
       <p class="muted" data-i18n="settings.system.backupHint">Скачивает верифицированный бэкап текущего проекта через /api/backup/download.</p>
     </div>
+    <div class="settings-section">
+      <div class="topline"><h3 data-i18n="settings.system.synopsisRunner.title">Chapter Synopsis & Memory Runner</h3></div>
+      <p class="muted" data-i18n="settings.system.synopsisRunner.hint">Auto-dispatch chapter synopsis via LLM (opt-in) and monitor the memory extraction queue. Tasks are persisted, lease-fenced, and never auto-applied — worker output becomes Canon Proposals only.</p>
+      <details class="advanced-details settings-advanced" open>
+        <summary><span data-i18n="settings.system.synopsisRunner.dispatch">Chapter synopsis auto-dispatch</span></summary>
+        <div class="stack">
+          <label class="check-row" for="settingsSynopsisEnabled"><input type="checkbox" id="settingsSynopsisEnabled"> <span data-i18n="settings.system.synopsisRunner.enabled">Enabled (opt-in)</span></label>
+          <div class="split">
+            <div><label for="settingsSynopsisProfile" data-i18n="settings.system.synopsisRunner.profile">Profile</label><input id="settingsSynopsisProfile" type="text" autocomplete="off" spellcheck="false" value="summary" data-i18n-attr="placeholder" data-i18n="settings.system.synopsisRunner.profilePlaceholder"></div>
+            <div><label for="settingsSynopsisProfileVersion" data-i18n="settings.system.synopsisRunner.profileVersion">Profile version</label><input id="settingsSynopsisProfileVersion" type="text" autocomplete="off" spellcheck="false" value="1" data-i18n-attr="placeholder" data-i18n="settings.system.synopsisRunner.profileVersionPlaceholder"></div>
+          </div>
+          <div class="toolbar"><button type="button" class="primary" id="settingsSynopsisSave" data-i18n="settings.system.synopsisRunner.save">Save dispatch settings</button><span id="settingsSynopsisStatus" class="status" role="status" aria-live="polite"></span></div>
+        </div>
+      </details>
+      <details class="advanced-details settings-advanced" open>
+        <summary><span data-i18n="settings.system.synopsisRunner.runnerStatus">Memory runner status</span></summary>
+        <div class="toolbar"><button type="button" class="secondary" id="settingsRunnerRefresh" data-i18n="settings.system.synopsisRunner.refresh">Refresh</button><span id="settingsRunnerStatus" class="status" role="status" aria-live="polite"></span></div>
+        <div id="settingsRunnerCounts" class="stack"></div>
+      </details>
+      <details class="advanced-details settings-advanced">
+        <summary><span data-i18n="settings.system.synopsisRunner.queue">Queue inspector</span></summary>
+        <div class="split">
+          <div><label for="settingsQueueTaskType" data-i18n="settings.system.synopsisRunner.taskType">Task type</label><select id="settingsQueueTaskType"><option value="generate_summary" data-i18n="settings.system.synopsisRunner.taskSummary">generate_summary</option><option value="extract_proposals_from_candidate" data-i18n="settings.system.synopsisRunner.taskExtract">extract_proposals_from_candidate</option></select></div>
+          <div><label for="settingsQueueStatus" data-i18n="settings.system.synopsisRunner.statusFilter">Status</label><select id="settingsQueueStatus"><option value="" data-i18n="settings.system.synopsisRunner.allStatus">All</option><option value="pending" data-i18n="settings.system.synopsisRunner.pending">pending</option><option value="retry_wait" data-i18n="settings.system.synopsisRunner.retryWait">retry_wait</option><option value="leased" data-i18n="settings.system.synopsisRunner.leased">leased</option><option value="completed" data-i18n="settings.system.synopsisRunner.completed">completed</option><option value="cancelled" data-i18n="settings.system.synopsisRunner.cancelled">cancelled</option><option value="quarantined" data-i18n="settings.system.synopsisRunner.quarantined">quarantined</option></select></div>
+        </div>
+        <div class="toolbar"><button type="button" class="secondary" id="settingsQueueLoad" data-i18n="settings.system.synopsisRunner.load">Load queue</button><span id="settingsQueueStatusMsg" class="status" role="status" aria-live="polite"></span></div>
+        <div id="settingsQueueList" class="stack" tabindex="0"></div>
+      </details>
+      <details class="advanced-details settings-advanced">
+        <summary><span data-i18n="settings.system.synopsisRunner.manualRun">Manual queue run</span></summary>
+        <p class="muted" data-i18n="settings.system.synopsisRunner.manualRunHint">Dispatch up to N pending tasks to the worker lease (simulates worker claim). Tasks are not executed — this only transitions them to 'leased' so a worker can pick them up.</p>
+        <div class="split">
+          <div><label for="settingsRunTaskType" data-i18n="settings.system.synopsisRunner.runTaskType">Task type</label><select id="settingsRunTaskType"><option value="generate_summary" data-i18n="settings.system.synopsisRunner.taskSummary">generate_summary</option></select></div>
+          <div><label for="settingsRunBatch" data-i18n="settings.system.synopsisRunner.batch">Batch size (≤100)</label><input id="settingsRunBatch" type="number" min="1" max="100" value="10" autocomplete="off"></div>
+        </div>
+        <div class="toolbar"><button type="button" class="primary" id="settingsRunDispatch" data-i18n="settings.system.synopsisRunner.dispatchRun">Dispatch batch</button><span id="settingsRunStatus" class="status" role="status" aria-live="polite"></span></div>
+      </details>
+    </div>
   </section>
 
 </div>

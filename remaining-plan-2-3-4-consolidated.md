@@ -129,7 +129,17 @@
 - Collision detection: при рендеринге предупреждает, если один alias встречается у двух сущностей (ambiguous), блокирует авто-подстановку без явного выбора.
 Verification: `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 passed + 11 subtests; `tools/lint_gate.py` OK (175); `python tests/test_authoring_ui_js.py` PASS; `python test_novelforge_complete.py` PASS (30/30, 24/24, 14/14).
 
-**Next (2027-01-01):** Stage 6 in progress. Remaining bounded 6.2 slice: Synopsis / Memory Runner UI (after 2D dispatcher). Or continue 6.4 low-risk audits (KV-cache deterministic prefix test, `question` edge cases, Quick Switcher ARIA/two-pane spec). D-blocked remains: D-4, D-6, D-7, D-8, D-9, D-10, D-11. Before layout-heavy UI follow-up run relevant Playwright E2E or record NOT RUN.
+**Maintenance (2027-01-01 15:50, Stage 6.2 Synopsis / Memory Runner UI):** закрыт bounded Stage 6.2 подпункт «Synopsis / Memory Runner статус и controls в Settings/Generation» на `work/novelforge-output-contract-e1-e8`. Реализовано в `novelforge_runtime/web_maintenance.py` (HTTP handlers: /api/memory-queue/status, /api/memory-queue/runner, /api/memory-queue/run, /api/memory-queue/replay, /api/memory-queue/cancel), `novelforge_runtime/web/index.html` (Settings -> System & Stats tab: chapter-synopsis dispatch toggle, runner status counts, queue inspector, manual batch dispatch), `novelforge_runtime/web/modules/settings.js` (DOM-builder table rendering, event delegation for replay/cancel), `novelforge_runtime/web/modules/lore.js` (alias preview integration), `locales/*.json` (36 новых ключей в `settings.system.synopsisRunner` во всех 8 локалях). Добавлено:
+- Chapter synopsis auto-dispatch toggle (opt-in, default off) с profile/profile_version в meta.
+- Memory runner status: counts by task_type x status (generate_summary, extract_proposals_from_candidate x pending/retry_wait/leased/completed/cancelled/quarantined).
+- Queue inspector: filter by task_type/status, таблица с Task UID, Target, Status, Attempts, Error, Quarantine, Created, Actions (Replay для quarantined, Cancel для pending/retry_wait/leased).
+- Manual batch dispatch: кнопка "Dispatch batch" (batch <= 100) переводит pending задачи в leased для worker-а.
+- Replay/Cancel actions с reason/confirmation через event delegation.
+- Все рендеринг через DOM builders (без innerHTML), inline handlers отсутствуют.
+Verification: `pytest tests/test_ui_i18n.py tests/test_standalone_web.py -q` 94 passed + 11 subtests; `tools/lint_gate.py` OK (175); `python tests/test_authoring_ui_js.py` PASS; `python test_novelforge_complete.py` PASS (30/30, 24/24, 14/14).
+
+**Next (2027-01-01):** Stage 6.2 complete. Remaining Stage 6 items: 6.3 Generate panel improvements, 6.4 low-risk audits (KV-cache deterministic prefix test, `question` edge cases, Quick Switcher ARIA/two-pane spec), 6.5 visual matrix, 6.6 translation debt cleanup, 6.7 Help/Accessibility, 6.8 README/archive sync. D-blocked remains: D-4, D-6, D-7, D-8, D-9, D-10, D-11. Before layout-heavy UI follow-up run relevant Playwright E2E or record NOT RUN.
+
 
 
 **Maintenance (2027-01-01 14:45, Stage 6.2 Impact Preview UI clarity pass):** закрыт bounded Stage 6.2 подпункт «Impact Preview UI доводка» на `work/novelforge-output-contract-e1-e8`. Реализовано в `novelforge_runtime/web/modules/continuity.js` (`runImpactAnalysis`), `index.html` (structure для новых UI элементов), `style.css` (badges, banners, mobile accordions), `locales/*.json` (29 новых ключей в секции `inspector.checks.impact` во всех 8 локалях). Добавлено:

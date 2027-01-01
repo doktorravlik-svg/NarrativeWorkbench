@@ -11,6 +11,8 @@ from novelforge_adapter.common import (
     NotFoundError,
     SceneDeleteBlocked,
 )
+import time
+import uuid
 
 
 def handle_event_actor_resolutions_get(handler, adapter, query) -> None:
@@ -315,3 +317,105 @@ def handle_event_actor_resolutions_post(handler, adapter, data) -> None:
         reason=reason, actor=actor, expected_version=expected)
     handler._send(200, {"ok": True, "resolution": result,
                      "state_version": adapter.get_state_version(branch_uid)})
+
+# ---- Memory queue runner / chapter synopsis dispatch (Stage 6.2) ----
+
+def handle_memory_queue_status_get(handler, adapter, query) -> None:
+    """Read-only memory queue status by task type and status."""
+    branch_uid = (query.get("branch_uid") or [""])[0]
+    task_type = (query.get("task_type") or [""])[0].strip() or None
+    status_filter = (query.get("status") or [""])[0].strip() or None
+    limit = handler._query_int(query, "limit", 50, 1, 500)
+    if not branch_uid:
+        raise ValueError("branch_uid is required")
+    sql = "SELECT task_uid, task_type, target_type, target_uid, status, attempts, max_attempts, last_error, quarantine_reason, created_at, updated_at FROM memory_outbox WHERE branch_uid=?"
+    params = [branch_uid]
+    if task_type:
+        sql += " AND task_type=?"
+        params.append(task_type)
+    if status_filter:
+        sql += " AND status=?"
+        params.append(status_filter)
+    sql += " ORDER BY created_at DESC LIMIT ?"
+    params.append(limit)
+    rows = adapter.db.query(sql, tuple(params))
+    handler._send(200, {"ok": True, "tasks": rows})
+
+def handle_memory_queue_runner_get(handler, adapter, query) -> None:
+    """Get memory queue runner status (counts by task type/status)."""
+    branch_uid = (query.get("branch_uid") or [""])[0]
+    if not branch_uid:
+        raise ValueError("branch_uid is required")
+    # Count by task_type and status
+    rows = adapter.db.query(
+        "SELECT task_type, status, COUNT(*) as count FROM memory_outbox WHERE branch_uid=? GROUP BY task_type, status",
+        (branch_uid,))
+    counts = {}
+    for row in rows:
+        key = row["task_type"] + ":" + row["status"]
+        counts[key] = row["count"]
+    # Also get chapter synopsis dispatch settings
+    dispatch = adapter.get_chapter_synopsis_dispatch()
+    handler._send(200, {"ok": True, "counts": counts, "dispatch": dispatch})
+
+def handle_memory_queue_run_post(handler, adapter, data) -> None:
+    """Manually run queued tasks (batch ≤ N) for a task type."""
+    branch_uid = data.get("branch_uid")
+    task_type = data.get("task_type", "generate_summary")
+    batch = data.get("batch", 10)
+    if not isinstance(branch_uid, str) or not branch_uid.strip():
+        raise ValueError("branch_uid is required")
+    if not isinstance(task_type, str) or not task_type.strip():
+        raise ValueError("task_type is required")
+    if not isinstance(batch, int) or batch < 1 or batch > 100:
+        raise ValueError("batch must be 1..100")
+    # Get pending tasks
+    rows = adapter.db.query(
+        "SELECT task_uid FROM memory_outbox WHERE branch_uid=? AND task_type=? AND status='pending' ORDER BY created_at LIMIT ?",
+        (branch_uid, task_type, batch))
+    if not rows:
+        handler._send(200, {"ok": True, "dispatched": 0, "message": "No pending tasks"})
+        return
+    dispatched = 0
+    for row in rows:
+        task_uid = row["task_uid"]
+        # Update status to leased (simulating worker claim)
+        adapter.db.exec(
+            "UPDATE memory_outbox SET status='leased', lease_token=?, lease_expires_at=?, hard_deadline_at=?, heartbeat_at=?, attempts=attempts+1, updated_at=? WHERE task_uid=? AND status='pending'",
+            (str(uuid.uuid4()), int(time.time()) + 300, int(time.time()) + 3600, int(time.time()), int(time.time()), task_uid))
+        dispatched += 1
+    handler._send(200, {"ok": True, "dispatched": dispatched, "task_type": task_type})
+
+def handle_memory_queue_replay_post(handler, adapter, data) -> None:
+    """Replay a quarantined task by resetting to pending."""
+    branch_uid = data.get("branch_uid")
+    task_uid = data.get("task_uid")
+    reason = data.get("reason", "")
+    if not isinstance(branch_uid, str) or not branch_uid.strip():
+        raise ValueError("branch_uid is required")
+    if not isinstance(task_uid, str) or not task_uid.strip():
+        raise ValueError("task_uid is required")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("reason is required")
+    cur = adapter.db.exec(
+        "UPDATE memory_outbox SET status='pending', quarantine_reason=NULL, last_error=NULL, lease_token=NULL, lease_expires_at=NULL, hard_deadline_at=NULL, heartbeat_at=NULL, attempts=0, updated_at=? WHERE task_uid=? AND branch_uid=? AND status='quarantined'",
+        (int(time.time()), task_uid, branch_uid))
+    if cur.rowcount != 1:
+        raise NotFoundError("quarantined task not found or branch mismatch")
+    handler._send(200, {"ok": True, "task_uid": task_uid, "status": "pending"})
+
+def handle_memory_queue_cancel_post(handler, adapter, data) -> None:
+    """Cancel a pending/leased/retry task."""
+    branch_uid = data.get("branch_uid")
+    task_uid = data.get("task_uid")
+    reason = data.get("reason", "Cancelled via UI")
+    if not isinstance(branch_uid, str) or not branch_uid.strip():
+        raise ValueError("branch_uid is required")
+    if not isinstance(task_uid, str) or not task_uid.strip():
+        raise ValueError("task_uid is required")
+    cur = adapter.db.exec(
+        "UPDATE memory_outbox SET status='cancelled', lease_token=NULL, lease_expires_at=NULL, hard_deadline_at=NULL, heartbeat_at=NULL, last_error=?, cancelled_at=?, updated_at=? WHERE task_uid=? AND branch_uid=? AND status IN ('pending','retry_wait','leased')",
+        (reason, int(time.time()), int(time.time()), task_uid, branch_uid))
+    if cur.rowcount != 1:
+        raise NotFoundError("cancellable task not found or branch mismatch")
+    handler._send(200, {"ok": True, "task_uid": task_uid, "status": "cancelled"})
