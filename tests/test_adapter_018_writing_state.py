@@ -239,6 +239,7 @@ def test_scene_note_beat_and_archive_mutations_advance_state_once():
 
 if __name__=="__main__":
     test_fork_copies_independent_writing_state()
+    test_old_schema_version_rejected_fail_closed()
     test_branch_story_ownership_and_optional_beats()
     test_save_writing_target_count_persists_and_clears()
     test_save_writing_target_count_preserves_metadata_and_fork()
