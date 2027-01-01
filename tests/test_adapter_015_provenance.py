@@ -607,6 +607,7 @@ if __name__ == "__main__":
     test_late_worker_result_after_delete_is_rejected_with_fresh_branch_version()
     test_late_worker_result_after_edit_is_rejected()
     test_late_worker_result_after_delete_is_rejected()
+    test_swipe_delete_tombstones_only_removed_swipe()
     test_swipe_edit_delete_lifecycle_across_all_layers()
     test_context_builder_restores_l1_to_l5_with_pov_filters()
     test_soft_entity_name_resolution_in_stage()
