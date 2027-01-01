@@ -1,4 +1,4 @@
-<!-- Generated from Git tree 9172849cdc9919f9ad3ad0ac40327d41b17ef9de; includes tracked files and directories. -->
+<!-- Generated from Git tree 8b5b19015b6d5d94ac06856199dad5badb6324d1; includes tracked files and directories. -->
 
 ```text
 NarrativeWorkbench
@@ -618,6 +618,7 @@ NarrativeWorkbench
 │   ├── test_temporal_truth_fixtures.py
 │   ├── test_tier0_pinned_target_lang.py
 │   ├── test_ui_i18n.py
+│   ├── test_web_module_import_contract.py
 │   ├── test_windows_launcher.py
 │   ├── test_worker_lifecycle.mjs
 │   ├── test_worker_transport.mjs
