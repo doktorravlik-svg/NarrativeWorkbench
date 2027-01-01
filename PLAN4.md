@@ -16,28 +16,28 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 
 | Item | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | PLAN3 current-state evidence and pinned runtime harness | Exact-HEAD CI and disposable ST runtime |
+| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | Pinned ST 1.20.1 native smoke PASS in run #8747 on current HEAD | User's daily Windows ST install and live browser chat remain local-only checks |
 | Browser pre-injection authorization | PARTIAL | sillytavern-extension/world-info-preinjection.mjs and unit tests | Real browser + production Adapter/SQLite ACL |
-| World Info canonical registry path | PARTIAL | server-plugin/index.mjs and tests/test_world_info_registry_path.mjs | Windows junction and identical absolute path across processes |
-| Policy lock recovery | DONE / recheck on HEAD | recovery CLI and lock regressions in PLAN3 | Exact-HEAD CI; recovery remains explicit/manual |
+| World Info canonical registry path | DONE / recheck on HEAD | server-plugin/index.mjs, registry path tests and Windows junction/lock suite PASS in run #8747 | User's local ST data-path integration remains a local check |
+| Policy lock recovery | DONE / recheck on HEAD | Recovery CLI, owner validation and Windows lock recovery suite PASS in run #8747 | Recovery remains explicit/manual by design; no automatic stale-owner reclamation |
 | KoboldCPP local smoke | PARTIAL | tools/test_local_koboldcpp.mjs and loopback fixture | Live local model and Windows CMD |
 | Isolated ST runtime smoke | PARTIAL | tools/run_local_st_kobold_smoke.bat | Disposable Windows checkout only |
 | Source Policy egress coverage | PARTIAL | typed registry/resolver and selected context/retrieval integrations | Audit prose/export/preview/legacy diff egress |
-| Permanent scene delete | BLOCKED | PLAN2 contract proposal; preview-only boundary | Explicit authorization, migration/rollback and dependency proof |
-| Repository deletion guard | DONE / recheck on HEAD | guard and CI tests | Exact-HEAD CI and destructive workflow audit |
-| Stage 2B backend (impact graph, blast radius, context pack, HTTP routes, tests) | DONE / recheck on HEAD | `novelforge_adapter/impact_graph.py`, `tests/test_impact_graph.py`; dedicated Impact Graph step PASS in run #8707 on `fc45b117...` | Recheck on latest exact HEAD; Stage 2E UI lifecycle remains open |
+| Permanent scene delete | DONE / recheck on HEAD | Adapter.delete_scene_permanently, preview digest, complete inventory, blocker list, confirmation, idempotent receipt and route tests in test_book_lifecycle_and_scene_delete.py; contract updated | Browser UI acceptance remains local; shared/immutable rows remain protected |
+| Repository deletion guard | DONE / recheck on HEAD | guard and destructive workflow audit PASS in run #8747 | No further CI gate; preserve single-working-branch policy |
+| Stage 2B backend (impact graph, blast radius, context pack, HTTP routes, tests) | DONE / recheck on HEAD | `novelforge_adapter/impact_graph.py`, `tests/test_impact_graph.py`; Impact Graph step and full Adapter suite PASS in run #8747 | Stage 2E browser/mobile UI lifecycle acceptance remains open |
 
 ## P1 — lifecycle, queue and execution
 
 | Item | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| Archive/restore | PARTIAL | Adapter/API and Navigator source | Browser lifecycle, stale preview and rollback |
-| Summary rollup/lineage | DONE / recheck on HEAD | PLAN2 implementation and SQLite regressions | Exact-head CI and production dispatcher |
-| Synopsis worker/dispatcher/Safe Runner | PARTIAL | durable queue and lease fencing | Production dispatcher, provider pin and cancellation/retry matrix |
+| Archive/restore | DONE / recheck on HEAD (backend) | Branch-local book/chapter/scene archive/restore, preview digest, independent archive preservation and lifecycle cascade tests pass in run #8747 | Browser Navigator acceptance and local interaction remain open |
+| Summary rollup/lineage | DONE / recheck on HEAD | Rollup manifests, source lineage, atomic publication, idempotence and rollback regressions pass in run #8747 | Production dispatcher is tracked separately below |
+| Synopsis worker/dispatcher/Safe Runner | PARTIAL | Worker transport, provider pinning, stale-source fencing, retries, quarantine and lease races are covered by tests/test_adapter_0127_summary_queue.py; UI runner and dispatch route exist | Continuous background scheduler/production auto-dispatch acceptance and browser UI remain open |
 | Cross-branch placement | PARTIAL | branch visibility and placement foundation | Contract, migration and rollback matrix |
-| WAL process-kill recovery | NOT DONE | snapshot/recovery tests only | Disk-backed kill/reopen/replay/contention matrix |
-| Impact Preview | PARTIAL | inventory and read-only UI surfaces | Complete inventory and stale digest/version rejection |
-| Queue cancellation matrix | PARTIAL | lease-token fencing and selected retry tests | Pending/retry/leased/cancel/restart races |
+| WAL process-kill recovery | DONE / recheck on HEAD | Process-exit before commit, durable prepared/apply replay, two recovery-process serialization and SQLite snapshot kill/reopen tests pass in run #8747 | No remaining automated gate; user-local acceptance still recommended |
+| Impact Preview | DONE / recheck on HEAD (backend) | Complete scene dependency inventory, protected blockers, stale digest/version rejection and permanent-delete route tests pass in run #8747 | Browser/mobile presentation and keyboard acceptance remain open |
+| Queue cancellation matrix | DONE / recheck on HEAD (backend) | Pending/retry/leased/cancel/restart, split/merge/move, late completion, expiry and multi-worker races pass in run #8747 | Browser UI cancel/replay interaction acceptance remains open |
 | Packaging | DONE / recheck on HEAD for CI; PARTIAL for live Windows | wheel checks in workflow | Disposable Windows install/backup/rollback |
 
 
