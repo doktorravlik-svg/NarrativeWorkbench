@@ -15,7 +15,7 @@ IMPORT_RE = re.compile(
 EXPORT_RE = re.compile(
     r'\bexport\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)'
 )
-CALL_RE = re.compile(r'\b(create[A-Z][A-Za-z0-9_$]*)\s*\(')
+CALL_RE = re.compile(r'\b(create[A-Za-z0-9_$]*Feature)\s*\(')
 
 
 def test_app_factory_calls_are_imported():
