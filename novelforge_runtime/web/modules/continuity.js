@@ -296,16 +296,11 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
   async function runImpactAnalysis() {
     if (!state.branch || !state.targetUid || !["scene", "chapter"].includes(state.targetType)) throw new Error(window.NF_I18N?.t("app.selectTargetFirst") || "Select a target first");
     const context = captureNavigationContext(state);
-    // Optional Stage 2B scope + POV filters. The selected target is the
-    // default scope target; scope/POV only extend or restrict the read.
     const scopeSelect = $("impactScope");
     const scope = scopeSelect ? scopeSelect.value : "scene_forward";
     if (scope !== "scene_forward" && scope !== "chapter" && scope !== "book_graph") throw new Error(i18n.t("inspector.checks.impact.invalidScope") || "Select a scope");
     let povChar = $("impactPovChar");
     povChar = povChar ? povChar.value.trim() : "";
-    if (povChar) {
-      // POV participants require a pov_char (per HTTP contract).
-    }
     let q = "/api/impact?branch_uid=" + encodeURIComponent(context.branch) + "&target_type=" + encodeURIComponent(context.targetType) + "&target_uid=" + encodeURIComponent(context.targetUid)
       + "&scope=" + encodeURIComponent(scope);
     if (povChar) q += "&pov_char=" + encodeURIComponent(povChar);
@@ -331,14 +326,26 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
       + '</b><p class="muted">' + esc(x.report_uid)
       + " · " + esc((x.stale_reasons || []).join(", ") || i18n.t("common.none")) + "</p></article>"
     ).join("");
-    // Blast radius section: severity + reasons (never the raw rule IDs? show reasons).
+    // Blast radius section: badge with severity + expandable rule list
     let blastMarkup = "";
     if (a.blast_radius) {
       const br = a.blast_radius;
-      const brParts = [];
-      if (br.severity) brParts.push(esc(br.severity));
-      if (br.reasons && br.reasons.length) brParts.push(esc((br.reasons || []).join(", ")));
-      blastMarkup = '<div class="item"><b>' + esc(i18n.t("inspector.checks.impact.blastRadius")) + '</b><p class="muted">' + (brParts.join(" · ") || i18n.t("common.none")) + '</p></div>';
+      const severity = br.severity || "low";
+      const badgeClass = severity === "high" ? "blast-high" : (severity === "medium" ? "blast-medium" : "blast-low");
+      const rulesHtml = (br.rules || []).map(r =>
+        '<li>' + esc(r.rule_id || r.id || "") + ': ' + esc(r.reason || "") + ' (' + esc(String(r.count || 0)) + ')</li>'
+      ).join("");
+      const rulesList = rulesHtml ? '<details class="blast-rules"><summary>' + esc(i18n.t("inspector.checks.impact.blastRules", "Blast rules ({count})", { count: br.rules.length })) + '</summary><ul>' + rulesHtml + '</ul></details>' : '';
+      blastMarkup = '<div class="item"><b>' + esc(i18n.t("inspector.checks.impact.blastRadius")) + '</b>'
+        + '<span class="blast-badge ' + badgeClass + '">' + esc(severity.toUpperCase()) + '</span>'
+        + '<p class="muted">' + esc((br.reasons || []).join(" · ") || i18n.t("common.none")) + '</p>'
+        + rulesList
+        + '</div>';
+    }
+    // Inventory incomplete / Truncated banner
+    let inventoryMarkup = "";
+    if (a.inventory_complete === false) {
+      inventoryMarkup = '<div class="banner warning"><span class="icon">⚠</span> ' + esc(i18n.t("inspector.checks.impact.inventoryIncomplete", "Inventory incomplete — results may be partial")) + '</div>';
     }
     // Truncation / limit flags
     let flagsMarkup = "";
@@ -352,15 +359,84 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
     if (a.acl_filtered) {
       aclMarkup = '<p class="muted">' + esc(i18n.t("inspector.checks.impact.aclFiltered")) + "</p>";
     }
+    // Event actor resolutions UI
+    let actorResolutionMarkup = "";
+    if (a.actor_resolutions && a.actor_resolutions.length) {
+      const actorsHtml = a.actor_resolutions.map(ar => {
+        const candidates = ar.candidates || [];
+        const candHtml = candidates.map(c =>
+          '<option value="' + esc(JSON.stringify(c)) + '">' + esc(c.name || c.actor_uid || "") + ' — ' + esc(c.alias || "") + '</option>'
+        ).join("");
+        return '<div class="actor-resolution"><b>' + esc(i18n.t("inspector.checks.impact.actorResolutionItem", "Actor: {name}", { name: ar.actor || "" })) + '</b>'
+          + '<select class="actor-candidate" data-actor-uid="' + esc(ar.actor_uid || "") + '"><option value="">' + esc(i18n.t("common.select", "Select...")) + '</option>' + candHtml + '</select>'
+          + '<input type="text" class="actor-reason" placeholder="' + esc(i18n.t("inspector.checks.impact.actorReason", "Reason for selection")) + '" />'
+          + '<button type="button" class="secondary small actor-submit" data-actor-uid="' + esc(ar.actor_uid || "") + '">' + esc(i18n.t("inspector.checks.impact.actorSubmit", "Submit")) + '</button>'
+          + '</div>';
+      }).join("");
+      actorResolutionMarkup = '<h3>' + esc(i18n.t("inspector.checks.impact.actorResolutionTitle", "Event Actor Resolutions")) + '</h3>' + actorsHtml;
+    }
+    // Context pack display
+    let contextPackMarkup = "";
+    if (a.context_pack) {
+      const cp = a.context_pack;
+      const sourceMap = cp.source_map || {};
+      const tokenSize = cp.est_tokens || 0;
+      contextPackMarkup = '<h3>' + esc(i18n.t("inspector.checks.impact.contextPackTitle", "Prepared Context Pack")) + '</h3>'
+        + '<div class="item"><b>' + esc(i18n.t("inspector.checks.impact.contextPackTokens", "Est. tokens: {tokens}", { tokens: tokenSize })) + '</b></div>'
+        + '<details class="context-pack-sources"><summary>' + esc(i18n.t("inspector.checks.impact.contextPackSources", "Source map ({count})", { count: Object.keys(sourceMap).length })) + '</summary>'
+        + '<pre class="draft">' + esc(JSON.stringify(sourceMap, null, 2)) + '</pre></details>';
+    }
+    // Stale vs conflict distinction with recalculate button
+    let conflictMarkup = "";
+    if (a.conflict && (a.conflict.expected_version || a.conflict.preview_digest)) {
+      conflictMarkup = '<div class="banner error"><span class="icon">⚠</span> '
+        + esc(i18n.t("inspector.checks.impact.conflictDetected", "Conflict detected: {detail}", { detail: a.conflict.detail || "" }))
+        + ' <button type="button" class="secondary small" id="recalcImpactPreview">' + esc(i18n.t("inspector.checks.impact.recalculate", "Recalculate preview")) + '</button>'
+        + '</div>';
+    }
     $("impactOutput").innerHTML =
-      '<div class="item"><b>' + esc(a.affected_scene_count) + " " + i18n.t("common.affectedScenes") + '</b><p class="muted">'
+      inventoryMarkup
+      + conflictMarkup
+      + '<div class="item"><b>' + esc(a.affected_scene_count) + " " + i18n.t("common.affectedScenes") + '</b><p class="muted">'
       + i18n.t("common.reports") + ": " + esc(counts)
       + " · " + i18n.t("common.modelNotCalled") + "</p></div>"
       + blastMarkup
       + flagsMarkup
       + aclMarkup
+      + actorResolutionMarkup
+      + contextPackMarkup
       + "<h3>" + i18n.t("common.continuityCheck") + "</h3>" + continuityMarkup
       + "<h3>" + i18n.t("common.savedAgentReports") + "</h3>" + reportsMarkup;
+    // Bind recalculate button
+    const recalcBtn = $("recalcImpactPreview");
+    if (recalcBtn) {
+      recalcBtn.addEventListener("click", () => { void runImpactAnalysis(); });
+    }
+    // Bind actor resolution submit buttons
+    document.querySelectorAll(".actor-submit").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const actorUid = btn.dataset.actorUid;
+        const select = document.querySelector('.actor-candidate[data-actor-uid="' + actorUid + '"]');
+        const reasonInput = document.querySelector('.actor-reason[data-actor-uid="' + actorUid + '"]') || btn.parentElement.querySelector(".actor-reason");
+        const selected = select?.value ? JSON.parse(select.value) : null;
+        const reason = reasonInput?.value?.trim();
+        if (!selected || !reason) return;
+        try {
+          await api("/api/event-actor-resolutions", {
+            branch_uid: state.branch,
+            event_uid: selected.event_uid,
+            actor_uid: actorUid,
+            resolution: { entity_uid: selected.entity_uid, name: selected.name, alias: selected.alias },
+            reason,
+            expected_version: state.branchVersion || 0,
+          });
+          notify(i18n.t("inspector.checks.impact.actorSubmitted", "Actor resolution submitted."));
+          void runImpactAnalysis();
+        } catch (e) {
+          notify(String(e?.message || e), true);
+        }
+      });
+    });
   }
 
   return { bind, buildContinuityDefinitions, continuityRowMarkup, addContinuityRow, validateContinuityValue, renderContinuityForm, updateContinuityCounts, collectContinuityForm, loadLocationTimeline, loadEventLinks, runImpactAnalysis, runDependencyImpactPreview, runCrossDomainImpactPreview, refresh: loadLocationTimeline };

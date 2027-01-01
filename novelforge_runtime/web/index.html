@@ -387,7 +387,10 @@
 <summary><span data-i18n="inspector.checks.impact.title">Impact / Stale Analysis</span><span class="pill" data-i18n="inspector.checks.impact.subtitle">Read-only preview</span></summary>
 <p class="muted" data-i18n="inspector.checks.impact.note">Shows continuity checks that may be affected from the selected Scene / Chapter forward and saved reports whose source or context may be stale.</p>
 <div class="split"><div><label for="impactScope" data-i18n="inspector.checks.impact.scope">Scope</label><select id="impactScope" autocomplete="off" spellcheck="false" translate="no"><option value="scene_forward" data-i18n="inspector.checks.impact.scopeForward">Scene forward</option><option value="chapter" data-i18n="inspector.checks.impact.scopeChapter">Chapter</option><option value="book_graph" data-i18n="inspector.checks.impact.scopeBook">Book</option></select></div><div><label for="impactPovChar" data-i18n="inspector.checks.impact.povChar">POV character</label><input id="impactPovChar" autocomplete="off" spellcheck="false" translate="no" placeholder="Enter POV character UID" data-i18n="inspector.checks.impact.placeholder" data-i18n-attr="placeholder"></div></div>
-<button type="button" class="secondary" id="runImpactAnalysis" data-i18n="inspector.checks.impact.run">Analyze selected Scene / Chapter</button><div id="impactOutput" class="stack"><div class="empty" data-i18n="inspector.checks.impact.empty">Select a Scene or Chapter to analyze impact.</div></div>
+<button type="button" class="secondary" id="runImpactAnalysis" data-i18n="inspector.checks.impact.run">Analyze selected Scene / Chapter</button>
+<div id="impactOutput" class="stack">
+  <div class="empty" data-i18n="inspector.checks.impact.empty">Select a Scene or Chapter to analyze impact.</div>
+</div>
 </details></section>
 <section class="panel stack"><details>
 <summary><span data-i18n="inspector.checks.dependencyImpact.title">Ledger dependency graph</span><span class="pill" data-i18n="inspector.checks.dependencyImpact.subtitle">Read-only · version-bound</span></summary>

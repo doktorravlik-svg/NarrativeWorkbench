@@ -1364,6 +1364,68 @@ body.typing .workspace-status:hover .status-divider,body.typing .workspace-statu
 .stats-matrix-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
 .stats-matrix-table th,.stats-matrix-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .stats-matrix-table th{color:var(--muted);font-weight:600;white-space:nowrap}
+
+/* Stage 6.2: Impact Preview UI — Blast Radius badge, banners, actor resolutions, context pack */
+.blast-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;margin-left:8px}
+.blast-low{background:var(--ok-bg,color-mix(in srgb,var(--ok) 18%,var(--panel)));color:var(--ok)}
+.blast-medium{background:var(--warn-bg,color-mix(in srgb,var(--warn) 18%,var(--panel)));color:var(--warn)}
+.blast-high{background:var(--err-bg,color-mix(in srgb,var(--err) 18%,var(--panel)));color:var(--err)}
+.blast-rules{margin-top:6px;padding-left:16px}
+.blast-rules summary{cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;list-style:none}
+.blast-rules summary::-webkit-details-marker{display:none}
+.blast-rules ul{margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--text)}
+.blast-rules li{margin:2px 0}
+
+.banner{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
+.banner.warning{background:var(--warn-bg,color-mix(in srgb,var(--warn) 15%,var(--panel)));border:1px solid var(--warn);color:var(--warn)}
+.banner.error{background:var(--err-bg,color-mix(in srgb,var(--err) 15%,var(--panel)));border:1px solid var(--err);color:var(--err)}
+.banner .icon{flex:0 0 auto;font-size:14px}
+
+.actor-resolution{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;margin:6px 0}
+.actor-resolution select{flex:1 1 200px;min-width:160px}
+.actor-resolution input.actor-reason{flex:1 1 180px;min-width:140px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text);font-size:12px}
+.actor-resolution button{flex:0 0 auto}
+
+.context-pack-sources{margin-top:6px}
+.context-pack-sources summary{cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;list-style:none}
+.context-pack-sources summary::-webkit-details-marker{display:none}
+.context-pack-sources pre{max-height:200px;overflow:auto;font-size:11px}
+
+/* Mobile responsive: accordions for impact graphs on narrow viewports */
+@media (max-width: 640px) {
+  #impactOutput .item > h3,
+  #dependencyImpactOutput > h3,
+  #crossDomainImpactOutput > h3,
+  #crossDomainImpactOutput > h4 {
+    margin: 8px 0 4px;
+  }
+  #impactOutput > article.item,
+  #dependencyImpactOutput > article.item,
+  #crossDomainImpactOutput > article.item {
+    margin: 4px 0;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel2);
+  }
+  #dependencyImpactOutput ul,
+  #crossDomainImpactOutput ul {
+    margin: 4px 0;
+    padding-left: 16px;
+  }
+  #dependencyImpactOutput li,
+  #crossDomainImpactOutput li {
+    margin: 2px 0;
+  }
+  .actor-resolution {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actor-resolution select,
+  .actor-resolution input.actor-reason {
+    width: 100%;
+  }
+}
 #prompt,#agentPrompt{min-height:96px;resize:vertical}
 
 .advanced-details{border:1px solid var(--field-line);border-radius:8px;background:var(--panel2);padding:0 10px}
