@@ -1,4 +1,4 @@
-# NovelForge Core 2.2.4 + Adapter 0.2.3.0-rc1 (Schema 0.2.3)
+# NovelForge Core 2.2.4 + Adapter 0.2.3.0-rc1 (Schema 0.2.11)
 
 > **Текущий статус — 27.12.2026:** Schema 0.2.3 добавляет в Ledger поля `visibility` и `epistemic_role` с консервативными значениями для старых записей. Разделены `world_fact`, `character_belief`, `rumor` и `author_knowledge`; авторское знание принимается только через явный `user_correction=True`. GitHub Actions [#7465](https://github.com/doktorravlik-svg/NarrativeWorkbench/actions/runs/52110025444) — SUCCESS: полная регрессия, миграции, compatibility checker, contract smoke и Windows cross-process storage. UI/browser E2E не запускались — UI-фаза PLAN3 ещё не началась. PR #3 открыт и не слит; `main` не изменён. См. [PLAN3](PLAN3.md) и [контракт эпистемических ролей](docs/EPISTEMIC_KNOWLEDGE_CONTRACT_0.2.3.md).
 

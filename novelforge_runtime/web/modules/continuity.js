@@ -427,9 +427,10 @@ export function createContinuityFeature({ $, $$, api, state, esc, status, i18n, 
           await api("/api/event-actor-resolutions", {
             branch_uid: state.branch,
             event_uid: selected.event_uid,
-            actor_uid: actorUid,
-            resolution: { entity_uid: selected.entity_uid, name: selected.name, alias: selected.alias },
+            actor_ref: actorUid,
+            entity_uid: selected.entity_uid,
             reason,
+            actor: "standalone_ui",
             expected_version: expectedVersion,
           });
           notify(i18n.t("inspector.checks.impact.actorSubmitted", "Actor resolution submitted."));

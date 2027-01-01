@@ -213,7 +213,11 @@ export function createSynopsisRunner({ $, api, state, status, notify, withButton
         const replayBtn = e.target instanceof Element ? e.target.closest("[data-queue-replay]") : null;
         if (replayBtn) {
           const taskUid = replayBtn.dataset.queueReplay;
-          const reason = await askText(t("settings.system.synopsisRunner.replayReason", "Reason for replay:"));
+          const reason = await askText({
+            title: t("settings.system.synopsisRunner.replay", "Replay"),
+            message: t("settings.system.synopsisRunner.replayReason", "Reason for replay:"),
+            label: t("settings.system.synopsisRunner.replay", "Replay")
+          });
           if (!reason) return;
           try {
             await api("/api/memory-queue/replay", { branch_uid: state.branch, task_uid: taskUid, reason });
@@ -228,7 +232,10 @@ export function createSynopsisRunner({ $, api, state, status, notify, withButton
         const cancelBtn = e.target instanceof Element ? e.target.closest("[data-queue-cancel]") : null;
         if (cancelBtn) {
           const taskUid = cancelBtn.dataset.queueCancel;
-          const ok = await askConfirm(t("settings.system.synopsisRunner.confirmCancel", "Cancel this task?"));
+          const ok = await askConfirm({
+            title: t("settings.system.synopsisRunner.cancel", "Cancel"),
+            message: t("settings.system.synopsisRunner.confirmCancel", "Cancel this task?")
+          });
           if (!ok) return;
           try {
             await api("/api/memory-queue/cancel", { branch_uid: state.branch, task_uid: taskUid, reason: "Cancelled via UI" });

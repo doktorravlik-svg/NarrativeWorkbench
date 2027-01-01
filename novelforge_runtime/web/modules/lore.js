@@ -1098,8 +1098,8 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }
     // Ask the backend for the manuscript stats to get scene list
     try {
-      const stats = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(state.branch));
-      const chapters = stats?.chapters || [];
+      const statsResp = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(state.branch));
+      const chapters = statsResp?.stats?.chapters || [];
       let totalMentions = 0;
       let resolvedMentions = 0;
       const unresolved = [];

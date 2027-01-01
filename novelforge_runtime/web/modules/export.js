@@ -262,8 +262,8 @@ export function createExportFeature(deps) {
         charMap[item.id] = { label: item.label || item.id, refs: item.source_refs || [] };
       }
       // Fetch manuscript stats to get scene list
-      const stats = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(state.branch));
-      const chapters = stats?.chapters || [];
+      const statsResp = await api("/api/stats/manuscript?branch_uid=" + encodeURIComponent(state.branch));
+      const chapters = statsResp?.stats?.chapters || [];
       let totalMentions = 0;
       let resolvedMentions = 0;
       const unresolved = [];
@@ -275,7 +275,16 @@ export function createExportFeature(deps) {
           const sceneTitle = scene.title || sceneUid;
           const sceneResp = await api("/api/writing/details?branch_uid=" + encodeURIComponent(state.branch)
             + "&target_type=scene&target_uid=" + encodeURIComponent(sceneUid));
-          const content = sceneResp?.details?.object?.content || "";
+          // Get accepted draft content via accepted_draft_uid
+          const acceptedDraftUid = sceneResp?.details?.state?.accepted_draft_uid;
+          let content = "";
+          if (acceptedDraftUid) {
+            const draftResp = await api("/api/drafts?branch_uid=" + encodeURIComponent(state.branch)
+              + "&target_type=scene&target_uid=" + encodeURIComponent(sceneUid));
+            const drafts = draftResp?.drafts || [];
+            const acceptedDraft = drafts.find(d => d.draft_uid === acceptedDraftUid && d.status === "accepted");
+            content = acceptedDraft?.content || "";
+          }
           const mentionMatches = content.match(/@([\w_]+)/g) || [];
           const sceneMentions = [];
           for (const match of mentionMatches) {
