@@ -223,14 +223,17 @@ def run_bounded_literal_prototype(
 
 def probe_lane_c_native_candidates() -> list[dict]:
     """Non-intrusive footprint/license audit for P2 native extensions (no core load)."""
-    candidates = ("sqlite_vec", "lindera", "sqlean")
+    candidates = (
+        ("sqlite_vec", "sqlite-vec"),
+        ("lindera", "lindera-python"),
+        ("sqlean", "sqlean-text"),
+    )
     report = []
-    for mod_name in candidates:
+    for mod_name, dist_name in candidates:
         spec = importlib.util.find_spec(mod_name)
         if spec is None:
             report.append({"module": mod_name, "installed": False})
             continue
-        dist_name = mod_name.replace("_", "-")
         try:
             meta = importlib.metadata.metadata(dist_name)
             license_str = meta.get("License") or meta.get("Classifier", "unknown")
