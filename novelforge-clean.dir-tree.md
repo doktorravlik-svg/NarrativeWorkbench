@@ -1,8 +1,8 @@
 # NarrativeWorkbench tracked file tree
 
-Generated from branch `work/novelforge-output-contract-e1-e8` at commit `12835ef1485adfd5b69c4e51dfab5adab4259367`.
+Generated from branch `work/novelforge-output-contract-e1-e8` at commit `58e82fa153665b77978e0a471b0847b217b7b934`.
 
-Tracked files: 612.
+Tracked files: 613.
 
 - `.agents/skills/novelforge-adapter/SKILL.md`
 - `.agents/skills/novelforge-ui/SKILL.md`
@@ -588,6 +588,7 @@ Tracked files: 612.
 - `tests/test_windows_launcher.py`
 - `tests/test_worker_lifecycle.mjs`
 - `tests/test_worker_transport.mjs`
+- `tests/test_workspace_db_status.py`
 - `tests/test_workspace_shortcuts.py`
 - `tests/test_world_info_activation_runtime.py`
 - `tests/test_world_info_authorization_route.mjs`
