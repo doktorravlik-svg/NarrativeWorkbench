@@ -1,6 +1,6 @@
 # Retrieval boundary and migration matrix
 
-Status: experimental contract, not wired to Adapter.build_context or generation.
+Status: experimental contract. The primitives are now called by retrieval_orchestrator.py, including the opt-in Runtime.generate path, but the source callbacks do not yet fulfill this contract at final materialization. It is not wired into Adapter.build_context itself.
 
 ## Existing host
 
@@ -16,6 +16,10 @@ Adapter ContextMixin builds L1–L6 with branch predicates, POV ACL and conserva
 - Exceptions propagate. Stale candidates are dropped; there is no unvalidated refill.
 - Channel names are provenance only; not authorization or proof of truth.
 - For mutable participant/knowledge ACL, scope revision must cover those changes or the host must compare them in read_current. A callback that ignores them violates the contract.
+
+## Current integration gap (2027-01-01)
+
+The current retrieval orchestrator calls fuse_authorized() and materialize_authorized(), but its authorize callback only checks that a UID exists in an in-memory by_uid map, and read_current returns the previously collected snippet from that same map. It does not re-read the canonical source, current source policy/ACL, lifecycle or exact source revision inside a current Adapter read snapshot immediately before prompt assembly. This does not satisfy the contract below. The project setting defaults to off; keep semantic/hybrid generation retrieval experimental until this gap is closed and tested with concurrent policy/source mutations.
 
 ## Migration decision matrix
 
