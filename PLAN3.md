@@ -1882,3 +1882,9 @@ The working branch advanced to `30d5915b32a1e902063f6206fa80cffeea9c7723` (141 c
 Exact-HEAD CI run #8680 was not green: Windows cross-process job PASS; Adapter job FAIL because workflow metadata still asserted schema 0.2.10 while code exports 0.2.11; pinned ST 1.20.1 runtime smoke FAIL because host JS digest and Adapter Python digest used different canonical inputs. Both corrections are now recorded in PLAN4; corrected exact-HEAD CI is pending.
 
 Important reclassification: retrieval orchestration is now invoked by Runtime.generate(), but final source materialization still needs current canonical ACL/revision/lifecycle revalidation. Module-context generation is also called by Runtime.generate(), conflicting with the explicit advisory-only/no-runtime-wiring decision in docs/MODULE_CONTEXT_INJECTION_DESIGN.md. These are not complete security/approval gates.
+
+## P0/P1 implementation correction — 2027-01-01
+
+The current code has moved beyond the earlier proposal-only status: scene permanent delete is implemented and covered by complete-inventory/blocker/stale-preview/idempotency/route tests; branch-local book/scene archive-restore and process-kill WAL recovery have extensive tests. Queue cancellation and late-worker-result fencing are covered across pending/retry/leased/restart scenarios. Exact-HEAD CI run #8747 passed all three jobs and all 101 Adapter steps.
+
+Do not keep these backend tasks marked NOT DONE/BLOCKED. See the corrected evidence/status in PLAN4.md. Remaining P1 gaps are production continuous Synopsis auto-dispatch, complete cross-branch move/rollback matrix, and browser/mobile UI acceptance.
