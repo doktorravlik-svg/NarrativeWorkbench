@@ -1,3 +1,5 @@
+> **Current-state audit — 2027-01-01:** This document's advisory-only / no-runtime-wiring decision remains the design baseline. The current branch now contains a call to build_generation_module_context() from Runtime.generate(), which is a code/design mismatch, not evidence of user approval. Treat module-context generation injection as BLOCKED pending explicit reconciliation; do not enable or describe it as an approved production behavior. See PLAN4.md.
+
 # Module Context Injection Design (3C, design-only)
 
 Status: **design draft (no runtime wiring)**.  

@@ -245,7 +245,7 @@ if __name__=="__main__":
     test_optimistic_lock_and_cross_branch_rejection()
     test_chapter_acceptance_and_pointer_guard()
     test_fork_snapshot_remaps_draft_history_and_accepted_pointer()
-    test_018_to_019_migration_and_idempotency()
+    test_old_schema_version_rejected_fail_closed()
     test_audit_is_append_only_and_acceptance_rolls_back_atomically()
     test_status_transition_and_competing_acceptance_guards()
     print("All Adapter 0.1.16 draft and acceptance tests passed.")

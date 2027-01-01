@@ -595,7 +595,7 @@ class TestNetworkXParity(ImpactGraphTestBase):
 class TestSchemaVersionAndContract(ImpactGraphTestBase):
     """Schema version and contract invariants."""
 
-    def test_schema_version_no_migration_0_2_10(self):
+    def test_schema_version_no_migration_0_2_11(self):
         from novelforge_adapter.common import SCHEMA_VERSION
         self.assertEqual(SCHEMA_VERSION, "0.2.11")
 

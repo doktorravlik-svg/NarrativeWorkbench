@@ -1872,3 +1872,23 @@ Implementation added on the working branch; exact-head CI and live SillyTavern v
 - [~] Style/Genre remains PARTIAL: no project/branch/scene scope synchronization, custom-profile CRUD/versioning, complete genre preset engine activation, conflict inspector, token comparison or full locale coverage.
 - [x] Audited Hybrid Memory source files: RRF, fail-closed boundary, ledger/writing bridges and offline retrieval experiments exist.
 - [ ] Hybrid Memory production generation integration remains NOT DONE: Runtime._build_context does not call the experimental retrieval bridges; source map, complete L1-L5 and multi-source ACL/revision gates remain open.
+
+## Current implementation re-audit — 2027-01-01
+
+The active exact-state register is now `PLAN4.md`. Earlier P0/P1/P2 checkboxes in this file are historical and must not override its 2027-01-01 evidence block.
+
+The working branch advanced to `30d5915b32a1e902063f6206fa80cffeea9c7723` (141 commits ahead of the prior 2026-12-28 checkpoint, 0 behind, 275 changed paths). Newer implementation includes R1-R4p web decomposition, exporter/preset extraction, Stage 6.1/6.2 UI work (Impact Preview, Entity Registry, Synopsis/Memory Runner, author selection menu, accepted-vs-candidate statistics), and Stage 6.4/6.8 Quick Switcher/Help/KV-cache work.
+
+Exact-HEAD CI run #8680 was not green: Windows cross-process job PASS; Adapter job FAIL because workflow metadata still asserted schema 0.2.10 while code exports 0.2.11; pinned ST 1.20.1 runtime smoke FAIL because host JS digest and Adapter Python digest used different canonical inputs. Both corrections are now recorded in PLAN4; corrected exact-HEAD CI is pending.
+
+Important reclassification: retrieval orchestration is now invoked by Runtime.generate(), but final source materialization still needs current canonical ACL/revision/lifecycle revalidation. Module-context generation is also called by Runtime.generate(), conflicting with the explicit advisory-only/no-runtime-wiring decision in docs/MODULE_CONTEXT_INJECTION_DESIGN.md. These are not complete security/approval gates.
+
+## P0/P1 implementation correction — 2027-01-01
+
+The current code has moved beyond the earlier proposal-only status: scene permanent delete is implemented and covered by complete-inventory/blocker/stale-preview/idempotency/route tests; branch-local book/scene archive-restore and process-kill WAL recovery have extensive tests. Queue cancellation and late-worker-result fencing are covered across pending/retry/leased/restart scenarios. Exact-HEAD CI run #8747 passed all three jobs and all 101 Adapter steps.
+
+Do not keep these backend tasks marked NOT DONE/BLOCKED. See the corrected evidence/status in PLAN4.md. Remaining P1 gaps are production continuous Synopsis auto-dispatch, complete cross-branch move/rollback matrix, and browser/mobile UI acceptance.
+
+## Final CI checkpoint — 2027-01-01
+
+Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three jobs, including all 101 Adapter steps, pinned SillyTavern 1.20.1 native smoke and Windows cross-process/WAL/World Info lock tests. Later branch commits through ebd9f298 changed only plan/contract documentation and a test docstring, not executable behavior. The latest docs-only commits have their own push/PR CI runs queued. Playwright UI acceptance was disabled in run #8747; local Windows BAT, live KoboldCPP and user-installed ST checks remain unrun. PLAN4.md contains the complete evidence and remaining gates.

@@ -1,39 +1,45 @@
-# Narrative Style / Genre controls — phase 1
+# Narrative Style / Genre controls — current implementation audit
 
-## What is implemented
+## Implemented in the current branch
 
-The Generate panel now has an author-controlled Narrative style & genre section. It exposes:
-- 15 literary presentation styles already represented in the preset catalog;
-- 15 genre labels from the current genre expansion;
-- tone and guidance intensity;
-- 11 prose dimensions (POV distance, description/dialogue density, sentence rhythm, pacing, sensory detail, interiority, metaphor density, formality, emotional restraint, show/tell balance);
-- a bounded custom author note (1200 characters);
-- reset and local-device persistence.
+The Generate panel exposes 15 literary presentation styles, 22 genre IDs, 12 tones, guidance intensity, 11 prose dimensions and a bounded custom instruction (1200 characters). The controls are separate from provider sampling and module-policy profiles.
 
-The browser submits `narrative_settings` with normal generation, multi-variant generation and continue-generation requests. The HTTP boundary validates the allowed key set and the runtime composes a bounded deterministic instruction. The settings are also recorded in generation metadata for provenance. They do not modify sampling parameters.
+Narrative settings resolve by scope with this precedence:
+1. Local device override.
+2. Scene override.
+3. Chapter override.
+4. Branch override.
+5. Project default.
 
-## Priority and security contract
+Project and branch settings use the existing project metadata endpoint with an expected state version. Chapter and scene settings use the writing-save action and object metadata. The panel exposes scope selection and source status.
 
-Narrative controls are presentation guidance only. Canon, established chronology, POV permissions, source ACL, source freshness, output contract and safety constraints take priority. Style/genre must never reveal hidden facts, change character knowledge, authorize a source or rewrite Canon. Invalid values fail before provider work and candidate persistence.
+Named custom literary presets are stored separately in the user data directory. The store supports create/list/read/update/delete, monotonically increasing revision on update, base-revision conflict checks, import and export. Settings are validated against the same allowlists as generation.
 
-## Deliberate limitations — still open
+A deterministic preview endpoint returns composed guidance, approximate token count, precedence information, genre/style-to-module advisory mapping and warnings for known style/dimension/POV conflicts. It does not call an LLM.
 
-- Browser localStorage is device-local, not synchronized project metadata. Project/branch/chapter/scene scopes and scene overrides are not yet implemented.
-- The genre selector emits a bounded prose-convention hint; it does not silently load or activate the full built-in genre preset's prompt modules, trackers or engines.
-- The style selector emits a style label, not a full author-profile CRUD registry. Custom profile create/edit/duplicate/import/export/versioning remains open.
-- Conflict inspection, side-by-side token-budget comparison and localized RU/UK/EN labels remain open.
-- The UI currently uses explicit visible labels and default English copy; full locale integration is a separate acceptance item.
-- No sampling profile is inferred from narrative style.
+The browser sends narrative_settings for normal generation, multi-variant generation and continue-generation. The HTTP boundary validates settings before provider work and draft mutation. Runtime composes the bounded guidance and records settings in generation provenance. Canon, chronology, POV, ACL, source visibility, safety and output-contract rules remain higher priority.
 
-## Verification
+## Still partial / not yet accepted as complete
 
-Automated tests:
-- `tests/test_narrative_style.py` — deterministic composition, allowlists, range/type validation, priority statement and custom-note bounds.
-- `tests/test_narrative_style_ui_contract.py` — UI controls, all dimensions, local persistence, normal/variant/continue payloads and runtime/API wiring.
+- The UI currently selects one genre, not separate primary and secondary genres.
+- Genre-to-module mapping is advisory (wired: false); selecting a genre does not activate the full genre engine, trackers or module profile.
+- There is no dedicated one-click Duplicate action for a saved custom preset (a new preset can be created from current settings; import/export are supported).
+- Token cost is an approximate character-based estimate, not a comparison using the active provider's tokenizer or the full prompt budget.
+- Full RU/UK/EN locale parity, mobile/desktop visual review, keyboard/accessibility review and browser persistence tests still need exact-HEAD acceptance.
+- Style settings do not grant source access or override Canon. The separate module-policy 3C injection decision remains governed by docs/MODULE_CONTEXT_INJECTION_DESIGN.md; do not infer approval from literary-style controls.
 
-Run:
+## Source and test evidence
+
+- Implementation: novelforge_runtime/narrative_style.py, novelforge_runtime/web/modules/style-policy-controls.js, novelforge_runtime/web_generation.py, novelforge_runtime/runtime.py.
+- Scope tests: tests/test_narrative_style_scope.py.
+- Custom preset CRUD/revision/import/export tests: tests/test_narrative_style_presets.py.
+- Generation request test: tests/test_narrative_style_generate_e2e.py.
+- Composition and UI contract: tests/test_narrative_style.py, tests/test_narrative_style_ui_contract.py.
+
+Run focused checks from the repository root:
+
 ```bat
-python -m unittest tests.test_narrative_style tests.test_narrative_style_ui_contract
+python -m unittest tests.test_narrative_style tests.test_narrative_style_ui_contract tests.test_narrative_style_scope tests.test_narrative_style_presets tests.test_narrative_style_generate_e2e
 ```
 
-The CI job runs these tests. A CI pass validates the software contract, not visual usability on every viewport or persistence synchronization across devices.
+The focused CI step runs the composition/UI contract pair; the complete regression suite must also collect the scope, preset-store and generation tests. A CI pass is not a substitute for browser/mobile visual acceptance.

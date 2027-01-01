@@ -1,6 +1,8 @@
-# Optional hybrid retrieval experiment
+# Optional local hybrid retrieval and generation integration (experimental)
 
-This is an offline experiment, not a generation feature or authorization layer.
+This runbook documents the optional local embedding/vector experiment and its synthetic benchmark. The current runtime also has an opt-in generation path through retrieval_orchestrator.py; it is disabled by default (project retrieval_mode defaults to off, and Auto remains lexical). Semantic/Hybrid modes load the local model only when explicitly selected.
+
+Important current limitation: generation orchestration currently reuses snippets collected during preview instead of re-reading and re-authorizing every selected source from canonical storage immediately before prompt assembly. Treat opt-in generation retrieval as experimental and not production-safe until the final source/ACL/lifecycle/revision fence is implemented. The sidecar index stores hashes and vectors, not source text, and is never an authorization source.
 
 ## Installation
 
@@ -20,7 +22,7 @@ The host must derive the allowed branch, lifecycle, revision and POV before per-
 
 ## Production gate
 
-No automatic model activation, SQLite migration, vector extension, prompt injection or replacement of FTS5 in this package. Promote only after measured improvement, zero ACL leakage, deterministic fallback and CI. Optional FP32 is an accuracy reference, not the default.
+No automatic model activation, SQLite migration, vector extension or replacement of FTS5. An opt-in generation path exists outside this benchmark package, but it must remain experimental until canonical source content, policy, ACL, lifecycle and branch revision are re-read under a current storage snapshot at final materialization. Promote only after that fence, measured retrieval improvement, zero ACL leakage, deterministic fallback and exact-HEAD CI. Optional FP32 is an accuracy reference, not the default.
 
 ## Offline benchmark API (PLAN3)
 

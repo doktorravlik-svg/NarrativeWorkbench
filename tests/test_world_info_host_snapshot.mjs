@@ -36,6 +36,27 @@ test('snapshot binds host file revision and exact entry identity/content hashes'
     }
 });
 
+test('entry digest matches the Adapter canonical full-entry policy digest', async () => {
+    const fx = await fixture();
+    try {
+        const entry = {
+            uid: 17,
+            content: 'Alice knows the eastern gate.',
+            key: ['eastern gate'],
+            selective: true,
+            order: 4,
+            probability: 100,
+        };
+        await fs.writeFile(path.join(fx.root, 'Digest.json'),
+            JSON.stringify({ entries: { '17': entry } }));
+        const snapshot = await readAuthoritativeWorldInfoSnapshot(fx.root, 'Digest');
+        assert.equal(snapshot.entries[0].source_hash,
+            '1d9f2406d14dc5c302e51afa02447c2a7bc0cb7233ba0ac4bf2d6444165e5a64');
+    } finally {
+        await fx.close();
+    }
+});
+
 test('snapshot rejects traversal, invalid names, missing files and malformed books', async () => {
     const fx = await fixture();
     try {

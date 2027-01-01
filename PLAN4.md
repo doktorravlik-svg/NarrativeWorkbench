@@ -16,29 +16,34 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 
 | Item | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | PLAN3 current-state evidence and pinned runtime harness | Exact-HEAD CI and disposable ST runtime |
+| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | Pinned ST 1.20.1 native smoke PASS in run #8747 on current HEAD | User's daily Windows ST install and live browser chat remain local-only checks |
 | Browser pre-injection authorization | PARTIAL | sillytavern-extension/world-info-preinjection.mjs and unit tests | Real browser + production Adapter/SQLite ACL |
-| World Info canonical registry path | PARTIAL | server-plugin/index.mjs and tests/test_world_info_registry_path.mjs | Windows junction and identical absolute path across processes |
-| Policy lock recovery | DONE / recheck on HEAD | recovery CLI and lock regressions in PLAN3 | Exact-HEAD CI; recovery remains explicit/manual |
+| World Info canonical registry path | DONE / recheck on HEAD | server-plugin/index.mjs, registry path tests and Windows junction/lock suite PASS in run #8747 | User's local ST data-path integration remains a local check |
+| Policy lock recovery | DONE / recheck on HEAD | Recovery CLI, owner validation and Windows lock recovery suite PASS in run #8747 | Recovery remains explicit/manual by design; no automatic stale-owner reclamation |
 | KoboldCPP local smoke | PARTIAL | tools/test_local_koboldcpp.mjs and loopback fixture | Live local model and Windows CMD |
 | Isolated ST runtime smoke | PARTIAL | tools/run_local_st_kobold_smoke.bat | Disposable Windows checkout only |
 | Source Policy egress coverage | PARTIAL | typed registry/resolver and selected context/retrieval integrations | Audit prose/export/preview/legacy diff egress |
-| Permanent scene delete | BLOCKED | PLAN2 contract proposal; preview-only boundary | Explicit authorization, migration/rollback and dependency proof |
-| Repository deletion guard | DONE / recheck on HEAD | guard and CI tests | Exact-HEAD CI and destructive workflow audit |
-| Stage 2B backend (impact graph, blast radius, context pack, HTTP routes, tests) | DONE | `novelforge_adapter/impact_graph.py`, `tests/test_impact_graph.py`, updated docs, CI step | Exact-HEAD CI verification; Stage 2E UI lifecycle |
+| Permanent scene delete | DONE / recheck on HEAD | Adapter.delete_scene_permanently, preview digest, complete inventory, blocker list, confirmation, idempotent receipt and route tests in test_book_lifecycle_and_scene_delete.py; contract updated | Browser UI acceptance remains local; shared/immutable rows remain protected |
+| Repository deletion guard | DONE / recheck on HEAD | guard and destructive workflow audit PASS in run #8747 | No further CI gate; preserve single-working-branch policy |
+| Stage 2B backend (impact graph, blast radius, context pack, HTTP routes, tests) | DONE / recheck on HEAD | `novelforge_adapter/impact_graph.py`, `tests/test_impact_graph.py`; Impact Graph step and full Adapter suite PASS in run #8747 | Stage 2E browser/mobile UI lifecycle acceptance remains open |
 
 ## P1 — lifecycle, queue and execution
 
 | Item | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| Archive/restore | PARTIAL | Adapter/API and Navigator source | Browser lifecycle, stale preview and rollback |
-| Summary rollup/lineage | DONE / recheck on HEAD | PLAN2 implementation and SQLite regressions | Exact-head CI and production dispatcher |
-| Synopsis worker/dispatcher/Safe Runner | PARTIAL | durable queue and lease fencing | Production dispatcher, provider pin and cancellation/retry matrix |
+| Archive/restore | DONE / recheck on HEAD (backend) | Branch-local book/chapter/scene archive/restore, preview digest, independent archive preservation and lifecycle cascade tests pass in run #8747 | Browser Navigator acceptance and local interaction remain open |
+| Summary rollup/lineage | DONE / recheck on HEAD | Rollup manifests, source lineage, atomic publication, idempotence and rollback regressions pass in run #8747 | Production dispatcher is tracked separately below |
+| Synopsis worker/dispatcher/Safe Runner | PARTIAL | Worker transport, provider pinning, stale-source fencing, retries, quarantine and lease races are covered by tests/test_adapter_0127_summary_queue.py; UI runner and dispatch route exist | Continuous background scheduler/production auto-dispatch acceptance and browser UI remain open |
 | Cross-branch placement | PARTIAL | branch visibility and placement foundation | Contract, migration and rollback matrix |
-| WAL process-kill recovery | NOT DONE | snapshot/recovery tests only | Disk-backed kill/reopen/replay/contention matrix |
-| Impact Preview | PARTIAL | inventory and read-only UI surfaces | Complete inventory and stale digest/version rejection |
-| Queue cancellation matrix | PARTIAL | lease-token fencing and selected retry tests | Pending/retry/leased/cancel/restart races |
+| WAL process-kill recovery | DONE / recheck on HEAD | Process-exit before commit, durable prepared/apply replay, two recovery-process serialization and SQLite snapshot kill/reopen tests pass in run #8747 | No remaining automated gate; user-local acceptance still recommended |
+| Impact Preview | DONE / recheck on HEAD (backend) | Complete scene dependency inventory, protected blockers, stale digest/version rejection and permanent-delete route tests pass in run #8747 | Browser/mobile presentation and keyboard acceptance remain open |
+| Queue cancellation matrix | DONE / recheck on HEAD (backend) | Pending/retry/leased/cancel/restart, split/merge/move, late completion, expiry and multi-worker races pass in run #8747 | Browser UI cancel/replay interaction acceptance remains open |
 | Packaging | DONE / recheck on HEAD for CI; PARTIAL for live Windows | wheel checks in workflow | Disposable Windows install/backup/rollback |
+
+
+### Narrative Style / Genre status correction — 2027-01-01
+
+The 2026-12-28 Phase 1 note above is historical and is superseded by the current source audit in docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md. Later code added project/branch/chapter/scene scope persistence and inheritance, named custom preset CRUD with revision fencing and import/export, plus deterministic conflict/precedence/token-estimate preview. It is no longer accurate to say all settings are localStorage-only or that custom preset management is absent. Remaining gaps are listed in the table and the refreshed phase document.
 
 ## Hybrid Memory — required product track
 
@@ -46,24 +51,24 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 |---|---|---|
 | Structured memory + FTS5 | PARTIAL | Deterministic retrieval with branch/POV/ACL/lifecycle/revision fences |
 | L1-L5 memory map | PARTIAL | Level-specific tests and provenance |
-| Semantic/vector retrieval | PROTOTYPE | Candidate-only; canonical facts remain authoritative |
-| Hybrid ranking/fallback | NOT DONE until end-to-end verified | Structured+FTS fallback without embeddings; explicit degraded status |
+| Semantic/vector retrieval | PARTIAL | Optional local vector channel is called by generation orchestration; sidecar stores hashes/vectors only | Final canonical re-read and ACL/revision fence still missing; local model/quality acceptance open |
+| Hybrid ranking/fallback | PARTIAL | RRF across morphology/literal/vector; Auto defaults to lexical; vector unavailability degrades to lexical with explicit reason | End-to-end final-materialization fence and model quality/latency benchmark |
 | Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
-| User controls | NOT DONE until verified | Off/Structured/Lexical/Semantic/Hybrid/Auto, strict POV, budgets, limits, thresholds and dry-run |
-| Generation integration | PARTIAL | Prove final prompt contains only authorized, fresh, budgeted sources |
+| User controls | PARTIAL | UI persists mode, strict POV, budget and limit; read-only dry-run Source Map and exclusion reasons | Thresholds/weights UI, full locale and browser acceptance |
+| Generation integration | PARTIAL / SECURITY GATE OPEN | Runtime.generate calls opt-in retrieval context builder; project setting defaults off | Final materialization currently reuses preview snippets rather than re-reading canonical sources under a current ACL/revision snapshot |
 
 ## Narrative Style and Genre — required product track
 
 | Subsystem | Status | Acceptance gate |
 |---|---|---|
-| Core style presets | PARTIAL | Unique IDs, compatibility and actual generation binding |
-| Genre catalog | PARTIAL | Deduplicate IDs; every preset resolves to valid Core style |
-| Style Policy | PARTIAL | Readiness and precedence wired into generation |
-| Custom author styles | NOT DONE until verified | CRUD, scope, import/export, versioning and validation |
-| Genre/tone composition | NOT DONE until verified | Primary/secondary genre, tone/intensity and conflict resolution |
-| UI selectors/settings | NOT DONE until verified | Master toggle, presets/custom, scene override, persistence/localization |
-| Conflict inspector/token budget | NOT DONE | Explain precedence/conflicts and compare token cost |
-| Literary style dimensions | NOT DONE until verified | POV distance, description/dialogue density, rhythm, pacing, sensory detail, internal thought, metaphor, formality, restraint, show/tell |
+| Core style presets | PARTIAL | 15 style IDs and generation composer in narrative_style.py | Recheck catalog-to-runtime consistency and visual acceptance |
+| Genre catalog | PARTIAL | 22 genre IDs; advisory style/module mapping in inspect_narrative_style | One genre selector only; no primary/secondary genre or full genre engine activation |
+| Narrative style scope + generation | DONE / recheck on HEAD | Project/branch/chapter/scene scope resolver, preview, generation API and runtime composer; see narrative_style_scope and generate_e2e tests | Exact-HEAD full suite and browser scope acceptance |
+| Custom author styles | PARTIAL | NarrativeStylePresetStore CRUD, revision/base_revision conflict, import/export; tests/test_narrative_style_presets.py | Dedicated duplicate action and exact-HEAD acceptance |
+| Genre/tone composition | PARTIAL | Single genre, 12 tones, intensity and advisory conflict preview | Primary/secondary genre composition and actual genre-engine activation |
+| UI selectors/settings | PARTIAL | Device override plus project/branch/chapter/scene scopes; style-policy-controls.js | Exact-HEAD browser/mobile/keyboard and full RU/UK/EN locale acceptance |
+| Conflict inspector/token budget | PARTIAL | Deterministic conflict warnings, precedence and approximate token estimate in inspect_narrative_style | Provider-tokenizer/full-prompt budget comparison remains open |
+| Literary style dimensions | DONE / recheck on HEAD | 11 validated prose dimensions in composer and Generate UI | Exact-HEAD suite and browser/mobile acceptance |
 
 Style policy must not override Canon/security. Sampling profiles are separate. Distinguish UI Theme, Editor Style, Narrative Style, Genre, Tone, Model Profile and Writing Profile.
 
@@ -147,3 +152,75 @@ All operator checks use docs/LOCAL_ACCEPTANCE.md and tools/run_local_acceptance.
 - Corrected-test CI run `52391207409` (run #8402) for `411a6a7109c348e9c61e713ddb3f2525c9916af3` completed: pinned SillyTavern 1.20.1 native plugin-loader smoke PASS; Windows cross-process storage PASS; Adapter job FAIL at `tests/test_local_test_runner.py::test_st_kobold_batch_routes_and_unattended_safety`. The focused style tests and prior Adapter steps passed; later Adapter steps were skipped.
 - Root cause: the test used double-escaped regex tokens (`\\s`, `\\bgoto`) in raw Python strings, so it failed to recognize valid batch labels/routes. Corrected only the test regex in commit `f1713fe48faee911fafb356aabd80b9b018128c4`; production BAT behavior was not changed.
 - Exact-HEAD CI for `f1713fe48faee911fafb356aabd80b9b018128c4`: NOT RUN / awaiting workflow creation and completion. Do not mark Adapter regression PASS until it finishes.
+
+
+## Current HEAD re-audit — 2027-01-01
+
+Audit baseline before corrections: `30d5915b32a1e902063f6206fa80cffeea9c7723` on `work/novelforge-output-contract-e1-e8`. Compared with prior checkpoint `858ce2a835823bcc8fc5290d603fcf9987cff258`: 141 commits ahead, 0 behind, 275 changed paths. No branch switch, merge, rebase or main modification.
+
+### Newly present implementation (source existence confirmed; not all runtime acceptance is complete)
+
+- Web/server decomposition R1-R4p: `novelforge_runtime/web.py` delegates to extracted feature modules; exporter split into common/EPUB/Office modules; preset SillyTavern import/export helpers extracted.
+- Stage 6.1/6.2: Feature Registry required-element audit, Generate panel compaction and prompt-history guard, author context menu, candidate auto-load/quick chapter target/Save & Accept/next chapter, manuscript accepted-vs-candidate statistics, Impact Preview clarity/responsive accordion work, Entity Registry alias management and pre-compile preview, Synopsis/Memory Runner settings and queue UI.
+- Stage 6.4/6.8 latest commit: KV-cache deterministic-prefix regression, Quick Switcher two-pane/ARIA work and Help locale updates. These source changes were present on the audited HEAD; exact-HEAD tests were blocked by earlier workflow failures and are not promoted to PASS.
+- Adapter decompositions include analytics, branch cherry-pick, continuity review, impact graph, ledger impact preview/purge, memory queue worker/rollup, and event actor resolution modules. Existing facades remain in place.
+- Schema/runtime code reports Adapter schema `0.2.11`; README metadata was updated. `pyproject.toml` and CI had stale `0.2.10` labels, corrected in this audit.
+
+### Exact-HEAD CI evidence before corrections
+
+Run #8680, SHA `30d5915b32a1e902063f6206fa80cffeea9c7723`:
+- Windows cross-process storage: PASS, including policy lock recovery and WAL snapshot/FTS identity steps.
+- Adapter tests: FAIL at “Verify editable package installation and release metadata”; the assertion hard-coded `SCHEMA_VERSION == '0.2.10'` while runtime exports `0.2.11`. Later Adapter tests were skipped; no full regression result.
+- Pinned SillyTavern 1.20.1 native plugin-loader smoke: FAIL at the real `/world-info/authorize` probe. The server started and both native plugins loaded; the Adapter-backed authorization decision was denied.
+- These failures are not historical noise and must remain in the evidence ledger until a corrected exact-HEAD run passes.
+
+### Corrections applied after run #8680
+
+- `sillytavern-server-plugin/world-info-host.mjs`: host snapshot entry digest now canonicalizes the complete activation-relevant entry (excluding only `source_policy` and `host_revision`) in the same shape as Python `world_info_source_digest()`, rather than hashing only `[uid, content]`.
+- `tests/test_world_info_host_snapshot.mjs`: added a fixed cross-runtime digest vector with activation fields; expected SHA-256 is `1d9f2406d14dc5c302e51afa02447c2a7bc0cb7233ba0ac4bf2d6444165e5a64`.
+- `pyproject.toml`: package description now names Schema 0.2.11.
+- `.github/workflows/adapter-tests.yml`: editable-install schema assertion now expects 0.2.11.
+- Fix commits: `6a1314a0af815ba8f2326b5cdfc2c7938f32e047`, `e459cc6e0c2139c90ed3a48344dfb96e3de9d17c`, `cb0d2a45d6bf6ccf04427bf8d0c4d4c2d0c672f9`, `519c9c2b9ddcc4f7ee11492587291cc742e62822`.
+- Tests have not yet run on these corrections. Do not mark either regression fixed/verified until exact-HEAD CI completes.
+
+### Reclassified tracks after source inspection
+
+- Retrieval orchestration is now called by `Runtime.generate()` through `build_generation_retrieval_context()`; it is no longer accurate to say there is no generation integration. `auto` resolves to lexical by default, semantic/hybrid are optional local-vector modes, and the default project setting is off. However, the current final materialization path reuses snippets collected earlier in `by_uid` rather than re-reading and re-authorizing every selected source at the final prompt boundary. Keep Hybrid Memory PARTIAL; add transactional current-source/ACL/revision revalidation before considering it production-safe.
+- Retrieval preview endpoint/UI, mode/budget/strict-POV metadata settings, vector sidecar, model verification and fallback code exist. Their existence does not prove browser acceptance, model quality, or zero-TOCTOU leakage. The retrieval runbook's synthetic benchmark is not production acceptance.
+- Module-context generation code is called by `Runtime.generate()` through `build_generation_module_context()`, and generation-injection tests exist. This conflicts with `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`, which records an explicit advisory-only/no-runtime-wiring decision. Treat module-context injection as BLOCKED pending reconciliation of the approved design and current code; do not describe it as merely a preview or silently treat it as approved.
+- Narrative Style/Genre controls and generation wiring remain PARTIAL: local-device persistence and generation composition exist, but profile CRUD/versioning, all requested scopes, complete genre engine activation, conflict/token inspector and full locale/browser acceptance are not demonstrated as complete.
+- Impact Preview and Synopsis/Memory Runner now have real UI modules and routes. Their end-to-end lifecycle, complete inventory, provider pinning, cancellation/retry races and live acceptance remain open.
+- Packaging is PARTIAL until the editable-install assertion and wheel-from-outside-checkout gate both pass on the corrected HEAD. The failed run did not reach the wheel gate.
+
+### Outstanding high-priority verification
+
+1. Re-run the pinned ST 1.20.1 native runtime smoke after digest parity correction; include authorized, denied, replay, host TOCTOU and provider-wire checks.
+2. Re-run editable install, wheel isolation and the complete Adapter suite after schema assertion correction.
+3. Add a test proving final retrieval materialization re-reads canonical source content, current source policy, lifecycle, branch revision and POV inside one storage snapshot immediately before prompt assembly.
+4. Resolve the module-context design/implementation conflict against the explicit advisory-only decision.
+5. Audit extracted R4 modules for package/wheel inclusion, route registration, duplicate handler behavior and import cycles; static source extraction alone is insufficient.
+6. Run current browser/mobile/keyboard/locale checks and the Windows local acceptance BAT on the user's disposable environment; these remain NOT RUN here.
+
+
+### CI follow-up after the 2027-01-01 corrections
+
+- Run #8692 on `88673e8ed21dd0501ee3c6e25b69e35d467662b5`: Windows cross-process PASS; pinned SillyTavern 1.20.1 native smoke PASS; editable install, wheel isolation and wheel smoke PASS; narrative style composition/UI contract PASS. Adapter then failed at the schema migration step because `tests/test_adapter_0123_memory_queue_schema.py` still called three deleted procedural functions from its `__main__` block. The full regression and subsequent steps were skipped.
+- Removed the three stale calls in `d066a877b47751e44f965c8333ae671c0a5ebcbd`. Run #8700 reached the schema migration step successfully and passed it, as well as Source Policy, Summary taint and earlier suites. It then failed at Impact Graph because the workflow invoked `python -m pytest` although the test file uses standard-library unittest and pytest is not an installed dependency. The full regression and later checks were skipped.
+- Changed the workflow to invoke `PYTHONPATH=. python tests/test_impact_graph.py` in `fc45b11796d269ef0640769d09f7c090415f579c`; renamed the stale test method label from 0.2.10 to 0.2.11 in `2c67608fccca2520c48094133dfd9abc45b951ea`.
+- Run #8707 for `fc45b117...` and run #8709 for `2c67608...` are the next verification gates; at this update both are queued/in progress. Do not mark full Adapter regression PASS yet.
+- The old `SKILL.md` deletion is a move, not loss: current tree contains `.agents/skills/novelforge-ui/SKILL.md` and `.agents/skills/novelforge-adapter/SKILL.md`. The other 51 removed paths since the 2026-12-28 checkpoint are historical local-test logs/screenshots, two generated ZIPs, three old local test artifacts/notes and the obsolete 0.1.4 SQL fixture; no production Python/JS module is listed as removed. The old visual-bug notes were generated local artifacts, not a maintained source module; verify any still-relevant UX items through current UI tests and local browser acceptance.
+- Current source documentation was refreshed: Narrative Style phase document and RU/EN/UK README now describe scope persistence, custom preset CRUD/revision/import/export, preview conflicts/token estimate and the opt-in-but-not-yet-production-safe Hybrid Memory generation path.
+
+- Run #8707 (`fc45b117...`): Windows cross-process PASS; pinned ST 1.20.1 native smoke PASS; Impact Graph step PASS after switching from undeclared pytest to the file's unittest runner. Adapter then exposed one more stale direct test call in `tests/test_adapter_018_writing_state.py`; its old schema migration function no longer exists. The subsequent run #8724 includes the replacement and all previously identified writing-state/draft/context/provenance entrypoint corrections.
+- Run #8724 (`e504add5...`): Windows and ST native smoke PASS; package/wheel and earlier Adapter checks PASS; the run advanced through Writing Context and then failed at Quick Idea Inbox due another removed function call (`test_schema_0119_migrates_existing_freeform_audit_rows`). Replaced it with the still-defined `test_old_schema_version_rejected_fail_closed` in `6906f5262377f5e9fba162651e7ca77cabe02df7`.
+- Added a regression guard in `tests/test_local_test_runner.py` that checks the direct procedural test entrypoints against all top-level test functions in the versioned Adapter suites and Quick Idea Inbox; current list is checked for missing and undefined calls. Extended in `37565e0d7188d111110ab92f3c5d60ba6e19cc65`.
+- Other procedural runner corrections: `test_adapter_018_writing_state.py` now runs the old-schema fail-closed test; `test_adapter_019_writing_drafts.py` replaces the removed migration call with its current schema guard; `test_adapter_0110_writing_context.py` now invokes all 17 defined tests; `test_adapter_015_provenance.py` now invokes its previously omitted swipe-delete regression. Their exact source commits are recorded in branch history; run #8724 confirmed these files progressed without failing before Quick Idea Inbox.
+- Current CI after these corrections is pending on the newer commits. Full regression, compatibility checker and contract smoke remain NOT VERIFIED until the final job completes.
+
+## Final current-code verification — 2027-01-01
+
+- Run #8747 on code HEAD `8929ea611e0bbedab71b7299166908a9df96c728`: **all three jobs PASS**. Adapter job completed all 101 steps, including package/wheel isolation, focused narrative style tests, local-runner/procedural-entrypoint guard, World Info/Source Policy/ACL, durable queue, Impact Graph, branch placement, retrieval boundary tests, Writing hierarchy/state/drafts/context, Quick Idea Inbox, provenance, Branch Manager, Ledger crash recovery, full regression suite, compatibility checker and contract smoke. Pinned SillyTavern 1.20.1 native loader smoke PASS; Windows cross-process storage, World Info lock recovery and WAL snapshot/FTS identity PASS.
+- The branch HEAD advanced after that run to `ebd9f298267e4abd3d9090fd1277f0d954827999`. Compare shows only five changed paths: PLAN3.md, PLAN4.md, Plan.md, SCENE_PERMANENT_DELETE_CONTRACT.md and a test module docstring. No executable behavior changed after the passing code SHA; exact latest docs-only rerun may still be queued.
+- The run used the default workflow input with Playwright/UI acceptance disabled. Browser visual, mobile, keyboard interaction and full RU/UK locale acceptance remain NOT RUN. User-local Windows BAT, live KoboldCPP model and daily/disposable SillyTavern checks also remain NOT RUN.
+- Reclassified P0/P1 backend work based on current source and passing tests: permanent scene delete is implemented; branch-local archive/restore is implemented; process-kill WAL recovery is implemented and tested; queue cancellation/late-result fencing is implemented and tested; Impact Graph backend is implemented. Cross-branch move/rollback and continuous production Synopsis auto-dispatch remain PARTIAL.
+- Hybrid Memory remains PARTIAL despite the opt-in generation path: final materialization still uses earlier snippets instead of a fresh canonical source/ACL/lifecycle/revision read. Module-context generation remains BLOCKED by the advisory-only design decision documented in docs/MODULE_CONTEXT_INJECTION_DESIGN.md.

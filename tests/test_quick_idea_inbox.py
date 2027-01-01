@@ -377,7 +377,7 @@ if __name__ == "__main__":
     test_quick_idea_validation_and_branch_isolation()
     test_quick_idea_archive_restore_is_audited_idempotent_and_version_locked()
     test_quick_idea_archive_cannot_archive_accepted_pointer()
-    test_schema_0119_migrates_existing_freeform_audit_rows()
+    test_old_schema_version_rejected_fail_closed()
     test_quick_idea_capture_serializes_across_independent_adapter_connections()
     test_summary_lineage_rejects_cross_branch_link()
     test_summary_lineage_rejects_scene_outside_chapter()

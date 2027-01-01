@@ -1673,3 +1673,31 @@ Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 5162305097
 - The controls currently persist in browser localStorage only. Project/branch/chapter/scene scopes, full author-profile management, full genre preset engine activation, conflict inspector, token budget comparison and full locale coverage remain open.
 - Hybrid Memory source audit confirmed experimental RRF, fail-closed boundary, ledger/writing bridges and offline FTS/model benchmarks. These are not yet wired into `Runtime._build_context`; production generation integration remains open.
 - Do not mark these tracks complete until exact-HEAD CI and the required live/browser/ACL acceptance gates pass.
+
+## Current implementation re-audit — 2027-01-01
+
+See `PLAN4.md` for the active exact-state evidence register. The branch advanced to `30d5915b32a1e902063f6206fa80cffeea9c7723`, 141 commits ahead of the previous 2026-12-28 checkpoint and 0 behind, with 275 changed paths.
+
+New work now present includes R1-R4p web handler/module extraction, exporter and SillyTavern preset helper extraction, Stage 6.1/6.2 UI work (Generate panel, author context menu, Entity Registry, Impact Preview, manuscript accepted-vs-candidate statistics, Synopsis/Memory Runner), and Stage 6.4/6.8 Quick Switcher, KV-cache prefix test and Help locale updates.
+
+Run #8680 on that HEAD failed in two jobs: Adapter metadata assertion still expected Schema 0.2.10 instead of 0.2.11; native ST 1.20.1 smoke reached the real authorization route but the host JS digest algorithm did not match Python's full-entry policy digest. Windows cross-process storage passed. Corrections are committed and listed in PLAN4; no corrected CI result is yet available.
+
+Retrieval orchestration is now called by Runtime.generate(), but final prompt materialization still lacks a proven current-source re-read/ACL/revision fence. Module-context generation is also wired despite the advisory-only/no-runtime-wiring decision recorded in docs/MODULE_CONTEXT_INJECTION_DESIGN.md. Keep both tracks PARTIAL/BLOCKED until those issues are resolved.
+
+## 2027-01-01 follow-up audit
+
+The current source-of-truth status is PLAN4.md. Narrative Style is more advanced than the older Phase 1 notes: it now has device/project/branch/chapter/scene scopes, named preset CRUD with revisions and import/export, conflict preview and approximate token estimates. README RU/EN/UK and docs/NARRATIVE_STYLE_CONTROLS_PHASE1.md were corrected to match.
+
+CI on the updated branch confirmed the pinned SillyTavern 1.20.1 native smoke and Windows cross-process tests PASS. Adapter progressed past package/wheel, Narrative Style, World Info, queue, schema and Source Policy checks, then exposed an undeclared pytest dependency in the Impact Graph step. That step was changed to use the test file's built-in unittest runner. Exact-head full regression is still pending; see PLAN4.md for run numbers and commit evidence.
+
+The procedural test runner audit also found stale direct calls in the Writing State, Writing Drafts and Quick Idea Inbox scripts, plus omitted top-level regression functions in Writing Context and provenance. These were corrected; a new local-runner regression guard now checks the procedural entrypoint lists against defined test functions. Exact current CI remains pending; PLAN4.md records each failure and correction.
+
+## P0/P1 status correction — 2027-01-01
+
+Current exact-HEAD CI run #8747 passed all three jobs and the 101-step Adapter job. Source/test review now confirms that permanent scene deletion is implemented (preview digest, complete dependency inventory, explicit confirmation, blockers, CAS, idempotent receipt and protected shared/immutable data), book/scene archive-restore is implemented branch-locally, and WAL process-kill recovery has a real child-process crash/reopen matrix. Queue cancellation tests cover pending/retry/leased/cancel/restart and late-result races. These backend tracks are reclassified in PLAN4.md; browser/mobile acceptance remains separate.
+
+Synopsis worker transport, provider pinning and lease fencing are implemented and tested, but continuous production auto-dispatch remains PARTIAL. Cross-branch placement/move rollback also remains PARTIAL; current tests prove branch-local moves, fork placement snapshots and isolation, not the complete requested cross-branch move/rollback matrix.
+
+## Final CI checkpoint — 2027-01-01
+
+Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three jobs, including all 101 Adapter steps, pinned SillyTavern 1.20.1 native smoke and Windows cross-process/WAL/World Info lock tests. Later branch commits through ebd9f298 changed only plan/contract documentation and a test docstring, not executable behavior. The latest docs-only commits have their own push/PR CI runs queued. Playwright UI acceptance was disabled in run #8747; local Windows BAT, live KoboldCPP and user-installed ST checks remain unrun. PLAN4.md contains the complete evidence and remaining gates.
