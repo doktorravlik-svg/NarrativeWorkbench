@@ -1673,3 +1673,13 @@ Baseline exact HEAD 2ba8c49e2c1837ae5c6af15f630e449e837b73e2: Adapter 5162305097
 - The controls currently persist in browser localStorage only. Project/branch/chapter/scene scopes, full author-profile management, full genre preset engine activation, conflict inspector, token budget comparison and full locale coverage remain open.
 - Hybrid Memory source audit confirmed experimental RRF, fail-closed boundary, ledger/writing bridges and offline FTS/model benchmarks. These are not yet wired into `Runtime._build_context`; production generation integration remains open.
 - Do not mark these tracks complete until exact-HEAD CI and the required live/browser/ACL acceptance gates pass.
+
+## Current implementation re-audit — 2027-01-01
+
+See `PLAN4.md` for the active exact-state evidence register. The branch advanced to `30d5915b32a1e902063f6206fa80cffeea9c7723`, 141 commits ahead of the previous 2026-12-28 checkpoint and 0 behind, with 275 changed paths.
+
+New work now present includes R1-R4p web handler/module extraction, exporter and SillyTavern preset helper extraction, Stage 6.1/6.2 UI work (Generate panel, author context menu, Entity Registry, Impact Preview, manuscript accepted-vs-candidate statistics, Synopsis/Memory Runner), and Stage 6.4/6.8 Quick Switcher, KV-cache prefix test and Help locale updates.
+
+Run #8680 on that HEAD failed in two jobs: Adapter metadata assertion still expected Schema 0.2.10 instead of 0.2.11; native ST 1.20.1 smoke reached the real authorization route but the host JS digest algorithm did not match Python's full-entry policy digest. Windows cross-process storage passed. Corrections are committed and listed in PLAN4; no corrected CI result is yet available.
+
+Retrieval orchestration is now called by Runtime.generate(), but final prompt materialization still lacks a proven current-source re-read/ACL/revision fence. Module-context generation is also wired despite the advisory-only/no-runtime-wiring decision recorded in docs/MODULE_CONTEXT_INJECTION_DESIGN.md. Keep both tracks PARTIAL/BLOCKED until those issues are resolved.
