@@ -117,7 +117,7 @@ CI PASS не заменяет локальную проверку в устан�
 | Этап | Работа | Статус |
 |---|---|---|
 | UI-0 | Инвентаризация и фиксация найденного DB status regression | PARTIAL — этот план фиксирует исходное состояние |
-| UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | NOT DONE |
+| UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | IMPLEMENTED — awaiting CI recheck; local browser not run |
 | UI-2 | Перестроить панели без удаления функциональности | NOT DONE |
 | UI-3 | Аудит всех feature links, handlers, API и state transitions | PARTIAL — начат source audit, полного графа ещё нет |
 | UI-4 | Автоматические тесты, CI и visual E2E | NOT RUN |
@@ -134,3 +134,5 @@ CI PASS не заменяет локальную проверку в устан�
 
 ## Журнал изменений
 - 2027-01-02: создан план по результатам source inspection HEAD `4411bea1034890752fa3c649c63a80e3cb100f4f`. Зафиксирована конкретная проблема: `renderWorkspaceStatus()` игнорирует health payload и возвращает статическую подпись. UI implementation и full connection audit ещё не заявлены выполненными.
+
+- 2027-01-02: UI-1 implementation committed in the working branch. GET /api/health now uses a real Adapter read (list_branches) as the SQLite readiness probe; provider health is independent. Footer shows checking, ready, unavailable, or unknown, with sequence fencing and RU/UK/EN plus fallback locale keys. Added backend and frontend regression tests. CI and browser visual acceptance are pending.
