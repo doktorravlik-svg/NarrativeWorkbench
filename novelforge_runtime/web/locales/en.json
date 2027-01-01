@@ -219,7 +219,7 @@
     "generating": "Generating…",
     "continuing": "Continuing…",
     "ready": "ready",
-    "databaseChecking": "Database: local SQLite · checking inference provider…",
+    "databaseChecking": "Checking SQLite…",
     "untitledManuscript": "Untitled manuscript",
     "editorPlaceholder": "Select a Candidate to inspect or edit its text…",
     "editorUnavailable": "Editor unavailable: ",
@@ -244,7 +244,14 @@
       "backup": "Download backup (.db)",
       "findReplace": "Find & Replace",
       "findReplaceHint": "Open Find & Replace in Checks"
-    }
+    },
+    "databaseReady": "SQLite: ready",
+    "databaseUnavailable": "SQLite: unavailable",
+    "databaseUnknown": "SQLite: status unknown",
+    "databaseReadyTitle": "Local SQLite storage is responding to Adapter reads.",
+    "databaseUnavailableTitle": "Adapter could not read the local SQLite database.",
+    "databaseUnknownTitle": "The Runtime health response did not confirm SQLite status.",
+    "databaseRuntimeUnavailable": "Runtime unavailable; SQLite state could not be checked."
   },
   "navigator": {
     "branches": {
