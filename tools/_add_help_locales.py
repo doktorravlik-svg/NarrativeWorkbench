@@ -107,7 +107,7 @@ EN_HELP["sections"].update({
     "remaining": {
         "title": "What is not there yet",
         "body": (
-            "Planned but not implemented (see Plan.md): the Radix OKLCH visual pilot, Lucide icons and web-font pilots; AutumnNote slash commands and CSS Anchor tooltips; the reasoning <think> parser, Prompt Inspector/X-Ray, input history, KV-cache ordered context and sliding pyramid, tracker name resolution for multilingual prose, planner escape vectors, Continue-on-truncation and the Author Voice Sample block; the two-pane Ctrl+K Quick Switcher, scene blueprints with pace tracking, furigana/pinyin round-trip, Split-Screen Editor, scene HUD, Swipe Picker and regex post-processing rules; and the prompt-preset system (§6.2: immutable baseline, output_language pick_one contour, template catalog and Genre Mixer, NovelForge ↔ SillyTavern converter, presets UI and tests).\n"
+            "Planned but not implemented (see Plan.md): the Radix OKLCH visual pilot, Lucide icons and web-font pilots; AutumnNote slash commands and CSS Anchor tooltips; the reasoning `question` parser, Prompt Inspector/X-Ray, tracker name resolution for multilingual prose, planner escape vectors, Continue-on-truncation; the two-pane Ctrl+K Quick Switcher (ARIA combobox + preview pane done, two-pane layout stable), scene blueprints with pace tracking, furigana/pinyin round-trip, Split-Screen Editor, scene HUD, Swipe Picker and regex post-processing rules; and the prompt-preset system (§6.2: immutable baseline, output_language pick_one contour, template catalog and Genre Mixer, NovelForge ↔ SillyTavern converter, presets UI and tests).\n"
             "Markdown reports render ```mermaid blocks as plain text: upstream Mermaid ships chunked bundles only, so the fail-closed fallback stays until an official standalone bundle exists."
         ),
     },
@@ -210,7 +210,7 @@ RU_HELP["sections"].update({
     "remaining": {
         "title": "Чего ещё нет",
         "body": (
-            "Запланировано, но не реализовано (см. Plan.md): пилот Radix OKLCH, иконки Lucide и веб-шрифты; slash-команды AutumnNote и тултипы на CSS Anchor; парсер reasoning <think>, Prompt Inspector/X-Ray, история инструкций, KV-cache порядок контекста и скользящая пирамида, резолвинг имён трекера для многоязычной прозы, векторы выхода из тупика Planner, Continue при обрезке и блок Author Voice Sample; двухпанельный Quick Switcher в Ctrl+K, чертежи сцен с трекингом темпа, roundtrip фуриганы/пиньиня, Split-Screen Editor, HUD сцены, Swipe Picker и regex-правила постобработки; система пресетов промптов (§6.2: неприкосновенный эталон, контур output_language pick_one, каталог шаблонов и Genre Mixer, конвертер NovelForge ↔ SillyTavern, UI пресетов и тесты).\n"
+            "Запланировано, но не реализовано (см. Plan.md): пилот Radix OKLCH, иконки Lucide и веб-шрифты; slash-команды AutumnNote и тултипы на CSS Anchor; парсер reasoning `question`, Prompt Inspector/X-Ray, резолвинг имён трекера для многоязычной прозы, векторы выхода из тупика Planner, Continue при обрезке; двухпанельный Quick Switcher в Ctrl+K (ARIA combobox + preview pane сделано, двухпанельный layout стабилен), чертежи сцен с трекингом темпа, roundtrip фуриганы/пиньиня, Split-Screen Editor, HUD сцены, Swipe Picker и regex-правила постобработки; система пресетов промптов (§6.2: неприкосновенный эталон, контур output_language pick_one, каталог шаблонов и Genre Mixer, конвертер NovelForge ↔ SillyTavern, UI пресетов и тесты).\n"
             "В markdown-отчётах блоки ```mermaid остаются обычным текстом: upstream Mermaid раздаётся только чанками, поэтому fail-closed fallback сохраняется до официального standalone-бандла."
         ),
     },
@@ -218,13 +218,14 @@ RU_HELP["sections"].update({
 
 
 def insert_after_shortcuts(data, help_node):
-    out = {}
-    for key, value in data.items():
-        out[key] = value
-        if key == "shortcuts":
-            out["help"] = help_node
-    if "help" not in out:
-        out["help"] = help_node
+    out = json.loads(json.dumps(data))
+    if "help" in out and "sections" in out["help"]:
+        # Only add the "remaining" section, don't replace existing translations
+        if "remaining" in help_node.get("sections", {}):
+            out["help"]["sections"]["remaining"] = help_node["sections"]["remaining"]
+    else:
+        # Fallback: merge at root level
+        out.update(help_node)
     return out
 
 

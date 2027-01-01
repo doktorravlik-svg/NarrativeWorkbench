@@ -426,6 +426,62 @@ def test_context_stable_sort_key_prefers_idempotency_over_random_record_uid():
     ]
 
 
+def test_kv_cache_deterministic_prompt_prefix():
+    """Two calls to build the full prompt on the same DB snapshot must yield
+    byte-identical stable prefix (system instructions + static context blocks).
+    Only the user instruction / current-scene tail may differ if non-deterministic
+    sources are involved, but the static prefix must be stable."""
+    a, p = setup()
+    try:
+        c = a.db.conn
+        # Add some static context (canon, lore, outline)
+        c.execute("INSERT INTO writing_object_state(branch_uid,object_type,object_uid,outline_text,updated_at) VALUES(?,?,?,?,?)",
+                  ("parent","chapter","ch1","Chapter goal: reveal the hidden alliance.",2))
+        c.execute("INSERT INTO writing_object_state(branch_uid,object_type,object_uid,status,outline_text,updated_at) VALUES(?,?,?,?,?,?)",
+                  ("parent","scene","sc1","drafting","Scene goal: confront the courier.",2))
+        c.execute("INSERT INTO writing_scene_notes VALUES(?,?,?,?,?,?,?,?,?)",
+                  ("n1","parent","sc1","continuity","The courier has a broken left hand.",0,"active",2,2))
+        note_policy = a.inspect_source_policy("parent", "scene_note", "n1")
+        a.set_source_policy(
+            "parent", "scene_note", "n1", visibility="character",
+            epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+            expected_revision=0, expected_source_hash=note_policy["source_hash"])
+        c.execute("INSERT INTO writing_scene_beats VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                  ("b1","parent","sc1",0,"turn","The courier refuses the offer.",0,"planned","active",2,2))
+        c.commit()
+        for kind, uid in (("scene_outline", "sc1"), ("scene_beat", "b1")):
+            source_policy = a.inspect_source_policy("parent", kind, uid)
+            a.set_source_policy(
+                "parent", kind, uid, visibility="character",
+                epistemic_role="character_belief", known_by=["pov-a"], actor="test-fixture",
+                expected_revision=0, expected_source_hash=source_policy["source_hash"])
+
+        # Build context twice on the same snapshot
+        pack1 = a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000,include_beats=True,include_notes=True)
+        pack2 = a.build_writing_context("parent","pov-a",["pov-a"],object_type="scene",object_uid="sc1",budget=3000,include_beats=True,include_notes=True)
+        assert not pack1["fail_closed"]
+        assert not pack2["fail_closed"]
+
+        # Get the blocks and their text
+        blocks1 = pack1["blocks"]
+        blocks2 = pack2["blocks"]
+        assert len(blocks1) == len(blocks2), "Block count must be stable"
+
+        # Compare static-ish blocks (writing_outline, writing_note, writing_beat, writing_scene_index)
+        # These should be byte-identical in text content (now_value)
+        static_types = {"writing_outline", "writing_note", "writing_beat", "writing_scene_index", "writing_retrieval"}
+        for b1, b2 in zip(blocks1, blocks2):
+            assert b1["rec_type"] == b2["rec_type"], "Block type order must be stable"
+            if b1["rec_type"] in static_types:
+                assert b1["now_value"] == b2["now_value"], f"Static block {b1['rec_type']} now_value must be byte-identical: {str(b1['now_value'])[:100]} != {str(b2['now_value'])[:100]}"
+
+        # Also test that _stable_context_key is used for tie-breaking
+        # (already tested in test_context_stable_sort_key_prefers_idempotency_over_random_record_uid)
+
+    finally:
+        close(a, p)
+
+
 if __name__=="__main__":
     test_novel_context_selects_relevant_manuscript_data()
     test_summary_projection_is_injected_into_novel_context_and_prefers_detailed()

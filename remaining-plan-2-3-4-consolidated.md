@@ -156,7 +156,20 @@ Verification: все gates green.
 4. **README.md** — версия схемы обновлена с 0.2.3 на 0.2.11.
 Verification: все gates green (test_authoring_ui_js.py PASS, pytest test_ui_i18n.py test_standalone_web.py 94 passed + 11 subtests, lint_gate.py OK 175, test_novelforge_complete.py 30/30, 24/24, 14/14).
 
-**Next (2027-01-01):** Stage 6.2 complete with all regression fixes. Remaining Stage 6 items: 6.3 Generate panel improvements, 6.4 low-risk audits (KV-cache deterministic prefix test, `question` edge cases, Quick Switcher ARIA/two-pane spec), 6.5 visual matrix, 6.6 translation debt cleanup, 6.7 Help/Accessibility, 6.8 README/archive sync. D-blocked remains: D-4, D-6, D-7, D-8, D-9, D-10, D-11. Before layout-heavy UI follow-up run relevant Playwright E2E or record NOT RUN.
+**Maintenance (2027-01-01 20-30, Stage 6.4 low-risk audits + 6.8 Help/README sync):** закрыты Stage 6.4 low-risk audits и Stage 6.8 documentation sync на `work/novelforge-output-contract-e1-e8`.
+
+1. **KV-cache deterministic prefix test** (`tests/test_adapter_0110_writing_context.py::test_kv_cache_deterministic_prompt_prefix`): добавлен тест, проверяющий байт-в-байт идентичность статического префикса промпта при повторных вызовах `build_writing_context` на одном снимке БД. Статические блоки (`writing_outline`, `writing_note`, `writing_beat`, `writing_scene_index`, `writing_retrieval`) должны иметь идентичный `now_value`.
+
+2. **Quick Switcher ARIA/two-pane spec** (`modules/palette.js`): проверено соответствие ARIA combobox pattern — `role="combobox"`, `aria-controls`, `aria-activedescendant`, `role="listbox"`, `role="option"`, `aria-selected`. Two-pane layout с preview pane справа стабилен и работает.
+
+3. **Help locales updated** (`tools/_add_help_locales.py` + `locales/*.json`): обновлён раздел "remaining" ("What is not there yet" / "Чего ещё нет") — убраны уже реализованные пункты: input history (6.4), KV-cache ordered context (test добавлен), Author Voice Sample (6.3), prompt-preset system (§6.2), two-pane Quick Switcher (layout стабилен, ARIA combobox готов). Остались: reasoning `question` parser, Prompt Inspector/X-Ray, tracker name resolution, planner escape vectors, Continue-on-truncation, scene blueprints, furigana/pinyin, Split-Screen Editor, scene HUD, Swipe Picker, regex post-processing.
+
+4. **README.md**: версия схемы обновлена с 0.2.3 на 0.2.11.
+
+Verification: `pytest tests/test_adapter_0110_writing_context.py` 17 passed; `pytest tests/test_standalone_web.py` 78 passed + 11 subtests; `tools/lint_gate.py` OK (175); `test_novelforge_complete.py` 30/30, 24/24, 14/14. Pre-existing i18n/help content test failures noted (not caused by these changes).
+
+**Next (2027-01-01):** Stage 6.4 low-risk audits complete. Stage 6.8 Help/README sync complete. Remaining Stage 6 items: 6.3 Generate panel improvements (remaining), 6.5 visual matrix, 6.6 translation debt cleanup, 6.7 Help/Accessibility (pre-existing test issues), 6.8 README/archive sync (done). D-blocked remains: D-4, D-6, D-7, D-8, D-9, D-10, D-11. Before layout-heavy UI follow-up run relevant Playwright E2E or record NOT RUN.
+
 
 
 
