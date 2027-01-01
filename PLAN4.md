@@ -51,11 +51,11 @@ The 2026-12-28 Phase 1 note above is historical and is superseded by the current
 |---|---|---|
 | Structured memory + FTS5 | PARTIAL | Deterministic retrieval with branch/POV/ACL/lifecycle/revision fences |
 | L1-L5 memory map | PARTIAL | Level-specific tests and provenance |
-| Semantic/vector retrieval | PROTOTYPE | Candidate-only; canonical facts remain authoritative |
-| Hybrid ranking/fallback | NOT DONE until end-to-end verified | Structured+FTS fallback without embeddings; explicit degraded status |
+| Semantic/vector retrieval | PARTIAL | Optional local vector channel is called by generation orchestration; sidecar stores hashes/vectors only | Final canonical re-read and ACL/revision fence still missing; local model/quality acceptance open |
+| Hybrid ranking/fallback | PARTIAL | RRF across morphology/literal/vector; Auto defaults to lexical; vector unavailability degrades to lexical with explicit reason | End-to-end final-materialization fence and model quality/latency benchmark |
 | Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
-| User controls | NOT DONE until verified | Off/Structured/Lexical/Semantic/Hybrid/Auto, strict POV, budgets, limits, thresholds and dry-run |
-| Generation integration | PARTIAL | Prove final prompt contains only authorized, fresh, budgeted sources |
+| User controls | PARTIAL | UI persists mode, strict POV, budget and limit; read-only dry-run Source Map and exclusion reasons | Thresholds/weights UI, full locale and browser acceptance |
+| Generation integration | PARTIAL / SECURITY GATE OPEN | Runtime.generate calls opt-in retrieval context builder; project setting defaults off | Final materialization currently reuses preview snippets rather than re-reading canonical sources under a current ACL/revision snapshot |
 
 ## Narrative Style and Genre — required product track
 
