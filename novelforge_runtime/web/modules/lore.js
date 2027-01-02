@@ -1140,15 +1140,12 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }).join("");
     host.innerHTML = rows || '<tr><td colspan="3" class="empty">' + esc(t("navigator.lore.registry.empty", "No entities loaded.")) + '</td></tr>';
   }
-    // Delegate from document capture rather than the panel node. Navigator
-    // tab/panel composition can replace the panel subtree after feature bind;
-    // a listener attached to the old panel then becomes detached. Resolve the
-    // current panel at event time and accept only its audit action.
-    document.addEventListener("click", (event) => {
-      const target = event.target instanceof Element ? event.target.closest("#runLoreAudit") : null;
+    // Capture at window level: Navigator may rebuild the panel subtree, and
+    // other document-level capture handlers must not swallow this command.
+    // The action ID is globally unique and is also a required feature element.
+    window.addEventListener("click", (event) => {
+      const target = event.target?.closest?.("#runLoreAudit");
       if (!target) return;
-      const lorePanel = $("navPanelLore");
-      if (!lorePanel || !lorePanel.contains(target)) return;
       event.preventDefault();
       void auditLore();
     }, true);
