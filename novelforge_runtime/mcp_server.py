@@ -215,7 +215,12 @@ def _validate_api_base(base_url, allow_remote=False):
         is_loopback = hostname == "localhost"
         if not is_loopback:
             try:
-                is_loopback = ipaddress.ip_address(hostname).is_loopback
+                address = ipaddress.ip_address(hostname)
+                # Treat IPv4-mapped IPv6 addresses according to the mapped
+                # IPv4 address; ::ffff:127.0.0.1 is still loopback.
+                if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+                    address = address.ipv4_mapped
+                is_loopback = address.is_loopback
             except ValueError:
                 is_loopback = False
         if not is_loopback:
