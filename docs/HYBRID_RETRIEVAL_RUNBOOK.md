@@ -2,7 +2,7 @@
 
 This runbook documents the optional local embedding/vector experiment and its synthetic benchmark. The current runtime also has an opt-in generation path through retrieval_orchestrator.py; it is disabled by default (project retrieval_mode defaults to off, and Auto remains lexical). Semantic/Hybrid modes load the local model only when explicitly selected.
 
-Important current limitation: generation orchestration currently reuses snippets collected during preview instead of re-reading and re-authorizing every selected source from canonical storage immediately before prompt assembly. Treat opt-in generation retrieval as experimental and not production-safe until the final source/ACL/lifecycle/revision fence is implemented. The sidecar index stores hashes and vectors, not source text, and is never an authorization source.
+Important current limitation: the generation path now performs a fresh canonical re-read of selected sources under one SQLite read snapshot, checks the captured branch state version, rechecks Ledger lifecycle/ACL, and rechecks writing-source policy/ACL plus active parent lifecycle/accepted pointer before prompt assembly. This is a newly implemented fence and remains PARTIAL until exact-HEAD CI and race tests verify all source kinds and concurrent mutation cases. The sidecar index stores hashes and vectors, not source text, and is never an authorization source.
 
 ## Installation
 
