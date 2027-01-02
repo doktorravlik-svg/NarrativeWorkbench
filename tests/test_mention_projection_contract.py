@@ -2,8 +2,10 @@ import json
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from novelforge_adapter import Adapter
+from novelforge_adapter.common import VersionConflict
 from novelforge_runtime.mention_projection import mention_projection_contract, project_mentions
 
 
@@ -107,6 +109,12 @@ class MentionProjectionContractTests(unittest.TestCase):
     def test_author_access_required(self):
         with self.assertRaises(PermissionError):
             project_mentions(self.a, "b1", author_access=False)
+
+    def test_branch_change_during_projection_maps_to_version_conflict(self):
+        version = self.a.get_state_version("b1")
+        with patch.object(self.a, "get_state_version", side_effect=[version, version + 1]):
+            with self.assertRaises(VersionConflict):
+                project_mentions(self.a, "b1", author_access=True)
 
     def test_projection_has_no_natural_language_inference(self):
         self._set_metadata(self.s1["scene_uid"], {"continuity_review": {
