@@ -225,3 +225,14 @@ CI PASS не заменяет локальную проверку в устан�
 - [ ] Corkboard context menu does not yet invoke this API; the next slice must add the menu action and stale branch/scene validation before calling it.
 - [ ] Add RU/UK/EN labels, keyboard ContextMenu / Shift+F10, focus restoration, outside/Escape/scroll/resize/blur close behavior, and DOM/browser tests before marking the menu complete.
 - [ ] Run targeted Python/Node tests and exact-HEAD CI; visual browser acceptance remains separate.
+
+
+## UI-6.3. Corkboard scene context menu — 2027-01-02
+
+- [x] Added a compact scene-card context menu with Open scene and Move to… actions. Both delegate to existing feature APIs; no duplicate mutation workflow was introduced.
+- [x] Added mouse context-menu and keyboard ContextMenu / Shift+F10 entry points. Existing visible buttons remain the touch-friendly fallback.
+- [x] Actions revalidate branch + scene/chapter membership against current hierarchy before dispatch; stale context is rejected.
+- [x] Added Escape, outside-pointer, scroll and window-blur dismissal; focus is restored for keyboard-opened menus on Escape.
+- [ ] Add CSS styling and verify high-contrast/focus/viewport behavior at desktop and narrow widths.
+- [ ] Verify feature disable/re-enable cleanup and run targeted Python/Node tests plus exact-HEAD CI. Browser visual acceptance remains open.
+- [ ] Navigator object menu, Candidate/Lore/Quick Idea audits and full RU/UK/EN acceptance remain open.
