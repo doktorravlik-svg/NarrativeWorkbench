@@ -1892,3 +1892,9 @@ Do not keep these backend tasks marked NOT DONE/BLOCKED. See the corrected evide
 ## Final CI checkpoint — 2027-01-01
 
 Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three jobs, including all 101 Adapter steps, pinned SillyTavern 1.20.1 native smoke and Windows cross-process/WAL/World Info lock tests. Later branch commits through ebd9f298 changed only plan/contract documentation and a test docstring, not executable behavior. The latest docs-only commits have their own push/PR CI runs queued. Playwright UI acceptance was disabled in run #8747; local Windows BAT, live KoboldCPP and user-installed ST checks remain unrun. PLAN4.md contains the complete evidence and remaining gates.
+
+## UI plan synchronization — 2027-01-02
+
+- [~] UI-1 SQLite/Adapter footer status implementation and independent Provider/DB request fencing are recorded in `PLANUI.md`; exact-head CI and local browser acceptance remain pending.
+- [~] UI-2 first compact-layout slice committed: `12aa27f4` (two-column Inspector switcher; sticky Navigator tabs; bounded internal scrolling) and `bdd6a54f` (source regression assertions). Existing tab IDs/controllers remain unchanged; semantic grouping and visual acceptance are not complete.
+- [ ] UI-3 full component connection audit, UI-4 exact-head automated/visual test gate and UI-5 local Windows/browser/SillyTavern acceptance remain open. `PLANUI.md` is the detailed UI execution ledger; no broader P0/P1/P2 items are closed by this entry.
