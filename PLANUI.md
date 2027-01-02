@@ -215,15 +215,15 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Confirmed Navigator hierarchy nodes expose stable `data-node-target` / `data-node-id`; Chapter/Scene rows expose existing move controls; Book/Chapter/Scene rows expose the existing archive action. These handlers already route through selection, audited move, and lifecycle confirmation workflows.
 - [x] Confirmed Corkboard cards expose `data-cork-open`, `data-cork-up` and `data-cork-down`; moves delegate to the existing `requestMove("scene", ...)` workflow.
 - [x] Exported the existing Navigator Move-to dialog as a narrow API and injected it into Corkboard construction; the next menu action must delegate to this API, preserve branch snapshot validation and must not create a second move/archive implementation.
-- [ ] Object menu open/close, keyboard ContextMenu / Shift+F10, stale selection, branch switch, cleanup/rebind and touch fallback remain unimplemented and untested.
+- [x] Corkboard object menu, keyboard access, stale-context guard and cleanup are implemented in UI-6.3. Navigator object menu and its own lifecycle tests remain open.
 
 
 ## UI-6.2. Shared Navigator Move-to API seam — 2027-01-02
 
 - [x] Exposed the existing Navigator `openMoveMenu(objectType, objectUid)` as a narrow public feature API; the dialog still owns destination filtering, confirmation, required audit reason, expected-version check and rollback behavior.
 - [x] Injected that exact API into Corkboard construction; no second dialog, move endpoint or bypass path was introduced.
-- [ ] Corkboard context menu does not yet invoke this API; the next slice must add the menu action and stale branch/scene validation before calling it.
-- [ ] Add RU/UK/EN labels, keyboard ContextMenu / Shift+F10, focus restoration, outside/Escape/scroll/resize/blur close behavior, and DOM/browser tests before marking the menu complete.
+- [x] Corkboard scene menu invokes this API after branch/scene revalidation (completed in UI-6.3).
+- [x] Reused existing localized Open scene / Move to labels; implemented keyboard entry, focus restoration, outside/Escape/scroll/resize/blur dismissal and source-level regression checks. Browser locale/visual acceptance remains open.
 - [ ] Run targeted Python/Node tests and exact-HEAD CI; visual browser acceptance remains separate.
 
 
