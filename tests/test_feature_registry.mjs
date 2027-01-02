@@ -135,3 +135,44 @@ test("required DOM selectors are validated at registration", () => {
     /requiredElements must be an array/
   );
 });
+
+test("a safely disabled feature can be re-enabled without duplicate bind calls", () => {
+  const registry = createFeatureRegistry();
+  const log = [];
+  let activeHandlers = 0;
+  const optional = {
+    bind() {
+      log.push("bind");
+      activeHandlers += 1;
+      if (activeHandlers !== 1) throw new Error("duplicate active binding");
+    },
+    destroy() {
+      log.push("destroy");
+      activeHandlers -= 1;
+    },
+  };
+  registry.register("optional", optional);
+  registry.activate("optional");
+  assert.equal(registry.snapshot()[0].status, "active");
+  assert.equal(registry.disable("optional"), true);
+  assert.equal(registry.snapshot()[0].status, "disabled");
+  assert.equal(activeHandlers, 0);
+  registry.activate("optional");
+  registry.activate("optional");
+  assert.deepEqual(log, ["bind", "destroy", "bind"]);
+  assert.equal(activeHandlers, 1);
+  assert.equal(registry.snapshot()[0].status, "active");
+});
+
+test("destroy failure is surfaced and feature is not reported as disabled", () => {
+  const registry = createFeatureRegistry();
+  const feature = {
+    bind() {},
+    destroy() { throw new Error("cleanup failed"); },
+  };
+  registry.register("broken-cleanup", feature);
+  registry.activate("broken-cleanup");
+  assert.throws(() => registry.disable("broken-cleanup"), /cleanup failed/);
+  assert.equal(registry.snapshot()[0].status, "failed");
+  assert.match(registry.snapshot()[0].error, /destroy\(\) failed: cleanup failed/);
+});
