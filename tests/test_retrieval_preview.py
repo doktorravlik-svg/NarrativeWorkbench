@@ -35,7 +35,7 @@ def _seed(adapter):
         "record_version,idempotency_key,cause,certainty,content_hash) "
         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         ("r1", "b1", "fact", "f1", "mutable", "active", "active",
-         "lantern in the fog", "hero", "character", "unspecified", 1,
+         "lantern in the fog", "hero", "character", "character_belief", 1,
          "r1", "test", "certain", "hash-1"),
     )
     adapter.db.conn.commit()
