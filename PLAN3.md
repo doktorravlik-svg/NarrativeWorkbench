@@ -1978,5 +1978,7 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added Corkboard context menu actions Open scene and Move to… through existing Navigator/Corkboard APIs.
 - [x] Added mouse + ContextMenu / Shift+F10 access and branch/scene revalidation before dispatch.
 - [x] Added Escape/outside/scroll/blur dismissal and keyboard focus restoration on Escape.
-- [ ] CSS, responsive/contrast/focus browser acceptance, lifecycle cleanup/rebind and exact-HEAD CI remain pending.
+- [x] Added theme-token CSS, narrow viewport sizing, visible focus styling and keyboard-focusable scene cards.
+- [x] Added explicit menu/listener cleanup and keyboard arrow/Home/End navigation; added static assertions for these contracts.
+- [ ] Responsive/contrast/focus browser acceptance and exact-HEAD CI remain pending.
 - [ ] Navigator object menu and P2 Candidate/Lore/Quick Idea action audits remain pending.
