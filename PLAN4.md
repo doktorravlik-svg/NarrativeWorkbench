@@ -412,3 +412,11 @@ The supplied 59-module audit was checked against the current branch source rathe
 - [x] Parsed all eight shipped UI locale JSON files (`en, ru, uk, de, fr, ja, ko, zh`) after the repair; all parse successfully. The existing `test_authoring_ui_js.py` locale test remains the CI guard; it was not weakened.
 - [ ] Rerun the failed Adapter job on the corrected branch head and inspect the next failure, if any. Locale JSON parsing was checked from fetched source content, but the full Adapter suite is not yet verified.
 - [~] W5 vector-source authorization remains intentionally per-source: `_authorized_writing_source()` is the authoritative canonical writing-source validator, so do not replace it with a broad SQL shortcut. Next optimization should be an Adapter-owned batch validator that preserves the exact per-source lifecycle, accepted-pointer, Source Policy and ACL semantics; until that contract exists, keep the current safe path and semantic mode opt-in.
+
+
+### Locale parity follow-up — synopsis worker status — 2027-01-02
+
+- [x] The first locale repair exposed the next existing CI guard: `tests/test_ui_i18n.py` found three missing English keys in de/fr/ja/ko/zh (`taskSynopsis`, `workerUnavailable`, `workerReady`). Added translations to all five locales without weakening parity checks.
+- [x] Removed stale simulated-worker-claim copy from the same five locales. The UI now consistently says manual dispatch is unavailable until a production worker is connected; pending tasks are not leased. This matches the fail-closed `/api/memory-queue/run` behavior and avoids implying that a worker claim occurred.
+- [x] Re-parsed all eight locale JSON dictionaries and compared flattened key sets against English: zero missing and zero extra keys for ru/uk/de/fr/ja/ko/zh. Confirmed no locale retains the obsolete `simulates worker claim` hint.
+- [ ] CI triggered by the locale follow-up commit is pending; do not mark the i18n suite or full matrix green until the latest run completes.
