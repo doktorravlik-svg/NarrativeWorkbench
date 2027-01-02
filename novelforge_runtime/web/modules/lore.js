@@ -263,6 +263,11 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
   async function auditLore() {
     const host = $("loreAuditOutput");
     if (!host) return;
+    // Expose a deterministic running state before the first asynchronous
+    // hierarchy request. A stalled request must not leave the old placeholder
+    // looking as if the button did nothing.
+    host.textContent = t("navigator.lore.audit.running", "Running Lore audit…");
+    status?.("loreAuditStatus", t("navigator.lore.audit.running", "Running Lore audit…"));
     try {
       const all = items();
       const lines = [];
