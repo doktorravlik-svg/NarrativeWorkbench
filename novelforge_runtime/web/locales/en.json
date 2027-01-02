@@ -1107,6 +1107,12 @@
   "inspector": {
     "title": "Inspector",
     "selectedTarget": "Selected target",
+    "groups": {
+      "scene": "Scene",
+      "materials": "Materials",
+      "checks": "Checks",
+      "more": "More"
+    },
     "tabs": {
       "scene": "Scene",
       "agents": "Agents",
