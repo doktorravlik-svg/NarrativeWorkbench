@@ -11,7 +11,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 _LOCAL = threading.local()
-_THREAD_GUARD = threading.RLock()
+_PATH_LOCKS_GUARD = threading.Lock()
+_PATH_LOCKS = {}
 
 
 class FileLockTimeout(TimeoutError):
@@ -40,7 +41,9 @@ def interprocess_lock(path, timeout=10.0, poll_interval=0.05):
 
     deadline = time.monotonic() + max(0.0, float(timeout))
     Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
-    with _THREAD_GUARD:
+    with _PATH_LOCKS_GUARD:
+        path_guard = _PATH_LOCKS.setdefault(target, threading.RLock())
+    with path_guard:
         stream = open(lock_path, "a+b")
         try:
             if os.name == "nt":
