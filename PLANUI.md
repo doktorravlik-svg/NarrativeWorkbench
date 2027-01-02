@@ -341,3 +341,11 @@ CI PASS не заменяет локальную проверку в устан�
 - [~] Earlier exact-HEAD CI exposed stale UI assertions and the Lore async render race. The latest backend and visual runs after the Lore fixture and Help corrections are pending; do not mark this package CI-green until both complete.
 - [x] Pinned SillyTavern 1.20.1 and 1.20.2 native-loader/provider-wire jobs passed on the preceding UI source run; latest exact-HEAD runs are still pending. Local installed SillyTavern + KoboldCPP operator acceptance remains separate.
 - [ ] Remaining browser acceptance: Lore Audit dormant-entity output, responsive/focus/contrast, keyboard-only, locale switching and local Windows acceptance.
+
+
+### UI visual E2E failure triage — 2027-01-02
+
+- [x] Inspected visual workflow run `53284906867` on HEAD `b38b8a35fe396eb6363a8987773e9a671a37aebc`. The only failing test was `test_populated_lore_audit_shows_dormant_entity_and_last_seen_source`; the other 25 visual tests passed, and provider catalog E2E passed.
+- [x] Root cause in the test contract: it treated `button.onclick` as proof of handler binding, which is a DOM0-specific implementation detail. That is not a valid generic check for event listeners. The test now clicks the visible control and verifies the actual populated audit report, which proves the full user-visible action path.
+- [x] Strengthened Lore Feature Registry preflight to require `#runLoreAudit` as well as the output and count targets, so a missing action control blocks activation with a specific preflight error rather than silently binding a partial feature.
+- [ ] Run visual E2E and backend/source CI on the new exact HEAD. Do not mark visual acceptance passed until the rerun is green.
