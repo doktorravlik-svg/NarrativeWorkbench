@@ -156,7 +156,9 @@
         "hook": "Гачок: {text}",
         "moveUp": "Вище",
         "moveDown": "Нижче",
-        "sortableUnavailable": "Перетягування недоступне — скористайтеся кнопками ↑ / ↓."
+        "sortableUnavailable": "Перетягування недоступне — скористайтеся кнопками ↑ / ↓.",
+        "sceneActions": "Дії зі сценою",
+        "staleContext": "Вибрана сцена змінилася. Оновіть дошку перед виконанням дій."
       },
       "plotgrid": {
         "title": "Plot Grid",
@@ -2796,11 +2798,11 @@
       },
       "manuscript": {
         "title": "Manuscript — Navigator & branches",
-        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\n\nАрхівація та відновлення: дія «До архіву» для книги, розділу або сцени приховує її лише в поточній гілці. Перегляньте попередній аналіз (зачеплені розділи та сцени, прийнятий текст, історію Candidate, нотатки, біти та звіти Agent Role), підтвердьте дію й укажіть причину. Архівні елементи показано в розділі «Архів цієї гілки», звідки їх можна відновити. Структура, прийнятий текст та історія зберігаються; інші гілки не змінюються. Фізичне видалення спільної структури рукопису навмисно недоступне."
+        "body": "The Navigator (left pane) has two tabs: Manuscript (branches and the Book → Arc → Chapter → Scene hierarchy) and Lore (Canon references).\nDrag chapters and scenes to reorder or move them between parents; every move asks for confirmation plus an audit reason and is refused on a version conflict (your unsaved buffer is kept). Keyboard alternative: select a node, then use the ↑/↓ buttons or the Move-node dialog.\nBranches isolate story variants: forking copies accepted text; cherry-pick transfers an accepted draft, a whole scene, or a ledger record between branches of the same story, atomically.\nFreeform documents are a separate contour — scene/chapter controls never touch them.\n\nАрхівація та відновлення: дія «До архіву» для книги, розділу або сцени приховує її лише в поточній гілці. Перегляньте попередній аналіз (зачеплені розділи та сцени, прийнятий текст, історію Candidate, нотатки, біти та звіти Agent Role), підтвердьте дію й укажіть причину. Архівні елементи показано в розділі «Архів цієї гілки», звідки їх можна відновити. Структура, прийнятий текст та історія зберігаються; інші гілки не змінюються. Фізичне видалення спільної структури рукопису навмисно недоступне.\n\nCharacter Arc / Figurenentwicklung: Character Arc beschreibt die Entwicklung einer Figur über die Handlung; er ist eine autorendeklarierte Planung und wird nicht automatisch als Canon übernommen."
       },
       "editor": {
         "title": "Editor — sheet, focus and rewrite",
-        "body": "The sheet style popover (Aa) holds presets (Manuscript, Book page, Web novel) plus fonts, size, line height, width, first-line indent and paragraph spacing; values persist per browser profile.\nTyping is autosaved as a quiet local draft buffer: if you switch scenes mid-edit, the buffer restores on return; if the accepted version changed meanwhile, you are asked instead of silently overwriting.\nParagraph Focus dims paragraphs away from the caret. Inline Rewrite (Checks) sends the selection — or the caret paragraph — to the model with a proofread/polish/coauthor/expand dial and saves the result as a new child Candidate; the buffer is never touched.\nSplit/Merge Scene divides the accepted text at the caret into two accepted Candidates, or joins a scene with the previous one (hidden only in this branch)."
+        "body": "The sheet style popover (Aa) holds presets (Manuscript, Book page, Web novel) plus fonts, size, line height, width, first-line indent and paragraph spacing; values persist per browser profile.\nTyping is autosaved as a quiet local draft buffer: if you switch scenes mid-edit, the buffer restores on return; if the accepted version changed meanwhile, you are asked instead of silently overwriting.\nParagraph Focus dims paragraphs away from the caret. Inline Rewrite (Checks) sends the selection — or the caret paragraph — to the model with a proofread/polish/coauthor/expand dial and saves the result as a new child Candidate; the buffer is never touched.\nSplit/Merge Scene divides the accepted text at the caret into two accepted Candidates, or joins a scene with the previous one (hidden only in this branch).\n\nAdded Words: Die Anzeige Added Words zählt den Zuwachs im aktuellen Editor-Puffer gegenüber dem zuletzt geladenen Text."
       },
       "views": {
         "title": "Views — Corkboard, Plot Grid, graphs",
@@ -2808,7 +2810,7 @@
       },
       "checks": {
         "title": "Checks — audits, receipts, Find & Replace",
-        "body": "Audits (Integrity, Continuity, Editorial) report findings as cards. Each finding card gets a «Show in editor & state» receipt: it jumps to the scene, highlights the guilty paragraph and opens a point-in-time entity-state slice (same ACL as the audit itself).\nFind & Replace first previews matches in ACCEPTED text (scenes with unaccepted Candidates are flagged), then creates one new child Candidate per scene — accepted text is never edited in place. Local mode replaces only the editor buffer; save it explicitly as a new Candidate to keep the change.\nRepeated-phrase and entity-name highlights paint over the sheet without modifying text. Save-as-Candidate is the only way buffer edits reach the manuscript."
+        "body": "Audits (Integrity, Continuity, Editorial) report findings as cards. Each finding card gets a «Show in editor & state» receipt: it jumps to the scene, highlights the guilty paragraph and opens a point-in-time entity-state slice (same ACL as the audit itself).\nFind & Replace first previews matches in ACCEPTED text (scenes with unaccepted Candidates are flagged), then creates one new child Candidate per scene — accepted text is never edited in place. Local mode replaces only the editor buffer; save it explicitly as a new Candidate to keep the change.\nRepeated-phrase and entity-name highlights paint over the sheet without modifying text. Save-as-Candidate is the only way buffer edits reach the manuscript.\n\nrecord_deps: Abhängigkeiten zwischen Ledger-Datensätzen werden über record_deps geprüft; die Vorschau ist lesend und ersetzt keine Canon-Referenzprüfung."
       },
       "lore": {
         "title": "Lore — Canon, mentions, quick-look",
@@ -2820,7 +2822,7 @@
       },
       "project": {
         "title": "Project — export, import, backup",
-        "body": "Project ▾ (header) opens Compile / Export (md/txt/html/EPUB with provenance summary), Import manuscript (.md/.txt parsed server-side; each part becomes a Freeform Candidate with [Import] provenance, nothing touches the hierarchy) and Download backup (.db).\nExports and previews are read-only (state version unchanged). To restore a backup: close NovelForge, then run the CLI restore — restore never runs under the live server.\nUser presets live under data/presets/; the baseline NovelForge_v2.2.4.json and the catalog are never mutated."
+        "body": "Project ▾ (header) opens Compile / Export (md/txt/html/EPUB with provenance summary), Import manuscript (.md/.txt parsed server-side; each part becomes a Freeform Candidate with [Import] provenance, nothing touches the hierarchy) and Download backup (.db).\nExports and previews are read-only (state version unchanged). To restore a backup: close NovelForge, then run the CLI restore — restore never runs under the live server.\nUser presets live under data/presets/; the baseline NovelForge_v2.2.4.json and the catalog are never mutated.\n\nSettings → Modules: Unter Settings → Modules können optionale Module verwaltet werden; Module ohne echte destroy()-Bereinigung lassen sich nicht sicher deaktivieren."
       },
       "shortcuts": {
         "title": "Keyboard shortcuts",
