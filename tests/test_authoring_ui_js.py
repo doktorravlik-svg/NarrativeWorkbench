@@ -1752,4 +1752,4 @@ def test_corkboard_reuses_navigator_move_dialog_api():
     assert "requestMove,openMoveMenu}=navigatorFeature" in app
     assert "requestMove,openMoveMenu,openScene:" in app
     # The Corkboard receives the existing dialog API; it must not implement a second move dialog.
-    assert "deps.openMoveMenu" not in corkboard or "openMoveMenu" not in corkboard
+    assert "openMoveMenu" not in corkboard, "Corkboard must delegate through injected API rather than duplicate the dialog"
