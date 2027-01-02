@@ -416,7 +416,8 @@
       "menuMessage": "Choose the new parent and position for “{title}”.",
       "parent": "Parent",
       "positionLabel": "Position",
-      "position": "Position {position}"
+      "position": "Position {position}",
+      "stale": "分支或项目已更改。请重新打开移动对话框。"
     },
     "nodeName": "名称",
     "branchVersion": "版本 {version}",
@@ -1102,6 +1103,11 @@
       "chapters": "受影响章节：{count}",
       "unchangedArchived": "已归档项目保持不变：{count}",
       "conflictRefresh": "预览后稿件已发生变化。正在刷新影响预览；编辑器中的文本不受影响。"
+    },
+    "objectActions": "稿件项目操作",
+    "context": {
+      "open": "打开 / 选择",
+      "stale": "分支或项目已更改。请重新打开菜单。"
     }
   },
   "inspector": {
