@@ -90,7 +90,7 @@ Fail-closed contract:
 
 - Candidate sources are collected only after ACL (`can_inject`/`can_narrate`) and current Source Policy (via `_authorized_writing_source`) pass in the current snapshot; the vector index is never an authorization provider.
 - Stale guard: a row is usable only when its stored `content_hash` and `policy_digest` match the fresh authorized collection; `sync()` also prunes keys that are no longer authorized/indexable.
-- Text is materialized only through `retrieval_boundary.materialize_authorized`; the index holds no snippets.
+- Preview materializes bounded snippets through `retrieval_boundary.materialize_authorized`; generation does not trust those preview snippets and instead re-reads canonical source text inside its final SQLite snapshot after branch, lifecycle, accepted-pointer, Source Policy and ACL revalidation. The index holds no snippets.
 - When the optional dependency/model/index is unavailable (`semantic`/`hybrid`), the response degrades explicitly (`degraded=true`, `degraded_reason="vector_store_unavailable"`, `effective_mode="lexical_degraded"`). `auto` remains lexical by default; vector retrieval is an explicit opt-in.
 
 Memory context layers and writing retrieval lanes are distinct:
