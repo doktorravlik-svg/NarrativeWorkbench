@@ -1760,7 +1760,7 @@ def test_corkboard_scene_context_menu_reuses_guarded_actions():
     assert 'addAction(t("common.openScene", "Open scene"), "open")' in source
     assert 'addAction(t("navigator.move.moveTo", "Move to…"), "move")' in source
     assert 'deps.openMoveMenu("scene", saved.sceneUid)' in source
-    assert 'currentSceneContext(saved.sceneUid, saved.chapterUid, saved.branchUid)' in source
+    assert 'currentSceneContext(saved.sceneUid, saved.chapterUid, saved.navigationContext)' in source
     assert 'event.key === "ContextMenu"' in source and 'event.key === "F10"' in source
     assert 'event.key === "Escape"' in source
     assert 'document.removeEventListener("pointerdown", onPointer, true)' in source
