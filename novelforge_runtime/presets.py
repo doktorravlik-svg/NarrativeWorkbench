@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .file_lock import atomic_write_text, interprocess_lock
+
 MAX_IMPORT_BYTES = 2 * 1024 * 1024  # 2 MB
 UID_RE = re.compile(r"^[a-zA-Z0-9_-]{3,80}$")
 
@@ -638,24 +640,25 @@ class PresetStore:
         self.user_presets_dir.mkdir(parents=True, exist_ok=True)
         dest = self.user_presets_dir / f"{target_uid}.json"
         created_at = now
-        if dest.exists():
-            try:
-                old = json.loads(dest.read_text(encoding="utf-8"))
-                created_at = (old.get("novelforge_meta") or {}).get("created_at") or now
-            except Exception:
-                pass
-        if storage_format == "delta":
-            payload = self._build_delta_payload(base, working, target_uid, clean_name, created_at, now)
-        else:
-            payload = working
-        meta = payload.setdefault("novelforge_meta", {})
-        meta["uid"] = target_uid
-        meta["builtin"] = False
-        meta["storage_format"] = storage_format
-        meta["base_preset"] = self.base_preset_path.name
-        meta["created_at"] = created_at
-        meta["updated_at"] = now
-        dest.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        with interprocess_lock(dest):
+            if dest.exists():
+                try:
+                    old = json.loads(dest.read_text(encoding="utf-8"))
+                    created_at = (old.get("novelforge_meta") or {}).get("created_at") or now
+                except Exception:
+                    pass
+            if storage_format == "delta":
+                payload = self._build_delta_payload(base, working, target_uid, clean_name, created_at, now)
+            else:
+                payload = working
+            meta = payload.setdefault("novelforge_meta", {})
+            meta["uid"] = target_uid
+            meta["builtin"] = False
+            meta["storage_format"] = storage_format
+            meta["base_preset"] = self.base_preset_path.name
+            meta["created_at"] = created_at
+            meta["updated_at"] = now
+            atomic_write_text(dest, json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         builtin_ids = self._builtin_module_ids()
         new_ids = sorted(
             p["identifier"] for p in working.get("prompts", [])
@@ -729,9 +732,10 @@ class PresetStore:
         if self._is_builtin_uid(uid):
             raise PresetReadOnlyError("Cannot delete builtin preset")
         path = self.user_presets_dir / f"{uid}.json"
-        if not path.exists():
-            raise PresetNotFoundError(f"Preset not found: {uid}")
-        path.unlink()
+        with interprocess_lock(path):
+            if not path.exists():
+                raise PresetNotFoundError(f"Preset not found: {uid}")
+            path.unlink()
     def export_sillytavern(self, uid: str) -> dict[str, Any]:
         """Exports a preset into SillyTavern 1.19.1 Prompt Manager Chat Completion JSON.
 
