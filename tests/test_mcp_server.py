@@ -123,6 +123,11 @@ class MakeFetchValidationTests(unittest.TestCase):
     def test_loopback_http_and_ipv6_urls_are_accepted(self):
         self.assertTrue(callable(mcp_server.make_fetch("http://127.0.0.1:8765")))
         self.assertTrue(callable(mcp_server.make_fetch("https://[::1]:8765/api")))
+        self.assertTrue(callable(mcp_server.make_fetch("http://[::ffff:127.0.0.1]:8765")))
+
+    def test_ipv4_mapped_non_loopback_is_rejected_by_default(self):
+        with self.assertRaises(ValueError):
+            mcp_server.make_fetch("http://[::ffff:10.0.0.5]:8765")
 
     def test_remote_and_non_http_urls_are_rejected_by_default(self):
         for url in ("https://example.com", "http://10.0.0.5:8765",
