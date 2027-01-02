@@ -1175,9 +1175,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
             lore_audit_panel.evaluate("(element) => { element.open = true; }")
             audit_button = page.locator("#runLoreAudit")
             audit_button.wait_for(state="visible")
-            # Verify the public behavior, not the DOM0 implementation detail:
-            # feature handlers may be installed through onclick or addEventListener.
-            # The rendered audit report below is the authoritative bind/action check.
+            # The audit handler is delegated from the stable Lore panel.
+            # Replacing the action node simulates disclosure-content refresh and
+            # ensures the action does not depend on a stale button reference.
+            audit_button.evaluate("(button) => button.replaceWith(button.cloneNode(true))")
+            audit_button = page.locator("#runLoreAudit")
             audit_button.click();
             try:
                 page.wait_for_function("""() => {
