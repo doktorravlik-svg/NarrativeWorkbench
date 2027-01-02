@@ -55,7 +55,7 @@ The 2026-12-28 Phase 1 note above is historical and is superseded by the current
 | Hybrid ranking/fallback | PARTIAL | RRF across morphology/literal/vector; Auto defaults to lexical; vector unavailability degrades to lexical with explicit reason | End-to-end final-materialization fence and model quality/latency benchmark |
 | Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
 | User controls | PARTIAL | UI persists mode, strict POV, budget and limit; read-only dry-run Source Map and exclusion reasons | Thresholds/weights UI, full locale and browser acceptance |
-| Generation integration | PARTIAL / SECURITY GATE OPEN | Runtime.generate calls opt-in retrieval context builder; project setting defaults off | Final materialization currently reuses preview snippets rather than re-reading canonical sources under a current ACL/revision snapshot |
+| Generation integration | PARTIAL / SECURITY GATE IMPLEMENTED, VERIFICATION PENDING | Runtime.generate calls opt-in retrieval context builder; project setting defaults off. Latest branch code re-reads selected canonical Ledger/writing sources under one fresh SQLite snapshot, checks captured branch state version, Ledger active/assertion status + ACL, and writing Source Policy/ACL + parent lifecycle/accepted pointer. | Exact-HEAD CI and expanded race tests must verify all source kinds and concurrent branch/source/policy/lifecycle changes; keep opt-in retrieval experimental until passed. |
 
 ## Narrative Style and Genre — required product track
 
