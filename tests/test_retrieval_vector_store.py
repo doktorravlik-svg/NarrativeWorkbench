@@ -190,6 +190,65 @@ class VectorChannelTests(unittest.TestCase):
         self.assertEqual(hits, [])
 
 
+    def test_sidecar_uses_wal_and_busy_timeout(self):
+        with self.index._connect() as conn:
+            self.assertEqual(conn.execute("PRAGMA journal_mode").fetchone()[0].lower(), "wal")
+            self.assertEqual(conn.execute("PRAGMA busy_timeout").fetchone()[0], 5000)
+
+    def test_sync_bounds_embedding_work_without_pruning_deferred_eligible_docs(self):
+        class CountingProvider(FakeProvider):
+            def __init__(self):
+                self.calls = []
+
+            def encode(self, texts):
+                self.calls.append(list(texts))
+                return super().encode(texts)
+
+        provider = CountingProvider()
+        docs = [{
+            "source_kind": "ledger", "source_uid": f"r{i}", "layer": "L4",
+            "text": f"secret fragment {i}", "content_hash": f"hash-{i}",
+            "policy_digest": f"policy-{i}",
+        } for i in range(41)]
+        first = self.index.sync("b1", provider.model_id, docs, provider, max_encode=16)
+        self.assertEqual(first["encoded"], 16)
+        self.assertEqual(first["deferred"], 25)
+        self.assertEqual(len(provider.calls[0]), 16)
+        self.assertEqual(self.index.stats("b1")["total"], 16)
+
+        # A later request advances to the next changed prefix. The full wanted
+        # set is retained, so earlier vectors are not deleted as "not wanted".
+        second = self.index.sync("b1", provider.model_id, docs, provider, max_encode=16)
+        self.assertEqual(second["encoded"], 16)
+        self.assertEqual(second["deferred"], 9)
+        self.assertEqual(self.index.stats("b1")["total"], 32)
+
+        third = self.index.sync("b1", provider.model_id, docs, provider, max_encode=16)
+        self.assertEqual(third["encoded"], 9)
+        self.assertEqual(third["deferred"], 0)
+        self.assertEqual(self.index.stats("b1")["total"], 41)
+
+    def test_partial_sync_still_prunes_sources_outside_current_eligible_set(self):
+        provider = FakeProvider()
+        old = [{
+            "source_kind": "ledger", "source_uid": "revoked", "layer": "L4",
+            "text": "old restricted fragment", "content_hash": "old-hash",
+            "policy_digest": "old-policy",
+        }]
+        self.index.sync("b1", provider.model_id, old, provider)
+        current = [{
+            "source_kind": "ledger", "source_uid": f"r{i}", "layer": "L4",
+            "text": f"eligible fragment {i}", "content_hash": f"hash-{i}",
+            "policy_digest": f"policy-{i}",
+        } for i in range(20)]
+        result = self.index.sync("b1", provider.model_id, current, provider, max_encode=4)
+        self.assertEqual(result["removed"], 1)
+        with self.index._connect() as conn:
+            rows = conn.execute("SELECT source_uid FROM retrieval_vectors").fetchall()
+        self.assertNotIn("revoked", {row["source_uid"] for row in rows})
+        self.assertEqual(len(rows), 4)
+
+
 class VectorWritingPolicyTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
