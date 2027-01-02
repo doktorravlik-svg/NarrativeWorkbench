@@ -316,3 +316,9 @@ CI PASS не заменяет локальную проверку в устан�
 - [ ] Local Windows browser + SillyTavern 1.20.2 + KoboldCPP acceptance remains operator-only and is not inferred from CI.
 
 **Design rationale:** collapse secondary Freeform document controls, not the primary branch/hierarchy controls. The native `details/summary` keeps keyboard/touch access and preserves the original mounted IDs, so existing modules retain their references. Avoid hiding controls with CSS-only tricks or moving them into a duplicate panel. Long dynamic output keeps bounded internal scrolling; the editor retains width priority. The five genuine teardown implementations remain the only currently unloadable modules until other modules have a real runtime unload requirement and complete cleanup logic.
+
+### UI visual workflow activation — 2027-01-02
+
+- [x] Changed `.github/workflows/ui-visual-e2e.yml` from manual-only to run on pushes to `work/novelforge-output-contract-e1-e8`, retaining `workflow_dispatch`.
+- [~] First automatic run `53278994626` is queued at `ae67c4bde8a39876b9273c3f3f714af9d35cd587`; visual E2E is not yet passed.
+- [ ] Keep backend contract CI and Playwright visual CI as separate gates; both must be green at the final UI SHA.
