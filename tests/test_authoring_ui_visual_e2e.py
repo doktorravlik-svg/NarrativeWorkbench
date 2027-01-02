@@ -1127,13 +1127,34 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_function("""() =>
               document.querySelector('#branchSelector')?.value === 'lore-branch'
             """)
+            index_response = page.request.get(
+                base + "/api/continuity/index?branch_uid=lore-branch")
+            self.assertEqual(index_response.status, 200)
+            index_payload = index_response.json().get("index", {})
+            indexed_ids = {item.get("id") for kind in ("characters", "locations", "events", "facts")
+                           for item in index_payload.get(kind, [])}
+            self.assertTrue({"old_witness", "recent_ally"}.issubset(indexed_ids),
+                            f"Continuity index fixture is incomplete: {index_payload}")
+            hierarchy_response = page.request.get(
+                base + "/api/hierarchy?branch_uid=lore-branch")
+            self.assertEqual(hierarchy_response.status, 200)
+            hierarchy_payload = hierarchy_response.json().get("hierarchy", {})
+            self.assertEqual(len(hierarchy_payload.get("scenes", [])), 6,
+                             f"Hierarchy must expose all six ordered scenes: {hierarchy_payload}")
             page.locator("#navTabLore").click()
             page.locator("#navPanelLore").wait_for(state="visible")
-            page.wait_for_function("""() => {
-              const list = document.querySelector('#loreList');
-              return !!list && list.textContent.includes('old_witness') &&
-                list.textContent.includes('recent_ally');
-            }""")
+            try:
+                page.wait_for_function("""() => {
+                  const list = document.querySelector('#loreList');
+                  return !!list && list.textContent.includes('old_witness') &&
+                    list.textContent.includes('recent_ally');
+                }""")
+            except Exception as exc:
+                self.fail(
+                    "Continuity API returned the expected fixture but Lore did not render it. "
+                    f"lore={page.locator('#loreList').inner_text()!r}; "
+                    f"diagnostics={diagnostics!r}; wait={exc}"
+                )
             registry = page.locator("#loreRegistryBody")
             # The registry table may be inside a collapsed Lore subpanel;
             # text_content still verifies the rendered source-ref row.
@@ -1145,12 +1166,19 @@ class NovelForgeVisualE2E(unittest.TestCase):
             )
             lore_audit_panel.locator("summary").click()
             page.locator("#runLoreAudit").click()
-            page.wait_for_function("""() => {
-              const output = document.querySelector('#loreAuditOutput')?.textContent || '';
-              return output.includes('Dormant entities') &&
-                output.includes('old_witness') && output.includes('Scene 1') &&
-                output.includes('5 scenes ago');
-            }""")
+            try:
+                page.wait_for_function("""() => {
+                  const output = document.querySelector('#loreAuditOutput')?.textContent || '';
+                  return output.includes('Dormant entities') &&
+                    output.includes('old_witness') && output.includes('Scene 1') &&
+                    output.includes('5 scenes ago');
+                }""")
+            except Exception as exc:
+                self.fail(
+                    "Lore audit did not report the explicitly dormant entity. "
+                    f"output={page.locator('#loreAuditOutput').inner_text()!r}; "
+                    f"hierarchy={hierarchy_payload!r}; index={index_payload!r}; wait={exc}"
+                )
             output = page.locator("#loreAuditOutput").inner_text()
             self.assertIn("recent_ally", page.locator("#loreList").inner_text())
             self.assertNotIn("recent_ally", output,
