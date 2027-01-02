@@ -294,6 +294,32 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
   overscroll-behavior:contain;
   scrollbar-gutter:stable;
 }
+
+/* Dynamic result collections should not stretch the entire right pane. */
+#inspectorPane #agentReportsHistory,
+#inspectorPane #pipelineProgress,
+#inspectorPane #agentRoleOutput,
+#inspectorPane #drafts,
+#navigatorPane #quickIdeaList{
+  min-width:0;
+  max-height:min(36vh,340px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#navigatorPane #exportPreviewOutput,
+#navigatorPane #exportStatsOutput{
+  min-width:0;
+  max-height:min(42vh,400px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#navigatorPane #quickIdeaInboxPanel > .muted,
+#navigatorPane #exportPanel > .muted,
+#navigatorPane #importPanel > .muted{
+  overflow-wrap:anywhere;
+}
 @media(max-width:360px){
   #inspectorPane .inspector-tabs{grid-template-columns:minmax(0,1fr)}
   #inspectorPane .inspector-tabs button:last-child:nth-child(odd){grid-column:auto}
