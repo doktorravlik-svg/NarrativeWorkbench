@@ -1458,11 +1458,22 @@ class NovelForgeVisualE2E(unittest.TestCase):
             self.assertTrue(panel.evaluate("(el) => el.open"))
             self.assertTrue(page.locator("#documents").is_visible())
             self.assertTrue(page.locator("#createDocument").is_visible())
-            page.keyboard.press("Escape")
-            # Escape is not the disclosure toggle; verify keyboard activation.
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem("novelforge.ui.v1") || "{}");
+              return prefs.navSections?.documentsPanel === true;
+            }""")
+            page.reload(wait_until="networkidle")
+            panel = page.locator("#documentsPanel")
+            self.assertTrue(panel.evaluate("(el) => el.open"),
+                            "Navigator disclosure state must survive reload")
+            # Keyboard activation must persist the collapsed state too.
             page.locator("#documentsPanel > summary").focus()
             page.keyboard.press("Space")
             self.assertFalse(panel.evaluate("(el) => el.open"))
+            page.wait_for_function("""() => {
+              const prefs = JSON.parse(localStorage.getItem("novelforge.ui.v1") || "{}");
+              return prefs.navSections?.documentsPanel === false;
+            }""")
         finally:
             page.close()
 
