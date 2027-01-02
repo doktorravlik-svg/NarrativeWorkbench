@@ -330,6 +330,7 @@ export function createEditor(deps) {
     }
     if (!isNavigationContextCurrent(state, context)) return;
     drafts = d.drafts || [];
+    state.editorExpectedVersion = Number.isInteger(d.state_version) ? d.state_version : null;
     if (selected && !drafts.some(x => x.draft_uid === selected)) selected = null;
     state.editorBufferVersion = drafts.find(x => x.status === "accepted")?.version_no ?? null;
     if (!state.editorDirty) {
@@ -430,7 +431,8 @@ export function createEditor(deps) {
           });
         }
       }
-      const accepted = await api("/api/drafts/" + encodeURIComponent(uid) + "/" + action, { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, reason, canon_extract: canonExtract });
+      if (!Number.isInteger(state.editorExpectedVersion)) throw new Error("Candidate state version is unavailable; reload Candidates before changing status.");
+      const accepted = await api("/api/drafts/" + encodeURIComponent(uid) + "/" + action, { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, expected_version: state.editorExpectedVersion, reason, canon_extract: canonExtract });
       if (!isNavigationContextCurrent(state, context)) return;
       const doneKey = action === "accept" ? "editor.candidateAccepted" : action === "reject" ? "editor.candidateRejected" : "editor.candidateReviewed";
       const doneText = window.NF_I18N?.t(doneKey);
@@ -573,6 +575,7 @@ export function createEditor(deps) {
         const d = await api("/api/drafts/manual", { branch_uid: context.branch, target_type: context.targetType, target_uid: context.targetUid, content: activeContent, parent_draft_uid: selected, reason: revisionReason() });
         if (!isNavigationContextCurrent(state, context)) return;
         draftUid = d.draft.draft_uid;
+        if (Number.isInteger(d.state_version)) state.editorExpectedVersion = d.state_version;
         selected = draftUid;
         $("editReason").value = "";
       }
