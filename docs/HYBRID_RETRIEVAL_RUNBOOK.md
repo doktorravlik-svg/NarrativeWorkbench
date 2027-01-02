@@ -22,7 +22,7 @@ The host must derive the allowed branch, lifecycle, revision and POV before per-
 
 ## Production gate
 
-No automatic model activation, SQLite migration, vector extension or replacement of FTS5. An opt-in generation path exists outside this benchmark package, but it must remain experimental until canonical source content, policy, ACL, lifecycle and branch revision are re-read under a current storage snapshot at final materialization. Promote only after that fence, measured retrieval improvement, zero ACL leakage, deterministic fallback and exact-HEAD CI. Optional FP32 is an accuracy reference, not the default.
+No automatic model activation, SQLite migration, vector extension or replacement of FTS5. An opt-in generation path exists and now includes a fresh canonical materialization fence under one storage snapshot. Keep it experimental until exact-HEAD CI, branch/source/policy/ACL/lifecycle race tests, representative measured retrieval improvement, zero ACL leakage, deterministic fallback and local model-quality acceptance pass. Optional FP32 is an accuracy reference, not the default.
 
 ## Offline benchmark API (PLAN3)
 
