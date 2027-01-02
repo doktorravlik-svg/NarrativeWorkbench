@@ -150,3 +150,5 @@ CI PASS не заменяет локальную проверку в устан�
 - 2027-01-02: UI-3 source-level navigation contracts expanded for Palette → shared Inspector/Navigator APIs, Navigator → draft/details refresh with navigation-epoch fencing, Entity Popover ↔ Lore late-bound callback, Corkboard → shared scene selection → Editor, and Feature Registry dependency-before-bind. Test commit: `449831c9aaecf4828114058be9f7ff35213ecfb2`. This is not yet a full interaction/E2E audit.
 
 - 2027-01-02: Follow-up review caught that the earlier Inspector tab/panel contract regexes were double-escaped and would not match HTML tags. Corrected both word-boundary expressions and verified the patterns against representative tab/panel markup. Test fix commit: `45437f3c5e1e9873aa6a584512b7247b7d3cdfad`. Full repository test execution remains pending.
+
+- 2027-01-02: Added an explicit source regression requiring all four Inspector group labels in EN/RU/UK. Commit: `be6406946be02231995613b6458c366e5e82627d`.
