@@ -1955,7 +1955,7 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Inventory of current editor actions recorded in `PLANUI.md`.
 - [x] Identified two high-value extension surfaces: Navigator hierarchy nodes and Corkboard scene cards. Both already expose authoritative UI commands that a context menu must delegate to rather than reimplement.
 - [x] Recorded Candidate, Lore and Quick Idea Inbox as P2 follow-up surfaces requiring an action/precondition audit before adding menu items.
-- [ ] No object context menu has been implemented in this audit. No menu feature or UI workflow is marked complete. See `PLANUI.md` UI-6 for the proposed action matrix, safety rules and acceptance tests.
+- [x] Initial audit found no object context menu at that point; subsequent implementation is tracked in UI continuation below. Corkboard menu is now implemented; Navigator menu and browser acceptance remain open.
 
 
 ## UI-3.1 Feature Registry registration graph audit — 2027-01-02
@@ -1963,14 +1963,14 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added static app.js registration graph assertions for duplicate names, unknown dependencies and missing explicit activation paths (`tests/test_authoring_ui_js.py`).
 - [x] Added Node regression for cascade teardown failure, documenting truthful partial states when a dependent destroy() throws (`tests/test_feature_registry.mjs`).
 - [x] Audited Navigator/Corkboard context-menu extension points: existing object IDs and command handlers can be reused without parallel mutation logic.
-- [ ] Expanded tests and exact-HEAD CI are not yet run. Per-feature destroy/rebind matrix and object context menu implementation remain open; see PLANUI.md UI-3.1 and UI-6.1.
+- [ ] Expanded tests and exact-HEAD CI are not yet run. Per-feature destroy/rebind matrix remains open; Corkboard menu implementation is tracked in UI-6.3.
 
 
 ## UI continuation — shared Move-to dialog API (2027-01-02)
 
 - [x] Exported Navigator's existing Move-to dialog as a narrow API and injected it into Corkboard; all move safety checks remain in Navigator's existing implementation.
-- [ ] Corkboard does not yet expose the context-menu action; object-menu implementation and keyboard/browser acceptance remain open.
-- [ ] Exact-HEAD test/CI evidence and local visual acceptance are required before closing UI-6.
+- [x] Corkboard scene menu now exposes Open scene and Move to… through existing APIs with stale-context validation; see UI-6.3.
+- [ ] Exact-HEAD test/CI evidence and local visual acceptance are required before closing UI-6; Navigator menu and P2 action audits remain open.
 
 
 ## UI continuation — Corkboard scene context menu (2027-01-02)
@@ -1983,3 +1983,10 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Context menu now also dismisses on viewport resize; static assertions cover resize cleanup.
 - [ ] Responsive/contrast/focus browser acceptance and exact-HEAD CI remain pending.
 - [ ] Navigator object menu and P2 Candidate/Lore/Quick Idea action audits remain pending.
+
+
+## UI continuation — Corkboard context menu hardening (2027-01-02)
+
+- [x] Corrected listener ownership: delegated contextmenu/keyboard handlers bind once to the board, and toolbar/surface handlers are removed on destroy/rebind.
+- [x] Added viewport-resize dismissal and test assertions for listener cleanup.
+- [ ] Navigator object menu, Candidate/Lore/Quick Idea action audit, real-browser responsive/contrast acceptance and exact-HEAD CI remain open.
