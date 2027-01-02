@@ -190,7 +190,7 @@ def build_docx(model):
         except (KeyError, AttributeError):
             pass
 
-    markdown = build_markdown(model)
+    markdown = _xml10_safe_text(build_markdown(model))
     ast = mistune.create_markdown(
         renderer="ast", plugins=["table", "strikethrough", "url"]
     )(markdown)
@@ -228,6 +228,18 @@ def _pdf_font_path():
     raise RuntimeError(
         "PDF export needs a Unicode TrueType font. Install DejaVu Sans, Noto Sans "
         "or Arial, or set NOVELFORGE_PDF_FONT to a .ttf file."
+    )
+
+
+def _xml10_safe_text(value):
+    """Remove code points forbidden by XML 1.0 before ReportLab markup parsing."""
+    text = str(value or "")
+    return "".join(
+        char for char in text
+        if (ord(char) in (0x09, 0x0A, 0x0D)
+            or 0x20 <= ord(char) <= 0xD7FF
+            or 0xE000 <= ord(char) <= 0xFFFD
+            or 0x10000 <= ord(char) <= 0x10FFFF)
     )
 
 
@@ -405,8 +417,8 @@ def build_pdf(model):
                 ]))
                 story.extend([table, Spacer(1, 8)])
 
-    title = str(model.get("title") or "Untitled manuscript")
-    author = str(model.get("author") or "NovelForge")
+    title = _xml10_safe_text(model.get("title") or "Untitled manuscript")
+    author = _xml10_safe_text(model.get("author") or "NovelForge")
     buffer = io.BytesIO()
 
     def draw_page(canvas, doc):
