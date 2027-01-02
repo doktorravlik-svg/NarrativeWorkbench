@@ -149,7 +149,8 @@ class SourcePolicyMixin:
             self.db.rollback()
             raise
 
-    def _authorized_writing_source(self, branch_uid, kind, uid, pov_char, participants=None):
+    def _authorized_writing_source(self, branch_uid, kind, uid, pov_char, participants=None,
+                                   policy_override=None):
         """Return canonical source only when current policy and POV ACL both pass."""
         if (kind not in SUPPORTED_SOURCE_KINDS
                 or not isinstance(pov_char, str) or not pov_char.strip()):
@@ -157,12 +158,23 @@ class SourcePolicyMixin:
         row = self._canonical_policy_source(branch_uid, kind, uid)
         if row is None:
             return None
-        policies = self.db.query(
-                "SELECT visibility,epistemic_role,known_by,source_hash FROM writing_source_policies "
-                "WHERE branch_uid=? AND source_kind=? AND source_uid=?", (branch_uid, kind, uid))
-        if not policies:
-            return None
-        policy = dict(policies[0])
+        if policy_override is None:
+            policies = self.db.query(
+                    "SELECT visibility,epistemic_role,known_by,source_hash FROM writing_source_policies "
+                    "WHERE branch_uid=? AND source_kind=? AND source_uid=?", (branch_uid, kind, uid))
+            if not policies:
+                return None
+            policy = dict(policies[0])
+        else:
+            # Caller may supply only metadata fetched from the canonical policy
+            # table in the same request snapshot; source hash is still checked
+            # against the freshly read canonical source below.
+            if not isinstance(policy_override, dict):
+                return None
+            policy = dict(policy_override)
+            if not all(k in policy for k in
+                       ("visibility", "epistemic_role", "known_by", "source_hash")):
+                return None
         if (policy["source_hash"] != source_digest(row)
                 or policy["epistemic_role"] not in ROLES
                 or policy["visibility"] not in ("character", "author_only")):
