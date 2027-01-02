@@ -323,3 +323,6 @@ CI PASS не заменяет локальную проверку в устан�
 - [~] First automatic run `53278994626` is queued at `ae67c4bde8a39876b9273c3f3f714af9d35cd587`; visual E2E is not yet passed.
 - [ ] Keep backend contract CI and Playwright visual CI as separate gates; both must be green at the final UI SHA.
 - [x] Added a Playwright browser test for `#documentsPanel`: verifies collapsed initial state, one instance of every preserved controller target, pointer expansion, visible controls, and keyboard Space collapse. This is behavioral coverage, not a visual acceptance pass by itself.
+- [x] Added validated `navSections` to UIPrefs: current Navigator disclosure IDs are saved on native `toggle` (one delegated capture listener) and restored on load; malformed/unknown preference entries are filtered. This also persists the state of existing Quick Idea / Export / Import and Lore policy disclosures with stable IDs.
+- [x] Added Node behavioral round-trip/validation coverage (`tests/test_workspace_preferences.py`) and extended Playwright coverage to verify open state survives reload and keyboard Space persists collapse.
+- [~] Exact-HEAD backend and Playwright CI for UIPrefs persistence is pending.
