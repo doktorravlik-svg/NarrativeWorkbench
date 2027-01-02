@@ -1091,6 +1091,9 @@ class NovelForgeVisualE2E(unittest.TestCase):
         server = None
         thread = None
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        diagnostics = []
+        page.on("pageerror", lambda error: diagnostics.append(str(error)))
+        page.on("console", lambda message: diagnostics.append(message.text) if message.type == "error" else None)
         try:
             adapter.ensure_branch("lore-branch", "lore-story", "lore-chat")
             adapter.create_writing_object("lore-branch", "project", "Lore test novel")
