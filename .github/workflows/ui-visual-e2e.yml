@@ -4,6 +4,11 @@ name: NovelForge UI visual E2E
 on:
   push:
     branches: [work/novelforge-output-contract-e1-e8]
+    paths:
+      - "novelforge_runtime/web/**"
+      - "tests/test_authoring_ui_visual_e2e.py"
+      - "tests/test_provider_catalog_e2e.py"
+      - ".github/workflows/ui-visual-e2e.yml"
   workflow_dispatch:
 
 # A PR push already emits pull_request:synchronize. Avoid duplicate push + PR
