@@ -1771,5 +1771,6 @@ def test_corkboard_scene_context_menu_reuses_guarded_actions():
     assert "window.addEventListener(\"resize\", onResize)" in source
     assert "window.removeEventListener(\"resize\", onResize)" in source
     assert "boundControlCleanup = () =>" in source
+    assert "isNavigationContextCurrent(state, navigationContext)" in source
     css = (ROOT / "novelforge_runtime" / "web" / "modern-layer.css").read_text(encoding="utf-8")
     assert ".nf-object-context-menu" in css and "focus-visible" in css
