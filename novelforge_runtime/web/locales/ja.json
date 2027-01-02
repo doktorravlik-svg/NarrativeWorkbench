@@ -416,7 +416,8 @@
       "menuMessage": "Choose the new parent and position for “{title}”.",
       "parent": "Parent",
       "positionLabel": "Position",
-      "position": "Position {position}"
+      "position": "Position {position}",
+      "stale": "ブランチまたは項目が変更されました。移動ダイアログを開き直してください。"
     },
     "nodeName": "名前",
     "branchVersion": "バージョン {version}",
@@ -1102,6 +1103,11 @@
       "chapters": "影響を受ける章: {count}",
       "unchangedArchived": "既にアーカイブ済みの項目は変更されません: {count}",
       "conflictRefresh": "プレビュー後に原稿が変更されました。影響プレビューを更新します。エディターのテキストは保持されます。"
+    },
+    "objectActions": "原稿項目の操作",
+    "context": {
+      "open": "開く／選択",
+      "stale": "ブランチまたは項目が変更されました。メニューを開き直してください。"
     }
   },
   "inspector": {
