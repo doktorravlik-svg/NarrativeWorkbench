@@ -429,6 +429,7 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
     fact_records: dict[str, dict[str, Any]] = {}
     event_records: dict[str, dict[str, Any]] = {}
     event_ledger_records: dict[str, list[dict[str, Any]]] = {}
+    event_ledger_query_failed = db is None
     if db is not None:
         for values, table, column, target in (
             (fact_record_uids, "ledger", "record_uid", fact_records),
@@ -459,6 +460,7 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
                     placeholders + ") AND lifecycle_state='active'",
                     (branch_uid, *batch))
             except Exception:
+                event_ledger_query_failed = True
                 rows = []
             for row in rows:
                 item = dict(row)
@@ -763,7 +765,9 @@ def _preview_continuity(
                 if allowed and not any(a in actors for a in allowed):
                     _drop("actor_mismatch", eid)
                     continue
-                if any(not _acl_allows(adapter, rec, pov_char, participants)\n                       for rec in event_ledger_records.get(eid, [])):
+                if event_ledger_query_failed or any(
+                        not _acl_allows(adapter, rec, pov_char, participants)
+                        for rec in event_ledger_records.get(eid, [])):
                     _drop("acl_denied", eid)
                     continue
                 label = _clip_text(erow.get("action") or erow.get("outcome") or eid, 100)
