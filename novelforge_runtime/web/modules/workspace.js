@@ -99,6 +99,21 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     } catch (e) { /* ignore */ }
   }
 
+  const INSPECTOR_GROUP_BY_TAB = { scene: "scene", agents: "materials", candidates: "materials", checks: "checks", generate: "more" };
+  const INSPECTOR_GROUP_DEFAULT_TAB = { scene: "scene", materials: "candidates", checks: "checks", more: "generate" };
+
+  function syncInspectorNavigation(name) {
+    const group = INSPECTOR_GROUP_BY_TAB[name] || "scene";
+    document.querySelectorAll("[data-inspector-group]").forEach(x => {
+      const el = /** @type {HTMLElement} */ (x);
+      el.setAttribute("aria-pressed", String(el.dataset.inspectorGroup === group));
+    });
+    document.querySelectorAll(".inspector-subtabs > [id]").forEach(x => {
+      const el = /** @type {HTMLElement} */ (x);
+      el.hidden = el.id !== "inspectorTabs" + group[0].toUpperCase() + group.slice(1);
+    });
+  }
+
   function loadUIPrefs() {
     const p = readUIPreferences(localStorage, uiKey);
     state.restoredSession = { branchUid: p.branchUid, targetType: p.targetType, targetUid: p.targetUid };
@@ -121,6 +136,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
       state.inspectorTab = p.tab;
       document.querySelectorAll("[data-inspector-tab]").forEach(x => { const el = /** @type {HTMLElement} */ (x); const a = el.dataset.inspectorTab === p.tab; el.setAttribute("aria-selected", String(a)); el.tabIndex = a ? 0 : -1; });
       document.querySelectorAll("[data-inspector-panel]").forEach(x => { const el = /** @type {HTMLElement} */ (x); const a = el.dataset.inspectorPanel === p.tab; el.classList.toggle("active", a); el.hidden = !a; });
+      syncInspectorNavigation(p.tab);
     }
     // Left-pane (Navigator) tab without triggering saveUIPrefs.
     applyNavTab(["manuscript", "lore"].includes(p.navTab) ? p.navTab : "manuscript");
@@ -161,6 +177,7 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     state.inspectorTab = name;
     document.querySelectorAll("[data-inspector-tab]").forEach(x => { const el = /** @type {HTMLElement} */ (x); const a = el.dataset.inspectorTab === name; el.setAttribute("aria-selected", String(a)); el.tabIndex = a ? 0 : -1; });
     document.querySelectorAll("[data-inspector-panel]").forEach(x => { const el = /** @type {HTMLElement} */ (x); const a = el.dataset.inspectorPanel === name; el.classList.toggle("active", a); el.hidden = !a; });
+    syncInspectorNavigation(name);
     if (focus) /** @type {HTMLElement | null} */ (document.querySelector('[data-inspector-tab="' + CSS.escape(name) + '"]'))?.focus();
     saveUIPrefs();
   }
@@ -194,13 +211,21 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
       }
       applyPaneWidths();
     });
-    // Inspector tabs: click + keyboard navigation
+    // Four compact Inspector groups select their existing panel/controller.
+    document.querySelectorAll("[data-inspector-group]").forEach(groupButton => {
+      const el = /** @type {HTMLElement} */ (groupButton);
+      el.addEventListener("click", () => {
+        const group = el.dataset.inspectorGroup;
+        setInspectorTab(INSPECTOR_GROUP_DEFAULT_TAB[group] || "scene");
+      });
+    });
+    // Inspector tabs: click + keyboard navigation within the visible group.
     document.querySelectorAll("[data-inspector-tab]").forEach(tab => {
       const el = /** @type {HTMLElement} */ (tab);
       el.addEventListener("click", () => setInspectorTab(el.dataset.inspectorTab));
       el.addEventListener("keydown", e => {
         const key = /** @type {KeyboardEvent} */ (e).key;
-        const tabs = [...document.querySelectorAll("[data-inspector-tab]")];
+        const tabs = [...document.querySelectorAll("[data-inspector-tab]")].filter(x => !x.closest("[hidden]"));
         const idx = tabs.indexOf(tab);
         if (key === "Home" || key === "End") {
           e.preventDefault();
