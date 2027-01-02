@@ -234,6 +234,8 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Actions revalidate branch + scene/chapter membership against current hierarchy before dispatch; stale context is rejected.
 - [x] Added Escape, outside-pointer, scroll and window-blur dismissal; focus is restored for keyboard-opened menus on Escape. ArrowUp/Down and Home/End navigate menu items.
 - [x] Context-menu surface and toolbar listeners now have explicit idempotent cleanup on feature destroy/rebind; menu handlers are delegated once per board, not attached on every render.
-- [ ] Add CSS styling and verify high-contrast/focus/viewport behavior at desktop and narrow widths.
+- [x] Added compact theme-token-based menu styling, visible focus treatment and narrow-viewport sizing.
+- [x] Made scene cards focusable so ContextMenu / Shift+F10 can be used without relying on a nested button.
+- [ ] Verify high-contrast/focus/viewport behavior in a real browser at desktop and narrow widths.
 - [ ] Verify feature disable/re-enable cleanup and run targeted Python/Node tests plus exact-HEAD CI. Browser visual acceptance remains open.
 - [ ] Navigator object menu, Candidate/Lore/Quick Idea audits and full RU/UK/EN acceptance remain open.
