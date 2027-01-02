@@ -2,6 +2,7 @@ import copy
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from novelforge_runtime.core_prompt import build_core_prompt
@@ -166,6 +167,18 @@ class PresetSystemTests(unittest.TestCase):
             self.store.delete_user_preset("builtin_novel_literary")
 
         self.assertEqual(self.base_path.read_text(encoding="utf-8"), self.base_raw)
+
+    def test_user_preset_save_uses_atomic_replacement(self) -> None:
+        from novelforge_runtime import presets as preset_module
+        base = self.store.get_resolved_preset("builtin_default")
+        with patch.object(preset_module, "atomic_write_text",
+                          wraps=preset_module.atomic_write_text) as atomic_write:
+            saved = self.store.save_user_preset(
+                name="Atomic preset", preset_data=base, uid="atomic_test")
+        self.assertEqual(saved["uid"], "atomic_test")
+        self.assertEqual(atomic_write.call_count, 1)
+        payload = json.loads((self.user_dir / "atomic_test.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["name"], "Atomic preset")
 
     def test_delta_and_full_storage_formats_and_mandatory_warning(self) -> None:
         base = self.store.get_resolved_preset("builtin_default")
